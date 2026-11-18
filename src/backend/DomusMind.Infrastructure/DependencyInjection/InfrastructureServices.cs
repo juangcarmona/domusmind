@@ -52,6 +52,7 @@ public static class InfrastructureServices
         services.AddScoped<IMcpConfirmedWriteMaintenance>(sp =>
             (IMcpConfirmedWriteMaintenance)sp.GetRequiredService<IMcpConfirmedWriteCoordinator>());
         services.AddHostedService<McpConfirmedWriteCleanupService>();
+        services.AddScoped<IAssetMutationLock, AssetMutationLock>();
         services.AddHttpClient(nameof(OllamaInboxInterpreter)).ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OpenAiCompatibleInboxInterpreter)).ConfigureHttpClient(client =>
