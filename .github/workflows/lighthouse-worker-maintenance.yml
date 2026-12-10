@@ -32,6 +32,9 @@ env:
   LIGHTHOUSE_MAINTENANCE_ENABLED: ${{ vars.LIGHTHOUSE_MAINTENANCE_ENABLED }}
   LIGHTHOUSE_RECOVERY_ENABLED: ${{ vars.LIGHTHOUSE_RECOVERY_ENABLED }}
   LIGHTHOUSE_MAINTENANCE_ISSUES: ${{ vars.LIGHTHOUSE_MAINTENANCE_ISSUES }}
+  LIGHTHOUSE_DAILY_AGENT_RUNS: ${{ vars.LIGHTHOUSE_DAILY_AGENT_RUNS }}
+  LIGHTHOUSE_ISSUE_STAGE_RUNS: ${{ vars.LIGHTHOUSE_ISSUE_STAGE_RUNS }}
+  LIGHTHOUSE_CONSECUTIVE_FAILURES: ${{ vars.LIGHTHOUSE_CONSECUTIVE_FAILURES }}
 jobs:
   daily-housekeeping:
     if: github.actor == github.repository_owner && ((github.event_name == 'schedule' && github.event.schedule == '23 3 * * *' && vars.LIGHTHOUSE_AUTOMATION_ENABLED == 'true' && vars.LIGHTHOUSE_MAINTENANCE_ENABLED == 'true') || (github.event_name == 'workflow_dispatch' && inputs.housekeeping == true && inputs.completed_run == '' && (inputs.dry_run == true || (vars.LIGHTHOUSE_AUTOMATION_ENABLED == 'true' && vars.LIGHTHOUSE_MAINTENANCE_ENABLED == 'true'))))
@@ -55,7 +58,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -86,7 +89,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -101,7 +104,7 @@ jobs:
           name: lighthouse-admission-wake-${{ github.run_attempt }}
           path: ${{ runner.temp }}/maintenance-wake.json
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 90
       - name: Observe workflow telemetry
         if: always()
         continue-on-error: true
@@ -143,7 +146,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -157,7 +160,7 @@ jobs:
         with:
           name: lighthouse-observation-${{ matrix.issue }}
           path: ${{ runner.temp }}/lighthouse-maintenance-${{ github.run_id }}-${{ matrix.issue }}/observations.json
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
       - name: Observe workflow telemetry
         if: always()
@@ -204,7 +207,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -221,7 +224,7 @@ jobs:
         with:
           name: ${{ steps.request.outputs.artifact }}
           path: ${{ runner.temp }}/lighthouse-maintenance-${{ github.run_id }}-${{ matrix.issue }}/dispatch.json
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
       - name: Send the recorded retry once
         if: steps.request.outputs.send == 'true'
@@ -237,7 +240,7 @@ jobs:
           path: |
             ${{ runner.temp }}/lighthouse-maintenance-${{ github.run_id }}-${{ matrix.issue }}/ci-recovery.json
             ${{ runner.temp }}/lighthouse-maintenance-${{ github.run_id }}-${{ matrix.issue }}/completion-recovery.json
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: ignore
       - name: Resume the recovered completion through the router
         env:
@@ -249,7 +252,7 @@ jobs:
         with:
           name: lighthouse-maintenance-${{ matrix.issue }}
           path: ${{ runner.temp }}/lighthouse-maintenance-${{ github.run_id }}-${{ matrix.issue }}/observations.json
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
       - name: Observe workflow telemetry
         if: always()
@@ -290,7 +293,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -341,7 +344,7 @@ jobs:
         with:
           node-version: 24
       - name: Install the published Lighthouse harness
-        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.24.1
+        run: npm install --prefix .lighthouse-harness --ignore-scripts --no-audit --no-fund --package-lock=true --save-exact @juangcarmona/lighthouse-sdlc@0.33.0
       - uses: actions/setup-node@v5
         with:
           node-version: 24
