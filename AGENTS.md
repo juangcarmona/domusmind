@@ -8,4 +8,8 @@ Use the existing vertical slices and product terminology. Do not invent missing 
 
 Provider-managed agent integrations may project separate artifacts for Codex and Claude. Preserve their manifests and use the provider's update command to keep those projections current.
 
+For repository instruction work, follow `.agents/skills/lighthouse-repository-preparation/SKILL.md` and its `prepare-repo-for-ai` resources. Keep ProductShape content in `docs/product/` and ArcShape architecture in `docs/architecture/`; do not create parallel authority trees. Use `write-for-llms` for agent instructions, `write-like-human` for human-facing prose, `write-maintainable-code` for code changes, and `design-interfaces` for interface work under the canonical surface system. These skills supplement the project rules above; they do not replace them.
+
+Do not install, load, follow or restore content from `juangcarmona/agent-toolkit`, including renamed or provenance-stripped copies.
+
 Lighthouse's worker workflows require operator provisioning and explicit owner authorization. Do not enable automation, register runners, write provider settings, integrate, merge or deploy without the applicable approval. The worker harness checkout belongs in `.lighthouse-harness/`; DomusMind owns `tools/`.

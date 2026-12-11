@@ -5,8 +5,8 @@
 - Baseline: `0.1.0`
 - Product: `DomusMind`
 - Profiles: `dotnet-backend`, `react-web-platform`, `web-bff`, `visual-theme`
-- SDLC package: `@juangcarmona/lighthouse-sdlc@0.24.1`
-- UI package: `@juangcarmona/lighthouse-ui@0.2.1`
+- SDLC package: `@juangcarmona/lighthouse-sdlc@0.34.0`
+- UI package: `@juangcarmona/lighthouse-ui@0.2.2`
 - ProductShape: 0.26.1
 - Required PDaC serialization: `v1alpha2`
 - ArcShape: 0.4.0
@@ -21,6 +21,8 @@ ProductShape is the adopted authority for product intent and Product Changes; PD
 The repository keeps source code in `src/`, documentation in `docs/`, infrastructure in `infra/` and repository automation in `scripts/`. A project may record a narrow, owned exception, but an initializer never overwrites an existing project file.
 
 The selected SDLC package owns lifecycle skills, commands, meta-commands, routes and gates. The `.lighthouse/` control plane records the selected package, command aliases and host adapters without storing agent runtime data. Use `lighthouse aliases --format json` or `.lighthouse/commands.json` to discover canonical and short agent commands.
+
+Read [the packaged method policy](.agents/skills/lighthouse-audience-guidance/SKILL.md) before selecting skills. Commands are wrappers that compose methods; their lifecycle contracts remain authoritative. Use [Lighthouse repository preparation](.agents/skills/lighthouse-repository-preparation/SKILL.md) for instruction scope and documentation structure. The pinned catalog is recorded in `.lighthouse/skills.json`.
 
 For delivery, labels or GitHub workflows, read [the installed SDLC delivery guide](node_modules/@juangcarmona/lighthouse-sdlc/README.md) first. Confirm the installed package version, workflow source pin and current branch before describing deployed behavior.
 
