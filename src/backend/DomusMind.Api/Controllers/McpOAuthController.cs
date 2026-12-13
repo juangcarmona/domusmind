@@ -1,4 +1,10 @@
 using System.Security.Claims;
+using System.Collections.Immutable;
+using System.Text.Json;
+using DomusMind.Contracts.Auth;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Contracts.Family;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authentication;
@@ -15,6 +21,7 @@ namespace DomusMind.Api.Controllers;
 public sealed class McpOAuthController : ControllerBase
 {
     private readonly IAuthUserRepository _users;
+    private readonly IQueryDispatcher _queryDispatcher;
     private readonly IPasswordHasher _passwords;
     private readonly IFamilyAuthorizationService _familyAuthorization;
     private readonly IOptions<McpOAuthOptions> _options;
@@ -25,6 +32,7 @@ public sealed class McpOAuthController : ControllerBase
 
     public McpOAuthController(
         IAuthUserRepository users,
+        IQueryDispatcher queryDispatcher,
         IPasswordHasher passwords,
         IFamilyAuthorizationService familyAuthorization,
         IOptions<McpOAuthOptions> options,
@@ -34,6 +42,7 @@ public sealed class McpOAuthController : ControllerBase
         IOpenIddictTokenManager tokens)
     {
         _users = users;
+        _queryDispatcher = queryDispatcher;
         _passwords = passwords;
         _familyAuthorization = familyAuthorization;
         _options = options;
@@ -55,8 +64,8 @@ public sealed class McpOAuthController : ControllerBase
             resource = _options.Value.Resource,
             authorization_servers = new[] { _options.Value.Issuer },
             scopes_supported = _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
-                ? new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.WriteScope }
-                : new[] { McpOAuthConstants.ReadScope },
+                ? new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope, McpOAuthConstants.WriteScope }
+                : new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope },
             bearer_methods_supported = new[] { "header" },
         });
     }
@@ -103,7 +112,12 @@ public sealed class McpOAuthController : ControllerBase
             return BadRequest(new { error = "invalid_resource" });
 
         var requestedScopes = request.GetScopes().ToHashSet(StringComparer.Ordinal);
-        if (!requestedScopes.Contains(McpOAuthConstants.ReadScope))
+        var herdClient = string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal);
+        if (herdClient && (!requestedScopes.Contains(McpOAuthConstants.AgendaReadScope) ||
+                           requestedScopes.Contains(McpOAuthConstants.ReadScope) ||
+                           requestedScopes.Contains(McpOAuthConstants.WriteScope)))
+            return BadRequest(new { error = "herd_agenda_read_scope_required" });
+        if (!herdClient && !requestedScopes.Contains(McpOAuthConstants.ReadScope))
             return BadRequest(new { error = "mcp_read_scope_required" });
         if (requestedScopes.Contains(McpOAuthConstants.WriteScope) &&
             !_configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites"))
@@ -116,14 +130,44 @@ public sealed class McpOAuthController : ControllerBase
         if (!await _familyAuthorization.CanAccessFamilyAsync(userId, householdId, cancellationToken))
             return Forbid();
 
+        var selectedChildren = herdClient
+            ? await GetAuthorizedChildrenAsync(userId, householdId, cancellationToken)
+            : [];
+        if (herdClient && selectedChildren.Length == 0)
+            return Forbid();
+
         if (!HttpMethods.IsPost(Request.Method))
             return ConsentPage(
                 request.ClientId ?? "unknown-client",
                 householdId,
-                requestedScopes.Contains(McpOAuthConstants.WriteScope));
+                requestedScopes.Contains(McpOAuthConstants.WriteScope),
+                herdClient,
+                selectedChildren,
+                _options.Value.RefreshTokenLifetimeDays);
 
         if (!string.Equals(Request.Form["consent"], "allow", StringComparison.Ordinal))
             return BadRequest(new { error = "consent_required" });
+
+        var integrationName = string.Empty;
+        DateTimeOffset? grantExpiresAtUtc = null;
+        Guid[] selectedMemberIds = [];
+        if (herdClient)
+        {
+            integrationName = Request.Form["integration_name"].ToString().Trim();
+            if (integrationName.Length is < 1 or > 80 || integrationName.Any(char.IsControl))
+                return BadRequest(new { error = "integration_name_required" });
+
+            var selected = new HashSet<Guid>();
+            foreach (var value in Request.Form["member_ids"])
+            {
+                if (!Guid.TryParse(value, out var memberId) || !selected.Add(memberId))
+                    return BadRequest(new { error = "invalid_member_selection" });
+            }
+            if (selected.Count == 0 || selected.Except(selectedChildren.Select(member => member.MemberId)).Any())
+                return BadRequest(new { error = "invalid_member_selection" });
+            selectedMemberIds = selected.Order().ToArray();
+            grantExpiresAtUtc = DateTimeOffset.UtcNow.AddDays(_options.Value.RefreshTokenLifetimeDays);
+        }
 
         var identity = new ClaimsIdentity(
             OpenIddictServerAspNetCoreDefaults.AuthenticationScheme,
@@ -133,6 +177,13 @@ public sealed class McpOAuthController : ControllerBase
         identity.SetClaim(OpenIddictConstants.Claims.Email, user.Email);
         identity.SetClaim(OpenIddictConstants.Claims.Name, user.DisplayName ?? user.Email);
         identity.SetClaim(McpOAuthConstants.HouseholdClaim, householdId.ToString());
+        if (herdClient)
+        {
+            identity.SetClaim(McpOAuthConstants.IntegrationNameClaim, integrationName);
+            identity.SetClaim(McpAuthorizationClaims.GrantExpiresAtUtc, grantExpiresAtUtc!.Value.ToString("O"));
+            foreach (var memberId in selectedMemberIds)
+                identity.AddClaim(new Claim(McpOAuthConstants.MemberClaim, memberId.ToString()));
+        }
 
         var tokenPrincipal = new ClaimsPrincipal(identity);
         tokenPrincipal.SetScopes(requestedScopes);
@@ -142,10 +193,84 @@ public sealed class McpOAuthController : ControllerBase
             OpenIddictConstants.Claims.Email or OpenIddictConstants.Claims.Name =>
                 [OpenIddictConstants.Destinations.AccessToken, OpenIddictConstants.Destinations.IdentityToken],
             McpOAuthConstants.HouseholdClaim => [OpenIddictConstants.Destinations.AccessToken],
+            McpOAuthConstants.MemberClaim or McpOAuthConstants.IntegrationNameClaim =>
+                [OpenIddictConstants.Destinations.AccessToken],
+            McpAuthorizationClaims.GrantExpiresAtUtc => [OpenIddictConstants.Destinations.AccessToken],
             _ => [OpenIddictConstants.Destinations.AccessToken],
         });
 
+        if (herdClient)
+        {
+            var application = await _applications.FindByClientIdAsync(_options.Value.HerdClientId, cancellationToken);
+            if (application is null)
+                return BadRequest(new { error = "herd_client_unavailable" });
+
+            var descriptor = new OpenIddictAuthorizationDescriptor
+            {
+                ApplicationId = await _applications.GetIdAsync(application, cancellationToken),
+                CreationDate = DateTimeOffset.UtcNow,
+                Principal = tokenPrincipal,
+                Status = OpenIddictConstants.Statuses.Valid,
+                Subject = user.UserId.ToString(),
+                Type = OpenIddictConstants.AuthorizationTypes.AdHoc,
+            };
+            descriptor.Properties.Add("integration_name", JsonSerializer.SerializeToElement(integrationName));
+            descriptor.Properties.Add("household_id", JsonSerializer.SerializeToElement(householdId));
+            descriptor.Properties.Add("member_ids", JsonSerializer.SerializeToElement(selectedMemberIds));
+            descriptor.Properties.Add("expires_at_utc", JsonSerializer.SerializeToElement(grantExpiresAtUtc!.Value));
+            descriptor.Scopes.UnionWith(requestedScopes);
+            var authorization = await _authorizations.CreateAsync(descriptor, cancellationToken);
+            identity.SetAuthorizationId(await _authorizations.GetIdAsync(authorization, cancellationToken));
+        }
+
         return SignIn(tokenPrincipal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
+    }
+
+    [HttpGet("/oauth/authorizations")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ListHerdAuthorizations(CancellationToken cancellationToken)
+    {
+        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
+        if (!cookie.Succeeded || cookie.Principal is null ||
+            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Unauthorized();
+        if (!_options.Value.Enabled)
+            return NotFound();
+
+        var application = await _applications.FindByClientIdAsync(_options.Value.HerdClientId, cancellationToken);
+        if (application is null)
+            return Ok(Array.Empty<object>());
+        var applicationId = await _applications.GetIdAsync(application, cancellationToken);
+        var grants = new List<object>();
+        await foreach (var authorization in _authorizations.FindBySubjectAsync(userId.ToString(), cancellationToken))
+        {
+            if (!string.Equals(await _authorizations.GetStatusAsync(authorization, cancellationToken), OpenIddictConstants.Statuses.Valid, StringComparison.Ordinal) ||
+                !string.Equals(await _authorizations.GetApplicationIdAsync(authorization, cancellationToken), applicationId, StringComparison.Ordinal) ||
+                !await _authorizations.HasScopesAsync(authorization, [McpOAuthConstants.AgendaReadScope], cancellationToken))
+                continue;
+
+            var properties = await _authorizations.GetPropertiesAsync(authorization, cancellationToken);
+            if (!properties.TryGetValue("integration_name", out var nameValue) || nameValue.ValueKind != JsonValueKind.String ||
+                !properties.TryGetValue("household_id", out var householdValue) || !householdValue.TryGetGuid(out var householdId) ||
+                !properties.TryGetValue("member_ids", out var membersValue) || membersValue.ValueKind != JsonValueKind.Array)
+                continue;
+
+            grants.Add(new
+            {
+                authorizationId = await _authorizations.GetIdAsync(authorization, cancellationToken),
+                integrationName = nameValue.GetString(),
+                householdId,
+                memberIds = membersValue.EnumerateArray().Where(value => value.TryGetGuid(out _)).Select(value => value.GetGuid()).ToArray(),
+                scopes = new[] { McpOAuthConstants.AgendaReadScope },
+                grantedAtUtc = await _authorizations.GetCreationDateAsync(authorization, cancellationToken),
+                expiresAtUtc = properties.TryGetValue("expires_at_utc", out var expiresValue) && expiresValue.TryGetDateTimeOffset(out var expiresAt)
+                    ? expiresAt
+                    : (DateTimeOffset?)null,
+                revokeUrl = "/oauth/revoke-consent",
+            });
+        }
+
+        return Ok(grants);
     }
 
     [HttpPost("/oauth/token")]
@@ -180,6 +305,10 @@ public sealed class McpOAuthController : ControllerBase
             return Forbid();
         }
 
+        if (string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal) &&
+            !await HerdGrantIsCurrentAsync(result.Principal, userId, householdId, cancellationToken))
+            return Forbid();
+
         result.Principal.SetResources(_options.Value.Resource);
         return SignIn(result.Principal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
@@ -204,13 +333,16 @@ public sealed class McpOAuthController : ControllerBase
         if (!_options.Value.Enabled || string.IsNullOrWhiteSpace(authorizationId))
             return BadRequest(new { error = "authorization_required" });
 
-        var application = await _applications.FindByClientIdAsync(_options.Value.ClientId, cancellationToken);
         var authorization = await _authorizations.FindByIdAsync(authorizationId.Trim(), cancellationToken);
-        if (application is null || authorization is null ||
-            !string.Equals(
-                await _authorizations.GetApplicationIdAsync(authorization, cancellationToken),
-                await _applications.GetIdAsync(application, cancellationToken),
-                StringComparison.Ordinal) ||
+        var applicationId = authorization is null
+            ? null
+            : await _authorizations.GetApplicationIdAsync(authorization, cancellationToken);
+        var genericApplication = await _applications.FindByClientIdAsync(_options.Value.ClientId, cancellationToken);
+        var herdApplication = await _applications.FindByClientIdAsync(_options.Value.HerdClientId, cancellationToken);
+        var isKnownApplication = applicationId is not null &&
+            (genericApplication is not null && string.Equals(applicationId, await _applications.GetIdAsync(genericApplication, cancellationToken), StringComparison.Ordinal) ||
+             herdApplication is not null && string.Equals(applicationId, await _applications.GetIdAsync(herdApplication, cancellationToken), StringComparison.Ordinal));
+        if (authorization is null || !isKnownApplication ||
             !string.Equals(
                 await _authorizations.GetSubjectAsync(authorization, cancellationToken),
                 userId.ToString(),
@@ -223,10 +355,8 @@ public sealed class McpOAuthController : ControllerBase
                 await _authorizations.GetTypeAsync(authorization, cancellationToken),
                 OpenIddictConstants.AuthorizationTypes.AdHoc,
                 StringComparison.Ordinal) ||
-            !await _authorizations.HasScopesAsync(
-                authorization,
-                [McpOAuthConstants.ReadScope],
-                cancellationToken))
+            (!await _authorizations.HasScopesAsync(authorization, [McpOAuthConstants.ReadScope], cancellationToken) &&
+             !await _authorizations.HasScopesAsync(authorization, [McpOAuthConstants.AgendaReadScope], cancellationToken)))
         {
             return NotFound();
         }
@@ -315,7 +445,13 @@ public sealed class McpOAuthController : ControllerBase
         return cookie.Succeeded ? cookie.Principal : null;
     }
 
-    private IActionResult ConsentPage(string clientId, Guid householdId, bool writeRequested)
+    private IActionResult ConsentPage(
+        string clientId,
+        Guid householdId,
+        bool writeRequested,
+        bool herdClient,
+        IReadOnlyCollection<MemberDirectoryItemResponse> selectedChildren,
+        int grantLifetimeDays)
     {
         var encodedClientId = System.Net.WebUtility.HtmlEncode(clientId);
         var encodedHouseholdId = System.Net.WebUtility.HtmlEncode(householdId.ToString());
@@ -340,6 +476,18 @@ public sealed class McpOAuthController : ControllerBase
             HiddenInput("state", request.GetParameter("state")),
             HiddenInput("household_id", request.GetParameter("household_id")),
         }.Where(value => value is not null)!);
+        var herdFields = herdClient
+            ? $"""
+              <p>Give this named Herd agent access only to the selected children's agendas for {grantLifetimeDays} days. You can revoke this grant earlier.</p>
+              <label>Agent name <input name="integration_name" maxlength="80" required></label>
+              <fieldset><legend>Children whose agendas this agent may read</legend>
+                {string.Join("\n                ", selectedChildren.Select(member => $"<label><input type=\"checkbox\" name=\"member_ids\" value=\"{System.Net.WebUtility.HtmlEncode(member.MemberId.ToString())}\">{System.Net.WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName)}</label>"))}
+              </fieldset>
+              """
+            : string.Empty;
+        var accessDescription = herdClient
+            ? "read-only access to the selected members' agendas"
+            : writeRequested ? "read and confirmed-write" : "read-only";
 
         return Content($"""
             <!doctype html>
@@ -348,10 +496,11 @@ public sealed class McpOAuthController : ControllerBase
             <body>
               <main>
                 <h1>Allow MCP access to DomusMind?</h1>
-                <p>Client <strong>{encodedClientId}</strong> requests {(writeRequested ? "read and confirmed-write" : "read-only")} access to household <strong>{encodedHouseholdId}</strong>.</p>
+                <p>Client <strong>{encodedClientId}</strong> requests {accessDescription} for household <strong>{encodedHouseholdId}</strong>.</p>
                 <form method="post" action="{action}">
                   <input type="hidden" name="__RequestVerificationToken" value="{encodedToken}">
                   {hiddenFields}
+                  {herdFields}
                   <button type="submit" name="consent" value="allow">Allow</button>
                   <button type="submit" name="consent" value="deny">Deny</button>
                 </form>
@@ -359,6 +508,43 @@ public sealed class McpOAuthController : ControllerBase
             </body>
             </html>
             """, "text/html");
+    }
+
+    private async Task<MemberDirectoryItemResponse[]> GetAuthorizedChildrenAsync(
+        Guid userId,
+        Guid householdId,
+        CancellationToken cancellationToken)
+    {
+        var members = await _queryDispatcher.Dispatch(
+            new GetFamilyMembersQuery(householdId, userId), cancellationToken);
+        var authorizer = members.FirstOrDefault(member => member.IsCurrentUser);
+        if (authorizer is null || !string.Equals(authorizer.Role, "Adult", StringComparison.OrdinalIgnoreCase))
+            return [];
+
+        return members
+            .Where(member => string.Equals(member.Role, "Child", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(member => member.PreferredName ?? member.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    private async Task<bool> HerdGrantIsCurrentAsync(
+        ClaimsPrincipal principal,
+        Guid userId,
+        Guid householdId,
+        CancellationToken cancellationToken)
+    {
+        var integrationName = principal.FindFirstValue(McpOAuthConstants.IntegrationNameClaim);
+        var expiresAt = principal.FindFirstValue(McpAuthorizationClaims.GrantExpiresAtUtc);
+        var memberIds = principal.FindAll(McpOAuthConstants.MemberClaim)
+            .Select(claim => Guid.TryParse(claim.Value, out var memberId) ? memberId : Guid.Empty)
+            .Where(memberId => memberId != Guid.Empty)
+            .ToHashSet();
+        if (string.IsNullOrWhiteSpace(integrationName) || memberIds.Count == 0 ||
+            !DateTimeOffset.TryParse(expiresAt, out var expiresAtUtc) || expiresAtUtc <= DateTimeOffset.UtcNow)
+            return false;
+
+        var children = await GetAuthorizedChildrenAsync(userId, householdId, cancellationToken);
+        return memberIds.IsSubsetOf(children.Select(member => member.MemberId).ToHashSet());
     }
 
     private bool HasExactResource(OpenIddictRequest request) =>

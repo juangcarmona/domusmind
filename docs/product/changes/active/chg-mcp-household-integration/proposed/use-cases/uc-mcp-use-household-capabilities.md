@@ -33,6 +33,7 @@ The member connects an assistant and asks a household question or requests a sup
 
 - The assistant asks a concise follow-up when the member, household, date/time, location, list, or target item is ambiguous.
 - The member grants only read access; supported reads remain available and writes are denied or require a separate grant.
+- For a named Herd agent, an authenticated adult names the integration, selects child members, and grants only agenda read access for the displayed bounded period.
 - The member declines or later revokes access; the assistant can no longer access the protected household capability.
 - A client that cannot use remote HTTP authorization may use a separately assessed local integration path, which does not inherit the remote OAuth assumptions.
 

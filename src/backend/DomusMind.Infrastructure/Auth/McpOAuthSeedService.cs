@@ -30,6 +30,17 @@ public static class McpOAuthSeedService
             await scopeManager.CreateAsync(scopeDescriptor, cancellationToken);
         }
 
+        if (await scopeManager.FindByNameAsync(McpOAuthConstants.AgendaReadScope, cancellationToken) is null)
+        {
+            var scopeDescriptor = new OpenIddictScopeDescriptor
+            {
+                Name = McpOAuthConstants.AgendaReadScope,
+                DisplayName = "Read the selected household members' agendas",
+            };
+            scopeDescriptor.Resources.Add(options.Resource);
+            await scopeManager.CreateAsync(scopeDescriptor, cancellationToken);
+        }
+
         if (writesEnabled && await scopeManager.FindByNameAsync(McpOAuthConstants.WriteScope, cancellationToken) is null)
         {
             var scopeDescriptor = new OpenIddictScopeDescriptor
@@ -57,44 +68,72 @@ public static class McpOAuthSeedService
                 await manager.UpdateAsync(existingApplication, existingDescriptor, cancellationToken);
             }
 
-            await services.GetRequiredService<DomusMindDbContext>().SaveChangesAsync(cancellationToken);
-            return;
+        }
+        else
+        {
+            var descriptor = new OpenIddictApplicationDescriptor
+            {
+                ClientId = options.ClientId,
+                DisplayName = "DomusMind MCP client",
+                ClientType = OpenIddictConstants.ClientTypes.Public,
+                ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
+            };
+
+            foreach (var redirectUri in options.RedirectUris)
+            {
+                if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
+                    throw new InvalidOperationException($"Mcp:OAuth:RedirectUris contains an invalid URI: '{redirectUri}'.");
+
+                descriptor.RedirectUris.Add(uri);
+            }
+
+            descriptor.Permissions.UnionWith(
+            [
+                OpenIddictConstants.Permissions.Endpoints.Authorization,
+                OpenIddictConstants.Permissions.Endpoints.Token,
+                OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
+                OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+                OpenIddictConstants.Permissions.ResponseTypes.Code,
+                OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId,
+                OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Profile,
+                OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess,
+                OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.ReadScope,
+            ]);
+            if (writesEnabled)
+                descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.WriteScope);
+            descriptor.AddResourcePermissions(options.Resource);
+            descriptor.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
+
+            await manager.CreateAsync(descriptor, cancellationToken);
         }
 
-        var descriptor = new OpenIddictApplicationDescriptor
+        var herdApplication = await manager.FindByClientIdAsync(options.HerdClientId, cancellationToken);
+        if (herdApplication is null)
         {
-            ClientId = options.ClientId,
-            DisplayName = "DomusMind MCP client",
-            ClientType = OpenIddictConstants.ClientTypes.Public,
-            ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
-        };
-
-        foreach (var redirectUri in options.RedirectUris)
-        {
-            if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
-                throw new InvalidOperationException($"Mcp:OAuth:RedirectUris contains an invalid URI: '{redirectUri}'.");
-
-            descriptor.RedirectUris.Add(uri);
+            var herdDescriptor = new OpenIddictApplicationDescriptor
+            {
+                ClientId = options.HerdClientId,
+                DisplayName = "Herd household agent",
+                ClientType = OpenIddictConstants.ClientTypes.Public,
+                ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
+            };
+            foreach (var redirectUri in options.RedirectUris)
+                herdDescriptor.RedirectUris.Add(new Uri(redirectUri));
+            herdDescriptor.Permissions.UnionWith(
+            [
+                OpenIddictConstants.Permissions.Endpoints.Authorization,
+                OpenIddictConstants.Permissions.Endpoints.Token,
+                OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
+                OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+                OpenIddictConstants.Permissions.ResponseTypes.Code,
+                OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId,
+                OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess,
+                OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.AgendaReadScope,
+            ]);
+            herdDescriptor.AddResourcePermissions(options.Resource);
+            herdDescriptor.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
+            await manager.CreateAsync(herdDescriptor, cancellationToken);
         }
-
-        descriptor.Permissions.UnionWith(
-        [
-            OpenIddictConstants.Permissions.Endpoints.Authorization,
-            OpenIddictConstants.Permissions.Endpoints.Token,
-            OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
-            OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
-            OpenIddictConstants.Permissions.ResponseTypes.Code,
-            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId,
-            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Profile,
-            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess,
-            OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.ReadScope,
-        ]);
-        if (writesEnabled)
-            descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.WriteScope);
-        descriptor.AddResourcePermissions(options.Resource);
-        descriptor.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
-
-        await manager.CreateAsync(descriptor, cancellationToken);
         await services.GetRequiredService<DomusMindDbContext>().SaveChangesAsync(cancellationToken);
     }
 }

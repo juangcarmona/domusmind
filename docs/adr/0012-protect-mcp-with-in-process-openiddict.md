@@ -25,6 +25,8 @@ We will host the MCP OAuth/OIDC authorization server and resource validation in 
 
 The remote resource will require the exact configured MCP resource URI and the `mcp.read` scope for this slice. Access tokens will be short-lived, resource-bound, validated against stored token state, and mapped to an existing `AuthUser`; every capability will still perform current household and member authorization. The existing local API JWT scheme will remain separate and will not be accepted as an MCP bearer token.
 
+For the named Herd first slice, the adult's authenticated OAuth identity delegates a separate grant named during consent. The grant binds one Herd OAuth client, one household, selected child member IDs, and `mcp.agenda.read`; it cannot request `mcp.read` or `mcp.write`. The grant expires within the configured maximum refresh-token lifetime (30 days by default). Current adult status and selected-child household membership are checked on refresh and each agenda call. The adult can inspect each grant and revoke it; OpenIddict authorization-entry validation rejects the next request after revocation.
+
 This record is Proposed until production key management, consent UX, client interoperability, and the security review are accepted for release.
 
 ## Consequences

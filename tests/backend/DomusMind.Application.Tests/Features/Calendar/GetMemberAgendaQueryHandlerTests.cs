@@ -1,6 +1,7 @@
 using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
@@ -11,6 +12,7 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class GetMemberAgendaQueryHandlerTests
 {
+    private static readonly Guid TestMemberId = Guid.Parse("00000000-0000-0000-0000-000000000057");
     private static DomusMindDbContext CreateDb()
         => new(new DbContextOptionsBuilder<DomusMindDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
@@ -50,10 +52,23 @@ public sealed class GetMemberAgendaQueryHandlerTests
     }
 
     private static GetMemberAgendaQuery BuildQuery(
+        DomusMindDbContext db,
         Guid familyId,
         string? from = null,
         string? to = null)
-        => new(familyId, Guid.NewGuid(), from, to, Guid.NewGuid());
+    {
+        var id = FamilyId.From(familyId);
+        if (!db.Set<DomusMind.Domain.Family.Family>().Any(family => family.Id == id))
+        {
+            var now = DateTime.UtcNow;
+            var family = DomusMind.Domain.Family.Family.Create(id, FamilyName.Create("Agenda Test Family"), null, now);
+            family.AddMember(MemberId.From(TestMemberId), MemberName.Create("Agenda Test Member"), MemberRole.Adult, now);
+            db.Set<DomusMind.Domain.Family.Family>().Add(family);
+            db.SaveChanges();
+        }
+
+        return new(familyId, TestMemberId, from, to, Guid.NewGuid());
+    }
 
     // ── Access control ────────────────────────────────────────────────────
 
@@ -65,11 +80,37 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            BuildQuery(Guid.NewGuid()),
+            BuildQuery(db, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
             .Where(e => e.Code == CalendarErrorCode.AccessDenied);
+    }
+
+    [Fact]
+    public async Task Handle_MemberFromAnotherFamily_ThrowsAccessDenied()
+    {
+        var db = CreateDb();
+        var familyAId = FamilyId.New();
+        _ = BuildQuery(db, familyAId.Value);
+        var familyBId = FamilyId.New();
+        var foreignMemberId = MemberId.New();
+        var now = DateTime.UtcNow;
+        var familyB = DomusMind.Domain.Family.Family.Create(
+            familyBId,
+            FamilyName.Create("Other Family"),
+            null,
+            now);
+        familyB.AddMember(foreignMemberId, MemberName.Create("Other Member"), MemberRole.Child, now);
+        db.Set<DomusMind.Domain.Family.Family>().Add(familyB);
+        await db.SaveChangesAsync();
+
+        var act = () => BuildHandler(db).Handle(
+            new GetMemberAgendaQuery(familyAId.Value, foreignMemberId.Value, null, null, Guid.NewGuid()),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<CalendarException>()
+            .Where(exception => exception.Code == CalendarErrorCode.AccessDenied);
     }
 
     // ── Due-date list item projection ──────────────────────────────────────
@@ -84,7 +125,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         result.Items.Should().ContainSingle(i => i.Type == "list-item" && i.Title == "Milk");
@@ -100,7 +141,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-12"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-12"),
             CancellationToken.None);
 
         result.Items.Should().NotContain(i => i.Type == "list-item");
@@ -119,7 +160,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         result.Items.Should().ContainSingle(i => i.Type == "list-item" && i.Title == "Call dentist");
@@ -137,7 +178,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Title == "Milk").Subject;
@@ -159,7 +200,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -176,7 +217,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -194,7 +235,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -212,7 +253,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -230,7 +271,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -249,7 +290,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         var item = result.Items.Should().ContainSingle(i => i.Type == "list-item").Subject;
@@ -270,7 +311,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
 
         // Query from the perspective of any member — both household items appear
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyId.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyId.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         result.Items.Count(i => i.Type == "list-item").Should().Be(2);
@@ -288,7 +329,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            BuildQuery(familyA.Value, "2026-04-11", "2026-04-11"),
+            BuildQuery(db, familyA.Value, "2026-04-11", "2026-04-11"),
             CancellationToken.None);
 
         result.Items.Where(i => i.Type == "list-item").Should().ContainSingle()

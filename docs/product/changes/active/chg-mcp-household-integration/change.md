@@ -26,6 +26,8 @@ An authenticated household member can connect a compatible AI assistant to Domus
 
 The initial value should come from a small, coherent set of common household workflows, with read access established before carefully bounded writes. Candidate early reads are the member or household agenda, pending tasks, and the current household member directory needed to resolve names safely. Candidate later reads include household lists, meal plans, routines, and responsibility areas. Candidate writes include creating or changing plans and tasks and adding an item to an existing list. The delivery plan must assess each candidate against user value, existing application support, domain ownership, permission, ambiguity, confirmation, effort, and sequencing; this list is neither exhaustive nor a mandatory tool catalog.
 
+The first named Herd-agent slice is narrower: an authenticated adult delegates access to a named integration, selects child members, and grants agenda-only read access. It does not create a family member, borrow a shared human login, expose the household-wide read catalog, or enable writes. Each grant is separately inspectable and revocable and has a bounded lifetime.
+
 ## Rationale
 
 Household coordination is often expressed as short questions and instructions, and natural-language access can reduce friction while reusing capabilities already provided by DomusMind. An interoperability interface is valuable only if it preserves household trust: authorization must be tied to the authenticated member and current household membership, writes must be explicit and reviewable, and data must continue to be governed by the existing domain contexts.
@@ -45,6 +47,7 @@ The current MCP specification defines remote HTTP authorization, protected-resou
 - What deployment shape best preserves the existing single-deployable self-hosting experience while providing a remotely reachable, isolated MCP resource: an endpoint in the API host, or a separate component? This requires an architecture and operational assessment.
 - How should a household member explicitly confirm a consequential write when the connected client does not offer a consistent confirmation surface? Which writes can be considered low-impact enough for an individually granted write scope?
 - How should OAuth grants identify a household when one user belongs to multiple households, and how should changes to membership, role, or member access invalidate or narrow an existing grant?
+- What household-local time-zone authority should assistant clients use? The current product model does not define a household time zone; clients must not silently substitute server or connector time.
 - Should scoped Personal Access Tokens be supported for trusted local agents and development, and if so, what lifetime, storage, rotation, revocation, and restrictions are acceptable? They are not the target for remote integrations.
 - Which clients and client plans/configurations are in the supported initial interoperability promise, given differences in HTTP transport, OAuth registration, private-network connectivity, write approvals, and local STDIO support?
 
@@ -55,6 +58,7 @@ The current MCP specification defines remote HTTP authorization, protected-resou
 - The initial capability set is prioritized from repository evidence rather than copied mechanically from API endpoints; each proposed capability has its value, owning context, supporting query/command, permissions, read/write class, ambiguity and confirmation needs, effort, and phase recorded in the delivery plan.
 - The product definition makes clear that MCP is an interoperability interface, not a domain, data store, LLM dependency, or autonomous agent framework.
 - Authorization/consent, security and safety expectations, success criteria, out-of-scope areas, unresolved decisions, and impacts on existing specifications are explicit and reviewable while this change remains a draft.
+- The first named Herd grant is limited to adult-delegated, individually revocable agenda reads for selected children; writes and the wider household read catalog require a separate grant decision.
 - Existing domain specifications remain canonical; accepted Product Change review determines which context specifications need focused MCP-facing contracts, without duplicating their domain behavior.
 
 ## Out of Scope

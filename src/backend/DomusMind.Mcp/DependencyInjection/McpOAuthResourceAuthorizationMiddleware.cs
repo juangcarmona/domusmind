@@ -5,6 +5,8 @@ using Microsoft.Extensions.Logging;
 using DomusMind.Application.Abstractions.Security;
 using System.Diagnostics;
 using System.Security.Claims;
+using System.Globalization;
+using DomusMind.Contracts.Auth;
 
 namespace DomusMind.Mcp.DependencyInjection;
 
@@ -32,17 +34,31 @@ internal sealed class McpOAuthResourceAuthorizationMiddleware(
         {
             await RejectAsync(context, logger, StatusCodes.Status401Unauthorized, "unauthenticated");
             context.Response.Headers.WWWAuthenticate =
-                $"Bearer resource_metadata=\"{options.Value.ProtectedResourceMetadataPath}\", scope=\"mcp.read\"";
+                $"Bearer resource_metadata=\"{options.Value.ProtectedResourceMetadataPath}\", scope=\"mcp.read mcp.agenda.read\"";
             return;
         }
 
         var scopes = result.Principal.FindAll("scope")
             .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .ToHashSet(StringComparer.Ordinal);
-        if (!scopes.Contains("mcp.read"))
+        if (!scopes.Contains("mcp.read") && !scopes.Contains("mcp.agenda.read"))
         {
             await RejectAsync(context, logger, StatusCodes.Status403Forbidden, "insufficient_scope", result.Principal);
             return;
+        }
+
+        if (scopes.Contains(McpAuthorizationClaims.AgendaReadScope))
+        {
+            var expiry = result.Principal.FindFirst(McpAuthorizationClaims.GrantExpiresAtUtc)?.Value;
+            if (string.IsNullOrWhiteSpace(expiry) ||
+                !DateTimeOffset.TryParse(expiry, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var expiresAt) ||
+                expiresAt <= DateTimeOffset.UtcNow ||
+                !result.Principal.HasClaim(claim => claim.Type == McpAuthorizationClaims.IntegrationName) ||
+                !result.Principal.HasClaim(claim => claim.Type == McpAuthorizationClaims.MemberId))
+            {
+                await RejectAsync(context, logger, StatusCodes.Status403Forbidden, "invalid_or_expired_agenda_grant", result.Principal);
+                return;
+            }
         }
 
         var audiences = result.Principal.FindAll("aud")

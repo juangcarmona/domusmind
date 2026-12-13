@@ -36,6 +36,13 @@ public sealed class GetMemberAgendaQueryHandler
             throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
         var memberId = MemberId.From(query.MemberId);
+        var family = await _dbContext.Set<Domain.Family.Family>()
+            .AsNoTracking()
+            .Include(candidate => candidate.Members)
+            .SingleOrDefaultAsync(candidate => candidate.Id == FamilyId.From(query.FamilyId), cancellationToken);
+        if (family is null || family.Members.All(member => member.Id != memberId))
+            throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this member agenda is denied.");
+
         var now = DateTime.UtcNow;
 
         DateTime windowStart = query.From is not null

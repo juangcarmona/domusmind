@@ -14,6 +14,7 @@ using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
 using DomusMind.Contracts.MealPlanning;
 using DomusMind.Mcp.Authorization;
+using DomusMind.Contracts.Auth;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -40,6 +41,8 @@ public sealed class DomusMindHouseholdReadTools
     {
         if (!identityAccessor.TryGet(out var identity))
             return Audited(logger, "lists_get", Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope))
+            return Audited(logger, "lists_get", Error("ACCESS_DENIED", "The mcp.read scope is required."), identityAccessor, identity);
 
         Guid? requestedListId = null;
         if (!string.IsNullOrWhiteSpace(listId) &&
@@ -120,6 +123,8 @@ public sealed class DomusMindHouseholdReadTools
             return Audited(logger, "meal_plan_get", Error("INVALID_INPUT", "weekStart must be an exact yyyy-MM-dd date."), identityAccessor);
         if (!identityAccessor.TryGet(out var identity))
             return Audited(logger, "meal_plan_get", Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope))
+            return Audited(logger, "meal_plan_get", Error("ACCESS_DENIED", "The mcp.read scope is required."), identityAccessor, identity);
 
         try
         {
@@ -178,6 +183,8 @@ public sealed class DomusMindHouseholdReadTools
     {
         if (!identityAccessor.TryGet(out var identity))
             return Audited(logger, "routines_get", Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope))
+            return Audited(logger, "routines_get", Error("ACCESS_DENIED", "The mcp.read scope is required."), identityAccessor, identity);
         try
         {
             using var culture = new InvariantCultureScope();
@@ -218,6 +225,8 @@ public sealed class DomusMindHouseholdReadTools
     {
         if (!identityAccessor.TryGet(out var identity))
             return Audited(logger, "areas_get", Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope))
+            return Audited(logger, "areas_get", Error("ACCESS_DENIED", "The mcp.read scope is required."), identityAccessor, identity);
         try
         {
             using var culture = new InvariantCultureScope();

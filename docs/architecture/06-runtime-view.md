@@ -33,6 +33,12 @@ sequenceDiagram
 
 The Origin guard does not replace Host or forwarded-host validation, OAuth authentication, or domain authorization. The route is intentionally data-free until the follow-on authorization and capability issues are complete.
 
+## Named Herd agent agenda grant
+
+The named-agent consent is delegated by an authenticated adult. It records an integration label, a single household, selected children, the `mcp.agenda.read` scope and a bounded expiry in the OpenIddict authorization. Each refresh and agenda request rechecks that the authorizer is still an adult in the household and that every selected member is still a child in that household. The resource exposes only that member's native and imported calendar events; broader household reads and write tools reject this scope. The adult can list the grant and revoke its authorization entry, which invalidates access on the next request.
+
+The current family model has no household time-zone field. Agenda timestamps are therefore returned as UTC until the product defines an authoritative household-local time zone; neither the server nor Herd connector may be silently treated as that authority.
+
 ## Command through the internal dispatcher
 
 Every state change follows the same path through the internal mediator ([ADR-0001](../adr/0001-use-an-internal-application-mediator.md)). Scheduling a plan is representative.
