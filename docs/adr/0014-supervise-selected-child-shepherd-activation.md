@@ -1,9 +1,9 @@
 ---
 name: supervise-selected-child-shepherd-activation
 description: Bound the existing OAuth implementation to a supervised selected-child read-only pilot.
-status: Proposed
+status: Accepted
 date: 2026-12-13
-deciders: []
+deciders: [Juan G. Carmona]
 tags:
   - authentication
   - authorization
@@ -22,7 +22,7 @@ not an activated grant. The broader MCP Product Change and ADR-0013 remain
 proposals. Canonical household settings mention timezone, while the implementation
 does not yet persist that authority.
 
-## Proposed decision
+## Decision
 
 For this pilot only, reuse the existing in-process OpenIddict implementation and
 current adult/member authorization. Do not introduce a family member for the
@@ -34,8 +34,8 @@ household, selected children, exact client/resource and agenda-only scope.
 Use the household's manager-controlled IANA timezone preference as authority for
 local agenda dates. Persist and expose that source through the authorized
 integration contract. Never substitute server, device or connector timezone.
-The recommended initial value `Europe/Madrid` requires owner confirmation and is
-not a hardcoded deployment default.
+The owner confirmed `Europe/Madrid` on 2026-12-13. It must be persisted through
+the manager-authorized settings flow, never a hardcoded deployment default.
 
 Keep issuer/resource and callback on verified private HTTPS. Persist separate TLS,
 signing and encryption material outside writable container layers. Register the
@@ -48,10 +48,9 @@ adult explicitly consents again. Only those real outcomes satisfy issue #387.
 
 ## Status and scope
 
-This record remains Proposed until the owner explicitly approves the narrow
-product and activation decision. It does not accept the broader write-capable MCP
+The owner accepted this narrow product and activation decision on 2026-12-13. It does not accept the broader write-capable MCP
 roadmap, grant consent, select children or certify an active service. The
-[narrow Product Change](../product/changes/active/chg-shepherd-agenda-activation/change.md)
+[narrow Product Change](../product/changes/completed/chg-shepherd-agenda-activation/change.md)
 and [coordinated activation ledger](../delivery/plans/issue-387-coordinated-activation.md)
 retain their separate approval and runtime evidence.
 

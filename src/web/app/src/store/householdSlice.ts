@@ -151,6 +151,7 @@ const householdSlice = createSlice({
           state.family.primaryLanguageCode = action.payload.primaryLanguageCode;
           state.family.firstDayOfWeek = action.payload.firstDayOfWeek;
           state.family.dateFormatPreference = action.payload.dateFormatPreference;
+          state.family.timeZoneId = action.payload.timeZoneId;
         }
       });
   },

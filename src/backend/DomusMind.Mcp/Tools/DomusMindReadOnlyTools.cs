@@ -6,6 +6,7 @@ using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family;
+using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Auth;
@@ -179,10 +180,13 @@ public sealed class DomusMindReadOnlyTools
             if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
                 visibleMembers.Count() != identity.MemberIds?.Count)
                 return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
+            var family = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
+                ? await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken)
+                : null;
             var output = new HouseholdMembersOutput(visibleMembers.Select(member => new HouseholdMemberOutput(
                 member.MemberId,
                 string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
-                member.Role)).ToArray());
+                member.Role)).ToArray(), family?.TimeZoneId, family is null ? null : "domusmind:household-settings");
 
             return Audited(logger, "household_members_list", Success(output), identityAccessor, identity);
         }
@@ -294,7 +298,8 @@ public sealed record AgendaListItemOutput(
 
 public sealed record AgendaNoteOutput(string Text, DateOnly Date, DateTime CreatedAtUtc);
 
-public sealed record HouseholdMembersOutput(IReadOnlyCollection<HouseholdMemberOutput> Members);
+public sealed record HouseholdMembersOutput(IReadOnlyCollection<HouseholdMemberOutput> Members,
+    string? HouseholdTimeZone = null, string? TimeZoneAuthority = null);
 
 public sealed record HouseholdMemberOutput(Guid MemberId, string Name, string Role);
 

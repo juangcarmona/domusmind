@@ -20,7 +20,7 @@ provenance:
 
 ## Goal
 
-The household's name, primary language, first day of week, date format and timezone match how the household lives. The timezone is proposed by CHG-HOUSEHOLD-ASSETS-001; other settings are current product (observed: src/backend/DomusMind.Domain/Family/Family.cs, UpdateSettings).
+The household's name, primary language, first day of week, date format and timezone match how the household lives. The configured household timezone is the authoritative source for household-local dates and assistant agenda answers; it is not inferred from a device, server or connector.
 
 ## Trigger
 

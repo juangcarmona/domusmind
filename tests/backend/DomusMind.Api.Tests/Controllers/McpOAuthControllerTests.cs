@@ -9,6 +9,8 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Application.Features.Family.GetFamily;
+using DomusMind.Application.Features.Family.GetMyFamily;
 using DomusMind.Api.Controllers;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
@@ -50,7 +52,7 @@ public sealed class McpOAuthControllerTests
             client,
             "openid offline_access mcp.agenda.read",
             "herd-test-client",
-            TestHost.TestChildId);
+            TestHost.TestChildId, omitHousehold: true);
         Assert.Equal(HttpStatusCode.Redirect, status);
         Assert.NotNull(code);
 
@@ -79,6 +81,27 @@ public sealed class McpOAuthControllerTests
             ClientInfo = new Implementation { Name = "Herd.Tests", Version = "1.0" },
             ProtocolVersion = "2026-07-28",
         });
+
+        using var grantRequest = new HttpRequestMessage(HttpMethod.Get, "/oauth/herd-grant");
+        grantRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var grantResponse = await client.SendAsync(grantRequest);
+        Assert.Equal(HttpStatusCode.OK, grantResponse.StatusCode);
+        Assert.True(grantResponse.Headers.CacheControl?.NoStore);
+        using var grantJson = JsonDocument.Parse(await grantResponse.Content.ReadAsStringAsync());
+        Assert.Equal("Europe/Madrid", grantJson.RootElement.GetProperty("householdTimeZone").GetString());
+        Assert.Equal("domusmind:household-settings", grantJson.RootElement.GetProperty("timeZoneAuthority").GetString());
+        Assert.Single(grantJson.RootElement.GetProperty("memberIds").EnumerateArray());
+        using var anonymousGrant = await client.GetAsync("/oauth/herd-grant");
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousGrant.StatusCode);
+
+        var directoryResult = await mcpClient.CallToolAsync("household_members_list", new Dictionary<string, object?>());
+        Assert.NotEqual(true, directoryResult.IsError);
+        Assert.Equal("Europe/Madrid", directoryResult.StructuredContent!.Value.GetProperty("householdTimeZone").GetString());
+        using var managementRequest = new HttpRequestMessage(HttpMethod.Get, "/oauth/grants");
+        managementRequest.Headers.TryAddWithoutValidation("Cookie", host.AuthorizationCookies);
+        using var managementResponse = await client.SendAsync(managementRequest);
+        Assert.Equal(HttpStatusCode.OK, managementResponse.StatusCode);
+        Assert.Contains("Revoke this grant", await managementResponse.Content.ReadAsStringAsync());
 
         var agendaResult = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
         {
@@ -126,6 +149,31 @@ public sealed class McpOAuthControllerTests
         revokedRequest.Headers.TryAddWithoutValidation("MCP-Protocol-Version", "2026-07-28");
         using var revokedResponse = await client.SendAsync(revokedRequest);
         Assert.Equal(HttpStatusCode.Unauthorized, revokedResponse.StatusCode);
+        using var revokedGrantRequest = new HttpRequestMessage(HttpMethod.Get, "/oauth/herd-grant");
+        revokedGrantRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        using var revokedGrant = await client.SendAsync(revokedGrantRequest);
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedGrant.StatusCode);
+    }
+
+    [Fact]
+    public async Task Current_grant_metadata_rejects_broad_household_tokens()
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true);
+        using var client = host.CreateClient();
+        var (_, code, verifier) = await host.IssueAuthorizationCodeAsync(client);
+        using var tokenResponse = await client.PostAsync("/oauth/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code", ["client_id"] = "test-client", ["code"] = code!,
+            ["redirect_uri"] = "https://client.test/callback", ["code_verifier"] = verifier,
+            ["resource"] = "https://domusmind.test/mcp",
+        }));
+        Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
+        using var tokenJson = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/oauth/herd-grant");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenJson.RootElement.GetProperty("access_token").GetString());
+        using var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.DoesNotContain("householdId", await response.Content.ReadAsStringAsync());
     }
 
     [Fact]
@@ -828,6 +876,8 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<
                 IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
                 GetFamilyMembersQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<GetFamilyQuery, FamilyResponse>, GetFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<GetMyFamilyQuery, FamilyResponse>, GetMyFamilyQueryHandler>();
             builder.Services.AddAntiforgery();
             builder.Services.AddDbContext<DomusMindDbContext>(options =>
                 options.UseInMemoryDatabase(databaseName, databaseRoot));
@@ -881,6 +931,7 @@ public sealed class McpOAuthControllerTests
                         FamilyName.Create("OAuth Household"),
                         null,
                         now);
+                    family.UpdateSettings(family.Name, null, null, null, now, "Europe/Madrid");
                     var member = family.AddMember(
                         MemberId.New(),
                         MemberName.Create("OAuth Test Member"),
@@ -964,7 +1015,7 @@ public sealed class McpOAuthControllerTests
             HttpClient client,
             string scope = "openid offline_access mcp.read",
             string clientId = "test-client",
-            Guid? selectedMemberId = null)
+            Guid? selectedMemberId = null, bool omitHousehold = false)
         {
             const string verifier = "test-code-verifier-012345678901234567890123456789";
             var challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
@@ -980,6 +1031,7 @@ public sealed class McpOAuthControllerTests
                 $"household_id={TestHouseholdId}",
                 "state=replay-test");
 
+            if (omitHousehold) authorizeUrl = authorizeUrl.Replace($"household_id={TestHouseholdId}&", "");
             using var loginRedirect = await client.GetAsync(authorizeUrl);
             var loginRedirectBody = await loginRedirect.Content.ReadAsStringAsync();
             if (loginRedirect.Headers.Location is null)

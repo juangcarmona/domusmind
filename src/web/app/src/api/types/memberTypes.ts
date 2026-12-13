@@ -11,6 +11,7 @@ export interface FamilyResponse {
   memberCount: number;
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
+  timeZoneId?: string | null;
 }
 
 export interface CreateFamilyRequest {
@@ -191,6 +192,7 @@ export interface UpdateFamilySettingsRequest {
   primaryLanguageCode?: string | null;
   firstDayOfWeek?: string | null;
   dateFormatPreference?: string | null;
+  timeZoneId?: string | null;
 }
 
 export interface UpdateFamilySettingsResponse {
@@ -199,6 +201,7 @@ export interface UpdateFamilySettingsResponse {
   primaryLanguageCode: string | null;
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
+  timeZoneId?: string | null;
 }
 
 export interface AdditionalMemberRequest {

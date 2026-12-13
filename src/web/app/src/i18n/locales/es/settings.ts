@@ -18,6 +18,8 @@ export default {
     noHousehold: "Sin hogar vinculado.",
   },
   household: {
+    timeZone: "Zona horaria oficial (IANA)",
+    timeZoneHelp: "Un administrador del hogar configura la zona de las fechas de la agenda delegada; por ejemplo, Europe/Madrid.",
     title: "Hogar",
     name: "Nombre del hogar",
     language: "Idioma predeterminado",

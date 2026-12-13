@@ -17,8 +17,11 @@ Observed on 2026-12-13:
   connector/enrollment tests, skill integrity and whitespace checks passed. No
   blocking source finding was established. This is separate from product approval,
   native GitHub owner approval, merge and runtime qualification.
-- Active Herd remains `c8f3f29`, with six agents and no DomusMind connection,
-  agenda grants or delegated token file. The candidate image is not deployed. Source merge 87a8ac0 does not change this runtime observation.
+- Herd was initially still on `c8f3f29`. The reviewed merge `87a8ac0` is now
+  deployed from an isolated checkout with all six agents ready. Actual gateway
+  assembly metadata, package hash and every running immutable image were checked;
+  the deployment row below contains the identities. It has no DomusMind connection,
+  agenda grants or delegated token. The inference PID is unchanged.
 - DomusMind main is `1b28677068c9a6b9b9dd4889e3c3172734002122`. Node Home runs
   `ghcr.io/juangcarmona/domusmind:0.3.0-beta.3`, image ID
   `sha256:f75c42d437629a1031cce3abdb061adc0c3596c16126a5154e116289bb127612`.
@@ -28,31 +31,32 @@ Observed on 2026-12-13:
   existing Data Protection mount. A read-only query of OpenIddict application
   metadata found zero registrations for `domusmind-herd-agent`. No household
   records, credentials or agenda payloads were queried.
-- Both relevant product proposals are still draft. ADR-0013 remains Proposed.
-  DomusMind's Family model has no authoritative household time-zone field.
+- At initial inspection both proposals were draft and Family lacked a persisted
+  timezone. The owner approved the narrow contracts and Europe/Madrid on 2026-12-13;
+  both Product Changes have now been applied in review branches. ADR-0014 is accepted.
+  ADR-0013 and the broader MCP/write roadmap remain proposed.
 
-The narrow [activation Product Change](../../product/changes/active/chg-shepherd-agenda-activation/change.md)
-reuses the existing manager-controlled household settings artifacts, which already
-mention timezone but retain a proposed-field caveat. It proposes two agenda-grant
-artifacts and clarifies those three settings artifacts rather than introducing a
-parallel connector-owned timezone. [ADR-0014](../../adr/0014-supervise-selected-child-shepherd-activation.md)
-offers a limited in-process OAuth pilot decision; the broader proposal remains
-unapproved. Neither document has been applied or accepted.
+The owner approved and authorized native application of the narrow
+[Product Change](../../product/changes/completed/chg-shepherd-agenda-activation/change.md)
+on 2026-12-13, including its six unaffected-impact judgments and Europe/Madrid.
+[ADR-0014](../../adr/0014-supervise-selected-child-shepherd-activation.md) records
+the accepted limited in-process OAuth pilot. This decision supplies no adult
+consent, selected children, deployed revision or live acceptance.
 
 ## One activation ledger
 
 | Requirement | Responsible | Current evidence and remaining proof |
 | --- | --- | --- |
 | Exact connector review | Coordinating agent, Herd | Independent source review and 28 focused tests passed at 6da2811; re-review any corrective commit |
-| CI and merge | Coordinating agent, Herd | Exact-head CI and fresh scope checks passed before merge 87a8ac0; retain its native push CI separately; canonical product apply and activation remain gated |
+| CI and merge | Coordinating agent, Herd | Exact-head CI and fresh scope checks passed before merge 87a8ac0; retain its native push CI separately; both narrow product contracts are applied in review branches; activation remains gated |
 | HTTPS and private reachability | Coordinating agent, DomusMind | Actual listener is HTTP/wildcard; prepare private-interface TLS proxy and loopback backend; verify normal chain/host checks from Bastion and the adult device plus LAN/VPN scope |
 | Persistent TLS and OAuth keys | Coordinating agent, both hosts | OAuth mounts are absent; prepare separate private persistent TLS/signing/encryption material; verify permissions, certificate validity, actual mounts, restart identity and rollback; files/templates alone are not runtime evidence |
 | Issuer/resource and client | Coordinating agent, DomusMind | No registered Herd client; recommended private issuer `https://192.168.0.2/`, resource `https://192.168.0.2/mcp`; verify exact discovery, registered record, resource audience, PKCE and read scope after activation |
-| Private callback | Coordinating agent, Herd | Recommended `https://192.168.0.3:17647/domusmind/callback`; implement and qualify a private one-use receiver before enrollment; the existing helper does not provide it |
-| Narrow product decision | Owner, preparation by coordinating agent | Approve only adult-delegated selected-child agenda access and its in-process OAuth boundary; do not silently approve the broader MCP/write roadmap |
-| Official household time zone | Owner chooses; coordinating agent implements in DomusMind | Recommend an explicit per-household DomusMind preference, initially `Europe/Madrid` only if confirmed; expose it through the authorized grant contract and bind Herd to that authority; no server/connector fallback |
-| Adult consent and selected children | Authorized adult in DomusMind; coordinating agent supplies private flow | No actual consent received; authenticate and choose household/children in the private UI, never in chat; verify the resulting exact grant, expiry, member set and read-only scope |
-| Deployed Herd revision | Coordinating agent, Herd | Record merged source/tree, immutable image, host package hashes, actual running containers and restored six-agent health; merge is not deployment |
+| Private callback | Coordinating agent, Herd | Recommended `https://192.168.0.3:17647/domusmind/callback`; bounded one-use TLS receiver prepared in Herd; qualified against owned TLS fixtures; actual listener/device trust remain unverified |
+| Narrow product decision | Owner, preparation by coordinating agent | Approved by Juan on 2026-12-13: selected-child reads and limited in-process OAuth; native apply completed in both review branches; broader MCP/write scope remains unapproved |
+| Official household time zone | Owner chooses; coordinating agent implements in DomusMind | Owner confirmed `Europe/Madrid`; persisted nullable manager-controlled Family.TimeZoneId, settings UI/API and grant/MCP projection prepared; the actual household value is not yet configured or verified |
+| Adult consent and selected children | Authorized adult in DomusMind; coordinating agent supplies private flow | No actual consent received; new private flow resolves the authenticated adult's household and obtains selected children only after consent; bearer-authenticated exact-grant metadata replaces browser JSON export; real grant/expiry/member set still require proof |
+| Deployed Herd revision | Coordinating agent, Herd | Verified live 87a8ac0f8158cbc31696d5764c8edd90becd0bf1 through gateway assembly metadata; all six containers use sha256:a6579cfa9141f007b9bae03f9324e2e59f79d9fceacc8e7ed92bec443f5fbb5b; gateway DLL SHA-256 2a2ab0ec04cd519093a64baf7caa61e1f66984b33d06b250e1adb1dfb3ee490d; operator and six health endpoints recovered; no DomusMind connection/token |
 | Real agenda read | Coordinating agent, supervised | After all gates, one question and an explicit household-local date; compare authenticated tool evidence and authorized member coverage with the private result; synthetic results cannot satisfy this row |
 | Real revocation | Adult revokes in DomusMind; coordinating agent verifies | Fresh read must return no family payload, and an old request key must not replay prior evidence; retain the grant revoked unless the adult explicitly consents again |
 
@@ -80,10 +84,17 @@ configuration privately without printing secret-bearing Compose output. Verify
 `HouseholdWrites=false` in effective runtime settings and negative authorization
 checks, not just in this overlay.
 
-The narrow product/time-zone decision controls the remaining product-dependent
-code. The coordinating agent prepares corrections in the owning repository,
-checks them and presents any required owner decision once. Adult consent supplies
-the actual selected children; no connector-side guess substitutes for it.
+The personal product/time-zone decision is complete. Corrections remain in their
+owning review branches: DomusMind persists the official IANA setting and exposes
+only current named-grant metadata; Herd checks the live source authority on every
+read and stages credentials through a private, five-minute one-use TLS callback.
+The helper never promotes a candidate runtime. The adult can inspect and revoke
+access at `/oauth/grants`; no identifiers or exports are required through chat.
+
+Do not promote these corrective commits without independent review and current-head
+CI. The coordinator authored the corrections; self-review is not independent
+acceptance. The owner prohibited subagents, so no review agent is launched.
+Adult consent and selected children remain private application actions.
 
 ## Reversal and evidence separation
 
@@ -113,5 +124,65 @@ persistence is claimed from those checks.
 Product/architecture checks and all 1,145 existing citations passed before the
 narrow proposal was added. The final narrow Product Change validates with zero
 errors and four existing provenance warnings. Its six digest-pinned impact
-acknowledgements are proposed for owner review, not owner-approved exemptions;
+acknowledgements were explicitly included in the owner-approved narrow change;
 the native CLI calculated their digests from the exact staged future model.
+
+
+## Corrective rollout and rollback procedure
+
+1. Bind independent review and current-head CI to the exact corrective PRs in both
+   repositories. Verify merge commits and their own main-branch CI before promotion.
+2. Before replacing DomusMind, back up PostgreSQL consistently with the existing
+   operator credentials on Node Home (private file, no secret output), the actual
+   Compose/.env files, image digest, Data Protection and separate OAuth/TLS keys.
+   Record checksums and test that the backup can be restored to an isolated database.
+3. Build/pull only the reviewed immutable application image. The additive nullable
+   `families.time_zone_id` migration has no household-specific default or data write.
+   Start only `domusmind` and the private TLS proxy in the existing Compose project;
+   never start unrelated repository services. Recheck the trusted Docker gateway IP.
+4. Verify backend loopback publication, exact private TLS listener/CIDR refusal,
+   normal chain/IP validation, discovery issuer/resource, registered client and
+   PKCE permissions, effective HouseholdWrites=false, separate certificate mounts,
+   and unchanged certificate fingerprints after a controlled application restart.
+5. Qualify and stage the corresponding Herd host package/image with all six existing
+   animals preserved. While idle, retain the previous image/config/catalog/package
+   and control-state recovery point. Verify actual assembly revision, immutable
+   image IDs and health after promotion; source checkout alone is insufficient.
+6. Configure Europe/Madrid through the manager-authorized private household settings
+   UI. Open the bounded private callback only when the adult is ready, using verified
+   private trust. The adult signs into DomusMind and explicitly selects children.
+   Verify the current grant and actual official zone before applying the candidate
+   runtime and its two exact independent read grants.
+7. Complete the bounded real read and actual adult revocation/fresh denial described
+   in the ledger. Leave the grant revoked. Issue #387 stays open until both real
+   outcomes are demonstrated.
+
+If promotion fails, stop new enrollment, retain audit evidence, restore the previous
+Herd image/package/config/catalog and compatible idle state, and restore the old
+DomusMind image/Compose/key configuration. The additive nullable zone column can
+remain with the old application; do not drop it merely to revert binaries. Restore
+the database only from the verified recovery point when necessary and with no
+intervening user writes to discard. Revoke any attempted grant through DomusMind;
+rollback alone never revokes consent. Retest health and metadata without running
+a model or granting access again.
+
+
+## Corrective local verification
+
+DomusMind's full backend suite passed against a disposable PostgreSQL instance:
+936 tests, zero skipped. This includes the actual EF migration path; no production
+household data was used. The final affected API suite passed 85 tests, including rejection of
+broad household bearer tokens at the named-grant metadata endpoint. Web build,
+lint (existing warnings) and 62 tests passed. Eight synthetic browser scenarios
+exercise manager save and non-manager read-only state on desktop/mobile and both
+themes. They caught a missing thunk field; forwarding is fixed and the scenarios
+now pass. Product verification has 1,150 current citations and no stale/tampered/
+unresolved references. Existing draft provenance warnings remain.
+
+The local dependency restore also reports existing NuGet security advisories,
+including Microsoft.Bcl.Cryptography and Microsoft.Kiota.Abstractions; these were
+not introduced or upgraded by this change. Preserve that finding for independent
+review and the native dependency/CodeQL checks. Local success does not waive it.
+Independent review, current-head CI and merge of these corrective commits remain
+separate requirements. No corrective source, real grant or household setting has
+been promoted in DomusMind.

@@ -624,6 +624,11 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("primary_language_code");
 
+                    b.Property<string>("TimeZoneId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("time_zone_id");
+
                     b.HasKey("Id");
 
                     b.ToTable("families", (string)null);
@@ -1625,9 +1630,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<DateTime?>("ResultExpiresAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid");
 
@@ -1651,6 +1653,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("ResultExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("ResultJson")
                         .HasColumnType("jsonb");

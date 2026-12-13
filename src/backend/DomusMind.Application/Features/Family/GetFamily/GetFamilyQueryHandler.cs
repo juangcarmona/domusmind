@@ -44,6 +44,7 @@ public sealed class GetFamilyQueryHandler : IQueryHandler<GetFamilyQuery, Family
             family.CreatedAtUtc,
             family.Members.Count,
             family.FirstDayOfWeek,
-            family.DateFormatPreference);
+            family.DateFormatPreference,
+            family.TimeZoneId);
     }
 }
