@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace DomusMind.Infrastructure.Mcp;
 
@@ -57,7 +58,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         CancellationToken cancellationToken = default)
     {
         request = NormalizeRequest(request);
-        for (var attempt = 0; attempt < 2; attempt++)
+        for (var attempt = 0; attempt < 3; attempt++)
         {
             try
             {
@@ -68,6 +69,17 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (Exception exception) when (IsSerializationConflict(exception) && attempt < 2)
+            {
+                _db.ChangeTracker.Clear();
+                await Task.Delay(TimeSpan.FromMilliseconds(20 * (attempt + 1)), cancellationToken);
+            }
+            catch (Exception exception) when (IsSerializationConflict(exception))
+            {
+                var outcome = Error("OPERATION_STATUS_UNKNOWN", "The operation outcome is unknown. Retry with the same idempotency key.");
+                AuditDecision(request, outcome);
+                return outcome;
             }
             catch (McpCommitUncertainException)
             {
@@ -100,6 +112,17 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         }
 
         return Error("OPERATION_STATUS_UNKNOWN", "The operation outcome is unknown. Retry with the same idempotency key.");
+    }
+
+    private static bool IsSerializationConflict(Exception exception)
+    {
+        for (Exception? failure = exception; failure is not null; failure = failure.InnerException)
+        {
+            if (failure is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure })
+                return true;
+        }
+
+        return false;
     }
 
     private async Task<McpConfirmedWriteOutcome> ExecuteListItemAddCoreAsync(
