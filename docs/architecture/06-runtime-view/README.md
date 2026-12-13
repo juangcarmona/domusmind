@@ -12,6 +12,26 @@ With `Bff:Enabled` in development, the SPA opens `/api/session/login`; the API h
 
 Participants are the building blocks of [section 05](../05-building-block-view/README.md). Each scenario describes the code as it runs today; where it differs from the intended design the difference is stated and tracked in [section 11](../11-risks-and-technical-debt/README.md).
 
+## MCP transport and delegated capabilities
+
+The SDK-owned Streamable HTTP endpoint is hosted in the existing API process. Its
+tools are registered only when the corresponding capability switch is enabled.
+OAuth authorization, exact audience and household checks guard all data-bearing
+requests ([ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md)).
+
+![MCP request boundary](./diagrams/mcp-request-boundary.png)
+<!-- diagram-source: ./diagrams/mcp-request-boundary.mmd sha256:b7f2d0bc36f7645eb428b8aa1d936c4ff9ba607d74a96904546b709c85c4e32b png-sha256:9edc0e0bf16760c0bcb609e20f10f82ad8b09e267b59f724c08f12e8159cc52b -->
+
+The Origin guard is separate from Host and forwarded-host validation, OAuth
+authentication and domain authorization. The capability catalog is empty when
+its switches remain disabled.
+
+## Named Herd agent agenda grant
+
+The named-agent consent is delegated by an authenticated adult. It records an integration label, a single household, selected children, the `mcp.agenda.read` scope and a bounded expiry in the OpenIddict authorization. Each refresh and agenda request rechecks that the authorizer is still an adult in the household and that every selected member is still a child in that household. The resource exposes only that member's native and imported calendar events; broader household reads and write tools reject this scope. The adult can list the grant and revoke its authorization entry, which invalidates access on the next request.
+
+The current family model has no household time-zone field. Agenda timestamps are therefore returned as UTC until the product defines an authoritative household-local time zone; neither the server nor Herd connector may be silently treated as that authority.
+
 ## Command through the internal dispatcher
 
 Every state change follows the same path through the internal mediator ([ADR-0001](../../adr/0001-use-an-internal-application-mediator.md)). Scheduling a plan is representative.

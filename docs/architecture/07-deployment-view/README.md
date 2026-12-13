@@ -24,6 +24,7 @@ A household runs DomusMind on one Docker host as a Compose stack. Stable release
 - **Reverse proxy** is not part of the stack. The container speaks HTTP only; HTTPS and external exposure are the operator's responsibility, following the pattern `https://domusmind.example.com -> http://host:24365`. Forwarded scheme, host and client address are honored only from explicitly configured proxy IPs or networks; forwarded hosts can also be allowlisted. The proxy owns public HTTP-to-HTTPS redirection.
 - **Application diagnostics** use the image health check against `/api/system/ping`; Compose exposes its health status. The API logs the image version and commit at startup. Swagger is enabled in Development and disabled by default in Production, where an operator can enable it through configuration.
 - **Microsoft identity platform and Graph** are reached outbound only when a member connects an Outlook calendar; the Graph client and the periodic refresh worker run inside the `domusmind` process (see [ADR-0003](../../adr/0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
+- **MCP** uses the same API container and database. OAuth and household capability switches are disabled by default; enabling a named-agent agenda grant requires the operator's TLS endpoint, OAuth issuer and resource configuration. No separate MCP service is deployed ([ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md)).
 
 On every start the application applies pending EF Core migrations, then runs the optional bootstrap-admin seed and the supported-language seed before serving requests ([`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs)). There is no separate migration job.
 
@@ -46,6 +47,7 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 | Building block or artifact | Infrastructure element | Environment |
 | --- | --- | --- |
 | `DomusMind.Api` with `Application`, `Domain`, `Infrastructure`, `Contracts` (one process) | `domusmind` container, port 8080 | Self-hosted |
+| `DomusMind.Mcp` protocol adapter | Inside the `domusmind` container; `/mcp` on the same published port when configured | Self-hosted |
 | Web app (`src/web/app`, React + Vite build) | Static files in the `domusmind` container's `wwwroot`, SPA fallback in ASP.NET Core | Self-hosted |
 | `ExternalCalendarRefreshWorker` hosted service | Inside the `domusmind` process | Self-hosted |
 | `DomusMindDbContext` schema and event log | `postgres` container, database `domusmind`, volume `postgres_data` | Self-hosted |
