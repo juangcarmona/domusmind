@@ -4,9 +4,11 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
+using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Contracts.Calendar;
+using DomusMind.Contracts.Auth;
 using DomusMind.Mcp.Authorization;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol.Protocol;
@@ -46,9 +48,55 @@ public sealed class DomusMindReadOnlyTools
             return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
         }
 
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope) && !identity.HasScope(McpAuthorizationClaims.AgendaReadScope))
+            return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "An agenda read grant is required."), identityAccessor, identity);
+
         try
         {
             using var culture = new InvariantCultureScope();
+            if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope))
+            {
+                if (identity.MemberIds is not { Count: > 0 })
+                    return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "No member agenda is authorized."), identityAccessor, identity);
+
+                var directory = await dispatcher.Dispatch(new GetFamilyMembersQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+                if (!directory.Any(member => member.IsCurrentUser &&
+                                             string.Equals(member.Role, "Adult", StringComparison.OrdinalIgnoreCase)))
+                    return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The authorizing adult no longer has household access."), identityAccessor, identity);
+                var grantedMembers = directory
+                    .Where(member => identity.MemberIds.Contains(member.MemberId) &&
+                                     string.Equals(member.Role, "Child", StringComparison.OrdinalIgnoreCase))
+                    .ToDictionary(member => member.MemberId);
+                if (grantedMembers.Count != identity.MemberIds.Count)
+                    return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
+
+                var memberAgendas = new List<SelectedMemberAgendaOutput>();
+                foreach (var memberId in identity.MemberIds.Order())
+                {
+                    var member = grantedMembers[memberId];
+                    var agenda = await dispatcher.Dispatch(new GetMemberAgendaQuery(
+                        identity.HouseholdId,
+                        memberId,
+                        fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        identity.UserId), cancellationToken);
+                    memberAgendas.Add(new SelectedMemberAgendaOutput(
+                        memberId,
+                        string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
+                        agenda.Items
+                            .Where(item => item.Type is "event" or "external-calendar-entry")
+                            .Select(item => new SelectedAgendaEventOutput(
+                                item.Title,
+                                item.StartsAtUtc,
+                                item.EndsAtUtc,
+                                item.AllDay,
+                                item.Status))
+                            .ToArray()));
+                }
+
+                return Audited(logger, "agenda_get", Success(new AgendaOutput([], [], [], memberAgendas)), identityAccessor, identity);
+            }
+
             var response = await dispatcher.Dispatch(new GetFamilyTimelineQuery(
                 identity.HouseholdId,
                 fromDate,
@@ -74,7 +122,8 @@ public sealed class DomusMindReadOnlyTools
                 response.Notes.Select(item => new AgendaNoteOutput(
                     item.Text,
                     DateOnly.ParseExact(item.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    item.CreatedAtUtc)).ToArray());
+                    item.CreatedAtUtc)).ToArray(),
+                null);
 
             return Audited(logger, "agenda_get", Success(output), identityAccessor, identity);
         }
@@ -110,6 +159,9 @@ public sealed class DomusMindReadOnlyTools
                 Error("ACCESS_DENIED", "Access to this household is denied."), identityAccessor);
         }
 
+        if (!identity.HasScope(McpAuthorizationClaims.ReadScope) && !identity.HasScope(McpAuthorizationClaims.AgendaReadScope))
+            return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "A household read grant is required."), identityAccessor, identity);
+
         try
         {
             using var culture = new InvariantCultureScope();
@@ -117,7 +169,17 @@ public sealed class DomusMindReadOnlyTools
                 identity.HouseholdId,
                 identity.UserId), cancellationToken);
 
-            var output = new HouseholdMembersOutput(response.Select(member => new HouseholdMemberOutput(
+            if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
+                !response.Any(member => member.IsCurrentUser && string.Equals(member.Role, "Adult", StringComparison.OrdinalIgnoreCase)))
+                return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The authorizing adult no longer has household access."), identityAccessor, identity);
+
+            var visibleMembers = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
+                ? response.Where(member => identity.MemberIds?.Contains(member.MemberId) == true)
+                : response;
+            if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
+                visibleMembers.Count() != identity.MemberIds?.Count)
+                return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
+            var output = new HouseholdMembersOutput(visibleMembers.Select(member => new HouseholdMemberOutput(
                 member.MemberId,
                 string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
                 member.Role)).ToArray());
@@ -204,7 +266,12 @@ public sealed class DomusMindReadOnlyTools
 public sealed record AgendaOutput(
     IReadOnlyCollection<AgendaEventOutput> Events,
     IReadOnlyCollection<AgendaListItemOutput> ListItems,
-    IReadOnlyCollection<AgendaNoteOutput> Notes);
+    IReadOnlyCollection<AgendaNoteOutput> Notes,
+    IReadOnlyCollection<SelectedMemberAgendaOutput>? MemberAgendas = null);
+
+public sealed record SelectedMemberAgendaOutput(Guid MemberId, string MemberName, IReadOnlyCollection<SelectedAgendaEventOutput> Events);
+
+public sealed record SelectedAgendaEventOutput(string Title, DateTime StartsAtUtc, DateTime? EndsAtUtc, bool AllDay, string Status);
 
 public sealed record AgendaEventOutput(
     string Title,

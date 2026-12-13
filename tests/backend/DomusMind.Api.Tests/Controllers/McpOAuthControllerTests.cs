@@ -7,6 +7,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
+using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Api.Controllers;
 using DomusMind.Contracts.Calendar;
@@ -37,6 +38,124 @@ namespace DomusMind.Api.Tests.Controllers;
 
 public sealed class McpOAuthControllerTests
 {
+    [Fact]
+    public async Task Herd_grant_is_limited_to_selected_child_agendas_and_read_only_tools()
+    {
+        await using var host = await TestHost.CreateAsync(
+            enabled: true,
+            householdReadOnlyEnabled: true,
+            useKestrelHttps: true);
+        using var client = host.CreateClient();
+        var (status, code, verifier) = await host.IssueAuthorizationCodeAsync(
+            client,
+            "openid offline_access mcp.agenda.read",
+            "herd-test-client",
+            TestHost.TestChildId);
+        Assert.Equal(HttpStatusCode.Redirect, status);
+        Assert.NotNull(code);
+
+        using var tokenResponse = await client.PostAsync("/oauth/token", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = "herd-test-client",
+            ["code"] = code!,
+            ["redirect_uri"] = "https://client.test/callback",
+            ["code_verifier"] = verifier,
+            ["resource"] = "https://domusmind.test/mcp",
+        }));
+        Assert.Equal(HttpStatusCode.OK, tokenResponse.StatusCode);
+        using var tokenJson = JsonDocument.Parse(await tokenResponse.Content.ReadAsStringAsync());
+        var accessToken = tokenJson.RootElement.GetProperty("access_token").GetString();
+        using var mcpHttpClient = host.CreateClient();
+        mcpHttpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        var transport = new HttpClientTransport(new HttpClientTransportOptions
+        {
+            Endpoint = new Uri(host.BaseAddress, "/mcp"),
+            TransportMode = HttpTransportMode.StreamableHttp,
+            EnableStandaloneGetStream = false,
+        }, mcpHttpClient, ownsHttpClient: false);
+        await using var mcpClient = await McpClient.CreateAsync(transport, new McpClientOptions
+        {
+            ClientInfo = new Implementation { Name = "Herd.Tests", Version = "1.0" },
+            ProtocolVersion = "2026-07-28",
+        });
+
+        var agendaResult = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+        {
+            ["from"] = "2026-10-20",
+            ["to"] = "2026-10-31",
+        });
+        Assert.NotEqual(true, agendaResult.IsError);
+        var selectedAgendas = agendaResult.StructuredContent!.Value.GetProperty("memberAgendas").EnumerateArray().ToArray();
+        Assert.Single(selectedAgendas);
+        Assert.Equal("OAuth Test Child", selectedAgendas[0].GetProperty("memberName").GetString());
+        Assert.Contains(selectedAgendas[0].GetProperty("events").EnumerateArray(),
+            item => item.GetProperty("title").GetString() == "Child appointment");
+
+        var listsResult = await mcpClient.CallToolAsync("lists_get", new Dictionary<string, object?>());
+        Assert.True(listsResult.IsError);
+
+        using var grantsRequest = new HttpRequestMessage(HttpMethod.Get, "/oauth/authorizations");
+        grantsRequest.Headers.TryAddWithoutValidation("Cookie", host.AuthorizationCookies);
+        using var grantsResponse = await client.SendAsync(grantsRequest);
+        Assert.Equal(HttpStatusCode.OK, grantsResponse.StatusCode);
+        using var grantsJson = JsonDocument.Parse(await grantsResponse.Content.ReadAsStringAsync());
+        var grant = Assert.Single(grantsJson.RootElement.EnumerateArray());
+        Assert.Equal("Shepherd", grant.GetProperty("integrationName").GetString());
+        Assert.Equal(TestHost.TestHouseholdId, grant.GetProperty("householdId").GetGuid());
+        Assert.Equal(TestHost.TestChildId, Assert.Single(grant.GetProperty("memberIds").EnumerateArray()).GetGuid());
+        Assert.Equal("mcp.agenda.read", Assert.Single(grant.GetProperty("scopes").EnumerateArray()).GetString());
+
+        using var revokeRequest = new HttpRequestMessage(HttpMethod.Post, "/oauth/revoke-consent")
+        {
+            Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["authorizationId"] = grant.GetProperty("authorizationId").GetString()!,
+                ["__RequestVerificationToken"] = host.AuthorizationAntiforgeryToken,
+            }),
+        };
+        revokeRequest.Headers.TryAddWithoutValidation("Cookie", host.AuthorizationCookies);
+        using var revokeResponse = await client.SendAsync(revokeRequest);
+        Assert.Equal(HttpStatusCode.NoContent, revokeResponse.StatusCode);
+        using var revokedRequest = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = new StringContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", Encoding.UTF8, "application/json"),
+        };
+        revokedRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        revokedRequest.Headers.Accept.ParseAdd("application/json, text/event-stream");
+        revokedRequest.Headers.TryAddWithoutValidation("MCP-Protocol-Version", "2026-07-28");
+        using var revokedResponse = await client.SendAsync(revokedRequest);
+        Assert.Equal(HttpStatusCode.Unauthorized, revokedResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Herd_consent_rejects_broad_or_write_scopes_and_unselected_members()
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true, householdReadOnlyEnabled: true);
+        using var client = host.CreateClient();
+
+        var broadScope = await host.IssueAuthorizationCodeAsync(
+            client,
+            "openid offline_access mcp.agenda.read mcp.read",
+            "herd-test-client",
+            TestHost.TestChildId);
+        Assert.Equal(HttpStatusCode.BadRequest, broadScope.ConsentStatus);
+
+        var writeScope = await host.IssueAuthorizationCodeAsync(
+            client,
+            "openid offline_access mcp.agenda.read mcp.write",
+            "herd-test-client",
+            TestHost.TestChildId);
+        Assert.Equal(HttpStatusCode.BadRequest, writeScope.ConsentStatus);
+
+        var unselectedMember = await host.IssueAuthorizationCodeAsync(
+            client,
+            "openid offline_access mcp.agenda.read",
+            "herd-test-client",
+            Guid.Parse("00000000-0000-0000-0000-000000000099"));
+        Assert.Equal(HttpStatusCode.BadRequest, unselectedMember.ConsentStatus);
+    }
+
     [Fact]
     public async Task Authorized_read_only_capability_registers_only_the_release_tools()
     {
@@ -609,8 +728,11 @@ public sealed class McpOAuthControllerTests
 
         public static readonly Guid TestHouseholdId = Guid.Parse("00000000-0000-0000-0000-000000000001");
         public static readonly Guid TestUserId = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        public static readonly Guid TestChildId = Guid.Parse("00000000-0000-0000-0000-000000000003");
         public const string TestEmail = "mcp-test@domusmind.test";
         public const string TestPassword = "Mcp-Test-Password-123!";
+        public string AuthorizationCookies { get; private set; } = string.Empty;
+        public string AuthorizationAntiforgeryToken { get; private set; } = string.Empty;
 
         private TestHost(
             WebApplication app,
@@ -682,9 +804,11 @@ public sealed class McpOAuthControllerTests
                 ["Mcp:OAuth:Issuer"] = "https://domusmind.test",
                 ["Mcp:OAuth:Resource"] = "https://domusmind.test/mcp",
                 ["Mcp:OAuth:ClientId"] = "test-client",
+                ["Mcp:OAuth:HerdClientId"] = "herd-test-client",
                 ["Mcp:OAuth:RedirectUris:0"] = "https://client.test/callback",
                 ["Mcp:RequireOAuth"] = enabled.ToString(),
                 ["Mcp:Capabilities:HouseholdReadOnly"] = householdReadOnlyEnabled.ToString(),
+                ["Mcp:Capabilities:HouseholdWrites"] = "false",
                 ["Mcp:RequestsPerMinute"] = requestsPerMinute.ToString(),
             });
             if (expectedAudience is not null)
@@ -698,6 +822,9 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<
                 IQueryHandler<GetFamilyTimelineQuery, FamilyTimelineResponse>,
                 GetFamilyTimelineQueryHandler>();
+            builder.Services.AddScoped<
+                IQueryHandler<GetMemberAgendaQuery, MemberAgendaResponse>,
+                GetMemberAgendaQueryHandler>();
             builder.Services.AddScoped<
                 IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
                 GetFamilyMembersQueryHandler>();
@@ -762,6 +889,13 @@ public sealed class McpOAuthControllerTests
                         birthDate: null,
                         now,
                         authUserId: TestUserId);
+                    var child = family.AddMember(
+                        MemberId.From(TestChildId),
+                        MemberName.Create("OAuth Test Child"),
+                        MemberRole.Child,
+                        isManager: false,
+                        birthDate: new DateOnly(2018, 1, 1),
+                        now);
                     var calendarEvent = Domain.Calendar.CalendarEvent.Create(
                         CalendarEventId.New(),
                         family.Id,
@@ -771,8 +905,18 @@ public sealed class McpOAuthControllerTests
                         HexColor.From("#3B82F6"),
                         createdAtUtc: now);
                     calendarEvent.AddParticipant(member.Id);
+                    var childEvent = Domain.Calendar.CalendarEvent.Create(
+                        CalendarEventId.New(),
+                        family.Id,
+                        EventTitle.Create("Child appointment"),
+                        null,
+                        EventTime.Moment(new DateOnly(2026, 10, 21), new TimeOnly(11, 0)),
+                        HexColor.From("#3B82F6"),
+                        createdAtUtc: now);
+                    childEvent.AddParticipant(child.Id);
                     database.Set<Domain.Family.Family>().Add(family);
                     database.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
+                    database.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);
                 }
                 await database.SaveChangesAsync();
                 await McpOAuthSeedService.SeedClientAsync(scope.ServiceProvider, CancellationToken.None);
@@ -818,13 +962,15 @@ public sealed class McpOAuthControllerTests
 
         public async Task<(HttpStatusCode ConsentStatus, string? Code, string Verifier)> IssueAuthorizationCodeAsync(
             HttpClient client,
-            string scope = "openid offline_access mcp.read")
+            string scope = "openid offline_access mcp.read",
+            string clientId = "test-client",
+            Guid? selectedMemberId = null)
         {
             const string verifier = "test-code-verifier-012345678901234567890123456789";
             var challenge = Convert.ToBase64String(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)))
                 .TrimEnd('=').Replace('+', '-').Replace('/', '_');
             var authorizeUrl = "/oauth/authorize?" + string.Join('&',
-                "client_id=test-client",
+                $"client_id={Uri.EscapeDataString(clientId)}",
                 "response_type=code",
                 "redirect_uri=https%3A%2F%2Fclient.test%2Fcallback",
                 $"scope={Uri.EscapeDataString(scope)}",
@@ -836,8 +982,8 @@ public sealed class McpOAuthControllerTests
 
             using var loginRedirect = await client.GetAsync(authorizeUrl);
             var loginRedirectBody = await loginRedirect.Content.ReadAsStringAsync();
-            Assert.True(loginRedirect.Headers.Location is not null,
-                $"Authorization did not redirect: {(int)loginRedirect.StatusCode} {loginRedirect.ReasonPhrase}: {loginRedirectBody}");
+            if (loginRedirect.Headers.Location is null)
+                return (loginRedirect.StatusCode, null, verifier);
             var loginUrl = ResolveForClient(client, loginRedirect.Headers.Location!);
             using var loginPage = await client.GetAsync(loginUrl);
             var loginPageBody = await loginPage.Content.ReadAsStringAsync();
@@ -862,11 +1008,9 @@ public sealed class McpOAuthControllerTests
                 return (consentPage.StatusCode, null, verifier);
             var consentBody = await consentPage.Content.ReadAsStringAsync();
             authCookies = CombineCookies(authCookies, GetCookieHeader(consentPage.Headers));
-            using var consentRequest = new HttpRequestMessage(HttpMethod.Post, authorizeUrl)
-            {
-                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+            var consentFields = new Dictionary<string, string>
                 {
-                    ["client_id"] = "test-client",
+                    ["client_id"] = clientId,
                     ["response_type"] = "code",
                     ["redirect_uri"] = "https://client.test/callback",
                     ["scope"] = scope,
@@ -877,10 +1021,22 @@ public sealed class McpOAuthControllerTests
                     ["state"] = "replay-test",
                     ["consent"] = "allow",
                     ["__RequestVerificationToken"] = ExtractAntiforgeryToken(consentBody),
-                }),
+                };
+            if (selectedMemberId.HasValue)
+            {
+                consentFields["integration_name"] = "Shepherd";
+                consentFields["member_ids"] = selectedMemberId.Value.ToString();
+            }
+            using var consentRequest = new HttpRequestMessage(HttpMethod.Post, authorizeUrl)
+            {
+                Content = new FormUrlEncodedContent(consentFields),
             };
             consentRequest.Headers.TryAddWithoutValidation("Cookie", authCookies);
             using var consentResponse = await client.SendAsync(consentRequest);
+            if (consentResponse.Headers.Location is null)
+                return (consentResponse.StatusCode, null, verifier);
+            AuthorizationCookies = authCookies;
+            AuthorizationAntiforgeryToken = ExtractAntiforgeryToken(consentBody);
             var callbackQuery = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(
                 consentResponse.Headers.Location!.Query);
             return (consentResponse.StatusCode, callbackQuery["code"].ToString(), verifier);

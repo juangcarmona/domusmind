@@ -3,6 +3,7 @@ using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
 using FluentAssertions;
@@ -26,6 +27,12 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         var memberId = MemberId.New();
         var connectionId = ExternalCalendarConnectionId.New();
         var now = new DateTime(2026, 4, 9, 12, 0, 0, DateTimeKind.Utc);
+
+        var family = DomusMind.Domain.Family.Family.Create(
+            familyId, FamilyName.Create("Calendar integration family"), null, now);
+        family.AddMember(memberId, MemberName.Create("Calendar member"), MemberRole.Adult, now);
+        db.Set<DomusMind.Domain.Family.Family>().Add(family);
+        await db.SaveChangesAsync();
 
         var connection = ExternalCalendarConnection.Connect(
             connectionId,

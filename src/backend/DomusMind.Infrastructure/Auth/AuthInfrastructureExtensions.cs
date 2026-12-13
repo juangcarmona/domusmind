@@ -122,6 +122,9 @@ public static class AuthInfrastructureExtensions
                 options => !options.Enabled || options.RedirectUris.Length > 0,
                 "Mcp:OAuth:RedirectUris must contain at least one URI when MCP OAuth is enabled.")
             .Validate(
+                options => !string.Equals(options.ClientId, options.HerdClientId, StringComparison.Ordinal),
+                "Mcp:OAuth:ClientId and HerdClientId must be different.")
+            .Validate(
                 options => options.AccessTokenLifetimeSeconds is >= 60 and <= 900,
                 "Mcp:OAuth:AccessTokenLifetimeSeconds must be between 60 and 900 seconds.")
             .Validate(
@@ -158,7 +161,7 @@ public static class AuthInfrastructureExtensions
                     .AllowAuthorizationCodeFlow()
                     .AllowRefreshTokenFlow()
                     .RequireProofKeyForCodeExchange()
-                    .RegisterScopes(OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Profile, OpenIddictConstants.Scopes.OfflineAccess, McpOAuthConstants.ReadScope, McpOAuthConstants.WriteScope)
+                    .RegisterScopes(OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Profile, OpenIddictConstants.Scopes.OfflineAccess, McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope, McpOAuthConstants.WriteScope)
                     .RegisterResources(options.Resource)
                     .RegisterAudiences(options.Resource)
                     .SetAccessTokenLifetime(TimeSpan.FromSeconds(options.AccessTokenLifetimeSeconds))

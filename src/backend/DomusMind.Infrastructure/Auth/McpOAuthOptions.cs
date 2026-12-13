@@ -12,6 +12,8 @@ public sealed class McpOAuthOptions
 
     public string ClientId { get; set; } = "domusmind-mcp-client";
 
+    public string HerdClientId { get; set; } = "domusmind-herd-agent";
+
     public string[] RedirectUris { get; set; } = [];
 
     public int AccessTokenLifetimeSeconds { get; set; } = 300;

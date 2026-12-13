@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Diagnostics;
+using DomusMind.Contracts.Auth;
 using Microsoft.AspNetCore.Http;
 
 namespace DomusMind.Mcp.Authorization;
@@ -9,7 +10,9 @@ public sealed record McpRequestIdentity(
     Guid HouseholdId,
     string ClientId,
     string TraceId,
-    IReadOnlySet<string>? Scopes = null)
+    IReadOnlySet<string>? Scopes = null,
+    IReadOnlySet<Guid>? MemberIds = null,
+    string? IntegrationName = null)
 {
     public bool HasScope(string scope) => Scopes?.Contains(scope) == true;
 }
@@ -27,7 +30,7 @@ internal sealed class HttpContextMcpRequestIdentityAccessor(IHttpContextAccessor
         var principal = httpContextAccessor.HttpContext?.User;
         if (principal?.Identity?.IsAuthenticated != true ||
             !TryGetGuid(principal, "sub", ClaimTypes.NameIdentifier, out var userId) ||
-            !TryGetGuid(principal, "dm_household_id", out var householdId))
+            !TryGetGuid(principal, McpAuthorizationClaims.HouseholdId, out var householdId))
         {
             identity = default!;
             return false;
@@ -40,7 +43,12 @@ internal sealed class HttpContextMcpRequestIdentityAccessor(IHttpContextAccessor
             Activity.Current?.TraceId.ToString() ?? httpContextAccessor.HttpContext?.TraceIdentifier ?? "unknown",
             principal.FindAll("scope")
                 .SelectMany(claim => claim.Value.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                .ToHashSet(StringComparer.Ordinal));
+                .ToHashSet(StringComparer.Ordinal),
+            principal.FindAll(McpAuthorizationClaims.MemberId)
+                .Select(claim => Guid.TryParse(claim.Value, out var memberId) ? memberId : Guid.Empty)
+                .Where(memberId => memberId != Guid.Empty)
+                .ToHashSet(),
+            principal.FindFirst(McpAuthorizationClaims.IntegrationName)?.Value);
         return true;
     }
 

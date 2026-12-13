@@ -352,7 +352,7 @@ public sealed class McpReadOnlyProofTests
         AssertSchemaProperties(membersTool.ProtocolTool.InputSchema);
         var agendaSchema = agendaTool.ProtocolTool.OutputSchema!.Value;
         var membersSchema = membersTool.ProtocolTool.OutputSchema!.Value;
-        AssertSchemaObjectProperties(agendaSchema, agendaSchema, "events", "listItems", "notes");
+        AssertSchemaObjectProperties(agendaSchema, agendaSchema, "events", "listItems", "notes", "memberAgendas");
         AssertSchemaRequired(agendaSchema, agendaSchema, "events", "listItems", "notes");
         var eventSchema = SchemaProperty(agendaSchema, agendaSchema, "events").GetProperty("items");
         AssertSchemaObjectProperties(agendaSchema, eventSchema, "title", "date", "time", "endDate", "endTime", "status", "participants");
@@ -399,7 +399,7 @@ public sealed class McpReadOnlyProofTests
         Assert.NotEqual(true, agendaResult.IsError);
         Assert.NotNull(agendaResult.StructuredContent);
         var agenda = agendaResult.StructuredContent!.Value;
-        AssertJsonProperties(agenda, "events", "listItems", "notes");
+        AssertJsonProperties(agenda, "events", "listItems", "notes", "memberAgendas");
         var eventTitles = agenda.GetProperty("events").EnumerateArray()
             .Select(item => item.GetProperty("title").GetString()).ToArray();
         Assert.Contains("Family A appointment", eventTitles);
@@ -798,6 +798,7 @@ public sealed class McpReadOnlyProofTests
                         new Claim("sub", seedIdentity),
                         new Claim("dm_household_id", seedHousehold),
                         new Claim("client_id", "synthetic-proof-client"),
+                        new Claim("scope", "mcp.read"),
                     ], "SyntheticProof");
                     context.User = new ClaimsPrincipal(identity);
                     await next();

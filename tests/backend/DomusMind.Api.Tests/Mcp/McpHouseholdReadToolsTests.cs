@@ -145,7 +145,8 @@ public sealed class McpHouseholdReadToolsTests
     {
         public bool TryGet(out McpRequestIdentity identity)
         {
-            identity = new McpRequestIdentity(UserId, HouseholdId, "test-client", "test-trace");
+            identity = new McpRequestIdentity(UserId, HouseholdId, "test-client", "test-trace",
+                new HashSet<string>(["mcp.read"]));
             return true;
         }
     }
