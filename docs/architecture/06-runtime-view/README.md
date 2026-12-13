@@ -19,24 +19,8 @@ tools are registered only when the corresponding capability switch is enabled.
 OAuth authorization, exact audience and household checks guard all data-bearing
 requests ([ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md)).
 
-```mermaid
-sequenceDiagram
-    participant Client as MCP client
-    participant Proxy as Operator TLS proxy
-    participant Api as DomusMind.Api
-    participant Origin as MCP Origin guard
-    participant Sdk as DomusMind.Mcp / SDK
-
-    Client->>Proxy: Streamable HTTP request to /mcp
-    Proxy->>Api: Forward request and validated proxy metadata
-    Api->>Origin: Validate present Origin against configured allowlist
-    alt Origin present but not allowed
-        Origin-->>Client: 403 Forbidden
-    else Origin absent or allowed
-        Origin->>Sdk: Forward tools/list request
-        Sdk-->>Client: Configured tool catalog
-    end
-```
+![MCP request boundary](./diagrams/mcp-request-boundary.png)
+<!-- diagram-source: ./diagrams/mcp-request-boundary.mmd sha256:b7f2d0bc36f7645eb428b8aa1d936c4ff9ba607d74a96904546b709c85c4e32b png-sha256:9edc0e0bf16760c0bcb609e20f10f82ad8b09e267b59f724c08f12e8159cc52b -->
 
 The Origin guard is separate from Host and forwarded-host validation, OAuth
 authentication and domain authorization. The capability catalog is empty when

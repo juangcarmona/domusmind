@@ -10,7 +10,7 @@ description: Static decomposition of DomusMind into deployable parts, backend pr
 
 ### Overview
 
-DomusMind is one backend process, one relational database and two browser front ends. The household-facing web app is the only client of the HTTP API; the public site is a separate static marketing site with no runtime dependency on the backend. The AppHost composes the backend, database, configured text interpreter and web app for local development only.
+DomusMind is one backend process, one relational database and two browser front ends. The household-facing web app calls the REST API; configured external clients can use the separate in-process MCP endpoint. The public site is a separate static marketing site with no runtime dependency on the backend. The AppHost composes the backend, database, configured text interpreter and web app for local development only. The overview diagram focuses on the household web path and omits the optional MCP client.
 
 ![DomusMind building blocks](./diagrams/domusmind-building-blocks.png)
 <!-- diagram-source: ./diagrams/domusmind-building-blocks.mmd sha256:d2b8d2555593be5d2152101a5a4b7f158651835d7bbaff94326e014ed3c1521e png-sha256:950bf9a2463163b3fa5b68064457ea16480cae7b88dcfa75ce2e773a4ec5fd70 -->

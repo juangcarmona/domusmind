@@ -1,0 +1,17 @@
+sequenceDiagram
+    accTitle: MCP request boundary
+    participant Client as MCP client
+    participant Proxy as Operator TLS proxy
+    participant Api as DomusMind.Api
+    participant Origin as MCP Origin guard
+    participant Sdk as DomusMind.Mcp / SDK
+
+    Client->>Proxy: Streamable HTTP request to /mcp
+    Proxy->>Api: Forward request and validated proxy metadata
+    Api->>Origin: Validate present Origin against configured allowlist
+    alt Origin present but not allowed
+        Origin-->>Client: 403 Forbidden
+    else Origin absent or allowed
+        Origin->>Sdk: Forward tools/list request
+        Sdk-->>Client: Configured tool catalog
+    end
