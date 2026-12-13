@@ -60,3 +60,4 @@ the [accepted ADRs](../../adr/README.md).
 | EF Core used directly; no generic repositories | [ADR-0007](../../adr/0007-use-ef-core-directly-without-generic-repositories.md) |
 | One command modifies one aggregate; cross-module collaboration through persisted domain events | [ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md) |
 | Authentication is local and separate from household member identity | [ADR-0002](../../adr/0002-keep-authentication-local-and-separate-from-member-identity.md) |
+| MCP protocol endpoints use the official SDK in the existing API host; household access remains separately authorized | [ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md) |

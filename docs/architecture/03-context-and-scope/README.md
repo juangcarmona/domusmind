@@ -58,7 +58,9 @@ context and omit these assistant-provider exchanges.
 ![Technical context of DomusMind](./diagrams/technical-context-of-domusmind.png)
 <!-- diagram-source: ./diagrams/technical-context-of-domusmind.mmd sha256:d1ddccc0c5f4246ee53e2ce5fe2de4ff61977326df6603420364cc1ddaf8f4df png-sha256:8ed2e4b559367a0679ea8bee62d5793c3496e917349708a0297e8f4806253ded -->
 
-The browser is the only client. The SPA and the API are served by the same process
+The browser is the household-facing client. A separately authorized MCP client can
+request a named, adult-delegated view of selected children's agenda when that
+capability is configured. The SPA and the API are served by the same process
 and origin, so the web app calls the API with relative `/api` paths. PostgreSQL is
 part of the deployment rather than an external partner; its topology belongs to the
 [deployment view](../07-deployment-view/README.md).
@@ -67,6 +69,7 @@ part of the deployment rather than an external partner; its topology belongs to 
 | --- | --- | --- | --- | --- |
 | Web app delivery | Browser | HTTP(S), static files with SPA fallback | Out | [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) |
 | Household API | Browser (web app) | REST over HTTP(S), JSON, JWT bearer access token with refresh token; OpenAPI at `/swagger` | In / out | [`Controllers/`](../../../src/backend/DomusMind.Api/Controllers/), [conventions](../08-crosscutting-concepts/README.md) |
+| Named-agent agenda read | External MCP client | Streamable HTTP at `/mcp`, OAuth bearer token scoped to `mcp.agenda.read`; adult grant limits the household and selected children | In / out (read) | [MCP tools](../../../src/backend/DomusMind.Mcp/Tools/DomusMindHouseholdReadTools.cs), [ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md) |
 | First-run setup | Operator via browser | Setup endpoints used by the setup wizard; optional bootstrap admin from environment for headless installs | In | [`deploy/.env.example`](../../../deploy/.env.example) |
 | Configuration | Operator | Environment variables: database connection, JWT signing settings, Microsoft app registration, bootstrap admin | In | [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml) |
 | Outlook authorization | Microsoft identity platform | OAuth 2.0 authorization code flow; the API builds the authorize URL, the browser is redirected, the API redeems the code through MSAL and keeps the token cache server-side (encryption depends on configuration, see [section 11](../11-risks-and-technical-debt/README.md)) | Out | [`Integrations/Calendar/Microsoft/`](../../../src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/) |

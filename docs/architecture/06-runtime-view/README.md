@@ -12,6 +12,42 @@ With `Bff:Enabled` in development, the SPA opens `/api/session/login`; the API h
 
 Participants are the building blocks of [section 05](../05-building-block-view/README.md). Each scenario describes the code as it runs today; where it differs from the intended design the difference is stated and tracked in [section 11](../11-risks-and-technical-debt/README.md).
 
+## MCP transport and delegated capabilities
+
+The SDK-owned Streamable HTTP endpoint is hosted in the existing API process. Its
+tools are registered only when the corresponding capability switch is enabled.
+OAuth authorization, exact audience and household checks guard all data-bearing
+requests ([ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md)).
+
+```mermaid
+sequenceDiagram
+    participant Client as MCP client
+    participant Proxy as Operator TLS proxy
+    participant Api as DomusMind.Api
+    participant Origin as MCP Origin guard
+    participant Sdk as DomusMind.Mcp / SDK
+
+    Client->>Proxy: Streamable HTTP request to /mcp
+    Proxy->>Api: Forward request and validated proxy metadata
+    Api->>Origin: Validate present Origin against configured allowlist
+    alt Origin present but not allowed
+        Origin-->>Client: 403 Forbidden
+    else Origin absent or allowed
+        Origin->>Sdk: Forward tools/list request
+        Sdk-->>Client: Configured tool catalog
+    end
+```
+
+The Origin guard is separate from Host and forwarded-host validation, OAuth
+authentication and domain authorization. The capability catalog is empty when
+its switches remain disabled.
+
+## Named Herd agent agenda grant
+
+The named-agent consent is delegated by an authenticated adult. It records an integration label, a single household, selected children, the `mcp.agenda.read` scope and a bounded expiry in the OpenIddict authorization. Each refresh and agenda request rechecks that the authorizer is still an adult in the household and that every selected member is still a child in that household. The resource exposes only that member's native and imported calendar events; broader household reads and write tools reject this scope. The adult can list the grant and revoke its authorization entry, which invalidates access on the next request.
+
+The current family model has no household time-zone field. Agenda timestamps are therefore returned as UTC until the product defines an authoritative household-local time zone; neither the server nor Herd connector may be silently treated as that authority.
+
 ## Command through the internal dispatcher
 
 Every state change follows the same path through the internal mediator ([ADR-0001](../../adr/0001-use-an-internal-application-mediator.md)). Scheduling a plan is representative.
