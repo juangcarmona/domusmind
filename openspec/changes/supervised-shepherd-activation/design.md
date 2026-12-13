@@ -25,3 +25,13 @@ Independent review and current-head CI precede promotion. Preserve the existing
 image, database and key recovery points. The zone migration is additive/nullable;
 old binaries can run with the column retained. Revoke issued grants separately.
 No synthetic test satisfies real activation, reading or revocation.
+
+
+## Delegated timestamp projection
+
+Native EventTime is civil time despite the legacy member DTO's UTC field name.
+Convert only the selected-child MCP projection through the official household zone;
+reject nonexistent/ambiguous native times. Keep imported actual instants and recover
+imported all-day calendar labels using the stored provider timezone. Missing source
+zone fails closed. Other reader timestamp values and native all-day representation
+remain unchanged. Regression evidence includes source-sync timezone propagation.

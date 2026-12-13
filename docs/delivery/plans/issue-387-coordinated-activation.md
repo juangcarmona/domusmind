@@ -171,7 +171,7 @@ a model or granting access again.
 
 DomusMind's full backend suite passed against a disposable PostgreSQL instance:
 936 tests, zero skipped. This includes the actual EF migration path; no production
-household data was used. The final affected API suite passed 86 tests, including rejection of
+household data was used. The final affected API suite passed 89 tests, including rejection of
 broad household bearer tokens at the named-grant metadata endpoint. Web build,
 lint (existing warnings) and 63 tests passed. Eight synthetic browser scenarios
 exercise manager save and non-manager read-only state on desktop/mobile and both
@@ -194,7 +194,7 @@ The prepared overlay now enables `Mcp:OAuth:HerdOnly`. In this mode the server
 seeds only the named Herd client, advertises only the agenda scope in protected
 resource metadata, rejects generic-client authorization/token requests, and denies
 pre-existing broad bearer tokens at the MCP boundary. Configuration refuses
-HouseholdWrites=true in this pilot. The affected 86-test API suite includes the
+HouseholdWrites=true in this pilot. The affected API suite includes the
 selected-child read/revocation journey in this restricted mode and broad-token
 denial after restriction. A small frontend regression verifies that the settings
 thunk actually sends the manager's timezone; the web suite now has 63 passing tests.
@@ -210,3 +210,21 @@ the corrected qualification waits for final initialization. This was a test
 startup problem, not an unsuccessful production restore. Certificate restart
 persistence and real transport remain unverified. Refresh recovery points if
 production changes before promotion.
+
+
+### Delegated time projection interoperability fix
+
+Cross-repository inspection found that the legacy member-agenda DTO marks native
+civil EventTime values as UTC. Direct conversion in Herd would shift the user's
+native event time. The selected-child MCP projection now interprets native timed
+events using the official household zone, rejects ambiguous/nonexistent DST times,
+and retains actual imported UTC instants. Imported all-day events recover their
+calendar labels in the recorded provider zone (preserving the provider end
+boundary); a missing source zone is unavailable rather than a guessed date.
+Sync now populates the existing nullable OriginalTimezone column on inserts and
+updates; its previously missing assignment was exposed by the integration test.
+The optional OriginalTimezone field is carried from stored imports into
+the member DTO for that projection; other reader timestamp values are unchanged.
+The final 89-test API suite proves native time normalization, both DST failure
+cases, imported instant agreement and provider all-day labels. Native all-day
+labels retain the existing member-agenda representation.

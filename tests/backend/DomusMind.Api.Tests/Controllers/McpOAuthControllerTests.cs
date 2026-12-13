@@ -114,6 +114,19 @@ public sealed class McpOAuthControllerTests
         Assert.Equal("OAuth Test Child", selectedAgendas[0].GetProperty("memberName").GetString());
         Assert.Contains(selectedAgendas[0].GetProperty("events").EnumerateArray(),
             item => item.GetProperty("title").GetString() == "Child appointment");
+        var nativeEvent = Assert.Single(selectedAgendas[0].GetProperty("events").EnumerateArray());
+        Assert.Equal("2026-10-21T09:00:00Z", nativeEvent.GetProperty("startsAtUtc").GetString());
+        foreach (var date in new[] { new DateOnly(2026, 3, 29), new DateOnly(2026, 10, 25) })
+        {
+            await host.AddNativeChildEventAsync(date, new TimeOnly(2, 30));
+            var ambiguous = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+            {
+                ["from"] = date.ToString("yyyy-MM-dd"), ["to"] = date.ToString("yyyy-MM-dd"),
+            });
+            Assert.True(ambiguous.IsError);
+            Assert.DoesNotContain("Child appointment", ambiguous.StructuredContent!.Value.GetRawText());
+        }
+
 
         var listsResult = await mcpClient.CallToolAsync("lists_get", new Dictionary<string, object?>());
         Assert.True(listsResult.IsError);
@@ -832,6 +845,18 @@ public sealed class McpOAuthControllerTests
             {
                 BaseAddress = new Uri("https://domusmind.test"),
             };
+        }
+
+        public async Task AddNativeChildEventAsync(DateOnly date, TimeOnly time)
+        {
+            using var scope = _app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var entry = Domain.Calendar.CalendarEvent.Create(CalendarEventId.New(), FamilyId.From(TestHouseholdId),
+                EventTitle.Create("Owned native DST fixture"), null, EventTime.Moment(date, time),
+                HexColor.From("#3B82F6"), createdAtUtc: DateTime.UtcNow);
+            entry.AddParticipant(MemberId.From(TestChildId));
+            db.Set<Domain.Calendar.CalendarEvent>().Add(entry);
+            await db.SaveChangesAsync();
         }
 
         public Uri BaseAddress => _baseAddress;

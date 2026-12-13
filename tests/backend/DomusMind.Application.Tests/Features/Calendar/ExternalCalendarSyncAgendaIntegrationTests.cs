@@ -92,6 +92,7 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
             .Should().ContainSingle(i => i.Type == "external-calendar-entry")
             .Which;
 
+        imported.OriginalTimezone.Should().Be("Europe/Madrid");
         imported.IsReadOnly.Should().BeTrue();
         imported.ProviderLabel.Should().Be("Outlook");
         imported.OpenInProviderUrl.Should().NotBeNullOrWhiteSpace();
@@ -162,7 +163,8 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
                         "confirmed",
                         "https://outlook.office.com/calendar/item/1",
                         DateTime.UtcNow,
-                        false)
+                        false,
+                        "Europe/Madrid")
                 ],
                 "delta-token",
                 true);

@@ -71,6 +71,10 @@ public sealed class DomusMindReadOnlyTools
                 if (grantedMembers.Count != identity.MemberIds.Count)
                     return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
 
+                var family = await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+                if (family.TimeZoneId is null || !TimeZoneInfo.TryFindSystemTimeZoneById(family.TimeZoneId, out var zone) || !zone.HasIanaId)
+                    return Audited(logger, "agenda_get", Error("HOUSEHOLD_TIME_ZONE_REQUIRED", "An official household time zone is required."), identityAccessor, identity);
+
                 var memberAgendas = new List<SelectedMemberAgendaOutput>();
                 foreach (var memberId in identity.MemberIds.Order())
                 {
@@ -86,12 +90,7 @@ public sealed class DomusMindReadOnlyTools
                         string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
                         agenda.Items
                             .Where(item => item.Type is "event" or "external-calendar-entry")
-                            .Select(item => new SelectedAgendaEventOutput(
-                                item.Title,
-                                item.StartsAtUtc,
-                                item.EndsAtUtc,
-                                item.AllDay,
-                                item.Status))
+                            .Select(item => SelectedAgendaTimeProjection.Project(item, zone))
                             .ToArray()));
                 }
 
