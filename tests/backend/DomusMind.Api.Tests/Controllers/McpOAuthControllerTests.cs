@@ -46,7 +46,7 @@ public sealed class McpOAuthControllerTests
         await using var host = await TestHost.CreateAsync(
             enabled: true,
             householdReadOnlyEnabled: true,
-            useKestrelHttps: true);
+            useKestrelHttps: true, herdOnly: true);
         using var client = host.CreateClient();
         var (status, code, verifier) = await host.IssueAuthorizationCodeAsync(
             client,
@@ -156,6 +156,18 @@ public sealed class McpOAuthControllerTests
     }
 
     [Fact]
+    public async Task Herd_only_pilot_does_not_register_or_advertise_broad_client_access()
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true, herdOnly: true);
+        using var client = host.CreateClient();
+        using var metadata = await client.GetAsync("/.well-known/oauth-protected-resource/mcp");
+        using var json = JsonDocument.Parse(await metadata.Content.ReadAsStringAsync());
+        Assert.Equal("mcp.agenda.read", Assert.Single(json.RootElement.GetProperty("scopes_supported").EnumerateArray()).GetString());
+        var generic = await host.IssueAuthorizationCodeAsync(client);
+        Assert.Equal(HttpStatusCode.BadRequest, generic.ConsentStatus);
+    }
+
+    [Fact]
     public async Task Current_grant_metadata_rejects_broad_household_tokens()
     {
         await using var host = await TestHost.CreateAsync(enabled: true);
@@ -174,6 +186,14 @@ public sealed class McpOAuthControllerTests
         using var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.DoesNotContain("householdId", await response.Content.ReadAsStringAsync());
+        host.RestrictToHerdOnly();
+        using var broadRead = new HttpRequestMessage(HttpMethod.Post, "/mcp")
+        {
+            Content = new StringContent("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", Encoding.UTF8, "application/json"),
+        };
+        broadRead.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokenJson.RootElement.GetProperty("access_token").GetString());
+        using var broadReadResponse = await client.SendAsync(broadRead);
+        Assert.Equal(HttpStatusCode.Forbidden, broadReadResponse.StatusCode);
     }
 
     [Fact]
@@ -816,13 +836,19 @@ public sealed class McpOAuthControllerTests
 
         public Uri BaseAddress => _baseAddress;
 
+        public void RestrictToHerdOnly()
+        {
+            _app.Configuration["Mcp:OAuth:HerdOnly"] = "true";
+            _app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<McpOAuthOptions>>().Value.HerdOnly = true;
+        }
+
         public static async Task<TestHost> CreateAsync(
             bool enabled,
             int requestsPerMinute = 60,
             string? expectedAudience = null,
             TimeProvider? timeProvider = null,
             bool householdReadOnlyEnabled = false,
-            bool useKestrelHttps = false)
+            bool useKestrelHttps = false, bool herdOnly = false)
         {
             var databaseRoot = new InMemoryDatabaseRoot();
             var databaseName = $"mcp-oauth-{Guid.NewGuid():N}";
@@ -849,6 +875,7 @@ public sealed class McpOAuthControllerTests
                 ["Jwt:Issuer"] = "domusmind-test",
                 ["Jwt:Audience"] = "domusmind-test-api",
                 ["Mcp:OAuth:Enabled"] = enabled.ToString(),
+                ["Mcp:OAuth:HerdOnly"] = herdOnly.ToString(),
                 ["Mcp:OAuth:Issuer"] = "https://domusmind.test",
                 ["Mcp:OAuth:Resource"] = "https://domusmind.test/mcp",
                 ["Mcp:OAuth:ClientId"] = "test-client",

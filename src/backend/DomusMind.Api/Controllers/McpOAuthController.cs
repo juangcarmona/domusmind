@@ -66,7 +66,8 @@ public sealed class McpOAuthController : ControllerBase
         {
             resource = _options.Value.Resource,
             authorization_servers = new[] { _options.Value.Issuer },
-            scopes_supported = _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
+            scopes_supported = _options.Value.HerdOnly ? new[] { McpOAuthConstants.AgendaReadScope }
+                : _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
                 ? new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope, McpOAuthConstants.WriteScope }
                 : new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope },
             bearer_methods_supported = new[] { "header" },
@@ -90,6 +91,8 @@ public sealed class McpOAuthController : ControllerBase
 
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenIddict request cannot be resolved.");
+        if (_options.Value.HerdOnly && !string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal))
+            return BadRequest(new { error = "client_unavailable_in_herd_pilot" });
 
         var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
         if (principal is null)
@@ -370,6 +373,8 @@ public sealed class McpOAuthController : ControllerBase
 
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenIddict request cannot be resolved.");
+        if (_options.Value.HerdOnly && !string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal))
+            return BadRequest(new { error = "client_unavailable_in_herd_pilot" });
 
         if (!HasExactResource(request))
             return BadRequest(new { error = "invalid_resource" });

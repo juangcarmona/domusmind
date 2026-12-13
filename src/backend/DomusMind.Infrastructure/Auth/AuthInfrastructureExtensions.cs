@@ -125,6 +125,9 @@ public static class AuthInfrastructureExtensions
                 options => !string.Equals(options.ClientId, options.HerdClientId, StringComparison.Ordinal),
                 "Mcp:OAuth:ClientId and HerdClientId must be different.")
             .Validate(
+                options => !options.HerdOnly || !configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites"),
+                "The Herd-only pilot cannot enable household writes.")
+            .Validate(
                 options => options.AccessTokenLifetimeSeconds is >= 60 and <= 900,
                 "Mcp:OAuth:AccessTokenLifetimeSeconds must be between 60 and 900 seconds.")
             .Validate(

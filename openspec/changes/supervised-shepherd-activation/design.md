@@ -15,6 +15,8 @@ OpenIddict entry validation plus current adult/child membership and the exact
 registered Herd application; it exposes no general household read capability.
 The private consent flow resolves only the authenticated adult's existing household.
 Existing CSRF-protected grant revocation gains an adult-facing inspection page.
+The deployment uses HerdOnly mode: no generic client registration/authorization
+or broad-token MCP read, and household writes are refused at configuration validation.
 Herd consumes the source zone and retains credentials outside agent containers.
 
 ## Risks and rollback

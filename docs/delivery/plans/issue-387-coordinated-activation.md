@@ -171,9 +171,9 @@ a model or granting access again.
 
 DomusMind's full backend suite passed against a disposable PostgreSQL instance:
 936 tests, zero skipped. This includes the actual EF migration path; no production
-household data was used. The final affected API suite passed 85 tests, including rejection of
+household data was used. The final affected API suite passed 86 tests, including rejection of
 broad household bearer tokens at the named-grant metadata endpoint. Web build,
-lint (existing warnings) and 62 tests passed. Eight synthetic browser scenarios
+lint (existing warnings) and 63 tests passed. Eight synthetic browser scenarios
 exercise manager save and non-manager read-only state on desktop/mobile and both
 themes. They caught a missing thunk field; forwarding is fixed and the scenarios
 now pass. Product verification has 1,150 current citations and no stale/tampered/
@@ -186,3 +186,27 @@ review and the native dependency/CodeQL checks. Local success does not waive it.
 Independent review, current-head CI and merge of these corrective commits remain
 separate requirements. No corrective source, real grant or household setting has
 been promoted in DomusMind.
+
+
+### Narrow pilot enforcement and recovery qualification
+
+The prepared overlay now enables `Mcp:OAuth:HerdOnly`. In this mode the server
+seeds only the named Herd client, advertises only the agenda scope in protected
+resource metadata, rejects generic-client authorization/token requests, and denies
+pre-existing broad bearer tokens at the MCP boundary. Configuration refuses
+HouseholdWrites=true in this pilot. The affected 86-test API suite includes the
+selected-child read/revocation journey in this restricted mode and broad-token
+denial after restriction. A small frontend regression verifies that the settings
+thunk actually sends the manager's timezone; the web suite now has 63 passing tests.
+
+A consistent actual Node Home database dump, existing Compose/.env and Data
+Protection key backup were created privately without changing any service. The
+actual dump was successfully restored into disposable PostgreSQL with network
+access disabled; only schema/migration metadata was inspected (32 migrations).
+The portable restore used --no-owner --no-privileges; database role provisioning
+was not tested and remains part of the actual operator recovery procedure.
+An initial fixture attempt raced PostgreSQL's temporary initialization server;
+the corrected qualification waits for final initialization. This was a test
+startup problem, not an unsuccessful production restore. Certificate restart
+persistence and real transport remain unverified. Refresh recovery points if
+production changes before promotion.

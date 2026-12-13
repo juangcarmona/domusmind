@@ -12,6 +12,7 @@ services:
       Mcp__Capabilities__HouseholdReadOnly: "true"
       Mcp__Capabilities__HouseholdWrites: "false"
       Mcp__OAuth__Enabled: "true"
+      Mcp__OAuth__HerdOnly: "true"
       Mcp__OAuth__Issuer: ${DOMUSMIND_HTTPS_ISSUER:?verified issuer required}
       Mcp__OAuth__Resource: ${DOMUSMIND_MCP_RESOURCE:?verified resource required}
       Mcp__OAuth__HerdClientId: domusmind-herd-agent
