@@ -1,0 +1,32 @@
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Shared;
+using DomusMind.Domain.Tasks;
+using DomusMind.Domain.Tasks.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DomusMind.Infrastructure.Tests.Telegram;
+
+public sealed class TelegramTemporalQualificationTests
+{
+    [TelegramPostgreSqlFact]
+    public async Task ExplicitTaskPeriodExcludesUndatedWhileGeneralPendingReadRetainsThem()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
+        await using (var seed = f.Open())
+        {
+            seed.Tasks.Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId), TaskTitle.Create("UNDATED-TASK-SENTINEL"),
+                null, TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime)); await seed.SaveChangesAsync();
+        }
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await using var scope = f.Services.CreateAsyncScope();
+        var access = await scope.ServiceProvider.GetRequiredService<TelegramReadAuthority>().AuthorizeAsync(settings.Grant!.Id, null, default);
+        Assert.NotNull(access); var context = scope.ServiceProvider.GetRequiredService<TelegramAudienceContext>();
+        var today = await context.ReadAsync(access, TelegramQuestion.Parse("@fixture_bot tareas de hoy", access.Scope.TimeZone, f.Clock.Now), default);
+        Assert.Contains(today.Rows, x => x.Title == "Tarea compartida");
+        Assert.DoesNotContain(today.Rows, x => x.Title == "UNDATED-TASK-SENTINEL");
+        var general = await context.ReadAsync(access, TelegramQuestion.Parse("@fixture_bot qué tareas pendientes tenemos", access.Scope.TimeZone, f.Clock.Now), default);
+        Assert.Contains(general.Rows, x => x.Title == "UNDATED-TASK-SENTINEL");
+    }
+}

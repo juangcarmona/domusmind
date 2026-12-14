@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Net;
 using System.Security.Claims;
@@ -697,7 +698,7 @@ public sealed class McpReadOnlyProofTests
 
         private ReadOnlyProofHost(WebApplication app, string webRoot, DomusMindDbContext database,
             TestQueryDispatcher dispatcher, TestFamilyAuthorizationService authorization,
-            Guid familyAId, Guid familyBId, Guid familyBListId, Guid requesterUserId, List<string> auditMessages)
+            Guid familyAId, Guid familyBId, Guid familyBListId, Guid requesterUserId, ConcurrentQueue<string> auditMessages)
         {
             _app = app;
             _webRoot = webRoot;
@@ -745,7 +746,7 @@ public sealed class McpReadOnlyProofTests
             });
             builder.WebHost.UseTestServer();
             builder.Logging.ClearProviders();
-            var auditMessages = new List<string>();
+            var auditMessages = new ConcurrentQueue<string>();
             builder.Logging.AddProvider(new CapturingLoggerProvider(auditMessages));
             builder.Services.AddControllers().AddApplicationPart(typeof(SystemController).Assembly);
             var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -954,13 +955,13 @@ public sealed class McpReadOnlyProofTests
         }
     }
 
-    private sealed class CapturingLoggerProvider(ICollection<string> messages) : ILoggerProvider
+    private sealed class CapturingLoggerProvider(ConcurrentQueue<string> messages) : ILoggerProvider
     {
         public ILogger CreateLogger(string categoryName) => new CapturingLogger(messages);
         public void Dispose() { }
     }
 
-    private sealed class CapturingLogger(ICollection<string> messages) : ILogger
+    private sealed class CapturingLogger(ConcurrentQueue<string> messages) : ILogger
     {
         public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
 
@@ -968,7 +969,7 @@ public sealed class McpReadOnlyProofTests
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)
-            => messages.Add(formatter(state, exception));
+            => messages.Enqueue(formatter(state, exception));
 
         private sealed class NullScope : IDisposable
         {

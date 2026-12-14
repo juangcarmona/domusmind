@@ -77,3 +77,9 @@ The #397 source adds real PostgreSQL read/production/delivery scenarios in [`Tel
 ## Publication implementation evidence
 
 The #398 source adds [`TelegramPublicationTimingTests.cs`](../../../tests/backend/DomusMind.Application.Tests/Chats/TelegramPublicationTimingTests.cs) and [`TelegramPublicationPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramPublicationPostgreSqlTests.cs). They exercise explicit enablement, DST gap/fold rules, quiet/freshness boundaries, concurrent slot claims, group-safe DailyAgenda reads, configuration invalidation, one retry budget across parts, permanent uncertainty and independent occurrence fences after metadata expiry. The authenticated jobs controller is covered by the existing HTTP authentication matrix. These are source/fixture receipts; they do not prove a live configured job, actual Telegram acceptance or device receipt.
+
+## Final qualification seams
+
+[`TelegramTemporalQualificationTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramTemporalQualificationTests.cs) reproduces and guards the explicit Tasks period boundary on real PostgreSQL. Supported explicit dates/periods exclude undated Tasks before projection; general pending reads retain them visibly labelled. [`TelegramExplicitPeriodTests.cs`](../../../tests/backend/DomusMind.Application.Tests/Chats/TelegramExplicitPeriodTests.cs) covers supported syntax.
+
+Publication PostgreSQL cases additionally cover quiet hours after production, process loss with produced versus unacknowledged sends and active-job audit retention independent of revoked pairing/grant cleanup. [`AssistantHttpLoggingTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Chats/AssistantHttpLoggingTests.cs) resolves the real named provider clients and checks transport-failure redaction against an enabled logging control. These fixtures remain distinct from live family/device acceptance in #401.
