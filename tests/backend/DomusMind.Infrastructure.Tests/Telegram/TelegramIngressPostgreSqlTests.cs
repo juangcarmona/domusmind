@@ -171,10 +171,9 @@ public sealed class TelegramIngressPostgreSqlTests
         await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
         await using var db = f.Open(); var p = await db.Set<TelegramPairingRecord>().SingleAsync();
         Assert.Equal("Verified", p.State);
-        db.Set<TelegramReadGrantRecord>().Add(new() { Id = Guid.NewGuid(), FamilyId = f.FamilyId,
-            PairingId = p.Id, AuthorizerUserId = f.ManagerId, PairingGeneration = p.Generation,
-            CapabilitiesJson = "[\"Agenda\"]", CreatedAtUtc = f.Clock.Now.UtcDateTime,
-            ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddDays(1), ReadTimeZone = "Europe/Madrid" });
-        await db.SaveChangesAsync(); return lease;
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda"], true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
+        return lease;
     }
 }

@@ -90,6 +90,40 @@ public sealed class TelegramBotApiTests
         Assert.Equal(1, fixture.Handler.Calls);
     }
 
+    [Theory]
+    [InlineData(200, "{\"ok\":true,\"result\":{\"message_id\":45,\"chat\":{\"id\":-1001234567890}}}", "Confirmed", false)]
+    [InlineData(200, "{\"ok\":true,\"result\":{\"message_id\":45,\"chat\":{\"id\":-999}}}", "Uncertain", true)]
+    [InlineData(200, "not-json", "Uncertain", false)]
+    [InlineData(408, "private upstream body", "Uncertain", false)]
+    [InlineData(500, "private upstream body", "Uncertain", false)]
+    [InlineData(400, "{\"ok\":false,\"parameters\":{\"migrate_to_chat_id\":-999}}", "Rejected", true)]
+    [InlineData(403, "private upstream body", "Rejected", true)]
+    [InlineData(429, "{\"ok\":false,\"parameters\":{\"retry_after\":7}}", "Rejected", false)]
+    public async Task SendOutcomeIsClassifiedWithoutAutomaticRetryOrRawErrorLeak(int status, string response, string outcome, bool pause)
+    {
+        await using var fixture = new WireFixture(response, (HttpStatusCode)status);
+        var result = await fixture.Client.SendPlainAsync(-1001234567890, "Plain synthetic answer", 20, default);
+        Assert.Equal(outcome, result.Outcome); Assert.Equal(pause, result.PausePairing); Assert.Equal(1, fixture.Handler.Calls);
+        Assert.DoesNotContain("private upstream body", result.ToString()); Assert.DoesNotContain(Token, result.ToString());
+        using var wire = System.Text.Json.JsonDocument.Parse(fixture.Handler.Body!);
+        Assert.Equal("-1001234567890", wire.RootElement.GetProperty("chat_id").GetString());
+        Assert.Equal("Plain synthetic answer", wire.RootElement.GetProperty("text").GetString());
+        Assert.False(wire.RootElement.TryGetProperty("parse_mode", out _));
+        Assert.True(wire.RootElement.GetProperty("link_preview_options").GetProperty("is_disabled").GetBoolean());
+        Assert.Equal(20, wire.RootElement.GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
+        Assert.False(wire.RootElement.GetProperty("reply_parameters").GetProperty("allow_sending_without_reply").GetBoolean());
+        if (status == 429) { Assert.True(result.Retryable); Assert.Equal(7, result.RetryAfterSeconds); }
+    }
+
+    [Fact]
+    public async Task OversizedOrWrongDestinationSendIsRejectedBeforeNetwork()
+    {
+        await using var fixture = new WireFixture("{}");
+        Assert.Equal("Rejected", (await fixture.Client.SendPlainAsync(-1001234567890, new string('x', 3501), null, default)).Outcome);
+        Assert.Equal("Rejected", (await fixture.Client.SendPlainAsync(123, "text", null, default)).Outcome);
+        Assert.Equal(0, fixture.Handler.Calls);
+    }
+
     private sealed class WireFixture : IAsyncDisposable
     {
         private readonly string _file = Path.GetTempFileName();

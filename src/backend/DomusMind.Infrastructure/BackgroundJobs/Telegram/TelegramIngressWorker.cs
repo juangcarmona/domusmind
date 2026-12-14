@@ -9,10 +9,10 @@ using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Infrastructure.BackgroundJobs.Telegram;
 
-public sealed class TelegramIngressWorker(IServiceScopeFactory scopes, TimeProvider clock,
+public sealed class TelegramIngressWorker(IServiceScopeFactory scopes, TimeProvider clock, TelegramProcessIdentity process,
     ILogger<TelegramIngressWorker> logger) : BackgroundService
 {
-    private readonly Guid _owner = Guid.NewGuid();
+    private readonly Guid _owner = process.Id;
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         while (!stoppingToken.IsCancellationRequested)

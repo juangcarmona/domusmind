@@ -22,7 +22,7 @@ public sealed class TelegramReceiverConflictTests
         await using var f = await TelegramDatabaseFixture.CreateAsync(); await f.Pair();
         f.Updates.Webhook = webhook;
         using var worker = new TelegramIngressWorker(f.Services.GetRequiredService<IServiceScopeFactory>(),
-            f.Clock, NullLogger<TelegramIngressWorker>.Instance);
+            f.Clock, new DomusMind.Infrastructure.Integrations.Telegram.TelegramProcessIdentity(), NullLogger<TelegramIngressWorker>.Instance);
         await worker.StartAsync(default);
         await worker.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(worker.ExecuteTask.IsCompletedSuccessfully);

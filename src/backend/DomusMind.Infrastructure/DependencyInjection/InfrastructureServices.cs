@@ -55,9 +55,9 @@ public static class InfrastructureServices
             client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OpenAiCompatibleInboxInterpreter)).ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OllamaChatAssistant)).ConfigureHttpClient(client =>
+        services.AddHttpClient(nameof(OllamaChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).ConfigureHttpClient(client =>
+        services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
         var dataProtection = services.AddDataProtection();
         var keyPath = configuration["DataProtection:KeysPath"];

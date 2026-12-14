@@ -23,6 +23,8 @@ public sealed class AssistantProviderRouterTests
         var result = await router.CompleteAsync(familyId, Request(), CancellationToken.None);
 
         result.ProviderName.Should().Be("backup");
+        result.TargetId.Should().Be(route.Targets[1].Id);
+        result.Model.Should().Be(route.Targets[1].Model);
         result.FallbackOccurred.Should().BeTrue();
         result.Completion.Answer.Should().Be("answer");
     }
@@ -47,6 +49,20 @@ public sealed class AssistantProviderRouterTests
             .Should().ThrowAsync<ChatAssistantUnavailableException>();
 
         secondaryCalls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task CompleteAsync_DisclosedSnapshotRejectsChangedEndpointBeforeAnyAdapterCall()
+    {
+        var family = Guid.NewGuid(); var originalTarget = Target("disclosed", "OpenAICompatible");
+        var original = new AssistantProviderRoute(family, [originalTarget], false);
+        var changed = original with { Targets = [originalTarget with { Endpoint = "https://different.fixture.invalid/v1/chat/completions" }] };
+        var calls = 0;
+        var router = new AssistantProviderRouter(new RouteStore(changed), [new Provider("OpenAICompatible", (_, _, _) =>
+        { calls++; return Task.FromResult(new AssistantCompletion("must not run", null)); })]);
+        await Assert.ThrowsAsync<ChatAssistantUnavailableException>(() => router.CompleteAsync(family,
+            new("synthetic", [], "shared synthetic context", false, AssistantProviderRouteFingerprint.Compute(original)), default));
+        Assert.Equal(0, calls);
     }
 
     private static AssistantProviderTarget Target(string name, string protocol) =>
