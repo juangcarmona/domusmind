@@ -146,7 +146,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("BindingId")
+                    b.Property<Guid?>("BindingId")
                         .HasColumnType("uuid")
                         .HasColumnName("binding_id");
 
@@ -174,6 +174,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
+                    b.Property<DateTime?>("DueAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("due_at_utc");
+
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
@@ -189,6 +193,14 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<byte[]>("InputCiphertext")
                         .HasColumnType("bytea")
                         .HasColumnName("input_ciphertext");
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
+
+                    b.Property<long?>("JobRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("job_revision");
 
                     b.Property<long>("PairingGeneration")
                         .HasColumnType("bigint")
@@ -219,10 +231,22 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("result_ciphertext");
 
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("retry_count");
+
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
                         .HasColumnName("revision");
+
+                    b.Property<DateOnly?>("ScheduledLocalDate")
+                        .HasColumnType("date")
+                        .HasColumnName("scheduled_local_date");
+
+                    b.Property<TimeOnly?>("ScheduledLocalTime")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("scheduled_local_time");
 
                     b.Property<DateTime>("SourceSentAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -247,11 +271,21 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasIndex("BodyExpiresAtUtc");
 
                     b.HasIndex("BotId", "UpdateId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"job_id\" IS NULL");
 
                     b.HasIndex("State", "ReceivedAtUtc");
 
-                    b.ToTable("telegram_executions", (string)null);
+                    b.HasIndex("FamilyId", "JobId", "ScheduledLocalDate", "ScheduledLocalTime")
+                        .IsUnique()
+                        .HasFilter("\"job_id\" IS NOT NULL");
+
+                    b.ToTable("telegram_executions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
+
+                            t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramIdentityBindingRecord", b =>
@@ -400,6 +434,136 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_pairings", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramPublicationJobRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActiveExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_execution_id");
+
+                    b.Property<TimeOnly>("AtLocal")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("at_local");
+
+                    b.Property<Guid?>("AuthorizedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authorized_by_user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<string>("DisclosedRouteRevision")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("disclosed_route_revision");
+
+                    b.Property<DateTime?>("EnabledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("enabled_at_utc");
+
+                    b.Property<long?>("EnabledRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("enabled_revision");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<long>("GrantRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("grant_revision");
+
+                    b.Property<Guid?>("LastExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("last_execution_id");
+
+                    b.Property<DateTime?>("LastScanAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_scan_at_utc");
+
+                    b.Property<DateOnly?>("LocalDateFence")
+                        .HasColumnType("date")
+                        .HasColumnName("local_date_fence");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("name");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<string>("Producer")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("producer");
+
+                    b.Property<TimeOnly>("QuietEnd")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("quiet_end");
+
+                    b.Property<TimeOnly>("QuietStart")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("quiet_start");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reason");
+
+                    b.Property<string>("ResourceIdsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("resource_ids_json");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("time_zone_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("State", "FamilyId");
+
+                    b.ToTable("telegram_publication_jobs", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramReadGrantRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -501,6 +665,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("GrantId")
                         .HasColumnType("uuid")
                         .HasColumnName("grant_id");
+
+                    b.Property<Guid?>("JobId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("job_id");
 
                     b.Property<Guid>("PairingId")
                         .HasColumnType("uuid")

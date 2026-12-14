@@ -81,6 +81,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
+        services.AddScoped<TelegramPublicationScheduler>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddSingleton(fixture.Process);
         services.AddSingleton<TelegramSendPacer>();

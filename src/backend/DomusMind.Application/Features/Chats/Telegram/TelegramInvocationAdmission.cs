@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // No inference or household source queries here. Admission records authority for later re-evaluation.
-public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TimeProvider clock)
+public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -36,8 +36,9 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         var now = clock.GetUtcNow().UtcDateTime;
         return await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == execution.PairingId
                 && x.State == "Verified" && x.Generation == execution.PairingGeneration && x.EvidenceEpoch == execution.StreamEpoch, ct)
-            && await db.Set<TelegramIdentityBindingRecord>().AnyAsync(x => x.Id == execution.BindingId
-                && x.RevokedAtUtc == null && x.Revision == execution.BindingRevision, ct)
+            && (execution.JobId is not null ? await publications.IsCurrentAsync(execution, ct)
+                : execution.BindingId is not null && await db.Set<TelegramIdentityBindingRecord>().AnyAsync(x => x.Id == execution.BindingId
+                    && x.RevokedAtUtc == null && x.Revision == execution.BindingRevision, ct))
             && await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
                 && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision && x.ExpiresAtUtc > now, ct);
     }

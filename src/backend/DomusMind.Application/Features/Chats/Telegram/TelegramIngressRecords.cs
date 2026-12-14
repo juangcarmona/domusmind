@@ -44,7 +44,13 @@ public sealed class TelegramExecutionRecord
     public long ReplyToMessageId { get; set; }
     public Guid ProcessOwnerId { get; set; }
     public DateTime SourceSentAtUtc { get; set; }
-    public Guid BindingId { get; set; }
+    public Guid? BindingId { get; set; }
+    public Guid? JobId { get; set; }
+    public long? JobRevision { get; set; }
+    public DateOnly? ScheduledLocalDate { get; set; }
+    public TimeOnly? ScheduledLocalTime { get; set; }
+    public DateTime? DueAtUtc { get; set; }
+    public int RetryCount { get; set; }
     public Guid GrantId { get; set; }
     public long PairingGeneration { get; set; }
     public long BindingRevision { get; set; }

@@ -17,6 +17,15 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramReadAuthority>();
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramAnswerProducer>();
+        services.AddScoped<TelegramPublicationPolicy>();
+        services.AddScoped<TelegramPublicationConfiguration>();
+        services.AddScoped<TelegramDailyAgendaProducer>();
+        services.AddScoped<IQueryHandler<GetTelegramPublicationsQuery, TelegramPublicationsResponse>, GetTelegramPublicationsHandler>();
+        services.AddScoped<ICommandHandler<CreateTelegramPublicationCommand, TelegramMutationResult>, CreateTelegramPublicationHandler>();
+        services.AddScoped<ICommandHandler<UpdateTelegramPublicationCommand, TelegramMutationResult>, UpdateTelegramPublicationHandler>();
+        services.AddScoped<ICommandHandler<EnableTelegramPublicationCommand, TelegramMutationResult>, EnableTelegramPublicationHandler>();
+        services.AddScoped<ICommandHandler<PauseTelegramPublicationCommand, TelegramMutationResult>, PauseTelegramPublicationHandler>();
+        services.AddScoped<ICommandHandler<RevokeTelegramPublicationCommand, TelegramMutationResult>, RevokeTelegramPublicationHandler>();
         services.AddScoped<ICommandHandler<CreateTelegramReadGrantCommand, TelegramMutationResult>, CreateTelegramReadGrantHandler>();
         services.AddScoped<ICommandHandler<RevokeTelegramReadGrantCommand, TelegramMutationResult>, RevokeTelegramReadGrantHandler>();
         services.AddScoped<IQueryHandler<GetTelegramReadSettingsQuery, TelegramReadSettings>, GetTelegramReadSettingsHandler>();

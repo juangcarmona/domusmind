@@ -23,6 +23,8 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
+        services.AddScoped<TelegramPublicationScheduler>();
+        services.AddHostedService<BackgroundJobs.Telegram.TelegramPublicationWorker>();
         services.AddScoped<TelegramResultDelivery>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();

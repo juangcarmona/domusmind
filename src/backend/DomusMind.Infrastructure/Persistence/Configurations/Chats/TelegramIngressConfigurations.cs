@@ -49,7 +49,10 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
 {
     public void Configure(EntityTypeBuilder<TelegramExecutionRecord> b)
     {
-        b.ToTable("telegram_executions"); b.HasKey(x => x.Id);
+        b.ToTable("telegram_executions", t => {
+            t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
+            t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
+        }); b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         b.Property(x => x.PairingId).HasColumnName("pairing_id");
         b.Property(x => x.FamilyId).HasColumnName("family_id");
@@ -59,6 +62,12 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.ReplyToMessageId).HasColumnName("reply_to_message_id");
         b.Property(x => x.ProcessOwnerId).HasColumnName("process_owner_id");
         b.Property(x => x.SourceSentAtUtc).HasColumnName("source_sent_at_utc");
+        b.Property(x => x.JobId).HasColumnName("job_id");
+        b.Property(x => x.JobRevision).HasColumnName("job_revision");
+        b.Property(x => x.ScheduledLocalDate).HasColumnName("scheduled_local_date");
+        b.Property(x => x.ScheduledLocalTime).HasColumnName("scheduled_local_time");
+        b.Property(x => x.DueAtUtc).HasColumnName("due_at_utc");
+        b.Property(x => x.RetryCount).HasColumnName("retry_count");
         b.Property(x => x.BindingId).HasColumnName("binding_id");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
@@ -74,7 +83,9 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.ClaimId).HasColumnName("claim_id");
         b.Property(x => x.ClaimExpiresAtUtc).HasColumnName("claim_expires_at_utc");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
-        b.HasIndex(x => new { x.BotId, x.UpdateId }).IsUnique();
+        b.HasIndex(x => new { x.BotId, x.UpdateId }).IsUnique().HasFilter("\"job_id\" IS NULL");
+        b.HasIndex(x => new { x.FamilyId, x.JobId, x.ScheduledLocalDate, x.ScheduledLocalTime }).IsUnique()
+            .HasFilter("\"job_id\" IS NOT NULL");
         b.HasIndex(x => new { x.State, x.ReceivedAtUtc });
         b.HasIndex(x => x.BodyExpiresAtUtc);
         // Metadata expires independently; identifiers are evidence, not ownership cascades.
