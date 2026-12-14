@@ -18,7 +18,7 @@
   },
   "scripts": {
     "product:build": "prodshape graph --format html --product-name DomusMind",
-    "verify:foundation": "lighthouse verify && node scripts/architecture-diagrams.test.mjs && node scripts/architecture-diagrams.mjs --check && arcshape validate --links --citations",
+    "verify:foundation": "lighthouse verify && node scripts/architecture-diagrams.test.mjs && node scripts/architecture-diagrams.mjs --check && arcshape validate --links --citations && node --test scripts/check-telegram-compose.test.mjs",
     "verify:dotnet": "dotnet build DomusMind.slnx --configuration Release && DOMUSMIND_TEST_POSTGRES=\"${DOMUSMIND_TEST_POSTGRES:-${SOFA_TEST_DATABASE:-}}\" dotnet test DomusMind.slnx",
     "verify:web": "npm ci --ignore-scripts --prefix src/web/app && npm run build --prefix src/web/app && npm run lint --prefix src/web/app && npm test --prefix src/web/app",
     "verify:public": "npm ci --ignore-scripts --prefix src/web/public && npm run build --prefix src/web/public",
