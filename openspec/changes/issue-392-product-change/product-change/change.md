@@ -40,6 +40,131 @@ operations:
     - CON-PRODUCT-NO-MAGIC-AUTOMATION
     - CON-PRODUCT-PHASED-ROADMAP
   remove: []
+unaffected:
+  - scope: product
+    cause: CON-PRODUCT-CURRENT-SCOPE
+    relationship: applies-to
+    cause-digest: sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e
+    reason: The only expansion is the explicit closed Telegram channel and scoped
+      read-only publications represented by the new artifacts. Existing
+      household contexts, source privacy, approved-write boundaries and all
+      other integration exclusions retain their meaning.
+  - id: BC-CALENDAR
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Calendar retains Plan ownership, read-only imported personal entries and
+      temporal semantics. Telegram only reads audience-safe projections and
+      never changes plans, reminders or subscriptions.
+  - id: BC-FAMILY
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Household structure, adult manager authority and account-to-person links
+      remain owned by Family. A Telegram bot is an integration identity and
+      pairing never creates a Member or changes membership.
+  - id: BC-LISTS
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:7a770f21b03b8d0f769f46552bc0ef53fd885d5ce0ab41d081d831d2aa74ae4c
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Lists retains private/shared visibility and all List Item mutation
+      rules. Telegram reads only group-shareable Lists, performs no mutation and
+      directs requested changes to authenticated Inbox capture.
+  - id: BC-MEAL-PLANNING
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Meal plans, recipes and explicit shopping-list derivation keep their
+      existing ownership. Read-only Agenda projection does not add meal edits or
+      automatic Tasks.
+  - id: BC-RESPONSIBILITIES
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:031c9bd3da1ee33bb97c7f5b66f5d37827db17703653d1b00013680d61c55e58
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Area ownership and support stay in Responsibilities. Telegram may read
+      group-shareable accountability but does not assign work or change owners.
+  - id: BC-TASKS
+    cause: CON-PRODUCT-NO-MAGIC-AUTOMATION
+    relationship: applies-to
+    digest: sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3
+    cause-digest: sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40
+    reason: Tasks and Routines keep explicit creation, assignment and lifecycle
+      rules. A publication job is neither a Routine nor permission to create or
+      complete Tasks.
+  - scope: product
+    cause: CON-PRODUCT-NON-GOALS
+    relationship: applies-to
+    cause-digest: sha256:d3d63091e106f971eaf448d3d1317c9197abe5b268fa78b44786e9603ea30691
+    reason: The narrow Telegram exception does not turn DomusMind into a generic
+      messenger, finance tool or administration dashboard. Other product
+      non-goals and existing context responsibilities are unchanged.
+  - scope: product
+    cause: CON-PRODUCT-PHASED-ROADMAP
+    relationship: applies-to
+    cause-digest: sha256:6e78dd07b6fa9efe16b2ae9b1f16dff143499c9e7aece2fb764105fe9cf19f42
+    reason: The additive Telegram decision does not accept the rest of V3, change
+      existing product lifecycle rules or attest implementation/release. Other
+      roadmap items retain their independent acceptance gates.
+  - id: UC-ASSISTANT-CONFIGURE-PROVIDERS
+    cause: BC-CHATS
+    relationship: bounded-context
+    digest: sha256:4368dc7f90d60dfc87ce6d3313e2865ec897854ece9e4cbc1f064356c53a4820
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: The existing manager-controlled ordered route, credential secrecy and
+      capability checks remain intact. Telegram adds audience minimization and
+      disclosure checks rather than changing provider configuration.
+  - id: UC-CHAT-ASK-ASSISTANT
+    cause: BC-CHATS
+    relationship: bounded-context
+    digest: sha256:0d58faa2d48485053d947a4c8b633b6aa4ab261d633894f5e4fa133f4715f9d6
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: "This is the existing web Chat thread use case: explicit @dm, stored
+      answers and supported Inbox proposal staging. The separate Telegram use
+      case does not change it."
+  - id: UC-CHAT-USE-CONVERSATIONS
+    cause: BC-CHATS
+    relationship: bounded-context
+    digest: sha256:0c31f7ee0c36782714b7ad98cc79e6d4a7a5458e2d5309141c7d10ea3c496f8c
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: Persistent household/private web conversations and participant access
+      remain unchanged. Telegram has no shadow thread or mirrored conversation
+      history.
+  - id: TERM-ASSISTANT-PROVIDER-TARGET
+    cause: BC-CHATS
+    relationship: defined-in
+    digest: sha256:3dae47c4e9e1adb8f0d1ec16d5de18e3261adb0c39874806472f318cda3fee4b
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: An endpoint/model and its credential boundary keep the same meaning. A
+      configured target still grants no data access; Telegram supplies a
+      separately audience-authorized context.
+  - id: TERM-ASSISTANT-RESPONSE
+    cause: BC-CHATS
+    relationship: defined-in
+    digest: sha256:0c0085ba615181c04dc5f487b86d3d03013b4180202ebca559b55a4e5cec9bec
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: This term remains a stored response in a web Chat thread after @dm. A
+      Telegram group-visible answer has a distinct term and transient retention.
+  - id: TERM-CHAT-MESSAGE
+    cause: BC-CHATS
+    relationship: defined-in
+    digest: sha256:1eb172300547a4ce59bd91907c639652eb389cef9602670911bc5c27ddcf08d1
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: This remains a household-member contribution retained in a web thread.
+      Transient Telegram invocation is not a ChatMessage and creates no shadow
+      history.
+  - id: TERM-CHAT-THREAD
+    cause: BC-CHATS
+    relationship: defined-in
+    digest: sha256:361bf9e8d9655b2ea3e16b509ac34e375fad829671f85a32386f43bc77ffe73e
+    cause-digest: sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03
+    reason: Household/private web conversation participants and stored history
+      remain unchanged. A paired Telegram destination is a different explicitly
+      defined audience.
 ---
 
 ## Problem
