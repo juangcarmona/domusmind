@@ -206,7 +206,7 @@ export function PlanCrudForm({
           />
         </div>
        <div className="form-group">
-  <label>{tPlans("form.startDate")}</label>
+  <label htmlFor="plan-form-start-date">{tPlans("form.startDate")}</label>
   <div className="editor-date-time-row">
     <DateInput
       id="plan-form-start-date"
@@ -227,7 +227,7 @@ export function PlanCrudForm({
 </div>
 
 <div className="form-group">
-  <label>{tPlans("form.endDate")}</label>
+  <label htmlFor="plan-form-end-date">{tPlans("form.endDate")}</label>
   <div className="editor-date-time-row">
     <DateInput
       id="plan-form-end-date"

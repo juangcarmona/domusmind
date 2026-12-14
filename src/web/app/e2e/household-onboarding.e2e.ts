@@ -115,6 +115,30 @@ test("onboard a generated household and cover primary workflows at desktop and p
     expect(width.content).toBeLessThanOrEqual(width.viewport + 1);
   });
 
+  await test.step("keep mobile Agenda dates and meal days clear", async () => {
+    for (const viewport of [{ width: 360, height: 800 }, { width: 414, height: 896 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/agenda?mode=month");
+      const dateLabel = page.locator(".agenda-date-text");
+      const month = await dateLabel.innerText();
+      await page.getByRole("button", { name: "Next month" }).click();
+      await expect(dateLabel).not.toHaveText(month);
+      await expect(page.locator(".coord-month-label")).toHaveText(await dateLabel.innerText(), { ignoreCase: true });
+      await page.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(dateLabel).toHaveText(month);
+      await expect(page.locator(".agenda-canvas .coord-month-nav")).toBeHidden();
+      await page.getByRole("tab", { name: "Week" }).click();
+      await page.locator(".pmws-day").nth(1).click();
+      await expect(page.getByText("--- Nothing scheduled ---")).toBeVisible();
+      await expect(page.getByText("Nothing this week")).toHaveCount(0);
+      await page.getByRole("tab", { name: "Day" }).click();
+      await page.getByRole("button", { name: "Add entry" }).click();
+      await page.getByRole("button", { name: /^Plan/ }).click();
+      await expect(page.getByLabel("Date", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("End date", { exact: true })).toBeVisible();
+    }
+  });
+
   await test.step("preserve Inbox and Telegram settings through real login", async () => {
     for (const destination of ["/inbox", "/settings?tab=telegram"]) {
       const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL as string });
@@ -349,9 +373,12 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.getByRole("button", { name: /^Plan/ }).click();
       const planTitle = `E2E phone plan ${runKey.slice(0, 8)}`;
       await page.getByLabel("Title").fill(planTitle);
+      await page.getByLabel("Time (optional)", { exact: true }).fill("09:30");
+      await page.getByLabel("End time (optional)").fill("10:30");
       await page.getByRole("button", { name: "Schedule" }).click();
       const planEntry = page.getByRole("button", { name: new RegExp(planTitle) });
       await expect(planEntry).toBeVisible();
+      await expect(planEntry).toContainText("09:30");
       await planEntry.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       const editTitle = `${planTitle} updated`;
@@ -385,6 +412,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`/meal-planning/${weekStart}`);
       await page.getByRole("button", { name: "Start from scratch" }).click();
+      await page.setViewportSize({ width: 360, height: 800 });
+      await expect(page.locator(".mp-week-grid-mobile-day")).toHaveText([
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+      ]);
+      await page.setViewportSize({ width: 1280, height: 800 });
       const firstDayColumn = page.locator(".mp-week-grid-day-col").first();
       await firstDayColumn.getByRole("button", { name: "Dinner" }).click();
       await page.getByRole("button", { name: "Recipe", exact: true }).click();
