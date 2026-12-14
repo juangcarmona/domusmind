@@ -34,7 +34,7 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
         }
         if (capability is "Agenda" or "Tasks")
         {
-            var ids = scope.ResourceIds.Select(TaskId.From).ToArray(); var includeUndated = capability == "Tasks";
+            var ids = scope.ResourceIds.Select(TaskId.From).ToArray(); var includeUndated = capability == "Tasks" && !question.HasExplicitPeriod;
             rows.AddRange(await db.Set<HouseholdTask>().AsNoTracking().Where(x => x.FamilyId == family
                 && x.Status == HouseholdTaskStatus.Pending && (all || ids.Contains(x.Id))
                 && (includeUndated && x.Schedule.Date == null || x.Schedule.Date >= question.From && x.Schedule.Date <= question.To))

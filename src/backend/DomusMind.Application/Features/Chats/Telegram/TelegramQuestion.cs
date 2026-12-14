@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnly To, bool IsAction,
-    bool NeedsInference, string? Clarification)
+    bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false)
 {
     public static TelegramQuestion Parse(string original, TimeZoneInfo zone, DateTimeOffset now)
     {
@@ -25,6 +25,7 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
         if (Regex.IsMatch(text, @"\b(completadas|completados|terminadas|canceladas|cancelados|completed|cancelled)\b"))
             return new(null, today, today, false, false, "Esta consulta muestra planes programados y tareas pendientes. Indica una consulta de ese alcance.");
         var capability = capabilities[0]; var from = today; var to = today;
+        var explicitPeriod = Regex.IsMatch(text, @"\b(hoy|manana|today|tomorrow|semana|week)\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,4}\s*dias?\b");
         try
         {
             var dates = Regex.Matches(text, @"\b\d{4}-\d{2}-\d{2}\b").Select(x => x.Value).ToArray();
@@ -45,7 +46,7 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
         }
         catch (ArgumentOutOfRangeException) { return Invalid(today); }
         return new(capability, from, to, false, Regex.IsMatch(text,
-            @"\b(recomienda|aconseja|prioriza|compara|explica|recommend|suggest|compare|explain)\b|\bpor que\b"), null);
+            @"\b(recomienda|aconseja|prioriza|compara|explica|recommend|suggest|compare|explain)\b|\bpor que\b"), null, explicitPeriod);
     }
     private static TelegramQuestion Invalid(DateOnly today) => new(null, today, today, false, false,
         "Indica una fecha o un intervalo de hasta 31 días con formato AAAA-MM-DD.");

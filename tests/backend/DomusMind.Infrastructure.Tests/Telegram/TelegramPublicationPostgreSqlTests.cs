@@ -147,6 +147,59 @@ public sealed class TelegramPublicationPostgreSqlTests
         Assert.Equal("Paused", job.State); Assert.Equal("disclosures_changed", job.Reason); Assert.Null(job.EnabledRevision);
         Assert.Empty(f.Messages.Sent);
     }
+    [TelegramPostgreSqlFact]
+    public async Task QuietHoursCancelAnAlreadyProducedOccurrenceRatherThanDeferIt()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
+        var id = await Create(f); var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new UpdateTelegramPublicationCommand(f.FamilyId, f.ManagerId, id,
+            new("Agenda familiar", settings.Grant!.Id, true, [], "Europe/Madrid", "21:50", "22:00", "08:00", 1)));
+        await Enable(f, id, 2); await Tick(f, "2026-12-14T20:50:00Z"); var execution = (await Schedule(f, id))!.Value;
+        Assert.True(await h.Produce(execution)); await Tick(f, "2026-12-14T21:00:00Z"); await h.Deliver(execution);
+        Assert.Empty(f.Messages.Sent); await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync();
+        Assert.Equal("Skipped", row.State); Assert.Equal("quiet_hours", row.Reason); Assert.Null(row.ResultCiphertext);
+    }
+    [TelegramPostgreSqlFact]
+    public async Task PublicationRestartClosesLostResultsAndUnknownSendsWithoutReplay()
+    {
+        foreach (var sending in new[] { false, true })
+        {
+            await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
+            var id = await Create(f); await Enable(f, id); await Tick(f, "2026-12-14T08:00:00Z"); var execution = (await Schedule(f, id))!.Value;
+            Assert.True(await h.Produce(execution));
+            if (sending)
+            {
+                await using var seed = f.Open(); var row = await seed.Set<TelegramExecutionRecord>().SingleAsync(); var part = await seed.Set<TelegramDeliveryPartRecord>().SingleAsync();
+                row.State = "Sending"; row.ClaimId = Guid.NewGuid(); row.ClaimExpiresAtUtc = f.Clock.Now.UtcDateTime.AddMinutes(2);
+                part.State = "Sending"; part.ClaimId = row.ClaimId; part.AttemptCount = 1; await seed.SaveChangesAsync();
+            }
+            f.Clock.Now = f.Clock.Now.AddSeconds(61); await using var scope = f.Services.CreateAsyncScope();
+            var stream = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>().AcquireAsync(TelegramDatabaseFixture.BotId, Guid.NewGuid(), default))!;
+            await TelegramExecutionRetention.RecoverAsync(scope.ServiceProvider.GetRequiredService<DomusMind.Infrastructure.Persistence.DomusMindDbContext>(),
+                f.Services.GetRequiredService<DomusMind.Application.Abstractions.Integrations.Telegram.ITelegramTransientBodies>(), TelegramDatabaseFixture.BotId, stream.Epoch, default);
+            Assert.False(await h.Produce(execution)); await h.Deliver(execution); Assert.Empty(f.Messages.Sent);
+            await using var check = f.Open(); var closed = await check.Set<TelegramExecutionRecord>().SingleAsync();
+            Assert.Equal(sending ? "Uncertain" : "Failed", closed.State); Assert.Null(closed.ResultCiphertext);
+            Assert.Equal(new DateOnly(2026, 12, 14), (await check.Set<TelegramPublicationJobRecord>().SingleAsync()).LocalDateFence);
+        }
+    }
+    [TelegramPostgreSqlFact]
+    public async Task ActiveJobAuditOutlivesRevokedPairAndGrantAndExpiresOnlyNinetyDaysAfterJobRevocation()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
+        var id = await Create(f); await f.Send(new DisconnectTelegramGroupCommand(f.FamilyId, f.ManagerId));
+        f.Clock.Now = f.Clock.Now.AddDays(91); await using var db = f.Open();
+        var bodies = f.Services.GetRequiredService<DomusMind.Application.Abstractions.Integrations.Telegram.ITelegramTransientBodies>();
+        await TelegramExecutionRetention.PurgeAsync(db, bodies, f.Clock.Now.UtcDateTime, default);
+        await TelegramIdentityRetention.PurgeAsync(db, f.Clock.Now.UtcDateTime, default); db.ChangeTracker.Clear();
+        Assert.Empty(await db.Set<TelegramPairingRecord>().ToListAsync()); Assert.Empty(await db.Set<TelegramReadGrantRecord>().ToListAsync());
+        Assert.NotEmpty(await db.Set<TelegramSecurityAuditRecord>().Where(x => x.JobId == id).ToListAsync());
+        await f.Send(new RevokeTelegramPublicationCommand(f.FamilyId, f.ManagerId, id, 1));
+        await TelegramExecutionRetention.PurgeAsync(db, bodies, f.Clock.Now.UtcDateTime.AddDays(89), default); db.ChangeTracker.Clear();
+        Assert.Single(await db.Set<TelegramPublicationJobRecord>().ToListAsync());
+        await TelegramExecutionRetention.PurgeAsync(db, bodies, f.Clock.Now.UtcDateTime.AddDays(90), default); db.ChangeTracker.Clear();
+        Assert.Empty(await db.Set<TelegramPublicationJobRecord>().ToListAsync()); Assert.Empty(await db.Set<TelegramSecurityAuditRecord>().Where(x => x.JobId == id).ToListAsync());
+    }
     private static async Task<Guid> Create(TelegramDatabaseFixture f, Guid? actor = null)
     {
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
