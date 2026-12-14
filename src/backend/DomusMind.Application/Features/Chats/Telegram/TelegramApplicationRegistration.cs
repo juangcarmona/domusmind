@@ -10,6 +10,7 @@ public static class TelegramApplicationRegistration
     {
         services.AddScoped<TelegramAccess>();
         services.AddScoped<TelegramAudiencePolicy>();
+        services.AddScoped<TelegramInvocationAdmission>();
         services.AddScoped<ICommandHandler<PairTelegramGroupCommand, TelegramMutationResult>, PairTelegramGroupHandler>();
         services.AddScoped<ICommandHandler<DisconnectTelegramGroupCommand, TelegramMutationResult>, DisconnectTelegramGroupHandler>();
         services.AddScoped<ICommandHandler<AttestTelegramAudienceCommand, TelegramMutationResult>, AttestTelegramAudienceHandler>();

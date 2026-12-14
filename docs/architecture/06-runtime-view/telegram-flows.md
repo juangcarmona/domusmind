@@ -7,7 +7,7 @@ description: Authorized pairing, mention processing, publication and restart flo
 
 These textual sequences map the [proposed components](../05-building-block-view/telegram-components.md) to runtime actions. They are implementation contracts for subsequent children, not live observations. [Section 08](../08-crosscutting-concepts/telegram-safety-and-delivery.md) owns reusable authorization and delivery policy.
 
-Implementation status after #395: the authenticated pairing/identity handlers, internal original-message observer, fresh audience policy and revocation fences exist. Continuous polling is not implemented yet; its evidence seam fails closed in production. The full sequences below still describe the target, rather than a live Telegram acceptance receipt.
+Implementation status after #396: pairing/identity handlers, fresh audience policy, revocation fences, persisted polling leases/cursors and original-text mention admission exist. The production stream seam now derives from actual last-poll/lease evidence. New ownership, webhook/consumer conflicts, membership changes and unavailable transport pause disclosure; no automatic recovery renews household authority. Grant management, answer production and publication delivery remain later slices. The full sequences below remain implementation contracts, rather than a live Telegram acceptance receipt.
 
 ## Pair and prove a complete audience
 

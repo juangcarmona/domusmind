@@ -9,18 +9,17 @@ public static class TelegramInfrastructureRegistration
     public static IServiceCollection AddTelegramInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<TelegramOptions>(config.GetSection("Telegram"));
-        services.AddHttpClient<ITelegramBotApi, TelegramBotApi>(client => client.Timeout = TimeSpan.FromSeconds(35))
+        services.AddHttpClient<TelegramBotApi>(client => { client.Timeout = TimeSpan.FromSeconds(35); client.MaxResponseContentBufferSize = 2 * 1024 * 1024; })
             .RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
-        services.AddSingleton<ITelegramStreamEvidence, UnavailableTelegramStreamEvidence>();
+        services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
+        services.AddScoped<ITelegramUpdates>(p => p.GetRequiredService<TelegramBotApi>());
+        services.AddScoped<TelegramStreamStore>();
+        services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
+        services.AddScoped<TelegramUpdateProcessor>();
+        services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
+        services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIdentityRetentionWorker>();
         return services;
     }
-}
-
-// Replaced by the persisted polling evidence in #396. Missing ingress cannot prove an audience.
-public sealed class UnavailableTelegramStreamEvidence : ITelegramStreamEvidence
-{
-    public Task<TelegramStreamEvidence> ReadAsync(long botId, CancellationToken ct)
-        => Task.FromResult(new TelegramStreamEvidence(false, 0));
 }

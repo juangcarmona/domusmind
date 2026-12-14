@@ -41,6 +41,8 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public AdjustableTelegramClock Clock { get; } = new();
     public FakeTelegramApi Bot { get; } = new();
     public FakeTelegramStream Stream { get; } = new();
+    public FakeTelegramUpdates Updates { get; } = new();
+    public TelegramSqlTrace Sql { get; } = new();
     public DbContextOptions<DomusMindDbContext> Options { get; }
     public ServiceProvider Services { get; private set; } = null!;
 
@@ -48,7 +50,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     {
         _admin = admin; _schema = schema;
         _connection = new NpgsqlConnectionStringBuilder(admin) { SearchPath = schema }.ConnectionString;
-        Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).Options;
+        Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql).Options;
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync()
@@ -70,8 +72,12 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
+        services.AddScoped<TelegramStreamStore>();
+        services.AddScoped<TelegramUpdateProcessor>();
+        services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddSingleton<ITelegramBotApi>(fixture.Bot);
         services.AddSingleton<ITelegramStreamEvidence>(fixture.Stream);
+        services.AddSingleton<ITelegramUpdates>(fixture.Updates);
         services.AddSingleton<TimeProvider>(fixture.Clock);
         fixture.Services = services.BuildServiceProvider();
         return fixture;

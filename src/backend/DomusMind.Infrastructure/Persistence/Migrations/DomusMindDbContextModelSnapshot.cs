@@ -89,6 +89,112 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_binding_challenges", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("binding_id");
+
+                    b.Property<long>("BindingRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("binding_revision");
+
+                    b.Property<DateTime>("BodyExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("body_expires_at_utc");
+
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bot_id");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<DateTime?>("ClaimExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("claim_expires_at_utc");
+
+                    b.Property<Guid?>("ClaimId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("claim_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("GrantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("grant_id");
+
+                    b.Property<long>("GrantRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("grant_revision");
+
+                    b.Property<byte[]>("InputCiphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("input_ciphertext");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("ReceivedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("received_at_utc");
+
+                    b.Property<long>("ReplyToMessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reply_to_message_id");
+
+                    b.Property<byte[]>("ResultCiphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("result_ciphertext");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.Property<long>("StreamEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stream_epoch");
+
+                    b.Property<long>("UpdateId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("update_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BodyExpiresAtUtc");
+
+                    b.HasIndex("BotId", "UpdateId")
+                        .IsUnique();
+
+                    b.HasIndex("State", "ReceivedAtUtc");
+
+                    b.ToTable("telegram_executions", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramIdentityBindingRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -235,6 +341,76 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_pairings", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramReadGrantRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("authorizer_user_id");
+
+                    b.Property<string>("CapabilitiesJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("capabilities_json");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DisclosedRouteRevision")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("disclosed_route_revision");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<string>("ReadTimeZone")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("read_time_zone");
+
+                    b.Property<string>("ResourceIdsJson")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("resource_ids_json");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PairingId")
+                        .IsUnique()
+                        .HasFilter("\"revoked_at_utc\" IS NULL");
+
+                    b.ToTable("telegram_read_grants", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramSecurityAuditRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -270,6 +446,50 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasIndex("PairingId", "ActorUserId", "Action", "AtUtc");
 
                     b.ToTable("telegram_security_audit", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramStreamRecord", b =>
+                {
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bot_id");
+
+                    b.Property<long>("Epoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("epoch");
+
+                    b.Property<string>("Fault")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fault");
+
+                    b.Property<bool>("IsContinuous")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_continuous");
+
+                    b.Property<DateTime?>("LastPollAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_poll_at_utc");
+
+                    b.Property<DateTime>("LeaseExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lease_expires_at_utc");
+
+                    b.Property<long>("NextOffset")
+                        .HasColumnType("bigint")
+                        .HasColumnName("next_offset");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<DateTime>("TimeFloorUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("time_floor_utc");
+
+                    b.HasKey("BotId");
+
+                    b.ToTable("telegram_streams", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
@@ -2240,6 +2460,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramIdentityBindingRecord", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PairingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramReadGrantRecord", b =>
                 {
                     b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
                         .WithMany()
