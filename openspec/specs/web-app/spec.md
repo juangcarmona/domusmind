@@ -12,7 +12,7 @@ All surfaces share the same shell, layout grammar, visual tone, and interaction 
 
 <!-- pdac:cite id="FR-WEB-APP-SHELL" digest="sha256:841b3571594a0d027a82d7f0a21afe531f98089c711f04cc9afc0a4f641c3b72" -->
 <!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:ca38e0324cedc282b3ad87f3f482eb85bf0772b6aeb509468f9b18a4559a7418" -->
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:86c4b7c550c3e4edf5c1f614510ece6a13274480c6333c7114e1a103f0219169" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
 
 <!-- pdac:cite id="UC-WEB-MOVE-BETWEEN-SURFACES" digest="sha256:e7adb55bd3adfc47814fc7d124dd249e3284480ea0dcb269fc0e6d12ccf5b3bb" -->
 
@@ -85,7 +85,7 @@ Tasks own a structured execution lifecycle. Areas own accountability. Lists own 
 
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:8bee3e6eae0eef994be3523b72a983cd4c98e8b3aa1d365da90fd7de7d24283f" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
 
 #### Scenario: Agenda projects source records without taking ownership
 

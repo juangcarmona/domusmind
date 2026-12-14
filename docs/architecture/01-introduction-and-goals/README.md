@@ -19,9 +19,9 @@ Planning, Inbox and Chats, alongside authentication and first-run setup. Inbox
 passes approved proposals to their owning area through domain events. Household
 Assets is accepted product intent and has no backend module at this revision.
 The product model describes intent; the implementation evidence determines which
-capabilities are delivered.
+capabilities are delivered. The applied Telegram Product Change adds a closed family-group channel and scoped publications as intent; implementation and deployment remain tracked in epic #391.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:86c4b7c550c3e4edf5c1f614510ece6a13274480c6333c7114e1a103f0219169" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
 
 The household is the unit around which data and access are
 partitioned: every household-owned record carries its family identifier, and the API

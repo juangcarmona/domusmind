@@ -9,9 +9,9 @@ scope: Household conversations and explicit read-only assistant questions
 
 ## Purpose
 
-Chats gives household members one place to coordinate in household conversations and private groups, with an explicitly invoked, read-only `@dm` assistant.
+The web Chats surface gives household members one place to coordinate in household conversations and private groups, with an explicitly invoked, read-only `@dm` assistant.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:8bee3e6eae0eef994be3523b72a983cd4c98e8b3aa1d365da90fd7de7d24283f" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
 <!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:ca38e0324cedc282b3ad87f3f482eb85bf0772b6aeb509468f9b18a4559a7418" -->
 
 ## Layout

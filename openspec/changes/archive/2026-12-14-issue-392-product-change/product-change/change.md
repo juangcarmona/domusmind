@@ -2,7 +2,7 @@
 id: CHG-TELEGRAM-FAMILY-GROUP
 type: product-change
 title: Add closed-family Telegram assistance and authorized publications
-status: draft
+status: applied
 base-revision: '526fa7263fa22003017d7bf33f37630c59fa56f8'
 operations:
   add:
