@@ -47,6 +47,8 @@ public sealed class TelegramTransientBodies(TimeProvider clock) : ITelegramTrans
             finally { CryptographicOperations.ZeroMemory(plain); }
         }
     }
+    public void Forget(Guid executionId, string purpose)
+    { if (_keys.TryRemove((executionId, purpose), out var key)) key.Dispose(); }
     public void Forget(Guid executionId)
     {
         foreach (var pair in _keys.Keys.Where(x => x.Item1 == executionId))

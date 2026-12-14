@@ -29,6 +29,9 @@ public sealed class TelegramIntegrationsControllerTests
     [InlineData("POST", "/identity/challenge")]
     [InlineData("POST", "/identity/confirm")]
     [InlineData("DELETE", "/identity")]
+    [InlineData("GET", "/read-grant")]
+    [InlineData("POST", "/read-grant")]
+    [InlineData("DELETE", "/read-grant")]
     public async Task ManagementRequiresAnAuthenticatedApplicationUser(string method, string suffix)
     {
         await using var host = await TestHost.Start();
@@ -86,6 +89,25 @@ public sealed class TelegramIntegrationsControllerTests
         using var malformed = await host.Client.PostAsJsonAsync(host.Path + "/pairing", new { chatId = -1001234567890L });
         Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
         Assert.Equal(calls, host.Dispatcher.Calls);
+    }
+
+    [Fact]
+    public async Task ReadGrantUsesAuthenticatedActorAndCannotAcceptClientAssertedHouseholdAuthority()
+    {
+        await using var host = await TestHost.Start(); var user = Guid.NewGuid();
+        host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
+        using var response = await host.Client.PostAsJsonAsync(host.Path + "/read-grant", new
+        {
+            capabilities = new[] { "Agenda" }, allSharedResources = true, resourceIds = Array.Empty<Guid>(),
+            readTimeZone = "Europe/Madrid", expiryDays = 1, allowInference = false,
+            disclosureRevision = "synthetic-disclosure", acknowledgeExternalProcessing = true,
+            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true,
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var command = Assert.IsType<CreateTelegramReadGrantCommand>(host.Dispatcher.Last);
+        Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId);
+        Assert.Equal("Europe/Madrid", command.Request.ReadTimeZone); Assert.False(command.Request.AllowInference);
+        Assert.True(command.Request.AcknowledgeExternalProcessing);
     }
 
     private sealed class TestHost(WebApplication app, HttpClient client, RecordingDispatcher dispatcher) : IAsyncDisposable

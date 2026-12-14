@@ -35,6 +35,7 @@ public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.CapabilitiesJson).HasColumnName("capabilities_json");
         b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
         b.Property(x => x.ReadTimeZone).HasColumnName("read_time_zone").HasMaxLength(128);
+        b.Property(x => x.AllowInference).HasColumnName("allow_inference");
         b.Property(x => x.DisclosedRouteRevision).HasColumnName("disclosed_route_revision").HasMaxLength(128);
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
@@ -56,6 +57,8 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.UpdateId).HasColumnName("update_id");
         b.Property(x => x.ChatId).HasColumnName("chat_id");
         b.Property(x => x.ReplyToMessageId).HasColumnName("reply_to_message_id");
+        b.Property(x => x.ProcessOwnerId).HasColumnName("process_owner_id");
+        b.Property(x => x.SourceSentAtUtc).HasColumnName("source_sent_at_utc");
         b.Property(x => x.BindingId).HasColumnName("binding_id");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");

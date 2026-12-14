@@ -52,6 +52,21 @@ public sealed class TelegramIntegrationsController(ICurrentUser user, ICommandDi
     public Task<IActionResult> Revoke(Guid familyId, CancellationToken ct) => Respond(async () =>
         await commands.Dispatch(new RevokeTelegramIdentityCommand(familyId, UserId()), ct));
 
+    [HttpGet("read-grant")]
+    [ProducesResponseType<TelegramReadSettings>(200)]
+    public Task<IActionResult> ReadSettings(Guid familyId, CancellationToken ct) => Respond(async () =>
+        await queries.Dispatch(new GetTelegramReadSettingsQuery(familyId, UserId()), ct));
+
+    [HttpPost("read-grant")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> CreateReadGrant(Guid familyId, CreateTelegramReadGrantRequest request, CancellationToken ct)
+        => Respond(async () => await commands.Dispatch(new CreateTelegramReadGrantCommand(familyId, UserId(), request), ct));
+
+    [HttpDelete("read-grant")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> RevokeReadGrant(Guid familyId, CancellationToken ct) => Respond(async () =>
+        await commands.Dispatch(new RevokeTelegramReadGrantCommand(familyId, UserId()), ct));
+
     private Guid UserId() => user.UserId ?? throw new UnauthorizedAccessException();
 
     private async Task<IActionResult> Respond(Func<Task<object>> action)

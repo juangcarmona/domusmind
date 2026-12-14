@@ -1,0 +1,71 @@
+using System.Net;
+using System.Text.Json;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+
+namespace DomusMind.Infrastructure.Integrations.Telegram;
+
+public sealed partial class TelegramBotApi
+{
+    public async Task<TelegramSendResult> SendPlainAsync(long chatId, string text, long? replyToMessageId, CancellationToken ct)
+    {
+        if (chatId >= 0 || string.IsNullOrWhiteSpace(text) || text.Length > 3500)
+            return new("Rejected", "message_invalid");
+        var body = new Dictionary<string, object> { ["chat_id"] = TelegramNumber(chatId), ["text"] = text,
+            ["link_preview_options"] = new { is_disabled = true } };
+        if (replyToMessageId is > 0) body["reply_parameters"] = new { message_id = replyToMessageId, allow_sending_without_reply = false };
+        HttpRequestMessage request;
+        try { request = await CreateRequestAsync("sendMessage", body, ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception error) when (error is TelegramTransportUnavailableException or IOException
+            or UnauthorizedAccessException or ArgumentException)
+        { return new("Rejected", "transport_unconfigured"); }
+        using (request)
+        {
+            try
+            {
+                // No retry handler, redirect or client idempotency claim. A claimed send crosses the network once.
+                using var response = await client.SendAsync(request, ct);
+                var status = (int)response.StatusCode;
+                if (status >= 500 || status == 408 || status is >= 300 and < 400)
+                    return new("Uncertain", "transport_acceptance_unknown");
+                JsonDocument? json = null;
+                try { json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct)); }
+                catch (JsonException) when (status is >= 400 and < 500) { return Rejected(status, null); }
+                using (json)
+                {
+                    var data = json.RootElement;
+                    if (status is >= 400 and < 500) return Rejected(status, data);
+                    if (!data.TryGetProperty("ok", out var ok) || ok.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                        return new("Uncertain", "acknowledgement_invalid");
+                    if (!ok.GetBoolean())
+                        return data.TryGetProperty("error_code", out var code) && code.TryGetInt32(out var errorCode)
+                            && errorCode is >= 400 and < 500 && errorCode != 408 ? Rejected(errorCode, data)
+                            : new("Uncertain", "transport_acceptance_unknown");
+                    var result = data.GetProperty("result");
+                    var id = result.GetProperty("message_id").GetInt64();
+                    var destination = result.GetProperty("chat").GetProperty("id").GetInt64();
+                    return id > 0 && destination == chatId ? new("Confirmed", "telegram_accepted", id)
+                        : new("Uncertain", "acknowledgement_invalid", PausePairing: true);
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception error) when (error is HttpRequestException or TaskCanceledException or IOException
+                or JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
+            { return new("Uncertain", "transport_acceptance_unknown"); }
+        }
+    }
+
+    private static TelegramSendResult Rejected(int status, JsonElement? data)
+    {
+        var migration = data is { ValueKind: JsonValueKind.Object } value
+            && value.TryGetProperty("parameters", out var parameters) && parameters.ValueKind == JsonValueKind.Object
+            && parameters.TryGetProperty("migrate_to_chat_id", out _);
+        if (migration) return new("Rejected", "destination_migrated", PausePairing: true);
+        int? retry = null;
+        if (status == 429 && data is { ValueKind: JsonValueKind.Object } root
+            && root.TryGetProperty("parameters", out var p) && p.ValueKind == JsonValueKind.Object
+            && p.TryGetProperty("retry_after", out var after) && after.ValueKind == JsonValueKind.Number && after.TryGetInt32(out var seconds) && seconds is > 0 and <= 86400) retry = seconds;
+        return new("Rejected", status == 429 ? "rate_limited" : status is 401 or 403 ? "bot_access_denied" : "request_rejected",
+            Retryable: status == 429, RetryAfterSeconds: retry, PausePairing: status is 401 or 403);
+    }
+}

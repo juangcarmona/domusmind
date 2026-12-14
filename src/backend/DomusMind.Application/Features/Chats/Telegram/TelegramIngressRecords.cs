@@ -26,6 +26,7 @@ public sealed class TelegramReadGrantRecord
     public string CapabilitiesJson { get; set; } = "[]";
     public string ResourceIdsJson { get; set; } = "[]";
     public string ReadTimeZone { get; set; } = "";
+    public bool AllowInference { get; set; }
     public string DisclosedRouteRevision { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
@@ -41,6 +42,8 @@ public sealed class TelegramExecutionRecord
     public long UpdateId { get; set; }
     public long ChatId { get; set; }
     public long ReplyToMessageId { get; set; }
+    public Guid ProcessOwnerId { get; set; }
+    public DateTime SourceSentAtUtc { get; set; }
     public Guid BindingId { get; set; }
     public Guid GrantId { get; set; }
     public long PairingGeneration { get; set; }

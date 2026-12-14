@@ -69,6 +69,10 @@ public sealed class SharedListConfiguration : IEntityTypeConfiguration<SharedLis
             .HasDefaultValue(false)
             .IsRequired();
 
+        // The accepted default and all existing creation paths are explicitly shared.
+        builder.Property(l => l.Visibility).HasConversion<string>().HasColumnName("visibility")
+            .HasMaxLength(16).HasDefaultValue(ListVisibility.Shared).IsRequired();
+
         builder.HasMany(l => l.Items)
             .WithOne()
             .HasForeignKey("ListId")

@@ -72,6 +72,14 @@ Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, inte
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:27f8133a3b62fe78be068c439804784048af6cb561af6fc59443a1170b51b904" -->
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
 
+#### Scenario: A direct shared read works without inference
+
+- **GIVEN** current whole-audience authority, an explicit scoped grant and its configured read timezone
+- **WHEN** a clear supported Spanish Agenda, Tasks, shared-Lists or Areas question can use a direct typed read
+- **THEN** the answer is grounded in the same bounded group-safe projection and identifies DomusMind as the direct producer
+- **AND** no model, conversation history or write capability is invoked
+- **AND** missing information, coverage limits and truncation remain visible
+
 #### Scenario: Requester access does not imply group disclosure
 
 - **GIVEN** the requester can read a personal List or owner-only calendar entry

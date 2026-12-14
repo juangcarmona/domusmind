@@ -83,6 +83,7 @@ public sealed class TelegramAuditConfiguration : IEntityTypeConfiguration<Telegr
         b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         b.Property(x => x.PairingId).HasColumnName("pairing_id");
         b.Property(x => x.BindingId).HasColumnName("binding_id");
+        b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.ActorUserId).HasColumnName("actor_user_id");
         b.Property(x => x.Action).HasColumnName("action").HasMaxLength(48);
         b.Property(x => x.AtUtc).HasColumnName("at_utc");

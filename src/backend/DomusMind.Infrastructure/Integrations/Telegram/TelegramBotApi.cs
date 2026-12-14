@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi, ITelegramUpdates
+public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi, ITelegramUpdates, ITelegramMessages
 {
     public bool Enabled => options.CurrentValue.Enabled;
 
@@ -61,15 +61,7 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
     {
         try
         {
-            var settings = options.CurrentValue;
-            if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
-                throw new TelegramTransportUnavailableException();
-            var file = new FileInfo(settings.BotTokenFile);
-            if (!file.Exists || file.Length is < 20 or > 512) throw new TelegramTransportUnavailableException();
-            var token = (await File.ReadAllTextAsync(settings.BotTokenFile, ct)).Trim();
-            if (!TokenPattern().IsMatch(token)) throw new TelegramTransportUnavailableException();
-            using var request = new HttpRequestMessage(HttpMethod.Post,
-                new Uri($"https://api.telegram.org/bot{token}/{method}")) { Content = JsonContent.Create(body) };
+            using var request = await CreateRequestAsync(method, body, ct);
             using var response = await client.SendAsync(request, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Conflict) throw new TelegramConsumerConflictException();
             if (!response.IsSuccessStatusCode) throw new TelegramTransportUnavailableException();
@@ -85,6 +77,19 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
             // Deliberately omit the original exception: its URI may contain the bot token.
             throw new TelegramTransportUnavailableException();
         }
+    }
+
+    private async Task<HttpRequestMessage> CreateRequestAsync(string method, object body, CancellationToken ct)
+    {
+        var settings = options.CurrentValue;
+        if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
+            throw new TelegramTransportUnavailableException();
+        var file = new FileInfo(settings.BotTokenFile);
+        if (!file.Exists || file.Length is < 20 or > 512) throw new TelegramTransportUnavailableException();
+        var token = (await File.ReadAllTextAsync(settings.BotTokenFile, ct)).Trim();
+        if (!TokenPattern().IsMatch(token)) throw new TelegramTransportUnavailableException();
+        return new HttpRequestMessage(HttpMethod.Post,
+                new Uri($"https://api.telegram.org/bot{token}/{method}")) { Content = JsonContent.Create(body) };
     }
 
     private static string TelegramNumber(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);

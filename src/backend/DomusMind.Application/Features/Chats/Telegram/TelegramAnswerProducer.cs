@@ -1,0 +1,53 @@
+using System.Text.RegularExpressions;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Features.Chats.Assistant;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
+    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false);
+
+public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
+    ITelegramPublicLinks links, TimeProvider clock)
+{
+    public async Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct)
+    {
+        var question = TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow());
+        var requester = authorization.RequesterName ?? "Consulta de grupo";
+        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa") =>
+            new(TelegramAnswerText.Parts(requester + " · " + producer, text, AppReadUrl), producer);
+        if (question.IsAction) return Direct(CaptureInstruction());
+        if (question.Clarification is not null) return Direct(question.Clarification);
+        if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
+            return Direct("Esta capacidad no está autorizada para el grupo. Pide a una persona gestora que revise el alcance en DomusMind.");
+        if (question.NeedsInference && !authorization.Grant.AllowInference)
+            return Direct("Este permiso sólo permite consultas directas. Pregunta por Agenda, Tareas, Listas compartidas o Áreas; la inferencia necesita autorización explícita.");
+        TelegramReadProjection projection;
+        try { projection = await context.ReadAsync(authorization, question, ct); }
+        catch (TelegramOperationException) { return Direct("Acota los recursos y un intervalo válido de hasta 31 días para esta zona horaria."); }
+        if (!question.NeedsInference) return Direct(TelegramAnswerText.Render(projection));
+        try
+        {
+            var result = await assistant.CompleteAsync(authorization.Pairing.FamilyId,
+                new(original, [], TelegramAnswerText.Context(projection), false, authorization.RouteFingerprint), ct);
+            var target = authorization.Route.Targets.SingleOrDefault(x => x.Id == result.TargetId);
+            if (target is null || target.Model != result.Model || target.Name != result.ProviderName || target.Hosting != result.Hosting)
+                throw new ChatAssistantUnavailableException("Effective provider attribution is unavailable.");
+            if (result.Completion.Proposal is not null || ClaimsChange(result.Completion.Answer)) return Direct(CaptureInstruction());
+            var producer = $"DomusMind · {target.Name} · {target.Model}" + (result.FallbackOccurred ? " · proveedor alternativo" : "");
+            var text = result.Completion.Answer + (projection.Truncated ? "\nEl contexto está limitado; acota la consulta para más resultados." : "");
+            return new(TelegramAnswerText.Parts(requester + " · " + producer, text, AppReadUrl), producer, target.Id, target.Model, result.FallbackOccurred);
+        }
+        catch (ChatAssistantUnavailableException)
+        { return Direct("El proveedor configurado no está disponible. Prueba una consulta directa de Agenda, Tareas, Listas compartidas o Áreas.", "DomusMind · proveedor no disponible"); }
+        catch (TelegramOperationException)
+        { return Direct("El contexto es demasiado extenso. Acota la consulta."); }
+    }
+    private string? AppReadUrl => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), ".").AbsoluteUri : null;
+    private string CaptureInstruction() => links.InboxCaptureUrl is { } url
+        ? "Para realizar cambios, abre Inbox en DomusMind, captura allí la petición y revisa la propuesta antes de aprobarla: " + url
+        : "Para realizar cambios, abre DomusMind → Inbox, captura allí la petición y revisa la propuesta antes de aprobarla.";
+    private static bool ClaimsChange(string text) => Regex.IsMatch(text,
+        @"\b(he|hemos) (creado|añadido|actualizado|cambiado|borrado|eliminado|asignado|programado|completado)\b|\b(i|we) (have )?(created|updated|deleted|added|scheduled|completed)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+}

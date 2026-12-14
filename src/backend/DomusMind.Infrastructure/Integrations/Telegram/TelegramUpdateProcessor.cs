@@ -1,5 +1,4 @@
 using DomusMind.Application.Abstractions.Integrations.Telegram;
-using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
-    TelegramInvocationAdmission admission, ICommandDispatcher commands, ITelegramTransientBodies bodies,
+    TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
     TimeProvider clock)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
@@ -47,16 +46,17 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             TelegramExecutionRecord? execution = null;
             if (message is { Nonce: null, IsMention: true })
                 execution = await admission.EvaluateAsync(message, bot.Id, item.Id, epoch, ct);
+            var proof = message?.Nonce is not null ? await observations.PrepareAsync(new ObserveTelegramIdentityCommand(
+                bot.Id, message.ChatId, message.SenderId, item.Id, message.Nonce, true, false, false, false), ct) : null;
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             var stream = await streams.LockAsync(bot.Id, ct);
             RequireOwner(stream, owner, epoch);
             if (item.Id < stream.NextOffset) continue;
-            if (message?.Nonce is not null)
-                await commands.Dispatch(new ObserveTelegramIdentityCommand(bot.Id, message.ChatId, message.SenderId,
-                    item.Id, message.Nonce, true, false, false, false), ct);
+            if (proof is not null) await observations.CommitAsync(proof, ct);
             if (execution is not null && await admission.IsCurrentAsync(execution, ct)
                 && !await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.BotId == bot.Id && x.UpdateId == item.Id, ct))
             {
+                execution.ProcessOwnerId = owner; execution.SourceSentAtUtc = message!.SentAtUtc;
                 execution.InputCiphertext = bodies.Protect(execution.Id, "input", message!.Text, execution.BodyExpiresAtUtc);
                 db.Set<TelegramExecutionRecord>().Add(execution);
             }

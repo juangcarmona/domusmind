@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Auth;
@@ -42,6 +43,10 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public FakeTelegramApi Bot { get; } = new();
     public FakeTelegramStream Stream { get; } = new();
     public FakeTelegramUpdates Updates { get; } = new();
+    public FakeTelegramRoutes Routes { get; } = new();
+    public FakeTelegramAssistant Assistant { get; } = new();
+    public FakeTelegramMessages Messages { get; } = new();
+    public TelegramProcessIdentity Process { get; } = new();
     public TelegramSqlTrace Sql { get; } = new();
     public DbContextOptions<DomusMindDbContext> Options { get; }
     public ServiceProvider Services { get; private set; } = null!;
@@ -74,6 +79,17 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<TelegramUpdateProcessor>();
+        services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<TelegramAnswerExecution>();
+        services.AddScoped<TelegramResultDelivery>();
+        services.AddSingleton(fixture.Process);
+        services.AddSingleton<TelegramSendPacer>();
+        fixture.Routes.FamilyId = fixture.FamilyId;
+        fixture.Assistant.Routes = fixture.Routes;
+        services.AddSingleton<IAssistantProviderRouteStore>(fixture.Routes);
+        services.AddSingleton<IChatAssistant>(fixture.Assistant);
+        services.AddSingleton<ITelegramMessages>(fixture.Messages);
+        services.AddSingleton<ITelegramPublicLinks>(new FakeTelegramLinks());
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddSingleton<ITelegramBotApi>(fixture.Bot);
         services.AddSingleton<ITelegramStreamEvidence>(fixture.Stream);
@@ -153,6 +169,7 @@ internal sealed class FakeTelegramStream : ITelegramStreamEvidence
 
 internal sealed class FakeTelegramApi : ITelegramBotApi
 {
+    public Action? BeforeCall { get; set; }
     public bool Enabled { get; set; } = true;
     public int Count { get; set; } = 2;
     public bool IsPublic { get; set; }
@@ -161,7 +178,7 @@ internal sealed class FakeTelegramApi : ITelegramBotApi
     public Func<Task>? DuringCount { get; set; }
     public AsyncObservationBarrier? Barrier { get; set; }
     public Task<TelegramBotIdentity> GetMeAsync(CancellationToken ct)
-        => Task.FromResult(new TelegramBotIdentity(TelegramDatabaseFixture.BotId, "fixture_bot"));
+    { BeforeCall?.Invoke(); return Task.FromResult(new TelegramBotIdentity(TelegramDatabaseFixture.BotId, "fixture_bot")); }
     public Task<TelegramChatIdentity> GetChatAsync(long chatId, CancellationToken ct)
         => Task.FromResult(new TelegramChatIdentity(chatId, "supergroup", "Private fixture", IsPublic, false, false));
     public async Task<int> GetMemberCountAsync(long chatId, CancellationToken ct)
@@ -171,6 +188,7 @@ internal sealed class FakeTelegramApi : ITelegramBotApi
     }
     public async Task<TelegramChatMember> GetMemberAsync(long chatId, long userId, CancellationToken ct)
     {
+        BeforeCall?.Invoke();
         if (Barrier is not null && userId == TelegramDatabaseFixture.BotId) await Barrier.WaitAsync(ct);
         return userId == TelegramDatabaseFixture.BotId
             ? new(userId, true, IsAdmin ? "administrator" : "member")
