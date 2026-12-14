@@ -55,6 +55,37 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 | Container image | GHCR `ghcr.io/<owner>/domusmind` | Registry |
 | Compose file, `.env.example`, install README | Stable and commit-build GitHub Release assets | Distribution |
 
+## Proposed Telegram placement and cutover
+
+This target adds hosted workers and additive PostgreSQL control tables inside the existing API/database deployment, not a separate bot container, broker, scheduler service or Herd daemon. It requires review of [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) and later runtime acceptance. The diagrams above show the existing installation, not an activated Telegram integration.
+
+The owner supplied node-home placement and the current Herd pairing behavior in [#394](https://github.com/juangcarmona/domusmind/issues/394). Those are supplied operational facts, not observations made by this worker. No live host, bot, credential or model endpoint was inspected. The placement keeps the current app/SPA port and PostgreSQL isolation unchanged. Polling uses outbound HTTPS to the Bot API; there is no Telegram ingress port or public webhook to provision.
+
+| Concern | Selected deployment boundary |
+| --- | --- |
+| Continuous ingress | One `TelegramIngressWorker` in the existing DomusMind API process, one outstanding poll per numeric bot, durable lease/checkpoint in the existing database |
+| Publications/delivery | One API-hosted due-job/outbox loop using the existing background-service pattern; read-only `DailyAgenda` is deterministic, not a second Herd scheduled mission |
+| Token | Operator's protected runtime secret facility, resolved only by the Bot API adapter; coordinate rotation with the existing Herd sender. Do not copy secret files or commit runtime values |
+| Inference | Reuse the household's explicitly configured and disclosed provider route and supported Ollama/OpenAI-compatible adapters. No new Herd agent API or direct Bastion transport is selected |
+| Provider absence | The supplied runtime has no app provider configured. Interactive inference reports unavailable honestly; daily Agenda needs no model. Full inference acceptance waits for an operator-configured reachable target with structured-output capability and all fallback disclosures |
+| Existing loopback model | Preserve its loopback bind and concurrency. Do not substitute an unreachable loopback URL or agent URL for a supported endpoint, expose it on the LAN, or create a tunnel in this slice |
+| Herd compatibility | Existing producer sends and unrelated missions remain unchanged. No Herd code change or cross-repository issue is required for this target. A later proposal that needs a Herd protocol/source change must identify its exact repository and dependent issue before implementation |
+
+### Ordered activation by later delivery children
+
+1. Deploy additive schema and code with polling, replies and every publication disabled. Preserve current app authentication, networking, unrelated missions and source data. Runtime deployment/approval is not part of this documentation PR.
+2. The operator records the bot's ingress ownership handover: finish/stop Herd's interactive pairing poll for this bot, retain its existing sending configuration, then start only the DomusMind poller. Do not run Herd pairing again while DomusMind owns ingress. A competing-consumer conflict keeps the integration paused; never fight it with aggressive retries.
+3. After the existing ordinary-member Herd pairing is complete, the group owner promotes the bot to administrator with only the minimum management status needed for reliable `getChatMember`/membership-event reception. Give no delete, invite, restrict, promote or other optional powers. This deliberately does not follow Herd's ordinary-member-only pairing procedure after promotion. Qualify that existing producer sends still work; if they do not, leave DomusMind paused and restore the old ownership/rights rather than changing Herd blindly.
+4. Verify actual mention and membership-event reception on the deployed Bot API. `setMySettings` is known to exist in the supplied evidence, but method availability is not proof of `can_read_all_group_messages` behavior. The selected minimum-admin mode avoids relying on that version-specific setting; no automatic privacy toggle or optimistic fallback is required. Ordinary content is still discarded before storage/inference.
+5. Establish the initial checkpoint/time floor without invoking stale queued messages. Each person completes their authenticated numeric binding; the manager attests the complete roster and verifies fresh evidence. Issue explicit read grants after disclosures. Missing identity, admin capability or continuous membership evidence is a real runtime pause, never bypassed with DB edits or fabricated tokens.
+6. Observe the [verification scenarios](../06-runtime-view/telegram-verification.md) on the intended installation: eligible Spanish middle mention, ordinary-text rejection, revocation/outsider pause, restart/uncertainty, producer compatibility and an explicitly enabled test publication. Configure and disclose a reachable supported provider before claiming inferred answers. No label, CI run or product acceptance proves these connected outcomes.
+
+Rollback first pauses jobs/pairing and invalidates queued authority, then stops the DomusMind poller and closes any in-flight sends conservatively. Only after its lease/ownership is released may the operator restore a previous pairing consumer. Keep replay fences; do not replay retained content, delete authorization records to bypass consent, or automatically demote/reconfigure a bot used by unrelated producers. Schema rollback is not required for the additive disabled records.
+
+<!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+
 ## Infrastructure Level 1: Public Site
 
 The public site ([`src/web/public`](../../../src/web/public), Astro, `https://domusmind.org`) is a static build deployed to **Azure Static Web Apps** by [`public-site-cd.yml`](../../../.github/workflows/public-site-cd.yml) on pushes to `main` that touch it. It has no API, holds no household data and shares no runtime with the product; [`staticwebapp.config.json`](../../../src/web/public/staticwebapp.config.json) only configures navigation fallback.

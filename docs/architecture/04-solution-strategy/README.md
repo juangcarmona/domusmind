@@ -45,6 +45,6 @@ is described in [section 08](../08-crosscutting-concepts/README.md#identifiers).
 Inbox interpretation and the Chats assistant use configured provider adapters.
 They stage proposals for explicit review; the owning area's command performs the
 approved action. Additional capabilities follow the same module, slice and adapter
-structure when their Product Changes are accepted. The Telegram Product Change now defines a bounded channel, but its transport and security design and implementation remain delivery work under epic #391.
+structure when their Product Changes are accepted. The Telegram Product Change now defines a bounded channel. Its [proposed transport and ownership decision](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) keeps polling, audience policy and read-only publications inside the monolith while preserving Herd sends and MCP scope. Runtime implementation and acceptance remain delivery work under epic #391.
 
 <!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->

@@ -6,6 +6,8 @@ description: The shared mechanisms every DomusMind bounded context follows, cove
 
 # Crosscutting Concepts
 
+The [proposed Telegram safety and delivery concepts](telegram-safety-and-delivery.md) add a separate whole-audience, history-free boundary and bounded durable delivery policy. They describe the target for #394, not mechanisms already implemented by the general concepts below.
+
 Each concept below applies to all six bounded contexts (Family, Responsibilities, Calendar, Tasks, Lists, Meal Planning) in the backend projects described in the [Building Block View](../05-building-block-view/README.md). Where the code does not yet fully realize a concept, the gap is stated here and tracked in [Risks and Technical Debt](../11-risks-and-technical-debt/README.md).
 
 ## Domain Model Conventions
