@@ -52,13 +52,16 @@ public sealed record AssistantProviderRequest(
     string Question,
     IReadOnlyList<AssistantConversationTurn> Conversation,
     string AuthorizedContext,
-    bool CanStageProposal);
+    bool CanStageProposal,
+    string? ExpectedRouteFingerprint = null);
 
 public sealed record AssistantProviderResult(
     AssistantCompletion Completion,
     string ProviderName,
     string Hosting,
-    bool FallbackOccurred);
+    bool FallbackOccurred,
+    Guid? TargetId = null,
+    string? Model = null);
 
 public interface IChatAssistantProvider
 {

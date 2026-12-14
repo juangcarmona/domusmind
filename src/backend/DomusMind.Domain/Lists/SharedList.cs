@@ -27,6 +27,8 @@ public sealed class SharedList : AggregateRoot<ListId>
 
     public bool IsArchived { get; private set; }
 
+    public ListVisibility Visibility { get; private set; } = ListVisibility.Shared;
+
     public IReadOnlyCollection<ListItem> Items => _items.AsReadOnly();
 
     private SharedList(

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "contractVersion": 1,
-  "routerDigest": "6d0bb6e2fb652163404a9378bc9213de1dc1f8465dbdf790ed496f0075b6b590",
+  "routerDigest": "3fd6352fd305d4522714e4988b11fe301eda7503427c34d7eb4ba578dfc2577e",
   "stages": [
     "triage",
     "refine",
@@ -12,7 +12,7 @@
   ],
   "autoImplement": true,
   "completionEnabled": true,
-  "productChangeEnabled": false,
+  "productChangeEnabled": true,
   "backgroundWorkflows": [
     "lighthouse-sdlc-epic.yml"
   ]

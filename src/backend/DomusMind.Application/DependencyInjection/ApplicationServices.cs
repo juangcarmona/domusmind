@@ -152,6 +152,7 @@ public static class ApplicationServices
     public static IServiceCollection AddApplication(
         this IServiceCollection services)
     {
+        Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
         services.AddScoped<ICommandHandler<CaptureInboxItemCommand, InboxItemModel>, CaptureInboxItemHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemsQuery, IReadOnlyList<InboxItemModel>>, GetInboxItemsHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemQuery, InboxItemModel?>, GetInboxItemHandler>();

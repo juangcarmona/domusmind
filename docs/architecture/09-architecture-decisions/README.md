@@ -6,7 +6,17 @@ description: Index of architecturally significant decisions and the architecture
 
 # Architecture Decisions
 
-The ADRs in [`docs/adr/`](../../adr/README.md) own the status, context, rationale, alternatives and consequences of each decision. This index only says where each decision shapes the architecture.
+New ADRs live directly in this section, following installed ArcShape. The legacy ADRs in [`docs/adr/`](../../adr/README.md) remain at their original paths and own their status, context, rationale, alternatives and consequences. This index does not reaccept or move those records.
+
+## Canonical collection
+
+New records are listed alphabetically by title, including Proposed records. Their decision status is separate from product acceptance and implementation delivery.
+
+| Decision | ADR | Status | Date | Affected architecture |
+| --- | --- | --- | --- | --- |
+| Own Telegram polling and publications in DomusMind | [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) | Accepted | 2026-12-14 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/telegram-components.md), [06 Runtime](../06-runtime-view/telegram-flows.md), [07 Deployment](../07-deployment-view/README.md), [08 Concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) |
+
+## Legacy decisions
 
 | Decision | ADR | Affected architecture |
 | --- | --- | --- |
@@ -23,3 +33,5 @@ The ADRs in [`docs/adr/`](../../adr/README.md) own the status, context, rational
 | Expose MCP through an in-process SDK endpoint | [ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md) | [03 Context and scope](../03-context-and-scope/README.md), [05 Building block view](../05-building-block-view/README.md), [06 Runtime view](../06-runtime-view/README.md), [07 Deployment view](../07-deployment-view/README.md) |
 
 [ADR-0009](../../adr/0009-use-ulid-based-strongly-typed-identifiers.md) (ULID identifiers) is superseded by ADR-0010 and shapes no view; it was never implemented.
+
+[ADR-0013](../../adr/0013-protect-mcp-with-in-process-openiddict.md) remains Proposed, dated 2026-10-20; its MCP authorization design is described in [section 06](../06-runtime-view/README.md). No status change is inferred from implementation.

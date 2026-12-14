@@ -68,6 +68,10 @@ jobs:
           --health-retries 5
 
     env:
+      # Match the bounded backend qualification used by the Lighthouse worker.
+      DOTNET_PROCESSOR_COUNT: '2'
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
       DOMUSMIND_TEST_POSTGRES: Host=localhost;Port=5432;Database=domusmind_tests;Username=postgres;Password=postgres
 
     steps:
@@ -82,10 +86,10 @@ jobs:
         run: dotnet restore DomusMind.slnx
 
       - name: Build
-        run: dotnet build DomusMind.slnx --no-restore --configuration Release
+        run: dotnet build DomusMind.slnx --no-restore --configuration Release --disable-build-servers -m:1
 
       - name: Test
-        run: dotnet test DomusMind.slnx --no-build --configuration Release
+        run: dotnet test DomusMind.slnx --no-build --configuration Release --disable-build-servers -m:1
 
       - name: Publish API
         run: |

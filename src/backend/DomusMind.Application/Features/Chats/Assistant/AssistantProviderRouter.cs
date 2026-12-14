@@ -8,6 +8,9 @@ public sealed class AssistantProviderRouter(
         AssistantProviderRequest request, CancellationToken cancellationToken)
     {
         var route = await routes.GetAsync(familyId, cancellationToken);
+        if (request.ExpectedRouteFingerprint is not null
+            && request.ExpectedRouteFingerprint != AssistantProviderRouteFingerprint.Compute(route))
+            throw new ChatAssistantUnavailableException("The disclosed assistant route changed.");
         if (route.Targets.Count == 0)
             throw new ChatAssistantUnavailableException("No assistant provider is configured for this household.");
 
@@ -27,7 +30,7 @@ public sealed class AssistantProviderRouter(
             try
             {
                 var completion = await adapter.CompleteAsync(target, request, cancellationToken);
-                return new AssistantProviderResult(completion, target.Name, target.Hosting, fallbackOccurred);
+                return new AssistantProviderResult(completion, target.Name, target.Hosting, fallbackOccurred, target.Id, target.Model);
             }
             catch (ChatAssistantTargetException ex) when (ex.Retryable)
             {

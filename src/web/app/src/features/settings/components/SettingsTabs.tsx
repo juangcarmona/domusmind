@@ -1,70 +1,24 @@
 import { useTranslation } from "react-i18next";
-
-export type SettingsTab = "household" | "people" | "areas" | "account" | "connectedCalendars" | "about";
-
-interface SettingsTabsProps {
-  active: SettingsTab;
-  onChange: (tab: SettingsTab) => void;
-}
-
-export function SettingsTabs({ active, onChange }: SettingsTabsProps) {
+export type SettingsTab = "household" | "people" | "areas" | "account" | "connectedCalendars" | "about" | "telegram";
+const tabs: { key: SettingsTab; label?: string }[] = [
+  { key: "household", label: "household.title" }, { key: "people", label: "people.title" },
+  { key: "areas", label: "areas.title" }, { key: "account", label: "account.title" },
+  { key: "connectedCalendars", label: "connectedCalendars.tabTitle" }, { key: "telegram" }, { key: "about", label: "about.title" },
+];
+export function SettingsTabs({ active, onChange }: { active: SettingsTab; onChange: (tab: SettingsTab) => void }) {
   const { t } = useTranslation("settings");
-  return (
-    <div className="settings-tabs" role="tablist">
-      <button
-        role="tab"
-        aria-selected={active === "household"}
-        className={`settings-tab${active === "household" ? " active" : ""}`}
-        onClick={() => onChange("household")}
-        type="button"
-      >
-        {t("household.title")}
-      </button>
-      <button
-        role="tab"
-        aria-selected={active === "people"}
-        className={`settings-tab${active === "people" ? " active" : ""}`}
-        onClick={() => onChange("people")}
-        type="button"
-      >
-        {t("people.title" as never)}
-      </button>
-      <button
-        role="tab"
-        aria-selected={active === "areas"}
-        className={`settings-tab${active === "areas" ? " active" : ""}`}
-        onClick={() => onChange("areas")}
-        type="button"
-      >
-        {t("areas.title" as never)}
-      </button>
-      <button
-        role="tab"
-        aria-selected={active === "account"}
-        className={`settings-tab${active === "account" ? " active" : ""}`}
-        onClick={() => onChange("account")}
-        type="button"
-      >
-        {t("account.title")}
-      </button>
-      <button
-        role="tab"
-        aria-selected={active === "connectedCalendars"}
-        className={`settings-tab${active === "connectedCalendars" ? " active" : ""}`}
-        onClick={() => onChange("connectedCalendars")}
-        type="button"
-      >
-        {t("connectedCalendars.tabTitle")}
-      </button>
-      <button
-        role="tab"
-        aria-selected={active === "about"}
-        className={`settings-tab${active === "about" ? " active" : ""}`}
-        onClick={() => onChange("about")}
-        type="button"
-      >
-        {t("about.title")}
-      </button>
-    </div>
-  );
+  return <div className="settings-tabs" role="tablist" aria-label={t("title")} onKeyDown={event => {
+    const index = tabs.findIndex(x => x.key === active);
+    const next = event.key === "ArrowRight" ? (index + 1) % tabs.length : event.key === "ArrowLeft" ? (index + tabs.length - 1) % tabs.length
+      : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
+    if (next < 0) return;
+    event.preventDefault(); onChange(tabs[next].key);
+    event.currentTarget.querySelectorAll<HTMLButtonElement>("[role=tab]")[next]?.focus();
+  }}>
+    {tabs.map(tab => <button key={tab.key} id={`settings-tab-${tab.key}`} role="tab" aria-selected={active === tab.key}
+      aria-controls="settings-panel" tabIndex={active === tab.key ? 0 : -1}
+      className={`settings-tab${active === tab.key ? " active" : ""}`} type="button" onClick={() => onChange(tab.key)}>
+      {tab.label ? t(tab.label as never) : "Telegram"}
+    </button>)}
+  </div>;
 }

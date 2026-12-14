@@ -93,7 +93,9 @@ The product responsibility of each module is owned by its bounded-context artifa
 <!-- pdac:cite id="BC-TASKS" digest="sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3" -->
 <!-- pdac:cite id="BC-LISTS" digest="sha256:7a770f21b03b8d0f769f46552bc0ef53fd885d5ce0ab41d081d831d2aa74ae4c" -->
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
-<!-- pdac:cite id="BC-CHATS" digest="sha256:8bee3e6eae0eef994be3523b72a983cd4c98e8b3aa1d365da90fd7de7d24283f" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
+
+The applied Telegram definition extends Chats product intent with transient group invocations and scoped publications. The pairing and identity foundation is implemented: authenticated management, individual proofs, an audience policy, protected Bot API reads and PostgreSQL control records. Continuous ingress, read grants, answers and publications remain pending. The [accepted Telegram architecture](telegram-components.md) assigns application slices, transport, scheduling, audience-verification and persistence ownership without adding a deployable service or changing the framework-free domain.
 
 Cross-module read models are not owned by any single module. The Agenda week grid and household timeline queries live under `Features/Family` and the member agenda under `Features/Calendar`, and each reads the aggregates of several modules directly through `IDomusMindDbContext` (see [section 06](../06-runtime-view/README.md)).
 

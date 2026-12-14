@@ -4,9 +4,9 @@
 
 ## Purpose
 
-Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
+This specification covers web Chats; the separate [Telegram specification](../telegram/spec.md) governs external group invocations and publications. Web Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:8bee3e6eae0eef994be3523b72a983cd4c98e8b3aa1d365da90fd7de7d24283f" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
 <!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:361bf9e8d9655b2ea3e16b509ac34e375fad829671f85a32386f43bc77ffe73e" -->
 <!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:1eb172300547a4ce59bd91907c639652eb389cef9602670911bc5c27ddcf08d1" -->
 <!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:0c0085ba615181c04dc5f487b86d3d03013b4180202ebca559b55a4e5cec9bec" -->

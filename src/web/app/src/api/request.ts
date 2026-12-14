@@ -18,6 +18,7 @@ export async function getCsrfToken(): Promise<string> {
 export interface ApiError {
   status: number;
   message: string;
+  code?: string;
 }
 
 export async function request<T>(
@@ -40,13 +41,15 @@ export async function request<T>(
   if (!res.ok) {
     if (res.status === 401) csrfToken = null;
     let message = res.statusText;
+    let code: string | undefined;
     try {
       const body = await res.json();
       if (body?.error) message = body.error;
+      if (typeof body?.code === "string") code = body.code;
     } catch {
       // ignore
     }
-    throw { status: res.status, message } as ApiError;
+    throw { status: res.status, message, ...(code ? { code } : {}) } as ApiError;
   }
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;

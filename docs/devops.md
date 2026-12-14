@@ -210,3 +210,7 @@ PostgreSQL holds all persistent state, in the `postgres_data` volume. Two approa
 - Put an HTTPS reverse proxy in front of any installation that is reachable beyond the local network.
 
 The upgrade installs the published SDLC 0.24.0 daily-maintenance workflow through the managed upgrade route. Manual `housekeeping: true, dry_run: true` inspection retains native coverage evidence without requesting recovery. Repository variables control activation; existing completion, Product Change and recovery authority are preserved. The adopted provider check records bundled ProductShape 0.26.1 separately from the direct toolchain.
+
+## Telegram operator activation
+
+The optional [Telegram runbook](../deploy/README-telegram.md), [Compose overlay](../deploy/telegram.override.yml) and [protected configuration example](../deploy/telegram.env.example) implement the accepted API-hosted receiver/publication placement. The redacting Compose checker runs in Lighthouse foundation verification. Enabling the operator flag grants no household authority; actual pairing, own proofs, manager audience/permission and separate job enablement remain application controls. Installed health, connected bot acceptance and genuine device receipt must be recorded separately.

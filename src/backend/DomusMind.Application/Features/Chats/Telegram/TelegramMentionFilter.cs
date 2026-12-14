@@ -1,0 +1,114 @@
+using System.Text.Json;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
+    DateTime SentAtUtc, string Text, string? Nonce, bool IsMention);
+
+public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message);
+
+public static class TelegramMentionFilter
+{
+    // Takes ownership of the wire array. No raw envelope survives into persistence/authorization.
+    public static IReadOnlyList<TelegramIngressUpdate> Normalize(JsonElement[] updates, TelegramBotIdentity bot)
+    {
+        try
+        {
+            if (updates.Length > 100) throw new TelegramTransportUnavailableException();
+            var normalized = new List<TelegramIngressUpdate>(updates.Length);
+            foreach (var update in updates)
+            {
+                var id = UpdateId(update);
+                var changedChat = ChangedChat(update);
+                if ((update.TryGetProperty("chat_member", out _) || update.TryGetProperty("my_chat_member", out _))
+                    && changedChat is null) throw new TelegramTransportUnavailableException();
+                normalized.Add(new(id, changedChat, Read(update, bot)));
+            }
+            if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
+                throw new TelegramTransportUnavailableException();
+            return normalized.OrderBy(x => x.Id).ToArray();
+        }
+        finally { Array.Clear(updates); }
+    }
+
+    public static TelegramOriginalText? Read(JsonElement update, TelegramBotIdentity bot)
+    {
+        if (!update.TryGetProperty("message", out var m) || m.ValueKind != JsonValueKind.Object
+            || m.TryGetProperty("sender_chat", out _) || m.TryGetProperty("forward_origin", out _)
+            || m.TryGetProperty("forward_from", out _) || m.TryGetProperty("forward_from_chat", out _)
+            || m.TryGetProperty("forward_sender_name", out _) || m.TryGetProperty("forward_date", out _)
+            || m.TryGetProperty("is_automatic_forward", out _) || m.TryGetProperty("via_bot", out _)
+            || m.TryGetProperty("edit_date", out _) || !m.TryGetProperty("text", out var textJson)
+            || textJson.ValueKind != JsonValueKind.String
+            || !m.TryGetProperty("from", out var from) || from.ValueKind != JsonValueKind.Object
+            || !from.TryGetProperty("is_bot", out var isBot) || isBot.ValueKind != JsonValueKind.False
+            || !Number(from, "id", out var sender) || sender <= 0
+            || !m.TryGetProperty("chat", out var chat) || chat.ValueKind != JsonValueKind.Object
+            || !Number(chat, "id", out var chatId) || chatId >= 0
+            || !chat.TryGetProperty("type", out var kind) || kind.GetString() is not ("group" or "supergroup")
+            || !Number(m, "message_id", out var messageId) || messageId <= 0
+            || !Number(m, "date", out var sent) || sent < 0 || sent > 253402300799) return null;
+        // Metadata and foreign bodies (reply/quote/caption/media) are never copied.
+        var text = textJson.GetString()!;
+        if (text.Length is < 1 or > 4096 || HasAttachment(m)) return null;
+        var nonce = LinkNonce(text, bot.Username);
+        var mention = false;
+        if (m.TryGetProperty("entities", out var entities) && entities.ValueKind == JsonValueKind.Array)
+        {
+            var excluded = entities.EnumerateArray().Where(e => Type(e) is "code" or "pre" or "blockquote" or "expandable_blockquote").ToArray();
+            foreach (var e in entities.EnumerateArray())
+            {
+                if (!Range(e, text.Length, out var start, out var length)) continue;
+                if (excluded.Any(x => Range(x, text.Length, out var a, out var n)
+                    && start < a + n && a < start + length)) continue;
+                if (Type(e) == "mention" && text.AsSpan(start, length).Equals(
+                    ("@" + bot.Username).AsSpan(), StringComparison.OrdinalIgnoreCase)) mention = true;
+                if (Type(e) == "text_mention" && e.TryGetProperty("user", out var user)
+                    && user.ValueKind == JsonValueKind.Object && Number(user, "id", out var id)
+                    && id == bot.Id) mention = true;
+            }
+        }
+        return nonce is null && !mention ? null
+            : new(chatId, sender, messageId, DateTimeOffset.FromUnixTimeSeconds(sent).UtcDateTime, text, nonce, mention);
+    }
+
+    public static long? ChangedChat(JsonElement update)
+    {
+        foreach (var key in new[] { "chat_member", "my_chat_member" })
+            if (update.TryGetProperty(key, out var change) && change.ValueKind == JsonValueKind.Object
+                && change.TryGetProperty("chat", out var chat) && chat.ValueKind == JsonValueKind.Object
+                && Number(chat, "id", out var id)) return id;
+        if (update.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.Object
+            && (m.TryGetProperty("migrate_to_chat_id", out _) || m.TryGetProperty("migrate_from_chat_id", out _)
+                || m.TryGetProperty("new_chat_members", out _) || m.TryGetProperty("left_chat_member", out _))
+            && m.TryGetProperty("chat", out var c) && c.ValueKind == JsonValueKind.Object
+            && Number(c, "id", out var cid)) return cid;
+        return null;
+    }
+
+    public static long UpdateId(JsonElement update) => update.ValueKind == JsonValueKind.Object
+        && Number(update, "update_id", out var id) && id is >= 0 and < long.MaxValue
+        ? id : throw new TelegramTransportUnavailableException();
+    private static bool Number(JsonElement e, string key, out long value)
+    { value = 0; return e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out value); }
+    private static string? Type(JsonElement e) => e.ValueKind == JsonValueKind.Object
+        && e.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String ? type.GetString() : null;
+    private static bool Range(JsonElement e, int max, out int start, out int length)
+    {
+        start = length = 0;
+        if (e.ValueKind != JsonValueKind.Object || !Number(e, "offset", out var a)
+            || !Number(e, "length", out var n) || a < 0 || n < 1 || a > max || n > max - a) return false;
+        start = (int)a; length = (int)n; return true;
+    }
+    private static string? LinkNonce(string text, string username)
+    {
+        var prefix = "/link@" + username + " ";
+        if (!text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return null;
+        var value = text[prefix.Length..];
+        return value.Length == 43 && value.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') ? value : null;
+    }
+    private static bool HasAttachment(JsonElement m) => new[] { "animation", "audio", "document", "photo", "sticker",
+        "video", "video_note", "voice", "contact", "location", "venue", "poll", "dice", "game", "paid_media", "story" }
+        .Any(key => m.TryGetProperty(key, out _));
+}
