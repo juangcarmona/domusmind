@@ -85,7 +85,7 @@ export function TodayMemberCell({
         }}
         role={isEmpty ? undefined : "button"}
         tabIndex={isEmpty ? undefined : 0}
-        aria-expanded={isExpanded}
+        aria-expanded={isEmpty ? undefined : isExpanded}
       >
         {isEmpty ? (
           <span className="tp-cell-empty">{t("day.nothingToday")}</span>
