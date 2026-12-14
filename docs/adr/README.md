@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-This directory holds DomusMind's Architecture Decision Records: one file per significant decision, carrying its context, the decision, its consequences and the alternatives rejected. Records are numbered sequentially and never renumbered; a reversed decision gets a new record that supersedes the old one. The ADRs are authoritative for decision rationale and status, and they are indexed for architecture readers from [`docs/architecture/09-architecture-decisions/README.md`](../architecture/09-architecture-decisions/README.md), which maps each decision in effect to the architecture it affects.
+This directory preserves DomusMind's legacy Architecture Decision Records at their existing paths. New records follow installed ArcShape's canonical [section 09 collection and index](../architecture/09-architecture-decisions/README.md). Each record owns its context, rationale, alternatives, consequences and status. Numbers remain unique across both locations and never change; reversing an accepted decision requires a new reviewed record. No legacy record is moved or reaccepted by this layout clarification.
 
 | Number | Title | Status | Date |
 | --- | --- | --- | --- |
