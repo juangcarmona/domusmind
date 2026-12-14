@@ -65,6 +65,31 @@ public sealed class TelegramBotApiTests
         Assert.Equal(0, handler.Calls);
     }
 
+    [Fact]
+    public async Task PollingUsesOnlyExplicitAllowedUpdatesAndNeverDropsPendingWork()
+    {
+        await using var fixture = new WireFixture("{\"ok\":true,\"result\":[]}");
+        Assert.Empty(await fixture.Client.PollAsync(123456, default));
+        using var json = System.Text.Json.JsonDocument.Parse(fixture.Handler.Body!);
+        Assert.Equal(123456, json.RootElement.GetProperty("offset").GetInt64());
+        Assert.Equal(25, json.RootElement.GetProperty("timeout").GetInt32());
+        Assert.Equal(100, json.RootElement.GetProperty("limit").GetInt32());
+        Assert.Equal(new[] { "message", "my_chat_member", "chat_member" }, json.RootElement.GetProperty("allowed_updates")
+            .EnumerateArray().Select(x => x.GetString()).ToArray());
+        Assert.False(json.RootElement.TryGetProperty("drop_pending_updates", out _));
+        Assert.EndsWith("/getUpdates", fixture.Handler.Uri!.AbsolutePath);
+        Assert.Equal(1, fixture.Handler.Calls);
+    }
+
+    [Fact]
+    public async Task ConflictIsClassifiedWithoutRetryTokenOrRemoteBody()
+    {
+        await using var fixture = new WireFixture("private error " + Token, HttpStatusCode.Conflict);
+        var error = await Assert.ThrowsAsync<TelegramConsumerConflictException>(() => fixture.Client.PollAsync(0, default));
+        Assert.Null(error.InnerException); Assert.DoesNotContain(Token, error.ToString());
+        Assert.Equal(1, fixture.Handler.Calls);
+    }
+
     private sealed class WireFixture : IAsyncDisposable
     {
         private readonly string _file = Path.GetTempFileName();
@@ -90,10 +115,12 @@ public sealed class TelegramBotApiTests
         public Uri? Uri { get; private set; }
         public HttpMethod? Method { get; private set; }
         public int Calls { get; private set; }
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        public string? Body { get; private set; }
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Calls++; Uri = request.RequestUri; Method = request.Method;
-            return Task.FromResult(new HttpResponseMessage(status) { Content = new StringContent(response) });
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
+            return new HttpResponseMessage(status) { Content = new StringContent(response) };
         }
     }
 }

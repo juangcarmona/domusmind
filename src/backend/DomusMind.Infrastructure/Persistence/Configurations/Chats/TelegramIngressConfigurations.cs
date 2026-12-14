@@ -1,0 +1,79 @@
+using DomusMind.Application.Features.Chats.Telegram;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace DomusMind.Infrastructure.Persistence.Configurations.Chats;
+
+public sealed class TelegramStreamConfiguration : IEntityTypeConfiguration<TelegramStreamRecord>
+{
+    public void Configure(EntityTypeBuilder<TelegramStreamRecord> b)
+    {
+        b.ToTable("telegram_streams"); b.HasKey(x => x.BotId);
+        b.Property(x => x.BotId).HasColumnName("bot_id").ValueGeneratedNever();
+        b.Property(x => x.OwnerId).HasColumnName("owner_id");
+        b.Property(x => x.Epoch).HasColumnName("epoch");
+        b.Property(x => x.NextOffset).HasColumnName("next_offset");
+        b.Property(x => x.TimeFloorUtc).HasColumnName("time_floor_utc");
+        b.Property(x => x.LeaseExpiresAtUtc).HasColumnName("lease_expires_at_utc");
+        b.Property(x => x.LastPollAtUtc).HasColumnName("last_poll_at_utc");
+        b.Property(x => x.IsContinuous).HasColumnName("is_continuous");
+        b.Property(x => x.Fault).HasColumnName("fault").HasMaxLength(64);
+    }
+}
+
+public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<TelegramReadGrantRecord>
+{
+    public void Configure(EntityTypeBuilder<TelegramReadGrantRecord> b)
+    {
+        b.ToTable("telegram_read_grants"); b.HasKey(x => x.Id);
+        b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        b.Property(x => x.PairingId).HasColumnName("pairing_id");
+        b.Property(x => x.FamilyId).HasColumnName("family_id");
+        b.Property(x => x.AuthorizerUserId).HasColumnName("authorizer_user_id");
+        b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
+        b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.Property(x => x.CapabilitiesJson).HasColumnName("capabilities_json");
+        b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
+        b.Property(x => x.ReadTimeZone).HasColumnName("read_time_zone").HasMaxLength(128);
+        b.Property(x => x.DisclosedRouteRevision).HasColumnName("disclosed_route_revision").HasMaxLength(128);
+        b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
+        b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
+        b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
+        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("\"revoked_at_utc\" IS NULL");
+        b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<TelegramExecutionRecord>
+{
+    public void Configure(EntityTypeBuilder<TelegramExecutionRecord> b)
+    {
+        b.ToTable("telegram_executions"); b.HasKey(x => x.Id);
+        b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        b.Property(x => x.PairingId).HasColumnName("pairing_id");
+        b.Property(x => x.FamilyId).HasColumnName("family_id");
+        b.Property(x => x.BotId).HasColumnName("bot_id");
+        b.Property(x => x.UpdateId).HasColumnName("update_id");
+        b.Property(x => x.ChatId).HasColumnName("chat_id");
+        b.Property(x => x.ReplyToMessageId).HasColumnName("reply_to_message_id");
+        b.Property(x => x.BindingId).HasColumnName("binding_id");
+        b.Property(x => x.GrantId).HasColumnName("grant_id");
+        b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
+        b.Property(x => x.BindingRevision).HasColumnName("binding_revision");
+        b.Property(x => x.GrantRevision).HasColumnName("grant_revision");
+        b.Property(x => x.StreamEpoch).HasColumnName("stream_epoch");
+        b.Property(x => x.State).HasColumnName("state").HasMaxLength(24);
+        b.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(64);
+        b.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc");
+        b.Property(x => x.BodyExpiresAtUtc).HasColumnName("body_expires_at_utc");
+        b.Property(x => x.InputCiphertext).HasColumnName("input_ciphertext");
+        b.Property(x => x.ResultCiphertext).HasColumnName("result_ciphertext");
+        b.Property(x => x.ClaimId).HasColumnName("claim_id");
+        b.Property(x => x.ClaimExpiresAtUtc).HasColumnName("claim_expires_at_utc");
+        b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.HasIndex(x => new { x.BotId, x.UpdateId }).IsUnique();
+        b.HasIndex(x => new { x.State, x.ReceivedAtUtc });
+        b.HasIndex(x => x.BodyExpiresAtUtc);
+        // Metadata expires independently; identifiers are evidence, not ownership cascades.
+    }
+}

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi
+public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi, ITelegramUpdates
 {
     public bool Enabled => options.CurrentValue.Enabled;
 
@@ -71,6 +71,7 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
             using var request = new HttpRequestMessage(HttpMethod.Post,
                 new Uri($"https://api.telegram.org/bot{token}/{method}")) { Content = JsonContent.Create(body) };
             using var response = await client.SendAsync(request, ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.Conflict) throw new TelegramConsumerConflictException();
             if (!response.IsSuccessStatusCode) throw new TelegramTransportUnavailableException();
             using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
             if (!json.RootElement.GetProperty("ok").GetBoolean()) throw new TelegramTransportUnavailableException();

@@ -1,4 +1,5 @@
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,8 @@ public static class TelegramIdentityRetention
         await db.Set<TelegramPairingRecord>().Where(p => p.RevokedAtUtc <= cutoff
             && !db.Set<TelegramIdentityBindingRecord>().Any(b => b.PairingId == p.Id)
             && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.PairingId == p.Id)
-            && !db.Set<TelegramBindingChallengeRecord>().Any(c => c.PairingId == p.Id)).ExecuteDeleteAsync(ct);
+            && !db.Set<TelegramBindingChallengeRecord>().Any(c => c.PairingId == p.Id)
+            && !db.Set<TelegramReadGrantRecord>().Any(g => g.PairingId == p.Id)).ExecuteDeleteAsync(ct);
     }
 }
 
@@ -38,6 +40,8 @@ public sealed class TelegramIdentityRetentionWorker(IServiceScopeFactory scopes,
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                await TelegramExecutionRetention.PurgeAsync(scope.ServiceProvider.GetRequiredService<DomusMindDbContext>(),
+                    scope.ServiceProvider.GetRequiredService<ITelegramTransientBodies>(), clock.GetUtcNow().UtcDateTime, stoppingToken);
                 await TelegramIdentityRetention.PurgeAsync(scope.ServiceProvider.GetRequiredService<DomusMindDbContext>(),
                     clock.GetUtcNow().UtcDateTime, stoppingToken);
             }
