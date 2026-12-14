@@ -7,6 +7,8 @@ description: Authorized pairing, mention processing, publication and restart flo
 
 These textual sequences map the [proposed components](../05-building-block-view/telegram-components.md) to runtime actions. They are implementation contracts for subsequent children, not live observations. [Section 08](../08-crosscutting-concepts/telegram-safety-and-delivery.md) owns reusable authorization and delivery policy.
 
+Implementation status after #395: the authenticated pairing/identity handlers, internal original-message observer, fresh audience policy and revocation fences exist. Continuous polling is not implemented yet; its evidence seam fails closed in production. The full sequences below still describe the target, rather than a live Telegram acceptance receipt.
+
 ## Pair and prove a complete audience
 
 1. The authenticated manager creates a draft pairing for the numeric bot and a private basic group or private supergroup. Public usernames, channels, linked discussion destinations and forum-topic routing are rejected in this initial group-only slice. Infrastructure verifies the bot using `getMe` and the destination using `getChat`; user-supplied names are not identity. Before group challenges can be consumed, the operator completes the polling/admin handover in [section 07](../07-deployment-view/README.md#proposed-telegram-placement-and-cutover). Draft/paused pairings can process bounded identity and membership control events, but never household reads or assistant messages.

@@ -5,7 +5,13 @@ description: Ownership, application slices and control records for the closed-fa
 
 # Proposed Telegram building blocks
 
-Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); no Telegram runtime is implemented. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing and identity foundation from #395 is implemented, with continuous ingress and publication delivery still pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+
+## Implemented foundation
+
+`TelegramIntegrationsController` exposes authenticated draft pairing, own challenge/confirmation/revocation, manager roster attestation and redacted status. Focused handlers, direct EF records and four additive control tables implement that boundary. The original-message observer is an internal command, with no public sender-assertion endpoint. Nonce hashes expire in ten minutes; confirmation removes them. A minutely sweep removes expired challenges and revoked identity/audit configuration at the 90-day boundary. No household aggregate or human identity is created by pairing.
+
+The production `UnavailableTelegramStreamEvidence` deliberately reports unverified until #396 supplies the persisted poller. Fresh Bot API checks and manager attestation therefore cannot alone make the production audience verified. Pairing grants no household reads or enabled job. PostgreSQL tests exercise actual migration, conditional consumption, unique bindings, revocation races and cleanup; API tests exercise authentication, trusted-user construction and decimal-string contracts. Connected transport and human acceptance remain later work.
 
 ## Ownership
 
@@ -24,7 +30,7 @@ The worker coordinates separate commands through the existing dispatcher. A hand
 
 ## Dependency-ordered implementation slices
 
-Names below are proposed folders under `Features/Chats/Telegram`, not existing classes or new public products. Scaffold the draft-pairing record and the ingress control path before testing group identity proof; the dependency between draft pairing and challenge reception is explicit, not a requirement for an already verified audience.
+The responsibilities below belong under `Features/Chats/Telegram`. Pairing, identity and inspection handlers now implement their management boundary; remaining rows are later delivery work, not new public products. Scaffold the draft-pairing record and the ingress control path before testing group identity proof; the dependency between draft pairing and challenge reception is explicit, not a requirement for an already verified audience.
 
 | Slice | Inputs and committed outcome | Verification seam |
 | --- | --- | --- |

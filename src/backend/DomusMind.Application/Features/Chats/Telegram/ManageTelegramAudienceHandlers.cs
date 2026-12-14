@@ -1,0 +1,55 @@
+using System.Text.Json;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Contracts.Chats.Telegram;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+public sealed class AttestTelegramAudienceHandler(IDomusMindDbContext db, TelegramAccess access,
+    TelegramAudiencePolicy policy, TimeProvider clock)
+    : ICommandHandler<AttestTelegramAudienceCommand, TelegramMutationResult>
+{
+    public async Task<TelegramMutationResult> Handle(AttestTelegramAudienceCommand command, CancellationToken ct)
+    {
+        await access.RequireManagerAsync(command.FamilyId, command.UserId, ct);
+        var pairing = await db.Set<TelegramPairingRecord>().SingleOrDefaultAsync(
+            x => x.FamilyId == command.FamilyId && x.State != "Revoked", ct)
+            ?? throw new TelegramOperationException("not_paired");
+        pairing.ManagerUserId = command.UserId;
+        var result = await policy.EvaluateAsync(pairing, command.BindingIds, ct);
+        pairing.AttestedBindingIdsJson = JsonSerializer.Serialize(command.BindingIds.Distinct().Order().ToArray());
+        pairing.AttestedAtUtc = clock.GetUtcNow().UtcDateTime;
+        pairing.EvidenceEpoch = result.Epoch;
+        pairing.State = result.Reason is null ? "Verified" : "Paused";
+        pairing.Reason = result.Reason;
+        pairing.Generation++; pairing.Revision++;
+        TelegramAccess.Audit(db, pairing.Id, command.UserId, "audience_attested", pairing.AttestedAtUtc.Value);
+        await TelegramAccess.SaveAsync(db, ct);
+        return new(pairing.Id, pairing.State, pairing.Reason);
+    }
+}
+
+public sealed class DisconnectTelegramGroupHandler(IDomusMindDbContext db, TelegramAccess access,
+    TimeProvider clock) : ICommandHandler<DisconnectTelegramGroupCommand, TelegramMutationResult>
+{
+    public async Task<TelegramMutationResult> Handle(DisconnectTelegramGroupCommand command, CancellationToken ct)
+    {
+        await access.RequireManagerAsync(command.FamilyId, command.UserId, ct);
+        var pairing = await db.Set<TelegramPairingRecord>().SingleOrDefaultAsync(
+            x => x.FamilyId == command.FamilyId && x.State != "Revoked", ct)
+            ?? throw new TelegramOperationException("not_paired");
+        var now = clock.GetUtcNow().UtcDateTime;
+        pairing.State = "Revoked"; pairing.RevokedAtUtc = now; pairing.Reason = "disconnected";
+        pairing.Generation++; pairing.Revision++;
+        foreach (var binding in await db.Set<TelegramIdentityBindingRecord>()
+                     .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null).ToListAsync(ct))
+        { binding.RevokedAtUtc = now; binding.Revision++; }
+        foreach (var challenge in await db.Set<TelegramBindingChallengeRecord>()
+                     .Where(x => x.PairingId == pairing.Id).ToListAsync(ct))
+            db.Set<TelegramBindingChallengeRecord>().Remove(challenge);
+        TelegramAccess.Audit(db, pairing.Id, command.UserId, "pairing_revoked", now);
+        await TelegramAccess.SaveAsync(db, ct);
+        return new(pairing.Id, pairing.State, pairing.Reason);
+    }
+}

@@ -61,3 +61,7 @@ There is no accepted Telegram domain lifecycle artifact. Proposed pairing/claim/
 <!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:6a279f3f478b30f7097d5ad9356fe3cd391905b302d9a7b82e88e0c47e494599" -->
 
 Known delivery prerequisites are explicit source List privacy enforcement, a reachable disclosed provider for inference, real per-person consent and operator-qualified polling/admin handover. They are not missing architecture decisions or permission to claim runtime delivery. Any later change to accepted audience/retention/scheduling intent requires a Product Change, not an implementation workaround.
+
+## Pairing foundation implementation evidence
+
+The #395 source now contains executable PostgreSQL/wire tests in [`TelegramPairingPostgreSqlTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramPairingPostgreSqlTests.cs) and [`TelegramBotApiTests.cs`](../../../tests/backend/DomusMind.Infrastructure.Tests/Telegram/TelegramBotApiTests.cs), plus HTTP boundary tests in [`TelegramIntegrationsControllerTests.cs`](../../../tests/backend/DomusMind.Api.Tests/Controllers/TelegramIntegrationsControllerTests.cs). They cover individual proof, competing consumption, access revocation during remote checks, outsider/admin/stream changes, credential-safe failures, numeric contracts and retention. They do not prove a running poller, a live household grant, an assistant response or a received publication.

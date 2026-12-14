@@ -1,0 +1,51 @@
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace DomusMind.Infrastructure.BackgroundJobs.Telegram;
+
+public static class TelegramIdentityRetention
+{
+    public static async Task PurgeAsync(DomusMindDbContext db, DateTime now, CancellationToken ct)
+    {
+        var cutoff = now.AddDays(-90);
+        await db.Set<TelegramBindingChallengeRecord>()
+            .Where(x => x.ExpiresAtUtc <= now || x.IsClosed).ExecuteDeleteAsync(ct);
+        await db.Set<TelegramSecurityAuditRecord>().Where(a =>
+            db.Set<TelegramPairingRecord>().Any(p => p.Id == a.PairingId && p.RevokedAtUtc <= cutoff)
+            || db.Set<TelegramIdentityBindingRecord>().Any(b => b.Id == a.BindingId && b.RevokedAtUtc <= cutoff))
+            .ExecuteDeleteAsync(ct);
+        await db.Set<TelegramIdentityBindingRecord>().Where(b => b.RevokedAtUtc <= cutoff
+            && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.BindingId == b.Id)).ExecuteDeleteAsync(ct);
+        await db.Set<TelegramPairingRecord>().Where(p => p.RevokedAtUtc <= cutoff
+            && !db.Set<TelegramIdentityBindingRecord>().Any(b => b.PairingId == p.Id)
+            && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.PairingId == p.Id)
+            && !db.Set<TelegramBindingChallengeRecord>().Any(c => c.PairingId == p.Id)).ExecuteDeleteAsync(ct);
+    }
+}
+
+public sealed class TelegramIdentityRetentionWorker(IServiceScopeFactory scopes, TimeProvider clock,
+    ILogger<TelegramIdentityRetentionWorker> logger) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1), clock);
+        do
+        {
+            try
+            {
+                await using var scope = scopes.CreateAsyncScope();
+                await TelegramIdentityRetention.PurgeAsync(scope.ServiceProvider.GetRequiredService<DomusMindDbContext>(),
+                    clock.GetUtcNow().UtcDateTime, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
+            catch (Exception error)
+            {
+                logger.LogWarning("Telegram identity retention sweep failed ({Category}).", error.GetType().Name);
+            }
+        } while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+}

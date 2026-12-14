@@ -1,6 +1,6 @@
 # Proposal
 
-<!-- pdac-scope: none reason="Implementation plan references the existing accepted Telegram specification and does not change product intent." -->
+<!-- pdac-scope: cited -->
 
 ## Why
 
@@ -26,3 +26,7 @@ None. The existing [telegram specification](../../specs/telegram/spec.md) alread
 ## Impact
 
 Application, Contracts, API, Infrastructure and additive PostgreSQL persistence are affected. Future ingress and delivery work must reevaluate current pairing and binding revisions; this slice does not enable them.
+
+<!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
+
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->

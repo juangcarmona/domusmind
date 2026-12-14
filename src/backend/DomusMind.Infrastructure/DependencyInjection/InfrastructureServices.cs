@@ -29,6 +29,7 @@ public static class InfrastructureServices
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        Integrations.Telegram.TelegramInfrastructureRegistration.AddTelegramInfrastructure(services, configuration);
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
 

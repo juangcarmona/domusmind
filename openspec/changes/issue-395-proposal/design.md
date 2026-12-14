@@ -1,6 +1,6 @@
 # Design
 
-<!-- pdac-scope: none reason="Implementation design follows the existing accepted Telegram specification and architecture without changing product intent." -->
+<!-- pdac-scope: cited -->
 
 ## Context
 
@@ -29,3 +29,7 @@ The accepted pairing requirement is in `openspec/specs/telegram/spec.md`. ADR-00
 ## Migration Plan
 
 Apply an additive migration before enabling management. Roll back by disabling the integration and preserving existing household data; do not silently restore revoked authority.
+
+<!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
+
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
