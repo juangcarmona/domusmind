@@ -1,9 +1,9 @@
 ---
 id: ADR-0014
 title: Own Telegram polling and publications in DomusMind
-status: Proposed
+status: Accepted
 date: "2026-12-14"
-deciders: []
+deciders: [juangcarmona]
 ---
 
 <!-- markdownlint-disable-next-line MD025 -->
@@ -11,15 +11,17 @@ deciders: []
 
 ## Context
 
-The owner delegated architecture choices for [#394](https://github.com/juangcarmona/domusmind/issues/394) and will review this exact proposal before accepting it. PR #403 accepted the Telegram product contract; it did not implement transport. This ADR stays Proposed and supersedes no existing decision.
+The owner juangcarmona accepted this decision through the architecture supervision delegated in [#391, comment 7682902531](https://github.com/juangcarmona/domusmind/issues/391#issuecomment-7682902531), as recorded in [PR #404 review 6323647037](https://github.com/juangcarmona/domusmind/pull/404#pullrequestreview-6323647037). PR #403 accepted the Telegram product contract; neither PR implements Telegram runtime. This ADR supersedes no existing decision.
 
 The source is a domain-centric modular monolith with hosted calendar workers, EF Core, an internal mediator, scoped MCP tools and configurable assistant adapters. There is no Telegram runtime. Web Chat answering includes earlier ordinary messages and cannot serve as Telegram's history-free entry point.
 
-Owner-supplied operational evidence says Herd currently pairs this bot as an ordinary non-admin member, polls only during interactive pairing and sends producer notifications. Telegram guarantees other-user membership queries only for administrator bots, exposes no complete roster enumeration and does not reliably deliver arbitrary plain mentions in privacy mode. Available `setMySettings` support alone does not establish message-reception capability. None of these live observations was independently repeated in this documentation slice.
+Owner-supplied operational evidence says Herd currently pairs this bot as an ordinary non-admin member, polls only during interactive pairing and sends producer notifications. Telegram guarantees other-user membership queries only for administrator bots, exposes no complete roster enumeration and does not reliably deliver arbitrary plain mentions in privacy mode. Available `setMySettings` support alone does not establish message-reception capability. These live observations were not independently repeated in this documentation slice.
+
+A read-only operator check of node-home on 2026-12-14 confirmed one saved provider route with one `OpenAICompatible`/`Hosted` target, configured model `GLM 5.2 (Powerful)`, and an endpoint whose path is `chat/completions`. Authentication, connectivity and inference were not tested, and the real model version was not verified. Do not publish the endpoint, credentials or household identifiers; qualify the retained route before relying on it.
 
 ## Decision
 
-Propose one long-polling owner inside the existing DomusMind API process, with a durable database cursor/lease, and an API-hosted bounded publication/outbox loop. Application slices own consent, complete-audience policy, minimized reads, occurrence identity and delivery outcomes. Infrastructure owns Bot API transport, runtime credential resolution and EF mappings. No framework-dependent integration records enter the domain; no replacement mediator, generic repository or generic scheduler is added.
+Use one long-polling owner inside the existing DomusMind API process, with a durable database cursor/lease, and an API-hosted bounded publication/outbox loop. Application slices own consent, complete-audience policy, minimized reads, occurrence identity and delivery outcomes. Infrastructure owns Bot API transport, runtime credential resolution and EF mappings. No framework-dependent integration records enter the domain; no replacement mediator, generic repository or generic scheduler is added.
 
 Use the existing bot, with an explicit operator handover from Herd's interactive polling and minimum-rights administrator status established after its existing pairing. This status supplies the chosen membership-query/reception capability; broad ordinary-message reception is never permission to persist or infer from ordinary text. No webhook or second bot is introduced. Existing Herd producer sends, unrelated missions and restricted MCP grants remain unchanged; DomusMind sends only its own authorized results through a narrow Bot API adapter. The target needs no Herd source/protocol change, so it has no cross-repository implementation dependency.
 
@@ -41,7 +43,7 @@ The [building blocks](../05-building-block-view/telegram-components.md), [flows]
 - **Positive:** one monolith deployment and database own Telegram policy and recovery; no new public ingress or Herd code dependency; source privacy and revocation stay close to authoritative reads.
 - **Negative:** DomusMind owns a small Bot API adapter and hosted loops. Operator cutover/minimal administration must be qualified. Shared Herd sends can consume bot rate budget. Telegram still cannot make audience verification and delivery atomic.
 - **Neutral:** transient-body encryption uses memory-only per-execution keys, so a process restart may lose an unsent result and closes it without regeneration. Unknown sends remain uncertain. This trades guaranteed eventual delivery for bounded retention and duplicate avoidance.
-- **Neutral:** the absent deployed provider and missing List privacy enforcement remain explicit runtime/source prerequisites, not authorization to disclose or evidence of delivery. All jobs start disabled; tests and live acceptance in later children precede enablement.
+- **Neutral:** the saved provider route is not yet qualified for authentication, connectivity or inference; List privacy enforcement is also outstanding. These remain runtime/source prerequisites, not authorization to disclose or evidence of delivery. All jobs start disabled; tests and live acceptance in later children precede enablement.
 
 ## References
 

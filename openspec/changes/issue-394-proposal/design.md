@@ -26,7 +26,7 @@ The detailed contracts belong in the corresponding canonical architecture sectio
 
 - Bot API cannot enumerate a complete roster or make authorization atomic with delivery → combine manager attestation and fresh bounded evidence, pause on gaps, and disclose residual external-service race/retention limits.
 - Shared bot has unrelated Herd sends outside DomusMind's outbox → preserve them without claiming a global rate or privacy guarantee; honor Telegram rate-limit responses conservatively.
-- No model provider is configured in the supplied runtime facts → do not claim live inference; require the operator's separately disclosed existing provider-route configuration before inference acceptance.
+- The saved provider route has not been qualified for authentication, connectivity or inference → do not claim live inference; test and disclose the retained route before inference acceptance.
 - Polling handover and minimal admin rights need operator acceptance in a later runtime slice → no live changes in this PR; record a reversible cutover and acceptance cases.
 
 ## Migration Plan

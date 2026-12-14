@@ -5,7 +5,7 @@
 ## 1. Establish the architecture contract
 
 - [x] 1.1 Complete the OpenSpec proposal and design against the accepted Telegram specification; verify the capability inventory and preserve host metadata with `skip_specs: true`.
-- [x] 1.2 Document target boundaries, application slices, record ownership and a Proposed ownership/transport ADR in canonical ArcShape sections; verify links and distinguish proposed from implemented behavior.
+- [x] 1.2 Document target boundaries, application slices, record ownership and the ownership/transport ADR in canonical ArcShape sections; verify links and distinguish accepted architecture from implemented behavior.
 
 ## 2. Make authorization and recovery implementable
 
@@ -17,10 +17,10 @@
 - [ ] 3.1 Run the policy checks and relevant product, architecture, citation, diagram and Markdown checks; retain exact terminal receipts and a generated reader report under `/output/evidence/`.
 - [x] 3.2 Complete human-writing and source/evidence comparison reviews, record the retrospective and prepare the final delivery assessment; verify completed tasks match delivered artifacts and observed checks.
 
-Verification note: the required commands were attempted and strict plan validation passed. Architecture/link/citation/diagram/Markdown, corrected product/overlay/OpenSpec, web build/lint/62 tests and public-site build passed. Full `npm run verify` stopped at .NET initialization before the build completed or backend tests ran; task 3.1 remains incomplete until the workflow maintainer restores the supported worker and obtains a complete passing run. The optional reader screenshot was unavailable with the browser sandbox intact; no screenshot or runtime acceptance is claimed. Exact receipts remain in the Actions evidence, not in this source tree.
+Verification note: In the earlier worker session, full `npm run verify` stopped at .NET initialization before the build completed or backend tests ran; that failure remains part of the record. Independently, host evidence from run `49187353967` reports `exitCode: 0` for `check-1.json`, `check-2.json` and `check-3.json`; `check-2.json` ran the complete `npm run verify`. These are separate runs and do not erase the worker failure. For this correction, `npm ci --ignore-scripts`, a complete `npm run verify`, strict implementation-plan validation and the ArcShape reader build each completed with exit code 0; receipts are in `/output/evidence/commands/`. The current head still requires the host's independent verification before task 3.1 can be marked complete. The optional reader screenshot was unavailable with the browser sandbox intact; it is not an acceptance criterion, and no screenshot or runtime acceptance is claimed.
 
 ## Workflow follow-up
 
-- Owner reviews the Proposed ADR and exact implementation PR; independent host checks and forge CI remain separate.
+- Independent host checks for the current correction and forge CI remain separate; this review did not accept the final PR or authorize skipping checks.
 - Subsequent Telegram children implement the named slices and observe live transport, audience, provider and restart acceptance before enablement.
 - Archive after repository review requirements are satisfied; do not treat this plan as merge or deployment approval.

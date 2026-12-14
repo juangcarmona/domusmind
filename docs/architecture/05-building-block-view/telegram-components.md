@@ -5,7 +5,7 @@ description: Ownership, application slices and control records for the closed-fa
 
 # Proposed Telegram building blocks
 
-Status: architecture proposal for [#394](https://github.com/juangcarmona/domusmind/issues/394), not implemented. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); no Telegram runtime is implemented. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
 
 ## Ownership
 

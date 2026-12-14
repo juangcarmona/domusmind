@@ -49,7 +49,7 @@ adapters send request text and authorized context to the configured hosted or lo
 provider, with the product's disclosure and review rules. Calendar subscription
 clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
-context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The proposed Telegram target below assigns ownership; no Telegram runtime connection is claimed at this revision.
+context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; no Telegram runtime is implemented or connection claimed at this revision.
 
 <!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
 
@@ -95,9 +95,9 @@ Boundary risks (token custody for Outlook connections, the Microsoft app-registr
 dependency, transport security in front of the container) are assessed in
 [section 11](../11-risks-and-technical-debt/README.md).
 
-## Proposed Telegram context
+## Accepted Telegram architecture context
 
-This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md), subject to review of [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md). It is not part of the current-implementation diagrams above.
+This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md). It is not part of the current-implementation diagrams above; no Telegram runtime is implemented.
 
 | Partner | Authorized exchange | Boundary |
 | --- | --- | --- |

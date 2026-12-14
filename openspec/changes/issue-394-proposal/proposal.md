@@ -11,7 +11,7 @@ The accepted Telegram product contract needs concrete transport and authorizatio
 - Document the proposed Telegram target in canonical ArcShape context, building-block, runtime, deployment and crosscutting sections, separately from current code.
 - Assign one continuous polling owner, explicit pairing and grants, durable occurrence and delivery records, and restart/failure closure inside the existing monolith.
 - Preserve Herd notification sends and MCP restrictions without requiring Herd source changes or a new agent protocol.
-- Record the transport/ownership trade-off in a Proposed ADR under section 09; retain all legacy ADR locations and statuses.
+- Record the transport/ownership decision in ADR-0014 under section 09; retain all other ADR statuses and legacy ADR locations.
 - Define implementation slices and verification seams, including a history-free provider boundary, complete audience checks, retention, DST and uncertain multipart delivery.
 
 ## Capabilities

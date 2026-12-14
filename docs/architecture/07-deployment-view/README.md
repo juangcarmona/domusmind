@@ -57,9 +57,9 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 
 ## Proposed Telegram placement and cutover
 
-This target adds hosted workers and additive PostgreSQL control tables inside the existing API/database deployment, not a separate bot container, broker, scheduler service or Herd daemon. It requires review of [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) and later runtime acceptance. The diagrams above show the existing installation, not an activated Telegram integration.
+This accepted target adds hosted workers and additive PostgreSQL control tables inside the existing API/database deployment, not a separate bot container, broker, scheduler service or Herd daemon. It follows [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) and still requires later runtime acceptance. The diagrams above show the existing installation, not an activated Telegram integration.
 
-The owner supplied node-home placement and the current Herd pairing behavior in [#394](https://github.com/juangcarmona/domusmind/issues/394). Those are supplied operational facts, not observations made by this worker. No live host, bot, credential or model endpoint was inspected. The placement keeps the current app/SPA port and PostgreSQL isolation unchanged. Polling uses outbound HTTPS to the Bot API; there is no Telegram ingress port or public webhook to provision.
+The owner supplied node-home placement and current Herd pairing behavior in [#394](https://github.com/juangcarmona/domusmind/issues/394); this worker did not inspect the live host, bot or credentials. The read-only operator provider-route check is recorded below and did not test authentication, connectivity or inference. The placement keeps the current app/SPA port and PostgreSQL isolation unchanged. Polling uses outbound HTTPS to the Bot API; there is no Telegram ingress port or public webhook to provision.
 
 | Concern | Selected deployment boundary |
 | --- | --- |
@@ -67,7 +67,7 @@ The owner supplied node-home placement and the current Herd pairing behavior in 
 | Publications/delivery | One API-hosted due-job/outbox loop using the existing background-service pattern; read-only `DailyAgenda` is deterministic, not a second Herd scheduled mission |
 | Token | Operator's protected runtime secret facility, resolved only by the Bot API adapter; coordinate rotation with the existing Herd sender. Do not copy secret files or commit runtime values |
 | Inference | Reuse the household's explicitly configured and disclosed provider route and supported Ollama/OpenAI-compatible adapters. No new Herd agent API or direct Bastion transport is selected |
-| Provider absence | The supplied runtime has no app provider configured. Interactive inference reports unavailable honestly; daily Agenda needs no model. Full inference acceptance waits for an operator-configured reachable target with structured-output capability and all fallback disclosures |
+| Provider qualification | A read-only operator check on 2026-12-14 found one saved `OpenAICompatible`/`Hosted` route target configured as `GLM 5.2 (Powerful)` with a `chat/completions` endpoint path. Authentication, connectivity and inference were not tested, and the real model version was not verified. Do not publish endpoint, credentials or household identifiers. Interactive inference remains unqualified until the retained route is tested for reachability, structured-output capability and all fallback disclosures; daily Agenda needs no model |
 | Existing loopback model | Preserve its loopback bind and concurrency. Do not substitute an unreachable loopback URL or agent URL for a supported endpoint, expose it on the LAN, or create a tunnel in this slice |
 | Herd compatibility | Existing producer sends and unrelated missions remain unchanged. No Herd code change or cross-repository issue is required for this target. A later proposal that needs a Herd protocol/source change must identify its exact repository and dependent issue before implementation |
 

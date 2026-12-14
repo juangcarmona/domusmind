@@ -14,7 +14,7 @@ New records are listed alphabetically by title, including Proposed records. Thei
 
 | Decision | ADR | Status | Date | Affected architecture |
 | --- | --- | --- | --- | --- |
-| Own Telegram polling and publications in DomusMind | [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) | Proposed | 2026-12-14 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/telegram-components.md), [06 Runtime](../06-runtime-view/telegram-flows.md), [07 Deployment](../07-deployment-view/README.md), [08 Concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) |
+| Own Telegram polling and publications in DomusMind | [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) | Accepted | 2026-12-14 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/telegram-components.md), [06 Runtime](../06-runtime-view/telegram-flows.md), [07 Deployment](../07-deployment-view/README.md), [08 Concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) |
 
 ## Legacy decisions
 
