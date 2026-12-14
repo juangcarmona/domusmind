@@ -1,3 +1,4 @@
+import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -112,6 +113,21 @@ test("onboard a generated household and cover primary workflows at desktop and p
       content: document.documentElement.scrollWidth,
     }));
     expect(width.content).toBeLessThanOrEqual(width.viewport + 1);
+  });
+
+  await test.step("preserve Inbox and Telegram settings through real login", async () => {
+    for (const destination of ["/inbox", "/settings?tab=telegram"]) {
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL as string });
+      const entry = await context.newPage(); await entry.goto(destination);
+      await entry.getByLabel("Email", { exact: true }).fill(email); await entry.getByLabel("Password", { exact: true }).fill(password);
+      await entry.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(entry).toHaveURL(new RegExp(destination === "/inbox" ? "/inbox$" : "/settings\\?tab=telegram$"));
+      if (destination.startsWith("/settings")) await expect(entry.getByText("Telegram is not configured on this installation.", { exact: false })).toBeVisible();
+      await context.close();
+    }
+  });
+  await test.step("Telegram settings synthetic contract, consent, jobs, keyboard and accessibility", async () => {
+    await exerciseTelegramSettings(page, testInfo);
   });
 
   await test.step("provision a member account through household settings", async () => {

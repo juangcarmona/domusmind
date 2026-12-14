@@ -1,0 +1,38 @@
+import { useTranslation } from "react-i18next";
+import { useAppSelector } from "../../../store/hooks";
+import { useTelegramSettings } from "./useTelegramSettings";
+import { TelegramConnection } from "./TelegramConnection";
+import { TelegramIdentity } from "./TelegramIdentity";
+import { TelegramAudience } from "./TelegramAudience";
+import { TelegramReadGrant } from "./TelegramReadGrant";
+import { TelegramJobs } from "./TelegramJobs";
+import "./telegram.css";
+
+function HouseholdTelegram({ familyId }: { familyId: string }) {
+  const { t } = useTranslation("telegram"); const { data, busy, error, success, refresh, run } = useTelegramSettings(familyId);
+  return <section className="settings-section telegram-settings" aria-labelledby="telegram-title" aria-busy={busy}>
+    <h2 id="telegram-title" className="settings-section-title">Telegram</h2><p>{t("intro")}</p>
+    <div className="telegram-actions"><button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void refresh()}>{t("refresh")}</button>{busy && <span role="status">{t("working")}</span>}</div>
+    {error && <p className="telegram-error" role="alert">{t(`reasons.${error}`, { defaultValue: t("requestError") })}</p>}
+    {success && !error && <p role="status">{t("saved")}</p>}
+    {!data && !error && <p role="status">{t("loading")}</p>}
+    {data && (!data.integration.enabled ? <p>{t("notConfigured")}</p> : <fieldset className="telegram-controls" disabled={busy}>
+      <legend className="sr-only">{t("configuration")}</legend>
+      {!data.integration.canManage && <p>{t("memberHelp")}</p>}
+      <ol className="telegram-steps">
+        <li><TelegramConnection data={data} run={run} /></li>
+        <li><TelegramIdentity key={data.integration.pairing?.id ?? "none"} data={data} run={run} /></li>
+        {data.integration.canManage && <>
+          <li><TelegramAudience key={`${data.integration.pairing?.generation}:${data.integration.bindings.map(x => x.id).join()}`} data={data} run={run} /></li>
+          <li><TelegramReadGrant key={`${data.reads.disclosures.revision}:${data.reads.grant?.id}`} data={data} run={run} /></li>
+          <li><TelegramJobs data={data} run={run} /></li>
+        </>}
+      </ol>
+    </fieldset>)}
+    <p>{t("herdBoundary")}</p>
+  </section>;
+}
+export function TelegramSettingsSection() {
+  const familyId = useAppSelector(s => s.household.family?.familyId);
+  return familyId ? <HouseholdTelegram key={familyId} familyId={familyId} /> : null;
+}
