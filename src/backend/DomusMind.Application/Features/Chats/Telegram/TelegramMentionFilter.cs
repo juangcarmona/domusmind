@@ -6,8 +6,32 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
     DateTime SentAtUtc, string Text, string? Nonce, bool IsMention);
 
+public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message);
+
 public static class TelegramMentionFilter
 {
+    // Takes ownership of the wire array. No raw envelope survives into persistence/authorization.
+    public static IReadOnlyList<TelegramIngressUpdate> Normalize(JsonElement[] updates, TelegramBotIdentity bot)
+    {
+        try
+        {
+            if (updates.Length > 100) throw new TelegramTransportUnavailableException();
+            var normalized = new List<TelegramIngressUpdate>(updates.Length);
+            foreach (var update in updates)
+            {
+                var id = UpdateId(update);
+                var changedChat = ChangedChat(update);
+                if ((update.TryGetProperty("chat_member", out _) || update.TryGetProperty("my_chat_member", out _))
+                    && changedChat is null) throw new TelegramTransportUnavailableException();
+                normalized.Add(new(id, changedChat, Read(update, bot)));
+            }
+            if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
+                throw new TelegramTransportUnavailableException();
+            return normalized.OrderBy(x => x.Id).ToArray();
+        }
+        finally { Array.Clear(updates); }
+    }
+
     public static TelegramOriginalText? Read(JsonElement update, TelegramBotIdentity bot)
     {
         if (!update.TryGetProperty("message", out var m) || m.ValueKind != JsonValueKind.Object

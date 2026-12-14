@@ -10,7 +10,7 @@ public sealed partial class TelegramBotApi
         var result = await CallAsync("getWebhookInfo", new { }, ct);
         return Parse(() => !string.IsNullOrEmpty(result.GetProperty("url").GetString()));
     }
-    public async Task<IReadOnlyList<JsonElement>> PollAsync(long offset, CancellationToken ct)
+    public async Task<JsonElement[]> PollAsync(long offset, CancellationToken ct)
     {
         var result = await CallAsync("getUpdates", new
         { offset, timeout = 25, limit = 100, allowed_updates = new[] { "message", "my_chat_member", "chat_member" } }, ct);

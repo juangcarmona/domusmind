@@ -161,7 +161,8 @@ public sealed class TelegramIngressPostgreSqlTests
     {
         await using var scope = f.Services.CreateAsyncScope();
         return await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(
-            new(TelegramDatabaseFixture.BotId, "fixture_bot"), lease.OwnerId, lease.Epoch, batch, default);
+            new(TelegramDatabaseFixture.BotId, "fixture_bot"), lease.OwnerId, lease.Epoch,
+            TelegramMentionFilter.Normalize(batch.ToArray(), new(TelegramDatabaseFixture.BotId, "fixture_bot")), default);
     }
     private static async Task<TelegramStreamRecord> PrepareAuthorized(TelegramDatabaseFixture f)
     {

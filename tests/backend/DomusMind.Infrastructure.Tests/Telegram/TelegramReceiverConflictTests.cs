@@ -44,6 +44,6 @@ internal sealed class FakeTelegramUpdates : ITelegramUpdates
     public int Polls { get; private set; }
     public int WebhookChecks { get; private set; }
     public Task<bool> HasWebhookAsync(CancellationToken ct) { WebhookChecks++; return Task.FromResult(Webhook); }
-    public Task<IReadOnlyList<JsonElement>> PollAsync(long offset, CancellationToken ct)
+    public Task<JsonElement[]> PollAsync(long offset, CancellationToken ct)
     { Polls++; throw new TelegramConsumerConflictException(); }
 }

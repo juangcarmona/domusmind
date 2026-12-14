@@ -16,6 +16,20 @@ public sealed class TelegramIngressPrivacyTests
             entities = entities ?? Array.Empty<object>() } });
 
     [Fact]
+    public void NormalizationDropsOrdinaryBodiesAndClearsAllWireReferencesBeforeDatabaseWork()
+    {
+        var raw = new[] { Update("private ordinary discussion", updateId: 1), Update("@fixture_bot agenda",
+            new[] { new { type = "mention", offset = 0, length = 12 } }, updateId: 2) };
+        var batch = TelegramMentionFilter.Normalize(raw, Bot);
+        Assert.Null(batch[0].Message); Assert.Equal(1, batch[0].Id);
+        Assert.Equal("@fixture_bot agenda", batch[1].Message!.Text);
+        Assert.All(raw, x => Assert.Equal(JsonValueKind.Undefined, x.ValueKind));
+        var malformed = new[] { JsonSerializer.SerializeToElement(new { text = "private malformed body" }) };
+        Assert.Throws<TelegramTransportUnavailableException>(() => TelegramMentionFilter.Normalize(malformed, Bot));
+        Assert.All(malformed, x => Assert.Equal(JsonValueKind.Undefined, x.ValueKind));
+    }
+
+    [Fact]
     public void ActualMiddleMentionUsesUtf16AndCopiesOnlyOriginalText()
     {
         var update = Update("😀 hoy @FIXTURE_BOT agenda", new[] { new { type = "mention", offset = 7, length = 12 } });

@@ -1,4 +1,3 @@
-using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -12,11 +11,12 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
     TimeProvider clock)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
-        IReadOnlyList<JsonElement> batch, CancellationToken ct)
+        IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
     {
         if (batch.Count > 100) throw new TelegramTransportUnavailableException();
-        var ordered = batch.Select(x => (Id: TelegramMentionFilter.UpdateId(x), Update: x)).OrderBy(x => x.Id).ToArray();
-        if (ordered.Select(x => x.Id).Distinct().Count() != ordered.Length) throw new TelegramTransportUnavailableException();
+        var ordered = batch.OrderBy(x => x.Id).ToArray();
+        if (ordered.Any(x => x.Id < 0 || x.Id == long.MaxValue)
+            || ordered.Select(x => x.Id).Distinct().Count() != ordered.Length) throw new TelegramTransportUnavailableException();
         // Drain every observed membership invalidation before any audience decision, regardless of batch order.
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
@@ -24,9 +24,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             RequireOwner(stream, owner, epoch);
             foreach (var item in ordered.Where(x => x.Id >= stream.NextOffset))
             {
-                var changedChat = TelegramMentionFilter.ChangedChat(item.Update);
-                if ((item.Update.TryGetProperty("chat_member", out _) || item.Update.TryGetProperty("my_chat_member", out _))
-                    && changedChat is null) throw new TelegramTransportUnavailableException();
+                var changedChat = item.ChangedChat;
                 if (changedChat is not null)
                     await db.Set<TelegramPairingRecord>().Where(x => x.BotId == bot.Id && x.ChatId == changedChat && x.State != "Revoked")
                         .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
@@ -42,7 +40,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             var current = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleAsync(x => x.BotId == bot.Id, ct);
             RequireOwner(current, owner, epoch);
             if (item.Id < current.NextOffset) continue;
-            var message = TelegramMentionFilter.Read(item.Update, bot);
+            var message = item.Message;
             var now = clock.GetUtcNow().UtcDateTime;
             if (message is not null && (message.SentAtUtc < current.TimeFloorUtc
                 || message.SentAtUtc < now.AddMinutes(-30) || message.SentAtUtc > now.AddSeconds(30))) message = null;
