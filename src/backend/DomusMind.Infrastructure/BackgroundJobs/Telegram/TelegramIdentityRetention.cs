@@ -15,15 +15,15 @@ public static class TelegramIdentityRetention
         var cutoff = now.AddDays(-90);
         await db.Set<TelegramBindingChallengeRecord>()
             .Where(x => x.ExpiresAtUtc <= now || x.IsClosed).ExecuteDeleteAsync(ct);
-        await db.Set<TelegramSecurityAuditRecord>().Where(a =>
+        await db.Set<TelegramSecurityAuditRecord>().Where(a => a.JobId == null && (
             db.Set<TelegramPairingRecord>().Any(p => p.Id == a.PairingId && p.RevokedAtUtc <= cutoff)
-            || db.Set<TelegramIdentityBindingRecord>().Any(b => b.Id == a.BindingId && b.RevokedAtUtc <= cutoff))
+            || db.Set<TelegramIdentityBindingRecord>().Any(b => b.Id == a.BindingId && b.RevokedAtUtc <= cutoff)))
             .ExecuteDeleteAsync(ct);
         await db.Set<TelegramIdentityBindingRecord>().Where(b => b.RevokedAtUtc <= cutoff
             && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.BindingId == b.Id)).ExecuteDeleteAsync(ct);
         await db.Set<TelegramPairingRecord>().Where(p => p.RevokedAtUtc <= cutoff
             && !db.Set<TelegramIdentityBindingRecord>().Any(b => b.PairingId == p.Id)
-            && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.PairingId == p.Id)
+            && !db.Set<TelegramSecurityAuditRecord>().Any(a => a.PairingId == p.Id && a.JobId == null)
             && !db.Set<TelegramBindingChallengeRecord>().Any(c => c.PairingId == p.Id)
             && !db.Set<TelegramReadGrantRecord>().Any(g => g.PairingId == p.Id)).ExecuteDeleteAsync(ct);
     }

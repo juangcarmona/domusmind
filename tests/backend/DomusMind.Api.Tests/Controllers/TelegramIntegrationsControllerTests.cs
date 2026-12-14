@@ -29,6 +29,12 @@ public sealed class TelegramIntegrationsControllerTests
     [InlineData("POST", "/identity/challenge")]
     [InlineData("POST", "/identity/confirm")]
     [InlineData("DELETE", "/identity")]
+    [InlineData("GET", "/jobs")]
+    [InlineData("POST", "/jobs")]
+    [InlineData("PUT", "/jobs/11111111-1111-1111-1111-111111111111")]
+    [InlineData("POST", "/jobs/11111111-1111-1111-1111-111111111111/enable")]
+    [InlineData("POST", "/jobs/11111111-1111-1111-1111-111111111111/pause")]
+    [InlineData("DELETE", "/jobs/11111111-1111-1111-1111-111111111111")]
     [InlineData("GET", "/read-grant")]
     [InlineData("POST", "/read-grant")]
     [InlineData("DELETE", "/read-grant")]
@@ -108,6 +114,20 @@ public sealed class TelegramIntegrationsControllerTests
         Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId);
         Assert.Equal("Europe/Madrid", command.Request.ReadTimeZone); Assert.False(command.Request.AllowInference);
         Assert.True(command.Request.AcknowledgeExternalProcessing);
+    }
+
+    [Fact]
+    public async Task PublicationEnableUsesAuthenticatedActorAndCannotAcceptClientAssertedAuthority()
+    {
+        await using var host = await TestHost.Start(); var user = Guid.NewGuid(); var job = Guid.NewGuid();
+        host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
+        using var response = await host.Client.PostAsJsonAsync(host.Path + $"/jobs/{job}/enable", new
+        { expectedRevision = 7, disclosureRevision = "synthetic", acknowledgeExternalProcessing = true,
+            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var command = Assert.IsType<EnableTelegramPublicationCommand>(host.Dispatcher.Last);
+        Assert.Equal(user, command.UserId); Assert.Equal(host.FamilyId, command.FamilyId); Assert.Equal(job, command.JobId);
+        Assert.Equal(7, command.Request.ExpectedRevision);
     }
 
     private sealed class TestHost(WebApplication app, HttpClient client, RecordingDispatcher dispatcher) : IAsyncDisposable

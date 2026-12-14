@@ -8,7 +8,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
-    TelegramAnswerProducer producer, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock)
+    TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -19,7 +19,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         if (row.BodyExpiresAtUtc <= now || row.SourceSentAtUtc.AddMinutes(30) < now)
         { await finalizer.CloseAsync(id, "Skipped", "invocation_expired", ct); return false; }
         var input = bodies.Read(id, "input", row.InputCiphertext, row.BodyExpiresAtUtc);
-        if (input is null) { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct); return false; }
+        if (input is null && row.JobId is null) { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct); return false; }
         var claim = Guid.NewGuid();
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
@@ -36,11 +36,14 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         production.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            var access = await authority.AuthorizeAsync(row.GrantId, row.BindingId, production.Token);
+            var job = row.JobId is null ? null : await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.Id == row.JobId, production.Token);
+            var access = await AuthorizeAsync(row, job, production.Token);
             if (access is null || !await admission.IsCurrentAsync(row, production.Token))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
-            var answer = await producer.ProduceAsync(access, input, production.Token);
-            access = await authority.AuthorizeAsync(row.GrantId, row.BindingId, production.Token);
+            var answer = job is null ? await producer.ProduceAsync(access, input!, production.Token)
+                : await daily.ProduceAsync(job, row, access, production.Token);
+            access = await AuthorizeAsync(row, job, production.Token);
             if (access is null || !await admission.IsCurrentAsync(row, production.Token))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
             if (!await CommitAsync(row, claim, answer, ct))
@@ -51,6 +54,10 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         catch (Exception)
         { await finalizer.CloseAsync(id, "Failed", "production_failed", ct); return false; }
     }
+
+    private Task<AuthorizedTelegramRead?> AuthorizeAsync(TelegramExecutionRecord row, TelegramPublicationJobRecord? job, CancellationToken ct) =>
+        row.JobId is null ? authority.AuthorizeAsync(row.GrantId, row.BindingId, ct)
+            : job is null ? Task.FromResult<AuthorizedTelegramRead?>(null) : publications.AuthorizeAsync(job, ct);
 
     private async Task<bool> CommitAsync(TelegramExecutionRecord expected, Guid claim, TelegramProducedAnswer answer, CancellationToken ct)
     {

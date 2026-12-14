@@ -57,6 +57,7 @@ public sealed class TelegramSecurityAuditRecord
     public Guid PairingId { get; set; }
     public Guid? BindingId { get; set; }
     public Guid? GrantId { get; set; }
+    public Guid? JobId { get; set; }
     public Guid ActorUserId { get; set; }
     public string Action { get; set; } = "";
     public DateTime AtUtc { get; set; }

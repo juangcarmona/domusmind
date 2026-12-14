@@ -52,6 +52,12 @@ public static class TelegramExecutionRetention
         }
         await ClosePartsAsync(db, expiring.Select(x => x.Id).ToArray(), "payload_expired", ct);
         await db.SaveChangesAsync(ct);
+        var expiredIds = db.Set<TelegramExecutionRecord>().Where(x => x.ReceivedAtUtc <= now.AddDays(-30)).Select(x => x.Id);
+        await db.Set<TelegramPublicationJobRecord>().Where(x => x.LastExecutionId != null && expiredIds.Contains(x.LastExecutionId.Value))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.LastExecutionId, (Guid?)null), ct);
+        await db.Set<TelegramPublicationJobRecord>().Where(x => x.ActiveExecutionId != null &&
+            db.Set<TelegramExecutionRecord>().Any(e => e.Id == x.ActiveExecutionId && Terminal.Contains(e.State)))
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.ActiveExecutionId, (Guid?)null), ct);
         await db.Set<TelegramExecutionRecord>().Where(x => x.ReceivedAtUtc <= now.AddDays(-30)).ExecuteDeleteAsync(ct);
         await db.Set<TelegramReadGrantRecord>().Where(x => x.RevokedAtUtc == null && x.ExpiresAtUtc <= now)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAtUtc, x => x.ExpiresAtUtc)
@@ -60,6 +66,9 @@ public static class TelegramExecutionRetention
         await db.Set<TelegramSecurityAuditRecord>().Where(a => db.Set<TelegramReadGrantRecord>()
             .Any(g => g.Id == a.GrantId && g.RevokedAtUtc <= cutoff)).ExecuteDeleteAsync(ct);
         await db.Set<TelegramReadGrantRecord>().Where(x => x.RevokedAtUtc <= cutoff).ExecuteDeleteAsync(ct);
+        await db.Set<TelegramSecurityAuditRecord>().Where(a => db.Set<TelegramPublicationJobRecord>()
+            .Any(j => j.Id == a.JobId && j.RevokedAtUtc <= cutoff)).ExecuteDeleteAsync(ct);
+        await db.Set<TelegramPublicationJobRecord>().Where(x => x.RevokedAtUtc <= cutoff).ExecuteDeleteAsync(ct);
         if (bodies is TelegramTransientBodies memory) memory.SweepExpired();
     }
     private static async Task ClosePartsAsync(DomusMindDbContext db, Guid[] ids, string reason, CancellationToken ct)

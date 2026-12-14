@@ -9,7 +9,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
-    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TimeProvider clock)
+    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -30,6 +30,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             using var pacing = await pacer.EnterAsync(row.BotId, row.ChatId, ct);
             if (await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) is null || !await admission.IsCurrentAsync(row, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return; }
+            if (await publications.DeliveryReasonAsync(row, ct) is { } blocked)
+            { await finalizer.CloseAsync(id, "Skipped", blocked, ct); return; }
             var claim = Guid.NewGuid(); var index = await ClaimAsync(row, claim, ct);
             if (index is null) return;
             if (index.Value < 0 || index.Value >= result.Parts.Count)
@@ -40,7 +42,10 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             var sendNow = clock.GetUtcNow().UtcDateTime;
             if (row.BodyExpiresAtUtc <= sendNow || row.SourceSentAtUtc.AddMinutes(30) < sendNow)
             { await finalizer.CloseAsync(id, "Skipped", "invocation_expired", ct, true); return; }
-            var outcome = await messages.SendPlainAsync(row.ChatId, result.Parts[index.Value], row.ReplyToMessageId, ct);
+            if (await publications.DeliveryReasonAsync(row, ct) is { } blockedAtSend)
+            { await finalizer.CloseAsync(id, "Skipped", blockedAtSend, ct, true); return; }
+            var outcome = await messages.SendPlainAsync(row.ChatId, result.Parts[index.Value],
+                row.JobId is null ? row.ReplyToMessageId : null, ct);
             if (!await CommitAsync(row, index.Value, claim, outcome, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }
@@ -56,7 +61,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         if (row is null || !await admission.IsCurrentAsync(row, ct)) return null;
         var part = await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == row.Id && x.State != "Confirmed")
             .OrderBy(x => x.Index).FirstOrDefaultAsync(ct);
-        if (part?.State != "Pending") return null;
+        if (part?.State != "Pending" || part.NextAttemptAtUtc > clock.GetUtcNow().UtcDateTime) return null;
         var now = clock.GetUtcNow().UtcDateTime;
         part.State = "Sending"; part.ClaimId = claim; part.AttemptedAtUtc = now; part.AttemptCount++; part.Revision++;
         row.State = "Sending"; row.ClaimId = claim; row.ClaimExpiresAtUtc = now.AddMinutes(2); row.Revision++;
@@ -77,6 +82,17 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         part.Reason = outcome.Reason; part.ClaimId = null; part.Revision++;
         row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         if (outcome.PausePairing) await invalidator.PauseAsync(row.PairingId, outcome.Reason, ct);
+        if (row.JobId is not null && outcome.Outcome == "Rejected" && outcome.Retryable && !outcome.PausePairing
+            && row.RetryCount < 3 && await admission.IsCurrentAsync(row, ct))
+        {
+            var next = clock.GetUtcNow().UtcDateTime.Add(TelegramPublicationTiming.RetryDelay(row.RetryCount + 1,
+                outcome.RetryAfterSeconds, System.Security.Cryptography.RandomNumberGenerator.GetInt32(1001)));
+            if (next <= row.SourceSentAtUtc.AddMinutes(30) && await publications.DeliveryReasonAsync(row, ct) is null)
+            {
+                row.RetryCount++; row.State = "Produced"; part.State = "Pending"; part.NextAttemptAtUtc = next;
+                await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return true;
+            }
+        }
         if (outcome.Outcome == "Confirmed" && await db.Set<TelegramDeliveryPartRecord>()
             .AnyAsync(x => x.ExecutionId == row.Id && x.Index > index && x.State == "Pending", ct)) row.State = "Produced";
         else

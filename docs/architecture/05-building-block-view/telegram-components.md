@@ -5,7 +5,7 @@ description: Ownership, application slices and control records for the closed-fa
 
 # Proposed Telegram building blocks
 
-Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive jobs, usable settings and installed-runtime acceptance remain pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable settings and installed-runtime acceptance remain pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
 
 ## Implemented foundation
 
@@ -19,7 +19,7 @@ The #396 `TelegramStreamStore` now supplies persisted lease/epoch/last-poll cont
 
 `TelegramAnswerProducer` chooses direct typed reads up front for supported clear Spanish questions. These identify `DomusMind · consulta directa` and never call a model. Questions requiring explicitly permitted inference use the existing `IChatAssistant` router with empty history, no staging and an exact disclosed route fingerprint enforced before any adapter call. Effective target/model/fallback attribution comes from the actual successful target. Missing providers return fixed honest feedback; the saved node-home route is preserved.
 
-`TelegramAnswerExecution` and `TelegramResultDelivery` persist production/send claims, immutable protected parts and redacted acknowledgements. They share the polling process identity and memory keys; another process never claims its encrypted work. Per-bot/group pacing, per-part fresh authority and zero interactive transport retries bound delivery. Interrupted/ambiguous work closes without replay; terminal completion destroys all bodies/keys. Proactive production and retry scheduling extend this boundary in #398.
+`TelegramAnswerExecution` and `TelegramResultDelivery` persist production/send claims, immutable protected parts and redacted acknowledgements. They share the polling process identity and memory keys; another process never claims its encrypted work. Per-bot/group pacing, per-part fresh authority and zero interactive transport retries bound delivery. Interrupted/ambiguous work closes without replay; terminal completion destroys all bodies/keys. `TelegramPublicationScheduler` claims a durable local slot under the current polling epoch and a job row lock. `TelegramDailyAgendaProducer` uses the same typed Agenda projection without inference or a human binding. Publication retries reuse that immutable result, persist next-attempt times and share three known-rejection retries across all parts.
 
 ## Ownership
 
@@ -38,7 +38,7 @@ The worker coordinates separate commands through the existing dispatcher. A hand
 
 ## Dependency-ordered implementation slices
 
-The responsibilities below belong under `Features/Chats/Telegram`. Pairing, identity and inspection handlers now implement their management boundary; the read-grant, projection/production and interactive-delivery paths now implement their boundaries too; proactive-job rows remain later delivery work. Scaffold the draft-pairing record and the ingress control path before testing group identity proof; the dependency between draft pairing and challenge reception is explicit, not a requirement for an already verified audience.
+The responsibilities below belong under `Features/Chats/Telegram`. Pairing, identity and inspection handlers now implement their management boundary; the read-grant, projection/production and interactive-delivery paths now implement their boundaries too; proactive-job configuration, claims and delivery now implement their backend boundaries. Scaffold the draft-pairing record and the ingress control path before testing group identity proof; the dependency between draft pairing and challenge reception is explicit, not a requirement for an already verified audience.
 
 | Slice | Inputs and committed outcome | Verification seam |
 | --- | --- | --- |
