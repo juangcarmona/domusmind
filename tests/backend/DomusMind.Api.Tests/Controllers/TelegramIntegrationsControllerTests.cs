@@ -23,6 +23,7 @@ public sealed class TelegramIntegrationsControllerTests
 {
     [Theory]
     [InlineData("GET", "")]
+    [InlineData("GET", "/setup")]
     [InlineData("POST", "/pairing")]
     [InlineData("DELETE", "/pairing")]
     [InlineData("PUT", "/audience")]

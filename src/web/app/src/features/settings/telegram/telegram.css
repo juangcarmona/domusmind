@@ -1,0 +1,35 @@
+@import "@juangcarmona/lighthouse-ui/tokens.css";
+.telegram-settings {
+  --lh-canvas: var(--bg); --lh-surface: var(--surface); --lh-text: var(--text); --lh-text-muted: var(--muted);
+  --lh-border: var(--border); --lh-border-strong: var(--color-border-strong); --lh-action: var(--primary);
+  --lh-action-hover: color-mix(in srgb, var(--primary) 90%, var(--text)); --lh-focus: var(--primary);
+  display: grid; gap: var(--lh-space-4); color: var(--lh-text); overflow-wrap: anywhere; }
+.telegram-settings p { margin-block: var(--lh-space-2); overflow-wrap: anywhere; }
+.telegram-settings h3, .telegram-settings h4 { margin-block: var(--lh-space-2); }
+.telegram-controls { border: 0; padding: 0; min-width: 0; }
+.telegram-steps { padding-left: var(--lh-space-6); margin: 0; }
+.telegram-steps > li { padding: var(--lh-space-4) 0; border-bottom: 1px solid var(--lh-border); }
+.telegram-form { display: grid; gap: var(--lh-space-3); margin-block: var(--lh-space-4); }
+.telegram-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--lh-space-3); }
+.telegram-check { display: flex; align-items: flex-start; gap: var(--lh-space-2); padding-block: var(--lh-space-2); }
+.telegram-check input { flex: 0 0 auto; margin-top: var(--lh-space-1); }
+.telegram-settings fieldset { min-width: 0; border-color: var(--lh-border); }
+.telegram-settings input:not([type="checkbox"]):not([type="radio"]), .telegram-settings textarea { width: 100%; box-sizing: border-box; background: var(--lh-surface); color: var(--lh-text); border: 1px solid var(--lh-border-strong); border-radius: var(--lh-radius-control); padding: var(--lh-space-2); }
+.telegram-settings :focus-visible { outline: 2px solid var(--lh-focus); outline-offset: 2px; }
+.telegram-options { max-height: 16rem; overflow: auto; }
+.telegram-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lh-space-2); }
+.telegram-notice { color: var(--lh-caution); background: var(--lh-caution-surface); padding: var(--lh-space-3); }
+.telegram-error { color: var(--lh-negative); background: var(--lh-negative-surface); padding: var(--lh-space-3); }
+.telegram-disclosure { border-left: 2px solid var(--lh-border-strong); padding-left: var(--lh-space-3); }
+.telegram-job { padding-block: var(--lh-space-4); border-bottom: 1px solid var(--lh-border); }
+
+.telegram-settings a { color: var(--lh-action); text-decoration: underline; text-underline-offset: 0.15em; }
+
+.telegram-settings .btn { background: var(--lh-action); color: var(--lh-on-action); border: 1px solid var(--lh-action); }
+.telegram-settings .btn-secondary { background: var(--lh-surface); color: var(--lh-text); border-color: var(--lh-border-strong); }
+.telegram-settings .btn:not(:disabled):hover { background: var(--lh-action-hover); color: var(--lh-on-action); }
+.telegram-settings .btn-secondary:not(:disabled):hover { background: var(--lh-surface-muted); color: var(--lh-text); }
+
+.telegram-check input { width: var(--lh-space-6); height: var(--lh-space-6); }
+.telegram-settings .btn { min-height: var(--lh-control-height); }
+.telegram-settings summary { min-height: var(--lh-space-6); padding-block: var(--lh-space-1); cursor: pointer; }

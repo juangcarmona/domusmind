@@ -14,6 +14,11 @@ namespace DomusMind.Api.Controllers;
 public sealed class TelegramIntegrationsController(ICurrentUser user, ICommandDispatcher commands,
     IQueryDispatcher queries) : ControllerBase
 {
+    [HttpGet("setup")]
+    [ProducesResponseType<TelegramSetupInfo>(200)]
+    public Task<IActionResult> Setup(Guid familyId, CancellationToken ct) => Respond(async () =>
+        await queries.Dispatch(new GetTelegramSetupQuery(familyId, UserId()), ct));
+
     [HttpGet]
     [ProducesResponseType<TelegramIntegrationStatus>(200)]
     public Task<IActionResult> Status(Guid familyId, CancellationToken ct) => Respond(async () =>

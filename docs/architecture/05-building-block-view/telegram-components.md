@@ -5,7 +5,7 @@ description: Ownership, application slices and control records for the closed-fa
 
 # Proposed Telegram building blocks
 
-Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable settings and installed-runtime acceptance remain pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable authenticated settings (#399) are implemented; installed-runtime acceptance remains pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
 
 ## Implemented foundation
 
@@ -80,3 +80,7 @@ See [runtime flows](../06-runtime-view/telegram-flows.md) for checkpoints and [d
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+
+## Authenticated Settings implementation
+
+The Telegram Settings feature composes existing current-user control APIs. `GetTelegramSetup` exposes protected candidate hints, fresh bot/admin/receiver readiness and bounded current-manager shared resource labels; it grants no authority. The resource picker applies the same owning Shared List filter and family projection before returning labels. Individual bindings remain self-confirmed; manager attestation, read grants and job enablement are separate deliberate operations. Fixed Inbox/settings destinations survive login. Native browser/axe fixtures are explicitly synthetic and do not attest a live group or device receipt.

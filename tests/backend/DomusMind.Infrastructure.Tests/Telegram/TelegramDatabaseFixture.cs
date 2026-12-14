@@ -91,6 +91,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton<IChatAssistant>(fixture.Assistant);
         services.AddSingleton<ITelegramMessages>(fixture.Messages);
         services.AddSingleton<ITelegramPublicLinks>(new FakeTelegramLinks());
+        services.AddSingleton<ITelegramSetupHints>(new FakeTelegramSetupHints());
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddSingleton<ITelegramBotApi>(fixture.Bot);
         services.AddSingleton<ITelegramStreamEvidence>(fixture.Stream);
@@ -208,3 +209,6 @@ internal sealed class AsyncObservationBarrier
         await _release.Task.WaitAsync(TimeSpan.FromSeconds(10), ct);
     }
 }
+
+internal sealed class FakeTelegramSetupHints : ITelegramSetupHints
+{ public string? SuggestedChatId => TelegramDatabaseFixture.ChatId.ToString(System.Globalization.CultureInfo.InvariantCulture); }
