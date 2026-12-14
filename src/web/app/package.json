@@ -23,7 +23,7 @@
     "react-dom": "^19.3.0",
     "react-i18next": "^17.0.15",
     "react-redux": "^9.3.0",
-    "react-router-dom": "^7.18.4"
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
