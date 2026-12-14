@@ -5,6 +5,7 @@ title: "The product evolves in additive phases: core, hardening, new domains, in
 status: draft
 uses-terms:
   - "TERM-HOUSEHOLD"
+  - TERM-TELEGRAM-FAMILY-GROUP
 provenance:
   source: "docs/_legacy/09_roadmap/roadmap.md (Purpose, V1, V1.1, V2, V3, Planning Rules); decision Q-0004; GitHub issue #18"
   confidence: low
@@ -20,6 +21,8 @@ DomusMind evolves additively, extending the product without weakening area owner
 - **V3 - intelligence and integrations**: external messaging integrations, calendar synchronization, import and capture shortcuts, reminder routing, automation pipelines, projections and analytics. Intelligence comes after clarity; automation must strengthen the model, not bypass it.
 
 Review-first Inbox interpretation and the explicitly invoked Chats assistant are current product. The conversational assistant may stage supported Plan and List Item create/update proposals in Inbox, and households may configure ordered assistant provider targets, without direct domain writes (CHG-CONVERSATIONAL-ASSISTANT).
+
+CHG-TELEGRAM-FAMILY-GROUP defines a narrow additive Telegram channel: one manager-paired closed family group, original text mentions and explicitly enabled read-only publications. This exception neither retires web Chats nor makes the remaining V3 catalogue current scope. Accepted definition, implemented behavior and deployed runtime remain separate facts.
 
 ## Rationale
 
