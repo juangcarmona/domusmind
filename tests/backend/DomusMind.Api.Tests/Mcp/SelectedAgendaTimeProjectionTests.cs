@@ -38,4 +38,27 @@ public sealed class SelectedAgendaTimeProjectionTests
         Assert.Throws<InvalidDataException>(() => SelectedAgendaTimeProjection.Project(
             Item("external-calendar-entry", DateTime.UtcNow, allDay: true), TimeZoneInfo.Utc));
     }
+    [Theory]
+    [InlineData("Europe/Madrid", "2026-03-29", "2026-03-28T23:30:00Z", "2026-03-29T21:30:00Z", "2026-03-29T22:00:00Z")]
+    [InlineData("Europe/Madrid", "2026-10-25", "2026-10-24T22:30:00Z", "2026-10-25T22:30:00Z", "2026-10-25T23:00:00Z")]
+    [InlineData("America/Los_Angeles", "2026-12-15", "2026-12-15T08:30:00Z", "2026-12-16T07:30:00Z", "2026-12-16T08:00:00Z")]
+    public void Household_day_includes_both_edges_across_offsets_and_dst_but_excludes_next_midnight(
+        string zoneId, string day, string first, string last, string next)
+    {
+        DateTime Instant(string value) => DateTimeOffset.Parse(value).UtcDateTime;
+        var date = DateOnly.Parse(day);
+        var events = new[] { first, last, next }.Select(value => Item("external-calendar-entry", Instant(value)));
+        var result = SelectedAgendaTimeProjection.ProjectWindow(events, date, date, TimeZoneInfo.FindSystemTimeZoneById(zoneId));
+        Assert.Equal(new[] { Instant(first), Instant(last) }, result.Select(item => item.StartsAtUtc));
+    }
+
+    [Fact]
+    public void Unrelated_historical_native_dst_ambiguity_does_not_break_a_later_day()
+    {
+        var old = Item("event", new DateTime(2026, 3, 29, 2, 30, 0, DateTimeKind.Utc));
+        var date = new DateOnly(2026, 12, 15);
+        Assert.Empty(SelectedAgendaTimeProjection.ProjectWindow([old], date, date,
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")));
+    }
+
 }

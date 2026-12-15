@@ -15,6 +15,7 @@ using DomusMind.Api.Controllers;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
@@ -116,6 +117,22 @@ public sealed class McpOAuthControllerTests
             item => item.GetProperty("title").GetString() == "Child appointment");
         var nativeEvent = Assert.Single(selectedAgendas[0].GetProperty("events").EnumerateArray());
         Assert.Equal("2026-10-21T09:00:00Z", nativeEvent.GetProperty("startsAtUtc").GetString());
+        await host.AddImportedChildEventsAcrossMidnightAsync();
+        var localDay = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+        {
+            ["from"] = "2026-10-20", ["to"] = "2026-10-20",
+        });
+        Assert.NotEqual(true, localDay.IsError);
+        var localEvents = localDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events");
+        Assert.Equal("Local midnight appointment", Assert.Single(localEvents.EnumerateArray()).GetProperty("title").GetString());
+
+        var emptyDay = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+        {
+            ["from"] = "2026-10-22", ["to"] = "2026-10-22",
+        });
+        Assert.NotEqual(true, emptyDay.IsError);
+        Assert.Empty(emptyDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events").EnumerateArray());
+
         foreach (var date in new[] { new DateOnly(2026, 3, 29), new DateOnly(2026, 10, 25) })
         {
             await host.AddNativeChildEventAsync(date, new TimeOnly(2, 30));
@@ -856,6 +873,33 @@ public sealed class McpOAuthControllerTests
                 HexColor.From("#3B82F6"), createdAtUtc: DateTime.UtcNow);
             entry.AddParticipant(MemberId.From(TestChildId));
             db.Set<Domain.Calendar.CalendarEvent>().Add(entry);
+            await db.SaveChangesAsync();
+        }
+
+        public async Task AddImportedChildEventsAcrossMidnightAsync()
+        {
+            using var scope = _app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var now = DateTime.UtcNow;
+            var connectionId = ExternalCalendarConnectionId.New();
+            var connection = ExternalCalendarConnection.Connect(connectionId, FamilyId.From(TestHouseholdId),
+                MemberId.From(TestChildId), ExternalCalendarProvider.Microsoft, "owned-account", "owned@example.test",
+                "Owned calendar", "common", now);
+            var feed = ExternalCalendarFeed.Create(connectionId, "owned-calendar", "Owned calendar", true, true, now);
+            db.Set<ExternalCalendarConnection>().Add(connection);
+            db.Set<ExternalCalendarFeed>().Add(feed);
+            foreach (var (title, start) in new[]
+            {
+                ("Local midnight appointment", new DateTime(2026, 10, 19, 22, 30, 0, DateTimeKind.Utc)),
+                ("Following local day", new DateTime(2026, 10, 20, 22, 30, 0, DateTimeKind.Utc)),
+            })
+                db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+                {
+                    Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id,
+                    Provider = "microsoft", ExternalEventId = title, Title = title,
+                    StartsAtUtc = start, EndsAtUtc = start.AddMinutes(30), OriginalTimezone = "Europe/Madrid",
+                    Status = "confirmed", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
+                });
             await db.SaveChangesAsync();
         }
 

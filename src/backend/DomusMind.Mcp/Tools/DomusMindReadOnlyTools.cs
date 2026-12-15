@@ -75,6 +75,10 @@ public sealed class DomusMindReadOnlyTools
                 if (family.TimeZoneId is null || !TimeZoneInfo.TryFindSystemTimeZoneById(family.TimeZoneId, out var zone) || !zone.HasIanaId)
                     return Audited(logger, "agenda_get", Error("HOUSEHOLD_TIME_ZONE_REQUIRED", "An official household time zone is required."), identityAccessor, identity);
 
+                // Fetch adjacent UTC dates, then apply the exact household-local
+                // window after projecting native civil times and imported instants.
+                var fetchFrom = fromDate == DateOnly.MinValue ? fromDate : fromDate.AddDays(-1);
+                var fetchTo = toDate == DateOnly.MaxValue ? toDate : toDate.AddDays(1);
                 var memberAgendas = new List<SelectedMemberAgendaOutput>();
                 foreach (var memberId in identity.MemberIds.Order())
                 {
@@ -82,16 +86,13 @@ public sealed class DomusMindReadOnlyTools
                     var agenda = await dispatcher.Dispatch(new GetMemberAgendaQuery(
                         identity.HouseholdId,
                         memberId,
-                        fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        fetchFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        fetchTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         identity.UserId), cancellationToken);
                     memberAgendas.Add(new SelectedMemberAgendaOutput(
                         memberId,
                         string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
-                        agenda.Items
-                            .Where(item => item.Type is "event" or "external-calendar-entry")
-                            .Select(item => SelectedAgendaTimeProjection.Project(item, zone))
-                            .ToArray()));
+                        SelectedAgendaTimeProjection.ProjectWindow(agenda.Items, fromDate, toDate, zone)));
                 }
 
                 return Audited(logger, "agenda_get", Success(new AgendaOutput([], [], [], memberAgendas)), identityAccessor, identity);

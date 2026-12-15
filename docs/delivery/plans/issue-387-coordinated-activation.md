@@ -6,7 +6,29 @@ is not a handoff. No unrelated worker, schedule, inference server or integration
 is activated. `HouseholdWrites` stays false throughout. Issue #387 closes only
 after a real scoped agenda read and a real post-revocation denial.
 
-## Observed revisions and independent review
+## Observed revisions and review evidence
+
+### Merge review on 2026-12-15
+
+Herd PR #41 is merged and locally deployed as
+`ace38752ae9d0895206370554c0a9707e7a6a6f7`, with seven healthy agents and a real
+Owl-to-Shepherd Home Assistant catalog/state read after provider authorization.
+Those results establish Home Assistant access, not DomusMind enrollment.
+
+The merge review reproduced a delegated agenda defect: selecting a household-local
+day used the legacy query's UTC date window, omitting a local midnight appointment
+and returning one from the following local day. The correction fetches adjacent
+UTC dates only for this delegated projection, then filters against the exact
+household-local window. Historical native point events are filtered before DST
+conversion. The regression failed before the fix; 38 focused API/MCP tests pass
+with the fix, including DST and negative-offset boundaries. Current-head CI must
+be repeated on the corrective commit.
+
+Independent review remains required. The earlier coordinator review in a separate
+checkout was incorrectly described as independent; that wording is corrected
+below. Neither a separate checkout nor passing tests establishes reviewer
+independence. No independent review submission is currently recorded on Herd #22
+or DomusMind #390. No source was deployed or grant activated by this review.
 
 ### Recheck on 2026-12-15
 
@@ -44,8 +66,9 @@ Observed on 2026-12-13:
 
 - Herd PR #22 head is `6da2811f9cfd7fb1df292d0c560225f6a9abb455`, reviewed and merged as `87a8ac0f8158cbc31696d5764c8edd90becd0bf1`, based on
   `c8f3f291cd9b43f3166176e3c5c396cb235d01da`. Its exact-head CI passed.
-- The coordinating agent independently reviewed that implementation in a separate
-  detached checkout, without launching a subagent. Solution build, all 28 focused
+- The coordinating agent reviewed that implementation in a separate detached
+  checkout, without launching a subagent. This was coordinator review, not
+  evidence of an independent review. Solution build, all 28 focused
   connector/enrollment tests, skill integrity and whitespace checks passed. No
   blocking source finding was established. This is separate from product approval,
   native GitHub owner approval, merge and runtime qualification.
@@ -79,7 +102,7 @@ consent, selected children, deployed revision or live acceptance.
 
 | Requirement | Responsible | Current evidence and remaining proof |
 | --- | --- | --- |
-| Exact connector review | Coordinating agent, Herd | Independent source review and 28 focused tests passed at 6da2811; re-review any corrective commit |
+| Exact connector review | Coordinating agent, Herd | Coordinator source review and 28 focused tests passed at 6da2811; independent review remains unverified and is required before activation |
 | CI and merge | Coordinating agent, Herd | Exact-head CI and fresh scope checks passed before merge 87a8ac0; retain its native push CI separately; both narrow product contracts are applied in review branches; activation remains gated |
 | HTTPS and private reachability | Coordinating agent, DomusMind | Actual listener is HTTP/wildcard; prepare private-interface TLS proxy and loopback backend; verify normal chain/host checks from Bastion and the adult device plus LAN/VPN scope |
 | Persistent TLS and OAuth keys | Coordinating agent, both hosts | OAuth mounts are absent; prepare separate private persistent TLS/signing/encryption material; verify permissions, certificate validity, actual mounts, restart identity and rollback; files/templates alone are not runtime evidence |
