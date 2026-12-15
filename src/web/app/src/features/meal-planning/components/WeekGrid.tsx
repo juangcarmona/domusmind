@@ -65,6 +65,7 @@ export function WeekGrid({ plan, selectedSlotKey, onSlotClick, firstDayOfWeek }:
 
           return (
             <div key={day} className="mp-week-grid-day-col">
+              <div className="mp-week-grid-mobile-day">{t(`days.${day}` as Parameters<typeof t>[0])}</div>
               {sorted.map((slot) => {
                 const key = `${slot.dayOfWeek}:${slot.mealType}`;
                 return (

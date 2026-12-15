@@ -871,6 +871,12 @@
    ================================================================ */
 
 @media (max-width: 767px) {
+  /* The shared header already provides date and month navigation. */
+  .agenda-canvas .today-board-header,
+  .agenda-canvas .coord-month-nav {
+    display: none;
+  }
+
   /* ---- Header: tighter rows ---- */
   .agenda-header {
     border-bottom: 1px solid var(--border);
@@ -1296,4 +1302,13 @@
 
 .agenda-timeline-notes p {
   margin: 0.25rem 0;
+}
+
+/* Identify the day represented by the entries below the month grid. */
+.agenda-selected-date {
+  margin: 0;
+  padding: 0.6rem 0.75rem 0;
+  color: var(--text);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
 }

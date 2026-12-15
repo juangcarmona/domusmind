@@ -38,7 +38,6 @@ import {
   addMonths,
   startOfWeek,
 } from "../../agenda-today/utils/dateUtils";
-import "../agenda.css";
 import "../../editors/editors.css";
 
 const VALID_MODES: AgendaView[] = ["day", "week", "month"];
@@ -48,7 +47,7 @@ export function AgendaPage() {
   const { memberId } = useParams<{ memberId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { t } = useTranslation("agenda");
+  const { t, i18n } = useTranslation("agenda");
   const isMobile = useIsMobile();
 
   const isHousehold = memberId === undefined;
@@ -213,17 +212,18 @@ export function AgendaPage() {
   function handlePrev() {
     if (view === "day") setSelectedDate(addDays(selectedDate, -1));
     else if (view === "week") setSelectedDate(addDays(selectedDate, -7));
-    else setSelectedDate(addMonths(selectedDate, -1));
+    else setMonthAnchor(addMonths(monthAnchor, -1));
   }
 
   function handleNext() {
     if (view === "day") setSelectedDate(addDays(selectedDate, 1));
     else if (view === "week") setSelectedDate(addDays(selectedDate, 7));
-    else setSelectedDate(addMonths(selectedDate, 1));
+    else setMonthAnchor(addMonths(monthAnchor, 1));
   }
 
   function handleToday() {
     setSelectedDate(todayIso);
+    setMonthAnchor(todayIso);
   }
 
   function findEntryAcrossGrid(
@@ -435,7 +435,7 @@ export function AgendaPage() {
         scope={scope}
         members={headerMembers}
         householdLabel={householdLabel}
-        selectedDate={selectedDate}
+        selectedDate={view === "month" ? monthAnchor : selectedDate}
         view={view}
         firstDayOfWeek={firstDayOfWeek}
         onScopeChange={handleScopeChange}
@@ -502,6 +502,9 @@ export function AgendaPage() {
                     onPrevMonth={() => setMonthAnchor(addMonths(monthAnchor, -1))}
                     onNextMonth={() => setMonthAnchor(addMonths(monthAnchor, 1))}
                   />
+                  <h2 className="agenda-selected-date">{new Date(selectedDate + "T00:00:00").toLocaleDateString(i18n.language, {
+                    weekday: "long", day: "numeric", month: "long", year: "numeric",
+                  })}</h2>
                   <AgendaSelectedDayDetail
                     grid={grid}
                     selectedDate={selectedDate}
@@ -536,6 +539,8 @@ export function AgendaPage() {
                   memberId={memberId ?? null}
                   selectedDate={selectedDate}
                   firstDayOfWeek={firstDayOfWeek}
+                  monthAnchor={monthAnchor}
+                  onMonthChange={setMonthAnchor}
                   memberRow={memberRow}
                   sharedCells={grid?.sharedCells ?? []}
                   gridLoading={gridLoading}

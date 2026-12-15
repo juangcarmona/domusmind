@@ -133,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span />
         </button>
 
-        <NavLink to="/" className="brand">
+        <NavLink to="/" className="brand" aria-label={family?.name ?? "DomusMind"}>
           <HouseholdLogo className="brand-mark" />
           <span className="brand-name">{family?.name ?? "DomusMind"}</span>
         </NavLink>
