@@ -8,6 +8,38 @@ after a real scoped agenda read and a real post-revocation denial.
 
 ## Observed revisions and independent review
 
+### Recheck on 2026-12-15
+
+The coordinator rechecked both running services. Node Home now runs source
+`95e04978d26fb4130a2948e46e80a8f9d626ad00`, image
+`sha256:71941dc7861da2e1ca84b9737486afeb678419aaadae91d354d7c0ecd1c20c9e`.
+Its container has no explicit MCP/OAuth environment settings or OAuth certificate
+mounts. Herd runs `d5d55282fb93c860ede67f765abcfbc8b7ee2726` with seven agents
+and no DomusMind connection. Herd PR #40 corrects source-readiness reporting; it
+does not establish an agenda grant or reading. This checkpoint supersedes the
+older runtime identities below.
+
+DomusMind PR #390 includes the latest main without rewriting its existing commits.
+The private TLS and separate signing/encryption material have been prepared outside
+Git on persistent operator directories. Certificate chains and IP identities were
+verified, file permissions are private, and Compose configuration was validated
+with the actual base and Telegram overlay while preserving their deployment inputs.
+The pinned Caddy Linux/amd64 manifest was verified against the registry. None of
+these preparation checks proves an active listener, installed certificate mount,
+restart persistence, device trust or provider consent. No service or database was
+changed during preparation. The staged overlay sets HouseholdWrites false; its
+effective value must be verified during activation.
+
+The old proposed callback port `17647` is occupied by Owl. The prepared callback is
+`https://192.168.0.3:17648/domusmind/callback`; port `17648` was free at inspection.
+The registered OAuth client must use that exact URI after review. Trust on the
+adult's device, actual HTTPS reachability, registered client metadata, the persisted
+household timezone, consent, selected children, a real agenda read and real
+revocation remain unverified. Issue #387 remains open. The coordinating agent owns
+the remaining technical activation and recovery work across both repositories.
+
+### Earlier checkpoint
+
 Observed on 2026-12-13:
 
 - Herd PR #22 head is `6da2811f9cfd7fb1df292d0c560225f6a9abb455`, reviewed and merged as `87a8ac0f8158cbc31696d5764c8edd90becd0bf1`, based on
@@ -52,7 +84,7 @@ consent, selected children, deployed revision or live acceptance.
 | HTTPS and private reachability | Coordinating agent, DomusMind | Actual listener is HTTP/wildcard; prepare private-interface TLS proxy and loopback backend; verify normal chain/host checks from Bastion and the adult device plus LAN/VPN scope |
 | Persistent TLS and OAuth keys | Coordinating agent, both hosts | OAuth mounts are absent; prepare separate private persistent TLS/signing/encryption material; verify permissions, certificate validity, actual mounts, restart identity and rollback; files/templates alone are not runtime evidence |
 | Issuer/resource and client | Coordinating agent, DomusMind | No registered Herd client; recommended private issuer `https://192.168.0.2/`, resource `https://192.168.0.2/mcp`; verify exact discovery, registered record, resource audience, PKCE and read scope after activation |
-| Private callback | Coordinating agent, Herd | Recommended `https://192.168.0.3:17647/domusmind/callback`; bounded one-use TLS receiver prepared in Herd; qualified against owned TLS fixtures; actual listener/device trust remain unverified |
+| Private callback | Coordinating agent, Herd | Prepared `https://192.168.0.3:17648/domusmind/callback`; the former proposed port 17647 is now Owl's listener. The bounded one-use TLS receiver is qualified against owned TLS fixtures; actual listener/device trust remain unverified |
 | Narrow product decision | Owner, preparation by coordinating agent | Approved by Juan on 2026-12-13: selected-child reads and limited in-process OAuth; native apply completed in both review branches; broader MCP/write scope remains unapproved |
 | Official household time zone | Owner chooses; coordinating agent implements in DomusMind | Owner confirmed `Europe/Madrid`; persisted nullable manager-controlled Family.TimeZoneId, settings UI/API and grant/MCP projection prepared; the actual household value is not yet configured or verified |
 | Adult consent and selected children | Authorized adult in DomusMind; coordinating agent supplies private flow | No actual consent received; new private flow resolves the authenticated adult's household and obtains selected children only after consent; bearer-authenticated exact-grant metadata replaces browser JSON export; real grant/expiry/member set still require proof |
