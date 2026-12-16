@@ -59,6 +59,9 @@ public sealed class BffAuthenticationConfigurationTests
         Assert.False(oidc.SaveTokens);
         Assert.True(oidc.UsePkce);
         Assert.Equal(TimeSpan.FromMinutes(30), oidc.MaxAge);
+        var csrf = provider.GetRequiredService<IOptions<Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions>>().Value;
+        Assert.Equal("__Host-DomusMind-CSRF", csrf.Cookie.Name);
+        Assert.Equal(CookieSecurePolicy.Always, csrf.Cookie.SecurePolicy);
     }
 
     [Fact]
@@ -89,5 +92,8 @@ public sealed class BffAuthenticationConfigurationTests
         Assert.True(cookie.Cookie.HttpOnly);
         Assert.Equal(SameSiteMode.Lax, cookie.Cookie.SameSite);
         Assert.NotNull(cookie.SessionStore);
+        var csrf = provider.GetRequiredService<IOptions<Microsoft.AspNetCore.Antiforgery.AntiforgeryOptions>>().Value;
+        Assert.Equal("DomusMind-Dev-CSRF", csrf.Cookie.Name);
+        Assert.Equal(CookieSecurePolicy.SameAsRequest, csrf.Cookie.SecurePolicy);
     }
 }
