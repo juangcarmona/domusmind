@@ -377,7 +377,7 @@ public sealed class McpReadOnlyProofTests
         AssertSchemaRequired(agendaSchema, noteSchema, "text", "date", "createdAtUtc");
         AssertSchemaFormat(agendaSchema, SchemaProperty(agendaSchema, noteSchema, "date"), "date");
         AssertSchemaFormat(agendaSchema, SchemaProperty(agendaSchema, noteSchema, "createdAtUtc"), "date-time");
-        AssertSchemaObjectProperties(membersSchema, membersSchema, "members");
+        AssertSchemaObjectProperties(membersSchema, membersSchema, "members", "householdTimeZone", "timeZoneAuthority");
         AssertSchemaRequired(membersSchema, membersSchema, "members");
         var memberSchema = SchemaProperty(membersSchema, membersSchema, "members").GetProperty("items");
         AssertSchemaObjectProperties(membersSchema, memberSchema, "memberId", "name", "role");
@@ -439,7 +439,7 @@ public sealed class McpReadOnlyProofTests
         var membersResult = await client.CallToolAsync("household_members_list", new Dictionary<string, object?>());
         Assert.NotEqual(true, membersResult.IsError);
         Assert.NotNull(membersResult.StructuredContent);
-        AssertJsonProperties(membersResult.StructuredContent!.Value, "members");
+        AssertJsonProperties(membersResult.StructuredContent!.Value, "members", "householdTimeZone", "timeZoneAuthority");
         var members = membersResult.StructuredContent!.Value.GetProperty("members").EnumerateArray().ToArray();
         Assert.Equal(3, members.Length);
         AssertJsonProperties(members[0], "memberId", "name", "role");

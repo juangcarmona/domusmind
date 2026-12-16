@@ -323,6 +323,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandler
                 Title = evt.Title,
                 StartsAtUtc = evt.StartsAtUtc,
                 EndsAtUtc = evt.EndsAtUtc,
+                OriginalTimezone = evt.OriginalTimezone,
                 IsAllDay = evt.IsAllDay,
                 Location = evt.Location,
                 ParticipantSummaryJson = evt.ParticipantSummaryJson,
@@ -342,6 +343,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandler
         existing.Title = evt.Title;
         existing.StartsAtUtc = evt.StartsAtUtc;
         existing.EndsAtUtc = evt.EndsAtUtc;
+        existing.OriginalTimezone = evt.OriginalTimezone;
         existing.IsAllDay = evt.IsAllDay;
         existing.Location = evt.Location;
         existing.ParticipantSummaryJson = evt.ParticipantSummaryJson;

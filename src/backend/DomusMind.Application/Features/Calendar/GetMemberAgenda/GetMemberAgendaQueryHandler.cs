@@ -152,7 +152,7 @@ public sealed class GetMemberAgendaQueryHandler
                     entry.ParticipantSummaryJson,
                     entry.ProviderModifiedAtUtc,
                     null, null,
-                    null, null, null, null));
+                    null, null, null, null, entry.OriginalTimezone));
             }
         }
 

@@ -18,6 +18,8 @@ export default {
     noHousehold: "No household linked.",
   },
   household: {
+    timeZone: "Official time zone (IANA)",
+    timeZoneHelp: "A household manager sets the time zone used for delegated agenda dates, for example Europe/Madrid.",
     title: "Household",
     name: "Household name",
     language: "Default language",

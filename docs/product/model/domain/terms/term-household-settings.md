@@ -15,7 +15,7 @@ provenance:
 
 ## Definition
 
-Preferences that belong to the household itself and shape how the product presents time and language for everyone in it: the household name, its primary language, its first day of week, its date format and its configured timezone. The first four fields are current product (observed: src/backend/DomusMind.Domain/Family/Family.cs, UpdateSettings); the timezone is proposed by CHG-HOUSEHOLD-ASSETS-001.
+Preferences that belong to the household itself and shape how the product presents time and language for everyone in it: the household name, its primary language, its first day of week, its date format and its configured timezone. These settings are owned by the household. Its explicitly configured IANA timezone is the authoritative source for household-local due dates and assistant agenda answers, rather than a member device, server or connector zone.
 
 ## Distinguish From
 

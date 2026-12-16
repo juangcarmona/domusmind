@@ -6,6 +6,7 @@ using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family;
+using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Auth;
@@ -70,6 +71,14 @@ public sealed class DomusMindReadOnlyTools
                 if (grantedMembers.Count != identity.MemberIds.Count)
                     return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
 
+                var family = await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+                if (family.TimeZoneId is null || !TimeZoneInfo.TryFindSystemTimeZoneById(family.TimeZoneId, out var zone) || !zone.HasIanaId)
+                    return Audited(logger, "agenda_get", Error("HOUSEHOLD_TIME_ZONE_REQUIRED", "An official household time zone is required."), identityAccessor, identity);
+
+                // Fetch adjacent UTC dates, then apply the exact household-local
+                // window after projecting native civil times and imported instants.
+                var fetchFrom = fromDate == DateOnly.MinValue ? fromDate : fromDate.AddDays(-1);
+                var fetchTo = toDate == DateOnly.MaxValue ? toDate : toDate.AddDays(1);
                 var memberAgendas = new List<SelectedMemberAgendaOutput>();
                 foreach (var memberId in identity.MemberIds.Order())
                 {
@@ -77,21 +86,13 @@ public sealed class DomusMindReadOnlyTools
                     var agenda = await dispatcher.Dispatch(new GetMemberAgendaQuery(
                         identity.HouseholdId,
                         memberId,
-                        fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        fetchFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        fetchTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         identity.UserId), cancellationToken);
                     memberAgendas.Add(new SelectedMemberAgendaOutput(
                         memberId,
                         string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
-                        agenda.Items
-                            .Where(item => item.Type is "event" or "external-calendar-entry")
-                            .Select(item => new SelectedAgendaEventOutput(
-                                item.Title,
-                                item.StartsAtUtc,
-                                item.EndsAtUtc,
-                                item.AllDay,
-                                item.Status))
-                            .ToArray()));
+                        SelectedAgendaTimeProjection.ProjectWindow(agenda.Items, fromDate, toDate, zone)));
                 }
 
                 return Audited(logger, "agenda_get", Success(new AgendaOutput([], [], [], memberAgendas)), identityAccessor, identity);
@@ -174,15 +175,19 @@ public sealed class DomusMindReadOnlyTools
                 return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The authorizing adult no longer has household access."), identityAccessor, identity);
 
             var visibleMembers = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
-                ? response.Where(member => identity.MemberIds?.Contains(member.MemberId) == true)
+                ? response.Where(member => identity.MemberIds?.Contains(member.MemberId) == true &&
+                    string.Equals(member.Role, "Child", StringComparison.OrdinalIgnoreCase))
                 : response;
             if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
                 visibleMembers.Count() != identity.MemberIds?.Count)
                 return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
+            var family = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
+                ? await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken)
+                : null;
             var output = new HouseholdMembersOutput(visibleMembers.Select(member => new HouseholdMemberOutput(
                 member.MemberId,
                 string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
-                member.Role)).ToArray());
+                member.Role)).ToArray(), family?.TimeZoneId, family is null ? null : "domusmind:household-settings");
 
             return Audited(logger, "household_members_list", Success(output), identityAccessor, identity);
         }
@@ -294,7 +299,8 @@ public sealed record AgendaListItemOutput(
 
 public sealed record AgendaNoteOutput(string Text, DateOnly Date, DateTime CreatedAtUtc);
 
-public sealed record HouseholdMembersOutput(IReadOnlyCollection<HouseholdMemberOutput> Members);
+public sealed record HouseholdMembersOutput(IReadOnlyCollection<HouseholdMemberOutput> Members,
+    string? HouseholdTimeZone = null, string? TimeZoneAuthority = null);
 
 public sealed record HouseholdMemberOutput(Guid MemberId, string Name, string Role);
 

@@ -12,6 +12,7 @@ public sealed class Family : AggregateRoot<FamilyId>
     public string? PrimaryLanguageCode { get; private set; }
     public string? FirstDayOfWeek { get; private set; }
     public string? DateFormatPreference { get; private set; }
+    public string? TimeZoneId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public IReadOnlyCollection<FamilyMember> Members => _members.AsReadOnly();
 
@@ -30,8 +31,10 @@ public sealed class Family : AggregateRoot<FamilyId>
         return family;
     }
 
-    public void UpdateSettings(FamilyName name, string? primaryLanguageCode, string? firstDayOfWeek, string? dateFormatPreference, DateTime updatedAtUtc)
+    public void UpdateSettings(FamilyName name, string? primaryLanguageCode, string? firstDayOfWeek, string? dateFormatPreference, DateTime updatedAtUtc, string? timeZoneId = null)
     {
+        // Omitted values from older clients preserve the established household authority.
+        if (timeZoneId is not null) TimeZoneId = timeZoneId;
         Name = name;
         PrimaryLanguageCode = primaryLanguageCode;
         FirstDayOfWeek = firstDayOfWeek;

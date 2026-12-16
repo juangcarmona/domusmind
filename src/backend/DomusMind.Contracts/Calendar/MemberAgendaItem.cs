@@ -26,4 +26,5 @@ public sealed record MemberAgendaItem(
     string? ListName,
     bool? Importance,
     DateOnly? DueDate,
-    DateTimeOffset? Reminder);
+    DateTimeOffset? Reminder,
+    string? OriginalTimezone = null);

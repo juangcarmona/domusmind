@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using DomusMind.Application.Abstractions.Security;
 using System.Diagnostics;
@@ -13,6 +14,7 @@ namespace DomusMind.Mcp.DependencyInjection;
 internal sealed class McpOAuthResourceAuthorizationMiddleware(
     RequestDelegate next,
     IOptions<DomusMindMcpOptions> options,
+    IConfiguration configuration,
     ILogger<McpOAuthResourceAuthorizationMiddleware> logger)
 {
     private const string McpOperation = "MCP /mcp";
@@ -44,6 +46,14 @@ internal sealed class McpOAuthResourceAuthorizationMiddleware(
         if (!scopes.Contains("mcp.read") && !scopes.Contains("mcp.agenda.read"))
         {
             await RejectAsync(context, logger, StatusCodes.Status403Forbidden, "insufficient_scope", result.Principal);
+            return;
+        }
+
+        if (configuration.GetValue<bool>("Mcp:OAuth:HerdOnly") &&
+            (!scopes.Contains(McpAuthorizationClaims.AgendaReadScope) ||
+             scopes.Contains(McpAuthorizationClaims.ReadScope) || scopes.Contains(McpAuthorizationClaims.WriteScope)))
+        {
+            await RejectAsync(context, logger, StatusCodes.Status403Forbidden, "herd_pilot_scope_required", result.Principal);
             return;
         }
 

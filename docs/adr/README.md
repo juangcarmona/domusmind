@@ -17,3 +17,4 @@ This directory preserves DomusMind's legacy Architecture Decision Records at the
 | 0011 | [Pilot an OIDC BFF in development](0011-pilot-oidc-bff-in-development.md) | Accepted | 2026-10-28 |
 | 0012 | [Expose MCP through an in-process SDK endpoint](0012-expose-mcp-through-an-in-process-sdk-endpoint.md) | Accepted | 2026-10-20 |
 | 0013 | [Protect MCP with in-process OpenIddict](0013-protect-mcp-with-in-process-openiddict.md) | Proposed | 2026-10-20 |
+| 0014 | [Supervise selected-child Shepherd activation](0014-supervise-selected-child-shepherd-activation.md) | Accepted | 2026-12-13 |

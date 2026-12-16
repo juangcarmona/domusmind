@@ -78,15 +78,24 @@ public sealed class UpdateFamilySettingsCommandHandler
             throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
 
         var family = await _dbContext.Set<Domain.Family.Family>()
+            .Include(f => f.Members)
             .SingleOrDefaultAsync(f => f.Id == FamilyId.From(command.FamilyId), cancellationToken);
 
         if (family is null)
             throw new FamilyException(FamilyErrorCode.FamilyNotFound, "Family was not found.");
 
+        var requestingMember = family.Members.SingleOrDefault(m => m.AuthUserId == command.RequestedByUserId);
+        if (requestingMember is null || !requestingMember.IsManager || requestingMember.Role.Value != "Adult")
+            throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can edit household settings.");
+
+        if (command.TimeZoneId is not null &&
+            (command.TimeZoneId.Length > 100 || !TimeZoneInfo.TryFindSystemTimeZoneById(command.TimeZoneId, out var zone) || !zone.HasIanaId))
+            throw new FamilyException(FamilyErrorCode.InvalidInput, "Provide a supported IANA household time zone.");
+
         var name = FamilyName.Create(command.Name);
         var now = DateTime.UtcNow;
 
-        family.UpdateSettings(name, languageCode, command.FirstDayOfWeek, command.DateFormatPreference, now);
+        family.UpdateSettings(name, languageCode, command.FirstDayOfWeek, command.DateFormatPreference, now, command.TimeZoneId);
 
         await _eventLogWriter.WriteAsync([family], cancellationToken);
         family.ClearDomainEvents();
@@ -96,6 +105,7 @@ public sealed class UpdateFamilySettingsCommandHandler
             family.Name.Value,
             family.PrimaryLanguageCode,
             family.FirstDayOfWeek,
-            family.DateFormatPreference);
+            family.DateFormatPreference,
+            family.TimeZoneId);
     }
 }
