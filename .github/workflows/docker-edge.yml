@@ -96,6 +96,10 @@ jobs:
           cp deploy/README-aspire.md "$RUNNER_TEMP/domusmind-distribution/README.md"
           mv "$RUNNER_TEMP/domusmind-distribution/.env" "$RUNNER_TEMP/domusmind-distribution/env.example"
           DB_USER=ci DB_PASSWORD=ci JWT_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            IDENTITY_AUTHORITY=https://identity.example.invalid/realms/household \
+            IDENTITY_CLIENT_ID=fixture IDENTITY_CLIENT_SECRET=fixture DOMUSMIND_ORIGIN=https://app.example.invalid \
+            IDENTITY_SETUP_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            REVERSE_PROXY_KNOWN_PROXIES=127.0.0.1 REVERSE_PROXY_ALLOWED_HOSTS=app.example.invalid \
             docker compose --file "$RUNNER_TEMP/domusmind-distribution/docker-compose.yaml" config --quiet
 
       - name: Publish commit release

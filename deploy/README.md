@@ -8,6 +8,10 @@ DomusMind runs as a Docker Compose stack: **postgres**, **ollama**, the one-shot
 - A GitHub Container Registry token or access to the GHCR namespace where images are published
 - Enough memory and disk space for the local `llama3.2:3b` model (downloaded on first start)
 
+## Production identity
+
+Configure the external OIDC provider, MFA and your trusted HTTPS frontend first, following [the identity runbook](README-identity.md). Production requires the identity overlay and cannot use local passwords. Keep domains and credentials in the protected host `.env`. Existing installations must follow the staged cutover procedure before replacing their working image.
+
 ## Quick start
 
 ```bash
@@ -23,52 +27,25 @@ cp .env.example .env
 #    JWT_SECRET   - at least 32 random characters (openssl rand -hex 32)
 #    VERSION      - an exact stable release version without the leading v
 
-# 4. Start the stack
-docker compose up -d
+# 4. Configure IDENTITY_AUTHORITY, IDENTITY_CLIENT_ID, IDENTITY_CLIENT_SECRET,
+#    DOMUSMIND_ORIGIN, proxy trust, and a private initial IDENTITY_SETUP_TOKEN.
+#    Route your HTTPS frontend to the loopback backend.
+docker compose -f docker-compose.yml -f identity.override.yml up -d
 
 # 5. Open the web UI and complete the first-run setup wizard
-#    http://localhost:${APP_PORT}
+#    Use the configured HTTPS DOMUSMIND_ORIGIN.
 #
 #    The wizard is served at the root URL on first visit.
-#    Create the initial administrator account through the UI.
+#    Enter the private operator token and designate the first administrator email.
+#    That person signs in with their verified OIDC account and MFA; no password is created here.
 #    The setup endpoint is permanently server-gated: it cannot be called twice.
 ````
 
 By default, Inbox uses the local Ollama model, whose first download can take several minutes. Set `INBOX_INTERPRETER_PROVIDER=OpenAICompatible`, `INBOX_INTERPRETER_ENDPOINT`, `INBOX_INTERPRETER_MODEL`, and optionally `INBOX_INTERPRETER_API_KEY` in `.env` to select an OpenAI-compatible provider. Start that mode with `docker compose -f docker-compose.yml -f docker-compose.external-interpreter.yml up -d`; this skips Ollama and its model download. The Inbox discloses when text is sent outside the deployment. Ollama is not published on a host port. Household assistant credentials configured in Settings are protected with ASP.NET Core Data Protection; preserve the `data_protection_keys` volume together with PostgreSQL when moving or restoring an installation.
 
-## Headless / recovery bootstrap (optional)
+## Authentication and recovery
 
-If you cannot use the UI-driven setup wizard (scripted provisioning, CI, disaster recovery),
-you can seed the initial admin via environment variables.
-
-This path is **disabled by default** and becomes a **permanent no-op once the system is
-initialized** (whether by the UI wizard or a previous bootstrap run). It does not override
-or re-initialize an already-initialized system.
-
-To enable for a single run:
-
-```bash
-# Uncomment BootstrapAdmin__ lines in docker-compose.yml:
-#   BootstrapAdmin__Enabled:  true
-#   BootstrapAdmin__Email:    ${BOOTSTRAP_ADMIN_EMAIL}
-#   BootstrapAdmin__Password: ${BOOTSTRAP_ADMIN_PASSWORD}
-
-# Set credentials in .env:
-#   BOOTSTRAP_ADMIN_EMAIL=admin@example.com
-#   BOOTSTRAP_ADMIN_PASSWORD=<strong-password>
-
-docker compose up -d
-
-# Disable the bootstrap block in docker-compose.yml when done.
-# On all subsequent restarts the setting is ignored because the system
-# is already marked as initialized.
-```
-
-## Authentication settings
-
-`JWT_ISSUER` defaults to `domusmind`. `JWT_AUDIENCE` is optional and Compose
-defaults it to the issuer. If you override either value, keep the API and web
-app configured with the same issuer and audience.
+The production [identity runbook](README-identity.md) covers the independent confidential client, exact callbacks, operator initialization, invitations, explicit existing-account binding, backups, cutover and recovery. The legacy `BootstrapAdmin` password seed is disabled in BFF mode. `JWT_SECRET` remains required for retained development/internal registrations and grants no production browser access. Keep the provider independent from the application database and preserve household authorization in DomusMind.
 
 ## Outlook calendar integration (optional)
 

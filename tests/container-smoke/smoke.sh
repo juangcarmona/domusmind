@@ -32,6 +32,17 @@ jq --exit-status '.isInitialized == false' "$setup_status_file" >/dev/null || {
 }
 
 curl --silent --show-error --fail --max-time 10 \
+  -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: household.example.test' \
+  "$base_url/api/session/mode" | jq --exit-status '.mode == "oidc-bff"' >/dev/null
+
+test "$(curl --silent --show-error --max-time 10 --output /dev/null --write-out '%{http_code}' \
+  -H 'X-Forwarded-Proto: https' -H 'X-Forwarded-Host: household.example.test' \
+  "$direct_url/api/auth/me")" = 421 || {
+  echo 'A direct HTTP request with untrusted forwarded headers must not reach application authentication' >&2
+  exit 1
+}
+
+curl --silent --show-error --fail --max-time 10 \
   -H 'X-Forwarded-Proto: https' \
   -H 'X-Forwarded-Host: household.example.test' \
   "$base_url/api/system/ping" | jq --exit-status '.status == "ok"' >/dev/null

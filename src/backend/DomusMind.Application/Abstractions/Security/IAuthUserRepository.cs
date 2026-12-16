@@ -6,7 +6,8 @@ public sealed record AuthUserStatusProjection(
     string Email,
     bool IsDisabled,
     bool MustChangePassword,
-    DateTime? LastLoginAtUtc);
+    DateTime? LastLoginAtUtc,
+    bool ExternalIdentityBound = false);
 
 public interface IAuthUserRepository
 {

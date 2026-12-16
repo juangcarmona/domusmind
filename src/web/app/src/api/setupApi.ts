@@ -1,3 +1,4 @@
+import { isBffMode } from "../auth/authMode";
 import { getCsrfToken } from "./request";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -8,7 +9,8 @@ export interface SetupStatusResponse {
 
 export interface InitializeSystemRequest {
   email: string;
-  password: string;
+  password?: string;
+  setupToken?: string;
   displayName?: string | null;
 }
 
@@ -18,7 +20,7 @@ export interface InitializeSystemResponse {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const csrf = import.meta.env.VITE_AUTH_MODE === "oidc-bff" && options?.method === "POST"
+  const csrf = isBffMode() && options?.method === "POST"
     ? await getCsrfToken()
     : null;
   const headers: HeadersInit = {
@@ -37,6 +39,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     }
     throw { status: res.status, message };
   }
+  if (res.status === 201 && !res.headers.get("content-type")?.includes("json")) return undefined as T;
   return res.json() as Promise<T>;
 }
 
@@ -48,5 +51,6 @@ export const setupApi = {
     request<InitializeSystemResponse>("/api/setup/initialize", {
       method: "POST",
       body: JSON.stringify(body),
+      headers: body.setupToken ? { "X-Setup-Token": body.setupToken } : {},
     }),
 };

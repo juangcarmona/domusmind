@@ -7,6 +7,13 @@ var imageTag = builder.Configuration["Image:Tag"]
 var dbUser = builder.AddParameter("db-user");
 var dbPassword = builder.AddParameter("db-password", secret: true);
 var jwtSecret = builder.AddParameter("jwt-secret", secret: true);
+var identityAuthority = builder.AddParameter("identity-authority");
+var identityClientId = builder.AddParameter("identity-client-id");
+var identityClientSecret = builder.AddParameter("identity-client-secret", secret: true);
+var applicationOrigin = builder.AddParameter("domusmind-origin");
+var setupToken = builder.AddParameter("identity-setup-token", secret: true);
+var proxyAddresses = builder.AddParameter("reverse-proxy-known-proxies");
+var forwardedHosts = builder.AddParameter("reverse-proxy-allowed-hosts");
 
 var database = builder.AddPostgres("postgres", dbUser, dbPassword)
     .WithImageTag("17-alpine")
@@ -52,6 +59,15 @@ builder.AddContainer("api", "ghcr.io/juangcarmona/domusmind", imageTag)
     .WithEnvironment("Jwt__Issuer", "domusmind")
     .WithEnvironment("Jwt__Audience", "domusmind")
     .WithEnvironment("Swagger__Enabled", "false")
+    .WithEnvironment("Authentication__Mode", "oidc-bff")
+    .WithEnvironment("Bff__Authority", identityAuthority)
+    .WithEnvironment("Bff__ClientId", identityClientId)
+    .WithEnvironment("Bff__ClientSecret", identityClientSecret)
+    .WithEnvironment("Bff__Origin", applicationOrigin)
+    .WithEnvironment("Bff__SetupToken", setupToken)
+    .WithEnvironment("BootstrapAdmin__Enabled", "false")
+    .WithEnvironment("ReverseProxy__KnownProxies", proxyAddresses)
+    .WithEnvironment("ReverseProxy__AllowedHosts", forwardedHosts)
     .PublishAsDockerComposeService((_, service) =>
     {
         service.Restart = "unless-stopped";

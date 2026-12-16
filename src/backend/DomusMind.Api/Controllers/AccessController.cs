@@ -1,0 +1,73 @@
+using DomusMind.Api.Auth;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Application.Features.Family.ProvisionMemberAccess;
+using DomusMind.Application.Features.Family;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DomusMind.Api.Controllers;
+
+[ApiController]
+public sealed class AccessController(IConfiguration configuration) : ControllerBase
+{
+    public sealed record InvitationRequest(string Email);
+    public sealed record AcceptRequest(string Token);
+
+    [HttpGet("api/access/csrf")]
+    [Authorize(AuthenticationSchemes = BffAuthenticationExtensions.PendingScheme)]
+    public IActionResult PendingCsrf([FromServices] Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery)
+    {
+        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    }
+
+    [HttpPut("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
+    [Authorize]
+    public async Task<IActionResult> Invite(Guid familyId, Guid memberId, InvitationRequest request,
+        [FromServices] ICurrentUser user, [FromServices] ICommandDispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
+        try
+        {
+            var invitation = await dispatcher.Dispatch(new ManageAccessInvitationCommand(familyId, memberId,
+                user.UserId!.Value, request.Email), cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            return Ok(new { invitation!.Email, invitation.ExpiresAtUtc, path = "/access#" + invitation.Token });
+        }
+        catch (FamilyException e) { return StatusCode(e.Code == FamilyErrorCode.AccessDenied ? 403 : 400, new { error = e.Message }); }
+        catch (InvalidOperationException e) { return Conflict(new { error = e.Message }); }
+    }
+
+    [HttpDelete("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
+    [Authorize]
+    public async Task<IActionResult> Revoke(Guid familyId, Guid memberId, [FromServices] ICurrentUser user,
+        [FromServices] ICommandDispatcher dispatcher, CancellationToken cancellationToken)
+    {
+        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
+        try
+        {
+            await dispatcher.Dispatch(new ManageAccessInvitationCommand(familyId, memberId, user.UserId!.Value, null, true), cancellationToken);
+            return NoContent();
+        }
+        catch (FamilyException) { return Forbid(); }
+    }
+
+    [HttpPost("api/access/accept")]
+    [Authorize(AuthenticationSchemes = BffAuthenticationExtensions.PendingScheme)]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Accept(AcceptRequest request, [FromServices] IExternalIdentityAccess access, CancellationToken cancellationToken)
+    {
+        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
+        var identity = ExternalPrincipal.Read(User);
+        if (identity is null || identity.Issuer != configuration["Bff:Authority"]) return Forbid();
+        var session = await access.AcceptAsync(identity, request.Token, cancellationToken);
+        if (session is null) return BadRequest(new { error = "The invitation is invalid, expired or does not match your verified account." });
+        await HttpContext.SignOutAsync(BffAuthenticationExtensions.PendingScheme);
+        await HttpContext.SignInAsync(BffAuthenticationExtensions.CookieScheme, ExternalPrincipal.Session(session),
+            new AuthenticationProperties { IsPersistent = false, AllowRefresh = false });
+        return NoContent();
+    }
+}

@@ -1,3 +1,4 @@
+import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../auth/AuthProvider";
@@ -7,7 +8,7 @@ import { HouseholdLogo } from "../../../components/HouseholdLogo";
 interface Props { onSuccess?: () => void; }
 
 export function LoginPage({ onSuccess }: Props) {
-  const bffMode = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+  const bffMode = isBffMode();
   const { login } = useAuth();
   const { t } = useTranslation("auth");
   const [email, setEmail] = useState("");
@@ -31,6 +32,7 @@ export function LoginPage({ onSuccess }: Props) {
           <HouseholdLogo size={40} />
         </div>
         <h1>{t("signIn")}</h1>
+        {new URLSearchParams(window.location.search).get("error") === "identity" && <p className="error-msg" role="alert">{t("providerSignInFailed")}</p>}
         {bffMode ? (
           <button type="button" className="btn auth-submit" onClick={() => { window.location.assign("/api/session/login"); }}>
             {t("signIn")}

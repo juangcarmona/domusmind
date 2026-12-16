@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace DomusMind.Api.Auth;
 
-/// <summary>Single-process ticket store used only by the development BFF.</summary>
+/// <summary>Single-instance server-held sessions. Restart invalidates all sessions; no provider tokens are retained.</summary>
 public sealed class DevelopmentBffTicketStore : ITicketStore
 {
     private readonly ConcurrentDictionary<string, TicketEntry> _tickets = new(StringComparer.Ordinal);

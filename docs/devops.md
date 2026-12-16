@@ -214,3 +214,7 @@ The upgrade installs the published SDLC 0.24.0 daily-maintenance workflow throug
 ## Telegram operator activation
 
 The optional [Telegram runbook](../deploy/README-telegram.md), [Compose overlay](../deploy/telegram.override.yml) and [protected configuration example](../deploy/telegram.env.example) implement the accepted API-hosted receiver/publication placement. The redacting Compose checker runs in Lighthouse foundation verification. Enabling the operator flag grants no household authority; actual pairing, own proofs, manager audience/permission and separate job enablement remain application controls. Installed health, connected bot acceptance and genuine device receipt must be recorded separately.
+
+## Production OIDC cutover
+
+Production now requires the [OIDC runbook](../deploy/README-identity.md) and its private configuration overlay. The legacy local-password bootstrap described above applies only to development or pre-cutover versions. Do not remove the working installation until genuine owner MFA, explicit existing-account binding, DNS/TLS and browser acceptance are qualified. The production image runs as UID/GID 1000; persistent Data Protection keys and mounted private configuration must be readable by that identity.

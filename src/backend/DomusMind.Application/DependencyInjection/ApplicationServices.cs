@@ -191,6 +191,7 @@ public static class ApplicationServices
         services.AddScoped<ICommandHandler<UpdateMemberCommand, UpdateMemberResponse>, UpdateMemberCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateMemberProfileCommand, UpdateMemberProfileResponse>, UpdateMemberProfileCommandHandler>();
         services.AddScoped<ICommandHandler<LinkMemberAccountCommand, LinkMemberAccountResponse>, LinkMemberAccountCommandHandler>();
+        services.AddScoped<ICommandHandler<ManageAccessInvitationCommand, DomusMind.Application.Abstractions.Security.AccessInvitation?>, ManageAccessInvitationCommandHandler>();
         services.AddScoped<ICommandHandler<ProvisionMemberAccessCommand, ProvisionMemberAccessResponse>, ProvisionMemberAccessCommandHandler>();
         services.AddScoped<ICommandHandler<RegenerateTemporaryPasswordCommand, RegenerateTemporaryPasswordResponse>, RegenerateTemporaryPasswordCommandHandler>();
         services.AddScoped<ICommandHandler<DisableMemberAccessCommand, DisableMemberAccessResponse>, DisableMemberAccessCommandHandler>();

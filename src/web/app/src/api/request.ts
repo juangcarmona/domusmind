@@ -1,17 +1,18 @@
+import { isBffMode } from "../auth/authMode";
 import { getStoredToken } from "../lib/tokenStorage";
 
 export { getStoredToken };
 
 const BASE_URL = "";
-const BFF_MODE = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+
 let csrfToken: string | null = null;
 
-export async function getCsrfToken(): Promise<string> {
-  if (csrfToken) return csrfToken;
-  const response = await fetch("/api/session/csrf", { credentials: "same-origin" });
-  if (!response.ok) throw new Error("Session is unavailable");
+export async function getCsrfToken(pendingIdentity = false): Promise<string> {
+  if (!pendingIdentity && csrfToken) return csrfToken;
+  const response = await fetch(pendingIdentity ? "/api/access/csrf" : "/api/session/csrf", { credentials: "same-origin" });
+  if (!response.ok) throw { status: response.status, message: "Session is unavailable" } as ApiError;
   const body = await response.json() as { token: string };
-  csrfToken = body.token;
+  if (!pendingIdentity) csrfToken = body.token;
   return body.token;
 }
 
@@ -26,10 +27,10 @@ export async function request<T>(
   options?: RequestInit,
   token?: string | null,
 ): Promise<T> {
-  const resolvedToken = BFF_MODE ? null : token ?? getStoredToken();
+  const resolvedToken = isBffMode() ? null : token ?? getStoredToken();
   const method = options?.method?.toUpperCase() ?? "GET";
-  const csrf = BFF_MODE && !["GET", "HEAD", "OPTIONS"].includes(method)
-    ? await getCsrfToken()
+  const csrf = isBffMode() && !["GET", "HEAD", "OPTIONS"].includes(method)
+    ? await getCsrfToken(path === "/api/access/accept")
     : null;
   const headers: HeadersInit = {
     "Content-Type": "application/json",

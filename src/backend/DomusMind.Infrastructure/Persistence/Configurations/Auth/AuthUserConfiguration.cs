@@ -43,5 +43,8 @@ public sealed class AuthUserConfiguration : IEntityTypeConfiguration<AuthUser>
         builder.Property(x => x.CreatedByUserId);
 
         builder.Property(x => x.LastLoginAtUtc);
+        builder.Property(x => x.ExternalIssuer).HasMaxLength(512);
+        builder.Property(x => x.ExternalSubject).HasMaxLength(255);
+        builder.HasIndex(x => new { x.ExternalIssuer, x.ExternalSubject }).IsUnique();
     }
 }

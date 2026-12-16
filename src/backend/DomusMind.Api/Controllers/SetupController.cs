@@ -41,10 +41,29 @@ public sealed class SetupController : ControllerBase
         [FromServices] ICommandDispatcher dispatcher,
         CancellationToken cancellationToken)
     {
+        var configuration = HttpContext.RequestServices.GetRequiredService<IConfiguration>();
+        if (configuration["Authentication:Mode"] == "oidc-bff")
+        {
+            var expected = configuration["Bff:SetupToken"];
+            var supplied = Request.Headers["X-Setup-Token"].ToString();
+            if (string.IsNullOrEmpty(expected) || expected.Length < 64 ||
+                !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                    System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(expected)),
+                    System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(supplied))))
+                return StatusCode(403);
+            try
+            {
+                await HttpContext.RequestServices.GetRequiredService<DomusMind.Application.Abstractions.Security.IExternalIdentityAccess>()
+                    .DesignateAdministratorAsync(request.Email, cancellationToken);
+                return StatusCode(201);
+            }
+            catch (InvalidOperationException) { return Conflict(); }
+            catch (ArgumentException) { return BadRequest(); }
+        }
         try
         {
             var response = await dispatcher.Dispatch(
-                new InitializeSystemCommand(request.Email, request.Password, request.DisplayName),
+                new InitializeSystemCommand(request.Email, request.Password ?? "", request.DisplayName),
                 cancellationToken);
 
             return StatusCode(StatusCodes.Status201Created, response);
