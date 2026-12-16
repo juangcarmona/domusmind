@@ -11,6 +11,21 @@ namespace DomusMind.Api.Tests.Auth;
 
 public sealed class BffAuthenticationConfigurationTests
 {
+    [Theory]
+    [InlineData("", "home.example.invalid")]
+    [InlineData("127.0.0.1", "*")]
+    [InlineData("127.0.0.1", "another.example.invalid")]
+    public void ProductionRejectsImplicitProxyTrustOrMissingCanonicalForwardedHost(string proxies, string hosts)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Bff:Authority"] = "https://identity.example.invalid/realms/household", ["Bff:ClientId"] = "household-web",
+            ["Bff:ClientSecret"] = "fixture-private-secret", ["Bff:Origin"] = "https://home.example.invalid",
+            ["ReverseProxy:KnownProxies"] = proxies, ["ReverseProxy:AllowedHosts"] = hosts,
+        }).Build();
+        Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddBff(configuration, production: true));
+    }
+
     [Fact]
     public void MemberAccessStatusUsesTheWebContractsNamedStates()
     {
@@ -41,6 +56,7 @@ public sealed class BffAuthenticationConfigurationTests
         {
             ["Bff:Authority"] = "https://identity.example.invalid/realms/household", ["Bff:ClientId"] = "household-web",
             ["Bff:ClientSecret"] = "fixture-private-secret", ["Bff:Origin"] = "https://home.example.invalid",
+            ["ReverseProxy:KnownProxies"] = "127.0.0.1", ["ReverseProxy:AllowedHosts"] = "home.example.invalid",
         }).Build();
         var services = new ServiceCollection();
         services.AddLogging(); services.AddDataProtection(); services.AddBff(configuration, production: true);

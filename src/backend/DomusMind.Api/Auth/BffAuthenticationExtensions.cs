@@ -34,9 +34,16 @@ public static class BffAuthenticationExtensions
 
         if (production && (localAuthority || string.IsNullOrWhiteSpace(configuration["Bff:ClientSecret"]) ||
             !Uri.TryCreate(configuration["Bff:Origin"], UriKind.Absolute, out var origin) ||
-            origin.Scheme != "https" || origin.AbsolutePath != "/" || !string.IsNullOrEmpty(origin.Query) ||
+            origin.Scheme != "https" || origin.AbsolutePath != "/" || !string.IsNullOrEmpty(origin.UserInfo) || !string.IsNullOrEmpty(origin.Query) ||
             !string.IsNullOrEmpty(origin.Fragment)))
             throw new InvalidOperationException("Production BFF requires an HTTPS authority, confidential client and HTTPS Bff:Origin.");
+
+        if (production &&
+            ((string.IsNullOrWhiteSpace(configuration["ReverseProxy:KnownProxies"]) &&
+              string.IsNullOrWhiteSpace(configuration["ReverseProxy:KnownIPNetworks"])) ||
+             !(configuration["ReverseProxy:AllowedHosts"] ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+                 .Contains(new Uri(configuration["Bff:Origin"]!).Host, StringComparer.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Production BFF requires explicit trusted proxy addresses and its canonical forwarded host.");
 
         var sessionLifetimeSeconds = configuration.GetValue("Bff:SessionLifetimeSeconds", 1800);
         if (sessionLifetimeSeconds is < 30 or > 1800)

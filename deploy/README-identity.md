@@ -4,7 +4,7 @@ Production requires `Authentication:Mode=oidc-bff`, an HTTPS `Bff:Authority`, a 
 
 The web app obtains its authentication mode from the same-origin API before rendering. It never needs a provider secret, OIDC token, or installation-specific build. Store private hostnames and secrets only in protected runtime files, never repository documentation or issue text.
 
-Use `identity.override.yml` with the base Compose definition and a private env file. Publish the backend only on loopback or a dedicated frontend network. An HTTPS proxy must overwrite forwarded headers, admit the exact host, preserve the origin, and be explicitly trusted through `ReverseProxy:KnownProxies` / `KnownIPNetworks` and `AllowedHosts`. Restrict trust to that proxy. Raw HTTP and mismatched application hosts are rejected. `/api/system/ping` is the unauthenticated internal health exception.
+Use `identity.override.yml` with the base Compose definition and a private env file. Publish the backend only on loopback or a dedicated frontend network. An HTTPS proxy must overwrite forwarded headers, admit the exact host, preserve the origin, and be explicitly trusted through `ReverseProxy:KnownProxies` / `KnownIPNetworks` and `AllowedHosts`. Restrict trust to that proxy. Production refuses to start without an explicit proxy address/network and its canonical hostname in the forwarded-host allowlist; an empty proxy list must not inherit framework trust-all behavior. Raw HTTP and mismatched application hosts are rejected. `/api/system/ping` is the unauthenticated internal health exception.
 
 ## New installation
 
