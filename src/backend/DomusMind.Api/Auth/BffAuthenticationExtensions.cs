@@ -186,7 +186,8 @@ public static class BffAuthenticationExtensions
             options.Events.OnRemoteFailure = context =>
             {
                 context.HandleResponse();
-                context.Response.Redirect("/login?error=identity");
+                if (production) context.Response.Redirect("/login?error=identity");
+                else context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return Task.CompletedTask;
             };
             options.Events.OnRedirectToIdentityProviderForSignOut = context =>

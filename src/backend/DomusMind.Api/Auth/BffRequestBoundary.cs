@@ -32,8 +32,12 @@ public sealed class BffRequestBoundary
         {
             var origin = context.Request.Headers.Origin.ToString();
             var expectedOrigin = configuration?["Bff:Origin"]?.TrimEnd('/') ?? $"{context.Request.Scheme}://{context.Request.Host}";
+            // MVC validates these tokens after the endpoint's explicit authentication scheme
+            // has selected its principal (notably the invitation-only pending identity).
+            var mvcValidation = context.GetEndpoint()?.Metadata
+                .GetMetadata<Microsoft.AspNetCore.Mvc.ValidateAntiForgeryTokenAttribute>() is not null;
             if (!string.Equals(origin, expectedOrigin, StringComparison.OrdinalIgnoreCase) ||
-                !await antiforgery.IsRequestValidAsync(context))
+                (!mvcValidation && !await antiforgery.IsRequestValidAsync(context)))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 await context.Response.WriteAsJsonAsync(new

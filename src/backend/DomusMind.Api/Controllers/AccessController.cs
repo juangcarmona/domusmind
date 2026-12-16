@@ -15,6 +15,15 @@ public sealed class AccessController(IConfiguration configuration) : ControllerB
     public sealed record InvitationRequest(string Email);
     public sealed record AcceptRequest(string Token);
 
+    [HttpGet("api/access/csrf")]
+    [Authorize(AuthenticationSchemes = BffAuthenticationExtensions.PendingScheme)]
+    public IActionResult PendingCsrf([FromServices] Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery)
+    {
+        if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new { token = antiforgery.GetAndStoreTokens(HttpContext).RequestToken });
+    }
+
     [HttpPut("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
     [Authorize]
     public async Task<IActionResult> Invite(Guid familyId, Guid memberId, InvitationRequest request,
@@ -48,6 +57,7 @@ public sealed class AccessController(IConfiguration configuration) : ControllerB
 
     [HttpPost("api/access/accept")]
     [Authorize(AuthenticationSchemes = BffAuthenticationExtensions.PendingScheme)]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Accept(AcceptRequest request, [FromServices] IExternalIdentityAccess access, CancellationToken cancellationToken)
     {
         if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();

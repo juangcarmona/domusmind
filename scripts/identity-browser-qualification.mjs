@@ -101,7 +101,7 @@ async function api(page, path, method = "GET", body, csrf = true) {
     async ({ path, method, body, csrf }) => {
       const headers = { "Content-Type": "application/json" };
       if (method !== "GET" && csrf) {
-        const r = await fetch("/api/session/csrf");
+        const r = await fetch(path === "/api/access/accept" ? "/api/access/csrf" : "/api/session/csrf");
         const x = await r.json();
         headers["X-CSRF-TOKEN"] = x.token;
       }

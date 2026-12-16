@@ -11,6 +11,25 @@ namespace DomusMind.Api.Tests.Auth;
 
 public sealed class BffRequestBoundaryTests
 {
+    [Fact]
+    public async Task EndpointAntiforgeryFilterStillRejectsMissingTokenAfterMiddlewareDefersValidation()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CsrfContractController).Assembly);
+        builder.Services.AddAntiforgery();
+        await using var app = builder.Build();
+        app.UseRouting();
+        app.UseMiddleware<BffRequestBoundary>();
+        app.MapControllers();
+        await app.StartAsync();
+        var client = app.GetTestClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/csrf-contract");
+        request.Headers.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        var response = await client.SendAsync(request);
+        Assert.Equal(400, (int)response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/families/fixture/members/fixture/PROVISION-ACCESS/")]
     [InlineData("/api/families/fixture/members/fixture/REGENERATE-PASSWORD//")]
@@ -122,4 +141,12 @@ public sealed class BffRequestBoundaryTests
         public void SetCookieTokenAndHeader(HttpContext context) => throw new NotSupportedException();
         public Task ValidateRequestAsync(HttpContext context) => throw new NotSupportedException();
     }
+}
+
+[Microsoft.AspNetCore.Mvc.ApiController]
+public sealed class CsrfContractController : Microsoft.AspNetCore.Mvc.ControllerBase
+{
+    [Microsoft.AspNetCore.Mvc.HttpPost("api/csrf-contract")]
+    [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
+    public Microsoft.AspNetCore.Mvc.IActionResult Submit() => NoContent();
 }

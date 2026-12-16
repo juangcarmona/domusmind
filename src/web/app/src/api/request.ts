@@ -7,12 +7,12 @@ const BASE_URL = "";
 
 let csrfToken: string | null = null;
 
-export async function getCsrfToken(): Promise<string> {
-  if (csrfToken) return csrfToken;
-  const response = await fetch("/api/session/csrf", { credentials: "same-origin" });
-  if (!response.ok) throw new Error("Session is unavailable");
+export async function getCsrfToken(pendingIdentity = false): Promise<string> {
+  if (!pendingIdentity && csrfToken) return csrfToken;
+  const response = await fetch(pendingIdentity ? "/api/access/csrf" : "/api/session/csrf", { credentials: "same-origin" });
+  if (!response.ok) throw { status: response.status, message: "Session is unavailable" } as ApiError;
   const body = await response.json() as { token: string };
-  csrfToken = body.token;
+  if (!pendingIdentity) csrfToken = body.token;
   return body.token;
 }
 
@@ -30,7 +30,7 @@ export async function request<T>(
   const resolvedToken = isBffMode() ? null : token ?? getStoredToken();
   const method = options?.method?.toUpperCase() ?? "GET";
   const csrf = isBffMode() && !["GET", "HEAD", "OPTIONS"].includes(method)
-    ? await getCsrfToken()
+    ? await getCsrfToken(path === "/api/access/accept")
     : null;
   const headers: HeadersInit = {
     "Content-Type": "application/json",
