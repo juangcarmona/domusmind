@@ -57,6 +57,7 @@ events { worker_connections 128; }
 http {
  access_log off; server_tokens off;
  client_body_temp_path /tmp/client; proxy_temp_path /tmp/proxy;
+ fastcgi_temp_path /tmp/fastcgi; uwsgi_temp_path /tmp/uwsgi; scgi_temp_path /tmp/scgi;
  proxy_buffer_size 32k; proxy_buffers 8 32k; proxy_busy_buffers_size 64k;
  ssl_protocols TLSv1.2 TLSv1.3;
  ssl_certificate /tls/server.crt; ssl_certificate_key /tls/server.key;
@@ -91,7 +92,8 @@ http {
                 'networks':['data'],'mem_limit':'512m','cpus':1.0},
             'app':{'image':args.image,'user':'1000:1000','env_file':[str(directory/'app.env')],
                 'volumes':[str(directory/'keys')+':/keys',str(identity/'pki/ca.crt')+':/trust/ca.crt:ro'],
-                'networks':['data','frontend'],'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],
+                'networks':{'data':{},'frontend':{'ipv4_address':'172.30.95.3'}},
+                'cap_drop':['ALL'],'security_opt':['no-new-privileges:true'],
                 'mem_limit':'768m','cpus':2.0,'read_only':True,'tmpfs':['/tmp:uid=1000,gid=1000,mode=0700']},
             'frontend':{'image':args.proxy_image,'user':'1000:1000','entrypoint':['nginx','-g','daemon off;'],
                 'ports':['127.0.0.1:19445:8443'],

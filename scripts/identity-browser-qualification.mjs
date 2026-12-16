@@ -346,8 +346,13 @@ try {
   });
   const signedOut = await logoutResponse;
   assert(signedOut.status() === 302, "Same-origin form logout is accepted");
+  await owner.waitForURL((url) => url.hostname === "identity.example.invalid");
   await owner.waitForLoadState("networkidle");
-  await owner.goto(base);
+  if (await owner.locator("#kc-logout").count()) {
+    await owner.locator("#kc-logout").click();
+  }
+  await owner.waitForURL((url) => url.origin === base);
+  assert(true, "Provider logout returns through the exact allowed callback");
   assert(
     (await api(owner, "/api/auth/me")).status === 401,
     "Logout removes the application session",

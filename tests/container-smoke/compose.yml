@@ -23,6 +23,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:8080
+      Authentication__Mode: oidc-bff
+      Bff__Authority: https://identity.example.invalid/realms/smoke
+      Bff__ClientId: container-smoke-fixture
+      Bff__ClientSecret: container-smoke-fixture-not-a-real-client
+      Bff__Origin: https://household.example.test
+      DataProtection__KeysPath: /tmp/domusmind-smoke-keys
       Swagger__Enabled: ${SMOKE_SWAGGER_ENABLED:-false}
       ReverseProxy__KnownProxies: 172.30.160.10
       ReverseProxy__AllowedHosts: household.example.test
