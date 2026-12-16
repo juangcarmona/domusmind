@@ -8,6 +8,39 @@ after a real scoped agenda read and a real post-revocation denial.
 
 ## Observed revisions and review evidence
 
+### Independent review and corrections on 2026-12-16
+
+The owner authorized one independent reviewer, `review_shepherd_domus_merge`, for
+this integration. The reviewer first completed a retrospective review of Herd
+PR #22 at `6da2811f9cfd7fb1df292d0c560225f6a9abb455` against
+`c8f3f291cd9b43f3166176e3c5c396cb235d01da`. Its complete gate passed, but
+additional fixtures exposed a midnight DST boundary defect and an interoperability
+gap for native all-day ranges. This review cannot retroactively satisfy the
+missing independent review before that historical merge.
+
+The reviewer then inspected DomusMind PR #390 at
+`5e711f1f7109a7396e4c7dba8f49791736828d72` against
+`95e04978d26fb4130a2948e46e80a8f9d626ad00`. All 38 focused tests passed, but
+three independently reproduced findings required corrections: invalid or repeated
+midnight boundaries, a selected member's current child role not being rechecked
+by the directory, and native inclusive all-day ranges losing their final day.
+The correction resolves calendar boundaries to their first existing instant,
+rechecks child roles before exposing metadata, and normalizes native all-day ends
+to the delegated contract's exclusive boundary. Imported provider boundaries and
+rejection of ambiguous individual event times are preserved.
+
+Each regression failed against the corresponding unfixed behavior. The corrected
+source passes 44 focused API/MCP tests with no failures or skips. Herd's boundary
+correction is tracked in [Herd #43](https://github.com/juangcarmona/herd/pull/43).
+The same reviewer must inspect the corrections, and CI must pass on the final
+commit before merge. The previous `5e711f1f` CI passed all 1,095 backend tests;
+that result does not certify the corrected revision.
+
+No DomusMind grant was activated or real agenda read performed. The recorded live
+Herd revision remains `ace38752ae9d0895206370554c0a9707e7a6a6f7`;
+DomusMind's last inspected deployed source remains `95e04978`. HouseholdWrites
+stays disabled, and issue #387 stays open pending real reading and revocation.
+
 ### Merge review on 2026-12-15
 
 Herd PR #41 is merged and locally deployed as
@@ -148,7 +181,8 @@ access at `/oauth/grants`; no identifiers or exports are required through chat.
 
 Do not promote these corrective commits without independent review and current-head
 CI. The coordinator authored the corrections; self-review is not independent
-acceptance. The owner prohibited subagents, so no review agent is launched.
+acceptance. The owner authorized one independent integration reviewer on
+2026-12-16; that limited authorization does not activate unrelated agents or workers.
 Adult consent and selected children remain private application actions.
 
 ## Reversal and evidence separation
@@ -199,7 +233,7 @@ the native CLI calculated their digests from the exact staged future model.
    normal chain/IP validation, discovery issuer/resource, registered client and
    PKCE permissions, effective HouseholdWrites=false, separate certificate mounts,
    and unchanged certificate fingerprints after a controlled application restart.
-5. Qualify and stage the corresponding Herd host package/image with all six existing
+5. Qualify and stage the corresponding Herd host package/image with all seven existing
    animals preserved. While idle, retain the previous image/config/catalog/package
    and control-state recovery point. Verify actual assembly revision, immutable
    image IDs and health after promotion; source checkout alone is insufficient.

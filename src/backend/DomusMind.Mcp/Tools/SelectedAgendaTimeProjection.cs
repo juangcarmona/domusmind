@@ -9,13 +9,15 @@ internal static class SelectedAgendaTimeProjection
     {
         var civilStart = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var civilEnd = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var instantStart = HouseholdInstant(civilStart, householdZone);
-        var instantEnd = HouseholdInstant(civilEnd, householdZone);
+        var instantStart = HouseholdDayBoundary.Start(from, householdZone);
+        var instantEnd = HouseholdDayBoundary.Start(to.AddDays(1), householdZone);
+        if (instantStart >= instantEnd)
+            throw new InvalidDataException("Household calendar date is unavailable.");
 
         // The legacy query can return older native point events. Exclude them
         // before conversion so an unrelated historical DST ambiguity cannot fail this read.
         return items.Where(item => item.Type is "event" or "external-calendar-entry")
-            .Where(item => item.Type != "event" || Overlaps(item.StartsAtUtc, item.EndsAtUtc, civilStart, civilEnd))
+            .Where(item => item.Type != "event" || item.AllDay || Overlaps(item.StartsAtUtc, item.EndsAtUtc, civilStart, civilEnd))
             .Select(item => Project(item, householdZone))
             .Where(item => item.AllDay
                 ? Overlaps(item.StartsAtUtc, item.EndsAtUtc, civilStart, civilEnd)
@@ -32,6 +34,10 @@ internal static class SelectedAgendaTimeProjection
         // label. Normalize this delegated projection without changing other readers.
         var start = item.StartsAtUtc;
         var end = item.EndsAtUtc;
+        // Native day ranges include their final calendar date; the delegated
+        // contract and imported provider dates use an exclusive end instead.
+        if (item.Type == "event" && item.AllDay && end.HasValue)
+            end = end.Value.AddDays(1);
         if (item.Type == "event" && !item.AllDay)
         {
             start = HouseholdInstant(start, householdZone);

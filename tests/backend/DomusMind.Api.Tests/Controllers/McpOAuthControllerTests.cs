@@ -145,6 +145,16 @@ public sealed class McpOAuthControllerTests
         }
 
 
+        foreach (var role in new[] { MemberRole.Adult, MemberRole.Pet })
+        {
+            await host.ChangeSelectedChildRoleAsync(role);
+            var ineligible = await mcpClient.CallToolAsync("household_members_list", new Dictionary<string, object?>());
+            Assert.True(ineligible.IsError);
+            Assert.DoesNotContain("OAuth Test Child", ineligible.StructuredContent!.Value.GetRawText());
+            Assert.DoesNotContain("householdTimeZone", ineligible.StructuredContent.Value.GetRawText());
+        }
+        await host.ChangeSelectedChildRoleAsync(MemberRole.Child);
+
         var listsResult = await mcpClient.CallToolAsync("lists_get", new Dictionary<string, object?>());
         Assert.True(listsResult.IsError);
 
@@ -862,6 +872,17 @@ public sealed class McpOAuthControllerTests
             {
                 BaseAddress = new Uri("https://domusmind.test"),
             };
+        }
+
+        public async Task ChangeSelectedChildRoleAsync(MemberRole role)
+        {
+            using var scope = _app.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var family = await db.Set<Family>().Include(value => value.Members)
+                .SingleAsync(value => value.Id == FamilyId.From(TestHouseholdId));
+            family.UpdateMember(MemberId.From(TestChildId), MemberName.Create("OAuth Test Child"),
+                role, false, null, DateTime.UtcNow);
+            await db.SaveChangesAsync();
         }
 
         public async Task AddNativeChildEventAsync(DateOnly date, TimeOnly time)

@@ -175,7 +175,8 @@ public sealed class DomusMindReadOnlyTools
                 return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The authorizing adult no longer has household access."), identityAccessor, identity);
 
             var visibleMembers = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
-                ? response.Where(member => identity.MemberIds?.Contains(member.MemberId) == true)
+                ? response.Where(member => identity.MemberIds?.Contains(member.MemberId) == true &&
+                    string.Equals(member.Role, "Child", StringComparison.OrdinalIgnoreCase))
                 : response;
             if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
                 visibleMembers.Count() != identity.MemberIds?.Count)
