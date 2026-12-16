@@ -26,11 +26,12 @@ midnight boundaries, a selected member's current child role not being rechecked
 by the directory, and native inclusive all-day ranges losing their final day.
 The correction resolves calendar boundaries to their first existing instant,
 rechecks child roles before exposing metadata, and normalizes native all-day ends
-to the delegated contract's exclusive boundary. Imported provider boundaries and
+to the delegated contract's exclusive boundary. End boundaries may cross a skipped
+calendar date; a nonexistent requested start date remains unavailable. Imported provider boundaries and
 rejection of ambiguous individual event times are preserved.
 
 Each regression failed against the corresponding unfixed behavior. The corrected
-source passes 44 focused API/MCP tests with no failures or skips. Herd's boundary
+source passes 45 focused API/MCP tests with no failures or skips. Herd's boundary
 correction is tracked in [Herd #43](https://github.com/juangcarmona/herd/pull/43).
 The same reviewer must inspect the corrections, and CI must pass on the final
 commit before merge. The previous `5e711f1f` CI passed all 1,095 backend tests;

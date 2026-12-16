@@ -45,6 +45,7 @@ public sealed class SelectedAgendaTimeProjectionTests
     [InlineData("America/Santiago", "2026-09-06", "2026-09-06T04:00:00Z", "2026-09-07T02:59:59Z", "2026-09-07T03:00:00Z")]
     [InlineData("America/Santiago", "2026-09-05", "2026-09-05T04:00:00Z", "2026-09-06T03:59:59Z", "2026-09-06T04:00:00Z")]
     [InlineData("America/Havana", "2026-11-01", "2026-11-01T04:00:00Z", "2026-11-01T05:00:00Z", "2026-11-02T05:00:00Z")]
+    [InlineData("Pacific/Apia", "2011-12-29", "2011-12-29T10:00:00Z", "2011-12-30T09:59:59Z", "2011-12-30T10:00:00Z")]
     public void Household_day_includes_both_edges_across_offsets_and_dst_but_excludes_next_midnight(
         string zoneId, string day, string first, string last, string next)
     {

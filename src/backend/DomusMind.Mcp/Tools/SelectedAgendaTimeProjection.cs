@@ -11,7 +11,7 @@ internal static class SelectedAgendaTimeProjection
         var civilEnd = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         var instantStart = HouseholdDayBoundary.Start(from, householdZone);
         var instantEnd = HouseholdDayBoundary.Start(to.AddDays(1), householdZone);
-        if (instantStart >= instantEnd)
+        if (instantStart >= instantEnd || DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(instantStart, householdZone)) != from)
             throw new InvalidDataException("Household calendar date is unavailable.");
 
         // The legacy query can return older native point events. Exclude them
