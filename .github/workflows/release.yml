@@ -335,6 +335,10 @@ jobs:
           cp deploy/README-aspire.md "$RUNNER_TEMP/domusmind-aspire/README.md"
           mv "$RUNNER_TEMP/domusmind-aspire/.env" "$RUNNER_TEMP/domusmind-aspire/env.example"
           DB_USER=ci DB_PASSWORD=ci JWT_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            IDENTITY_AUTHORITY=https://identity.example.invalid/realms/household \
+            IDENTITY_CLIENT_ID=fixture IDENTITY_CLIENT_SECRET=fixture DOMUSMIND_ORIGIN=https://app.example.invalid \
+            IDENTITY_SETUP_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+            REVERSE_PROXY_KNOWN_PROXIES=127.0.0.1 REVERSE_PROXY_ALLOWED_HOSTS=app.example.invalid \
             docker compose --file "$RUNNER_TEMP/domusmind-aspire/docker-compose.yaml" config --quiet
           mkdir -p release-artifacts
           (cd "$RUNNER_TEMP/domusmind-aspire" && zip -q "$GITHUB_WORKSPACE/release-artifacts/domusmind-aspire-${{ needs.prepare.outputs.version }}.zip" docker-compose.yaml env.example README.md)
@@ -351,5 +355,9 @@ jobs:
             deploy/docker-compose.yml
             deploy/.env.example
             deploy/README.md
+            deploy/identity.override.yml
+            deploy/README-identity.md
+            deploy/prepare-existing-identity.py
+            deploy/prepare-identity-candidate.py
             release-artifacts/release-manifest.json
             release-artifacts/domusmind-aspire-${{ needs.prepare.outputs.version }}.zip

@@ -5,14 +5,20 @@ release. It supports a fresh self-hosted installation using the local Ollama
 model. It does not deploy to a server.
 
 1. Copy `env.example` to `.env` and set `DB_USER`, `DB_PASSWORD`, and
-   `JWT_SECRET` (at least 32 random characters).
+   `JWT_SECRET` (at least 32 random characters), `IDENTITY_AUTHORITY`,
+   `IDENTITY_CLIENT_ID`, `IDENTITY_CLIENT_SECRET`, `DOMUSMIND_ORIGIN`,
+   `REVERSE_PROXY_KNOWN_PROXIES`, and `REVERSE_PROXY_ALLOWED_HOSTS`.
+   Configure the separate provider client with code+PKCE, MFA assurance 2,
+   exact `/signin-oidc` and `/signout-callback-oidc` callbacks. Set the private
+   `IDENTITY_SETUP_TOKEN` for initial operator-only administrator designation;
+   remove it afterwards. Configure the trusted HTTPS frontend before first use.
 2. Run `docker compose --file docker-compose.yaml config` to inspect the result.
 3. Run `docker compose --file docker-compose.yaml up -d` on your own host.
 
 The stack persists PostgreSQL, Ollama models, and ASP.NET Core Data Protection
 keys in named volumes. Back up the database and key volumes before upgrading.
 The app serves HTTP on port 24365; put your own TLS reverse proxy in front of it
-if it is externally accessible.
+with the configured canonical origin. Restrict its backend port at the host; application authentication does not replace the network boundary. Production refuses local-password access. Keep private hostnames and secrets in protected runtime files only.
 
 Existing installations, and installations using the external interpreter,
 Outlook integration, custom proxy settings, or a custom port, should continue
