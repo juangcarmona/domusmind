@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using DomusMind.Api.Auth;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
@@ -10,6 +11,20 @@ namespace DomusMind.Api.Tests.Auth;
 
 public sealed class BffRequestBoundaryTests
 {
+    [Theory]
+    [InlineData("/api/families/fixture/members/fixture/PROVISION-ACCESS/")]
+    [InlineData("/api/families/fixture/members/fixture/REGENERATE-PASSWORD//")]
+    [InlineData("/api/families/fixture/MEMBERS/INVITE/")]
+    [InlineData("/api/families/fixture/members/fixture/LINK-ACCOUNT/")]
+    public async Task ProductionCannotBypassRemovedPasswordRoutesWithCaseOrTrailingSlashes(string path)
+    {
+        var configuration = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Authentication:Mode"] = "oidc-bff" }).Build();
+        var context = Context("POST", path, "https://domusmind.test");
+        await Boundary().InvokeAsync(context, new FakeAntiforgery(true), configuration);
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/api/auth/login")]
     [InlineData("/api/auth/refresh")]

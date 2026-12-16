@@ -10,15 +10,16 @@ public sealed class BffRequestBoundary
 
     public async Task InvokeAsync(HttpContext context, IAntiforgery antiforgery, IConfiguration? configuration = null)
     {
+        var path = context.Request.Path.Value?.TrimEnd('/') ?? "";
         if (context.Request.Path.StartsWithSegments("/api/auth/login") ||
             context.Request.Path.StartsWithSegments("/api/auth/refresh") ||
             context.Request.Path.StartsWithSegments("/api/auth/logout") ||
             context.Request.Path.StartsWithSegments("/api/auth/change-password") ||
             (configuration?["Authentication:Mode"] == "oidc-bff" &&
-             (context.Request.Path.Value?.EndsWith("/regenerate-password") == true ||
-              context.Request.Path.Value?.EndsWith("/provision-access") == true ||
-              context.Request.Path.Value?.EndsWith("/members/invite") == true ||
-              context.Request.Path.Value?.EndsWith("/link-account") == true)))
+             (path.EndsWith("/regenerate-password", StringComparison.OrdinalIgnoreCase) ||
+              path.EndsWith("/provision-access", StringComparison.OrdinalIgnoreCase) ||
+              path.EndsWith("/members/invite", StringComparison.OrdinalIgnoreCase) ||
+              path.EndsWith("/link-account", StringComparison.OrdinalIgnoreCase))))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
