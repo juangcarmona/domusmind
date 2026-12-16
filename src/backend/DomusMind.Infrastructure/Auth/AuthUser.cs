@@ -43,4 +43,8 @@ public sealed class AuthUser
 
     /// <summary>UserId of the admin who provisioned this account, if applicable.</summary>
     public Guid? CreatedByUserId { get; set; }
+
+    public string? ExternalIssuer { get; set; }
+    public string? ExternalSubject { get; set; }
+    public int SessionVersion { get; set; }
 }

@@ -131,7 +131,8 @@ public sealed class GetFamilyMembersQueryHandler
             canEdit,
             m.DisplayName.Length > 0 ? m.DisplayName[0].ToString().ToUpperInvariant() : "?",
             m.AvatarIconId,
-            m.AvatarColorId);
+            m.AvatarColorId,
+            m.AuthUserId.HasValue && authStatus.TryGetValue(m.AuthUserId.Value, out var bound) && bound.ExternalIdentityBound);
     }
 }
 

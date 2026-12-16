@@ -47,6 +47,7 @@ export interface FamilyMemberResponse {
   joinedAtUtc: string;
   authUserId: string | null;
   accessStatus: MemberAccessStatus;
+  externalIdentityBound?: boolean;
   linkedEmail: string | null;
   /** True when this member is the currently authenticated user. */
   isCurrentUser: boolean;

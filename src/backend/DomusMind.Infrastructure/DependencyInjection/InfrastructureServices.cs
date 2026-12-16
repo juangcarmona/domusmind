@@ -91,7 +91,8 @@ public static class InfrastructureServices
         // Background worker
         services.Configure<ExternalCalendarRefreshOptions>(
             configuration.GetSection(ExternalCalendarRefreshOptions.SectionName));
-        services.AddHostedService<ExternalCalendarRefreshWorker>();
+        if (configuration.GetValue("BackgroundJobs:Enabled", true))
+            services.AddHostedService<ExternalCalendarRefreshWorker>();
 
         return services;
     }

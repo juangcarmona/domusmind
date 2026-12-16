@@ -2082,6 +2082,14 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
 
+                    b.Property<string>("ExternalIssuer")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("ExternalSubject")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<bool>("IsDisabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -2105,12 +2113,48 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("SessionVersion")
+                        .HasColumnType("integer");
+
                     b.HasKey("UserId");
 
                     b.HasIndex("Email")
                         .IsUnique();
 
+                    b.HasIndex("ExternalIssuer", "ExternalSubject")
+                        .IsUnique();
+
                     b.ToTable("auth_users", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Auth.ExternalAccessInvitation", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Bootstrap")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("external_access_invitations", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.RefreshTokenRecord", b =>
@@ -3196,6 +3240,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("_targetMembers");
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Auth.ExternalAccessInvitation", b =>
+                {
+                    b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreAuthorization", b =>

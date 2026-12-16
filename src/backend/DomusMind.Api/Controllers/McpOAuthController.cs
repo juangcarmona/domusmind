@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using System.Security.Claims;
 using System.Collections.Immutable;
 using System.Text.Json;
@@ -288,9 +289,9 @@ public sealed class McpOAuthController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> ListHerdAuthorizations(CancellationToken cancellationToken)
     {
-        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
-        if (!cookie.Succeeded || cookie.Principal is null ||
-            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized();
         if (!_options.Value.Enabled)
             return NotFound();
@@ -416,9 +417,9 @@ public sealed class McpOAuthController : ControllerBase
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
             .ValidateRequestAsync(HttpContext);
 
-        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
-        if (!cookie.Succeeded || cookie.Principal is null ||
-            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized();
         }
@@ -473,6 +474,9 @@ public sealed class McpOAuthController : ControllerBase
         if (!Url.IsLocalUrl(returnUrl))
             return BadRequest(new { error = "invalid_return_url" });
 
+        if (_configuration["Authentication:Mode"] == "oidc-bff")
+            return Challenge(new AuthenticationProperties { RedirectUri = returnUrl }, BffAuthenticationExtensions.OidcScheme);
+
         var token = HttpContext.RequestServices
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
             .GetAndStoreTokens(HttpContext)
@@ -508,6 +512,7 @@ public sealed class McpOAuthController : ControllerBase
         [FromForm] string returnUrl,
         CancellationToken cancellationToken)
     {
+        if (_configuration["Authentication:Mode"] == "oidc-bff") return NotFound();
         await HttpContext.RequestServices
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
             .ValidateRequestAsync(HttpContext);
@@ -536,6 +541,7 @@ public sealed class McpOAuthController : ControllerBase
         if (User.Identity?.IsAuthenticated == true)
             return User;
 
+        if (_configuration["Authentication:Mode"] == "oidc-bff") return null;
         var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
         return cookie.Succeeded ? cookie.Principal : null;
     }

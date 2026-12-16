@@ -165,7 +165,9 @@ Two triggers converge on the same command: a member's manual sync from Settings,
 
 ## Authentication and sign-in
 
-Authentication is local to the API and separate from household membership ([ADR-0002](../../adr/0002-keep-authentication-local-and-separate-from-member-identity.md)). The mechanisms (hashing, token formats, lifetimes, storage) are owned by [section 08](../08-crosscutting-concepts/README.md).
+Production uses the OIDC BFF and explicit application bindings in [ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md). Authentication remains separate from household membership. The browser redirects to the configured provider, completes MFA, and receives an opaque application-session cookie only after a stable binding or authorized claim. An unbound provider account receives a separate invitation-only pending session. The mechanisms are owned by [section 08](../08-crosscutting-concepts/README.md).
+
+The following retained diagram describes the legacy local-JWT development mode, which production no longer admits:
 
 ![Authentication and sign in](./diagrams/authentication-and-sign-in.png)
 <!-- diagram-source: ./diagrams/authentication-and-sign-in.mmd sha256:7d2195c217ab95e54e9c99d3c947bd093a34479ffcdb4b417d8fdb12c7d7752c png-sha256:7f602ffd7e0d64b112bd383764453a8fca7f4d39395493999b32a48dbabf100b -->
@@ -174,8 +176,12 @@ Authentication is local to the API and separate from household membership ([ADR-
 
 - The authenticated principal is an auth user, not a household member. Which households a user may act in is resolved per command or query from the user-to-household access table by `FamilyAuthorizationService`; a member is linked to an auth user only through an optional account id on the member.
   <!-- pdac:cite id="TERM-MEMBER-ACCESS" digest="sha256:0070e81c6cc9c4e9bf23c261719710c20db7563eaf584782092918ca26137de7" -->
-- On load, the web app validates its stored access token with `/api/auth/me`; if that fails it exchanges the refresh token once, which rotates it (the old one is revoked), and otherwise clears the session. There is no refresh on a 401 during normal use.
+- On load, the web app reads the same-origin authentication mode and validates its application cookie through `/api/auth/me`. Production clears legacy browser tokens. Unsafe requests require the current CSRF token and exact origin. Disable increments the application session generation and denies old tickets on their next request, including after re-enable.
 
 ### Failure Behavior
 
-Wrong credentials and an unknown email return the same invalid-credentials error; a disabled account is refused after the password check. An invalid, expired or revoked refresh token returns 401 and the web app falls back to the sign-in screen.
+Provider failures produce a retryable sign-in page. Invalid callback state creates no application session. An unbound identity cannot read household resources; invitation acceptance requires a matching verified email and an unconsumed grant. Expired, revoked or disabled sessions return 401. Provider unavailability prevents fresh sign-in and introduces no local-password fallback.
+
+## Production identity
+
+[ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).

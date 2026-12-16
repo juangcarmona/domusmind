@@ -1,3 +1,4 @@
+import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../../../auth/AuthProvider";
 import type { ApiError } from "../../../api/authApi";
@@ -7,7 +8,7 @@ interface Props {
 }
 
 export function ProfilePage({ onLogout }: Props) {
-  const bffMode = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+  const bffMode = isBffMode();
   const { user, logout, refreshToken, changePassword } = useAuth();
 
   const [currentPw, setCurrentPw] = useState("");

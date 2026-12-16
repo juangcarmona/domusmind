@@ -25,10 +25,12 @@ public sealed class SessionController : ControllerBase
 
     [HttpGet("login")]
     [AllowAnonymous]
-    public IActionResult Login()
+    public IActionResult Login([FromQuery] string? returnUrl = null, [FromQuery] bool switchAccount = false)
     {
         if (!BffAuthenticationExtensions.IsEnabled(_environment, _configuration)) return NotFound();
-        return Challenge(new AuthenticationProperties { RedirectUri = "/" }, BffAuthenticationExtensions.OidcScheme);
+        var properties = new AuthenticationProperties { RedirectUri = Url.IsLocalUrl(returnUrl) ? returnUrl : "/" };
+        if (switchAccount) properties.Items["switch_account"] = "true";
+        return Challenge(properties, BffAuthenticationExtensions.OidcScheme);
     }
 
     [HttpGet("csrf")]
@@ -45,6 +47,6 @@ public sealed class SessionController : ControllerBase
     {
         if (!BffAuthenticationExtensions.IsEnabled(_environment, _configuration)) return NotFound();
         return SignOut(new AuthenticationProperties { RedirectUri = "/" },
-            BffAuthenticationExtensions.CookieScheme, BffAuthenticationExtensions.OidcScheme);
+            BffAuthenticationExtensions.CookieScheme, BffAuthenticationExtensions.PendingScheme, BffAuthenticationExtensions.OidcScheme);
     }
 }

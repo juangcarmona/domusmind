@@ -1,9 +1,10 @@
+import { isBffMode } from "../auth/authMode";
 import { getStoredToken } from "../lib/tokenStorage";
 
 export { getStoredToken };
 
 const BASE_URL = "";
-const BFF_MODE = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+
 let csrfToken: string | null = null;
 
 export async function getCsrfToken(): Promise<string> {
@@ -26,9 +27,9 @@ export async function request<T>(
   options?: RequestInit,
   token?: string | null,
 ): Promise<T> {
-  const resolvedToken = BFF_MODE ? null : token ?? getStoredToken();
+  const resolvedToken = isBffMode() ? null : token ?? getStoredToken();
   const method = options?.method?.toUpperCase() ?? "GET";
-  const csrf = BFF_MODE && !["GET", "HEAD", "OPTIONS"].includes(method)
+  const csrf = isBffMode() && !["GET", "HEAD", "OPTIONS"].includes(method)
     ? await getCsrfToken()
     : null;
   const headers: HeadersInit = {

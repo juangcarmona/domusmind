@@ -40,7 +40,7 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 - **Single instance.** The stack runs one application replica. The external-calendar sync lease (a database-backed lease per connection) prevents overlapping syncs between the worker and user-triggered syncs. Shared-list change notices use an in-process notifier and server-sent events, so multiple application replicas would need a shared notification channel. The reverse proxy must pass `text/event-stream` responses through without buffering; clients reconnect and reload the list after a disconnect.
 - **Availability** relies on `restart: unless-stopped` for both services. PostgreSQL and the application have health checks; the app probe calls `GET /api/system/ping` from inside the image.
 - **Upgrades** replace the image and restart; schema migration happens at startup, so an upgrade is a restart that may take longer while migrations run.
-- **Transport security** is outside the container. The container has no HTTPS listener. Forwarded-header middleware runs before HTTPS redirection and accepts headers only from configured proxy sources; direct local HTTP remains supported when no HTTPS port is configured.
+- **Transport security** is outside the container. The container has no HTTPS listener. Forwarded-header middleware runs before HTTPS redirection and accepts headers only from configured proxy sources; production requires the configured HTTPS origin through a trusted proxy; direct HTTP and mismatched hosts are denied except for the internal health probe. Development retains its isolated HTTP option. The production overlay binds the backend to loopback by default.
 
 ### Building Block Mapping
 
@@ -126,3 +126,7 @@ Aspire provisions PostgreSQL with a data volume and pgAdmin, injects the `domusm
 | Database | Aspire PostgreSQL resource with pgAdmin | Development |
 | Local model | Aspire Ollama resource with `llama3.2:3b` when selected | Development |
 | External interpreter | Configured OpenAI-compatible endpoint when selected | Development or self-hosted |
+
+## Production identity
+
+[ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).

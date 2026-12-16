@@ -70,10 +70,12 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
+    throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
 var developmentBff = BffAuthenticationExtensions.IsEnabled(builder.Environment, builder.Configuration);
 if (developmentBff)
-    builder.Services.AddDevelopmentBff(builder.Configuration);
+    builder.Services.AddBff(builder.Configuration, production: !builder.Environment.IsDevelopment());
 builder.Services.AddDomusMindMcpOAuth(builder.Configuration, builder.Environment);
 builder.Services.AddDomusMindAuthorization();
 builder.Services.AddDomusMindOpenApi();
@@ -142,6 +144,23 @@ app.UseExceptionHandler(errorApp =>
 });
 
 app.UseForwardedHeaders();
+if (builder.Environment.IsProduction())
+{
+    var origin = new Uri(builder.Configuration["Bff:Origin"]!);
+    app.Use(async (context, next) =>
+    {
+        if (context.Request.Path == "/api/system/ping") { await next(context); return; }
+        if (!context.Request.IsHttps || !string.Equals(context.Request.Host.Value, origin.Authority, StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status421MisdirectedRequest;
+            return;
+        }
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "same-origin";
+        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
+        await next(context);
+    });
+}
 
 if (!developmentBff)
     app.UseHttpsRedirection();
@@ -174,8 +193,9 @@ using (var scope = app.Services.CreateScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
     await dbContext.Database.MigrateAsync();
 }
-await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
-if (developmentBff)
+if (!developmentBff)
+    await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
+if (developmentBff && builder.Environment.IsDevelopment())
     await DevelopmentBffTestUserSeeder.SeedAsync(app.Services, app.Configuration, CancellationToken.None);
 using (var scope = app.Services.CreateScope())
 {
