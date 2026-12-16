@@ -5,7 +5,7 @@
 - [x] 1.1 Record the owner's narrow pilot/timezone approval and native product apply
 - [x] 1.2 Persist and validate the manager-controlled official IANA setting
 - [x] 1.3 Add authenticated current-grant metadata and private consent/revocation flow
-- [ ] 1.4 Complete affected tests, independent review and current-head CI
+- [x] 1.4 Complete affected tests, independent review and current-head CI
 
 ## 2. Supervised activation
 - [ ] 2.1 Verify live private HTTPS, persistent certificates, issuer/resource/client and callback

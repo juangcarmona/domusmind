@@ -8,6 +8,33 @@ after a real scoped agenda read and a real post-revocation denial.
 
 ## Observed revisions and review evidence
 
+### Corrective source acceptance on 2026-12-16
+
+Independent reviewer `review_shepherd_domus_merge` completed re-review of Herd
+`90d7b8b0effe704ef6279311dcd57553da735b9c` and DomusMind
+`7cc840d6d824eaeebfbb192fe32b252a8a367b8b`. Both source-review dispositions
+are ready, with the original findings retained below. The reviewer reran Herd's
+real gateway regression methods and all 45 focused DomusMind API/MCP tests;
+all passed with no failures or skips. This acceptance is technical source review,
+not human owner approval, deployment or provider qualification.
+
+The implementation coordinator published the historical technical reports as
+GitHub COMMENT reviews, attributed to the independent agent: Herd #22 review
+`6362825453` at `6da2811f`, and DomusMind #390 review `6362835308` at `5e711f1f`.
+The accepted Herd correction is recorded in #43 review `6362850649` at `90d7b8b`.
+All five protected checks passed for the reviewed source `7cc840d6` (the unchanged
+public-site check was legitimately skipped). The backend run
+[49685063878](https://github.com/juangcarmona/domusmind/actions/runs/49685063878)
+executed 1,102 tests: 122 API, 554 application, 250 domain and 176 infrastructure,
+with zero failures or skips. The additional browser-journey job was still in
+progress at this checkpoint. Local foundation, architecture and product checks
+also passed; product citation verification retained five existing stale citations.
+
+The final documentation revision still requires the same reviewer's reaffirmation
+and current-head CI before merge, including completion of the browser journey.
+The checked implementation task does not satisfy any supervised activation task;
+all activation tasks below remain incomplete.
+
 ### Independent review and corrections on 2026-12-16
 
 The owner authorized one independent reviewer, `review_shepherd_domus_merge`, for
@@ -136,8 +163,8 @@ consent, selected children, deployed revision or live acceptance.
 
 | Requirement | Responsible | Current evidence and remaining proof |
 | --- | --- | --- |
-| Exact connector review | Coordinating agent, Herd | Coordinator source review and 28 focused tests passed at 6da2811; independent review remains unverified and is required before activation |
-| CI and merge | Coordinating agent, Herd | Exact-head CI and fresh scope checks passed before merge 87a8ac0; retain its native push CI separately; both narrow product contracts are applied in review branches; activation remains gated |
+| Exact connector review | Coordinating agent and independent reviewer, both repositories | Retrospective exact-head Herd #22 review found two defects; Herd 90d7b8b and DomusMind 7cc840d6 corrective source re-reviews are ready. Historical and corrective evidence remain separate; final documentation and CI gates apply before merge |
+| CI and merge | Coordinating agent, both repositories | Required checks must pass on final PR heads; retain actual merge revisions and their native push CI separately. Both narrow product contracts are applied; merge does not activate the integration |
 | HTTPS and private reachability | Coordinating agent, DomusMind | Actual listener is HTTP/wildcard; prepare private-interface TLS proxy and loopback backend; verify normal chain/host checks from Bastion and the adult device plus LAN/VPN scope |
 | Persistent TLS and OAuth keys | Coordinating agent, both hosts | OAuth mounts are absent; prepare separate private persistent TLS/signing/encryption material; verify permissions, certificate validity, actual mounts, restart identity and rollback; files/templates alone are not runtime evidence |
 | Issuer/resource and client | Coordinating agent, DomusMind | No registered Herd client; recommended private issuer `https://192.168.0.2/`, resource `https://192.168.0.2/mcp`; verify exact discovery, registered record, resource audience, PKCE and read scope after activation |
@@ -145,7 +172,7 @@ consent, selected children, deployed revision or live acceptance.
 | Narrow product decision | Owner, preparation by coordinating agent | Approved by Juan on 2026-12-13: selected-child reads and limited in-process OAuth; native apply completed in both review branches; broader MCP/write scope remains unapproved |
 | Official household time zone | Owner chooses; coordinating agent implements in DomusMind | Owner confirmed `Europe/Madrid`; persisted nullable manager-controlled Family.TimeZoneId, settings UI/API and grant/MCP projection prepared; the actual household value is not yet configured or verified |
 | Adult consent and selected children | Authorized adult in DomusMind; coordinating agent supplies private flow | No actual consent received; new private flow resolves the authenticated adult's household and obtains selected children only after consent; bearer-authenticated exact-grant metadata replaces browser JSON export; real grant/expiry/member set still require proof |
-| Deployed Herd revision | Coordinating agent, Herd | Verified live 87a8ac0f8158cbc31696d5764c8edd90becd0bf1 through gateway assembly metadata; all six containers use sha256:a6579cfa9141f007b9bae03f9324e2e59f79d9fceacc8e7ed92bec443f5fbb5b; gateway DLL SHA-256 2a2ab0ec04cd519093a64baf7caa61e1f66984b33d06b250e1adb1dfb3ee490d; operator and six health endpoints recovered; no DomusMind connection/token |
+| Deployed Herd revision | Coordinating agent, Herd | Last verified live revision ace38752ae9d0895206370554c0a9707e7a6a6f7; seven agent images sha256:1ac8e532a5d9539803d8cb2f22980fe745c63d1d94470aba758fa63b5791f75f and gateway assembly identity were checked. Home Assistant access is qualified separately; no DomusMind connection/token or deployment of the new corrections is claimed |
 | Real agenda read | Coordinating agent, supervised | After all gates, one question and an explicit household-local date; compare authenticated tool evidence and authorized member coverage with the private result; synthetic results cannot satisfy this row |
 | Real revocation | Adult revokes in DomusMind; coordinating agent verifies | Fresh read must return no family payload, and an old request key must not replay prior evidence; retain the grant revoked unless the adult explicitly consents again |
 
