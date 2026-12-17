@@ -14,6 +14,7 @@ New records are listed alphabetically by title, including Proposed records. Thei
 
 | Decision | ADR | Status | Date | Affected architecture |
 | --- | --- | --- | --- | --- |
+| Configurable household session duration | [ADR-0016](ADR-0016-configurable-household-session-duration.md) | Accepted | 2026-12-17 | [08 Concepts](../08-crosscutting-concepts/README.md) |
 | Own Telegram polling and publications in DomusMind | [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) | Accepted | 2026-12-14 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/telegram-components.md), [06 Runtime](../06-runtime-view/telegram-flows.md), [07 Deployment](../07-deployment-view/README.md), [08 Concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) |
 | Production OIDC and explicit application access binding | [ADR-0015](ADR-0015-production-oidc-and-explicit-access-binding.md) | Accepted | 2026-12-16 | [06 Runtime](../06-runtime-view/README.md), [07 Deployment](../07-deployment-view/README.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
 
