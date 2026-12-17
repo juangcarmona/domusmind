@@ -46,15 +46,21 @@ public static class BffAuthenticationExtensions
             throw new InvalidOperationException("Production BFF requires explicit trusted proxy addresses and its canonical forwarded host.");
 
         var sessionLifetimeSeconds = configuration.GetValue("Bff:SessionLifetimeSeconds", 1800);
-        if (sessionLifetimeSeconds is < 30 or > 1800)
-            throw new InvalidOperationException("Bff:SessionLifetimeSeconds must be between 30 and 1800 seconds.");
+        if (sessionLifetimeSeconds is < 30 or > 2592000)
+            throw new InvalidOperationException("Bff:SessionLifetimeSeconds must be between 30 and 2592000 seconds.");
 
-        services.AddSingleton<DevelopmentBffTicketStore>();
+        var sessionDirectory = configuration["Bff:SessionDirectory"];
+        if (production && !string.IsNullOrWhiteSpace(sessionDirectory))
+            services.AddSingleton<Microsoft.AspNetCore.Authentication.Cookies.ITicketStore>(provider =>
+                new PersistentBffTicketStore(sessionDirectory,
+                    provider.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>()));
+        else
+            services.AddSingleton<Microsoft.AspNetCore.Authentication.Cookies.ITicketStore, DevelopmentBffTicketStore>();
         services.AddOptions<CookieAuthenticationOptions>(CookieScheme)
-            .Configure<DevelopmentBffTicketStore>((options, ticketStore) => options.SessionStore = ticketStore);
+            .Configure<Microsoft.AspNetCore.Authentication.Cookies.ITicketStore>((options, ticketStore) => options.SessionStore = ticketStore);
 
         services.AddOptions<CookieAuthenticationOptions>(PendingScheme)
-            .Configure<DevelopmentBffTicketStore>((options, ticketStore) => options.SessionStore = ticketStore);
+            .Configure<Microsoft.AspNetCore.Authentication.Cookies.ITicketStore>((options, ticketStore) => options.SessionStore = ticketStore);
 
         services.AddAuthentication(options =>
         {
@@ -127,7 +133,7 @@ public static class BffAuthenticationExtensions
             options.ResponseType = OpenIdConnectResponseType.Code;
             options.UsePkce = true;
             options.SaveTokens = false;
-            if (production) options.MaxAge = TimeSpan.FromMinutes(30);
+            if (production) options.MaxAge = TimeSpan.FromSeconds(sessionLifetimeSeconds);
             options.MapInboundClaims = false;
             // Pending tickets must retain the validated issuer through OIDC claim processing.
             options.ClaimActions.Clear();
@@ -181,7 +187,11 @@ public static class BffAuthenticationExtensions
                     context.HandleResponse();
                     context.Response.Redirect("/access");
                 }
-                else if (production) await context.HttpContext.SignOutAsync(PendingScheme);
+                else if (production)
+                {
+                    (context.Properties ??= new AuthenticationProperties()).IsPersistent = configuration.GetValue<bool>("Bff:RememberBrowser");
+                    await context.HttpContext.SignOutAsync(PendingScheme);
+                }
             };
             options.Events.OnRemoteFailure = context =>
             {

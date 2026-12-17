@@ -80,6 +80,47 @@ public sealed class BffAuthenticationConfigurationTests
         Assert.Equal(CookieSecurePolicy.Always, csrf.Cookie.SecurePolicy);
     }
 
+    [Theory]
+    [InlineData(30)]
+    [InlineData(28800)]
+    [InlineData(2592000)]
+    public void ProductionAlignsAuthenticationAgeWithTheConfiguredBoundedSession(int seconds)
+    {
+        var configuration = ProductionConfiguration(seconds);
+        var services = new ServiceCollection();
+        services.AddLogging(); services.AddDataProtection(); services.AddBff(configuration, production: true);
+        using var provider = services.BuildServiceProvider();
+        var cookie = provider.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+            .Get(BffAuthenticationExtensions.CookieScheme);
+        var oidc = provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
+            .Get(BffAuthenticationExtensions.OidcScheme);
+        Assert.Equal(TimeSpan.FromSeconds(seconds), cookie.ExpireTimeSpan);
+        Assert.Equal(TimeSpan.FromSeconds(seconds), oidc.MaxAge);
+        Assert.False(cookie.SlidingExpiration);
+        Assert.True(cookie.Cookie.HttpOnly);
+        Assert.Equal(CookieSecurePolicy.Always, cookie.Cookie.SecurePolicy);
+        Assert.False(oidc.SaveTokens);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(29)]
+    [InlineData(2592001)]
+    public void ProductionRejectsUnboundedOrExcessiveSessionDurations(int seconds)
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            new ServiceCollection().AddBff(ProductionConfiguration(seconds), production: true));
+    }
+
+    private static IConfiguration ProductionConfiguration(int seconds) =>
+        new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Bff:Authority"] = "https://identity.example.invalid/realms/household", ["Bff:ClientId"] = "household-web",
+            ["Bff:ClientSecret"] = "fixture-private-secret", ["Bff:Origin"] = "https://home.example.invalid",
+            ["ReverseProxy:KnownProxies"] = "127.0.0.1", ["ReverseProxy:AllowedHosts"] = "home.example.invalid",
+            ["Bff:SessionLifetimeSeconds"] = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        }).Build();
+
     [Fact]
     public void OidcUsesAuthorizationCodePkceAndDoesNotSaveProviderTokens()
     {
