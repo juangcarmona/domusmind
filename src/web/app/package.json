@@ -17,7 +17,7 @@
     "@dnd-kit/utilities": "^3.2.2",
     "@juangcarmona/lighthouse-ui": "0.2.1",
     "@reduxjs/toolkit": "^2.13.0",
-    "i18next": "^26.4.2",
+    "i18next": "^26.5.10",
     "i18next-browser-languagedetector": "^8.2.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
