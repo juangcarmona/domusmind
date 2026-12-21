@@ -28,13 +28,17 @@ public sealed class CreateTelegramReadGrantHandler(IDomusMindDbContext db, Teleg
             CapabilitiesJson = JsonSerializer.Serialize(request.Capabilities),
             ResourceIdsJson = JsonSerializer.Serialize(request.AllSharedResources ? ["*"] : request.ResourceIds.Select(x => x.ToString()).ToArray()),
             ReadTimeZone = request.ReadTimeZone, AllowInference = request.AllowInference, CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(request.ExpiryDays), DisclosedRouteRevision = request.DisclosureRevision };
+            ExpiresAtUtc = now.AddDays(request.ExpiryDays), DisclosedRouteRevision = request.DisclosureRevision,
+            DisclosedHerdRevision = request.HerdDisclosureRevision };
         var scope = TelegramReadScope.Parse(grant);
         if (scope is null || !await resources.IsValidAsync(p.FamilyId, scope, ct))
             throw new TelegramOperationException("read_scope_invalid");
         var disclosure = await disclosures.ReadAsync(p.FamilyId, ct);
         if (request.DisclosureRevision != disclosure.Model.Revision
-            || request.AllowInference && disclosure.Route.Targets.Count == 0)
+            || request.AllowInference && disclosure.Route.Targets.Count == 0
+            || request.HerdDisclosureRevision is not null &&
+                (request.HerdDisclosureRevision != disclosure.Model.HerdDisclosureRevision
+                    || !scope.Allows("Agenda") && !scope.Allows("Lists")))
             throw new TelegramOperationException("disclosures_changed");
         if (disclosure.Model.InboxCaptureUrl is null) throw new TelegramOperationException("application_url_required");
         if (await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct))
@@ -85,6 +89,7 @@ public sealed class GetTelegramReadSettingsHandler(IDomusMindDbContext db, Teleg
         catch (UnauthorizedAccessException) { reason = "authorization_revoked"; }
         return new(member.IsManager, disclosure.Model, new(grant.Id, scope?.Capabilities ?? [],
             scope?.AllSharedResources ?? false, scope?.ResourceIds ?? [], grant.ReadTimeZone, grant.AllowInference,
-            grant.ExpiresAtUtc!.Value, reason is null, reason));
+            grant.ExpiresAtUtc!.Value, reason is null, reason,
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision));
     }
 }

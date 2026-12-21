@@ -9,7 +9,7 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
     Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
-    ITelegramPublicLinks links, TimeProvider clock)
+    ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)
 {
     public async Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct)
     {
@@ -22,9 +22,9 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
             return Direct("Esta capacidad no está autorizada para el grupo. Pide a una persona gestora que revise el alcance en DomusMind.");
-        if (question.NeedsInference && !authorization.Grant.AllowInference)
+        if (question.NeedsInference && !question.RequestsHerd && !authorization.Grant.AllowInference)
             return Direct("Este permiso sólo permite consultas directas. Pregunta por Agenda, Tareas, Listas compartidas o Áreas; la inferencia necesita autorización explícita.");
-        var agendaDay = question.Capability == "Agenda" && question.From == question.To && !question.NeedsInference;
+        var agendaDay = question.Capability == "Agenda" && question.From == question.To && (!question.NeedsInference || question.RequestsHerd);
         var agendaUrl = agendaDay && AppReadUrl is { } url
             ? new Uri(new Uri(url), FormattableString.Invariant($"agenda?date={question.From:yyyy-MM-dd}")).AbsoluteUri
             : null;
@@ -37,6 +37,17 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             return Direct("La Agenda no está disponible en este momento.", readUrl: agendaUrl);
         }
         catch (TelegramOperationException) { return Direct("Acota los recursos y un intervalo válido de hasta 31 días para esta zona horaria."); }
+        if (question.RequestsHerd)
+        {
+            var selected = herd is null ? null : await herd.SelectAsync(authorization, question, projection, original, ct);
+            if (selected is not null)
+                return new(TelegramAnswerText.Parts(requester + " · " + selected.Producer + " · " + selected.Model,
+                    selected.Text, agendaUrl ?? AppReadUrl), TelegramHerdSpecialist.Producer, Model: selected.Model);
+            var direct = agendaDay ? TelegramAnswerText.RenderAgendaDay(projection)
+                : question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection) : TelegramAnswerText.Render(projection);
+            return Direct("Vista directa de DomusMind. La consulta a Shepherd no está disponible.\n" + direct,
+                readUrl: agendaUrl);
+        }
         if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
         if (question.Capability == "Assets" && !question.NeedsInference)
             return Direct(TelegramAnswerText.RenderAssets(projection));

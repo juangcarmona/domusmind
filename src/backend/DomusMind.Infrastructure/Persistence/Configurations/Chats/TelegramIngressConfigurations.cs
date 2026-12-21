@@ -36,6 +36,7 @@ public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
         b.Property(x => x.ReadTimeZone).HasColumnName("read_time_zone").HasMaxLength(128);
         b.Property(x => x.AllowInference).HasColumnName("allow_inference");
+        b.Property(x => x.DisclosedHerdRevision).HasColumnName("disclosed_herd_revision").HasMaxLength(128);
         b.Property(x => x.DisclosedRouteRevision).HasColumnName("disclosed_route_revision").HasMaxLength(128);
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");

@@ -19,6 +19,7 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramReadAuthority>();
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramAnswerProducer>();
+        services.AddScoped<TelegramHerdSpecialist>();
         services.AddScoped<TelegramPublicationPolicy>();
         services.AddScoped<TelegramPublicationConfiguration>();
         services.AddScoped<TelegramSharedAgenda>();

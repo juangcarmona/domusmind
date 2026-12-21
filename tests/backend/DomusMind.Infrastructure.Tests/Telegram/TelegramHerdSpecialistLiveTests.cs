@@ -1,0 +1,83 @@
+using System.Text.Json;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Calendar.ValueObjects;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Shared;
+using DomusMind.Infrastructure.Integrations.Herd;
+using Microsoft.Extensions.Configuration;
+
+namespace DomusMind.Infrastructure.Tests.Telegram;
+
+public sealed class HerdSpecialistLiveFactAttribute : FactAttribute
+{
+    public HerdSpecialistLiveFactAttribute()
+    {
+        if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOMUSMIND_HERD_PAIRING_EXCHANGE")) ||
+            string.IsNullOrEmpty(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")))
+            Skip = "The specialist qualification uses disposable PostgreSQL and an explicitly configured synthetic Herd listener.";
+    }
+}
+
+public sealed class TelegramHerdSpecialistLiveTests
+{
+    [HerdSpecialistLiveFact]
+    public async Task NamedSpecialistUsesTheActualAuthorizedPairingAndDirectReadsBypassHerd()
+    {
+        var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddHerdFamilySynthesis(config));
+        var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda", "Lists"]);
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        Assert.NotNull(settings.Disclosures.HerdDisclosureRevision);
+        var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
+        Assert.Equal("Verified", pairing.State);
+        var synthetic = Environment.GetEnvironmentVariable("DOMUSMIND_HERD_PAIRING_EXCHANGE")!;
+        var pairingFile = Path.Combine(synthetic, "requested.json");
+        var registeredFile = Path.Combine(synthetic, "registered");
+        await File.WriteAllTextAsync(pairingFile, JsonSerializer.Serialize(new
+        {
+            householdId = f.FamilyId, audienceId = pairing.Id, operations = new[] { "agenda", "lists" },
+        }));
+        using var wait = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+        while (!File.Exists(registeredFile)) await Task.Delay(TimeSpan.FromSeconds(1), wait.Token);
+
+        await using (var seed = f.Open())
+        {
+            var family = FamilyId.From(f.FamilyId);
+            seed.CalendarEvents.AddRange(
+                CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Visita presencial al museo"),
+                    null, EventTime.Moment(h.Day, new TimeOnly(11, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime),
+                CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Videollamada remota desde casa"),
+                    null, EventTime.Moment(h.Day, new TimeOnly(12, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
+            await seed.SaveChangesAsync();
+        }
+
+        const string question = "@fixture_bot Shepherd, ¿Qué compromiso de hoy parece requerir desplazamiento?";
+        var denied = await h.Mention(question);
+        Assert.True(await h.Produce(denied));
+        await h.Deliver(denied);
+        Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[0].Text);
+        Assert.DoesNotContain("Herd · Shepherd", f.Messages.Sent[0].Text);
+
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda", "Lists"], true, [], "Europe/Madrid", 1, false,
+                settings.Disclosures.Revision, true, settings.Disclosures.HerdDisclosureRevision)));
+        var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?", 101);
+        Assert.True(await h.Produce(direct));
+        await h.Deliver(direct);
+        Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[1].Text);
+        Assert.Contains("Videollamada remota desde casa", f.Messages.Sent[1].Text);
+
+        var selected = await h.Mention(question, 102);
+        Assert.True(await h.Produce(selected));
+        await h.Deliver(selected);
+        var reply = f.Messages.Sent[2];
+        Assert.Contains("Herd · Shepherd", reply.Text);
+        Assert.Contains("Visita presencial al museo", reply.Text);
+        Assert.DoesNotContain("Videollamada remota desde casa", reply.Text);
+        Assert.DoesNotContain("SENTINEL", reply.Text);
+        Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+}

@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnly To, bool IsAction,
-    bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false, bool PendingShopping = false)
+    bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false, bool PendingShopping = false, bool RequestsHerd = false)
 {
     public static TelegramQuestion Parse(string original, TimeZoneInfo zone, DateTimeOffset now)
     {
@@ -13,6 +13,7 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
         var text = Normalize(Regex.Replace(original, @"@[\p{L}\p{N}_]{1,32}", "", RegexOptions.CultureInvariant));
         if (Regex.IsMatch(text, @"\b(anade|anademe|anadir|agrega|crea|creame|crear|borra|borrar|elimina|cancela|marca|asigna|asignar|programa|reprograma|reprogramar|modifica|cambia|actualiza|actualizar|mueve|mover|anota|anotar|apunta|apuntar|pon|poner|edita|editar|quita|quitar|pospon|posponer|aplaza|aplazar|termina|terminar|completar|recuerda|recuerdame|avisame|create|add|delete|update|schedule|complete)\b"))
             return new(null, today, today, true, false, null);
+        var requestsHerd = Regex.IsMatch(text, @"^\W*shepherd\b");
         var agenda = Regex.IsMatch(text, @"\b(agenda|planes|plan|evento|eventos|calendario|calendar|hoy|manana|today|tomorrow)\b");
         var shopping = Regex.IsMatch(text, @"\b(compra|compras|comprar)\b");
         var tasks = Regex.IsMatch(text, @"\b(tarea|tareas|task|tasks)\b") ||
@@ -48,9 +49,9 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
             if (to < from || to.DayNumber - from.DayNumber > 30 || to == DateOnly.MaxValue) return Invalid(today);
         }
         catch (ArgumentOutOfRangeException) { return Invalid(today); }
-        return new(capability, from, to, false, Regex.IsMatch(text,
+        return new(capability, from, to, false, requestsHerd || Regex.IsMatch(text,
             @"\b(recomienda|aconseja|prioriza|compara|explica|recommend|suggest|compare|explain)\b|\bpor que\b"), null, explicitPeriod,
-            shopping && capability == "Lists" && Regex.IsMatch(text, @"\b(falta|faltan|queda|quedan|pendiente|pendientes)\b"));
+            shopping && capability == "Lists" && Regex.IsMatch(text, @"\b(falta|faltan|queda|quedan|pendiente|pendientes)\b"), requestsHerd);
     }
     private static TelegramQuestion Invalid(DateOnly today) => new(null, today, today, false, false,
         "Indica una fecha o un intervalo de hasta 31 días con formato AAAA-MM-DD.");

@@ -28,7 +28,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (result is null || result.Parts.Count is < 1 or > 4 || result.Parts.Any(x => string.IsNullOrEmpty(x) || x.Length > 3500))
             { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct); return; }
             using var pacing = await pacer.EnterAsync(row.BotId, row.ChatId, ct);
-            if (await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) is null || !await admission.IsCurrentAsync(row, ct))
+            if (!await CanDeliverAsync(row, result, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blocked)
             { await finalizer.CloseAsync(id, "Skipped", blocked, ct); return; }
@@ -37,7 +37,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (index.Value < 0 || index.Value >= result.Parts.Count)
             { await finalizer.CloseAsync(id, "Failed", "part_invalid", ct, true); return; }
             // Final external evidence is fresh per part, outside the short database claim transaction.
-            if (await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) is null || !await admission.IsCurrentAsync(row, ct))
+            if (!await CanDeliverAsync(row, result, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var sendNow = clock.GetUtcNow().UtcDateTime;
             if (row.BodyExpiresAtUtc <= sendNow || row.SourceSentAtUtc.AddMinutes(30) < sendNow)
@@ -49,6 +49,13 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (!await CommitAsync(row, index.Value, claim, outcome, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }
+    }
+
+    private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)
+    {
+        var current = await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct);
+        return current is not null && (result.Producer != TelegramHerdSpecialist.Producer || current.AllowsHerd)
+            && await admission.IsCurrentAsync(row, ct);
     }
 
     private async Task<int?> ClaimAsync(TelegramExecutionRecord expected, Guid claim, CancellationToken ct)

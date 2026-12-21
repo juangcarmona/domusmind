@@ -595,6 +595,11 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("DisclosedHerdRevision")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("disclosed_herd_revision");
+
                     b.Property<string>("DisclosedRouteRevision")
                         .IsRequired()
                         .HasMaxLength(128)

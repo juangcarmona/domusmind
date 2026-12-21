@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record AuthorizedTelegramRead(TelegramPairingRecord Pairing, TelegramReadGrantRecord Grant,
-    TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName);
+    TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName, bool AllowsHerd = false);
 
 public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access,
     TelegramAudiencePolicy audience, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
@@ -50,6 +50,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
             && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime), ct)) return null;
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == p.Id && x.State == "Verified"
             && x.Generation == p.Generation && x.Revision == p.Revision && x.EvidenceEpoch == p.EvidenceEpoch, ct)) return null;
-        return new(p, grant, scope, disclosure.Route, disclosure.Fingerprint, requester);
+        return new(p, grant, scope, disclosure.Route, disclosure.Fingerprint, requester,
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision);
     }
 }

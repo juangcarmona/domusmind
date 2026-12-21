@@ -27,6 +27,7 @@ public sealed class TelegramReadGrantRecord
     public string ResourceIdsJson { get; set; } = "[]";
     public string ReadTimeZone { get; set; } = "";
     public bool AllowInference { get; set; }
+    public string? DisclosedHerdRevision { get; set; }
     public string DisclosedRouteRevision { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? ExpiresAtUtc { get; set; }

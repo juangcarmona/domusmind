@@ -1,4 +1,5 @@
 export default {
+  herdSpecialist: { consent: "I allow local Shepherd to answer explicit specialist requests using the authorized Agenda or lists.", allowed: "Explicit Agenda or list requests to Shepherd are allowed." },
   sharedAgenda: {
     title: "Household access in Telegram",
     scope: "The verified group can read the shared Agenda, shared lists and shopping, and the names and categories of current assets. Future shared entries are included.",

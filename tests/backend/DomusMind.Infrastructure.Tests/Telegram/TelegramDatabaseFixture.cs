@@ -58,7 +58,8 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql).Options;
     }
 
-    public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null)
+    public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
+        Action<IServiceCollection>? configure = null)
     {
         var fixture = new TelegramDatabaseFixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!,
             "telegram_" + Guid.NewGuid().ToString("N"));
@@ -100,6 +101,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
         services.AddSingleton<ITelegramUpdates>(workerUpdates ?? fixture.Updates);
         services.AddSingleton<TimeProvider>(fixture.Clock);
+        configure?.Invoke(services);
         fixture.Services = services.BuildServiceProvider();
         return fixture;
     }
