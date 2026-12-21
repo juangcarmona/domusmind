@@ -8,7 +8,7 @@ namespace DomusMind.Application.Features.Documents;
 
 public sealed record GetDocumentsPilotStatusQuery(Guid FamilyId, Guid UserId) : IQuery<DocumentStatusModel>;
 
-public sealed record ListDocumentsQuery(Guid FamilyId, Guid UserId, string? Title, int Offset)
+public sealed record ListDocumentsQuery(Guid FamilyId, Guid UserId, string? Title, int Offset, Guid? AssetId = null)
     : IQuery<DocumentListModel>;
 
 public sealed record GetDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentModel>;
@@ -36,6 +36,8 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     {
         var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
         var documents = access.Readable(query.FamilyId, member);
+        if (query.AssetId is { } asset)
+            documents = documents.Where(document => document.AssetId == asset);
         var title = query.Title?.Trim();
         if (title?.Length > 160 || query.Offset < 0)
             throw new DocumentException(400, "invalid_document_search");
@@ -94,15 +96,15 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
-        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage);
+        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage, Guid? AssetId);
 
     private static IQueryable<DocumentProjection> Project(IQueryable<HouseholdDocument> documents, MemberId member) =>
         documents.Select(d => new DocumentProjection(d.Id, d.Title, d.Provenance, d.ExternalUrl, d.UpdatedAtUtc,
             d.Version, d.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault(),
             d.Revisions.OrderByDescending(x => x.Number).Select(x => (long?)x.Length).FirstOrDefault(),
-            d.OwnerId == member));
+            d.OwnerId == member, d.AssetId));
 
     private static DocumentModel Map(DocumentProjection d, IReadOnlyList<Guid> readers) =>
         new(d.Id.Value, d.Title, d.Provenance, d.ExternalUrl is null ? "pdf" : "external", "active", d.UpdatedAtUtc,
-            d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers);
+            d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers, d.AssetId);
 }

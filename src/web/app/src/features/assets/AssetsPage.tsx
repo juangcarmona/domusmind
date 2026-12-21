@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { assetsApi, type HouseholdAsset } from "../../api/assetsApi";
 import { PageHeader } from "../../components/PageHeader";
 import { useAppSelector } from "../../store/hooks";
+import { useDocumentsAvailable } from "../documents/useDocumentsAvailable";
 import { RegisterAssetForm } from "./RegisterAssetForm";
 import "./assets.css";
 
@@ -16,6 +17,7 @@ function HouseholdAssets({ familyId }: { familyId: string }) {
   const { t } = useTranslation("assets");
   const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
+  const documentsAvailable = useDocumentsAvailable(familyId);
   const { assetId } = useParams();
   const [assets, setAssets] = useState<HouseholdAsset[] | null>(null);
   const [error, setError] = useState(false);
@@ -97,6 +99,7 @@ function HouseholdAssets({ familyId }: { familyId: string }) {
               {asset.serialNumber && <><dt>{t("serialNumber")}</dt><dd>{asset.serialNumber}</dd></>}
               {asset.managementBasis && <><dt>{t("managementBasis")}</dt><dd>{asset.managementBasis}</dd></>}
             </dl>
+            {documentsAvailable && <Link to={`/documents?assetId=${asset.id}`}>{t("documents")}</Link>}
           </> : <p>{t("notFound")}</p>)}
         </div>}
       </div>

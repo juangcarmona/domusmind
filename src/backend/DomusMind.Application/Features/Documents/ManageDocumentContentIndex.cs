@@ -43,12 +43,12 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     {
         var documentId = new DocumentId(command.DocumentId);
         // Authorize before acquiring a cross-process lock, then check again from the database.
-        var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
         if (!await access.Owned(command.FamilyId, member).AnyAsync(x => x.Id == documentId, ct))
             throw NotFound();
 
         await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
-        member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
         var pdf = await CurrentOwnedFile(command.FamilyId, documentId, member, ct);
         if (pdf.Id is not { } fileId || pdf.Number is not { } number)
             throw new DocumentException(422, "document_index_pdf_required");
@@ -102,7 +102,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         using var pdf = storage.OpenPdf(command.FamilyId, fileId);
         var extracted = extractor.Extract(pdf, ct);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(extracted.Text)));
-        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
         if ((await CurrentOwnedFile(command.FamilyId, documentId, owner, ct)).Id != fileId)
             throw new DocumentException(409, "document_revision_changed");
 

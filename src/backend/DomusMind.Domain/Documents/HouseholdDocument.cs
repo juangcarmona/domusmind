@@ -15,6 +15,7 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
     public string Title { get; private set; } = null!;
     public string Provenance { get; private set; } = null!;
     public string? ExternalUrl { get; private set; }
+    public Guid? AssetId { get; private set; }
     public Guid CreationRequestId { get; private set; }
     public long Version { get; private set; } = 1;
     public DateTime UpdatedAtUtc { get; private set; }
@@ -44,6 +45,15 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
         if (_revisions.Count == 1) return;
         Version++;
         RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "Revised", now));
+    }
+
+    public void AssociateAsset(Guid? assetId, DateTime now)
+    {
+        if (AssetId == assetId) return;
+        AssetId = assetId;
+        Version++;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "AssetAssociationChanged", now));
     }
 
     public void SetReaders(IReadOnlySet<MemberId> readers, DateTime now)

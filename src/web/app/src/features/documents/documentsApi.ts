@@ -18,6 +18,7 @@ export interface HouseholdDocument {
   externalUrl: string | null;
   canManage: boolean;
   readerIds: string[];
+  assetId: string | null;
 }
 
 interface DocumentInput {
@@ -36,8 +37,9 @@ export const documentsApi = {
   status(familyId: string, signal?: AbortSignal) {
     return request<DocumentStatus>(`${familyDocuments(familyId)}/status`, { signal });
   },
-  list(familyId: string, title: string, offset: number, signal?: AbortSignal) {
+  list(familyId: string, title: string, offset: number, signal?: AbortSignal, assetId?: string) {
     const filter = new URLSearchParams({ title, offset: String(offset) });
+    if (assetId) filter.set("assetId", assetId);
     return request<{ documents: HouseholdDocument[] }>(`${familyDocuments(familyId)}?${filter}`, { signal });
   },
   detail(familyId: string, id: string, signal?: AbortSignal) {
@@ -63,6 +65,12 @@ export const documentsApi = {
     return request<HouseholdDocument>(`${individualDocument(familyId, document.id)}/pdf`, {
       method: "PUT",
       body,
+    });
+  },
+  setAsset(familyId: string, document: HouseholdDocument, assetId: string | null) {
+    return request<HouseholdDocument>(`${individualDocument(familyId, document.id)}/asset`, {
+      method: "PUT",
+      body: JSON.stringify({ expectedVersion: document.version, assetId }),
     });
   },
   setReaders(familyId: string, document: HouseholdDocument, memberIds: string[]) {
@@ -93,7 +101,9 @@ export function documentError(error: unknown) {
     case "document_index_unavailable": return "content.unavailable";
     case "source_too_large": return "content.requestTooLarge";
     case "invalid_source_scope": return "content.scopeRejected";
+    case "document_index_no_text": return "index.noText";
     case "document_index_text_too_large": return "index.textTooLarge";
+    case "document_asset_not_available": return "asset.unavailable";
     case "document_index_pdf_required": return "index.pdfRequired";
   }
   if (status === 404 || status === 403) return "errors.access";

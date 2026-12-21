@@ -24,8 +24,8 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     [HttpGet]
     [ProducesResponseType<DocumentListModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> List(Guid familyId, [FromQuery] string? title, [FromQuery] int offset,
-        CancellationToken ct) => Run(async () => Ok(await queries.Dispatch(
-            new ListDocumentsQuery(familyId, UserId, title, offset), ct)));
+        [FromQuery] Guid? assetId, CancellationToken ct) => Run(async () => Ok(await queries.Dispatch(
+            new ListDocumentsQuery(familyId, UserId, title, offset, assetId), ct)));
 
     [HttpGet("{documentId:guid}")]
     [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
@@ -74,6 +74,12 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     public Task<IActionResult> SetReaders(Guid familyId, Guid documentId, SetDocumentReadersRequest request,
         CancellationToken ct) => Run(async () => Ok(await commands.Dispatch(new SetDocumentReadersCommand(
             familyId, UserId, documentId, request.ExpectedVersion, request.MemberIds), ct)));
+
+    [HttpPut("{documentId:guid}/asset")]
+    [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
+    public Task<IActionResult> SetAsset(Guid familyId, Guid documentId, SetDocumentAssetRequest request,
+        CancellationToken ct) => Run(async () => Ok(await commands.Dispatch(new SetDocumentAssetCommand(
+            familyId, UserId, documentId, request.ExpectedVersion, request.AssetId), ct)));
 
     [HttpGet("{documentId:guid}/pdf")]
     [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "application/pdf")]

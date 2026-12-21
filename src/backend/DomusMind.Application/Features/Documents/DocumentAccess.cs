@@ -63,6 +63,6 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         return new DocumentModel(document.Id.Value, document.Title, document.Provenance,
             document.ExternalUrl is null ? "pdf" : "external", "active", document.UpdatedAtUtc,
             document.Version, revision?.Number, revision?.Length, document.ExternalUrl, canManage,
-            canManage ? document.Grants.Select(x => x.MemberId.Value).Order().ToArray() : []);
+            canManage ? document.Grants.Select(x => x.MemberId.Value).Order().ToArray() : [], document.AssetId);
     }
 }

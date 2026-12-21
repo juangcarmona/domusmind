@@ -1379,6 +1379,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
                     b.Property<Guid>("CreationRequestId")
                         .HasColumnType("uuid")
                         .HasColumnName("creation_request_id");
@@ -1418,6 +1422,8 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnName("version");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "AssetId");
 
                     b.HasIndex("FamilyId", "UpdatedAtUtc");
 

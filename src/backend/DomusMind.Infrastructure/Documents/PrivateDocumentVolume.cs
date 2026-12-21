@@ -10,6 +10,8 @@ namespace DomusMind.Infrastructure.Documents;
 
 internal sealed class DocumentPilotOptions
 {
+    public string? PrivateRoot { get; set; }
+    public bool? Enabled { get; set; }
     public string? PilotRoot { get; set; }
     public bool SyntheticPilotEnabled { get; set; }
 }
@@ -20,8 +22,8 @@ internal sealed class PrivateDocumentVolume(IOptions<DocumentPilotOptions> optio
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const int BufferSize = 64 * 1024;
 
-    private string? Root => options.Value.PilotRoot;
-    public bool IsEnabled => options.Value.SyntheticPilotEnabled;
+    private string? Root => options.Value.PrivateRoot ?? options.Value.PilotRoot;
+    public bool IsEnabled => options.Value.Enabled ?? options.Value.SyntheticPilotEnabled;
     public bool IsAvailable => OperatingSystem.IsLinux() && IsEnabled
         && Root is { } root && Path.IsPathFullyQualified(root) && IsPrivateRoot(root);
 

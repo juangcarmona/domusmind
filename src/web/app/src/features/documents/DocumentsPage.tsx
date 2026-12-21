@@ -14,6 +14,7 @@ export function DocumentsPage() {
   const { documentId } = useParams();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const assetId = searchParams.get("assetId") || undefined;
   const revision = Number(searchParams.get("revision"));
   const page = Number(searchParams.get("page"));
   const citation = Number.isSafeInteger(revision) && revision > 0 && Number.isSafeInteger(page) && page > 0
@@ -44,7 +45,7 @@ export function DocumentsPage() {
           const result = await documentsApi.detail(id, documentId, signal);
           if (!signal.aborted) setSelected(result);
         } else {
-          const result = await documentsApi.list(id, filter, offset, signal);
+          const result = await documentsApi.list(id, filter, offset, signal, assetId);
           if (!signal.aborted) setDocuments(result.documents);
         }
       } catch (e) {
@@ -56,7 +57,7 @@ export function DocumentsPage() {
 
     void load(familyId);
     return () => controller.abort();
-  }, [familyId, documentId, filter, offset, refresh]);
+  }, [familyId, documentId, filter, offset, refresh, assetId]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -67,7 +68,7 @@ export function DocumentsPage() {
   if (!familyId) return null;
   if (documentId) return (
     <section className="documents-page">
-      <Link to="/documents">{t("back")}</Link>
+      <Link to={assetId ? `/documents?assetId=${encodeURIComponent(assetId)}` : "/documents"}>{t("back")}</Link>
       {pending && <p role="status">{t("loading")}</p>}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {!pending && !error && selected?.id === documentId && (
@@ -80,10 +81,15 @@ export function DocumentsPage() {
   return (
     <section className="documents-page">
       <header className="documents-header">
-        <h1>{t("heading")}</h1>
-        {!showCreate && !error && <button type="button" className="btn" onClick={() => setShowCreate(true)}>{t("add")}</button>}
+        <h1>{t(assetId ? "asset.documents" : "heading")}</h1>
+        {!assetId && !showCreate && !error && <button type="button" className="btn" onClick={() => setShowCreate(true)}>{t("add")}</button>}
       </header>
-      {!error && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
+      {assetId ? (
+        <div className="documents-actions">
+          <Link to={`/assets/${encodeURIComponent(assetId)}`}>{t("asset.open")}</Link>
+          <Link to="/documents">{t("back")}</Link>
+        </div>
+      ) : !error && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
       {pdfAvailable === false && !error && <p role="status">{t("errors.pdfUnavailable")}</p>}
       {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} onCancel={() => setShowCreate(false)} onSaved={(document) => {
         setShowCreate(false);
@@ -101,7 +107,7 @@ export function DocumentsPage() {
           <ul className="documents-list">
             {documents.map(document => (
               <li key={document.id}>
-                <Link to={`/documents/${document.id}`}>
+                <Link to={`/documents/${document.id}${assetId ? `?assetId=${encodeURIComponent(assetId)}` : ""}`}>
                   <strong>{document.title}</strong>
                   <span>{document.provenance} · {t(document.kind)}</span>
                 </Link>

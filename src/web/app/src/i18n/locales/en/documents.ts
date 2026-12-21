@@ -1,4 +1,15 @@
 export default {
+  asset: {
+    heading: "Asset",
+    documents: "Asset documents",
+    unavailable: "This asset is unavailable for association.",
+    open: "Open asset",
+    select: "Associate with an asset",
+    none: "No asset",
+    save: "Save association",
+    load: "Could not load household assets.",
+    help: "An association keeps the document’s existing access rules.",
+  },
   heading: "Documents",
   add: "Add document",
   kind: "Type",
@@ -46,6 +57,7 @@ export default {
     refresh: "Index the current version",
     check: "Check publication",
     disable: "Remove from content search",
+    noText: "This PDF has no extractable text. You can still download it and find it by title.",
     textTooLarge: "The extracted text exceeds the index limit.",
     withdrawalUnconfirmed: "The document is out of search. Check its removal from the index when the service is back.",
     pdfRequired: "Choose a PDF with extractable text.",

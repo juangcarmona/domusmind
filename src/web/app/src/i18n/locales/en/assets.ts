@@ -1,4 +1,5 @@
 export default {
+  documents: "Asset documents",
   title: "My things",
   add: "Add thing",
   back: "Back to My things",

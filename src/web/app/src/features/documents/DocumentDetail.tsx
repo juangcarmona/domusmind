@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { DocumentAssetAssociation } from "./DocumentAssetAssociation";
 import { DocumentIndexPanel } from "./DocumentIndexPanel";
 import { useTranslation } from "react-i18next";
 import { documentError, documentPdfLimit, documentRequestId, documentsApi, type HouseholdDocument } from "./documentsApi";
@@ -100,6 +101,10 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, cita
           )}
         </div>
       </article>
+      {!citation && (document.canManage || document.assetId) && (
+        <DocumentAssetAssociation key={document.version} familyId={familyId} document={document}
+          onSaved={onSaved} onRefresh={onRefresh} />
+      )}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {error === "errors.changed" && <button className="btn btn-ghost" onClick={onRefresh}>{t("reload")}</button>}
       {document.canManage && document.kind === "pdf" && !citation && (

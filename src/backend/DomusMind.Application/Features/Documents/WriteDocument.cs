@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.HouseholdAssets;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
@@ -19,12 +20,16 @@ public sealed record ReplaceDocumentPdfCommand(Guid FamilyId, Guid UserId, Guid 
 public sealed record SetDocumentReadersCommand(Guid FamilyId, Guid UserId, Guid DocumentId,
     long ExpectedVersion, IReadOnlyList<Guid> MemberIds) : ICommand<DocumentModel>;
 
+public sealed record SetDocumentAssetCommand(Guid FamilyId, Guid UserId, Guid DocumentId,
+    long ExpectedVersion, Guid? AssetId) : ICommand<DocumentModel>;
+
 public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
     IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
     : ICommandHandler<RegisterPdfCommand, DocumentModel>,
       ICommandHandler<RegisterDocumentReferenceCommand, DocumentModel>,
       ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>,
-      ICommandHandler<SetDocumentReadersCommand, DocumentModel>
+      ICommandHandler<SetDocumentReadersCommand, DocumentModel>,
+      ICommandHandler<SetDocumentAssetCommand, DocumentModel>
 {
     public async Task<DocumentModel> Handle(RegisterPdfCommand command, CancellationToken ct)
     {
@@ -110,6 +115,24 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
         if (readers.SetEquals(document.Grants.Select(x => x.MemberId))) return DocumentAccess.Map(document, owner);
         RequireVersion(document, command.ExpectedVersion);
         document.SetReaders(readers, time.GetUtcNow().UtcDateTime);
+        return await SaveAsync(document, owner, tx, ct);
+    }
+
+    public async Task<DocumentModel> Handle(SetDocumentAssetCommand command, CancellationToken ct)
+    {
+        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
+        await using var tx = await writeLock.BeginAsync(command.FamilyId, ct);
+        var document = await GetOwnedAsync(command.FamilyId, owner, command.DocumentId, ct);
+        if (document.AssetId == command.AssetId) return DocumentAccess.Map(document, owner);
+        RequireVersion(document, command.ExpectedVersion);
+        if (command.AssetId is { } assetId)
+        {
+            var id = AssetId.From(assetId);
+            var active = await db.Set<Asset>().AsNoTracking()
+                .AnyAsync(asset => asset.Id == id && asset.FamilyId == document.FamilyId && !asset.IsArchived, ct);
+            if (!active) throw new DocumentException(404, "document_asset_not_available");
+        }
+        document.AssociateAsset(command.AssetId, time.GetUtcNow().UtcDateTime);
         return await SaveAsync(document, owner, tx, ct);
     }
 

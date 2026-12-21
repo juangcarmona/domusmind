@@ -17,11 +17,13 @@ internal sealed class DocumentPersistence : IEntityTypeConfiguration<HouseholdDo
         builder.Property(x => x.OwnerId).HasColumnName("owner_id").HasConversion(id => id.Value, id => new MemberId(id));
         builder.Property(x => x.Title).HasColumnName("title").HasMaxLength(160);
         builder.Property(x => x.Provenance).HasColumnName("provenance").HasMaxLength(300);
+        builder.Property(x => x.AssetId).HasColumnName("asset_id");
         builder.Property(x => x.ExternalUrl).HasColumnName("external_url").HasMaxLength(2048);
         builder.Property(x => x.CreationRequestId).HasColumnName("creation_request_id");
         builder.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
         builder.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
         builder.HasIndex(x => new { x.FamilyId, x.UpdatedAtUtc });
+        builder.HasIndex(x => new { x.FamilyId, x.AssetId });
         builder.HasIndex(x => new { x.FamilyId, x.OwnerId, x.CreationRequestId }).IsUnique();
         builder.Ignore(x => x.DomainEvents);
         builder.Ignore(x => x.AggregateId);

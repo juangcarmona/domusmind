@@ -1,4 +1,5 @@
 export default {
+  documents: "Documentos del activo",
   title: "Mis cosas",
   add: "Añadir cosa",
   back: "Volver a Mis cosas",

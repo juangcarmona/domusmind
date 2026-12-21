@@ -1,4 +1,15 @@
 export default {
+  asset: {
+    heading: "Activo",
+    documents: "Documentos del activo",
+    unavailable: "Este activo no está disponible para asociarlo.",
+    open: "Abrir activo",
+    select: "Asociar a un activo",
+    none: "Sin activo",
+    save: "Guardar asociación",
+    load: "No se pudieron cargar los activos del hogar.",
+    help: "La asociación conserva los permisos del documento.",
+  },
   heading: "Documentos",
   add: "Añadir documento",
   kind: "Tipo",
@@ -46,6 +57,7 @@ export default {
     refresh: "Indexar la versión actual",
     check: "Comprobar la publicación",
     disable: "Retirar de la búsqueda de contenido",
+    noText: "Este PDF no contiene texto extraíble. Puedes descargarlo y encontrarlo por título.",
     textTooLarge: "El texto extraído supera el límite del índice.",
     withdrawalUnconfirmed: "El documento ya no participa en búsquedas. Vuelve a comprobar la retirada del índice cuando haya conexión.",
     pdfRequired: "Se requiere un PDF con texto extraíble.",
