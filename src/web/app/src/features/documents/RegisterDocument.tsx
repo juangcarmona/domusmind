@@ -5,11 +5,12 @@ import { documentError, documentPdfLimit, documentRequestId, documentsApi, type 
 interface Props {
   familyId: string;
   pdfAvailable: boolean;
+  contentSearchConfigured: boolean;
   onSaved: (document: HouseholdDocument) => void;
   onCancel: () => void;
 }
 
-export function RegisterDocument({ familyId, pdfAvailable, onSaved, onCancel }: Props) {
+export function RegisterDocument({ familyId, pdfAvailable, contentSearchConfigured, onSaved, onCancel }: Props) {
   const { t } = useTranslation("documents");
   const [selectedKind, setKind] = useState<"pdf" | "external">(pdfAvailable ? "pdf" : "external");
   const kind = pdfAvailable ? selectedKind : "external";
@@ -39,7 +40,7 @@ export function RegisterDocument({ familyId, pdfAvailable, onSaved, onCancel }: 
     };
     try {
       const result = kind === "pdf" && pdf instanceof File
-        ? await documentsApi.upload(familyId, input, pdf)
+        ? await documentsApi.upload(familyId, input, pdf, contentSearchConfigured && form.has("allowContentSearch"))
         : await documentsApi.registerReference(familyId, input, String(form.get("url") ?? ""));
       onSaved(result);
     } catch (e) {
@@ -51,7 +52,10 @@ export function RegisterDocument({ familyId, pdfAvailable, onSaved, onCancel }: 
   }
 
   return (
-    <form className="documents-panel" onSubmit={(event) => void submit(event)} onChange={() => { requestId.current = null; }}>
+    <form className="documents-panel" onSubmit={(event) => void submit(event)} onChange={(event) => {
+      if (!(event.target instanceof HTMLInputElement && event.target.name === "allowContentSearch"))
+        requestId.current = null;
+    }}>
       <h2>{t("add")}</h2>
       <fieldset disabled={pending}>
         <label>{t("kind")}
@@ -69,6 +73,12 @@ export function RegisterDocument({ familyId, pdfAvailable, onSaved, onCancel }: 
         ) : (
           <label>{t("url")}<input name="url" type="url" inputMode="url" required maxLength={2048} />
             <small>{t("externalAccess")}</small>
+          </label>
+        )}
+        {kind === "pdf" && contentSearchConfigured && (
+          <label className="documents-checkbox">
+            <input type="checkbox" name="allowContentSearch" />
+            <span>{t("index.searchOnUpload")}<small>{t("index.searchOnUploadHelp")}</small></span>
           </label>
         )}
         <small>{t("privateByDefault")}</small>

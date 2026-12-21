@@ -43,6 +43,19 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
             await using var content = form.Pdf.OpenReadStream();
             var response = await commands.Dispatch(new RegisterPdfCommand(familyId, UserId, form.RequestId,
                 form.Title, form.Provenance, content, form.Pdf.Length), ct);
+            if (form.AllowContentSearch)
+            {
+                try
+                {
+                    var search = await commands.Dispatch(new SetDocumentContentIndexCommand(familyId, UserId, response.Id, true), ct);
+                    response = response with { SearchState = search.State };
+                }
+                catch (DocumentException error)
+                {
+                    // The original was committed. A later retry is an indexing operation.
+                    response = response with { SearchState = "failed", SearchError = error.Code };
+                }
+            }
             return CreatedAtAction(nameof(Detail), new { familyId, documentId = response.Id }, response);
         });
 
@@ -98,5 +111,5 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     }
 }
 
-public sealed record UploadDocumentPdfForm(Guid RequestId, string Title, string Provenance, IFormFile Pdf);
+public sealed record UploadDocumentPdfForm(Guid RequestId, string Title, string Provenance, IFormFile Pdf, bool AllowContentSearch = false);
 public sealed record ReplaceDocumentPdfForm(Guid RequestId, long ExpectedVersion, IFormFile Pdf);

@@ -3,6 +3,7 @@ import { request, requestBlob } from "../../api/request";
 export interface DocumentStatus {
   available: boolean;
   pdfAvailable: boolean;
+  contentSearchConfigured: boolean;
 }
 
 export interface HouseholdDocument {
@@ -19,6 +20,8 @@ export interface HouseholdDocument {
   canManage: boolean;
   readerIds: string[];
   assetId: string | null;
+  searchState: "ready" | "pending" | "failed" | "unavailable" | null;
+  searchError: string | null;
 }
 
 interface DocumentInput {
@@ -45,10 +48,11 @@ export const documentsApi = {
   detail(familyId: string, id: string, signal?: AbortSignal) {
     return request<HouseholdDocument>(individualDocument(familyId, id), { signal });
   },
-  upload(familyId: string, input: DocumentInput, pdf: File) {
+  upload(familyId: string, input: DocumentInput, pdf: File, allowContentSearch: boolean) {
     const body = new FormData();
     for (const [key, value] of Object.entries(input)) body.append(key, value);
     body.append("pdf", pdf);
+    if (allowContentSearch) body.append("allowContentSearch", "true");
     return request<HouseholdDocument>(`${familyDocuments(familyId)}/pdf`, { method: "POST", body });
   },
   registerReference(familyId: string, input: DocumentInput, url: string) {

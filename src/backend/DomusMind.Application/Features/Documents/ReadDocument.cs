@@ -1,4 +1,5 @@
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
@@ -18,7 +19,7 @@ public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid Docu
 
 public sealed record DocumentDownload(Stream Content, string Filename);
 
-public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage)
+public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage, IYakerClient? yaker = null)
     : IQueryHandler<GetDocumentsPilotStatusQuery, DocumentStatusModel>,
       IQueryHandler<ListDocumentsQuery, DocumentListModel>,
       IQueryHandler<GetDocumentQuery, DocumentModel>,
@@ -29,7 +30,7 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     public async Task<DocumentStatusModel> Handle(GetDocumentsPilotStatusQuery query, CancellationToken ct)
     {
         await access.RequireMemberAsync(query.FamilyId, query.UserId, ct, requirePilot: false);
-        return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable);
+        return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable, yaker is not null);
     }
 
     public async Task<DocumentListModel> Handle(ListDocumentsQuery query, CancellationToken ct)

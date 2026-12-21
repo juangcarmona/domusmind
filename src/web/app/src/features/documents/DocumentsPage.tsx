@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../store/hooks";
 import { RegisterDocument } from "./RegisterDocument";
@@ -13,6 +13,8 @@ export function DocumentsPage() {
   const members = useAppSelector(state => state.household.members);
   const { documentId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const savedDocument = (location.state as { savedDocument?: Pick<HouseholdDocument, "id" | "searchState" | "searchError"> } | null)?.savedDocument;
   const [searchParams] = useSearchParams();
   const assetId = searchParams.get("assetId") || undefined;
   const revision = Number(searchParams.get("revision"));
@@ -24,6 +26,7 @@ export function DocumentsPage() {
   const [selected, setSelected] = useState<HouseholdDocument>();
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
+  const [contentSearchConfigured, setContentSearchConfigured] = useState(false);
   const [pdfAvailable, setPdfAvailable] = useState<boolean>();
   const [showCreate, setShowCreate] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -40,7 +43,10 @@ export function DocumentsPage() {
       setError("");
       try {
         const status = await documentsApi.status(id, signal);
-        if (!signal.aborted) setPdfAvailable(status.pdfAvailable);
+        if (!signal.aborted) {
+          setPdfAvailable(status.pdfAvailable);
+          setContentSearchConfigured(status.contentSearchConfigured);
+        }
         if (documentId) {
           const result = await documentsApi.detail(id, documentId, signal);
           if (!signal.aborted) setSelected(result);
@@ -71,6 +77,12 @@ export function DocumentsPage() {
       <Link to={assetId ? `/documents?assetId=${encodeURIComponent(assetId)}` : "/documents"}>{t("back")}</Link>
       {pending && <p role="status">{t("loading")}</p>}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
+      {savedDocument && savedDocument.id === documentId && savedDocument.searchState && (
+        <div className="documents-panel" role="status">
+          <p>{t(`index.upload.${savedDocument.searchState}`)}</p>
+          {savedDocument.searchError && <p>{t(documentError({ code: savedDocument.searchError }))}</p>}
+        </div>
+      )}
       {!pending && !error && selected?.id === documentId && (
         <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
           citation={citation} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
@@ -89,11 +101,13 @@ export function DocumentsPage() {
           <Link to={`/assets/${encodeURIComponent(assetId)}`}>{t("asset.open")}</Link>
           <Link to="/documents">{t("back")}</Link>
         </div>
-      ) : !error && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
+      ) : !error && contentSearchConfigured && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
       {pdfAvailable === false && !error && <p role="status">{t("errors.pdfUnavailable")}</p>}
-      {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} onCancel={() => setShowCreate(false)} onSaved={(document) => {
+      {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} contentSearchConfigured={contentSearchConfigured} onCancel={() => setShowCreate(false)} onSaved={(document) => {
         setShowCreate(false);
-        navigate(`/documents/${document.id}`);
+        navigate(`/documents/${document.id}`, { state: { savedDocument: {
+          id: document.id, searchState: document.searchState, searchError: document.searchError,
+        } } });
       }} />}
       <form className="documents-search" onSubmit={search}>
         <label>{t("searchLabel")}<input type="search" name="title" defaultValue={filter} maxLength={160} /></label>
