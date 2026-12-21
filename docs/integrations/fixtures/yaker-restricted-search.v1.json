@@ -1,0 +1,36 @@
+{
+  "fixtureVersion": 1,
+  "candidateRevision": "f7bca7f55c8718fe20a29878e4ffbaca702436a2",
+  "domain": "household-documents-test",
+  "path": "/v1/domains/household-documents-test/search/restricted",
+  "member": "member-B-test",
+  "request": {
+    "query": "martes sopa de verduras",
+    "mode": "text",
+    "limit": 1,
+    "sourceRevisions": [
+      { "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2", "revision": "publication-2" }
+    ]
+  },
+  "hit": {
+    "text": "Martes 12: sopa de verduras, tortilla y pera",
+    "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2",
+    "revision": "publication-2",
+    "reference": "https://ignored.invalid/search-provider-locator",
+    "startLine": 4,
+    "endLine": 4
+  },
+  "document": {
+    "id": "8390b126-1ee3-49db-b179-68714c6db2f2",
+    "fileVersion": "version-1",
+    "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2",
+    "revision": "publication-2",
+    "citationMap": [{ "firstLine": 1, "lastLine": 7, "page": 1 }]
+  },
+  "evidence": {
+    "text": "Martes 12: sopa de verduras, tortilla y pera",
+    "documentId": "8390b126-1ee3-49db-b179-68714c6db2f2",
+    "fileVersion": "version-1",
+    "pages": [1]
+  }
+}
