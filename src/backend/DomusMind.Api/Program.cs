@@ -80,7 +80,7 @@ builder.Services.AddDomusMindMcpOAuth(builder.Configuration, builder.Environment
 builder.Services.AddDomusMindAuthorization();
 builder.Services.AddDomusMindOpenApi();
 builder.Services.AddDomusMindMcp(builder.Configuration);
-builder.AddDevelopmentTelemetry();
+builder.AddApplicationTelemetry();
 
 var app = builder.Build();
 
