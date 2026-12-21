@@ -56,3 +56,18 @@ Candidate authority references are [Yaker’s current isolation rule](https://gi
 [Fixture v1](fixtures/yaker-restricted-search.v1.json) reuses the four count/byte boundary cases and the nullable hit from Yaker's `src/engine/tests/fixtures/restricted-search/http-contract.v1.json` at `7c1fd88ea22a81e10a6fae097f008bb1880b5bff`. The corresponding runtime view is `docs/architecture/06-runtime-view/restricted-source-search.md` at that revision. The DomusMind tests use the published error codes and verify that a nullable reference still resolves through a locally authorized revision map. The request asserts the exact enrolled publication revision permitted to synthetic member B. The returned line is mapped to page 1 of the managed menu's exact file version. When the fixture revokes access after search and before projection, the result contains no passage, link or page hint. Replacement or an unmapped line also suppresses the citation. A missing restricted route returns unavailable and the fixture counts only the one restricted call.
 
 Run `node --test scripts/household-integration-contracts.test.mjs` from the repository root. The fixture supplies the browser-facing result under a test double. The current production adapter still serves the existing uniform-collection contract. Yaker needs to preserve the dedicated route and exact pair, and agree the size budget, line normalization and failure behavior before the consumer promotes restricted search.
+
+## Synthetic runtime pilot
+
+The authenticated owner enrolls the current PDF explicitly. Before publication, DomusMind verifies the restricted route and assertion grant with an empty scope. Originals and external URLs stay in DomusMind. The pilot uses the text layer via the pinned PdfPig extraction profile, LF and Unicode NFC. It records the PDF revision, extraction profile, text digest and one-based page number for each line. The derived text is limited to 64 KiB and 120 pages. A PDF with no extractable text returns an explicit empty-text error.
+
+DomusMind stores the exact publication revision and expected active revision before the network call. An interrupted response can be reconciled by repeating the same enrollment while the original is current. Replacement excludes the previous revision from search immediately and requires a new enrollment. Withdrawal removes the source from DomusMind's eligible scope before contacting Yaker. If the publication receipt was lost and the owner chooses withdrawal instead of reconciliation, a successful DELETE alone cannot confirm retirement of a publication whose admission is unknown. DomusMind keeps this state unavailable and excludes the source from all requests. Resolving it requires a writer-side lookup by exact source and revision or a withdrawal fence for that revision in Yaker.
+
+Use the private backend configuration of the isolated Bastion profile, with separate reader and writer identities. The endpoint must be a restricted collection dedicated to this pilot. Run the existing transport and Documents tests against separate PostgreSQL and a private synthetic volume.
+
+```bash
+DOMUSMIND_YAKER_RESTRICTED_LIVE_TEST=1 dotnet test tests/backend/DomusMind.Infrastructure.Tests \
+  --filter 'FullyQualifiedName~YakerRestrictedLiveIntegrationTests|FullyQualifiedName~DocumentContentIndexPilotTests'
+```
+
+Set `DOMUSMIND_TEST_POSTGRES` and load the private Yaker configuration in the test process. Disable the optional Yaker adapter to withdraw the pilot search surface while preserving database state. Reconcile outstanding remote withdrawals before any schema rollback. Title search and authorized original downloads require only DomusMind.

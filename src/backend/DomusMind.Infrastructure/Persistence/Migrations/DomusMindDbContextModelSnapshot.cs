@@ -739,6 +739,69 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_streams", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentContentIndex", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("ActiveSourceRevision")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("active_source_revision");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<int>("FileRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("file_revision");
+
+                    b.PrimitiveCollection<int[]>("LinePages")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("line_pages");
+
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("Profile")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile");
+
+                    b.Property<string>("SourceRevision")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("source_revision");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TextDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text_digest");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("FamilyId", "State");
+
+                    b.ToTable("household_document_content_index", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2936,6 +2999,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
                         .WithMany()
                         .HasForeignKey("PairingId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentContentIndex", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Application.Features.Documents.DocumentContentIndex", "DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

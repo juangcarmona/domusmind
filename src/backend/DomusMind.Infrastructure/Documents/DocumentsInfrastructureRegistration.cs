@@ -11,5 +11,7 @@ public static class DocumentsInfrastructureRegistration
         services.AddOptions<DocumentPilotOptions>().Bind(configuration.GetSection("Documents"));
         services.AddSingleton<IDocumentStorage, PrivateDocumentVolume>();
         services.AddScoped<IDocumentWriteLock, DocumentWriteLock>();
+        services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+        services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
     }
 }

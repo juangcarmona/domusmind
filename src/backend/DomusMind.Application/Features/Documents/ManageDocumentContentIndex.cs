@@ -1,0 +1,193 @@
+using System.Net;
+using System.Security.Cryptography;
+using System.Text;
+using DomusMind.Application.Abstractions.Integrations.Knowledge;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Contracts.Documents;
+using DomusMind.Domain.Documents;
+using DomusMind.Domain.Family;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Documents;
+
+public sealed record SetDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, bool Enabled)
+    : ICommand<DocumentContentIndexModel>;
+
+public sealed record GetDocumentContentIndexQuery(Guid FamilyId, Guid UserId, Guid DocumentId)
+    : IQuery<DocumentContentIndexModel>;
+
+public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentAccess access, IDocumentStorage storage,
+    IDocumentTextExtractor extractor, IDocumentIndexWriteLock serialization, IYakerClient? yaker = null)
+    : ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>,
+      IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>
+{
+    public async Task<DocumentContentIndexModel> Handle(GetDocumentContentIndexQuery query, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
+        var documentId = new DocumentId(query.DocumentId);
+        var pdf = await SelectFile(access.Readable(query.FamilyId, member), documentId).SingleOrDefaultAsync(ct)
+            ?? throw NotFound();
+
+        var index = await db.Set<DocumentContentIndex>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.DocumentId == documentId && x.FamilyId == query.FamilyId, ct);
+        if (yaker is null) return new("unavailable", index?.FileRevision);
+        if (index is null) return new("disabled", pdf.Number);
+        if (index.State == "withdrawing") return new("unavailable", index.FileRevision);
+        if (index.State != "disabled" && (index.FileId != pdf.Id || index.Profile != extractor.Profile))
+            return new("stale", pdf.Number);
+        return new(index.State, index.FileRevision);
+    }
+
+    public async Task<DocumentContentIndexModel> Handle(SetDocumentContentIndexCommand command, CancellationToken ct)
+    {
+        var documentId = new DocumentId(command.DocumentId);
+        // Authorize before acquiring a cross-process lock, then check again from the database.
+        var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        if (!await access.Owned(command.FamilyId, member).AnyAsync(x => x.Id == documentId, ct))
+            throw NotFound();
+
+        await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
+        member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        var pdf = await CurrentOwnedFile(command.FamilyId, documentId, member, ct);
+        if (pdf.Id is not { } fileId || pdf.Number is not { } number)
+            throw new DocumentException(422, "document_index_pdf_required");
+
+        var index = await db.Set<DocumentContentIndex>()
+            .SingleOrDefaultAsync(x => x.DocumentId == documentId && x.FamilyId == command.FamilyId, ct);
+        try
+        {
+            if (!command.Enabled)
+            {
+                if (index is not null) await WithdrawAsync(index, ct);
+                return new("disabled", number);
+            }
+
+            return await EnrollAsync(command, documentId, index, fileId, number, ct);
+        }
+        catch (YakerRequestException ex) when (ex.Code == "source_too_large" &&
+            ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
+        {
+            throw new DocumentException(413, "document_index_text_too_large");
+        }
+        catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
+        {
+            throw SearchDocumentContent.Unavailable();
+        }
+    }
+
+    private async Task<DocumentContentIndexModel> EnrollAsync(SetDocumentContentIndexCommand command,
+        DocumentId documentId, DocumentContentIndex? index, Guid fileId, int fileRevision, CancellationToken ct)
+    {
+        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        var sameFile = index?.FileId == fileId && index.Profile == extractor.Profile;
+        if (sameFile && index is { State: "ready" }) return new("ready", fileRevision);
+
+        // The restricted route checks the reader's assertion grant AND the collection mode.
+        // Confirm this before sending any text, including when a legacy uniform Yaker is configured.
+        var check = await yaker.SearchRestrictedAsync("document index readiness", YakerSearchMode.Text, 1, [], ct);
+        if (check.Count != 0) throw SearchDocumentContent.Unavailable();
+
+        if (index is { State: "withdrawing" } || index is { State: "pending" } && !sameFile)
+            await WithdrawAsync(index, ct);
+
+        var sourceKey = DocumentContentIndex.SourceKey(documentId);
+        if (index is { State: "pending", OperationId: { } operationId } && sameFile)
+        {
+            var known = await yaker.GetOperationAsync(operationId, ct);
+            if (known.State != "failed" || known.Failure?.Retryable != true)
+                return await ObserveAsync(index, known, sourceKey, ct);
+        }
+
+        using var pdf = storage.OpenPdf(command.FamilyId, fileId);
+        var extracted = extractor.Extract(pdf, ct);
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(extracted.Text)));
+        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requireStorage: command.Enabled);
+        if ((await CurrentOwnedFile(command.FamilyId, documentId, owner, ct)).Id != fileId)
+            throw new DocumentException(409, "document_revision_changed");
+
+        if (index is null)
+        {
+            index = new DocumentContentIndex(documentId, command.FamilyId);
+            db.Set<DocumentContentIndex>().Add(index);
+        }
+
+        if (!sameFile || index.State == "disabled")
+        {
+            index.Enroll(fileId, fileRevision, extractor.Profile, digest, extracted.LinePages);
+            await db.SaveChangesAsync(ct);
+        }
+        else if (index.TextDigest != digest || !index.LinePages.SequenceEqual(extracted.LinePages))
+        {
+            // A re-extraction may only reuse a revision when its profile, text and map match.
+            throw new DocumentException(409, "document_index_extraction_changed");
+        }
+
+        var operation = await yaker.PublishAsync(sourceKey,
+            new(index.SourceRevision, "text/plain", extracted.Text, null, index.ActiveSourceRevision), ct);
+        var result = await ObserveAsync(index, operation, sourceKey, ct);
+        for (var poll = 0; poll < 6 && result.State == "pending"; poll++)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
+            operation = await yaker.GetOperationAsync(operation.Id, ct);
+            result = await ObserveAsync(index, operation, sourceKey, ct);
+        }
+        return result;
+    }
+
+    private async Task<DocumentContentIndexModel> ObserveAsync(DocumentContentIndex index, YakerOperation operation,
+        string sourceKey, CancellationToken ct)
+    {
+        if (operation.Id == Guid.Empty || operation.SourceKey != sourceKey || operation.Revision != index.SourceRevision ||
+            operation.State is not ("pending" or "ready" or "failed") ||
+            operation.State == "ready" && operation.ActiveRevision != index.SourceRevision)
+            throw SearchDocumentContent.Unavailable();
+
+        index.Observe(operation.Id, operation.State);
+        await db.SaveChangesAsync(ct);
+        return new(index.State, index.FileRevision);
+    }
+
+    private async Task WithdrawAsync(DocumentContentIndex index, CancellationToken ct)
+    {
+        if (index.State == "disabled") return;
+        var unknownAdmission = index.OperationId is null && index.State is ("pending" or "withdrawing");
+        index.BeginWithdrawal();
+        await db.SaveChangesAsync(ct);
+        if (yaker is null) throw SearchDocumentContent.Unavailable();
+
+        var source = DocumentContentIndex.SourceKey(index.DocumentId);
+        var current = index.SourceRevision;
+        if (index.ActiveSourceRevision is { } knownActive && knownActive != current)
+        {
+            try
+            {
+                await yaker.WithdrawAsync(source, knownActive, ct);
+            }
+            catch (YakerRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict && ex.Code == "revision_mismatch")
+            {
+                // A pending replacement can become active before the withdrawal reaches Yaker.
+                // Reconcile only the two exact revisions known to DomusMind.
+            }
+        }
+
+        await yaker.WithdrawAsync(source, current, ct);
+        // Yaker also returns 204 for an unknown source. A lost publication receipt leaves
+        // open a late publish without an operation ID that could confirm its retirement.
+        if (unknownAdmission) throw new DocumentException(503, "document_index_withdrawal_unconfirmed");
+        index.FinishWithdrawal();
+        await db.SaveChangesAsync(ct);
+    }
+
+    private async Task<FileProjection> CurrentOwnedFile(Guid familyId, DocumentId id, MemberId owner, CancellationToken ct) =>
+        await SelectFile(access.Owned(familyId, owner).AsNoTracking(), id).SingleOrDefaultAsync(ct) ?? throw NotFound();
+
+    private static IQueryable<FileProjection> SelectFile(IQueryable<HouseholdDocument> documents, DocumentId id) =>
+        documents.Where(x => x.Id == id).Select(document => new FileProjection(
+            document.Revisions.OrderByDescending(x => x.Number).Select(x => (Guid?)x.Id).FirstOrDefault(),
+            document.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault()));
+
+    private sealed record FileProjection(Guid? Id, int? Number);
+
+    private static DocumentException NotFound() => new(404, "document_not_found");
+}
