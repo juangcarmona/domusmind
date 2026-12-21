@@ -17,9 +17,9 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     private Guid UserId => currentUser.UserId!.Value;
 
     [HttpGet("status")]
-    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<DocumentStatusModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> Status(Guid familyId, CancellationToken ct) => Run(async () =>
-        Ok(new { available = await queries.Dispatch(new GetDocumentsPilotStatusQuery(familyId, UserId), ct) }));
+        Ok(await queries.Dispatch(new GetDocumentsPilotStatusQuery(familyId, UserId), ct)));
 
     [HttpGet]
     [ProducesResponseType<DocumentListModel>(StatusCodes.Status200OK)]

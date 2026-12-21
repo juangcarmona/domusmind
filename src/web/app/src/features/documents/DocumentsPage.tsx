@@ -23,6 +23,7 @@ export function DocumentsPage() {
   const [selected, setSelected] = useState<HouseholdDocument>();
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
+  const [pdfAvailable, setPdfAvailable] = useState<boolean>();
   const [showCreate, setShowCreate] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [pending, setPending] = useState(true);
@@ -37,6 +38,8 @@ export function DocumentsPage() {
       setPending(true);
       setError("");
       try {
+        const status = await documentsApi.status(id, signal);
+        if (!signal.aborted) setPdfAvailable(status.pdfAvailable);
         if (documentId) {
           const result = await documentsApi.detail(id, documentId, signal);
           if (!signal.aborted) setSelected(result);
@@ -69,7 +72,7 @@ export function DocumentsPage() {
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {!pending && !error && selected?.id === documentId && (
         <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
-          citation={citation} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
+          citation={citation} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
       )}
     </section>
   );
@@ -81,7 +84,8 @@ export function DocumentsPage() {
         {!showCreate && !error && <button type="button" className="btn" onClick={() => setShowCreate(true)}>{t("add")}</button>}
       </header>
       {!error && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
-      {showCreate && <RegisterDocument familyId={familyId} onCancel={() => setShowCreate(false)} onSaved={(document) => {
+      {pdfAvailable === false && !error && <p role="status">{t("errors.pdfUnavailable")}</p>}
+      {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} onCancel={() => setShowCreate(false)} onSaved={(document) => {
         setShowCreate(false);
         navigate(`/documents/${document.id}`);
       }} />}

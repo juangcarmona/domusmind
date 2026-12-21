@@ -9,12 +9,13 @@ interface Props {
   familyId: string;
   members: FamilyMemberResponse[];
   document: HouseholdDocument;
+  pdfAvailable: boolean;
   citation?: { revision: number; page: number };
   onSaved: (document: HouseholdDocument) => void;
   onRefresh: () => void;
 }
 
-export function DocumentDetail({ familyId, members, document, citation, onSaved, onRefresh }: Props) {
+export function DocumentDetail({ familyId, members, document, pdfAvailable, citation, onSaved, onRefresh }: Props) {
   const { t, i18n } = useTranslation("documents");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -86,12 +87,13 @@ export function DocumentDetail({ familyId, members, document, citation, onSaved,
           <dt>{t("modified")}</dt>
           <dd>{new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(document.updatedAtUtc))}</dd>
         </dl>
+        {document.kind === "pdf" && !pdfAvailable && <p role="status">{t("errors.pdfUnavailable")}</p>}
         {staleCitation && <p className="documents-error" role="alert">{t("content.staleCitation")}</p>}
         {citation && !staleCitation && <p>{t("content.citedPage", { page: citation.page, revision: citation.revision })}</p>}
         <div className="documents-actions">
           {staleCitation && <Link to={`/documents/${document.id}`}>{t("content.current")}</Link>}
           {document.kind === "pdf" && !staleCitation && (
-            <button type="button" className="btn" onClick={download} disabled={pending}>{t("download")}</button>
+            <button type="button" className="btn" onClick={download} disabled={pending || !pdfAvailable}>{t("download")}</button>
           )}
           {document.externalUrl && (
             <a className="btn" href={document.externalUrl} target="_blank" rel="noopener noreferrer">{t("openExternal")}</a>
@@ -103,7 +105,7 @@ export function DocumentDetail({ familyId, members, document, citation, onSaved,
       {document.canManage && document.kind === "pdf" && !citation && (
         <DocumentIndexPanel key={document.version} familyId={familyId} documentId={document.id} />
       )}
-      {document.canManage && document.kind === "pdf" && !citation && (
+      {document.canManage && document.kind === "pdf" && !citation && pdfAvailable && (
         <form className="documents-panel" onSubmit={replace}>
           <h2>{t("replace")}</h2>
           <fieldset disabled={pending}>

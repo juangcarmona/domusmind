@@ -16,7 +16,7 @@ public static class DocumentsApplicationRegistration
         services.AddScoped<ICommandHandler<RegisterDocumentReferenceCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<SetDocumentReadersCommand, DocumentModel>, WriteDocument>();
-        services.AddScoped<IQueryHandler<GetDocumentsPilotStatusQuery, bool>, ReadDocument>();
+        services.AddScoped<IQueryHandler<GetDocumentsPilotStatusQuery, DocumentStatusModel>, ReadDocument>();
         services.AddScoped<IQueryHandler<ListDocumentsQuery, DocumentListModel>, ReadDocument>();
         services.AddScoped<IQueryHandler<GetDocumentQuery, DocumentModel>, ReadDocument>();
         services.AddScoped<IQueryHandler<DownloadDocumentQuery, DocumentDownload>, ReadDocument>();

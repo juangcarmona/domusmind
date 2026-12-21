@@ -4,13 +4,15 @@ import { documentError, documentPdfLimit, documentRequestId, documentsApi, type 
 
 interface Props {
   familyId: string;
+  pdfAvailable: boolean;
   onSaved: (document: HouseholdDocument) => void;
   onCancel: () => void;
 }
 
-export function RegisterDocument({ familyId, onSaved, onCancel }: Props) {
+export function RegisterDocument({ familyId, pdfAvailable, onSaved, onCancel }: Props) {
   const { t } = useTranslation("documents");
-  const [kind, setKind] = useState<"pdf" | "external">("pdf");
+  const [selectedKind, setKind] = useState<"pdf" | "external">(pdfAvailable ? "pdf" : "external");
+  const kind = pdfAvailable ? selectedKind : "external";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const requestId = useRef<string | null>(null);
@@ -54,7 +56,7 @@ export function RegisterDocument({ familyId, onSaved, onCancel }: Props) {
       <fieldset disabled={pending}>
         <label>{t("kind")}
           <select value={kind} onChange={(event) => setKind(event.target.value === "pdf" ? "pdf" : "external")}>
-            <option value="pdf">{t("pdf")}</option>
+            <option value="pdf" disabled={!pdfAvailable}>{t("pdf")}</option>
             <option value="external">{t("external")}</option>
           </select>
         </label>

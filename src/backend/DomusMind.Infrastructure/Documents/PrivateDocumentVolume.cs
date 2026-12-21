@@ -21,7 +21,8 @@ internal sealed class PrivateDocumentVolume(IOptions<DocumentPilotOptions> optio
     private const int BufferSize = 64 * 1024;
 
     private string? Root => options.Value.PilotRoot;
-    public bool IsAvailable => OperatingSystem.IsLinux() && options.Value.SyntheticPilotEnabled
+    public bool IsEnabled => options.Value.SyntheticPilotEnabled;
+    public bool IsAvailable => OperatingSystem.IsLinux() && IsEnabled
         && Root is { } root && Path.IsPathFullyQualified(root) && IsPrivateRoot(root);
 
     public async Task<IStagedPdf> StagePdfAsync(Guid familyId, Stream content, long length, CancellationToken ct)

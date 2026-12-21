@@ -47,6 +47,7 @@ export default {
     check: "Comprobar la publicación",
     disable: "Retirar de la búsqueda de contenido",
     textTooLarge: "El texto extraído supera el límite del índice.",
+    withdrawalUnconfirmed: "El documento ya no participa en búsquedas. Vuelve a comprobar la retirada del índice cuando haya conexión.",
     pdfRequired: "Se requiere un PDF con texto extraíble.",
     state: {
       disabled: "Sin indexar.",
@@ -80,6 +81,7 @@ export default {
     unavailable: "Documentos no está disponible en este momento.",
     changed: "El documento cambió. Vuelve a cargarlo antes de guardar.",
     url: "Introduce un enlace HTTPS válido sin credenciales.",
+    pdfUnavailable: "El volumen de PDF está temporalmente indisponible. Puedes consultar los datos y gestionar los permisos.",
     pdf: "Elige un PDF válido, completo y sin cifrar de hasta 200 páginas.",
     readers: "Alguna persona ya no tiene acceso activo al hogar.",
     input: "Revisa los datos del documento.",

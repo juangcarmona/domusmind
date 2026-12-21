@@ -10,7 +10,7 @@ namespace DomusMind.Application.Features.Documents;
 public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationService authorization,
     IAuthUserRepository users, IDocumentStorage storage)
 {
-    internal async Task<MemberId> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct, bool requireStorage = true)
+    internal async Task<MemberId> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct, bool requirePilot = true)
     {
         if (!await authorization.CanAccessFamilyAsync(userId, familyId, ct))
             throw new DocumentException(403, "document_access_denied");
@@ -23,7 +23,7 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
             .Select(x => (MemberId?)x.Id).SingleOrDefaultAsync(ct)
             ?? throw new DocumentException(403, "document_access_denied");
 
-        if (requireStorage && !storage.IsAvailable)
+        if (requirePilot && !storage.IsEnabled)
             throw new DocumentException(503, "documents_unavailable");
 
         return memberId;

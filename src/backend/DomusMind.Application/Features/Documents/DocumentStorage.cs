@@ -9,6 +9,7 @@ public static class DocumentPilotLimits
 
 public interface IDocumentStorage
 {
+    bool IsEnabled { get; }
     bool IsAvailable { get; }
     Task<IStagedPdf> StagePdfAsync(Guid familyId, Stream content, long length, CancellationToken ct);
     Stream OpenPdf(Guid familyId, Guid revisionId);

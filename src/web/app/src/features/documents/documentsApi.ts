@@ -1,5 +1,10 @@
 import { request, requestBlob } from "../../api/request";
 
+export interface DocumentStatus {
+  available: boolean;
+  pdfAvailable: boolean;
+}
+
 export interface HouseholdDocument {
   id: string;
   title: string;
@@ -29,7 +34,7 @@ const individualDocument = (familyId: string, documentId: string) => `${familyDo
 
 export const documentsApi = {
   status(familyId: string, signal?: AbortSignal) {
-    return request<{ available: boolean }>(`${familyDocuments(familyId)}/status`, { signal });
+    return request<DocumentStatus>(`${familyDocuments(familyId)}/status`, { signal });
   },
   list(familyId: string, title: string, offset: number, signal?: AbortSignal) {
     const filter = new URLSearchParams({ title, offset: String(offset) });
@@ -84,6 +89,7 @@ export function documentRequestId() {
 export function documentError(error: unknown) {
   const { code, status } = error as { code?: string; status?: number };
   switch (code) {
+    case "document_index_withdrawal_unconfirmed": return "index.withdrawalUnconfirmed";
     case "document_index_unavailable": return "content.unavailable";
     case "source_too_large": return "content.requestTooLarge";
     case "invalid_source_scope": return "content.scopeRejected";

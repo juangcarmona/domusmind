@@ -47,6 +47,7 @@ export default {
     check: "Check publication",
     disable: "Remove from content search",
     textTooLarge: "The extracted text exceeds the index limit.",
+    withdrawalUnconfirmed: "The document is out of search. Check its removal from the index when the service is back.",
     pdfRequired: "Choose a PDF with extractable text.",
     state: {
       disabled: "Not indexed.",
@@ -80,6 +81,7 @@ export default {
     unavailable: "Documents is temporarily unavailable.",
     changed: "The document changed. Reload it before saving.",
     url: "Enter a valid HTTPS link without credentials.",
+    pdfUnavailable: "PDF storage is currently unavailable. Document details and permissions are still available.",
     pdf: "Choose a complete, unencrypted PDF with up to 200 pages.",
     readers: "At least one person no longer has active household access.",
     input: "Check the document details.",

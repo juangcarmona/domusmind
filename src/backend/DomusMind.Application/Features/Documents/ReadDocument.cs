@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
 
-public sealed record GetDocumentsPilotStatusQuery(Guid FamilyId, Guid UserId) : IQuery<bool>;
+public sealed record GetDocumentsPilotStatusQuery(Guid FamilyId, Guid UserId) : IQuery<DocumentStatusModel>;
 
 public sealed record ListDocumentsQuery(Guid FamilyId, Guid UserId, string? Title, int Offset)
     : IQuery<DocumentListModel>;
@@ -19,17 +19,17 @@ public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid Docu
 public sealed record DocumentDownload(Stream Content, string Filename);
 
 public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage)
-    : IQueryHandler<GetDocumentsPilotStatusQuery, bool>,
+    : IQueryHandler<GetDocumentsPilotStatusQuery, DocumentStatusModel>,
       IQueryHandler<ListDocumentsQuery, DocumentListModel>,
       IQueryHandler<GetDocumentQuery, DocumentModel>,
       IQueryHandler<DownloadDocumentQuery, DocumentDownload>
 {
     private const int PageSize = 50;
 
-    public async Task<bool> Handle(GetDocumentsPilotStatusQuery query, CancellationToken ct)
+    public async Task<DocumentStatusModel> Handle(GetDocumentsPilotStatusQuery query, CancellationToken ct)
     {
-        await access.RequireMemberAsync(query.FamilyId, query.UserId, ct, requireStorage: false);
-        return storage.IsAvailable;
+        await access.RequireMemberAsync(query.FamilyId, query.UserId, ct, requirePilot: false);
+        return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable);
     }
 
     public async Task<DocumentListModel> Handle(ListDocumentsQuery query, CancellationToken ct)
@@ -72,7 +72,7 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
             {
                 x.Title,
                 Revision = x.Revisions.OrderByDescending(r => r.Number)
-                    .Select(r => new { r.Id, r.Number }).FirstOrDefault(),
+                    .Select(r => new { r.Id, r.Number, r.Length }).FirstOrDefault(),
             }).SingleOrDefaultAsync(ct);
         if (pdf?.Revision is not { } revision) throw new DocumentException(404, "document_not_found");
         if (query.ExpectedRevision is { } expected && expected != revision.Number)
@@ -80,7 +80,17 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
 
         // Authorization, membership and the current revision are resolved for each download.
         var filename = string.Concat(pdf.Title.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_')) + ".pdf";
-        return new DocumentDownload(storage.OpenPdf(query.FamilyId, revision.Id), filename);
+        var original = storage.OpenPdf(query.FamilyId, revision.Id);
+        try
+        {
+            if (original.Length == revision.Length) return new DocumentDownload(original, filename);
+        }
+        catch (IOException)
+        {
+            // The mounted volume can disappear between opening the file and reading its length.
+        }
+        await original.DisposeAsync();
+        throw new DocumentException(503, "document_storage_unavailable");
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
