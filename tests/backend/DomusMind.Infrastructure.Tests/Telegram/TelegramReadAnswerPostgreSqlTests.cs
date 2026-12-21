@@ -5,6 +5,7 @@ using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
+using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
@@ -117,16 +118,28 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await db.SaveChangesAsync();
 
         var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
+        await using (var settingsDb = f.Open())
+        {
+            var household = await settingsDb.Families.SingleAsync(x => x.Id == family);
+            household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+            await settingsDb.SaveChangesAsync();
+        }
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        var setup = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        Assert.True(settings.Grant!.AllSharedResources);
+        var job = await f.Send(new SaveTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId,
+            new(setup.Pairing!.Id, setup.Pairing.Generation, null, null, settings.Disclosures.Revision,
+                true, true, "09:00")));
+        var configured = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
+        Assert.True(configured.ConsentCurrent);
+        Assert.True(configured.Publishing);
+
         db.CalendarEvents.Add(Plan("Plan nuevo de la mañana", EventTime.Moment(day, new TimeOnly(9, 0))));
         await db.SaveChangesAsync();
-
-        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
-            new("Agenda de prueba", settings.Grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id,
-            new(1, settings.Disclosures.Revision, true)));
-        await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, 2));
+        await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, configured.JobRevision!.Value));
+        var paused = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
+        Assert.True(paused.ConsentCurrent);
+        Assert.False(paused.Publishing);
 
         var execution = await harness.Mention("Hey, @fixture_bot! ¿Qué hay hoy?");
         Assert.True(await harness.Produce(execution));
@@ -138,6 +151,44 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("/agenda?date=2026-12-22", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task ShoppingQuestionNamesSharedListsAndOmitsPurchasedItems()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        var harness = await TelegramAnswerHarness.CreateAsync(f);
+        var family = FamilyId.From(f.FamilyId);
+        var now = f.Clock.Now.UtcDateTime;
+        SharedList ShoppingList(string title, string kind) => SharedList.Create(ListId.New(), family,
+            ListName.Create(title), ListKind.Create(kind), null, null, null, now);
+        var supermarket = ShoppingList("Supermercado", "shopping");
+        supermarket.AddItem(ListItemId.New(), ListItemName.Create("Leche"), "2 l", null, now);
+        var bought = supermarket.AddItem(ListItemId.New(),
+            ListItemName.Create("PRODUCTO-COMPRADO"), null, null, now);
+        supermarket.ToggleItem(bought.Id, null, now);
+        var bakery = ShoppingList("Panadería", "Shopping");
+        bakery.AddItem(ListItemId.New(), ListItemName.Create("Baguette"), null, null, now);
+        var privateList = ShoppingList("COMPRA-PRIVADA", "shopping");
+        privateList.AddItem(ListItemId.New(), ListItemName.Create("PRODUCTO-PRIVADO"), null, null, now);
+        await using (var seed = f.Open())
+        {
+            seed.Lists.AddRange(supermarket, bakery, privateList);
+            seed.Entry(privateList).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+            await seed.SaveChangesAsync();
+        }
+        var execution = await harness.Mention("@fixture_bot ¿Qué falta por comprar?");
+        Assert.True(await harness.Produce(execution));
+        await harness.Deliver(execution);
+        var reply = Assert.Single(f.Messages.Sent).Text;
+        Assert.Contains("Pendiente de comprar", reply);
+        Assert.Contains("Supermercado\n• Leche · 2 l", reply);
+        Assert.Contains("Panadería\n• Baguette", reply);
+        Assert.DoesNotContain("PRODUCTO-COMPRADO", reply);
+        Assert.DoesNotContain("COMPRA-PRIVADA", reply);
+        Assert.DoesNotContain("PRODUCTO-PRIVADO", reply);
+        Assert.DoesNotContain("Pan compartido", reply);
         Assert.Equal(0, f.Assistant.Calls);
     }
 

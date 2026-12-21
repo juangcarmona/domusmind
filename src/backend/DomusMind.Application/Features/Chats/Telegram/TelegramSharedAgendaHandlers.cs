@@ -92,7 +92,13 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         if (request.Publish && TelegramPublicationTiming.IsQuiet(at, job?.QuietStart ?? new(22, 0), job?.QuietEnd ?? new(8, 0)))
             throw new TelegramOperationException("quiet_hours");
         if (!await audience.IsSafeAsync(pairing.Id, ct))
+        {
+            var latest = await agenda.PairingAsync(command.FamilyId, ct);
+            if (latest?.State == "Verified" && latest.Id == pairing.Id && latest.Generation == pairing.Generation
+                && latest.Revision != pairing.Revision)
+                throw new TelegramOperationException("configuration_changed");
             throw new TelegramOperationException("audience_unverified");
+        }
         if (consentCurrent && job is not null && job.TimeZoneId == timezone && job.AtLocal == at
             && job.GrantId == grant!.Id && job.GrantRevision == grant.Revision
             && job.State == (request.Publish ? "Enabled" : "Paused"))
