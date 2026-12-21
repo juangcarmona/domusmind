@@ -1,7 +1,11 @@
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Calendar.ValueObjects;
+using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
+using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +46,59 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         }
         Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => { Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId); Assert.Equal(20, x.Reply); });
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task WhatIsOnTodayRequiresTheRealMentionAndReadsOnlyThePermittedCivilDay()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = DateTimeOffset.Parse("2026-12-21T23:10:00Z");
+        var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
+
+        var date = new DateOnly(2026, 12, 22);
+        var family = FamilyId.From(f.FamilyId);
+        var color = HexColor.From("#AABBCC");
+        var allowed = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Ensayo compartido"),
+            null, EventTime.Moment(date, new TimeOnly(9, 0)), color, f.Clock.Now.UtcDateTime);
+        var excluded = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("OUTSIDE-AGENDA-GRANT"),
+            null, EventTime.Day(date), color, f.Clock.Now.UtcDateTime);
+        var nextDay = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("OTHER-CIVIL-DAY"),
+            null, EventTime.Day(date.AddDays(1)), color, f.Clock.Now.UtcDateTime);
+        await using var db = f.Open();
+        db.CalendarEvents.AddRange(allowed, excluded, nextDay);
+        await db.SaveChangesAsync();
+
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda"], false, [allowed.Id.Value, nextDay.Id.Value], "Europe/Madrid", 1, false,
+                settings.Disclosures.Revision, true)));
+
+        f.Sql.Readers.Clear();
+        var sentAt = f.Clock.Now.UtcDateTime;
+        await harness.Process([
+            TelegramIngressPrivacyTests.Update("Hey, Herd! ¿Qué toca hoy?", updateId: 100, sent: sentAt),
+            TelegramIngressPrivacyTests.Update("@fixture_bot ¿Qué toca hoy?", updateId: 101, sent: sentAt),
+            TelegramIngressPrivacyTests.Update("@other_bot ¿Qué toca hoy?",
+                new[] { new { type = "mention", offset = 0, length = 10 } }, updateId: 102, sent: sentAt),
+        ]);
+        Assert.DoesNotContain(f.Sql.Readers, sql => sql.Contains("calendar_events", StringComparison.OrdinalIgnoreCase));
+        Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync());
+        Assert.Empty(f.Messages.Sent);
+
+        var execution = await harness.Mention("Hey, @fixture_bot! ¿Qué toca hoy?", 103);
+        Assert.True(await harness.Produce(execution));
+        await harness.Deliver(execution);
+        var reply = Assert.Single(f.Messages.Sent);
+        Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
+        Assert.Equal(20, reply.Reply);
+        Assert.Contains("DomusMind · consulta directa", reply.Text);
+        Assert.Contains("Agenda · 2026-12-22 al 2026-12-22 · Europe/Madrid", reply.Text);
+        Assert.Contains("Ensayo compartido", reply.Text);
+        Assert.DoesNotContain("OUTSIDE-AGENDA-GRANT", reply.Text);
+        Assert.DoesNotContain("OTHER-CIVIL-DAY", reply.Text);
+        Assert.DoesNotContain("OWNER-ONLY-", reply.Text);
+        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]

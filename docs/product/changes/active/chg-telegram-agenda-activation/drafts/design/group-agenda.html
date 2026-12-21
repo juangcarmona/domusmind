@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agenda del grupo · Prototipo DomusMind</title>
+  <link rel="stylesheet" href="../../../../../../../src/web/app/src/styles/tokens.css">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif }
+    main { max-width: 39rem; margin: auto; padding: 1.25rem 1rem 2rem }
+    header, section, fieldset { margin-block: 0 1.25rem }
+    h1 { margin: .25rem 0 0; line-height: 1.2; font-size: clamp(1.75rem, 5vw, 2.2rem) }
+    h2 { font-size: 1.05rem; margin: 0 0 .4rem }
+    p { margin: .25rem 0 }
+    .small { color: var(--muted); font-size: .88rem }
+    .panel { padding: .85rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: 6px }
+    .group { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem }
+    fieldset { min-width: 0; padding: 0; border: 0 }
+    legend { margin-bottom: .35rem; font-weight: 650 }
+    label.option { display: flex; gap: .65rem; min-height: 44px; align-items: center }
+    input, button { font: inherit; accent-color: var(--primary) }
+    input[type=time] { padding: .5rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 44px }
+    .subchoices { margin-left: .4rem; padding-left: .65rem; border-left: 1px solid var(--border) }
+    button { min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer }
+    button.primary { background: #6a4c93; color: white; border-color: #6a4c93; font-weight: 650 }
+    button:disabled { opacity: .55; cursor: default }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem }
+    .receipt { min-height: 1.5rem; margin-block: .5rem }
+    footer { border-top: 1px solid var(--border); padding-top: .65rem }
+    @media (prefers-color-scheme: dark) {
+      body { --bg: #191423; --surface: #241d30; --text: #f5f0fa; --muted: #d3c4dd; --border: #51425f; --primary: #c1a8e3 }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="small">Ajustes / Telegram</p>
+      <h1>Agenda del grupo</h1>
+    </header>
+    <section class="panel group" aria-label="Destino">
+      <strong>Familia de prueba</strong>
+      <span id="audience">Grupo verificado</span>
+      <div id="recovery" hidden>
+        <p id="recoveryReason">Revisa la lista completa del grupo antes de activar.</p>
+        <button id="reviewAudience" type="button">Simular verificación del grupo</button>
+      </div>
+    </section>
+    <section id="saved" class="panel" aria-labelledby="publicationStatus" hidden>
+      <h2 id="publicationStatus">Publicación activa</h2>
+      <p id="savedSchedule"></p>
+      <p id="savedScope" class="small"></p>
+      <div class="actions">
+        <button id="edit" type="button">Editar</button>
+        <button id="pause" type="button">Pausar</button>
+      </div>
+    </section>
+    <form id="schedule">
+      <fieldset id="fields">
+        <fieldset>
+          <legend>Qué se comparte</legend>
+          <label class="option"><input type="radio" name="scope" value="all" required> Toda la Agenda compartible</label>
+          <label class="option"><input type="radio" name="scope" value="selected" required> Elegir elementos</label>
+          <div id="choices" class="subchoices" hidden>
+            <label class="option"><input type="checkbox" name="resource" value="Plan de ensayo"> Plan de ensayo</label>
+            <label class="option"><input type="checkbox" name="resource" value="Tarea con fecha"> Tarea con fecha</label>
+            <label class="option"><input type="checkbox" name="resource" value="Lista compartida de prueba"> Lista compartida de prueba</label>
+          </div>
+        </fieldset>
+        <section>
+          <h2><label for="time">Hora de publicación</label></h2>
+          <input id="time" type="time" name="time" required aria-describedby="zone preview">
+          <p id="zone" class="small">Cada día · Europe/Madrid · Silencio de 22:00 a 08:00</p>
+          <p id="preview" aria-live="polite">Elige una hora para ver la próxima ejecución.</p>
+        </section>
+        <section class="panel" aria-labelledby="consent-title">
+          <h2 id="consent-title">Revisar el consentimiento</h2>
+          <p id="expired" hidden>El permiso de publicación venció. Revisa este alcance para renovarlo.</p>
+          <p>Telegram recibirá la Agenda elegida para Familia de prueba. Este permiso se aplica solo a la publicación y vence el 29 de diciembre a las 18:00.</p>
+          <label class="option"><input id="consent" type="checkbox" required> Autorizo este alcance y horario en el grupo verificado.</label>
+        </section>
+        <button id="activate" class="primary" type="submit" disabled>Activar publicación</button>
+      </fieldset>
+    </form>
+    <p id="receipt" class="receipt" role="status"></p>
+    <footer class="small">Prototipo local con datos ficticios. El reloj de prueba está fijado al 21 de diciembre, 18:00 en Madrid.</footer>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const form = byId('schedule');
+    const time = byId('time');
+    const consent = byId('consent');
+    const state = new URLSearchParams(location.search).get('estado');
+    let linked = state !== 'vinculo';
+    let verified = linked && state !== 'audiencia';
+    let expired = state === 'permiso';
+    let failOnce = state === 'error';
+    let pending = false;
+    let editing = false;
+
+    function snapshot() {
+      const data = new FormData(form);
+      const scope = data.get('scope');
+      const resources = data.getAll('resource');
+      const slot = time.value;
+      const eligible = slot >= '08:00' && slot < '22:00';
+      const next = eligible ? `${slot > '18:00' ? '21' : '22'} de diciembre, ${slot} (Madrid)` : '';
+      return { eligible, next, scope, resources };
+    }
+
+    function render() {
+      const draft = snapshot();
+      byId('audience').textContent = verified ? 'Grupo verificado' : linked ? 'Audiencia por verificar' : 'Cuenta pendiente de vincular';
+      byId('recoveryReason').textContent = linked
+        ? 'Revisa la lista completa del grupo antes de activar.'
+        : 'Vincula tu cuenta para poder verificar el grupo.';
+      byId('reviewAudience').textContent = linked ? 'Simular verificación del grupo' : 'Simular vínculo de cuenta';
+      byId('recovery').hidden = verified;
+      byId('choices').hidden = draft.scope !== 'selected';
+      byId('preview').textContent = draft.next ? `Próxima ejecución prevista: ${draft.next}`
+        : time.value ? 'Elige una hora entre las 08:00 y antes de las 22:00.'
+        : 'Elige una hora para ver la próxima ejecución.';
+      byId('expired').hidden = !expired;
+      byId('activate').textContent = expired ? 'Renovar y activar' : editing ? 'Confirmar cambios' : 'Activar publicación';
+      byId('activate').disabled = pending || !verified || !draft.eligible || !consent.checked
+        || !draft.scope || draft.scope === 'selected' && draft.resources.length === 0;
+    }
+
+    byId('reviewAudience').onclick = () => {
+      verified = linked;
+      linked = true;
+      consent.checked = false;
+      render();
+      byId('receipt').textContent = verified ? 'Grupo de prueba verificado. Revisa el consentimiento.' : 'Cuenta de prueba vinculada.';
+      if (verified) time.focus();
+    };
+    form.addEventListener('input', event => {
+      if (event.target !== consent) consent.checked = false;
+      render();
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (byId('activate').disabled) return;
+      const draft = snapshot();
+      pending = true;
+      byId('fields').disabled = true;
+      byId('receipt').textContent = 'Comprobando activación…';
+      render();
+      setTimeout(() => {
+        pending = false;
+        byId('fields').disabled = false;
+        if (failOnce) {
+          failOnce = false;
+          byId('receipt').textContent = 'No se pudo guardar. Conservamos lo que elegiste.';
+          render();
+          byId('activate').focus();
+          return;
+        }
+        const job = draft;
+        expired = false;
+        form.hidden = true;
+        byId('saved').hidden = false;
+        byId('publicationStatus').textContent = 'Publicación activa';
+        byId('savedSchedule').textContent = `Próxima ejecución: ${job.next}`;
+        byId('savedScope').textContent = job.scope === 'all' ? 'Toda la Agenda compartible' : job.resources.join(', ');
+        byId('pause').hidden = false;
+        byId('receipt').textContent = 'Activación simulada confirmada.';
+        byId('edit').focus();
+      }, 240);
+    });
+    byId('edit').onclick = () => {
+      editing = true;
+      form.hidden = false;
+      consent.checked = false;
+      byId('receipt').textContent = 'Revisa el nuevo horario y alcance antes de confirmar.';
+      render();
+      time.focus();
+    };
+    byId('pause').onclick = () => {
+      byId('publicationStatus').textContent = 'Publicación pausada';
+      byId('savedSchedule').textContent = 'Sin próxima ejecución mientras esté pausada.';
+      byId('pause').hidden = true;
+      byId('receipt').textContent = 'Pausa simulada confirmada.';
+      byId('edit').focus();
+    };
+    render();
+  </script>
+</body>
+</html>
