@@ -70,6 +70,75 @@ public sealed class YakerClientTests
     }
 
     [Fact]
+    public async Task RestrictedSearch_UsesExactPairsAndNeverFallsBackWhenUnavailable()
+    {
+        var requests = new List<string>();
+        var status = HttpStatusCode.OK;
+        var api = new Handler(async request =>
+        {
+            requests.Add(request.RequestUri!.AbsolutePath);
+            Assert.Equal(HttpMethod.Post, request.Method);
+            Assert.Equal("reader-token", request.Headers.Authorization?.Parameter);
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync());
+            var pairs = body.RootElement.GetProperty("sourceRevisions");
+            Assert.Equal(1, pairs.GetArrayLength());
+            Assert.Equal("document-one", pairs[0].GetProperty("sourceKey").GetString());
+            Assert.Equal("r2", pairs[0].GetProperty("revision").GetString());
+            return Json(status, status == HttpStatusCode.OK
+                ? """{"results":[{"text":"Lentejas","sourceKey":"document-one","revision":"r2","reference":null,"startLine":1,"endLine":1}]}"""
+                : """{"error":{"code":"not_found","retryable":false,"requestId":"candidate-request"}}""");
+        });
+        var factory = new TestClients(new Handler(_ => Task.FromResult(Json(HttpStatusCode.OK,
+            """{"access_token":"reader-token","expires_in":300}"""))), api);
+        var options = Options.Create(OptionsForTest());
+        var client = new YakerClient(factory, new YakerTokenProvider(factory, options, TimeProvider.System), options);
+        var scope = new[] { new YakerSourceRevision("document-one", "r2") };
+
+        var result = Assert.Single(await client.SearchRestrictedAsync("Lentejas", YakerSearchMode.Text, 5, scope));
+        Assert.Null(result.Reference);
+        Assert.Equal(1, result.StartLine);
+        status = HttpStatusCode.NotFound;
+        var failure = await Assert.ThrowsAsync<YakerRequestException>(() =>
+            client.SearchRestrictedAsync("Lentejas", YakerSearchMode.Text, 5, scope));
+
+        Assert.Equal("candidate-request", failure.RequestId);
+        Assert.Equal(HttpStatusCode.NotFound, failure.StatusCode);
+        Assert.Equal(2, requests.Count);
+        Assert.All(requests, path => Assert.Equal("/v1/domains/household-documents-dev/search/restricted", path));
+    }
+
+    [Fact]
+    public async Task RestrictedSearch_ChecksPairCountAndSerializedBytesIndependently()
+    {
+        var lengths = new List<int>();
+        var api = new Handler(async request =>
+        {
+            lengths.Add((await request.Content!.ReadAsByteArrayAsync()).Length);
+            return Json(HttpStatusCode.OK, """{"results":[]}""");
+        });
+        var factory = new TestClients(new Handler(_ => Task.FromResult(Json(HttpStatusCode.OK,
+            """{"access_token":"reader-token","expires_in":300}"""))), api);
+        var options = Options.Create(OptionsForTest());
+        var client = new YakerClient(factory, new YakerTokenProvider(factory, options, TimeProvider.System), options);
+        const string query = "😀";
+        var allowedCount = Enumerable.Repeat(new YakerSourceRevision("doc", "r"), 256).ToArray();
+        await client.SearchRestrictedAsync(query, YakerSearchMode.Text, 5, allowedCount);
+        var tooMany = await Assert.ThrowsAsync<YakerRequestException>(() => client.SearchRestrictedAsync(query,
+            YakerSearchMode.Text, 5, [.. allowedCount, allowedCount[0]]));
+        Assert.Equal("invalid_source_scope", tooMany.Code);
+
+        await client.SearchRestrictedAsync(query, YakerSearchMode.Text, 5, []);
+        var emptyLength = lengths[^1];
+        await client.SearchRestrictedAsync(new string('x', 65_536 - emptyLength) + query, YakerSearchMode.Text, 5, []);
+        Assert.Equal(65_536, lengths[^1]);
+        var tooLarge = await Assert.ThrowsAsync<YakerRequestException>(() => client.SearchRestrictedAsync(
+            new string('x', 65_537 - emptyLength) + query, YakerSearchMode.Text, 5, []));
+        Assert.Equal("source_too_large", tooLarge.Code);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tooLarge.StatusCode);
+        Assert.Equal(3, lengths.Count);
+    }
+
+    [Fact]
     public void Configuration_RejectsSharedIdentityAndNonLoopbackHttp()
     {
         var options = OptionsForTest();
