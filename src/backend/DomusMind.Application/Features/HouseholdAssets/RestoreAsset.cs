@@ -8,7 +8,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.HouseholdAssets;
 
-public sealed record RestoreAssetCommand(Guid FamilyId, Guid AssetId, Guid RequestedByUserId) : ICommand<AssetResponse>;
+public sealed record RestoreAssetCommand(Guid FamilyId, Guid AssetId, Guid RequestedByUserId) : ICommand<AssetResponse>
+{
+    public long? ExpectedRevision { get; init; }
+}
 
 public sealed class RestoreAssetCommandHandler(IDomusMindDbContext db, IFamilyAuthorizationService authorization,
     IAssetMutationLock mutationLock, IEventLogWriter events) : ICommandHandler<RestoreAssetCommand, AssetResponse>
@@ -17,7 +20,9 @@ public sealed class RestoreAssetCommandHandler(IDomusMindDbContext db, IFamilyAu
     {
         await AssetAccess.Authorize(authorization, command.RequestedByUserId, command.FamilyId, cancellationToken);
         await using var mutation = await mutationLock.BeginAsync(command.FamilyId, cancellationToken);
+        await AssetAccess.Authorize(authorization, command.RequestedByUserId, command.FamilyId, cancellationToken);
         var asset = await AssetAccess.Find(db, command.FamilyId, command.AssetId, cancellationToken);
+        AssetAccess.RequireRevision(asset, command.ExpectedRevision);
         if (!asset.IsArchived) throw new AssetsException(AssetsErrorCode.Conflict, "Asset is already active.");
         asset.Restore();
         try

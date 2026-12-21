@@ -1,4 +1,4 @@
-import { exerciseHouseholdAssets } from "./assets.fixture";
+import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
@@ -43,7 +43,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await page.goto("/");
     await page.locator("#setup-email").fill(email);
     await page.locator("#setup-password").fill(password);
-    await page.getByRole("button", { name: "Set up DomusMind" }).click();
+    const [setup] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/setup/initialize") && response.request().method() === "POST"),
+      page.getByRole("button", { name: "Set up DomusMind" }).click(),
+    ]);
+    expect(setup.status()).toBe(201);
     await expect(page.getByRole("heading", { name: "Welcome to DomusMind" })).toBeVisible();
   });
 
@@ -325,6 +329,12 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await memberPage.getByLabel("Password").fill(memberNewPassword);
     await memberPage.getByRole("button", { name: "Sign in" }).click();
     await expect(memberPage).toHaveURL(/\/agenda(?:\?.*)?$/);
+    const memberViewport = memberPage.viewportSize();
+    await test.step("reconcile conflicting mobile asset edits and preserve archive identity", async () => {
+      await exerciseHouseholdAssetLifecycle(page, memberPage);
+      await testInfo.attach("asset-restored-phone.png", { body: await page.screenshot(), contentType: "image/png" });
+    });
+    if (memberViewport) await memberPage.setViewportSize(memberViewport);
     await memberPage.goto(`/lists/${list.listId}`);
     await expect(memberPage.getByRole("textbox", { name: "Add item" })).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -430,7 +440,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByText(recipeName, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Shopping list", exact: true }).click();
-      await expect(page.getByText("Shopping list ready", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/lists\/[0-9a-f-]+$/);
 
       const mealPlanResponse = await page.request.get(
         `/api/meal-plans/family/${family.familyId}/week/${weekStart}`,
@@ -441,7 +451,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
         mealPlan: { shoppingListId: string | null } | null;
       };
       expect(mealPlanResult.mealPlan?.shoppingListId).toBeTruthy();
-      await page.goto(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
+      await expect(page).toHaveURL(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
       await expect(page.getByText(`E2E pasta ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
       await expect(page.getByText(`E2E tomato ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
 

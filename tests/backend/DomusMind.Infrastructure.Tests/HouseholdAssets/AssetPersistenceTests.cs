@@ -46,7 +46,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
         {
             var archived = await new GetAssetQueryHandler(db, new FamilyAuthorizationService(db))
                 .Handle(new(fixture.FamilyId.Value, id.Value, fixture.UserId), default);
-            Assert.Equal(before with { Status = "Archived" }, archived);
+            Assert.Equal(before with { Status = "Archived", Revision = before.Revision + 1 }, archived);
             Assert.False((await db.Set<Asset>().SingleAsync(x => x.Id == parent)).IsArchived);
             Assert.Null((await db.Set<AssetLocation>().SingleAsync(x => x.Id == location)).Address);
             var error = await Assert.ThrowsAsync<AssetsException>(() => new UpdateAssetCommandHandler(db,
@@ -60,7 +60,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
         {
             var restored = await new GetAssetQueryHandler(db, new FamilyAuthorizationService(db))
                 .Handle(new(fixture.FamilyId.Value, id.Value, fixture.UserId), default);
-            Assert.Equal(before, restored);
+            Assert.Equal(before with { Revision = before.Revision + 2 }, restored);
             foreach (var entry in history)
                 Assert.Equal(entry.Value, (await db.EventLog.SingleAsync(x => x.EventId == entry.Key)).PayloadJson);
             Assert.Equal(1, await db.EventLog.CountAsync(x => x.AggregateId == id.Value.ToString("D") && x.EventType == "AssetArchived"));

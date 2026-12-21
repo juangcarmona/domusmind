@@ -17,7 +17,9 @@ public sealed class UpdateAssetCommandHandler(IDomusMindDbContext db, IFamilyAut
     {
         await AssetAccess.Authorize(authorization, command.RequestedByUserId, command.FamilyId, cancellationToken);
         await using var mutation = await mutationLock.BeginAsync(command.FamilyId, cancellationToken);
+        await AssetAccess.Authorize(authorization, command.RequestedByUserId, command.FamilyId, cancellationToken);
         var asset = await AssetAccess.Find(db, command.FamilyId, command.AssetId, cancellationToken);
+        AssetAccess.RequireRevision(asset, command.Details.ExpectedRevision);
         if (asset.IsArchived) throw new AssetsException(AssetsErrorCode.Conflict, "Archived assets are read-only.");
         await AssetAccess.ValidateReferences(db, command.FamilyId, asset.Id, command.Details, cancellationToken);
         AssetAccess.Apply(asset, command.Details);

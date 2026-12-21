@@ -65,10 +65,16 @@ internal static class AssetAccess
         }
     }
 
+    internal static void RequireRevision(Asset asset, long? expectedRevision)
+    {
+        if (expectedRevision is { } revision && revision != asset.Version)
+            throw new AssetsException(AssetsErrorCode.Conflict, "The asset changed. Reload it before applying this change.");
+    }
+
     internal static AssetResponse Map(Asset asset) => new(asset.Id.Value, asset.FamilyId.Value, asset.Name,
         asset.Category, asset.Make, asset.Model, asset.SerialNumber, asset.ManagementBasis,
         asset.ParentAssetId?.Value, asset.LocationId?.Value, asset.ResponsibleMemberId?.Value,
-        asset.ResponsibleAreaId?.Value, asset.IsArchived ? "Archived" : "Active");
+        asset.ResponsibleAreaId?.Value, asset.IsArchived ? "Archived" : "Active") { Revision = asset.Version };
 
     private static AssetsException InvalidReference() => new(AssetsErrorCode.InvalidInput,
         "Asset relationships must refer to existing records in this household.");

@@ -13,6 +13,7 @@ namespace DomusMind.Api.Controllers;
 public sealed class HouseholdAssetsController(ICurrentUser currentUser, ICommandDispatcher commands, IQueryDispatcher queries) : ControllerBase
 {
     [HttpPost]
+    [ProducesResponseType<AssetResponse>(StatusCodes.Status201Created)]
     public Task<IActionResult> Register(Guid familyId, AssetDetailsRequest request, CancellationToken ct)
         => Execute(async () =>
         {
@@ -21,6 +22,7 @@ public sealed class HouseholdAssetsController(ICurrentUser currentUser, ICommand
         });
 
     [HttpGet]
+    [ProducesResponseType<AssetResponse[]>(StatusCodes.Status200OK)]
     public Task<IActionResult> List(Guid familyId, [FromQuery] bool? archived, CancellationToken ct)
         => Execute(async () => Ok(await queries.Dispatch(new GetAssetsQuery(familyId, currentUser.UserId!.Value, archived), ct)));
 
@@ -29,22 +31,31 @@ public sealed class HouseholdAssetsController(ICurrentUser currentUser, ICommand
         => Execute(async () => Ok(await queries.Dispatch(new GetAssetCategoriesQuery(familyId, currentUser.UserId!.Value), ct)));
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType<AssetResponse>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid familyId, Guid id, CancellationToken ct)
         => Execute(async () => Ok(await queries.Dispatch(new GetAssetQuery(familyId, id, currentUser.UserId!.Value), ct)));
 
     [HttpPut("{id:guid}")]
+    [ProducesResponseType<AssetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public Task<IActionResult> Update(Guid familyId, Guid id, AssetDetailsRequest request, CancellationToken ct)
         => Execute(async () => Ok(await commands.Dispatch(new UpdateAssetCommand(familyId, id, currentUser.UserId!.Value, request), ct)));
 
     /// <summary>Ordinary removal preserves the asset by archiving it.</summary>
     [HttpDelete("{id:guid}")]
     [HttpPost("{id:guid}/archive")]
-    public Task<IActionResult> Archive(Guid familyId, Guid id, CancellationToken ct)
-        => Execute(async () => Ok(await commands.Dispatch(new ArchiveAssetCommand(familyId, id, currentUser.UserId!.Value), ct)));
+    [ProducesResponseType<AssetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Archive(Guid familyId, Guid id, [FromQuery] long? expectedRevision, CancellationToken ct)
+        => Execute(async () => Ok(await commands.Dispatch(
+            new ArchiveAssetCommand(familyId, id, currentUser.UserId!.Value) { ExpectedRevision = expectedRevision }, ct)));
 
     [HttpPost("{id:guid}/restore")]
-    public Task<IActionResult> Restore(Guid familyId, Guid id, CancellationToken ct)
-        => Execute(async () => Ok(await commands.Dispatch(new RestoreAssetCommand(familyId, id, currentUser.UserId!.Value), ct)));
+    [ProducesResponseType<AssetResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public Task<IActionResult> Restore(Guid familyId, Guid id, [FromQuery] long? expectedRevision, CancellationToken ct)
+        => Execute(async () => Ok(await commands.Dispatch(
+            new RestoreAssetCommand(familyId, id, currentUser.UserId!.Value) { ExpectedRevision = expectedRevision }, ct)));
 
     private async Task<IActionResult> Execute(Func<Task<IActionResult>> action)
     {

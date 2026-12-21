@@ -9,6 +9,8 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Contracts.HouseholdAssets;
 using DomusMind.Domain.HouseholdAssets;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Messaging;
@@ -56,7 +58,7 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
         var removed = await client.DeleteAsync($"{Assets}/{asset.Id}");
         Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
         var archived = await removed.Content.ReadFromJsonAsync<AssetResponse>();
-        Assert.Equal(asset with { Status = "Archived" }, archived);
+        Assert.Equal(asset with { Status = "Archived", Revision = asset.Revision + 1 }, archived);
         Assert.Equal(archived, await client.GetFromJsonAsync<AssetResponse>($"{Assets}/{asset.Id}"));
         var archivedList = await client.GetFromJsonAsync<AssetResponse[]>($"{Assets}?archived=true");
         Assert.Contains(archivedList!, x => x.Id == asset.Id);
@@ -74,7 +76,7 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
         client.DefaultRequestHeaders.Add("X-Test-User", fixture.UserId.ToString());
         var restored = await client.PostAsync($"{Assets}/{asset.Id}/restore", null);
         Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
-        Assert.Equal(asset, await restored.Content.ReadFromJsonAsync<AssetResponse>());
+        Assert.Equal(asset with { Revision = asset.Revision + 2 }, await restored.Content.ReadFromJsonAsync<AssetResponse>());
         Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsync($"{Assets}/{asset.Id}/restore", null)).StatusCode);
         await using (var db = fixture.CreateContext())
             foreach (var entry in history)
@@ -149,6 +151,64 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
     }
 
     [AssetPostgreSqlFact]
+    public async Task TwoMembersCannotEditOrChangeLifecycleUsingTheSameStaleRevision()
+    {
+        var secondUser = Guid.NewGuid();
+        await using (var db = fixture.CreateContext())
+        {
+            var family = await db.Families.SingleAsync(x => x.Id == fixture.FamilyId);
+            var secondMember = MemberId.New();
+            family.AddMember(secondMember, MemberName.Create("Second asset editor"), MemberRole.Adult, false, null,
+                DateTime.UtcNow, secondUser);
+            db.AuthUsers.Add(new AuthUser { UserId = secondUser, MemberId = secondMember.Value,
+                Email = $"{secondUser:N}@example.invalid", PasswordHash = "Test-only", CreatedAtUtc = DateTime.UtcNow });
+            db.UserFamilyAccesses.Add(new UserFamilyAccess { UserId = secondUser, FamilyId = fixture.FamilyId.Value,
+                GrantedAtUtc = DateTime.UtcNow });
+            await db.SaveChangesAsync();
+        }
+
+        using var server = await CreateHost();
+        using var first = AuthorizedClient(server);
+        using var second = AuthorizedClient(server, secondUser);
+        using var outsider = AuthorizedClient(server, Guid.NewGuid());
+        var details = new AssetDetailsRequest("Family car", "Vehicle", "Acme", "One", "Original", "Managed");
+        var asset = await Register(first, details);
+        var endpoint = $"{Assets}/{asset.Id}";
+        var form = await second.GetFromJsonAsync<AssetResponse>(endpoint);
+        Assert.Equal(asset, form);
+
+        var writes = await Task.WhenAll(
+            first.PutAsJsonAsync(endpoint, details with { Name = "First edit", ExpectedRevision = asset.Revision }),
+            second.PutAsJsonAsync(endpoint, details with { SerialNumber = "Second edit", ExpectedRevision = form!.Revision }));
+        using var accepted = Assert.Single(writes, response => response.StatusCode == HttpStatusCode.OK);
+        using var rejected = Assert.Single(writes, response => response.StatusCode == HttpStatusCode.Conflict);
+        var current = (await accepted.Content.ReadFromJsonAsync<AssetResponse>())!;
+        Assert.Equal(asset.Revision + 1, current.Revision);
+        Assert.Equal(current, await second.GetFromJsonAsync<AssetResponse>(endpoint));
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await outsider.PutAsJsonAsync(endpoint, details with
+        {
+            ExpectedRevision = asset.Revision,
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await second.PostAsync($"{endpoint}/archive?expectedRevision={asset.Revision}", null)).StatusCode);
+
+        var archives = await Task.WhenAll(
+            first.PostAsync($"{endpoint}/archive?expectedRevision={current.Revision}", null),
+            second.PostAsync($"{endpoint}/archive?expectedRevision={current.Revision}", null));
+        using var archivedResponse = Assert.Single(archives, response => response.StatusCode == HttpStatusCode.OK);
+        using var staleArchive = Assert.Single(archives, response => response.StatusCode == HttpStatusCode.Conflict);
+        var archived = (await archivedResponse.Content.ReadFromJsonAsync<AssetResponse>())!;
+        Assert.Equal(current with { Status = "Archived", Revision = current.Revision + 1 }, archived);
+        Assert.Equal(HttpStatusCode.Conflict, (await first.PutAsJsonAsync(endpoint,
+            details with { ExpectedRevision = archived.Revision })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await second.PostAsync($"{endpoint}/restore?expectedRevision={current.Revision}", null)).StatusCode);
+        var restored = await second.PostAsync($"{endpoint}/restore?expectedRevision={archived.Revision}", null);
+        Assert.Equal(HttpStatusCode.OK, restored.StatusCode);
+        Assert.Equal(current with { Status = "Active", Revision = archived.Revision + 1 },
+            await restored.Content.ReadFromJsonAsync<AssetResponse>());
+    }
+
+    [AssetPostgreSqlFact]
     public async Task RequiredDetailsAndCategoryShortlistAreValidated()
     {
         using var server = await CreateHost();
@@ -161,10 +221,10 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsync($"{Assets}/{asset.Id}/restore", null)).StatusCode);
     }
 
-    private HttpClient AuthorizedClient(IHost server)
+    private HttpClient AuthorizedClient(IHost server, Guid? user = null)
     {
         var client = server.GetTestClient();
-        client.DefaultRequestHeaders.Add("X-Test-User", fixture.UserId.ToString());
+        client.DefaultRequestHeaders.Add("X-Test-User", (user ?? fixture.UserId).ToString());
         return client;
     }
 

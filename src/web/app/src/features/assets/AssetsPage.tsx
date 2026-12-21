@@ -5,6 +5,7 @@ import { assetsApi, type HouseholdAsset } from "../../api/assetsApi";
 import { PageHeader } from "../../components/PageHeader";
 import { useAppSelector } from "../../store/hooks";
 import { useDocumentsAvailable } from "../documents/useDocumentsAvailable";
+import { AssetDetail } from "./AssetDetail";
 import { RegisterAssetForm } from "./RegisterAssetForm";
 import "./assets.css";
 
@@ -29,7 +30,13 @@ function HouseholdAssets({ familyId }: { familyId: string }) {
     assetsApi.list(familyId, controller.signal).then(
       (result) => {
         if (controller.signal.aborted) return;
-        setAssets(result);
+        setAssets((current) => {
+          const previous = new Map(current?.map((row) => [row.id, row]));
+          return result.map((row) => {
+            const recent = previous.get(row.id);
+            return recent && recent.revision > row.revision ? recent : row;
+          });
+        });
         setError(false);
       },
       () => { if (!controller.signal.aborted) setError(true); },
@@ -46,6 +53,10 @@ function HouseholdAssets({ familyId }: { familyId: string }) {
     setAssets((previous) => [...(previous ?? []), asset]);
     setSearch("");
     navigate(`/assets/${asset.id}`, { replace: true });
+  }
+
+  function onChanged(asset: HouseholdAsset) {
+    setAssets((current) => current?.map((item) => item.id === asset.id && item.revision <= asset.revision ? asset : item) ?? null);
   }
 
   const registering = assetId === "new";
@@ -89,18 +100,9 @@ function HouseholdAssets({ familyId }: { familyId: string }) {
             <h2>{t("add")}</h2>
             <RegisterAssetForm familyId={familyId} onRegistered={onRegistered} />
           </>}
-          {!registering && !error && assets && (asset ? <>
-            <h2>{asset.name}</h2>
-            <dl>
-              <dt>{t("category")}</dt><dd>{categoryLabel(asset.category)}</dd>
-              <dt>{t("status")}</dt><dd>{statusLabel(asset.status)}</dd>
-              {asset.make && <><dt>{t("make")}</dt><dd>{asset.make}</dd></>}
-              {asset.model && <><dt>{t("model")}</dt><dd>{asset.model}</dd></>}
-              {asset.serialNumber && <><dt>{t("serialNumber")}</dt><dd>{asset.serialNumber}</dd></>}
-              {asset.managementBasis && <><dt>{t("managementBasis")}</dt><dd>{asset.managementBasis}</dd></>}
-            </dl>
-            {documentsAvailable && <Link to={`/documents?assetId=${asset.id}`}>{t("documents")}</Link>}
-          </> : <p>{t("notFound")}</p>)}
+          {!registering && !error && assets && (asset ?
+            <AssetDetail key={asset.id} familyId={familyId} asset={asset} documentsAvailable={documentsAvailable}
+              onChanged={onChanged} /> : <p>{t("notFound")}</p>)}
         </div>}
       </div>
     </section>

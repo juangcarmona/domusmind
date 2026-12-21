@@ -96,3 +96,10 @@
     display: none;
   }
 }
+
+.assets-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+}
