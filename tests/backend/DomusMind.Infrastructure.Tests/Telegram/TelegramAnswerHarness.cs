@@ -61,7 +61,7 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
     { await using var scope = Fixture.Services.CreateAsyncScope(); return await scope.ServiceProvider.GetRequiredService<TelegramAnswerExecution>().ProduceAsync(id, default); }
     public async Task Deliver(Guid id)
     { await using var scope = Fixture.Services.CreateAsyncScope(); await scope.ServiceProvider.GetRequiredService<TelegramResultDelivery>().DeliverAsync(id, default); }
-    private async Task SeedSources()
+    internal async Task SeedSources()
     {
         var f = Fixture; var family = FamilyId.From(f.FamilyId); var now = f.Clock.Now.UtcDateTime;
         await using var db = f.Open(); var color = HexColor.From("#AABBCC");
