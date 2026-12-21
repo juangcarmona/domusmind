@@ -1,3 +1,4 @@
+using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Contracts.Documents;
@@ -35,12 +36,7 @@ public sealed class DocumentContentIndexPilotTests
     [DocumentContentPilotFact]
     public async Task MenuPdf_PublishesPageMap_RevalidatesRevocation_ReplacesAndWithdraws()
     {
-        var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-        await using var services = new ServiceCollection().AddYakerIntegration(config).BuildServiceProvider();
-        var yakerOptions = services.GetRequiredService<IOptions<YakerOptions>>().Value;
-        Assert.True(new Uri(yakerOptions.BaseUrl).IsLoopback);
-        Assert.True(new Uri(yakerOptions.TokenEndpoint).IsLoopback);
-        Assert.Equal("household-documents-pilot", yakerOptions.Domain);
+        await using var services = PilotYaker();
         var yaker = services.GetRequiredService<IYakerClient>();
         await using var pilot = await Pilot.CreateAsync();
         using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
@@ -122,6 +118,73 @@ public sealed class DocumentContentIndexPilotTests
         }
     }
 
+    [DocumentContentPilotFact]
+    public async Task UnknownAdmissionRequiresRetirementReceiptAndFencesLatePublication()
+    {
+        await using var services = PilotYaker();
+        var yaker = services.GetRequiredService<IYakerClient>();
+        await using var pilot = await Pilot.CreateAsync();
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var ct = deadline.Token;
+        var doc = await pilot.CreatePdf(MenuPdf("Martes: garbanzos y pera."), ct);
+        var sourceKey = $"document-{doc.Id:D}";
+        var enroll = new SetDocumentContentIndexCommand(pilot.FamilyId, pilot.Owner, doc.Id, true);
+        var withdraw = enroll with { Enabled = false };
+        var query = new SearchDocumentContentQuery(pilot.FamilyId, pilot.Owner, "garbanzos", "text");
+
+        try
+        {
+            var legacy = new InterceptedYaker(yaker) { LosePublicationBeforeAdmission = true, LegacyRetirement = true };
+            Assert.Equal("document_index_unavailable", (await Assert.ThrowsAsync<DocumentException>(() =>
+                pilot.SetIndex(legacy, enroll, ct))).Code);
+            var delayed = Assert.IsType<YakerPublication>(legacy.HeldPublication);
+            Assert.Equal(delayed.Revision, await pilot.SourceRevision(doc.Id, ct));
+            Assert.Equal("document_index_withdrawal_unconfirmed", (await Assert.ThrowsAsync<DocumentException>(() =>
+                pilot.SetIndex(legacy, withdraw, ct))).Code);
+
+            await using (var db = pilot.OpenDb())
+            {
+                var index = await db.Set<DocumentContentIndex>().SingleAsync(ct);
+                Assert.Equal("withdrawing", index.State);
+                Assert.Null(index.OperationId);
+            }
+            Assert.Empty((await pilot.Search(legacy, query, ct)).Passages);
+            Assert.Empty(legacy.LastScope);
+
+            Assert.Equal("disabled", (await pilot.SetIndex(yaker, withdraw, ct)).State);
+            Assert.True(await yaker.RetireExactRevisionAsync(sourceKey, delayed.Revision, ct));
+            var late = await Assert.ThrowsAsync<YakerRequestException>(() => yaker.PublishAsync(sourceKey, delayed, ct));
+            Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
+            Assert.Equal("revision_reused", late.Code);
+            Assert.Empty(await yaker.SearchRestrictedAsync("garbanzos", YakerSearchMode.Text, 5,
+                [new(sourceKey, delayed.Revision)], ct));
+
+            await WaitReady(pilot, yaker, enroll, ct);
+            var reenrolled = Assert.IsType<string>(await pilot.SourceRevision(doc.Id, ct));
+            Assert.NotEqual(delayed.Revision, reenrolled);
+            var observer = new InterceptedYaker(yaker);
+            var hit = Assert.Single((await pilot.Search(observer, query, ct)).Passages);
+            Assert.Equal(doc.Id, hit.DocumentId);
+            Assert.Equal(1, hit.FileRevision);
+            Assert.Equal(new YakerSourceRevision(sourceKey, reenrolled), Assert.Single(observer.LastScope));
+        }
+        finally
+        {
+            await pilot.SetIndex(yaker, withdraw, CancellationToken.None);
+        }
+    }
+
+    private static ServiceProvider PilotYaker()
+    {
+        var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
+        var services = new ServiceCollection().AddYakerIntegration(config).BuildServiceProvider();
+        var options = services.GetRequiredService<IOptions<YakerOptions>>().Value;
+        Assert.True(new Uri(options.BaseUrl).IsLoopback);
+        Assert.True(new Uri(options.TokenEndpoint).IsLoopback);
+        Assert.Equal("household-documents-pilot", options.Domain);
+        return services;
+    }
+
     [Fact]
     public void TextLayer_NormalizesLinesAndRecordsPages_WithoutOcr()
     {
@@ -162,10 +225,20 @@ public sealed class DocumentContentIndexPilotTests
     private sealed class InterceptedYaker(IYakerClient client) : IYakerClient
     {
         public bool LosePublicationReceipt { get; init; }
+        public bool LosePublicationBeforeAdmission { get; init; }
+        public bool LegacyRetirement { get; init; }
+        public YakerPublication? HeldPublication { get; private set; }
+        public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
         public Func<IReadOnlyList<YakerPassage>, Task>? BeforeProjection { get; init; }
 
         public async Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication, CancellationToken ct)
         {
+            if (LosePublicationBeforeAdmission)
+            {
+                HeldPublication = publication;
+                throw new HttpRequestException("Synthetic publication delayed until after withdrawal.");
+            }
+
             var operation = await client.PublishAsync(sourceKey, publication, ct);
             if (LosePublicationReceipt) throw new HttpRequestException("Synthetic lost publication response.");
             return operation;
@@ -178,9 +251,13 @@ public sealed class DocumentContentIndexPilotTests
         public Task WithdrawAsync(string sourceKey, string expectedRevision, CancellationToken ct) =>
             client.WithdrawAsync(sourceKey, expectedRevision, ct);
 
+        public Task<bool> RetireExactRevisionAsync(string sourceKey, string expectedRevision, CancellationToken ct) =>
+            LegacyRetirement ? Task.FromResult(false) : client.RetireExactRevisionAsync(sourceKey, expectedRevision, ct);
+
         public async Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode,
             int limit, IReadOnlyList<YakerSourceRevision> revisions, CancellationToken ct)
         {
+            LastScope = revisions.ToArray();
             var hits = await client.SearchRestrictedAsync(query, mode, limit, revisions, ct);
             if (BeforeProjection is not null) await BeforeProjection(hits);
             return hits;

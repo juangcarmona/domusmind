@@ -138,6 +138,37 @@ public sealed class YakerClientTests
         Assert.Equal(3, lengths.Count);
     }
 
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent, null, false)]
+    [InlineData(HttpStatusCode.NoContent, "different-protocol", false)]
+    [InlineData(HttpStatusCode.NoContent, "revision-retirement-v1, different-protocol", false)]
+    [InlineData(HttpStatusCode.OK, "revision-retirement-v1", false)]
+    [InlineData(HttpStatusCode.NoContent, "revision-retirement-v1", true)]
+    public async Task UnknownAdmissionRequiresAnExplicitExactRetirementReceipt(HttpStatusCode status, string? semantics,
+        bool confirmed)
+    {
+        var count = 0;
+        var api = new Handler(request =>
+        {
+            count++;
+            Assert.Equal(HttpMethod.Delete, request.Method);
+            Assert.Equal("/v1/domains/household-documents-dev/sources/document-one", request.RequestUri!.AbsolutePath);
+            Assert.Equal("?expectedRevision=rev%26one", request.RequestUri.Query);
+            Assert.Equal("writer-token", request.Headers.Authorization?.Parameter);
+            var response = new HttpResponseMessage(status);
+            if (semantics is not null) response.Headers.TryAddWithoutValidation("Yaker-Withdrawal-Semantics", semantics);
+            return Task.FromResult(response);
+        });
+        var factory = new TestClients(new Handler(_ => Task.FromResult(Json(HttpStatusCode.OK,
+            """{"access_token":"writer-token","expires_in":300}"""))), api);
+        var options = Options.Create(OptionsForTest());
+        var client = new YakerClient(factory, new YakerTokenProvider(factory, options, TimeProvider.System), options);
+
+        Assert.Equal(confirmed, await client.RetireExactRevisionAsync("document-one", "rev&one"));
+        await client.WithdrawAsync("document-one", "rev&one");
+        Assert.Equal(2, count);
+    }
+
     [Fact]
     public void Configuration_RejectsSharedIdentityAndNonLoopbackHttp()
     {

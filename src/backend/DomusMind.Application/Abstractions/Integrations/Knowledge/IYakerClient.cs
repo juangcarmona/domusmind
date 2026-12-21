@@ -18,6 +18,13 @@ public interface IYakerClient
 
     Task WithdrawAsync(string sourceKey, string expectedRevision,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Withdraws an exact revision and confirms whether Yaker has durably fenced it,
+    /// including when its previous publication admission is unknown.
+    /// </summary>
+    Task<bool> RetireExactRevisionAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed record YakerPublication(

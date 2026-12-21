@@ -76,10 +76,26 @@ internal sealed class YakerClient(IHttpClientFactory clients, YakerTokenProvider
     public async Task WithdrawAsync(string sourceKey, string expectedRevision,
         CancellationToken cancellationToken = default)
     {
-        var path = $"{SourcePath(sourceKey)}?expectedRevision={Uri.EscapeDataString(expectedRevision)}";
-        using var response = await SendAsync(HttpMethod.Delete, path,
-            await tokens.GetPublisherTokenAsync(cancellationToken), null, cancellationToken);
+        using var response = await SendWithdrawalAsync(sourceKey, expectedRevision, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task<bool> RetireExactRevisionAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendWithdrawalAsync(sourceKey, expectedRevision, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        return response.StatusCode == HttpStatusCode.NoContent &&
+            response.Headers.TryGetValues("Yaker-Withdrawal-Semantics", out var semantics) &&
+            semantics.SequenceEqual(["revision-retirement-v1"], StringComparer.Ordinal);
+    }
+
+    private async Task<HttpResponseMessage> SendWithdrawalAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken)
+    {
+        var path = $"{SourcePath(sourceKey)}?expectedRevision={Uri.EscapeDataString(expectedRevision)}";
+        return await SendAsync(HttpMethod.Delete, path, await tokens.GetPublisherTokenAsync(cancellationToken),
+            null, cancellationToken);
     }
 
     private static string SourcePath(string sourceKey) => $"sources/{Uri.EscapeDataString(sourceKey)}";

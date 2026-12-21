@@ -206,10 +206,17 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
             }
         }
 
-        await yaker.WithdrawAsync(source, current, ct);
-        // Yaker also returns 204 for an unknown source. A lost publication receipt leaves
-        // open a late publish without an operation ID that could confirm its retirement.
-        if (unknownAdmission) throw new DocumentException(503, "document_index_withdrawal_unconfirmed");
+        if (unknownAdmission)
+        {
+            // Earlier servers also return 204 for an unknown source. Keep excluding this
+            // revision until Yaker explicitly confirms that even a late PUT is fenced.
+            if (!await yaker.RetireExactRevisionAsync(source, current, ct))
+                throw new DocumentException(503, "document_index_withdrawal_unconfirmed");
+        }
+        else
+        {
+            await yaker.WithdrawAsync(source, current, ct);
+        }
         index.FinishWithdrawal();
         await db.SaveChangesAsync(ct);
     }
