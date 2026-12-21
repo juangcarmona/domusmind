@@ -108,11 +108,18 @@ Telegram requests to change household records SHALL direct the person to authent
 
 ### Requirement: Enable each scoped publication explicitly
 
-Every job SHALL start disabled. An authenticated manager SHALL inspect and explicitly enable its named producer, information scope, paired audience, schedule, selected IANA timezone, quiet hours and external disclosures. Daily Agenda at 09:00 Europe/Madrid SHALL be an optional explicit selection. Quiet hours default to 22:00 inclusive through 08:00 exclusive in the job timezone. Pause and revoke SHALL block pending work and retries. Material configuration changes SHALL invalidate old work and require enablement again.
+An authenticated manager SHALL inspect and explicitly enable a job after reviewing its producer, information scope, paired audience, schedule, IANA timezone, quiet hours and external disclosures. The single household consent covers shared Agenda entries, shared lists including shopping, and the names and categories of current Household Assets. Automatic Agenda publication requires its own explicit activation. Pausing it SHALL preserve permitted direct reads. Daily Agenda at 09:00 Europe/Madrid SHALL be an optional explicit selection. Quiet hours default to 22:00 inclusive through 08:00 exclusive in the job timezone. Pause and revoke SHALL block pending work and retries. Material configuration changes SHALL invalidate old work and require enablement again.
 
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
-<!-- pdac:cite id="UC-TELEGRAM-CONFIGURE-JOB" digest="sha256:319b43ace4ed1c6a96d0fc5ec36d0cae62d43d75dcb638135b72d5489ad4f2e1" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="UC-TELEGRAM-CONFIGURE-JOB" digest="sha256:d8fd6554b3a144ed9f073ce98a1d8b92309daaaaab789e29e6e7695bee610617" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
+
+#### Scenario: One household consent enables normal group reads
+
+- **GIVEN** a verified group and a linked household member
+- **WHEN** a manager explicitly enables household reads without automatic publication
+- **THEN** a real mention can read the shared Agenda, current shared shopping and the asset overview
+- **AND** enabling or pausing Agenda publication preserves those direct reads
 
 #### Scenario: No timezone is inferred
 
@@ -129,7 +136,7 @@ Every job SHALL start disabled. An authenticated manager SHALL inspect and expli
 
 Jobs SHALL use durable household/job/local-occurrence identity and permit at most one active execution per household and job. Quiet-hours occurrences, nonexistent local times and occurrences more than 30 minutes overdue SHALL be skipped. A DST fold SHALL use the first instant and one occurrence identity. Reconfiguration, restart or re-enablement SHALL NOT replay previously handled or stale occurrences. Authority SHALL be checked before production and immediately before every send or retry.
 
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
 <!-- pdac:cite id="UC-TELEGRAM-PUBLISH" digest="sha256:8937347148a9c1316e58b96c86786597e2e40d17c59ee162b0ff4b0de86f1926" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
 

@@ -26,14 +26,14 @@ The manager has current household authority and a verified paired group. Source 
 
 ## Main Flow
 
-1. On the group Agenda screen, the manager reviews the target group, shared scope including future eligible entries, and disclosure, and grants access explicitly.
-2. Bound members may ask for the shared Agenda using a real mention. The manager can independently choose a local publication time and confirm the zone and schedule.
+1. In Telegram Settings, the manager reviews the verified group and explicitly grants its access to shared Agenda, shared lists and shopping, and the names and categories of current Household Assets, including eligible future records.
+2. Bound members may ask for the shared Agenda, shopping, lists and the asset overview using a real mention. The manager can independently choose a local publication time and confirm the zone and schedule.
 3. DomusMind shows the candidate next occurrence and the applicable quiet-hours rules. The manager explicitly activates the schedule.
 4. DomusMind records the committed schedule and shows its next eligible occurrence. Repeating the same save after a lost response returns the existing outcome.
 
 ## Alternative Flows
 
-Pausing or editing the schedule preserves read access. Revoking shared Agenda consent stops both paths. When verifiable audience or consent is lost, keep the saved schedule visible and recover the missing authority before reactivation. Existing grants and jobs keep their authority and scope until the manager explicitly changes them.
+Pausing or editing the schedule preserves read access. Revoking household read consent stops both paths in this configuration. When verifiable audience or consent is lost, keep the saved schedule visible and recover the missing authority before reactivation. Existing grants and jobs keep their authority and scope until the manager explicitly changes them.
 
 ## Failure Conditions
 
@@ -41,4 +41,4 @@ Unknown audience or stale consent prevents disclosure. An invalid or conflicting
 
 ## Postconditions
 
-One consent covers current and future eligible shared Agenda entries. Only one explicitly enabled schedule per configured job can produce an authorized occurrence.
+One consent covers current and future records in the approved household scope. Only one explicitly enabled schedule per configured job can produce an authorized occurrence.

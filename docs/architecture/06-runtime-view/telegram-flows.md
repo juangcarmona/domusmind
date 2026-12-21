@@ -47,6 +47,8 @@ The existing web handler selects twelve previous messages regardless of explicit
 4. Insert/claim the occurrence and advance its scan watermark transactionally before production. An atomic job lease and unique key permit one active execution. An elapsed lease does not authorize rerunning unknown production. On restart, mark old unfinished work according to its claim evidence, skip anything more than 30 minutes overdue, advance past stale intervals in bounded batches, and never flood a backlog. At exactly 30 minutes the slot is still within the product window; no later attempt may exceed it.
 5. Recheck job enabled revision, current authorizer/grant, audience, destination and route disclosures before source reads/production. Produce once, persist immutable result/attribution, then send through the delivery flow. Each part and retry rechecks all current authority plus freshness and quiet hours. A changed scope, producer, group, schedule, timezone, quiet hours or provider-disclosure route disables the job and invalidates old pending work; renewed enablement cannot restore old work.
 
+The household read form commits the explicit consent and optional schedule in one PostgreSQL save. A new consent covers all eligible shared Agenda and List resources and the current asset overview. The job still produces only Agenda. An existing grant or job keeps its own scope, revision and occurrence fence.
+
 ## Deliver and recover
 
 `DeliverTelegramResult` claims each part transactionally before any external send. The [delivery table](../08-crosscutting-concepts/telegram-safety-and-delivery.md#delivery-outcomes-and-retries) defines known rejection versus uncertain acceptance. A crash with a persisted `Sending` claim and no durable acknowledgement becomes uncertain, even if a send might not actually have started. This conservative loss is deliberate: Bot API `sendMessage` has no client idempotency key.
@@ -55,5 +57,5 @@ The existing web handler selects twelve previous messages regardless of explicit
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->

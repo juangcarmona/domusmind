@@ -71,7 +71,7 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 Render plain text (`parse_mode` omitted), disable link previews and do not accept model-supplied Telegram entities. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
 
 ## Credentials, retention and stale-work fences
 
@@ -79,7 +79,7 @@ The operator supplies the bot token from its protected runtime secret facility; 
 
 Provider credentials stay in the existing protected provider-route store; bot possession grants no household access. Binding nonces are random, hashed, single-use and expire in ten minutes. Rate-limit management and challenge issuance per authenticated user/pairing. Current auth and household membership checks apply even if proof or a grant once succeeded.
 
-A local read grant has an explicitly displayed expiry, selectable from one to 30 days, and no refresh credential or silent renewal. Expiry disables dependent work; renewed consent issues a new grant ID and requires job enablement again. Job scope must be a subset of its current integration grant; a job never extends that grant's expiry. Default challenge issuance is at most five per user/pairing per hour, with only one outstanding challenge; authenticated manager controls are rate-limited without weakening per-request authorization.
+A detailed read grant has an explicitly displayed expiry, selectable from one to 30 days. The group household consent has no calendar expiry while its verified audience, manager and disclosure remain current. Expiry or loss of authority disables dependent work; renewed consent issues a new grant ID and requires job enablement again. Job scope must be a subset of its current integration grant; a job never extends that grant's expiry. Default challenge issuance is at most five per user/pairing per hour, with only one outstanding challenge; authenticated manager controls are rate-limited without weakening per-request authorization.
 
 For transient bodies use per-execution authenticated encryption with keys held only in the owning process's memory, bounded by the absolute expiry. Do not persist these body keys in Data Protection or backup storage. The database outbox durably preserves identity/claims/status; ciphertext is only a same-process retry aid. On process loss, an unsent result with a lost key closes failed without regeneration; a `Sending` claim closes uncertain. This deliberately sacrifices some restart delivery to avoid retained recoverable content or duplicate inference. It is not a promise of guaranteed eventual delivery.
 
