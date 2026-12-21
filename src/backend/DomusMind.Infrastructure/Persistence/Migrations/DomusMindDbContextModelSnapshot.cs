@@ -486,6 +486,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("grant_revision");
 
+                    b.Property<bool>("IsSharedAgendaSchedule")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_shared_agenda_schedule");
+
                     b.Property<Guid?>("LastExecutionId")
                         .HasColumnType("uuid")
                         .HasColumnName("last_execution_id");
@@ -559,6 +563,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PairingId")
+                        .IsUnique()
+                        .HasFilter("is_shared_agenda_schedule");
+
                     b.HasIndex("State", "FamilyId");
 
                     b.ToTable("telegram_publication_jobs", (string)null);
@@ -593,7 +601,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("disclosed_route_revision");
 
-                    b.Property<DateTime>("ExpiresAtUtc")
+                    b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at_utc");
 
@@ -631,9 +639,13 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PairingId")
+                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_pairing_id")
                         .IsUnique()
-                        .HasFilter("\"revoked_at_utc\" IS NULL");
+                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
+
+                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_shared_agenda")
+                        .IsUnique()
+                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
 
                     b.ToTable("telegram_read_grants", (string)null);
                 });

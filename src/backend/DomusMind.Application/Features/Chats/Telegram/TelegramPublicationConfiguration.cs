@@ -23,7 +23,7 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
             || quietStart == quietEnd || !TelegramPublicationTiming.TryZone(request.TimeZone, out _))
             throw new TelegramOperationException("publication_configuration_invalid");
         var read = await reads.AuthorizeAsync(request.GrantId, null, ct);
-        if (read is null || read.Pairing.FamilyId != family) throw new TelegramOperationException("grant_unavailable");
+        if (read is null || read.Grant.ExpiresAtUtc is null || read.Pairing.FamilyId != family) throw new TelegramOperationException("grant_unavailable");
         var job = new TelegramPublicationJobRecord { Id = Guid.NewGuid(), FamilyId = family,
             PairingId = read.Pairing.Id, GrantId = read.Grant.Id, CreatedByUserId = user, Name = request.Name.Trim(),
             ResourceIdsJson = JsonSerializer.Serialize(request.AllSharedResources ? ["*"] : request.ResourceIds.Order().Select(x => x.ToString()).ToArray()),
@@ -42,6 +42,32 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
         if (job.Revision != revision) throw new TelegramOperationException("configuration_changed");
         return job;
     }
+    public async Task FenceEnableAsync(TelegramPairingRecord pairing, TelegramPublicationJobRecord job, CancellationToken ct)
+    {
+        if (await db.Set<TelegramPublicationJobRecord>().AnyAsync(x => x.PairingId == pairing.Id && x.Id != job.Id
+                && x.State == "Enabled" && (job.IsSharedAgendaSchedule || x.IsSharedAgendaSchedule), ct))
+            throw new TelegramOperationException("agenda_publication_already_enabled");
+        // Both configuration paths contend on the pairing revision before enabling.
+        db.Set<TelegramPairingRecord>().Attach(pairing);
+        pairing.Revision++;
+    }
+
+    public static void Enable(TelegramPublicationJobRecord job, Guid actor, DateTime now, TimeZoneInfo zone,
+        long pairingGeneration, long grantRevision, string disclosureRevision)
+    {
+        var yesterday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, zone)).AddDays(-1);
+        if (job.LocalDateFence is null || job.LocalDateFence < yesterday) job.LocalDateFence = yesterday;
+        job.State = "Enabled"; job.Reason = null; job.Revision++; job.EnabledRevision = job.Revision;
+        job.AuthorizedByUserId = actor; job.EnabledAtUtc = now; job.LastScanAtUtc = now;
+        job.PairingGeneration = pairingGeneration; job.GrantRevision = grantRevision;
+        job.DisclosedRouteRevision = disclosureRevision;
+    }
+
+    public static void Pause(TelegramPublicationJobRecord job, string reason)
+    {
+        job.State = "Paused"; job.Reason = reason; job.Revision++; job.EnabledRevision = null;
+    }
+
     public async Task SaveAsync(TelegramPublicationJobRecord job, Guid actor, string action, CancellationToken ct)
     {
         // Configuration invalidation closes durable old work in the same save; it never recalls an external send.

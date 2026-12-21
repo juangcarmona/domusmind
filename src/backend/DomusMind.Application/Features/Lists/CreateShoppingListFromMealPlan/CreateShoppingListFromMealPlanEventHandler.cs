@@ -55,13 +55,13 @@ public sealed class CreateShoppingListFromMealPlanEventHandler
         if (mealPlan.FamilyId.Value != domainEvent.FamilyId)
             throw new InvalidOperationException("Meal plan does not belong to the event's family.");
 
-        var recipeIds = mealPlan.MealSlots
+        var servingsByRecipe = mealPlan.MealSlots
             .Where(slot => slot.MealSourceType == MealSourceType.Recipe && slot.RecipeId.HasValue)
-            .Select(slot => slot.RecipeId!.Value)
-            .Distinct()
-            .ToList();
+            .GroupBy(slot => slot.RecipeId!.Value)
+            .ToDictionary(group => group.Key, group => group.Count());
+        var recipeIds = servingsByRecipe.Keys.ToArray();
 
-        if (recipeIds.Count == 0)
+        if (recipeIds.Length == 0)
             throw new InvalidOperationException("Cannot derive a shopping list: no recipe slots are assigned.");
 
         var recipes = await _dbContext.Set<Recipe>()
@@ -71,7 +71,12 @@ public sealed class CreateShoppingListFromMealPlanEventHandler
             .ToListAsync(cancellationToken);
 
         var ingredients = recipes
-            .SelectMany(recipe => recipe.Ingredients)
+            .SelectMany(recipe => recipe.Ingredients.Select(ingredient => new
+            {
+                ingredient.Name,
+                ingredient.Unit,
+                Quantity = ingredient.Quantity * servingsByRecipe[recipe.Id]
+            }))
             .GroupBy(ingredient => (
                 Name: ingredient.Name.ToLowerInvariant(),
                 Unit: (ingredient.Unit ?? string.Empty).ToLowerInvariant()))

@@ -34,21 +34,21 @@ public sealed class GetFamilyListsQueryHandler
 
         var familyId = FamilyId.From(query.FamilyId);
 
-        var lists = await _dbContext.Set<SharedList>()
+        var summaries = await _dbContext.Set<SharedList>()
             .AsNoTracking()
-            .Include(l => l.Items)
             .Where(l => l.FamilyId == familyId && !l.IsArchived)
             .OrderBy(l => l.CreatedAtUtc)
+            .Select(l => new ListSummary(
+                l.Id.Value,
+                l.Name.Value,
+                l.Kind.Value,
+                l.AreaId.HasValue ? l.AreaId.Value.Value : (Guid?)null,
+                l.LinkedEntityType == "CalendarEvent" ? l.LinkedEntityId : null,
+                l.Items.Count(item => !item.Checked),
+                l.Items.Count,
+                l.LinkedEntityType,
+                l.LinkedEntityId))
             .ToListAsync(cancellationToken);
-
-        var summaries = lists.Select(l => new ListSummary(
-            l.Id.Value,
-            l.Name.Value,
-            l.Kind.Value,
-            l.AreaId?.Value,
-            l.LinkedEntityType == "CalendarEvent" ? l.LinkedEntityId : null,
-            l.UncheckedCount))
-            .ToList();
 
         return new GetFamilyListsResponse(summaries);
     }

@@ -34,6 +34,11 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       if (suffix === "/setup") return answer(setup);
       if (suffix === "/read-grant") return answer({ canManage: integration.canManage, disclosures, grant });
       if (suffix === "/jobs") return answer({ canManage: integration.canManage, jobs });
+      if (suffix === "/shared-agenda") return answer({
+        timeZone: "Europe/Madrid", grantId: null, grantRevision: null, consentCurrent: false, consentReason: null,
+        jobId: null, jobRevision: null, atLocal: null, publishing: false, nextAtUtc: null,
+        lastState: null, lastReason: null, existingPublicationName: null,
+      });
     }
     if (suffix === "/pairing" && method === "POST") {
       expect(body?.chatId).toBe(groupId);
@@ -95,7 +100,9 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(page.getByRole("tab", { name: "About", exact: true })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("tab", { name: "About", exact: true }).press("ArrowLeft"); await expect(tab).toBeFocused();
     await expect(page.getByRole("heading", { name: "Private group", exact: true })).toBeVisible();
+    await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await expect(page.getByRole("button", { name: "Issue shared read permission" })).toBeDisabled();
+    await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await audit("initial");
     await page.getByRole("button", { name: "Prepare group connection" }).click();
     await expect(page.getByText("Synthetic family group", { exact: true })).toBeVisible();
@@ -108,6 +115,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByRole("group", { name: "People with a proved identity" }).getByRole("checkbox").check();
     await page.getByLabel("These are all the humans", { exact: false }).check(); await page.getByRole("button", { name: "Verify the complete audience" }).click();
     await expect(page.getByText("Synthetic family group").locator("..")).toContainText("Audience verified");
+    await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await page.getByRole("checkbox", { name: "Agenda", exact: true }).check();
     await page.getByRole("radio", { name: "Only resources I select" }).check(); await page.getByRole("checkbox", { name: "Synthetic shared Plan" }).check();
     await page.getByLabel("I authorise this scope", { exact: false }).check(); await page.getByRole("button", { name: "Issue shared read permission" }).click();

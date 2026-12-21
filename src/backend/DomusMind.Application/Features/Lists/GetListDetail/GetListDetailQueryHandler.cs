@@ -4,6 +4,8 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Lists;
+using DomusMind.Domain.MealPlanning.Entities;
+using DomusMind.Domain.MealPlanning.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Lists.GetListDetail;
@@ -63,6 +65,7 @@ public sealed class GetListDetailQueryHandler
             .ToList();
 
         string? linkedEntityDisplayName = null;
+        DateOnly? linkedMealPlanWeekStart = null;
         Guid? linkedPlanId = null;
         if (list.LinkedEntityType == "CalendarEvent" && list.LinkedEntityId.HasValue)
         {
@@ -70,8 +73,16 @@ public sealed class GetListDetailQueryHandler
             var eventId = CalendarEventId.From(list.LinkedEntityId.Value);
             var calendarEvent = await _dbContext.Set<CalendarEvent>()
                 .AsNoTracking()
-                .SingleOrDefaultAsync(e => e.Id == eventId, cancellationToken);
+                .SingleOrDefaultAsync(e => e.Id == eventId && e.FamilyId == list.FamilyId, cancellationToken);
             linkedEntityDisplayName = calendarEvent?.Title.Value;
+        }
+
+        if (list.LinkedEntityType == "MealPlan" && list.LinkedEntityId is { } mealPlanId)
+        {
+            var id = MealPlanId.From(mealPlanId);
+            linkedMealPlanWeekStart = await _dbContext.Set<MealPlan>().AsNoTracking()
+                .Where(plan => plan.Id == id && plan.FamilyId == list.FamilyId)
+                .Select(plan => (DateOnly?)plan.WeekStart).SingleOrDefaultAsync(cancellationToken);
         }
 
         return new GetListDetailResponse(
@@ -83,6 +94,9 @@ public sealed class GetListDetailQueryHandler
             linkedPlanId,
             linkedEntityDisplayName,
             list.UncheckedCount,
-            items);
+            items,
+            list.LinkedEntityType,
+            list.LinkedEntityId,
+            linkedMealPlanWeekStart);
     }
 }

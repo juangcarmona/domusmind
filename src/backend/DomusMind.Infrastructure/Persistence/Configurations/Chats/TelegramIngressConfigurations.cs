@@ -40,7 +40,10 @@ public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
         b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
-        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("\"revoked_at_utc\" IS NULL");
+        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_pairing_id")
+            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
+        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_shared_agenda")
+            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
         b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Restrict);
     }
 }

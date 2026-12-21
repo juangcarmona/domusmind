@@ -22,7 +22,6 @@
     label.option { display: flex; gap: .65rem; min-height: 44px; align-items: center }
     input, button { font: inherit; accent-color: var(--primary) }
     input[type=time] { padding: .5rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 44px }
-    .subchoices { margin-left: .4rem; padding-left: .65rem; border-left: 1px solid var(--border) }
     button { min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer }
     button.primary { background: #6a4c93; color: white; border-color: #6a4c93; font-weight: 650 }
     button:disabled { opacity: .55; cursor: default }
@@ -45,146 +44,129 @@
       <strong>Familia de prueba</strong>
       <span id="audience">Grupo verificado</span>
       <div id="recovery" hidden>
-        <p id="recoveryReason">Revisa la lista completa del grupo antes de activar.</p>
+        <p>Revisa la lista completa del grupo antes de dar acceso a la Agenda.</p>
         <button id="reviewAudience" type="button">Simular verificación del grupo</button>
       </div>
     </section>
-    <section id="saved" class="panel" aria-labelledby="publicationStatus" hidden>
-      <h2 id="publicationStatus">Publicación activa</h2>
-      <p id="savedSchedule"></p>
-      <p id="savedScope" class="small"></p>
-      <div class="actions">
-        <button id="edit" type="button">Editar</button>
-        <button id="pause" type="button">Pausar</button>
+    <section class="panel" aria-labelledby="access-title">
+      <h2 id="access-title">Agenda compartida del hogar</h2>
+      <p id="accessStatus" class="small"></p>
+      <form id="grant">
+        <p>El grupo podrá consultar la Agenda compartida actual y futura. Telegram recibirá las respuestas y las publicaciones que actives.</p>
+        <label class="option"><input id="consent" type="checkbox" required> Autorizo este acceso en el grupo verificado.</label>
+        <button id="allow" class="primary" type="submit" disabled>Dar acceso a la Agenda</button>
+      </form>
+      <div id="manual" hidden>
+        <p>Menciona al bot de Telegram y pregunta «¿Qué hay hoy?».</p>
+        <div class="actions"><button id="revoke" type="button">Retirar acceso</button></div>
       </div>
     </section>
-    <form id="schedule">
-      <fieldset id="fields">
-        <fieldset>
-          <legend>Qué se comparte</legend>
-          <label class="option"><input type="radio" name="scope" value="all" required> Toda la Agenda compartible</label>
-          <label class="option"><input type="radio" name="scope" value="selected" required> Elegir elementos</label>
-          <div id="choices" class="subchoices" hidden>
-            <label class="option"><input type="checkbox" name="resource" value="Plan de ensayo"> Plan de ensayo</label>
-            <label class="option"><input type="checkbox" name="resource" value="Tarea con fecha"> Tarea con fecha</label>
-            <label class="option"><input type="checkbox" name="resource" value="Lista compartida de prueba"> Lista compartida de prueba</label>
-          </div>
-        </fieldset>
-        <section>
-          <h2><label for="time">Hora de publicación</label></h2>
+    <section class="panel" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Publicación automática</h2>
+      <p id="scheduleStatus" class="small"></p>
+      <form id="schedule">
+        <fieldset id="fields">
+          <label for="time">Hora de publicación</label>
           <input id="time" type="time" name="time" required aria-describedby="zone preview">
           <p id="zone" class="small">Cada día · Europe/Madrid · Silencio de 22:00 a 08:00</p>
-          <p id="preview" aria-live="polite">Elige una hora para ver la próxima ejecución.</p>
-        </section>
-        <section class="panel" aria-labelledby="consent-title">
-          <h2 id="consent-title">Revisar el consentimiento</h2>
-          <p id="expired" hidden>El permiso de publicación venció. Revisa este alcance para renovarlo.</p>
-          <p>Telegram recibirá la Agenda elegida para Familia de prueba. Este permiso se aplica solo a la publicación y vence el 29 de diciembre a las 18:00.</p>
-          <label class="option"><input id="consent" type="checkbox" required> Autorizo este alcance y horario en el grupo verificado.</label>
-        </section>
-        <button id="activate" class="primary" type="submit" disabled>Activar publicación</button>
-      </fieldset>
-    </form>
+          <p id="preview" aria-live="polite"></p>
+          <div class="actions">
+            <button id="activate" class="primary" type="submit">Activar publicación</button>
+            <button id="pause" type="button" hidden>Pausar</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
     <p id="receipt" class="receipt" role="status"></p>
-    <footer class="small">Prototipo local con datos ficticios. El reloj de prueba está fijado al 21 de diciembre, 18:00 en Madrid.</footer>
+    <footer class="small">Prototipo local con datos ficticios. El reloj está fijado al 21 de diciembre, 18:00 en Madrid.</footer>
   </main>
   <script>
     const byId = id => document.getElementById(id);
-    const form = byId('schedule');
     const time = byId('time');
     const consent = byId('consent');
-    const state = new URLSearchParams(location.search).get('estado');
-    let linked = state !== 'vinculo';
-    let verified = linked && state !== 'audiencia';
-    let expired = state === 'permiso';
-    let failOnce = state === 'error';
+    let groupVerified = new URLSearchParams(location.search).get('estado') !== 'audiencia';
+    let hasAccess = false;
+    let activeTime = '';
+    let savedTime = '';
     let pending = false;
-    let editing = false;
+    let generation = 0;
+    let paused = false;
 
-    function snapshot() {
-      const data = new FormData(form);
-      const scope = data.get('scope');
-      const resources = data.getAll('resource');
-      const slot = time.value;
-      const eligible = slot >= '08:00' && slot < '22:00';
-      const next = eligible ? `${slot > '18:00' ? '21' : '22'} de diciembre, ${slot} (Madrid)` : '';
-      return { eligible, next, scope, resources };
+    function occurrence(slot) {
+      return `${slot > '18:00' ? '21' : '22'} de diciembre, ${slot} (Madrid)`;
     }
 
     function render() {
-      const draft = snapshot();
-      byId('audience').textContent = verified ? 'Grupo verificado' : linked ? 'Audiencia por verificar' : 'Cuenta pendiente de vincular';
-      byId('recoveryReason').textContent = linked
-        ? 'Revisa la lista completa del grupo antes de activar.'
-        : 'Vincula tu cuenta para poder verificar el grupo.';
-      byId('reviewAudience').textContent = linked ? 'Simular verificación del grupo' : 'Simular vínculo de cuenta';
-      byId('recovery').hidden = verified;
-      byId('choices').hidden = draft.scope !== 'selected';
-      byId('preview').textContent = draft.next ? `Próxima ejecución prevista: ${draft.next}`
-        : time.value ? 'Elige una hora entre las 08:00 y antes de las 22:00.'
-        : 'Elige una hora para ver la próxima ejecución.';
-      byId('expired').hidden = !expired;
-      byId('activate').textContent = expired ? 'Renovar y activar' : editing ? 'Confirmar cambios' : 'Activar publicación';
-      byId('activate').disabled = pending || !verified || !draft.eligible || !consent.checked
-        || !draft.scope || draft.scope === 'selected' && draft.resources.length === 0;
+      const proposedTime = time.value;
+      const valid = proposedTime >= '08:00' && proposedTime < '22:00';
+      byId('audience').textContent = groupVerified ? 'Grupo verificado' : 'Audiencia por verificar';
+      byId('recovery').hidden = groupVerified;
+      byId('grant').hidden = hasAccess;
+      byId('manual').hidden = !hasAccess;
+      byId('accessStatus').textContent = hasAccess ? 'Acceso activo' : 'Acceso pendiente de autorización';
+      byId('allow').disabled = pending || !groupVerified || !consent.checked;
+      byId('fields').disabled = pending || !hasAccess;
+      byId('scheduleStatus').textContent = activeTime ? `Activa · Próxima ejecución: ${occurrence(activeTime)}`
+        : paused ? 'Pausada. Las preguntas manuales siguen disponibles.' : 'Sin publicación activa';
+      byId('preview').textContent = !hasAccess ? 'Primero autoriza la Agenda compartida.'
+        : valid ? `Con este horario: ${occurrence(proposedTime)}`
+        : proposedTime ? 'Elige una hora entre las 08:00 y antes de las 22:00.' : 'Elige una hora.';
+      byId('activate').textContent = activeTime ? 'Confirmar horario' : 'Activar publicación';
+      byId('activate').disabled = !valid || proposedTime === activeTime;
+      byId('pause').hidden = !activeTime;
     }
 
     byId('reviewAudience').onclick = () => {
-      verified = linked;
-      linked = true;
+      groupVerified = true;
       consent.checked = false;
       render();
-      byId('receipt').textContent = verified ? 'Grupo de prueba verificado. Revisa el consentimiento.' : 'Cuenta de prueba vinculada.';
-      if (verified) time.focus();
+      consent.focus();
     };
-    form.addEventListener('input', event => {
-      if (event.target !== consent) consent.checked = false;
-      render();
-    });
-    form.addEventListener('submit', event => {
+    consent.oninput = render;
+    time.oninput = render;
+    byId('grant').onsubmit = event => {
       event.preventDefault();
-      if (byId('activate').disabled) return;
-      const draft = snapshot();
-      pending = true;
-      byId('fields').disabled = true;
-      byId('receipt').textContent = 'Comprobando activación…';
-      render();
-      setTimeout(() => {
-        pending = false;
-        byId('fields').disabled = false;
-        if (failOnce) {
-          failOnce = false;
-          byId('receipt').textContent = 'No se pudo guardar. Conservamos lo que elegiste.';
-          render();
-          byId('activate').focus();
-          return;
-        }
-        const job = draft;
-        expired = false;
-        form.hidden = true;
-        byId('saved').hidden = false;
-        byId('publicationStatus').textContent = 'Publicación activa';
-        byId('savedSchedule').textContent = `Próxima ejecución: ${job.next}`;
-        byId('savedScope').textContent = job.scope === 'all' ? 'Toda la Agenda compartible' : job.resources.join(', ');
-        byId('pause').hidden = false;
-        byId('receipt').textContent = 'Activación simulada confirmada.';
-        byId('edit').focus();
-      }, 240);
-    });
-    byId('edit').onclick = () => {
-      editing = true;
-      form.hidden = false;
+      if (byId('allow').disabled) return;
+      hasAccess = true;
       consent.checked = false;
-      byId('receipt').textContent = 'Revisa el nuevo horario y alcance antes de confirmar.';
+      byId('receipt').textContent = 'Acceso concedido. Puedes preguntar en Telegram.';
       render();
       time.focus();
     };
+    byId('schedule').onsubmit = event => {
+      event.preventDefault();
+      if (!hasAccess || pending || byId('activate').disabled) return;
+      const intended = time.value;
+      const consentGeneration = generation;
+      pending = true;
+      render();
+      setTimeout(() => {
+        if (generation !== consentGeneration) return;
+        pending = false;
+        activeTime = savedTime = intended;
+        paused = false;
+        byId('receipt').textContent = 'Horario confirmado.';
+        render();
+        byId('pause').focus();
+      }, 200);
+    };
     byId('pause').onclick = () => {
-      byId('publicationStatus').textContent = 'Publicación pausada';
-      byId('savedSchedule').textContent = 'Sin próxima ejecución mientras esté pausada.';
-      byId('pause').hidden = true;
-      byId('receipt').textContent = 'Pausa simulada confirmada.';
-      byId('edit').focus();
+      activeTime = '';
+      paused = true;
+      byId('receipt').textContent = 'Publicación pausada. El acceso a las preguntas sigue activo.';
+      render();
+      byId('activate').focus();
+    };
+    byId('revoke').onclick = () => {
+      generation++;
+      pending = false;
+      hasAccess = false;
+      activeTime = '';
+      paused = false;
+      time.value = savedTime;
+      byId('receipt').textContent = 'Acceso retirado. Las preguntas y publicaciones quedan detenidas.';
+      render();
+      consent.focus();
     };
     render();
   </script>

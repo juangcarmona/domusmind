@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { telegramApi } from "./telegramApi";
+import { TelegramReason } from "./TelegramReason";
+import type { Run, Snapshot } from "./types";
+
+export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }) {
+  const { t, i18n } = useTranslation("telegram");
+  const current = data.sharedAgenda;
+  const pairing = data.integration.pairing;
+  const [at, setAt] = useState(current.atLocal ?? "09:00");
+  const [publish, setPublish] = useState(current.publishing);
+  const [consent, setConsent] = useState(false);
+  const zone = current.timeZone;
+  const showPause = current.publishing && current.jobId !== null && current.jobRevision !== null;
+  const existing = current.existingPublicationName;
+  const available = !!zone && pairing?.state === "Verified" && data.setup.receiverConnected
+    && data.integration.enabled && data.reads.disclosures.inboxCaptureUrl !== null;
+  const next = current.nextAtUtc && zone && at === current.atLocal && publish
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full", timeStyle: "short", timeZone: zone })
+      .format(new Date(current.nextAtUtc))
+    : null;
+
+  function save() {
+    if (!pairing) return;
+    void run(() => telegramApi.saveSharedAgenda(data.familyId, {
+      pairingId: pairing.id,
+      pairingGeneration: pairing.generation,
+      expectedGrantRevision: current.grantRevision,
+      expectedJobRevision: current.jobRevision,
+      disclosureRevision: data.reads.disclosures.revision,
+      consentToSharedAgenda: !current.consentCurrent && consent,
+      publish,
+      atLocal: at,
+    }));
+  }
+
+  return (
+    <section className="telegram-shared-agenda" aria-labelledby="telegram-shared-agenda-title">
+      <h3 id="telegram-shared-agenda-title">{t("sharedAgenda.title")}</h3>
+      {pairing && <p><strong>{pairing.chatTitle}</strong> · @{pairing.botUsername}</p>}
+      <p>{t("sharedAgenda.scope")}</p>
+      {current.consentCurrent && <p role="status">{t("sharedAgenda.allowed")}</p>}
+      {!current.consentCurrent && current.consentReason && <TelegramReason reason={current.consentReason} />}
+      {!zone && <p>{t("sharedAgenda.chooseZone")}</p>}
+      {!available && <p>{t("sharedAgenda.needsGroup")}</p>}
+      {existing && <p>{t("sharedAgenda.existingJob", { name: existing })}</p>}
+      {available && (
+        <form className="telegram-form" onSubmit={(event) => { event.preventDefault(); save(); }}>
+          {!current.consentCurrent && (
+            <label className="telegram-check">
+              <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+              {t("sharedAgenda.consent")}
+            </label>
+          )}
+          <label className="telegram-check">
+            <input type="checkbox" checked={publish} disabled={!!existing}
+              onChange={(event) => setPublish(event.target.checked)} />
+            {t("sharedAgenda.publish")}
+          </label>
+          <label>
+            {t("sharedAgenda.hour", { zone })}
+            <input type="time" required value={at} onChange={(event) => setAt(event.target.value)} />
+          </label>
+          {next && <p>{t("nextRun", { date: next })}</p>}
+          {!next && publish && at && <p>{t("sharedAgenda.preview", { at, zone })}</p>}
+          <button type="submit" className="btn btn-primary"
+            disabled={(!current.consentCurrent && !consent) || (publish && !!existing)}>
+            {t(current.consentCurrent ? "sharedAgenda.save" : "sharedAgenda.activate")}
+          </button>
+        </form>
+      )}
+      <div className="telegram-actions">
+        {showPause && (
+          <button type="button" className="btn btn-secondary"
+            onClick={() => void run(() => telegramApi.pauseJob(data.familyId, current.jobId!, current.jobRevision!))}>
+            {t("sharedAgenda.pause")}
+          </button>
+        )}
+        {current.grantId && current.grantRevision !== null && (
+          <button type="button" className="btn btn-secondary" onClick={() => {
+            if (window.confirm(t("sharedAgenda.revokeConfirm")))
+              void run(() => telegramApi.revokeSharedAgenda(data.familyId, current.grantId!, current.grantRevision!));
+          }}>{t("sharedAgenda.revoke")}</button>
+        )}
+      </div>
+      {current.lastState && <p>{t(`states.${current.lastState}`, { defaultValue: t("unknownState") })}</p>}
+      {current.lastReason && <TelegramReason reason={current.lastReason} />}
+      {current.consentCurrent && pairing && <p>{t("sharedAgenda.ask", { bot: `@${pairing.botUsername}` })}</p>}
+    </section>
+  );
+}

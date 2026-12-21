@@ -6,4 +6,5 @@ namespace DomusMind.Application.Features.Lists.ToggleListItem;
 public sealed record ToggleListItemCommand(
     Guid ListId,
     Guid ItemId,
-    Guid RequestedByUserId) : ICommand<ToggleListItemResponse>;
+    Guid RequestedByUserId,
+    bool? Checked = null) : ICommand<ToggleListItemResponse>;

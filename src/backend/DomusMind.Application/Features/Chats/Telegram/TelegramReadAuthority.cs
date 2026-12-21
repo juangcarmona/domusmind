@@ -15,13 +15,16 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == grantId
-            && x.RevokedAtUtc == null && x.ExpiresAtUtc > now, ct);
-        if (grant is null || grant.CreatedAtUtc > now || grant.ExpiresAtUtc < grant.CreatedAtUtc.AddDays(1)
-            || grant.ExpiresAtUtc > grant.CreatedAtUtc.AddDays(30)) return null;
+            && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct);
+        if (grant is null || grant.CreatedAtUtc > now || grant.ExpiresAtUtc is { } expiry &&
+            (expiry < grant.CreatedAtUtc.AddDays(1) || expiry > grant.CreatedAtUtc.AddDays(30))) return null;
         var p = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == grant.PairingId
             && x.State == "Verified" && x.Generation == grant.PairingGeneration && x.FamilyId == grant.FamilyId, ct);
         var scope = TelegramReadScope.Parse(grant);
         if (p is null || scope is null) return null;
+        if (grant.ExpiresAtUtc is null && grant.ReadTimeZone !=
+            await db.Set<Domain.Family.Family>().Where(x => x.Id == FamilyId.From(grant.FamilyId))
+                .Select(x => x.TimeZoneId).SingleOrDefaultAsync(ct)) return null;
         string? requester = null;
         try
         {
@@ -44,7 +47,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
         var disclosure = await disclosures.ReadAsync(p.FamilyId, ct);
         if (grant.DisclosedRouteRevision != disclosure.Model.Revision || disclosure.Model.InboxCaptureUrl is null) return null;
         if (!await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == grant.Id && x.Revision == grant.Revision
-            && x.RevokedAtUtc == null && x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime, ct)) return null;
+            && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime), ct)) return null;
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == p.Id && x.State == "Verified"
             && x.Generation == p.Generation && x.Revision == p.Revision && x.EvidenceEpoch == p.EvidenceEpoch, ct)) return null;
         return new(p, grant, scope, disclosure.Route, disclosure.Fingerprint, requester);

@@ -4,6 +4,7 @@ using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
+using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
@@ -51,14 +52,18 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
                 .Select(x => new TelegramReadRow(x.Id.Value, "Área", x.Name.Value, null, null, null, null,
                     null, null, x.PrimaryOwnerId.HasValue ? x.PrimaryOwnerId.Value.Value : null, null)).ToListAsync(ct));
         }
-        var ordered = rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();
+        var ordered = question.PendingShopping
+            ? rows.ToArray()
+            : rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();
         var truncated = sourceTruncated || ordered.Length > Limit; var selected = ordered.Take(Limit).ToArray();
         var people = selected.Where(x => x.PersonId is not null).Select(x => MemberId.From(x.PersonId!.Value)).Distinct().ToArray();
         var names = await db.Set<Domain.Family.Family>().AsNoTracking().Where(x => x.Id == family).SelectMany(x => x.Members)
             .Where(x => people.Contains(x.Id)).Select(x => new { x.Id, Name = x.Name.Value }).ToDictionaryAsync(x => x.Id.Value, x => x.Name, ct);
         selected = selected.Select(x => x.PersonId is { } id && names.TryGetValue(id, out var name) ? x with { PersonName = name } : x).ToArray();
         return new(capability, question.From, question.To, scope.TimeZone.Id, selected, truncated,
-            capability == "Agenda" ? "Planes, tareas con fecha y elementos fechados de listas compartidas del alcance autorizado. No incluye calendarios externos ni notas." : "Sólo recursos compartidos del alcance autorizado.");
+            capability == "Agenda" ? "Planes, tareas con fecha y elementos fechados de listas compartidas del alcance autorizado. No incluye calendarios externos ni notas." : question.PendingShopping
+                ? "Productos pendientes de las listas de compra compartidas autorizadas."
+                : "Sólo recursos compartidos del alcance autorizado.");
     }
 
     private async Task<bool> AddLists(List<TelegramReadRow> rows, FamilyId family, TelegramReadScope scope, TelegramQuestion q, CancellationToken ct)
@@ -68,13 +73,20 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
             .Where(x => !x.IsArchived && (all || ids.Contains(x.Id)));
         if (q.Capability == "Lists")
         {
+            if (q.PendingShopping)
+            {
+                var shopping = ListKind.Create("shopping");
+                var legacyShopping = ListKind.Create("Shopping");
+                lists = lists.Where(list => list.Kind == shopping || list.Kind == legacyShopping);
+            }
             var headers = await lists.OrderBy(x => x.Id).Take(Limit + 1).Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
             rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id.Value, "Lista", x.Name)));
             var selected = headers.Take(Limit).Select(x => x.Id).ToArray();
             rows.AddRange(await lists.Where(x => selected.Contains(x.Id)).SelectMany(l => l.Items, (l, i) => new { l, i })
+                .Where(x => !q.PendingShopping || !x.i.Checked)
                 .OrderBy(x => x.l.Id).ThenBy(x => x.i.Order).Take(Limit + 1)
                 .Select(x => new TelegramReadRow(x.l.Id.Value, "Elemento", x.i.Name.Value, null, null, null, null,
-                    x.l.Name.Value, x.i.Checked, null, null)).ToListAsync(ct));
+                    x.l.Name.Value, x.i.Checked, null, null, x.i.Quantity)).ToListAsync(ct));
             return headers.Count > Limit;
         }
         var startLocal = q.From.ToDateTime(TimeOnly.MinValue); var endLocal = q.To.AddDays(1).ToDateTime(TimeOnly.MinValue);

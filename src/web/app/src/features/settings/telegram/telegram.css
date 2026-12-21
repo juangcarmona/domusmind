@@ -33,3 +33,21 @@
 .telegram-check input { width: var(--lh-space-6); height: var(--lh-space-6); }
 .telegram-settings .btn { min-height: var(--lh-control-height); }
 .telegram-settings summary { min-height: var(--lh-space-6); padding-block: var(--lh-space-1); cursor: pointer; }
+
+.telegram-shared-agenda,
+.telegram-existing {
+  padding: 1rem;
+  border: 1px solid var(--border, currentColor);
+  border-radius: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.telegram-existing > summary {
+  cursor: pointer;
+  min-height: 2rem;
+}
+
+.telegram-shared-agenda input[type="time"] {
+  display: block;
+  max-width: 12rem;
+}

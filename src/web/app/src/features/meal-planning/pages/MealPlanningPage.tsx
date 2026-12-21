@@ -3,7 +3,7 @@
 // /meal-planning/:weekStart   — specific week (ISO date aligned to household week start)
 
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import {
@@ -119,16 +119,15 @@ export function MealPlanningPage() {
     dispatch(copyFromPreviousWeek({ familyId: family.familyId, weekStart }));
   }
 
-  function handleRequestShoppingList() {
+  async function handleRequestShoppingList() {
     if (!currentPlan || !family?.familyId) return;
     dispatch(clearShoppingListStatus());
-    dispatch(
-      requestShoppingList({
-        planId: currentPlan.planId,
-        familyId: family.familyId,
-        shoppingListName: t("shoppingListAutoName", { date: weekStart }),
-      }),
-    );
+    const result = await dispatch(requestShoppingList({
+      planId: currentPlan.planId,
+      familyId: family.familyId,
+      shoppingListName: t("shoppingListAutoName", { date: weekStart }),
+    }));
+    if (requestShoppingList.fulfilled.match(result)) navigate(`/lists/${result.payload.shoppingListId}`);
   }
 
   function handleRetryLoad() {
@@ -319,7 +318,7 @@ export function MealPlanningPage() {
                 </div>
                 <div className="mp-plan-actions-right">
                   {currentPlan.shoppingListId ? (
-                    <span className="mp-plan-action-done">{t("shoppingListCreated")}</span>
+                    <Link className="mp-plan-action-done" to={`/lists/${currentPlan.shoppingListId}`}>{t("shoppingListCreated")}</Link>
                   ) : (
                     <button
                       type="button"

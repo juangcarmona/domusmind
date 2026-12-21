@@ -93,11 +93,77 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
         Assert.Equal(20, reply.Reply);
         Assert.Contains("DomusMind · consulta directa", reply.Text);
-        Assert.Contains("Agenda · 2026-12-22 al 2026-12-22 · Europe/Madrid", reply.Text);
+        Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", reply.Text);
         Assert.Contains("Ensayo compartido", reply.Text);
         Assert.DoesNotContain("OUTSIDE-AGENDA-GRANT", reply.Text);
         Assert.DoesNotContain("OTHER-CIVIL-DAY", reply.Text);
         Assert.DoesNotContain("OWNER-ONLY-", reply.Text);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task SharedAgendaIncludesNewEntriesAndStillAnswersWhenPublicationIsPaused()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = DateTimeOffset.Parse("2026-12-21T23:10:00Z");
+        var day = new DateOnly(2026, 12, 22);
+        var family = FamilyId.From(f.FamilyId);
+        CalendarEvent Plan(string title, EventTime time) => CalendarEvent.Create(CalendarEventId.New(), family,
+            EventTitle.Create(title), null, time, HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime);
+        await using var db = f.Open();
+        db.CalendarEvents.AddRange(Plan("Control de todo el día", EventTime.Day(day)),
+            Plan("Plan de la tarde", EventTime.Moment(day, new TimeOnly(16, 30))),
+            Plan("CONTROL-DIA-SIGUIENTE", EventTime.Day(day.AddDays(1))));
+        await db.SaveChangesAsync();
+
+        var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        Assert.True(settings.Grant!.AllSharedResources);
+        db.CalendarEvents.Add(Plan("Plan nuevo de la mañana", EventTime.Moment(day, new TimeOnly(9, 0))));
+        await db.SaveChangesAsync();
+
+        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
+            new("Agenda de prueba", settings.Grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
+        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id,
+            new(1, settings.Disclosures.Revision, true)));
+        await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, 2));
+
+        var execution = await harness.Mention("Hey, @fixture_bot! ¿Qué hay hoy?");
+        Assert.True(await harness.Produce(execution));
+        await harness.Deliver(execution);
+        var text = Assert.Single(f.Messages.Sent).Text;
+        Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", text);
+        Assert.Contains("Todo el día\n• Control de todo el día (Plan)", text);
+        Assert.Contains("Por hora\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
+        Assert.Contains("/agenda?date=2026-12-22", text);
+        Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
+        Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task EmptyAgendaAndUnavailableAgendaHaveDifferentReplies()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
+        var empty = await harness.Mention("@fixture_bot agenda del 2026-12-22");
+        Assert.True(await harness.Produce(empty));
+        await harness.Deliver(empty);
+        Assert.Contains("No hay entradas compartidas para este día.", Assert.Single(f.Messages.Sent).Text);
+
+        var unavailable = await harness.Mention("@fixture_bot agenda del 2026-12-22", 101);
+        f.Sql.BeforeRead = sql =>
+        {
+            if (sql.Contains("calendar_events", StringComparison.OrdinalIgnoreCase))
+                throw new TimeoutException("SYNTHETIC_PROJECTION_FAILURE");
+        };
+        Assert.True(await harness.Produce(unavailable));
+        f.Sql.BeforeRead = null;
+        await harness.Deliver(unavailable);
+        var text = f.Messages.Sent[1].Text;
+        Assert.Contains("La Agenda no está disponible en este momento.", text);
+        Assert.DoesNotContain("No hay entradas compartidas", text);
+        Assert.DoesNotContain("SYNTHETIC_PROJECTION_FAILURE", text);
         Assert.Equal(0, f.Assistant.Calls);
     }
 

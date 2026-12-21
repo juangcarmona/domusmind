@@ -13,7 +13,32 @@ export interface ReadSettings { canManage: boolean; disclosures: Disclosures; gr
 export interface Scope { allSharedResources: boolean; resourceIds: string[] }
 export interface GrantRequest extends Scope { capabilities: Capability[]; readTimeZone: string; expiryDays: number; allowInference: boolean; disclosureRevision: string; acknowledgeExternalProcessing: boolean }
 export interface JobRequest extends Scope { name: string; grantId: string; timeZone: string; atLocal: string; quietStart: string; quietEnd: string; expectedRevision: number }
-export interface Job extends Omit<JobRequest, "expectedRevision"> { id: string; producer: string; state: string; reason: string | null; revision: number; nextAtUtc: string | null; lastState: string | null; lastReason: string | null; lastAtUtc: string | null }
+export interface Job extends Omit<JobRequest, "expectedRevision"> { id: string; producer: string; state: string; reason: string | null; revision: number; nextAtUtc: string | null; lastState: string | null; lastReason: string | null; lastAtUtc: string | null; isSharedAgendaSchedule: boolean }
 export interface Publications { canManage: boolean; jobs: Job[] }
-export interface Snapshot { familyId: string; integration: Integration; reads: ReadSettings; publications: Publications; setup: Setup }
+export interface SharedAgendaSettings {
+  timeZone: string | null;
+  grantId: string | null;
+  grantRevision: number | null;
+  consentCurrent: boolean;
+  consentReason: string | null;
+  jobId: string | null;
+  jobRevision: number | null;
+  atLocal: string | null;
+  publishing: boolean;
+  nextAtUtc: string | null;
+  lastState: string | null;
+  lastReason: string | null;
+  existingPublicationName: string | null;
+}
+export interface SharedAgendaRequest {
+  pairingId: string;
+  pairingGeneration: number;
+  expectedGrantRevision: number | null;
+  expectedJobRevision: number | null;
+  disclosureRevision: string;
+  consentToSharedAgenda: boolean;
+  publish: boolean;
+  atLocal: string;
+}
+export interface Snapshot { familyId: string; integration: Integration; reads: ReadSettings; publications: Publications; setup: Setup; sharedAgenda: SharedAgendaSettings }
 export type Run = <T>(operation: () => Promise<T>) => Promise<T | undefined>;

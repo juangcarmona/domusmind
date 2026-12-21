@@ -17,10 +17,15 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             x => x.PairingId == pairing.Id && x.TelegramUserId == message.SenderId && x.RevokedAtUtc == null, ct);
         if (binding is null || binding.FamilyId != pairing.FamilyId || binding.BotId != botId) return null;
         var now = clock.GetUtcNow().UtcDateTime;
-        var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.PairingId == pairing.Id
-            && x.RevokedAtUtc == null && x.ExpiresAtUtc > now && x.PairingGeneration == pairing.Generation, ct);
-        if (grant is null || grant.FamilyId != pairing.FamilyId || grant.ExpiresAtUtc < grant.CreatedAtUtc.AddDays(1)
-            || grant.ExpiresAtUtc > grant.CreatedAtUtc.AddDays(30) || grant.CreatedAtUtc > now) return null;
+        var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
+        var directAgenda = question.Capability == "Agenda" && !question.NeedsInference;
+        var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
+            .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
+                && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now)
+                && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
+        var grant = directAgenda || question.IsAction ? grants.SingleOrDefault(x => x.ExpiresAtUtc == null) : null;
+        grant ??= grants.SingleOrDefault(x => x.ExpiresAtUtc != null);
+        if (grant is null) return null;
         var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);
         if (authorized is null || authorized.Pairing.Generation != pairing.Generation
             || authorized.Grant.Revision != grant.Revision || authorized.Pairing.EvidenceEpoch != epoch) return null;
@@ -40,6 +45,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                 : execution.BindingId is not null && await db.Set<TelegramIdentityBindingRecord>().AnyAsync(x => x.Id == execution.BindingId
                     && x.RevokedAtUtc == null && x.Revision == execution.BindingRevision, ct))
             && await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
-                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision && x.ExpiresAtUtc > now, ct);
+                && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision
+                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct);
     }
 }

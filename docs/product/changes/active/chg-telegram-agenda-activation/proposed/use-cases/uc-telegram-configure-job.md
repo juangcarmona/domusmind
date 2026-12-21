@@ -22,24 +22,23 @@ A manager creates or changes a job through authenticated household access.
 
 ## Preconditions
 
-The manager has current household authority and a valid paired group. The proposed configuration has a valid scope for the verified group. Authorization must be current when DomusMind commits enablement.
+The manager has current household authority and a verified paired group. Source access is limited to the Agenda that the whole group may see.
 
 ## Main Flow
 
-1. The manager chooses a named producer and scope; the initial option is a household Agenda read/summary.
-2. The manager selects the paired group audience, schedule and IANA timezone, with default configurable quiet hours of 22:00–08:00 in that timezone.
-3. DomusMind shows the local schedule, DST/late-skip rules, producer and external data disclosures. Daily 09:00 Europe/Madrid is only a suggested option requiring explicit selection.
-4. The manager explicitly enables that exact configuration. In the Agenda screen that confirmation may grant the minimum expiring authority for this publication and enable it together.
-5. DomusMind records authorization metadata and shows the enabled state and next eligible occurrence.
+1. On the group Agenda screen, the manager reviews the target group, shared scope including future eligible entries, and disclosure, and grants access explicitly.
+2. Bound members may ask for the shared Agenda using a real mention. The manager can independently choose a local publication time and confirm the zone and schedule.
+3. DomusMind shows the candidate next occurrence and the applicable quiet-hours rules. The manager explicitly activates the schedule.
+4. DomusMind records the committed schedule and shows its next eligible occurrence. Repeating the same save after a lost response returns the existing outcome.
 
 ## Alternative Flows
 
-When linking, verification or renewal is needed, show the required control and preserve the draft. Pause blocks queued work and retries; resume requires current valid authority and no catch-up replay. Revoke stops the grant. Scope, producer, destination, schedule, timezone or quiet-hours changes require explicit enablement again and invalidate pending old-configuration work.
+Pausing or editing the schedule preserves read access. Revoking shared Agenda consent stops both paths. When verifiable audience or consent is lost, keep the saved schedule visible and recover the missing authority before reactivation. Existing grants and jobs keep their authority and scope until the manager explicitly changes them.
 
 ## Failure Conditions
 
-Missing timezone, scope, producer, current consent or verifiable audience prevents enablement. Retrying an uncertain activation discovers its recorded outcome. A competing edit requires reconciliation before confirmation. Pairing alone never creates a running job.
+Unknown audience or stale consent prevents disclosure. An invalid or conflicting save leaves no partially enabled configuration. A pending result from a superseded revision cannot be sent.
 
 ## Postconditions
 
-Only the chosen read/produce/send authority exists. No household record mutation is authorized, and the manager can inspect, pause or revoke the job.
+One consent covers current and future eligible shared Agenda entries. Only one explicitly enabled schedule per configured job can produce an authorized occurrence.

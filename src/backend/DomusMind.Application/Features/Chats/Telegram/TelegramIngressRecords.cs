@@ -29,7 +29,7 @@ public sealed class TelegramReadGrantRecord
     public bool AllowInference { get; set; }
     public string DisclosedRouteRevision { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
-    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
 }
 

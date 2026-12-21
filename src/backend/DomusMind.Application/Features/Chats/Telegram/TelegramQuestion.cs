@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnly To, bool IsAction,
-    bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false)
+    bool NeedsInference, string? Clarification, bool HasExplicitPeriod = false, bool PendingShopping = false)
 {
     public static TelegramQuestion Parse(string original, TimeZoneInfo zone, DateTimeOffset now)
     {
@@ -14,8 +14,10 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
         if (Regex.IsMatch(text, @"\b(anade|anademe|anadir|agrega|crea|creame|crear|borra|borrar|elimina|cancela|marca|asigna|asignar|programa|reprograma|reprogramar|modifica|cambia|actualiza|actualizar|mueve|mover|anota|anotar|apunta|apuntar|pon|poner|edita|editar|quita|quitar|pospon|posponer|aplaza|aplazar|termina|terminar|completar|recuerda|recuerdame|avisame|create|add|delete|update|schedule|complete)\b"))
             return new(null, today, today, true, false, null);
         var agenda = Regex.IsMatch(text, @"\b(agenda|planes|plan|evento|eventos|calendario|calendar|hoy|manana|today|tomorrow)\b");
-        var tasks = Regex.IsMatch(text, @"\b(tarea|tareas|pendientes|task|tasks)\b");
-        var lists = Regex.IsMatch(text, @"\b(lista|listas|compras|compra|list|lists)\b");
+        var shopping = Regex.IsMatch(text, @"\b(compra|compras|comprar)\b");
+        var tasks = Regex.IsMatch(text, @"\b(tarea|tareas|task|tasks)\b") ||
+            !shopping && Regex.IsMatch(text, @"\bpendientes\b");
+        var lists = shopping || Regex.IsMatch(text, @"\b(lista|listas|list|lists)\b");
         var areas = Regex.IsMatch(text, @"\b(area|areas|responsabilidades|responsable|responsables|responsibility|responsibilities)\b");
         var capabilities = new List<string>();
         if (tasks) capabilities.Add("Tasks"); if (lists) capabilities.Add("Lists"); if (areas) capabilities.Add("Areas");
@@ -46,7 +48,8 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
         }
         catch (ArgumentOutOfRangeException) { return Invalid(today); }
         return new(capability, from, to, false, Regex.IsMatch(text,
-            @"\b(recomienda|aconseja|prioriza|compara|explica|recommend|suggest|compare|explain)\b|\bpor que\b"), null, explicitPeriod);
+            @"\b(recomienda|aconseja|prioriza|compara|explica|recommend|suggest|compare|explain)\b|\bpor que\b"), null, explicitPeriod,
+            shopping && capability == "Lists" && Regex.IsMatch(text, @"\b(falta|faltan|queda|quedan|pendiente|pendientes)\b"));
     }
     private static TelegramQuestion Invalid(DateOnly today) => new(null, today, today, false, false,
         "Indica una fecha o un intervalo de hasta 31 días con formato AAAA-MM-DD.");

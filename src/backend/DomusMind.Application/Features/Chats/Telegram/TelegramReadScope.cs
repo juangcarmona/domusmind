@@ -17,6 +17,8 @@ public sealed record TelegramReadScope(IReadOnlyList<string> Capabilities, bool 
             if (capabilities.Length is < 1 or > 4 || capabilities.Distinct().Count() != capabilities.Length
                 || capabilities.Any(x => !SupportedCapabilities.Contains(x)) || resources.Length is < 1 or > 100
                 || !TimeZoneInfo.TryFindSystemTimeZoneById(grant.ReadTimeZone, out var zone) || !zone.HasIanaId) return null;
+            if (grant.ExpiresAtUtc is null && (grant.AllowInference || !all || !capabilities.SequenceEqual(["Agenda"])))
+                return null;
             if (all) return new(capabilities, true, [], zone);
             var ids = resources.Select(x => Guid.TryParse(x, out var id) ? id : Guid.Empty).ToArray();
             return ids.Any(x => x == Guid.Empty) || ids.Distinct().Count() != ids.Length ? null : new(capabilities, false, ids, zone);

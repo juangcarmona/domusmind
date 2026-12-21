@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Assistant;
@@ -14,17 +15,31 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
     {
         var question = TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow());
         var requester = authorization.RequesterName ?? "Consulta de grupo";
-        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa") =>
-            new(TelegramAnswerText.Parts(requester + " · " + producer, text, AppReadUrl), producer);
+        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa", string? readUrl = null) =>
+            new(TelegramAnswerText.Parts(requester + " · " + producer,
+                readUrl is null ? text : text + "\nAbrir Agenda: " + readUrl, readUrl ?? AppReadUrl), producer);
         if (question.IsAction) return Direct(CaptureInstruction());
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
             return Direct("Esta capacidad no está autorizada para el grupo. Pide a una persona gestora que revise el alcance en DomusMind.");
         if (question.NeedsInference && !authorization.Grant.AllowInference)
             return Direct("Este permiso sólo permite consultas directas. Pregunta por Agenda, Tareas, Listas compartidas o Áreas; la inferencia necesita autorización explícita.");
+        var agendaDay = question.Capability == "Agenda" && question.From == question.To && !question.NeedsInference;
+        var agendaUrl = agendaDay && AppReadUrl is { } url
+            ? new Uri(new Uri(url), FormattableString.Invariant($"agenda?date={question.From:yyyy-MM-dd}")).AbsoluteUri
+            : null;
         TelegramReadProjection projection;
         try { projection = await context.ReadAsync(authorization, question, ct); }
+        catch (Exception error) when (agendaDay && (error is TelegramOperationException or TimeoutException
+            || error is DbException { IsTransient: true }
+            || error is InvalidOperationException { InnerException: TimeoutException or DbException { IsTransient: true } }))
+        {
+            return Direct("La Agenda no está disponible en este momento.", readUrl: agendaUrl);
+        }
         catch (TelegramOperationException) { return Direct("Acota los recursos y un intervalo válido de hasta 31 días para esta zona horaria."); }
+        if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
+        if (question.PendingShopping && !question.NeedsInference)
+            return Direct(TelegramAnswerText.RenderPendingShopping(projection));
         if (!question.NeedsInference) return Direct(TelegramAnswerText.Render(projection));
         try
         {
