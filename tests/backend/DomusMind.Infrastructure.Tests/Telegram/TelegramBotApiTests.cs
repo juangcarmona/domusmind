@@ -124,17 +124,62 @@ public sealed class TelegramBotApiTests
         Assert.Equal(0, fixture.Handler.Calls);
     }
 
+    [Fact]
+    public async Task AttachmentDownloadUsesTheFixedBotEndpointAndExpectedLength()
+    {
+        const string bytes = "%PDF-synthetic-transport";
+        await using var fixture = new WireFixture(
+            FileResponse("documents/synthetic.pdf", bytes.Length),
+            documentBytes: bytes);
+        await using var result = await fixture.Client.OpenAsync(9000000001, "synthetic_pdf", bytes.Length, default);
+        using var content = new StreamReader(result.Content);
+        Assert.Equal(bytes, await content.ReadToEndAsync());
+        Assert.Equal(2, fixture.Handler.Calls);
+        Assert.Equal("api.telegram.org", fixture.Handler.Uri!.Host);
+        Assert.Equal($"/file/bot{Token}/documents/synthetic.pdf", fixture.Handler.Uri.AbsolutePath);
+        Assert.Equal(HttpMethod.Get, fixture.Handler.Method);
+    }
+
+    [Theory]
+    [InlineData("documents/../synthetic.pdf", 20)]
+    [InlineData("/documents/synthetic.pdf", 20)]
+    [InlineData("documents/synthetic.pdf", 19)]
+    public async Task AttachmentDescriptorWithUntrustedPathOrLengthStopsBeforeDownload(string path, int reportedLength)
+    {
+        await using var fixture = new WireFixture(
+            FileResponse(path, reportedLength),
+            documentBytes: "file that must not be fetched");
+        var error = await Assert.ThrowsAsync<TelegramTransportUnavailableException>(() =>
+            fixture.Client.OpenAsync(9000000001, "synthetic_pdf", 20, default));
+        Assert.DoesNotContain(Token, error.ToString());
+        Assert.Equal(1, fixture.Handler.Calls);
+        Assert.EndsWith("/getFile", fixture.Handler.Uri!.AbsolutePath);
+    }
+
+    [Fact]
+    public async Task AttachmentDownloadRequiresTheOriginalBotBeforeRequestingFileMetadata()
+    {
+        await using var fixture = new WireFixture("{}", documentBytes: "synthetic fixture");
+        await Assert.ThrowsAsync<TelegramTransportUnavailableException>(() =>
+            fixture.Client.OpenAsync(9000000002, "synthetic_pdf", 20, default));
+        Assert.Equal(0, fixture.Handler.Calls);
+    }
+
+    private static string FileResponse(string path, int length) =>
+        System.Text.Json.JsonSerializer.Serialize(new { ok = true, result = new { file_path = path, file_size = length } });
+
     private sealed class WireFixture : IAsyncDisposable
     {
         private readonly string _file = Path.GetTempFileName();
         private readonly HttpClient _http;
         public WireHandler Handler { get; }
         public TelegramBotApi Client { get; }
-        public WireFixture(string response, HttpStatusCode status = HttpStatusCode.OK)
+        public WireFixture(string response, HttpStatusCode status = HttpStatusCode.OK, string? documentBytes = null)
         {
             File.WriteAllText(_file, Token);
-            Handler = new WireHandler(response, status); _http = new(Handler);
-            Client = new(_http, new StaticOptions(new() { Enabled = true, BotTokenFile = _file }));
+            Handler = new WireHandler(response, status, documentBytes); _http = new(Handler);
+            Client = new(_http, new StaticOptions(new() { Enabled = true, BotTokenFile = _file,
+                DocumentImportEnabled = documentBytes is not null }));
         }
         public ValueTask DisposeAsync() { _http.Dispose(); File.Delete(_file); return ValueTask.CompletedTask; }
     }
@@ -144,7 +189,7 @@ public sealed class TelegramBotApiTests
         public TelegramOptions Get(string? name) => value;
         public IDisposable? OnChange(Action<TelegramOptions, string?> listener) => null;
     }
-    private sealed class WireHandler(string response, HttpStatusCode status) : HttpMessageHandler
+    private sealed class WireHandler(string response, HttpStatusCode status, string? documentBytes = null) : HttpMessageHandler
     {
         public Uri? Uri { get; private set; }
         public HttpMethod? Method { get; private set; }
@@ -154,7 +199,10 @@ public sealed class TelegramBotApiTests
         {
             Calls++; Uri = request.RequestUri; Method = request.Method;
             Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(ct);
-            return new HttpResponseMessage(status) { Content = new StringContent(response) };
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(Method == HttpMethod.Get && documentBytes is not null ? documentBytes : response),
+            };
         }
     }
 }

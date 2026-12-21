@@ -144,14 +144,37 @@ public sealed class TelegramDocumentImportPostgreSqlTests
         Assert.Single(harness.Fixture.Messages.Sent);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task Audience_change_after_commit_suppresses_the_receipt_and_keeps_custody()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        await using var harness = await ImportHarness.CreateAsync();
+        int observations = 0;
+        harness.Fixture.Bot.DuringCount = async () =>
+        {
+            if (++observations == 3)
+                await harness.Fixture.Send(new RevokeTelegramIdentityCommand(harness.Fixture.FamilyId, harness.Fixture.MemberId));
+        };
+
+        await harness.ReceiveAsync("@fixture_bot guarda para la familia: MENÚ SINTÉTICO", 50);
+        await harness.ProcessAsync();
+
+        await using var db = harness.Fixture.Open();
+        var document = await db.Set<HouseholdDocument>().SingleAsync();
+        Assert.Single(document.Revisions);
+        var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
+        Assert.Equal(document.Id.Value, intent.DocumentId);
+        Assert.Equal("ReceiptSuppressed", intent.State);
+        Assert.Empty(harness.Fixture.Messages.Sent);
+    }
+
     private sealed class ImportHarness(TelegramDatabaseFixture fixture, TelegramStreamRecord lease, string root,
-        FakeFiles files, CommitControl commit, Guid secondBinding) : IAsyncDisposable
+        FakeFiles files, CommitControl commit) : IAsyncDisposable
     {
         public TelegramDatabaseFixture Fixture => fixture;
         public string Root => root;
         public FakeFiles Files => files;
         public CommitControl Commit => commit;
-        public Guid SecondBinding => secondBinding;
 
         [SupportedOSPlatform("linux")]
         public static async Task<ImportHarness> CreateAsync()
@@ -185,7 +208,7 @@ public sealed class TelegramDocumentImportPostgreSqlTests
             fixture.Bot.Count = 3;
             Assert.Equal("Verified", (await fixture.Send(new AttestTelegramAudienceCommand(fixture.FamilyId,
                 fixture.ManagerId, [first, second]))).State);
-            return new ImportHarness(fixture, lease, volume, files, commit, second);
+            return new ImportHarness(fixture, lease, volume, files, commit);
         }
 
         public async Task ReceiveAsync(string caption, long id, bool mention = true, bool forwarded = false,

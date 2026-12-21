@@ -22,6 +22,8 @@ La pantalla móvil es `/documents`. La API autenticada parte de `/api/families/{
 
 Quedan por decidir retención, archivo, borrado, salida del dueño, recuperación habitual, RPO/RTO y registro de infraestructura. El operador necesita una ubicación en Node-Home, UID/GID, espacio para original y spool, un corte de restauración conjunto y un entorno de cualificación separado. La asociación con un activo requiere la decisión #252 y la autorización del otro contexto. [PR #246](https://github.com/juangcarmona/domusmind/pull/246) · [#252](https://github.com/juangcarmona/domusmind/issues/252) · [#255](https://github.com/juangcarmona/domusmind/issues/255)
 
+En la copia sintética de PostgreSQL 17 y del volumen privado se verificaron los hashes, longitudes y permisos de las dos versiones conservadas. Al reiniciar la copia, A abrió la revisión vigente y B recibió una denegación para ficha y descarga tras la revocación. El enlace registrado durante la caída del volumen seguía disponible para A. La prueba cubre la revocación incluida en el corte. La conciliación de revocaciones posteriores al respaldo requiere el registro de operación aplicable antes de abrir lecturas.
+
 ## Repetición móvil
 
 En un backend local y una base dedicados al ensayo, crear la familia en español y provisionar dos cuentas `@example.invalid`. La persona A sube y gestiona. La persona B tiene acceso al hogar y recibe acceso al PDF durante el ejercicio. El script comprueba subida y descarga del menú, búsqueda por título, contrato y factura generados durante la prueba, registro de enlace externo, concesión, reemplazo y revocación.
