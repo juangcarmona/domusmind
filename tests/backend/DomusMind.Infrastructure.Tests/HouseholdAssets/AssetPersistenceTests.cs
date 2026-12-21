@@ -138,22 +138,25 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
     public async Task MigrationRollbackRequiresEmptyAssetTables()
     {
         var isolated = new AssetPostgreSqlFixture();
-        await isolated.InitializeAsync();
+        const string mainMigration = "20261216004950_AddProductionExternalIdentity";
         try
         {
+            await isolated.InitializeAtMigrationAsync(mainMigration);
             await using var db = isolated.CreateContext();
             var migrations = db.Database.GetMigrations().ToArray();
-            var previous = migrations[^2];
+            var assetMigration = Assert.Single(migrations, name => name.EndsWith("_AddHouseholdAssetFoundation"));
+            var previous = migrations[Array.IndexOf(migrations, assetMigration) - 1];
+            Assert.Equal(mainMigration, (await db.Database.GetAppliedMigrationsAsync()).Last());
             var migrator = db.GetService<IMigrator>();
-            await migrator.MigrateAsync(previous);
-            await db.Database.MigrateAsync();
+            await migrator.MigrateAsync(assetMigration);
+            Assert.True(await db.Families.AsNoTracking().AnyAsync(family => family.Id == isolated.FamilyId));
             var id = AssetId.New();
             db.Set<Asset>().Add(Asset.Create(id, isolated.FamilyId, "Preserve this", "Other"));
             await db.SaveChangesAsync();
             var error = await Assert.ThrowsAsync<PostgresException>(() => migrator.MigrateAsync(previous));
             Assert.Equal("P0001", error.SqlState);
             Assert.Equal("Preserve this", (await db.Set<Asset>().AsNoTracking().SingleAsync(x => x.Id == id)).Name);
-            Assert.Equal(migrations[^1], (await db.Database.GetAppliedMigrationsAsync()).Last());
+            Assert.Equal(assetMigration, (await db.Database.GetAppliedMigrationsAsync()).Last());
         }
         finally { await isolated.DisposeAsync(); }
     }

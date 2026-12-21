@@ -6,6 +6,8 @@ using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
 using Xunit;
 
@@ -26,7 +28,9 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
 
     public DomusMindDbContext CreateContext() => new(Options);
 
-    public async Task InitializeAsync()
+    public Task InitializeAsync() => InitializeAtMigrationAsync();
+
+    public async Task InitializeAtMigrationAsync(string? targetMigration = null)
     {
         adminConnection = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES");
         if (string.IsNullOrWhiteSpace(adminConnection)) return;
@@ -38,7 +42,7 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
         var connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema }.ConnectionString;
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options;
         await using var db = CreateContext();
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync(targetMigration);
         var family = Family.Create(FamilyId, FamilyName.Create("Assets household"), "en", DateTime.UtcNow);
         family.AddMember(MemberId, MemberName.Create("Responsible member"), MemberRole.Adult, DateTime.UtcNow);
         var other = Family.Create(ForeignFamilyId, FamilyName.Create("Other household"), "en", DateTime.UtcNow);
