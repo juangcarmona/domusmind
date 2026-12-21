@@ -15,7 +15,7 @@ Keep an explicitly selected attachment under the household’s Document access p
 
 ## Trigger
 
-An enrolled member explicitly selects one attachment in the verified family group.
+An enrolled member addresses the bot with a Telegram mention and `importar:` followed by a title in the caption of an original PDF in the verified family group.
 
 ## Preconditions
 
@@ -24,9 +24,9 @@ The verified group, originating update, selecting member and binding are current
 ## Main Flow
 
 1. Admit the member’s selected attachment for a short-lived review in DomusMind.
-2. In their own authenticated session the member approves the file and its audience.
-3. Recheck the authority and persist the validated original using the web custody policy.
-4. Show the private result in DomusMind.
+2. In their authenticated Documents session, the sender reviews the PDF title and confirms private import.
+3. Revalidate group and sender authority, retrieve the selected file and run the web PDF custody policy.
+4. Revalidate authority before availability and present the result under the sender’s document permissions.
 
 ## Alternative Flows
 
@@ -38,4 +38,4 @@ Unknown provenance, an invalid binding, revoked authority or unreliable download
 
 ## Postconditions
 
-An authorized Document revision is available only after durable custody. Its availability creates no Telegram disclosure.
+The original becomes available as a private Document revision after durable custody and commit. The sender can share it through ordinary document permissions.

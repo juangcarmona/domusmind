@@ -18,7 +18,9 @@ A person with an attachment already shared in the family Telegram group must cur
 
 ## Intended Product Outcome
 
-In a verified group, an enrolled member can select one already-posted attachment for explicit private review. In an authenticated DomusMind session the member confirms the file, title and audience. DomusMind takes custody through the same validated document ingestion policy as web upload. The member sees the outcome in DomusMind. The group receives no title, preview, attachment or success receipt.
+In the verified family group, an enrolled member addresses the configured bot with a real Telegram mention in the caption of their original PDF. For example, `@<bot> importar: Menú del colegio`. The words after `importar:` suggest the document title. The original sender reviews the suggestion in their own authenticated Documents session and explicitly confirms a private import. The ordinary document permissions apply if they later select readers.
+
+DomusMind retrieves the selected attachment only after confirmation and uses the web upload policy for validation, private custody and the first revision. The member receives the result in Documents. A caption cannot itself grant access to other members or trigger a search or publication.
 
 ## Rationale
 
@@ -26,20 +28,22 @@ Choosing the file and audience explicitly preserves household document authoriza
 
 ## Affected Product Areas
 
-Telegram admission and identity proof, Household membership, and Household Documents ingestion. Daily Agenda maintains its current schedule, audience rules and receiver.
+Telegram admission and identity proof, household membership, and Household Documents ingestion. The existing receiver handles the eligible update. Group verification and the actor's current binding authorize selection and confirmation. The Agenda consent is for Agenda.
 
 ## Open Questions
 
-Approve the selected-message interaction and how the currently bound member proves authorization to nominate that attachment. Agree file and time limits, consent wording and expiration of abandoned intents. Check the Bot API limit and fall back to authenticated web upload for unsupported files. Keep transport credentials under the owner of the bot.
+Review the real caption interaction, the 15-minute confirmation window, and the wording of the private import step. The isolated candidate uses the web PDF limit of 10 MiB. Telegram's cloud API has a 20 MB file download limit and uses UTF-16 for caption entity offsets. Offer authenticated web upload when the candidate's file or provenance rules prevent import. [Telegram file transport](https://core.telegram.org/bots/api#getfile) · [Caption entity positions](https://core.telegram.org/bots/api#messageentity)
+
+Keep the optional feature disabled until approval and operational qualification. Confirm credentials, operating conditions, scanning or quarantine, and recovery alongside the web upload decisions. Keep transport credentials under the owner of the bot.
 
 ## Product Acceptance
 
-Sequence gate. Review and rebase this draft against accepted Household Documents and verified web upload and recovery before requesting approval or delivery. Use the same synthetic menu as the web acceptance.
+The existing Household Documents proposal remains the authority for custody and access. Use its synthetic menu in an isolated environment with a simulated Bot API. A supervised operational trial needs separate approval.
 
-- An active, bound member of the verified group explicitly nominates the attachment. The authenticated reviewer is that member and still has upload authority at confirmation.
-- Ordinary posts, forwarded content, unbound actors, audience changes and stale or revoked requests do not start a download. Duplicate updates or repeated confirmations produce at most one logical import and one available revision.
-- Interrupted download, validation failure and revoked permission keep the original unavailable throughout the attempt. A success state appears only after durable bytes, assigned audience and revision are committed together from the user’s perspective. A different member can open only with a grant.
-- Exercise byte limits, interrupted staging, private receipt, and coordinated restore of the file, metadata and access policy on a separate test medium.
+- An active, bound member sends a PDF under the caption invocation and sees the title proposal only in their Documents session. The correct actor reviews and confirms the PDF and the private destination. Another member cannot see or confirm the intent.
+- Verify ordinary and forwarded posts, other bots, caption text without a mention entity, unknown audience and an unbound sender. Confirm that expired and revoked intents leave downloads at zero. Repeat one update and confirmation and check a single available revision.
+- Interrupt the download and revoke group or binding during transfer. An available document requires durable validated bytes and a committed revision. Another member can open it with an explicit document grant.
+- Exercise byte limits, interrupted staging, the private result and a coordinated restore of file, metadata and access policy. The outward group message count stays at zero.
 
 ## Out of Scope
 

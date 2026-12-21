@@ -11,7 +11,7 @@ verification:
 
 ## Requirement
 
-An explicit original selection in the verified group can initiate a bounded review. Download and ingestion require current member and destination authority and the selecting member’s authenticated confirmation. Only an authorized, fully validated revision is published in Documents. Import status is visible to the authorized reviewer in DomusMind.
+A real mention of the configured bot and an explicit import caption on an original PDF initiate a bounded review in the verified group. Download and custody require revalidated group and household authority, the sender’s active identity binding, and their authenticated confirmation of a private document. A fully validated revision becomes available after commit. Import status is visible in the sender’s Documents session.
 
 ## Rationale
 
