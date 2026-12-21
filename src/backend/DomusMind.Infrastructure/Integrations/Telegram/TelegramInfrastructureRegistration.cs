@@ -29,6 +29,8 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramDocumentImportDelivery>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
+        if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
+            services.AddScoped<TelegramGroupDocumentAnswers>();
         services.AddScoped<TelegramPublicationScheduler>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramPublicationWorker>();
         services.AddScoped<TelegramResultDelivery>();

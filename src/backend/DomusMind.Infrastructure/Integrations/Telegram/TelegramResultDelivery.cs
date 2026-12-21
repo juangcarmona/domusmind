@@ -9,7 +9,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
-    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock)
+    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
+    TelegramGroupDocumentAnswers? documents = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -53,6 +54,9 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
 
     private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)
     {
+        if (row.IsDocumentSearch)
+            return documents is not null && await admission.IsCurrentAsync(row, ct)
+                && await documents.IsCurrentAsync(row, result.DocumentEvidence, ct);
         var current = await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct);
         return current is not null && (result.Producer != TelegramHerdSpecialist.Producer || current.AllowsHerd)
             && await admission.IsCurrentAsync(row, ct);

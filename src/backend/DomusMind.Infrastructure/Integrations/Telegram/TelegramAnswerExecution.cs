@@ -8,7 +8,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
-    TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock)
+    TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
+    TelegramGroupDocumentAnswers? documents = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -36,15 +37,10 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         production.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            var job = row.JobId is null ? null : await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == row.JobId, production.Token);
-            var access = await AuthorizeAsync(row, job, production.Token);
-            if (access is null || !await admission.IsCurrentAsync(row, production.Token))
-            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
-            var answer = job is null ? await producer.ProduceAsync(access, input!, production.Token)
-                : await daily.ProduceAsync(job, row, access, production.Token);
-            access = await AuthorizeAsync(row, job, production.Token);
-            if (access is null || !await admission.IsCurrentAsync(row, production.Token))
+            var answer = row.IsDocumentSearch
+                ? await ProduceDocumentAnswerAsync(row, input!, production.Token)
+                : await ProduceAgendaOrReadAnswerAsync(row, input, production.Token);
+            if (answer is null)
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
             if (!await CommitAsync(row, claim, answer, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authority_or_claim_changed", ct); return false; }
@@ -53,6 +49,27 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         { await finalizer.CloseAsync(id, "Failed", "production_failed", ct); return false; }
+    }
+
+    private async Task<TelegramProducedAnswer?> ProduceDocumentAnswerAsync(TelegramExecutionRecord row,
+        string input, CancellationToken ct)
+    {
+        if (documents is null || !await admission.IsCurrentAsync(row, ct)) return null;
+        var answer = await documents.ProduceAsync(row, input, ct);
+        return answer is not null && await documents.IsCurrentAsync(row, answer.DocumentEvidence, ct) ? answer : null;
+    }
+
+    private async Task<TelegramProducedAnswer?> ProduceAgendaOrReadAnswerAsync(TelegramExecutionRecord row,
+        string? input, CancellationToken ct)
+    {
+        var job = row.JobId is null ? null : await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == row.JobId, ct);
+        var access = await AuthorizeAsync(row, job, ct);
+        if (access is null || !await admission.IsCurrentAsync(row, ct)) return null;
+        var answer = job is null ? await producer.ProduceAsync(access, input!, ct)
+            : await daily.ProduceAsync(job, row, access, ct);
+        access = await AuthorizeAsync(row, job, ct);
+        return access is not null && await admission.IsCurrentAsync(row, ct) ? answer : null;
     }
 
     private Task<AuthorizedTelegramRead?> AuthorizeAsync(TelegramExecutionRecord row, TelegramPublicationJobRecord? job, CancellationToken ct) =>

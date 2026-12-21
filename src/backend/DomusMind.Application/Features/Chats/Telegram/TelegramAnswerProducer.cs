@@ -2,11 +2,12 @@ using System.Data.Common;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Application.Features.Documents;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
-    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false);
+    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)

@@ -4,7 +4,8 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // No inference or household source queries here. Admission records authority for later re-evaluation.
-public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock)
+public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock,
+    TelegramGroupDocumentAnswers? documents = null)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -18,6 +19,15 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         if (binding is null || binding.FamilyId != pairing.FamilyId || binding.BotId != botId) return null;
         var now = clock.GetUtcNow().UtcDateTime;
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
+        var execution = new TelegramExecutionRecord { Id = Guid.NewGuid(), PairingId = pairing.Id,
+            FamilyId = pairing.FamilyId, BotId = botId, UpdateId = updateId, ChatId = pairing.ChatId,
+            ReplyToMessageId = message.MessageId, BindingId = binding.Id, PairingGeneration = pairing.Generation,
+            BindingRevision = binding.Revision, StreamEpoch = epoch, ReceivedAtUtc = now, BodyExpiresAtUtc = now.AddHours(24) };
+        if (documents is not null && !question.IsAction && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text))
+        {
+            execution.IsDocumentSearch = true;
+            return await documents.IsCurrentAsync(execution, null, ct) ? execution : null;
+        }
         var directHouseholdRead = !question.NeedsInference && question.Capability is "Agenda" or "Lists" or "Assets";
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
@@ -32,11 +42,9 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);
         if (authorized is null || authorized.Pairing.Generation != pairing.Generation
             || authorized.Grant.Revision != grant.Revision || authorized.Pairing.EvidenceEpoch != epoch) return null;
-        return new TelegramExecutionRecord { Id = Guid.NewGuid(), PairingId = pairing.Id,
-            FamilyId = pairing.FamilyId, BotId = botId, UpdateId = updateId, ChatId = pairing.ChatId,
-            ReplyToMessageId = message.MessageId, BindingId = binding.Id, GrantId = grant.Id,
-            PairingGeneration = pairing.Generation, BindingRevision = binding.Revision, GrantRevision = grant.Revision,
-            StreamEpoch = epoch, ReceivedAtUtc = now, BodyExpiresAtUtc = now.AddHours(24) };
+        execution.GrantId = grant.Id;
+        execution.GrantRevision = grant.Revision;
+        return execution;
     }
 
     public async Task<bool> IsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)
@@ -47,8 +55,10 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             && (execution.JobId is not null ? await publications.IsCurrentAsync(execution, ct)
                 : execution.BindingId is not null && await db.Set<TelegramIdentityBindingRecord>().AnyAsync(x => x.Id == execution.BindingId
                     && x.RevokedAtUtc == null && x.Revision == execution.BindingRevision, ct))
-            && await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
+            && (execution.IsDocumentSearch
+                ? documents is not null && execution.JobId is null && execution.GrantId == Guid.Empty
+                : await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.Id == execution.GrantId
                 && x.RevokedAtUtc == null && x.Revision == execution.GrantRevision
-                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct);
+                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct));
     }
 }

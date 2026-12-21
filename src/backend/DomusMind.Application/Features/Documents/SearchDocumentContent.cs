@@ -14,6 +14,14 @@ namespace DomusMind.Application.Features.Documents;
 public sealed record SearchDocumentContentQuery(Guid FamilyId, Guid UserId, string Query, string Mode)
     : IQuery<DocumentContentSearchModel>;
 
+public sealed record GroupDocumentSearchScope(Guid FamilyId, Guid PairingId, long PairingGeneration,
+    IReadOnlyList<MemberId> Roster);
+
+public sealed record GroupDocumentEvidence(Guid DocumentId, string SourceRevision, int FileRevision);
+
+public sealed record GroupDocumentPassage(DocumentContentPassageModel Passage, GroupDocumentEvidence Evidence);
+
+
 public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess access, IDocumentTextExtractor extractor,
     IYakerClient? yaker = null) : IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>
 {
@@ -33,17 +41,62 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
             _ => throw new DocumentException(400, "invalid_document_content_query"),
         };
 
+        var hits = await SearchScopedAsync(search, mode, Eligible(query.FamilyId, member), Revalidate, ct);
+        return new(hits.Select(hit => hit.Passage).ToArray());
+
+        async Task<IQueryable<EligibleDocument>?> Revalidate(CancellationToken token)
+        {
+            try
+            {
+                var current = await access.RequireMemberAsync(query.FamilyId, query.UserId, token);
+                return Eligible(query.FamilyId, current);
+            }
+            catch (DocumentException error) when (error.Status == 403)
+            {
+                return null;
+            }
+        }
+    }
+
+    public async Task<IReadOnlyList<GroupDocumentPassage>> SearchForGroupAsync(string query,
+        GroupDocumentSearchScope scope, Func<CancellationToken, Task<GroupDocumentSearchScope?>> revalidate,
+        CancellationToken ct)
+    {
+        if (yaker is null) throw Unavailable();
+        return await SearchScopedAsync(query, YakerSearchMode.Semantic, Eligible(scope), async token =>
+        {
+            var current = await revalidate(token);
+            return current is null ? null : Eligible(current);
+        }, ct, queryEmptyScope: false);
+    }
+
+    public async Task<bool> IsGroupEvidenceCurrentAsync(GroupDocumentSearchScope scope,
+        IReadOnlyList<GroupDocumentEvidence> evidence, CancellationToken ct)
+    {
+        if (evidence.Count == 0) return true;
+        var ids = evidence.Select(item => new DocumentId(item.DocumentId)).Distinct().ToArray();
+        var current = await Eligible(scope).Where(item => ids.Contains(item.Index.DocumentId))
+            .Select(item => new GroupDocumentEvidence(item.Index.DocumentId.Value,
+                item.Index.SourceRevision, item.Index.FileRevision)).ToListAsync(ct);
+        return evidence.All(current.Contains);
+    }
+
+    private async Task<IReadOnlyList<GroupDocumentPassage>> SearchScopedAsync(string search, YakerSearchMode mode,
+        IQueryable<EligibleDocument> initial, Func<CancellationToken, Task<IQueryable<EligibleDocument>?>> revalidate,
+        CancellationToken ct, bool queryEmptyScope = true)
+    {
         // Fetch at most one pair past the transport budget so the reader can reject the full
         // scope without clipping it. Yaker enforces active revisions again before retrieval.
-        var enrolled = await Eligible(query.FamilyId, member).Select(row => new { row.Index.DocumentId, row.Index.SourceRevision })
+        var enrolled = await initial.Select(row => new { row.Index.DocumentId, row.Index.SourceRevision })
             .OrderBy(row => row.DocumentId).Take(257).ToListAsync(ct);
+        if (!queryEmptyScope && enrolled.Count == 0) return [];
         var allowed = enrolled.ToDictionary(row => new YakerSourceRevision(
             DocumentContentIndex.SourceKey(row.DocumentId), row.SourceRevision), row => row.DocumentId);
 
         IReadOnlyList<YakerPassage> hits;
         try
         {
-            hits = await yaker.SearchRestrictedAsync(search, mode, 5, allowed.Keys.ToArray(), ct);
+            hits = await yaker!.SearchRestrictedAsync(search, mode, 5, allowed.Keys.ToArray(), ct);
         }
         catch (YakerRequestException ex) when (ex.Code == "source_too_large" &&
             ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
@@ -62,23 +115,15 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
 
         var requestedHits = hits.Where(hit => hit is not null &&
             allowed.ContainsKey(new(hit.SourceKey, hit.Revision))).ToArray();
-        if (requestedHits.Length == 0) return new([]);
-
-        try
-        {
-            member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
-        }
-        catch (DocumentException ex) when (ex.Status == 403)
-        {
-            return new([]);
-        }
+        if (requestedHits.Length == 0) return [];
+        var eligibleAfterSearch = await revalidate(ct);
+        if (eligibleAfterSearch is null) return [];
 
         var hitDocuments = requestedHits.Select(hit => allowed[new(hit.SourceKey, hit.Revision)]).Distinct().ToArray();
-        var current = await Eligible(query.FamilyId, member).Where(row => hitDocuments.Contains(row.Index.DocumentId))
-            .ToListAsync(ct);
+        var current = await eligibleAfterSearch.Where(row => hitDocuments.Contains(row.Index.DocumentId)).ToListAsync(ct);
         var indices = current.ToDictionary(row => new YakerSourceRevision(
             DocumentContentIndex.SourceKey(row.Index.DocumentId), row.Index.SourceRevision));
-        var cited = new List<DocumentContentPassageModel>();
+        var cited = new List<GroupDocumentPassage>();
         foreach (var hit in requestedHits)
         {
             if (!indices.TryGetValue(new(hit.SourceKey, hit.Revision), out var eligible) ||
@@ -88,10 +133,11 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
 
             var pages = eligible.Index.LinePages.AsSpan(hit.StartLine - 1, hit.EndLine - hit.StartLine + 1);
             if (pages.ContainsAnyExceptInRange(1, int.MaxValue)) continue;
-            cited.Add(new(eligible.Index.DocumentId.Value, eligible.Title, eligible.Index.FileRevision,
-                pages[0], pages[^1], hit.Text));
+            var passage = new DocumentContentPassageModel(eligible.Index.DocumentId.Value, eligible.Title,
+                eligible.Index.FileRevision, pages[0], pages[^1], hit.Text);
+            cited.Add(new(passage, new(passage.DocumentId, eligible.Index.SourceRevision, passage.FileRevision)));
         }
-        return new(cited);
+        return cited;
     }
 
     private IQueryable<EligibleDocument> Eligible(Guid familyId, MemberId member) =>
@@ -101,6 +147,22 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
               index.SourceRevision == index.ActiveSourceRevision && document.ExternalUrl == null &&
               document.Revisions.OrderByDescending(x => x.Number).Select(x => (Guid?)x.Id).FirstOrDefault() == index.FileId
         select new EligibleDocument { Index = index, Title = document.Title };
+
+    private IQueryable<EligibleDocument> Eligible(GroupDocumentSearchScope scope)
+    {
+        var roster = scope.Roster.ToArray();
+        var family = FamilyId.From(scope.FamilyId);
+        return from document in db.Set<HouseholdDocument>().AsNoTracking()
+               join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
+               where document.FamilyId == family && index.FamilyId == scope.FamilyId
+                    && document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
+                    && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
+                    && document.ExternalUrl == null && roster.Contains(document.OwnerId)
+                    && document.Grants.Count(grant => roster.Contains(grant.MemberId)) == roster.Length - 1
+                    && index.State == "ready" && index.Profile == extractor.Profile && index.SourceRevision == index.ActiveSourceRevision
+                    && document.Revisions.OrderByDescending(row => row.Number).Select(row => (Guid?)row.Id).FirstOrDefault() == index.FileId
+               select new EligibleDocument { Index = index, Title = document.Title };
+    }
 
     private sealed class EligibleDocument
     {

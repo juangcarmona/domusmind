@@ -55,6 +55,8 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
     {
         b.ToTable("telegram_executions", t => {
             t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
+            t.HasCheckConstraint("ck_telegram_execution_document_search",
+                "NOT is_document_search OR (job_id IS NULL AND binding_id IS NOT NULL AND grant_id = '00000000-0000-0000-0000-000000000000')");
             t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
         }); b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -73,6 +75,7 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.DueAtUtc).HasColumnName("due_at_utc");
         b.Property(x => x.RetryCount).HasColumnName("retry_count");
         b.Property(x => x.BindingId).HasColumnName("binding_id");
+        b.Property(x => x.IsDocumentSearch).HasColumnName("is_document_search");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
         b.Property(x => x.BindingRevision).HasColumnName("binding_revision");
