@@ -2,10 +2,11 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider clock) : ITelegramStreamEvidence
+public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider clock, IOptions<TelegramOptions>? options = null) : ITelegramStreamEvidence
 {
     public async Task<TelegramStreamEvidence> ReadAsync(long botId, CancellationToken ct)
     {
@@ -27,10 +28,35 @@ public sealed class TelegramStreamStore(DomusMindDbContext db, TimeProvider cloc
         if (stream.LeaseExpiresAtUtc > now && stream.OwnerId != owner) return null;
         if (stream.OwnerId != owner || stream.LeaseExpiresAtUtc <= now)
         {
-            stream.Epoch++; stream.OwnerId = owner; stream.NextOffset = 0;
+            var previousEpoch = stream.Epoch;
+            var recover = options?.Value.RecoverVerifiedAudienceAfterRestart == true && stream.Epoch > 0
+                && stream.IsContinuous && stream.Fault is null && stream.NextOffset >= 0
+                && stream.LastPollAtUtc >= now.AddSeconds(-120) && stream.LastPollAtUtc <= now;
+            stream.Epoch++; stream.OwnerId = owner;
+            if (!recover) stream.NextOffset = 0;
             stream.TimeFloorUtc = now; stream.IsContinuous = false; stream.LastPollAtUtc = null;
             stream.Fault = "receiver_restarted";
-            await PausePairingsAsync(botId, "receiver_restarted", ct);
+            if (recover)
+            {
+                // An interrupted revalidation is not a previously verified audience.
+                await db.Set<TelegramPairingRecord>().Where(x => x.BotId == botId && x.State == "RecoveryPending")
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
+                        .SetProperty(x => x.Reason, "receiver_restarted")
+                        .SetProperty(x => x.Generation, x => x.Generation + 1)
+                        .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
+                // Preserve consent only while fresh evidence for the same roster is re-established.
+                await db.Set<TelegramPairingRecord>().Where(x => x.BotId == botId && x.State == "Verified"
+                    && x.EvidenceEpoch == previousEpoch && x.AttestedAtUtc != null)
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "RecoveryPending")
+                        .SetProperty(x => x.Reason, "receiver_revalidating")
+                        .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
+                await db.Set<TelegramPairingRecord>().Where(x => x.BotId == botId && x.State == "Verified")
+                    .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused")
+                        .SetProperty(x => x.Reason, "receiver_restarted")
+                        .SetProperty(x => x.Generation, x => x.Generation + 1)
+                        .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
+            }
+            else await PausePairingsAsync(botId, "receiver_restarted", ct);
         }
         stream.LeaseExpiresAtUtc = now.AddSeconds(60);
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);

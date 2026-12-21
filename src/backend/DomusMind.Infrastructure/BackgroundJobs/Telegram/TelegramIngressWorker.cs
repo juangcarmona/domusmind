@@ -47,6 +47,9 @@ public sealed class TelegramIngressWorker(IServiceScopeFactory scopes, TimeProvi
                         allowPdfImports: import?.Enabled == true);
                     offset = await poll.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>()
                         .ProcessAsync(identity, _owner, epoch, batch, owned.Token);
+                    if (batch.Count < 100)
+                        await poll.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+                            .RevalidateAsync(botId, _owner, epoch, owned.Token);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

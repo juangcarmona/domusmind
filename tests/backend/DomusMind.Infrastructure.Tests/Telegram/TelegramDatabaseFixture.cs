@@ -59,7 +59,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
-        Action<IServiceCollection>? configure = null)
+        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false)
     {
         var fixture = new TelegramDatabaseFixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!,
             "telegram_" + Guid.NewGuid().ToString("N"));
@@ -79,6 +79,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
+        services.AddScoped<TelegramReceiverRecovery>();
+        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new TelegramOptions
+            { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
