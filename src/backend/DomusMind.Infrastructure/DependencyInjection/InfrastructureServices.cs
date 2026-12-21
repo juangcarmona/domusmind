@@ -8,6 +8,7 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.BackgroundJobs.Calendar;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
+using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
@@ -70,6 +71,7 @@ public static class InfrastructureServices
         services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
 
         services.AddScoped<ISupportedLanguageReader, SupportedLanguageReader>();
+        services.AddYakerIntegration(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()
