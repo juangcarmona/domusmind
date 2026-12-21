@@ -38,6 +38,8 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         }
         catch (TelegramOperationException) { return Direct("Acota los recursos y un intervalo válido de hasta 31 días para esta zona horaria."); }
         if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
+        if (question.Capability == "Assets" && !question.NeedsInference)
+            return Direct(TelegramAnswerText.RenderAssets(projection));
         if (question.PendingShopping && !question.NeedsInference)
             return Direct(TelegramAnswerText.RenderPendingShopping(projection));
         if (!question.NeedsInference) return Direct(TelegramAnswerText.Render(projection));

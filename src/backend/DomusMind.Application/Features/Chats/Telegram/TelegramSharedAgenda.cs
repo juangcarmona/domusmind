@@ -7,7 +7,9 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed class TelegramSharedAgenda(IDomusMindDbContext db)
 {
     public const string Resources = "[\"*\"]";
-    public const string Capabilities = "[\"Agenda\"]";
+    public const string Capabilities = "[\"Agenda\",\"Lists\",\"Assets\"]";
+    public static bool IsHouseholdReadScope(IReadOnlyCollection<string> capabilities) =>
+        capabilities.Count == 3 && capabilities.Contains("Agenda") && capabilities.Contains("Lists") && capabilities.Contains("Assets");
 
     public Task<TelegramPairingRecord?> PairingAsync(Guid familyId, CancellationToken ct) =>
         db.Set<TelegramPairingRecord>().AsNoTracking()
@@ -29,5 +31,5 @@ public sealed class TelegramSharedAgenda(IDomusMindDbContext db)
         string? zone, string disclosure) =>
         pairing.State == "Verified" && grant.PairingGeneration == pairing.Generation
         && grant.ReadTimeZone == zone && grant.DisclosedRouteRevision == disclosure
-        && TelegramReadScope.Parse(grant) is not null;
+        && TelegramReadScope.Parse(grant) is { } scope && IsHouseholdReadScope(scope.Capabilities);
 }

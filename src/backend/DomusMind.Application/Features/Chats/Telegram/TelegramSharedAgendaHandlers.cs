@@ -116,6 +116,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
 
         if (!consentCurrent)
         {
+            grant.CapabilitiesJson = TelegramSharedAgenda.Capabilities;
             grant.CreatedAtUtc = now;
             grant.AuthorizerUserId = command.UserId;
             grant.PairingGeneration = pairing.Generation;

@@ -27,6 +27,24 @@ public static class TelegramAnswerText
         result.Append(projection.Coverage); return result.ToString();
     }
 
+    public static string RenderAssets(TelegramReadProjection projection)
+    {
+        var result = new StringBuilder("Mis cosas\n");
+        if (projection.Rows.Count == 0) result.AppendLine("No hay activos vigentes en este hogar.");
+        foreach (var asset in projection.Rows)
+        {
+            var category = asset.Category switch
+            {
+                "Property" => "Vivienda",
+                "Vehicle" => "Vehículo",
+                _ => "Activo",
+            };
+            result.AppendLine($"• {SingleLine(asset.Title)} · {category}");
+        }
+        if (projection.Truncated) result.AppendLine("Abre Mis cosas en DomusMind para consultar el inventario completo.");
+        return result.ToString();
+    }
+
     public static string RenderPendingShopping(TelegramReadProjection projection)
     {
         var result = new StringBuilder("Pendiente de comprar\n");

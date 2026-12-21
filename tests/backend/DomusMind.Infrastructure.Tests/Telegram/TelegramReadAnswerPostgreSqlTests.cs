@@ -4,6 +4,7 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.HouseholdAssets;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Shared;
@@ -135,6 +136,14 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.True(configured.Publishing);
 
         db.CalendarEvents.Add(Plan("Plan nuevo de la mañana", EventTime.Moment(day, new TimeOnly(9, 0))));
+        var shopping = SharedList.Create(ListId.New(), family, ListName.Create("Mercado"), ListKind.Create("shopping"), null, null, null, f.Clock.Now.UtcDateTime);
+        shopping.AddItem(ListItemId.New(), ListItemName.Create("Leche para el desayuno"), "2 l", null, f.Clock.Now.UtcDateTime);
+        db.Lists.Add(shopping);
+        var car = Asset.Create(AssetId.New(), family, "Coche familiar", "Vehicle");
+        car.UpdateDetails(car.Name, car.Category, null, null, "SYNTHETIC-SERIAL-NOT-DISCLOSED");
+        var archived = Asset.Create(AssetId.New(), family, "ARCHIVED-SYNTHETIC-ASSET", "Property");
+        archived.Archive();
+        db.Set<Asset>().AddRange(car, archived);
         await db.SaveChangesAsync();
         await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, configured.JobRevision!.Value));
         var paused = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
@@ -151,6 +160,17 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("/agenda?date=2026-12-22", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
+        var purchase = await harness.Mention("@fixture_bot ¿Qué falta por comprar?", 101);
+        Assert.True(await harness.Produce(purchase));
+        await harness.Deliver(purchase);
+        Assert.Contains("Mercado\n• Leche para el desayuno · 2 l", f.Messages.Sent[1].Text);
+
+        var assets = await harness.Mention("@fixture_bot ¿Qué hay en Mis cosas?", 102);
+        Assert.True(await harness.Produce(assets));
+        await harness.Deliver(assets);
+        Assert.Contains("Coche familiar · Vehículo", f.Messages.Sent[2].Text);
+        Assert.DoesNotContain("SYNTHETIC-SERIAL-NOT-DISCLOSED", f.Messages.Sent[2].Text);
+        Assert.DoesNotContain("ARCHIVED-SYNTHETIC-ASSET", f.Messages.Sent[2].Text);
         Assert.Equal(0, f.Assistant.Calls);
     }
 

@@ -59,7 +59,7 @@ public sealed class TelegramSharedAgendaPostgreSqlTests
         Assert.Equal(first.Id, (await f.Send(request)).Id);
         await using var db = f.Open();
         var issued = await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.ExpiresAtUtc == null);
-        Assert.Equal("[\"Agenda\"]", issued.CapabilitiesJson);
+        Assert.Equal("[\"Agenda\",\"Lists\",\"Assets\"]", issued.CapabilitiesJson);
         Assert.Equal("[\"*\"]", issued.ResourceIdsJson);
         Assert.False(issued.AllowInference);
 

@@ -19,11 +19,12 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
             !shopping && Regex.IsMatch(text, @"\bpendientes\b");
         var lists = shopping || Regex.IsMatch(text, @"\b(lista|listas|list|lists)\b");
         var areas = Regex.IsMatch(text, @"\b(area|areas|responsabilidades|responsable|responsables|responsibility|responsibilities)\b");
+        var assets = Regex.IsMatch(text, @"\b(inventario|activos|mis cosas|nuestras cosas|vivienda|vehiculo|asset|assets|inventory)\b");
         var capabilities = new List<string>();
-        if (tasks) capabilities.Add("Tasks"); if (lists) capabilities.Add("Lists"); if (areas) capabilities.Add("Areas");
+        if (tasks) capabilities.Add("Tasks"); if (lists) capabilities.Add("Lists"); if (areas) capabilities.Add("Areas"); if (assets) capabilities.Add("Assets");
         if (Regex.IsMatch(text, @"\b(agenda|planes|plan|evento|eventos|calendario|calendar)\b") || agenda && capabilities.Count == 0) capabilities.Add("Agenda");
         if (capabilities.Count != 1) return new(null, today, today, false, false,
-            "Indica una consulta de Agenda, Tareas, Listas compartidas o Áreas. Por ejemplo: ¿qué hay hoy en la agenda?");
+            "Indica una consulta de Agenda, compras, listas compartidas, Mis cosas, tareas o áreas. Por ejemplo: ¿qué hay hoy en la agenda?");
         if (Regex.IsMatch(text, @"\b(completadas|completados|terminadas|canceladas|cancelados|completed|cancelled)\b"))
             return new(null, today, today, false, false, "Esta consulta muestra planes programados y tareas pendientes. Indica una consulta de ese alcance.");
         var capability = capabilities[0]; var from = today; var to = today;

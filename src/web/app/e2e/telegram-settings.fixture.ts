@@ -22,6 +22,13 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [], inboxCaptureUrl: "http://fixture.invalid/inbox" };
   let grant: null | Record<string, unknown> = null;
   let jobs: Record<string, unknown>[] = [];
+  let sharedWrites = 0;
+  let shared = {
+    timeZone: "Europe/Madrid", grantId: null as string | null, grantRevision: null as number | null,
+    consentCurrent: false, consentReason: null, jobId: null as string | null, jobRevision: null as number | null,
+    atLocal: null as string | null, publishing: false, nextAtUtc: null as string | null,
+    lastState: null, lastReason: null, existingPublicationName: null,
+  };
   let enables = 0, failStatus = false;
   const pattern = /\/api\/families\/[^/]+\/telegram(?:\/|\?|$)/;
   await page.route(pattern, async route => {
@@ -34,11 +41,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       if (suffix === "/setup") return answer(setup);
       if (suffix === "/read-grant") return answer({ canManage: integration.canManage, disclosures, grant });
       if (suffix === "/jobs") return answer({ canManage: integration.canManage, jobs });
-      if (suffix === "/shared-agenda") return answer({
-        timeZone: "Europe/Madrid", grantId: null, grantRevision: null, consentCurrent: false, consentReason: null,
-        jobId: null, jobRevision: null, atLocal: null, publishing: false, nextAtUtc: null,
-        lastState: null, lastReason: null, existingPublicationName: null,
-      });
+      if (suffix === "/shared-agenda") return answer(shared);
     }
     if (suffix === "/pairing" && method === "POST") {
       expect(body?.chatId).toBe(groupId);
@@ -57,6 +60,26 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     if (suffix === "/audience") {
       expect(body).toEqual({ bindingIds: [bindingId] }); integration.pairing!.state = "Verified"; integration.pairing!.reason = null; integration.pairing!.generation++;
       return answer({ id: pairId, state: "Verified" });
+    }
+    if (suffix === "/shared-agenda" && method === "PUT") {
+      sharedWrites++;
+      expect(body?.pairingId).toBe(pairId);
+      expect(body?.pairingGeneration).toBe(integration.pairing?.generation);
+      expect(body?.expectedGrantRevision).toBe(shared.grantRevision);
+      expect(body?.expectedJobRevision).toBe(shared.jobRevision);
+      expect(body?.consentToSharedAgenda).toBe(!shared.consentCurrent);
+      expect(body).not.toHaveProperty("resourceIds");
+      const at = String(body?.atLocal);
+      const publish = body?.publish === true;
+      shared = { ...shared, grantId: shared.grantId ?? randomUUID(), grantRevision: 1,
+        consentCurrent: true, jobId: shared.jobId ?? randomUUID(), jobRevision: (shared.jobRevision ?? 0) + 1,
+        atLocal: at, publishing: publish, nextAtUtc: publish ? "2030-01-02T08:30:00Z" : null };
+      return answer({ id: shared.jobId, state: publish ? "Enabled" : "Paused" });
+    }
+    if (shared.jobId && suffix === `/jobs/${shared.jobId}/pause`) {
+      expect(body?.expectedRevision).toBe(shared.jobRevision);
+      shared = { ...shared, publishing: false, nextAtUtc: null, jobRevision: shared.jobRevision! + 1 };
+      return answer({ id: shared.jobId, state: "Paused" });
     }
     if (suffix === "/read-grant" && method === "POST") {
       expect(body?.capabilities).toEqual(["Agenda"]); expect(body?.resourceIds).toEqual([planId]); expect(body?.allSharedResources).toBe(false);
@@ -105,7 +128,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await audit("initial");
     await page.getByRole("button", { name: "Prepare group connection" }).click();
-    await expect(page.getByText("Synthetic family group", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Household access in Telegram" }).getByText("Synthetic family group", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Link my Telegram account" }).click();
     await expect(page.getByLabel("One-use group command")).toHaveValue("/link@fixture_bot SYNTHETIC-ONE-USE-COMMAND");
     integration.ownChallenge!.observedTelegramUserId = humanId;
@@ -114,7 +137,22 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByLabel("I posted that command myself", { exact: false }).check(); await page.getByRole("button", { name: "Confirm my identity" }).click();
     await page.getByRole("group", { name: "People with a proved identity" }).getByRole("checkbox").check();
     await page.getByLabel("These are all the humans", { exact: false }).check(); await page.getByRole("button", { name: "Verify the complete audience" }).click();
-    await expect(page.getByText("Synthetic family group").locator("..")).toContainText("Audience verified");
+    await expect(page.getByRole("heading", { name: "Household access in Telegram" })).toBeVisible();
+    const sharing = page.getByRole("region", { name: "Household access in Telegram" });
+    await expect(sharing.getByText("Synthetic family group", { exact: false })).toBeVisible();
+    await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");
+    await sharing.getByLabel("Publish a daily Agenda summary").check();
+    const activate = sharing.getByRole("button", { name: "Activate household access" });
+    await expect(activate).toBeDisabled();
+    await sharing.getByLabel("I allow the verified group", { exact: false }).check();
+    await activate.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
+    expect(sharedWrites).toBe(1);
+    await expect(sharing.getByText(/next scheduled time/i)).toBeVisible();
+    await sharing.getByRole("button", { name: "Pause automatic summary" }).click();
+    await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
+    await expect(sharing.getByText(/What’s left to buy/)).toBeVisible();
+    await expect(sharing.getByRole("button", { name: "Pause automatic summary" })).toHaveCount(0);
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await page.getByRole("checkbox", { name: "Agenda", exact: true }).check();
     await page.getByRole("radio", { name: "Only resources I select" }).check(); await page.getByRole("checkbox", { name: "Synthetic shared Plan" }).check();

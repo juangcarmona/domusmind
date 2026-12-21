@@ -18,12 +18,15 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         if (binding is null || binding.FamilyId != pairing.FamilyId || binding.BotId != botId) return null;
         var now = clock.GetUtcNow().UtcDateTime;
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
-        var directAgenda = question.Capability == "Agenda" && !question.NeedsInference;
+        var directHouseholdRead = !question.NeedsInference && question.Capability is "Agenda" or "Lists" or "Assets";
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId
                 && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now)
                 && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
-        var grant = directAgenda || question.IsAction ? grants.SingleOrDefault(x => x.ExpiresAtUtc == null) : null;
+        var grant = directHouseholdRead || question.IsAction
+            ? grants.SingleOrDefault(x => x.ExpiresAtUtc == null && (question.IsAction
+                || TelegramReadScope.Parse(x)?.Allows(question.Capability!) == true))
+            : null;
         grant ??= grants.SingleOrDefault(x => x.ExpiresAtUtc != null);
         if (grant is null) return null;
         var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);

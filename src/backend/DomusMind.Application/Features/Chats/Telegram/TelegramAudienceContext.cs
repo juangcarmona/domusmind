@@ -3,6 +3,7 @@ using DomusMind.Application.Temporal;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.HouseholdAssets;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Responsibilities;
@@ -51,6 +52,14 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
                 && !x.IsArchived && (all || ids.Contains(x.Id))).OrderBy(x => x.Id).Take(Limit + 1)
                 .Select(x => new TelegramReadRow(x.Id.Value, "Área", x.Name.Value, null, null, null, null,
                     null, null, x.PrimaryOwnerId.HasValue ? x.PrimaryOwnerId.Value.Value : null, null)).ToListAsync(ct));
+        }
+        if (capability == "Assets")
+        {
+            rows.AddRange(await db.Set<Asset>().AsNoTracking()
+                .Where(asset => asset.FamilyId == family && !asset.IsArchived)
+                .OrderBy(asset => asset.Name).ThenBy(asset => asset.Id).Take(Limit + 1)
+                .Select(asset => new TelegramReadRow(asset.Id.Value, "Activo", asset.Name,
+                    null, null, null, null, null, null, null, null, null, asset.Category)).ToListAsync(ct));
         }
         var ordered = question.PendingShopping
             ? rows.ToArray()
