@@ -24,3 +24,13 @@ PostgreSQL 17.12 desechable en loopback con migraciones reales y esquema aislado
 - ProductShape 0.26.0 y 0.22.0 validaron el modelo y las citas de la documentación. Pasaron los overlays con 0.26.0, OpenSpec y ArcShape 0.4.0, incluidos enlaces, diagramas y lint de arquitectura.
 
 Sigue pendiente una prueba supervisada con grupo y bot de ensayo autorizados, acciones de vinculación de cada participante, recibo de Telegram y confirmación de un teléfono. Cambiar el roster y revocar desde esa sesión mientras el trabajo está en curso. El simulador certifica el control local, y #401 conserva el estado abierto para la aceptación conectada.
+
+## Continuación del ensayo supervisado
+
+En el worktree iniciado en `dc174a89e04c6fd9ceed7cfe40759944376dab31`, el [runbook para el operador](../../../deploy/README-telegram-agenda-pilot.md) enlaza la verificación aislada con el acta de una eventual sesión conectada.
+
+- Pasaron 19 pruebas de Agenda, conflictos de receptor y publicación con PostgreSQL 17.12 desechable y cero omisiones. La nueva prueba pausa el trabajo con su revisión vigente, detiene el receptor y arranca el mismo tipo de receptor en una nueva época. Persisten la pausa, la ejecución cancelada y la marca del día. El doble contabiliza cero envíos.
+- El manifiesto Compose se resolvió y pasó el comprobador redactor en la secuencia `false → true → false`, usando digest, token y URL ficticios. El ensayo solo ejecutó `config`. No instaló una imagen ni inició un contenedor de DomusMind para Telegram.
+- Pasaron el build Release y 1.176 pruebas .NET, con una omisión de la integración viva opcional de Yaker. El grupo, las sesiones y la confirmación de teléfono siguen pendientes de autorización y ensayo.
+
+La simulación de revocación del grupo no constituye la aceptación independiente del conector privado de [#387](https://github.com/juangcarmona/domusmind/issues/387).

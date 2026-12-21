@@ -42,8 +42,19 @@ public sealed class TelegramAgendaReceiverQualificationTests
             return Task.CompletedTask;
         }, "Uncertain", 1);
 
+    [TelegramPostgreSqlFact]
+    public Task OperatorPauseThenReceiverRestartKeepsTheOccurrenceFenced() =>
+        QualifyAsync(async (fixture, _) =>
+        {
+            await using var db = fixture.Open();
+            var job = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
+            var paused = await fixture.Send(new PauseTelegramPublicationCommand(
+                fixture.FamilyId, fixture.ManagerId, job.Id, job.Revision));
+            Assert.Equal("Paused", paused.State);
+        }, "Cancelled", 0, verifyRestart: true);
+
     private static async Task QualifyAsync(Func<TelegramDatabaseFixture, ControlledPolling, Task> beforeDelivery,
-        string expectedState, int expectedSends)
+        string expectedState, int expectedSends, bool verifyRestart = false)
     {
         var updates = new ControlledPolling();
         await using var fixture = await TelegramDatabaseFixture.CreateAsync(updates);
@@ -101,11 +112,45 @@ public sealed class TelegramAgendaReceiverQualificationTests
             Assert.Null(recorded.ResultCiphertext);
             Assert.Equal(new DateOnly(2026, 12, 14), (await db.Set<TelegramPublicationJobRecord>().SingleAsync()).LocalDateFence);
             Assert.Equal(0, fixture.Assistant.Calls);
+            if (verifyRestart)
+                await VerifyRestartAsync(fixture, receiver, updates, stream, job.Id, execution);
         }
         finally
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await receiver.StopAsync(timeout.Token);
+        }
+    }
+
+    private static async Task VerifyRestartAsync(TelegramDatabaseFixture fixture, TelegramIngressWorker receiver,
+        ControlledPolling updates, TelegramStreamRecord previousStream, Guid jobId, Guid executionId)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        await receiver.StopAsync(timeout.Token);
+        fixture.Clock.Now = fixture.Clock.Now.AddSeconds(61);
+        using var replacement = new TelegramIngressWorker(fixture.Services.GetRequiredService<IServiceScopeFactory>(),
+            fixture.Clock, new TelegramProcessIdentity(), NullLogger<TelegramIngressWorker>.Instance);
+        await replacement.StartAsync(timeout.Token);
+        try
+        {
+            await updates.EstablishContinuityAsync();
+            await using var db = fixture.Open();
+            var stream = await db.Set<TelegramStreamRecord>().SingleAsync();
+            Assert.True(stream.Epoch > previousStream.Epoch);
+            Assert.Equal("Paused", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+            var job = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
+            Assert.Equal("Paused", job.State);
+            Assert.Equal(new DateOnly(2026, 12, 14), job.LocalDateFence);
+            Assert.Null(await ScheduleAsync(fixture, jobId));
+            var execution = await db.Set<TelegramExecutionRecord>().SingleAsync();
+            Assert.Equal(executionId, execution.Id);
+            Assert.Equal("Cancelled", execution.State);
+            Assert.Empty(fixture.Messages.Sent);
+        }
+        finally
+        {
+            using var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            await replacement.StopAsync(stopTimeout.Token);
         }
     }
 

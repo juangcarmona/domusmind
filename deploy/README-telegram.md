@@ -2,6 +2,8 @@
 
 This opt-in overlay augments the existing installation. It adds no bot service, database, model, webhook or public port. Read the [accepted placement and handover](../docs/architecture/07-deployment-view/README.md#proposed-telegram-placement-and-cutover) first. Settings, source verification, installed health, Telegram acceptance and human/device receipt are separate facts.
 
+For the supervised deterministic Agenda pilot, use the [isolated rehearsal and receipt checklist](README-telegram-agenda-pilot.md).
+
 ## Prepare a reviewable installation
 
 1. Bind the rollout to `juangcarmona/domusmind`, repository ID `1176806574`, the reviewed main revision and its published GHCR image digest. Verify the image's `org.opencontainers.image.revision`; never substitute `edge` or `latest`.
