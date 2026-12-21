@@ -11,7 +11,7 @@ For review by **juangcarmona/yaker**, GitHub ID **1501678148**, at `b64b7c78aeaf
 | `revision` | Immutable opaque identifier of the exact published text and its citation map. DomusMind associates it with the original file version and extraction profile. Re-extraction that changes text or citations requires a new publication revision. |
 | `expectedRevision` | Writer precondition on replacement and withdrawal. Conflict triggers reconciliation with the current authoritative DomusMind state. A late job cannot reactivate a superseded revision. |
 | `reference` | Authenticated DomusMind locator for that Document and version. Keep storage paths, provider URLs, temporary credentials, titles and names out of the locator. Treat it as a locator requiring authorization. |
-| Passage | Return `sourceKey`, `revision`, `reference`, `startLine`, `endLine` and authorized text. DomusMind maps line ranges to PDF pages using a map stored with the exact indexed revision. Agree the line convention and normalization with Yaker. Unmapped evidence stays out of the result. |
+| Passage | Return `sourceKey`, `revision`, `reference`, `startLine`, `endLine` and authorized text. DomusMind maps line ranges to PDF pages using a map stored with the exact indexed revision. Use one-based inclusive lines in the exact text submitted to Yaker. Agree normalization before constructing the map. Unmapped evidence stays out of the result. |
 
 Continue using the domain source and operation APIs for publish, status and withdrawal. Idempotency follows the exact key and revision. An ambiguous publication is reconciled with operation and active revision state before a retry. Optional content indexing sends only explicitly enrolled derived text. External references stay metadata-only in this pilot.
 
@@ -19,20 +19,20 @@ Continue using the domain source and operation APIs for publish, status and with
 
 DomusMind resolves the signed-in member and current household. It intersects active membership, document read permission, current source authorization, opt-in and active non-withdrawn revision. It intersects contextual-target access if search is scoped to an Asset. It sends the resulting pairs server to server using the approved reader. A caller cannot supply their own pairs or choose another consumer or domain.
 
-Proposed additive field on `POST /v1/domains/{domain}/search` for the restricted collection:
+Use the dedicated candidate route `POST /v1/domains/{domain}/search/restricted` from [Yaker #6](https://github.com/juangcarmona/yaker/issues/6) and its synthetic prototype at `f7bca7f55c8718fe20a29878e4ffbaca702436a2`. An older server must fail with an unavailable route. Its ordinary search can ignore extra fields.
 
 ```json
 {
   "query": "¿Qué hay de primero?",
   "mode": "text",
   "limit": 5,
-  "allowedRevisions": [
+  "sourceRevisions": [
     { "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2", "revision": "publication-2" }
   ]
 }
 ```
 
-A restricted collection requires the field and the authorized service reader. Empty scope returns zero results. Missing, malformed or oversized scope fails closed. Never truncate scope silently or fall back to unscoped search. Discard unknown, stale and withdrawn pairs without revealing which exist. Apply both domain isolation and exact scope **before** selecting text or semantic candidates, ranking, reranking and result limits. Existing uniform collections keep their current behavior under a separate grant and configuration.
+A restricted collection requires the field and a service reader granted both `read` and `assert-source-scope`. Explicit empty scope returns zero results without embeddings. Missing, null, malformed or more than 256 supplied pairs yields `422 invalid_source_scope` in the prototype. The separate 64 KiB request limit yields `413`. Review these budgets with the deployed profile. Never truncate scope silently or fall back to unscoped search. Discard unknown, stale and withdrawn pairs without revealing which exist. Apply both domain isolation and exact scope **before** selecting text or semantic candidates, ranking, reranking and result limits. Existing uniform collections keep their current behavior. The ordinary route must deny reads against a restricted collection. Treat an unavailable restricted route as unavailable search.
 
 DomusMind distrusts the returned locator and resolves the pair through its own metadata. Immediately before rendering excerpts or issuing a download it checks permission and the active revision again. Dropped results never contribute to generated answers or contextual counts. Revocation takes effect at this boundary even while Yaker’s index converges. Reconcile withdrawals and active versions before reopening search after restore.
 
