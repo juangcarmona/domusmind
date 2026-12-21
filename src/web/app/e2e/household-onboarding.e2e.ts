@@ -1,3 +1,4 @@
+import { exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
@@ -113,6 +114,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
       content: document.documentElement.scrollWidth,
     }));
     expect(width.content).toBeLessThanOrEqual(width.viewport + 1);
+  });
+
+  await test.step("register and reopen household assets at phone width", async () => {
+    await exerciseHouseholdAssets(page);
+    await testInfo.attach("assets-phone.png", { body: await page.screenshot(), contentType: "image/png" });
   });
 
   await test.step("keep mobile Agenda dates and meal days clear", async () => {

@@ -1,4 +1,5 @@
 export default {
+  assets: "我的物品",
   areas: "区域",
   chats: "聊天",
   agenda: "日程",

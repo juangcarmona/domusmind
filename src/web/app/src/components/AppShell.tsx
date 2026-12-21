@@ -61,6 +61,12 @@ const IconRecipes = (
   </svg>
 );
 
+const IconAssets = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 5.5 9 2l6.5 3.5v7L9 16l-6.5-3.5v-7ZM2.5 5.5 9 9l6.5-3.5M9 9v7"/>
+  </svg>
+);
+
 const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
   { to: "/inbox", labelKey: "inbox", icon: IconLists },
@@ -69,6 +75,7 @@ const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals },
   { to: "/recipes", labelKey: "recipes", icon: IconRecipes },
   { to: "/areas", labelKey: "areas", icon: IconAreas },
+  { to: "/assets", labelKey: "assets", icon: IconAssets },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {

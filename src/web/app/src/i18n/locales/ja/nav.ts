@@ -1,4 +1,5 @@
 export default {
+  assets: "持ち物",
   areas: "エリア",
   chats: "チャット",
   agenda: "アジェンダ",

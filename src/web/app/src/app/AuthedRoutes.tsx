@@ -15,6 +15,7 @@ import { MealPlanningPage } from "../features/meal-planning/pages/MealPlanningPa
 import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
 import { InboxPage } from "../features/inbox/pages/InboxPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
+import { AssetsPage } from "../features/assets/AssetsPage";
 
 /**
  * Manages household bootstrap and i18n sync, then renders the shell-wrapped route tree.
@@ -67,6 +68,7 @@ export function AuthedRoutes() {
         <Route path="/recipes" element={<RecipesPage />} />
         <Route path="/areas" element={<AreasPage />} />
         <Route path="/areas/:areaId" element={<AreaDetailPage />} />
+        <Route path="/assets/:assetId?" element={<AssetsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/oauth/outlook/callback" element={<SettingsPage defaultTab="connectedCalendars" />} />
 
