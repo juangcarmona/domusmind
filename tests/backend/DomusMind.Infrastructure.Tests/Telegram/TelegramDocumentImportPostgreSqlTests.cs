@@ -21,7 +21,7 @@ using UglyToad.PdfPig.Fonts.Standard14Fonts;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-public sealed class TelegramDocumentImportPostgreSqlTests
+public sealed partial class TelegramDocumentImportPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
     public async Task Foreign_and_passive_attachments_are_ignored_and_a_member_can_share_a_pdf_once()

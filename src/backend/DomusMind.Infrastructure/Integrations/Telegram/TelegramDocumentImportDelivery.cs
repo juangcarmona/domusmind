@@ -10,7 +10,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
+public sealed partial class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
     SaveTelegramDocumentImport storage, TelegramDocumentImports imports, TelegramSendPacer pacer,
     ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration)
 {
@@ -23,7 +23,11 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
                 && (x.State == "Pending" || x.State == "Stored" || x.State == "Failed"
                     || x.State == "Saving" && x.SaveLeaseUntilUtc <= now))
             .OrderBy(x => x.CapturedAtUtc).FirstOrDefaultAsync(ct);
-        if (row is null) return;
+        if (row is null)
+        {
+            await ObservePendingIndexAsync(now, ct);
+            return;
+        }
 
         if (row.State is "Pending" or "Saving") await storage.SaveAsync(row, ct);
         db.ChangeTracker.Clear();
