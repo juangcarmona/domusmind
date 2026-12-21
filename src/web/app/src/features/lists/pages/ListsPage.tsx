@@ -21,12 +21,9 @@ import {
   updateSharedListItem,
   setItemImportance,
   setItemTemporal,
-  optimisticSetTemporal,
   clearItemTemporal,
-  optimisticClearTemporal,
   removeSharedListItem,
   setItemContext,
-  optimisticSetItemContext,
 } from "../../../store/listsSlice";
 import { fetchAreas } from "../../../store/areasSlice";
 import { useIsMobile } from "../../../hooks/useIsMobile";
@@ -269,7 +266,6 @@ export function ListsPage() {
     const repChanged = repeat !== (item.repeat ?? null);
     if (!dudChanged && !remChanged && !repChanged) return;
 
-    dispatch(optimisticSetTemporal({ itemId: item.itemId, dueDate, reminder, repeat }));
 
     if (!dueDate && !reminder && !repeat) {
       dispatch(clearItemTemporal({ listId: activeListId, itemId: item.itemId }));
@@ -304,7 +300,6 @@ export function ListsPage() {
     setIReminderDraft("");
     setIRepeatFreq("");
     setIRepeatDays([]);
-    dispatch(optimisticClearTemporal({ itemId: selectedItem.item.itemId }));
     dispatch(clearItemTemporal({ listId: activeListId, itemId: selectedItem.item.itemId }));
   }
 
@@ -400,7 +395,6 @@ export function ListsPage() {
     const { itemId } = selectedItem.item;
     const itemAreaId = field === "itemAreaId" ? (value || null) : (selectedInStoreRef.current?.itemAreaId ?? null);
     const targetMemberId = field === "targetMemberId" ? (value || null) : (selectedInStoreRef.current?.targetMemberId ?? null);
-    dispatch(optimisticSetItemContext({ itemId, itemAreaId, targetMemberId }));
     dispatch(setItemContext({ listId: activeListId, itemId, itemAreaId, targetMemberId }));
   }
 

@@ -187,7 +187,7 @@ export function MealPlanningPage() {
 
   const canCopyFromPrev = !currentPlan && planStatus === "success" && copyStatus !== "loading";
   const canRequestShoppingList =
-    !!currentPlan && !currentPlan.shoppingListId && hasRecipeSlots && shoppingListStatus !== "loading";
+    !!currentPlan && hasRecipeSlots && shoppingListStatus !== "loading";
 
   const copyErrorMessage =
     copyError === "noPreviousPlan"
@@ -317,21 +317,21 @@ export function MealPlanningPage() {
                   </button>
                 </div>
                 <div className="mp-plan-actions-right">
-                  {currentPlan.shoppingListId ? (
-                    <Link className="mp-plan-action-done" to={`/lists/${currentPlan.shoppingListId}`}>{t("shoppingListCreated")}</Link>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost"
-                      onClick={handleRequestShoppingList}
-                      disabled={!canRequestShoppingList}
-                      title={!hasRecipeSlots ? t("shoppingListNeedsRecipes") : undefined}
-                    >
-                      {shoppingListStatus === "loading"
-                        ? t("loading")
-                        : t("requestShoppingList")}
-                    </button>
+                  {currentPlan.shoppingListId && (
+                    <Link className="mp-plan-action-done" to={`/lists/${currentPlan.shoppingListId}`}>
+                      {t("openShoppingList")}
+                    </Link>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => void handleRequestShoppingList()}
+                    disabled={!canRequestShoppingList}
+                    title={!hasRecipeSlots ? t("shoppingListNeedsRecipes") : undefined}
+                  >
+                    {shoppingListStatus === "loading" ? t("loading")
+                      : t(currentPlan.shoppingListId ? "requestNewShoppingList" : "requestShoppingList")}
+                  </button>
                 </div>
               </div>
 

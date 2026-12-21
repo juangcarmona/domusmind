@@ -75,6 +75,8 @@ export default {
   cancelSlot: "Cancel",
   // Shopping list
   shoppingListAutoName: "Shopping list – week of {{date}}",
+  openShoppingList: "Open shopping list",
+  requestNewShoppingList: "Generate new shopping list",
   requestShoppingList: "Shopping list",
   shoppingListCreated: "Shopping list ready",
   shoppingListError: "Failed to generate shopping list",
