@@ -9,6 +9,7 @@ using DomusMind.Infrastructure.BackgroundJobs.Calendar;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
 using DomusMind.Infrastructure.Integrations.Knowledge;
+using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
@@ -74,6 +75,7 @@ public static class InfrastructureServices
 
         services.AddScoped<ISupportedLanguageReader, SupportedLanguageReader>();
         services.AddYakerIntegration(configuration);
+        services.AddHerdFamilySynthesis(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()
