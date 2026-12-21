@@ -76,7 +76,7 @@ public static class TelegramAnswerText
         Append("En curso", projection.Rows.Where(row => row.Time is not null && row.Date < projection.From),
             row => $"Desde {row.Date:yyyy-MM-dd} {row.Time:HH:mm} · ");
         Append("Por hora", projection.Rows.Where(row => row.Time is not null && row.Date >= projection.From)
-            .OrderBy(row => row.Time), row => $"{row.Time:HH:mm} · ");
+            .OrderBy(row => row.Time), row => row.EndTime is { } end ? $"{row.Time:HH:mm}–{end:HH:mm} · " : $"{row.Time:HH:mm} · ");
         Append("Sin hora", projection.Rows.Where(row => row.Time is null && row.Kind != "Plan"), _ => "");
 
         if (projection.Truncated)

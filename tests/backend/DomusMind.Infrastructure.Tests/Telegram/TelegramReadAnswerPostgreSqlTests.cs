@@ -7,6 +7,12 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.HouseholdAssets;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Domain.Tasks;
+using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Domain.MealPlanning.Entities;
+using DomusMind.Domain.MealPlanning.Enums;
+using DomusMind.Domain.MealPlanning.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
@@ -144,6 +150,18 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var archived = Asset.Create(AssetId.New(), family, "ARCHIVED-SYNTHETIC-ASSET", "Property");
         archived.Archive();
         db.Set<Asset>().AddRange(car, archived);
+        db.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
+        var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
+            RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
+            RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: []);
+        var personalRoutine = Routine.Create(RoutineId.New(), family, RoutineName.Create("PERSONAL-ROUTINE-SENTINEL"),
+            RoutineScope.Members, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
+            RoutineSchedule.Daily(new TimeOnly(19, 30)), targetMembers: [MemberId.From(f.ManagerPersonId)]);
+        db.Set<Routine>().AddRange(routine, personalRoutine);
+        var meals = MealPlan.Create(MealPlanId.New(), family, day.AddDays(-1), true, f.Clock.Now.UtcDateTime);
+        meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
+            null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);
+        db.Set<MealPlan>().Add(meals);
         await db.SaveChangesAsync();
         await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, configured.JobRevision!.Value));
         var paused = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
@@ -158,6 +176,10 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("Todo el día\n• Control de todo el día (Plan)", text);
         Assert.Contains("Por hora\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
         Assert.Contains("/agenda?date=2026-12-22", text);
+        Assert.Contains("18:30 · Recoger el reciclaje (Rutina)", text);
+        Assert.Contains("Comida · Sopa compartida (Plan de comidas)", text);
+        Assert.Contains("Traer el paraguas (Nota de Agenda)", text);
+        Assert.DoesNotContain("PERSONAL-ROUTINE-SENTINEL", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
         var purchase = await harness.Mention("@fixture_bot ¿Qué falta por comprar?", 101);
