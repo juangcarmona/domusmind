@@ -8,6 +8,34 @@ after a real scoped agenda read and a real post-revocation denial.
 
 ## Observed revisions and review evidence
 
+### Production BFF compatibility correction on 2026-12-21
+
+The current installation uses the production OIDC BFF and the application origin's
+strict host boundary. Enabling the previously prepared private issuer alone would
+leave its delegated routes unavailable. The grant-management page also checked the
+retired MCP human-login cookie instead of the current BFF session.
+
+The correction retains the application origin and admits only the exact configured
+private IPv4 HTTPS issuer's delegated OAuth, discovery, MCP and OIDC callback paths.
+It applies only to the Herd-only pilot with household writes disabled and an exact
+resource binding. The private authority cannot serve household REST APIs or normal
+application pages. Grant management now uses the same current-principal selection
+as consent and revocation. Regression fixtures demonstrate that the previous code
+redirected a valid BFF session and accepted a legacy cookie in its place.
+
+Prepare the matching image and preserve the existing application, database, keys,
+proxy and identity-client configuration. The private proxy must restrict source
+networks, preserve the fixed authority and suppress request logging. Block the
+delegated routes on the public frontend and register the exact additional private
+OIDC callback while retaining the existing application callback. Verify both login
+routes, normal certificate validation, registered client metadata and restart
+persistence before opening Herd's bounded private enrollment window. Use an
+unoccupied Herd callback port; animal allocation may have consumed an earlier one.
+
+This source correction and inactive configuration preparation do not establish
+deployment, independent review, device trust, adult consent, an agenda read or
+revocation. The acceptance gates below still apply, and issue #387 stays open.
+
 ### Corrective source acceptance on 2026-12-16
 
 Independent reviewer `review_shepherd_domus_merge` completed re-review of Herd

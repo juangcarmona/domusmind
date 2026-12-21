@@ -12,6 +12,9 @@ using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetMyFamily;
 using DomusMind.Api.Controllers;
+using DomusMind.Api.Auth;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
@@ -41,6 +44,24 @@ namespace DomusMind.Api.Tests.Controllers;
 
 public sealed class McpOAuthControllerTests
 {
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Redirect)]
+    public async Task Grant_management_uses_the_current_Bff_session_not_a_legacy_cookie(bool bffCookie, HttpStatusCode expected)
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true, herdOnly: true, bffSession: true);
+        using var client = host.CreateClient();
+        using var session = await client.GetAsync(bffCookie ? "/fixture/bff-session" : "/fixture/legacy-session");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/oauth/grants");
+        request.Headers.TryAddWithoutValidation("Cookie", GetCookieHeader(session.Headers));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(expected, response.StatusCode);
+        if (bffCookie)
+            Assert.Contains("No active Shepherd grants.", await response.Content.ReadAsStringAsync());
+        else
+            Assert.DoesNotContain("No active Shepherd grants.", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task Herd_grant_is_limited_to_selected_child_agendas_and_read_only_tools()
     {
@@ -938,7 +959,7 @@ public sealed class McpOAuthControllerTests
             string? expectedAudience = null,
             TimeProvider? timeProvider = null,
             bool householdReadOnlyEnabled = false,
-            bool useKestrelHttps = false, bool herdOnly = false)
+            bool useKestrelHttps = false, bool herdOnly = false, bool bffSession = false)
         {
             var databaseRoot = new InMemoryDatabaseRoot();
             var databaseName = $"mcp-oauth-{Guid.NewGuid():N}";
@@ -1001,6 +1022,12 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<IDomusMindDbContext>(services =>
                 services.GetRequiredService<DomusMindDbContext>());
             builder.Services.AddDomusMindAuthentication(builder.Configuration);
+            if (bffSession)
+            {
+                builder.Configuration["Authentication:Mode"] = "oidc-bff";
+                builder.Services.AddAuthentication(options => options.DefaultAuthenticateScheme = BffAuthenticationExtensions.CookieScheme)
+                    .AddCookie(BffAuthenticationExtensions.CookieScheme);
+            }
             builder.Services.AddDomusMindMcpOAuth(builder.Configuration, builder.Environment);
             builder.Services.AddDomusMindMcp(builder.Configuration);
             builder.Services.AddDomusMindAuthorization();
@@ -1013,6 +1040,16 @@ public sealed class McpOAuthControllerTests
             app.UseDomusMindMcpOAuthResourceAuthorization();
             app.MapControllers();
             app.MapDomusMindMcp();
+            if (bffSession)
+            {
+                app.MapGet("/fixture/{kind}-session", async (HttpContext context, string kind) =>
+                {
+                    var scheme = kind == "bff" ? BffAuthenticationExtensions.CookieScheme : McpOAuthConstants.CookieScheme;
+                    var principal = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, TestUserId.ToString())], scheme));
+                    await context.SignInAsync(scheme, principal);
+                });
+            }
             using (var scope = app.Services.CreateScope())
             {
                 var database = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();

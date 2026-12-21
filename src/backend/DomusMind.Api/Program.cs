@@ -145,22 +145,7 @@ app.UseExceptionHandler(errorApp =>
 
 app.UseForwardedHeaders();
 if (builder.Environment.IsProduction())
-{
-    var origin = new Uri(builder.Configuration["Bff:Origin"]!);
-    app.Use(async (context, next) =>
-    {
-        if (context.Request.Path == "/api/system/ping") { await next(context); return; }
-        if (!context.Request.IsHttps || !string.Equals(context.Request.Host.Value, origin.Authority, StringComparison.OrdinalIgnoreCase))
-        {
-            context.Response.StatusCode = StatusCodes.Status421MisdirectedRequest;
-            return;
-        }
-        context.Response.Headers.CacheControl = "no-store";
-        context.Response.Headers["Referrer-Policy"] = "same-origin";
-        context.Response.Headers["X-Robots-Tag"] = "noindex, nofollow, noarchive";
-        await next(context);
-    });
-}
+    app.UseMiddleware<ProductionOriginBoundary>();
 
 if (!developmentBff)
     app.UseHttpsRedirection();

@@ -307,9 +307,9 @@ public sealed class McpOAuthController : ControllerBase
         Response.Headers.CacheControl = "no-store";
         Response.Headers["Referrer-Policy"] = "no-referrer";
         if (!_options.Value.Enabled) return NotFound();
-        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
-        if (!cookie.Succeeded || cookie.Principal is null ||
-            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Challenge(new AuthenticationProperties { RedirectUri = "/oauth/grants" }, McpOAuthConstants.CookieScheme);
         var grants = await GetHerdAuthorizationsAsync(userId, cancellationToken);
         var token = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
