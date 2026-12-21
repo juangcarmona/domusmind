@@ -34,6 +34,7 @@ internal sealed class TelegramDocumentImportPersistence : IEntityTypeConfigurati
         builder.Property(x => x.CapturedAtUtc).HasColumnName("captured_at_utc");
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(24);
         builder.Property(x => x.IndexState).HasColumnName("index_state").HasMaxLength(16);
+        builder.Property(x => x.IndexLastObservedAtUtc).HasColumnName("index_last_observed_at_utc");
         builder.Property(x => x.SaveLeaseUntilUtc).HasColumnName("save_lease_until_utc");
         builder.Property(x => x.SaveAttempts).HasColumnName("save_attempts");
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");

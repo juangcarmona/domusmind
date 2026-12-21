@@ -190,6 +190,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<DateTime?>("IndexLastObservedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("index_last_observed_at_utc");
+
                     b.Property<string>("IndexState")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")

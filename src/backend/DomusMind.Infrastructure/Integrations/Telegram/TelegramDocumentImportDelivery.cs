@@ -55,8 +55,16 @@ public sealed partial class TelegramDocumentImportDelivery(DomusMindDbContext db
         var text = url is null
             ? "El PDF no se guardó en Documentos. Puedes reenviarlo con la indicación de guardado."
             : $"PDF guardado en Documentos. {url}";
-        if (url is not null && stored.AllowGroupSearch && indexState != "ready")
-            text += "\nLa búsqueda de contenido sigue pendiente.";
+        if (url is not null && stored.AllowGroupSearch)
+            text += indexState switch
+            {
+                "ready" => "\nYa puedes preguntar por su contenido en el grupo.",
+                "pending" => "\nLa búsqueda de contenido sigue pendiente.",
+                "no_text" => "\nEl PDF no contiene texto extraíble. Puedes descargarlo y encontrarlo por título en Documentos.",
+                "too_large" => "\nEl texto del PDF supera el límite para la búsqueda de contenido. Puedes descargar el original.",
+                "failed" => "\nNo se pudo preparar la búsqueda de contenido. Puedes volver a intentarlo en Documentos.",
+                _ => "\nLa búsqueda de contenido no está disponible. Puedes volver a intentarlo en Documentos sin subir el PDF otra vez.",
+            };
         try
         {
             var sent = await messages.SendPlainAsync(stored.ChatId, text, stored.SourceMessageId, ct);
@@ -102,6 +110,22 @@ public sealed partial class TelegramDocumentImportDelivery(DomusMindDbContext db
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (DocumentException ex) when (ex.Code == "document_index_no_text")
+        {
+            state = "no_text";
+        }
+        catch (DocumentException ex) when (ex.Code == "document_index_text_too_large")
+        {
+            state = "too_large";
+        }
+        catch (DocumentException)
+        {
+            // A lookup can fail after the exact publish operation has been persisted.
+            // Keep observing that receipt without submitting the document again.
+            var index = await db.Set<DocumentContentIndex>().AsNoTracking()
+                .SingleOrDefaultAsync(x => x.DocumentId == new DocumentId(documentId) && x.FamilyId == row.FamilyId, ct);
+            if (index is { State: "pending", OperationId: not null }) state = "pending";
+        }
         catch (Exception) { /* PDF custody is already durable and independent of the index. */ }
         await db.Set<TelegramDocumentImportRecord>().Where(x => x.Id == row.Id && x.IndexState == "pending")
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.IndexState, state), ct);

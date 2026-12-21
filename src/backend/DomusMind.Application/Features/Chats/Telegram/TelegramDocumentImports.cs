@@ -35,6 +35,7 @@ public sealed class TelegramDocumentImportRecord
     public byte[]? Payload { get; set; }
     public string State { get; set; } = "Pending";
     public string? IndexState { get; set; }
+    public DateTime? IndexLastObservedAtUtc { get; set; }
 }
 
 public sealed record TelegramImportAuthority(Guid ManagerUserId, IReadOnlyList<TelegramIdentityBindingRecord> Roster)

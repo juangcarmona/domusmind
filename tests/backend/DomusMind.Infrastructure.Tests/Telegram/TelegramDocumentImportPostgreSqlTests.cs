@@ -58,7 +58,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var receipt = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.Contains($"/documents/{document.Id.Value:D}", receipt.Text);
         Assert.DoesNotContain(document.Title, receipt.Text);
-        Assert.Contains("búsqueda de contenido sigue pendiente", receipt.Text);
+        Assert.Contains("búsqueda de contenido no está disponible", receipt.Text);
+        Assert.Contains("sin subir el PDF otra vez", receipt.Text);
+        Assert.DoesNotContain("sigue pendiente", receipt.Text);
         await using var readerPdf = (await harness.Fixture.Query(new DownloadDocumentQuery(harness.Fixture.FamilyId,
             harness.Fixture.MemberId, document.Id.Value))).Content;
         using var buffer = new MemoryStream();

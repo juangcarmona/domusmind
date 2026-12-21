@@ -1,3 +1,4 @@
+using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
@@ -27,6 +28,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Equal("pending", pending.IndexState);
             Assert.Equal("pending", (await pendingDb.Set<DocumentContentIndex>().SingleAsync()).State);
         }
+        Assert.Contains("sigue pendiente", Assert.Single(harness.Fixture.Messages.Sent).Text);
 
         await harness.ProcessAsync();
         Assert.True(yaker.Observations > 6);
@@ -91,12 +93,85 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Single(harness.Fixture.Messages.Sent);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task Initial_publication_failure_leaves_the_original_and_offers_retry_without_promising_progress()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var yaker = new PendingYaker { FailPublication = true };
+        await using var harness = await CreatePendingHarnessAsync(yaker);
+
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú enero", 70);
+        await harness.ProcessAsync();
+        await harness.ProcessAsync();
+
+        await using var db = harness.Fixture.Open();
+        var import = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
+        Assert.NotNull(import.DocumentId);
+        Assert.Equal("unavailable", import.IndexState);
+        Assert.Equal(1, yaker.Publications);
+        Assert.Equal(0, yaker.Observations);
+        var receipt = Assert.Single(harness.Fixture.Messages.Sent);
+        Assert.Contains("PDF guardado", receipt.Text);
+        Assert.Contains("sin subir el PDF otra vez", receipt.Text);
+        Assert.DoesNotContain("sigue pendiente", receipt.Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Pdf_without_extractable_text_remains_openable_and_identifies_the_search_limit()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var yaker = new PendingYaker();
+        await using var harness = await CreatePendingHarnessAsync(yaker, FakeFiles.MakePdf());
+
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Factura escaneada", 71);
+        await harness.ProcessAsync();
+        await harness.ProcessAsync();
+
+        await using var db = harness.Fixture.Open();
+        var import = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
+        Assert.Equal("no_text", import.IndexState);
+        Assert.NotNull(import.DocumentId);
+        Assert.Equal(0, yaker.Publications);
+        var receipt = Assert.Single(harness.Fixture.Messages.Sent);
+        Assert.Contains("no contiene texto extraíble", receipt.Text);
+        Assert.Contains($"/documents/{import.DocumentId:D}", receipt.Text);
+        Assert.DoesNotContain("sigue pendiente", receipt.Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Fourth_operation_gets_a_turn_behind_three_slow_operations()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var yaker = new PendingYaker();
+        await using var harness = await CreatePendingHarnessAsync(yaker);
+        for (var i = 0; i < 4; i++)
+        {
+            await harness.ReceiveAsync($"@fixture_bot guarda y permite buscar para la familia: Menú {i}", 80 + i);
+            await harness.ProcessAsync();
+            harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(4);
+        }
+
+        var fourth = yaker.Operations.Last();
+        yaker.ReadyOperations.Add(fourth.Id);
+        await harness.ProcessAsync();
+        Assert.Equal(6, yaker.ObservationCounts[fourth.Id]);
+        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(1);
+        await harness.ProcessAsync();
+
+        await using var db = harness.Fixture.Open();
+        var index = await db.Set<DocumentContentIndex>().SingleAsync(x => x.OperationId == fourth.Id);
+        Assert.Equal("ready", index.State);
+        Assert.Equal(7, yaker.ObservationCounts[fourth.Id]);
+        Assert.Equal(4, yaker.Publications);
+        Assert.Equal(4, harness.Fixture.Messages.Sent.Count);
+    }
+
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index)
+    private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
-        return ImportHarness.CreateAsync(MenuPdf(), config, services =>
+        return ImportHarness.CreateAsync(pdf ?? MenuPdf(), config, services =>
         {
             services.AddSingleton(index);
             services.AddScoped<TelegramGroupDocumentAnswers>();
@@ -107,24 +182,31 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     private sealed class PendingYaker : IYakerClient
     {
-        private YakerOperation? _operation;
         public bool Ready { get; set; }
+        public bool FailPublication { get; init; }
         public int Publications { get; private set; }
-        public int Observations { get; private set; }
+        public int Observations => ObservationCounts.Values.Sum();
+        public List<YakerOperation> Operations { get; } = [];
+        public HashSet<Guid> ReadyOperations { get; } = [];
+        public Dictionary<Guid, int> ObservationCounts { get; } = [];
 
         public Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication, CancellationToken cancellationToken = default)
         {
             Publications++;
-            _operation = new(Guid.NewGuid(), sourceKey, publication.Revision, "pending", null, null);
-            return Task.FromResult(_operation);
+            if (FailPublication) throw new YakerRequestException(HttpStatusCode.ServiceUnavailable, "embeddings_unavailable", true);
+            var operation = new YakerOperation(Guid.NewGuid(), sourceKey, publication.Revision, "pending", null, null);
+            Operations.Add(operation);
+            ObservationCounts.Add(operation.Id, 0);
+            return Task.FromResult(operation);
         }
 
         public Task<YakerOperation> GetOperationAsync(Guid operationId, CancellationToken cancellationToken = default)
         {
-            Observations++;
-            Assert.NotNull(_operation);
-            Assert.Equal(_operation.Id, operationId);
-            return Task.FromResult(Ready ? _operation with { State = "ready", ActiveRevision = _operation.Revision } : _operation);
+            ObservationCounts[operationId]++;
+            var operation = Operations.Single(x => x.Id == operationId);
+            return Task.FromResult(Ready || ReadyOperations.Contains(operationId)
+                ? operation with { State = "ready", ActiveRevision = operation.Revision }
+                : operation);
         }
 
         public Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode, int limit,
@@ -132,10 +214,10 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         {
             if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
             Assert.True(Ready);
-            Assert.NotNull(_operation);
             var pair = Assert.Single(sourceRevisions);
-            Assert.Equal(_operation.SourceKey, pair.SourceKey);
-            Assert.Equal(_operation.Revision, pair.Revision);
+            var operation = Assert.Single(Operations);
+            Assert.Equal(operation.SourceKey, pair.SourceKey);
+            Assert.Equal(operation.Revision, pair.Revision);
             return Task.FromResult<IReadOnlyList<YakerPassage>>(
                 [new("Lunes: lentejas, arroz y pera.", pair.SourceKey, pair.Revision, null, 1, 1)]);
         }
