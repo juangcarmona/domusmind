@@ -11,6 +11,7 @@ assert.notEqual(owner[0], reader[0], "Use independent synthetic household accoun
 
 const menuUrl = new URL("../docs/product/changes/active/chg-household-documents/drafts/design/surfaces/menu-enero-sintetico.pdf", import.meta.url);
 const menu = await readFile(menuUrl);
+const qualifyContent = process.env.DOCUMENTS_CONTENT_PILOT === "1";
 const salt = randomUUID().slice(0, 6);
 const menuTitle = `Menú del colegio ${salt}`;
 const contractTitle = `Contrato de alquiler ${salt}`;
@@ -64,6 +65,12 @@ try {
   await viewer.getByRole("alert").getByText("Este documento no está disponible para tu cuenta.").waitFor();
   await uploader.goto(new URL(menuPath, base).href);
   await uploader.getByRole("heading", { name: menuTitle }).waitFor();
+  if (qualifyContent) {
+    await activateIndex(uploader);
+    await findMenuContent(viewer, "text");
+    await viewer.getByText("No se encontraron pasajes en los documentos disponibles para ti.").waitFor();
+    await viewer.goto(new URL(menuPath, base).href);
+  }
   const memberBox = uploader.getByRole("checkbox", { name: process.env.DOCUMENTS_READER_DISPLAY ?? "Bruno sintético" });
   await memberBox.check();
   const grant = uploader.waitForResponse(response => response.url().endsWith("/readers"));
@@ -74,12 +81,42 @@ try {
   assert.deepEqual(await download(viewer), menu);
   assert.equal(await viewer.getByRole("button", { name: "Guardar permisos" }).count(), 0);
 
+  let citedUrl;
+  if (qualifyContent) {
+    for (const mode of ["text", "semantic"]) {
+      await findMenuContent(viewer, mode);
+      const citation = viewer.locator("article").filter({ has: viewer.getByRole("heading", { name: menuTitle, exact: true }) });
+      await citation.getByText("Páginas 1–1 · versión 1").waitFor();
+      await citation.getByText(/lentejas/i).waitFor();
+      await citation.getByRole("link", { name: "Ver documento citado" }).click();
+      await viewer.getByText("Cita de la página 1 · versión 1").waitFor();
+      assert.deepEqual(await download(viewer), menu);
+      citedUrl = viewer.url();
+    }
+    await viewer.goto(new URL(menuPath, base).href);
+    console.log("restricted lexical and semantic PDF results, cited page, original bytes and initial denial");
+  }
+
   const revised = makePdf("Menu escolar revisado");
   await uploader.locator('input[type="file"]').setInputFiles({ name: "revisado.pdf", mimeType: "application/pdf", buffer: revised });
   const putPdf = uploader.waitForResponse(response => response.url().endsWith("/pdf") && response.request().method() === "PUT");
   await uploader.getByRole("button", { name: "Guardar nueva versión" }).click();
   assert.equal((await putPdf).status(), 200);
   assert.deepEqual(await download(viewer), revised);
+  if (qualifyContent) {
+    await viewer.goto(citedUrl);
+    await viewer.getByRole("alert").getByText(/cita corresponde a una versión anterior/i).waitFor();
+    assert.equal(await viewer.getByRole("button", { name: "Descargar PDF" }).count(), 0);
+    await viewer.goto(new URL(menuPath, base).href);
+    await uploader.goto(new URL(menuPath, base).href);
+    const [withdraw] = await Promise.all([
+      uploader.waitForResponse(response => response.url().endsWith("/index") && response.request().method() === "POST"),
+      uploader.getByRole("button", { name: "Retirar de la búsqueda de contenido" }).click(),
+    ]);
+    assert.equal(withdraw.status(), 200);
+    assert.equal((await withdraw.json()).state, "disabled");
+    console.log("stale citation cannot open replacement bytes, remote withdrawal confirmed");
+  }
   const grantChange = uploader.waitForResponse(response => response.url().endsWith("/readers") && response.ok());
   await memberBox.uncheck();
   await uploader.getByRole("button", { name: "Guardar permisos" }).click();
@@ -122,6 +159,33 @@ async function upload(page, title, source, bytes, originalName) {
   await page.getByRole("button", { name: "Guardar documento" }).click();
   await page.getByRole("heading", { name: title }).waitFor();
   return new URL(page.url()).pathname;
+}
+
+async function activateIndex(page) {
+  let button = page.getByRole("button", { name: "Activar búsqueda de contenido" });
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const reply = page.waitForResponse(response => response.url().endsWith("/index") && response.request().method() === "POST");
+    await button.click();
+    const response = await reply;
+    assert.equal(response.status(), 200);
+    const { state } = await response.json();
+    if (state === "ready") {
+      await page.getByText("El contenido de esta versión aparece en la búsqueda.").waitFor();
+      return;
+    }
+    assert.equal(state, "pending");
+    button = page.getByRole("button", { name: "Comprobar la publicación" });
+  }
+  assert.fail("Index did not become ready.");
+}
+
+async function findMenuContent(page, mode) {
+  await page.goto(new URL("/documents/search", base).href);
+  await page.getByRole("searchbox", { name: "¿Qué buscas en los documentos?" }).fill("lentejas");
+  await page.getByRole("combobox", { name: "Modo" }).selectOption(mode);
+  const completed = page.waitForResponse(response => response.url().endsWith("/search/content") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  assert.equal((await completed).status(), 200);
 }
 
 async function download(page) {
