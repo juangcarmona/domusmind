@@ -9,6 +9,7 @@ public sealed class ProductionOriginBoundary
         "/oauth/authorize", "/oauth/login", "/oauth/token", "/oauth/revoke",
         "/oauth/herd-grant", "/oauth/authorizations", "/oauth/grants", "/oauth/revoke-consent",
         "/.well-known/oauth-authorization-server", "/.well-known/openid-configuration",
+        "/.well-known/oauth-protected-resource/mcp",
         "/.well-known/jwks", "/mcp", "/signin-oidc",
     };
 

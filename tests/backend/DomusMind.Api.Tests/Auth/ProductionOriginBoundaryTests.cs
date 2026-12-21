@@ -14,6 +14,7 @@ public sealed class ProductionOriginBoundaryTests
     [InlineData("/oauth/herd-grant")]
     [InlineData("/signin-oidc")]
     [InlineData("/.well-known/oauth-authorization-server")]
+    [InlineData("/.well-known/oauth-protected-resource/mcp")]
     [InlineData("/.well-known/jwks")]
     [InlineData("/mcp/")]
     public async Task PrivateIssuerAllowsOnlyTheDelegatedTransportAndLogin(string path)

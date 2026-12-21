@@ -28,7 +28,7 @@ proxy and identity-client configuration. The private proxy must restrict source
 networks, preserve the fixed authority and suppress request logging. Block the
 delegated routes on the public frontend and register the exact additional private
 OIDC callback while retaining the existing application callback. Verify both login
-routes, normal certificate validation, registered client metadata and restart
+routes, authorization-server and protected-resource discovery, normal certificate validation, registered client metadata and restart
 persistence before opening Herd's bounded private enrollment window. Use an
 unoccupied Herd callback port; animal allocation may have consumed an earlier one.
 
