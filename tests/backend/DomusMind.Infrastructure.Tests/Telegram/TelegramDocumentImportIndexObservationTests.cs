@@ -28,15 +28,38 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Equal("pending", (await pendingDb.Set<DocumentContentIndex>().SingleAsync()).State);
         }
 
+        await harness.ProcessAsync();
+        Assert.True(yaker.Observations > 6);
         yaker.Ready = true;
         await harness.ProcessAsync();
         await harness.ProcessAsync();
 
         await using var db = harness.Fixture.Open();
         Assert.Equal("ready", (await db.Set<TelegramDocumentImportRecord>().SingleAsync()).IndexState);
-        Assert.Equal("ready", (await db.Set<DocumentContentIndex>().SingleAsync()).State);
+        var index = await db.Set<DocumentContentIndex>().SingleAsync();
+        Assert.Equal("ready", index.State);
         Assert.Equal(1, yaker.Publications);
         Assert.Single(harness.Fixture.Messages.Sent);
+
+        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(4);
+        var group = harness.Answers;
+        var execution = await group.Mention("@fixture_bot ¿Qué comen el lunes en el menú?", 62);
+        Assert.True(await group.Produce(execution));
+        await group.Deliver(execution);
+        var reply = harness.Fixture.Messages.Sent.Last();
+        Assert.Contains("DomusMind · Documentos", reply.Text);
+        Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("pág. 1 · versión 1", reply.Text);
+        Assert.Contains($"/documents/{index.DocumentId.Value:D}?revision=1&page=1", reply.Text);
+        Assert.Equal(0, harness.Fixture.Assistant.Calls);
+
+        var ready = await group.Mention("@fixture_bot ¿Qué comen el lunes en el menú?", 63);
+        Assert.True(await group.Produce(ready));
+        await harness.Fixture.Send(new SetDocumentReadersCommand(harness.Fixture.FamilyId, harness.Fixture.ManagerId,
+            index.DocumentId.Value, 2, []));
+        var sent = harness.Fixture.Messages.Sent.Count;
+        await group.Deliver(ready);
+        Assert.Equal(sent, harness.Fixture.Messages.Sent.Count);
     }
 
     [TelegramPostgreSqlFact]
@@ -76,6 +99,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         return ImportHarness.CreateAsync(MenuPdf(), config, services =>
         {
             services.AddSingleton(index);
+            services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         });
@@ -106,8 +130,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         public Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode, int limit,
             IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken cancellationToken = default)
         {
-            Assert.Empty(sourceRevisions);
-            return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
+            if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
+            Assert.True(Ready);
+            Assert.NotNull(_operation);
+            var pair = Assert.Single(sourceRevisions);
+            Assert.Equal(_operation.SourceKey, pair.SourceKey);
+            Assert.Equal(_operation.Revision, pair.Revision);
+            return Task.FromResult<IReadOnlyList<YakerPassage>>(
+                [new("Lunes: lentejas, arroz y pera.", pair.SourceKey, pair.Revision, null, 1, 1)]);
         }
 
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit,
