@@ -102,13 +102,13 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, cita
         </div>
       </article>
       {!citation && (document.canManage || document.assetId) && (
-        <DocumentAssetAssociation key={document.version} familyId={familyId} document={document}
+        <DocumentAssetAssociation key={`asset:${document.version}`} familyId={familyId} document={document}
           onSaved={onSaved} onRefresh={onRefresh} />
       )}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {error === "errors.changed" && <button className="btn btn-ghost" onClick={onRefresh}>{t("reload")}</button>}
       {document.canManage && document.kind === "pdf" && !citation && (
-        <DocumentIndexPanel key={document.version} familyId={familyId} documentId={document.id} />
+        <DocumentIndexPanel key={`search:${document.version}`} familyId={familyId} documentId={document.id} />
       )}
       {document.canManage && document.kind === "pdf" && !citation && pdfAvailable && (
         <form className="documents-panel" onSubmit={replace}>
@@ -124,7 +124,7 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, cita
         </form>
       )}
       {document.canManage && !citation && (
-        <form className="documents-panel" onSubmit={setReaders} key={document.version}>
+        <form className="documents-panel" onSubmit={setReaders} key={`readers:${document.version}`}>
           <h2>{t("readers")}</h2>
           <fieldset disabled={pending}>
             <legend>{t("readersHelp")}</legend>

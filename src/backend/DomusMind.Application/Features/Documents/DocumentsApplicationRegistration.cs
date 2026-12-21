@@ -9,6 +9,7 @@ public static class DocumentsApplicationRegistration
     public static void AddDocumentsApplication(IServiceCollection services)
     {
         services.AddScoped<DocumentAccess>();
+        services.AddScoped<ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>, SearchDocumentContent>();

@@ -28,6 +28,12 @@ public sealed class DocumentsContentIndexController(ICurrentUser currentUser, IC
         Run(async () => Ok(await commands.Dispatch(new SetDocumentContentIndexCommand(familyId, UserId,
             documentId, request.Enabled), ct)));
 
+    [HttpPost("{documentId:guid}/index/refresh")]
+    [ProducesResponseType<DocumentContentIndexModel>(StatusCodes.Status200OK)]
+    public Task<IActionResult> RefreshIndex(Guid familyId, Guid documentId, RefreshDocumentIndexRequest request,
+        CancellationToken ct) => Run(async () => Ok(await commands.Dispatch(
+            new RefreshDocumentContentIndexCommand(familyId, UserId, documentId, request.FileRevision), ct)));
+
     [HttpPost("search/content")]
     [ProducesResponseType<DocumentContentSearchModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> Search(Guid familyId, SearchDocumentContentRequest request, CancellationToken ct) =>
@@ -43,3 +49,5 @@ public sealed class DocumentsContentIndexController(ICurrentUser currentUser, IC
 
 public sealed record SetDocumentIndexRequest([property: JsonRequired] bool Enabled);
 public sealed record SearchDocumentContentRequest(string Query, string Mode);
+
+public sealed record RefreshDocumentIndexRequest(int FileRevision);

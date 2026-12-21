@@ -20,6 +20,34 @@ export function DocumentIndexPanel({ familyId, documentId }: { familyId: string;
     return () => controller.abort();
   }, [familyId, documentId]);
 
+  useEffect(() => {
+    if (busy || index?.state !== "pending" || index.fileRevision === null) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const revision = index.fileRevision;
+    let timer: number | undefined;
+    let attempts = 0;
+
+    function poll() {
+      timer = window.setTimeout(async () => {
+        try {
+          const result = await documentsContentApi.refresh(familyId, documentId, revision, signal);
+          if (signal.aborted) return;
+          setIndex(result);
+          if (result.state === "pending" && ++attempts < 10) poll();
+        } catch (reason) {
+          if (!signal.aborted) setError(documentError(reason));
+        }
+      }, 1_500);
+    }
+
+    poll();
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [busy, index?.state, index?.fileRevision, familyId, documentId]);
+
   async function setIndexed(enabled: boolean) {
     if (acting.current) return;
     acting.current = true;

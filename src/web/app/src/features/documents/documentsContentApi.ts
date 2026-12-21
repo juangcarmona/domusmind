@@ -23,6 +23,13 @@ export const documentsContentApi = {
   status(familyId: string, documentId: string, signal?: AbortSignal) {
     return request<DocumentContentIndex>(indexPath(familyId, documentId), { signal });
   },
+  refresh(familyId: string, documentId: string, fileRevision: number, signal: AbortSignal) {
+    return request<DocumentContentIndex>(`${indexPath(familyId, documentId)}/refresh`, {
+      method: "POST",
+      body: JSON.stringify({ fileRevision }),
+      signal,
+    });
+  },
   setIndexed(familyId: string, documentId: string, enabled: boolean) {
     return request<DocumentContentIndex>(indexPath(familyId, documentId), {
       method: "POST",

@@ -20,6 +20,7 @@ const linkTitle = `Portal del colegio ${salt}`;
 const externalUrl = "https://provider.example.invalid/menu";
 const browser = await chromium.launch({ executablePath: process.env.DOCUMENTS_TEST_CHROMIUM });
 const contexts = [];
+const browserErrors = [];
 try {
   const uploader = await signIn(owner);
   let externalRequests = 0;
@@ -31,7 +32,11 @@ try {
   await uploader.getByRole("heading", { name: "Documentos", exact: true }).waitFor();
   assert(await uploader.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 
-  const menuPath = await upload(uploader, menuTitle, "Colegio de prueba", menu, "../../menu.pdf");
+  const menuPath = await upload(uploader, menuTitle, "Colegio de prueba", menu, "../../menu.pdf", qualifyContent);
+  if (qualifyContent) {
+    await uploader.getByText("El contenido de esta versión aparece en la búsqueda.").waitFor({ timeout: 45_000 });
+    assert.equal(await uploader.getByRole("region", { name: "Índice de contenido" }).count(), 1);
+  }
   assert.deepEqual(await download(uploader), menu);
   await uploader.getByRole("link", { name: "Volver a Documentos" }).click();
   await uploader.getByRole("searchbox", { name: "Buscar por título" }).fill(menuTitle);
@@ -66,7 +71,6 @@ try {
   await uploader.goto(new URL(menuPath, base).href);
   await uploader.getByRole("heading", { name: menuTitle }).waitFor();
   if (qualifyContent) {
-    await activateIndex(uploader);
     await findMenuContent(viewer, "text");
     await viewer.getByText("No se encontraron pasajes en los documentos disponibles para ti.").waitFor();
     await viewer.goto(new URL(menuPath, base).href);
@@ -126,6 +130,7 @@ try {
   await viewer.reload();
   await viewer.getByRole("alert").getByText("Este documento no está disponible para tu cuenta.").waitFor();
   console.log("reader denied, granted, downloaded revised original, revoked while page stayed open");
+  assert.deepEqual(browserErrors, []);
 } finally {
   for (const context of contexts) await context.close();
   await browser.close();
@@ -134,7 +139,7 @@ try {
 function credentials(prefix) {
   const email = process.env[`${prefix}_EMAIL`];
   const password = process.env[`${prefix}_PASSWORD`];
-  assert(email?.endsWith("@example.invalid") && password, `Provide ${prefix}_EMAIL and PASSWORD for synthetic accounts.`);
+  assert(email && /@example\.(invalid|test)$/.test(email) && password, `Provide ${prefix}_EMAIL and PASSWORD for synthetic accounts.`);
   return [email, password];
 }
 
@@ -142,6 +147,12 @@ async function signIn([email, password]) {
   const context = await browser.newContext({ ...devices["iPhone 13"], locale: "es-ES", acceptDownloads: true });
   contexts.push(context);
   const page = await context.newPage();
+  page.on("pageerror", error => browserErrors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error" && !/^Failed to load resource/.test(message.text())) {
+      browserErrors.push(message.text());
+    }
+  });
   page.setDefaultTimeout(7500);
   await page.goto(base.href);
   await page.locator("#email").fill(email);
@@ -151,32 +162,17 @@ async function signIn([email, password]) {
   return page;
 }
 
-async function upload(page, title, source, bytes, originalName) {
+async function upload(page, title, source, bytes, originalName, searchable = false) {
   await page.getByRole("button", { name: "Añadir documento" }).click();
   await page.getByLabel("Título", { exact: true }).fill(title);
   await page.getByLabel("Procedencia").fill(source);
   await page.locator('input[type="file"]').setInputFiles({ name: originalName, mimeType: "application/pdf", buffer: bytes });
+  if (searchable) {
+    await page.getByRole("checkbox", { name: /Permitir buscar dentro del documento/ }).check();
+  }
   await page.getByRole("button", { name: "Guardar documento" }).click();
   await page.getByRole("heading", { name: title }).waitFor();
   return new URL(page.url()).pathname;
-}
-
-async function activateIndex(page) {
-  let button = page.getByRole("button", { name: "Activar búsqueda de contenido" });
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const reply = page.waitForResponse(response => response.url().endsWith("/index") && response.request().method() === "POST");
-    await button.click();
-    const response = await reply;
-    assert.equal(response.status(), 200);
-    const { state } = await response.json();
-    if (state === "ready") {
-      await page.getByText("El contenido de esta versión aparece en la búsqueda.").waitFor();
-      return;
-    }
-    assert.equal(state, "pending");
-    button = page.getByRole("button", { name: "Comprobar la publicación" });
-  }
-  assert.fail("Index did not become ready.");
 }
 
 async function findMenuContent(page, mode) {

@@ -14,12 +14,16 @@ namespace DomusMind.Application.Features.Documents;
 public sealed record SetDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, bool Enabled)
     : ICommand<DocumentContentIndexModel>;
 
+public sealed record RefreshDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, int FileRevision)
+    : ICommand<DocumentContentIndexModel>;
+
 public sealed record GetDocumentContentIndexQuery(Guid FamilyId, Guid UserId, Guid DocumentId)
     : IQuery<DocumentContentIndexModel>;
 
 public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentAccess access, IDocumentStorage storage,
     IDocumentTextExtractor extractor, IDocumentIndexWriteLock serialization, IYakerClient? yaker = null)
     : ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>,
+      ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>,
       IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>
 {
     public async Task<DocumentContentIndexModel> Handle(GetDocumentContentIndexQuery query, CancellationToken ct)
@@ -69,6 +73,37 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
             ex.StatusCode == HttpStatusCode.RequestEntityTooLarge)
         {
             throw new DocumentException(413, "document_index_text_too_large");
+        }
+        catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
+        {
+            throw SearchDocumentContent.Unavailable();
+        }
+    }
+
+    public async Task<DocumentContentIndexModel> Handle(RefreshDocumentContentIndexCommand command, CancellationToken ct)
+    {
+        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        var id = new DocumentId(command.DocumentId);
+        var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
+        if (!await access.Owned(command.FamilyId, member).AnyAsync(x => x.Id == id, ct)) throw NotFound();
+
+        await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
+        member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
+        var pdf = await CurrentOwnedFile(command.FamilyId, id, member, ct);
+        if (pdf.Number != command.FileRevision) return new("stale", pdf.Number);
+        var index = await db.Set<DocumentContentIndex>()
+            .SingleOrDefaultAsync(x => x.DocumentId == id && x.FamilyId == command.FamilyId, ct);
+        if (index is null) return new("disabled", pdf.Number);
+        if (index.State == "withdrawing") return new("unavailable", pdf.Number);
+        if (index.State == "disabled") return new("disabled", pdf.Number);
+        if (index.FileId != pdf.Id || index.Profile != extractor.Profile) return new("stale", pdf.Number);
+        if (index is not { State: "pending", OperationId: { } operationId }) return new(index.State, pdf.Number);
+        try
+        {
+            var operation = await yaker.GetOperationAsync(operationId, ct);
+            if ((await CurrentOwnedFile(command.FamilyId, id, member, ct)).Id != pdf.Id)
+                return new("stale", pdf.Number);
+            return await ObserveAsync(index, operation, DocumentContentIndex.SourceKey(id), ct);
         }
         catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
         {
