@@ -14,22 +14,31 @@ const yaker = await readFixture('yaker-restricted-search');
 const herd = await readFixture('herd-private-agenda');
 
 // The fixtures exercise proposed boundaries. These doubles have no real endpoints.
-async function searchMenu(transport, authorizedRevisions, resolveCurrentDocument) {
+async function searchMenu(transport, authorizedRevisions, resolveCurrentDocument, request = yaker.request) {
   const sourceRevisions = await authorizedRevisions(yaker.member);
   const path = `/v1/domains/${encodeURIComponent(yaker.domain)}/search/restricted`;
   const response = await transport(new Request(new URL(path, 'https://yaker.invalid'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...yaker.request, sourceRevisions }),
+    body: JSON.stringify({ ...request, sourceRevisions }),
   }));
 
-  if (!response.ok) return { status: 'unavailable', evidence: [] };
+  if (!response.ok) {
+    if (response.status === 413 || response.status === 422) {
+      const code = await response.json().then(body => body?.error?.code, () => undefined);
+      if (response.status === 413 && code === 'source_too_large')
+        return { status: 'request-too-large', evidence: [] };
+      if (response.status === 422 && code === 'invalid_source_scope')
+        return { status: 'invalid-scope', evidence: [] };
+    }
+    return { status: 'unavailable', evidence: [] };
+  }
 
   const evidence = [];
   for (const hit of (await response.json()).results) {
     if (!sourceRevisions.some(pair => pair.sourceKey === hit.sourceKey && pair.revision === hit.revision)) continue;
     const document = await resolveCurrentDocument(yaker.member, hit.sourceKey, hit.revision);
-    if (!document) continue;
+    if (!document?.citationMap) continue;
 
     const pages = [];
     for (let line = hit.startLine; line <= hit.endLine; line++) {
@@ -49,26 +58,27 @@ async function searchMenu(transport, authorizedRevisions, resolveCurrentDocument
   return { status: 'ok', evidence };
 }
 
-async function runMenuScenario({ status = 200, revoke = false, changeRevision = false, hit = yaker.hit } = {}) {
+async function runMenuScenario({ status = 200, revoke = false, changeRevision = false,
+  hit = yaker.hit, document = yaker.document, request = yaker.request } = {}) {
   const requests = [];
   let allowed = true;
-  let revision = yaker.document.revision;
+  let revision = document.revision;
   let rechecks = 0;
-  const result = await searchMenu(async request => {
-    requests.push(new URL(request.url).pathname);
-    assert.equal(request.method, 'POST');
-    assert.deepEqual(await request.json(), yaker.request);
+  const result = await searchMenu(async outgoing => {
+    requests.push(new URL(outgoing.url).pathname);
+    assert.equal(outgoing.method, 'POST');
+    assert.deepEqual(await outgoing.json(), request);
     if (revoke) allowed = false;
     if (changeRevision) revision = 'publication-3';
     return Response.json({ results: [hit] }, { status });
   }, async member => {
     assert.equal(member, yaker.member);
-    return yaker.request.sourceRevisions;
+    return request.sourceRevisions;
   }, async (member, sourceKey, expectedRevision) => {
     rechecks++;
-    return allowed && member === yaker.member && sourceKey === yaker.document.sourceKey &&
-      expectedRevision === revision ? yaker.document : null;
-  });
+    return allowed && member === yaker.member && sourceKey === document.sourceKey &&
+      expectedRevision === revision ? document : null;
+  }, request);
 
   assert.deepEqual(requests, [yaker.path]);
   return { result, rechecks };
@@ -99,6 +109,62 @@ test('Yaker unavailable restricted route never falls back to ordinary search', a
   const { result, rechecks } = await runMenuScenario({ status: 404 });
   assert.equal(rechecks, 0);
   assert.deepEqual(result, { status: 'unavailable', evidence: [] });
+});
+
+test('Yaker nullable reference is resolved from the local publication and map', async () => {
+  const hit = yaker.wireCases['reference-may-be-null'];
+  assert.equal(hit.reference, null);
+  const { sourceKey, revision } = hit;
+  const document = {
+    id: 'aa41ace2-f1da-48fd-abe9-785bb9a65983',
+    fileVersion: 'february-version-1',
+    sourceKey, revision,
+    citationMap: [{ firstLine: 1, lastLine: 1, page: 1 }],
+  };
+  const request = { ...yaker.request, sourceRevisions: [{ sourceKey, revision }] };
+  const resolved = await runMenuScenario({ hit, document, request });
+  assert.equal(resolved.rechecks, 1);
+  assert.deepEqual(resolved.result, { status: 'ok', evidence: [{
+    text: hit.text, documentId: document.id, fileVersion: document.fileVersion, pages: [1],
+  }] });
+
+  for (const change of [{ revoke: true }, { document: { ...document, citationMap: null } },
+    { document: { ...document, sourceKey: 'unresolvable-source' } }]) {
+    const { result, rechecks } = await runMenuScenario({ hit, document, request, ...change });
+    assert.equal(rechecks, 1);
+    assert.deepEqual(result, { status: 'ok', evidence: [] });
+  }
+});
+
+test('Yaker fixtures distinguish the submitted-pair count from total UTF-8 bytes', async () => {
+  const [pair] = yaker.request.sourceRevisions;
+  for (const sample of yaker.wireCases.boundaries) {
+    const sourceRevisions = Array.from({ length: sample.repeatSourceRevision ?? 0 }, () => pair);
+    const calls = [];
+    const result = await searchMenu(async outgoing => {
+      calls.push(new URL(outgoing.url).pathname);
+      assert.equal(outgoing.method, 'POST');
+      const body = await outgoing.text();
+      const bytes = Buffer.from(body, 'utf8');
+      if (sample.padBodyToBytes) {
+        assert.equal(JSON.parse(body).sourceRevisions.length, 0, sample.id);
+        const padded = Buffer.concat([bytes, Buffer.alloc(sample.padBodyToBytes - bytes.length, ' ')]);
+        assert.equal(padded.length, sample.padBodyToBytes, sample.id);
+      } else {
+        assert.equal(JSON.parse(body).sourceRevisions.length, sample.repeatSourceRevision, sample.id);
+        assert.ok(bytes.length < 65_536, sample.id);
+      }
+      const payload = sample.code
+        ? { error: { code: sample.code, retryable: false, requestId: yaker.wireCases.requestId } }
+        : { results: sample.repeatSourceRevision ? [yaker.hit] : [] };
+      return Response.json(payload, { status: sample.status });
+    }, async () => sourceRevisions, async () => yaker.document);
+
+    const states = { 200: 'ok', 413: 'request-too-large', 422: 'invalid-scope' };
+    const evidence = sample.status === 200 && sample.repeatSourceRevision ? [yaker.evidence] : [];
+    assert.deepEqual(result, { status: states[sample.status], evidence }, sample.id);
+    assert.deepEqual(calls, [yaker.path], sample.id);
+  }
 });
 
 function providerFixture({ empty = false } = {}) {
