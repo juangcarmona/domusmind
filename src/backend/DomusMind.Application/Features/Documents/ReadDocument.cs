@@ -1,0 +1,94 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Contracts.Documents;
+using DomusMind.Domain.Documents;
+using DomusMind.Domain.Family;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Documents;
+
+public sealed record GetDocumentsPilotStatusQuery(Guid FamilyId, Guid UserId) : IQuery<bool>;
+
+public sealed record ListDocumentsQuery(Guid FamilyId, Guid UserId, string? Title, int Offset)
+    : IQuery<DocumentListModel>;
+
+public sealed record GetDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentModel>;
+
+public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentDownload>;
+
+public sealed record DocumentDownload(Stream Content, string Filename);
+
+public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage)
+    : IQueryHandler<GetDocumentsPilotStatusQuery, bool>,
+      IQueryHandler<ListDocumentsQuery, DocumentListModel>,
+      IQueryHandler<GetDocumentQuery, DocumentModel>,
+      IQueryHandler<DownloadDocumentQuery, DocumentDownload>
+{
+    private const int PageSize = 50;
+
+    public async Task<bool> Handle(GetDocumentsPilotStatusQuery query, CancellationToken ct)
+    {
+        await access.RequireMemberAsync(query.FamilyId, query.UserId, ct, requireStorage: false);
+        return storage.IsAvailable;
+    }
+
+    public async Task<DocumentListModel> Handle(ListDocumentsQuery query, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
+        var documents = access.Readable(query.FamilyId, member);
+        var title = query.Title?.Trim();
+        if (title?.Length > 160 || query.Offset < 0)
+            throw new DocumentException(400, "invalid_document_search");
+        if (!string.IsNullOrEmpty(title))
+        {
+            var escaped = title.ToLowerInvariant().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+            documents = documents.Where(x => EF.Functions.Like(x.Title.ToLower(), "%" + escaped + "%", "\\"));
+        }
+
+        var result = await Project(documents.OrderByDescending(x => x.UpdatedAtUtc).ThenBy(x => x.Id)
+            .Skip(query.Offset).Take(PageSize), member).ToListAsync(ct);
+        return new DocumentListModel(result.Select(x => Map(x, [])).ToList());
+    }
+
+    public async Task<DocumentModel> Handle(GetDocumentQuery query, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
+        var document = access.Readable(query.FamilyId, member).Where(x => x.Id == new DocumentId(query.DocumentId));
+        var detail = await Project(document, member).SingleOrDefaultAsync(ct)
+            ?? throw new DocumentException(404, "document_not_found");
+        var readers = detail.CanManage
+            ? await document.Where(x => x.OwnerId == member).SelectMany(x => x.Grants)
+                .Select(x => x.MemberId).ToListAsync(ct)
+            : [];
+        return Map(detail, readers.Select(x => x.Value).Order().ToList());
+    }
+
+    public async Task<DocumentDownload> Handle(DownloadDocumentQuery query, CancellationToken ct)
+    {
+        var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
+        var id = new DocumentId(query.DocumentId);
+        var pdf = await access.Readable(query.FamilyId, member).Where(x => x.Id == id && x.ExternalUrl == null)
+            .Select(x => new
+            {
+                x.Title,
+                Revision = x.Revisions.OrderByDescending(r => r.Number).Select(r => (Guid?)r.Id).FirstOrDefault(),
+            }).SingleOrDefaultAsync(ct);
+        if (pdf?.Revision is not { } revision) throw new DocumentException(404, "document_not_found");
+
+        // Authorization, membership and the current revision are resolved for each download.
+        var filename = string.Concat(pdf.Title.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_')) + ".pdf";
+        return new DocumentDownload(storage.OpenPdf(query.FamilyId, revision), filename);
+    }
+
+    private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
+        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage);
+
+    private static IQueryable<DocumentProjection> Project(IQueryable<HouseholdDocument> documents, MemberId member) =>
+        documents.Select(d => new DocumentProjection(d.Id, d.Title, d.Provenance, d.ExternalUrl, d.UpdatedAtUtc,
+            d.Version, d.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault(),
+            d.Revisions.OrderByDescending(x => x.Number).Select(x => (long?)x.Length).FirstOrDefault(),
+            d.OwnerId == member));
+
+    private static DocumentModel Map(DocumentProjection d, IReadOnlyList<Guid> readers) =>
+        new(d.Id.Value, d.Title, d.Provenance, d.ExternalUrl is null ? "pdf" : "external", "active", d.UpdatedAtUtc,
+            d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers);
+}

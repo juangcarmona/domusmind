@@ -1,5 +1,6 @@
 export default {
   assets: "Mis cosas",
+  documents: "Documentos",
   areas: "Áreas",
   chats: "Chats",
   agenda: "Agenda",

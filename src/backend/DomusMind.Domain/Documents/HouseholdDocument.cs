@@ -1,0 +1,94 @@
+using DomusMind.Domain.Abstractions;
+using DomusMind.Domain.Family;
+
+namespace DomusMind.Domain.Documents;
+
+public readonly record struct DocumentId(Guid Value) : IAggregateIdentifier;
+
+public sealed class HouseholdDocument : AggregateRoot<DocumentId>
+{
+    private readonly List<DocumentRevision> _revisions = [];
+    private readonly List<DocumentGrant> _grants = [];
+
+    public FamilyId FamilyId { get; private set; }
+    public MemberId OwnerId { get; private set; }
+    public string Title { get; private set; } = null!;
+    public string Provenance { get; private set; } = null!;
+    public string? ExternalUrl { get; private set; }
+    public Guid CreationRequestId { get; private set; }
+    public long Version { get; private set; } = 1;
+    public DateTime UpdatedAtUtc { get; private set; }
+    public IReadOnlyCollection<DocumentGrant> Grants => _grants.AsReadOnly();
+    public IReadOnlyCollection<DocumentRevision> Revisions => _revisions.AsReadOnly();
+
+    private HouseholdDocument() : base(default) { }
+
+    public HouseholdDocument(FamilyId familyId, MemberId ownerId, Guid requestId,
+        string title, string provenance, Uri? externalUrl, DateTime now) : base(new(Guid.NewGuid()))
+    {
+        FamilyId = familyId;
+        OwnerId = ownerId;
+        CreationRequestId = requestId;
+        Title = title;
+        Provenance = provenance;
+        ExternalUrl = externalUrl?.AbsoluteUri;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "Registered", now));
+    }
+
+    public void AddPdf(Guid revisionId, Guid requestId, long length, string digest, DateTime now)
+    {
+        if (ExternalUrl is not null) throw new InvalidOperationException("An external reference has no PDF.");
+        _revisions.Add(new DocumentRevision(revisionId, requestId, _revisions.Count + 1, length, digest, now));
+        UpdatedAtUtc = now;
+        if (_revisions.Count == 1) return;
+        Version++;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "Revised", now));
+    }
+
+    public void SetReaders(IReadOnlySet<MemberId> readers, DateTime now)
+    {
+        if (readers.Contains(OwnerId)) throw new InvalidOperationException("The owner already has access.");
+        if (readers.SetEquals(_grants.Select(x => x.MemberId))) return;
+        _grants.RemoveAll(x => !readers.Contains(x.MemberId));
+        foreach (var memberId in readers.Except(_grants.Select(x => x.MemberId)))
+            _grants.Add(new DocumentGrant(memberId));
+        Version++;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "ReadersChanged", now));
+    }
+}
+
+public sealed class DocumentRevision
+{
+    private DocumentRevision() { }
+
+    internal DocumentRevision(Guid id, Guid requestId, int number, long length, string digest, DateTime createdAtUtc)
+    {
+        Id = id;
+        RequestId = requestId;
+        Number = number;
+        Length = length;
+        Digest = digest;
+        CreatedAtUtc = createdAtUtc;
+    }
+
+    public Guid Id { get; private set; }
+    public Guid RequestId { get; private set; }
+    public int Number { get; private set; }
+    public long Length { get; private set; }
+    public string Digest { get; private set; } = null!;
+    public DateTime CreatedAtUtc { get; private set; }
+}
+
+public sealed class DocumentGrant
+{
+    private DocumentGrant() { }
+
+    internal DocumentGrant(MemberId memberId) => MemberId = memberId;
+
+    public MemberId MemberId { get; private set; }
+}
+
+public sealed record HouseholdDocumentChanged(Guid DocumentId, Guid FamilyId, string Change, DateTime OccurredAtUtc)
+    : IDomainEvent;

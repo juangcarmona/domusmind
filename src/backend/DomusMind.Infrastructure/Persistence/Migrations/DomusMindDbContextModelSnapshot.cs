@@ -1310,6 +1310,60 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("chat_threads", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Domain.Documents.HouseholdDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CreationRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creation_request_id");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("external_url");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("provenance");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "UpdatedAtUtc");
+
+                    b.HasIndex("FamilyId", "OwnerId", "CreationRequestId")
+                        .IsUnique();
+
+                    b.ToTable("household_documents", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Family.Family", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3005,6 +3059,79 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.Documents.HouseholdDocument", b =>
+                {
+                    b.OwnsMany("DomusMind.Domain.Documents.DocumentGrant", "Grants", b1 =>
+                        {
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("document_id");
+
+                            b1.Property<Guid>("MemberId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("member_id");
+
+                            b1.HasKey("DocumentId", "MemberId");
+
+                            b1.HasIndex("MemberId");
+
+                            b1.ToTable("household_document_grants", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.OwnsMany("DomusMind.Domain.Documents.DocumentRevision", "Revisions", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTime>("CreatedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("created_at_utc");
+
+                            b1.Property<string>("Digest")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("digest");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("document_id");
+
+                            b1.Property<long>("Length")
+                                .HasColumnType("bigint")
+                                .HasColumnName("length");
+
+                            b1.Property<int>("Number")
+                                .HasColumnType("integer")
+                                .HasColumnName("number");
+
+                            b1.Property<Guid>("RequestId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("request_id");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId", "Number")
+                                .IsUnique();
+
+                            b1.HasIndex("DocumentId", "RequestId")
+                                .IsUnique();
+
+                            b1.ToTable("household_document_revisions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Grants");
+
+                    b.Navigation("Revisions");
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Family.FamilyMember", b =>

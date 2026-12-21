@@ -14,6 +14,7 @@ import { ListsPage } from "../features/lists/pages/ListsPage";
 import { MealPlanningPage } from "../features/meal-planning/pages/MealPlanningPage";
 import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
 import { InboxPage } from "../features/inbox/pages/InboxPage";
+import { DocumentsPage } from "../features/documents/DocumentsPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
 import { AssetsPage } from "../features/assets/AssetsPage";
 
@@ -62,6 +63,8 @@ export function AuthedRoutes() {
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/agenda/members/:memberId" element={<AgendaPage />} />
         <Route path="/lists" element={<ListsPage />} />
+        <Route path="/documents" element={<DocumentsPage />} />
+        <Route path="/documents/:documentId" element={<DocumentsPage />} />
         <Route path="/lists/:listId" element={<ListsPage />} />
         <Route path="/meal-planning" element={<MealPlanningPage />} />
         <Route path="/meal-planning/:weekStart" element={<MealPlanningPage />} />

@@ -1,0 +1,129 @@
+import { useRef, useState, type FormEvent } from "react";
+import { useTranslation } from "react-i18next";
+import { documentError, documentPdfLimit, documentRequestId, documentsApi, type HouseholdDocument } from "./documentsApi";
+import type { FamilyMemberResponse } from "../../api/types/memberTypes";
+
+interface Props {
+  familyId: string;
+  members: FamilyMemberResponse[];
+  document: HouseholdDocument;
+  onSaved: (document: HouseholdDocument) => void;
+  onRefresh: () => void;
+}
+
+export function DocumentDetail({ familyId, members, document, onSaved, onRefresh }: Props) {
+  const { t, i18n } = useTranslation("documents");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const requestId = useRef<string | null>(null);
+  const acting = useRef(false);
+
+  async function act(operation: () => Promise<void>) {
+    if (acting.current) return;
+    acting.current = true;
+    setPending(true);
+    setError("");
+    try {
+      await operation();
+    } catch (e) {
+      setError(documentError(e));
+    } finally {
+      acting.current = false;
+      setPending(false);
+    }
+  }
+
+  function replace(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const pdf = new FormData(form).get("pdf");
+    if (!(pdf instanceof File) || pdf.size <= 0 || pdf.size > documentPdfLimit) {
+      setError(pdf instanceof File && pdf.size > documentPdfLimit ? "errors.size" : "errors.pdf");
+      return;
+    }
+    void act(async () => {
+      requestId.current ??= documentRequestId();
+      const saved = await documentsApi.replace(familyId, document, requestId.current, pdf);
+      requestId.current = null;
+      form.reset();
+      onSaved(saved);
+    });
+  }
+
+  function setReaders(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const memberIds = new FormData(event.currentTarget).getAll("readers").map(String);
+    void act(async () => onSaved(await documentsApi.setReaders(familyId, document, memberIds)));
+  }
+
+  function download() {
+    void act(async () => {
+      const file = await documentsApi.download(familyId, document.id);
+      const url = URL.createObjectURL(file);
+      const link = window.document.createElement("a");
+      link.href = url;
+      link.download = `${document.title.replace(/[^\p{L}\p{N}_ -]/gu, "_")}.pdf`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    });
+  }
+
+  const eligible = members.filter(member => !member.isCurrentUser && member.accessStatus === "Active");
+  const unavailableReaders = document.readerIds.filter(id => !eligible.some(member => member.memberId === id));
+
+  return (
+    <>
+      <article className="documents-panel">
+        <h1>{document.title}</h1>
+        <dl className="documents-metadata">
+          <dt>{t("provenance")}</dt><dd>{document.provenance}</dd>
+          <dt>{t("state")}</dt><dd>{t(document.state)}</dd>
+          {document.revision && <><dt>{t("revision")}</dt><dd>{document.revision}</dd></>}
+          <dt>{t("modified")}</dt>
+          <dd>{new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(document.updatedAtUtc))}</dd>
+        </dl>
+        <div className="documents-actions">
+          {document.kind === "pdf" && (
+            <button type="button" className="btn" onClick={download} disabled={pending}>{t("download")}</button>
+          )}
+          {document.externalUrl && (
+            <a className="btn" href={document.externalUrl} target="_blank" rel="noopener noreferrer">{t("openExternal")}</a>
+          )}
+        </div>
+      </article>
+      {error && <p className="documents-error" role="alert">{t(error)}</p>}
+      {error === "errors.changed" && <button className="btn btn-ghost" onClick={onRefresh}>{t("reload")}</button>}
+      {document.canManage && document.kind === "pdf" && (
+        <form className="documents-panel" onSubmit={replace}>
+          <h2>{t("replace")}</h2>
+          <fieldset disabled={pending}>
+            <label>{t("file")}
+              <input name="pdf" type="file" accept=".pdf,application/pdf" required
+                onChange={() => { requestId.current = null; }} />
+            </label>
+            <small>{t("revisionHelp")}</small>
+            <div className="documents-actions"><button type="submit" className="btn">{t("saveRevision")}</button></div>
+          </fieldset>
+        </form>
+      )}
+      {document.canManage && (
+        <form className="documents-panel" onSubmit={setReaders} key={document.version}>
+          <h2>{t("readers")}</h2>
+          <fieldset disabled={pending}>
+            <legend>{t("readersHelp")}</legend>
+            {eligible.map(member => (
+              <label className="documents-checkbox" key={member.memberId}>
+                <input type="checkbox" name="readers" value={member.memberId}
+                  defaultChecked={document.readerIds.includes(member.memberId)} />
+                {member.preferredName ?? member.name}
+              </label>
+            ))}
+            {eligible.length === 0 && <small>{t("noReaders")}</small>}
+            {unavailableReaders.length > 0 && <small>{t("pruneReaders", { count: unavailableReaders.length })}</small>}
+            <div className="documents-actions"><button type="submit" className="btn">{t("saveReaders")}</button></div>
+          </fieldset>
+        </form>
+      )}
+    </>
+  );
+}

@@ -1,3 +1,5 @@
+import enDocuments from "./locales/en/documents";
+import esDocuments from "./locales/es/documents";
 import enTelegram from "./locales/en/telegram";
 import enAssets from "./locales/en/assets";
 import esTelegram from "./locales/es/telegram";
@@ -136,9 +138,9 @@ export const SUPPORTED_LANG_CODES = ["en", "de", "es", "fr", "it", "ja", "zh"] a
 export type SupportedLangCode = (typeof SUPPORTED_LANG_CODES)[number];
 
 const resources = {
-  en: { assets: enAssets, telegram: enTelegram, auth: enAuth, common: enCommon, lang: enLang, nav: enNav, onboarding: enOnboarding, setup: enSetup, areas: enAreas, plans: enPlans, tasks: enTasks, routines: enRoutines, settings: enSettings, today: enToday, lists: enLists, agenda: enAgenda, mealPlanning: enMealPlanning, recipeLibrary: enRecipeLibrary },
+  en: { assets: enAssets, documents: enDocuments, telegram: enTelegram, auth: enAuth, common: enCommon, lang: enLang, nav: enNav, onboarding: enOnboarding, setup: enSetup, areas: enAreas, plans: enPlans, tasks: enTasks, routines: enRoutines, settings: enSettings, today: enToday, lists: enLists, agenda: enAgenda, mealPlanning: enMealPlanning, recipeLibrary: enRecipeLibrary },
   de: { auth: deAuth, common: deCommon, lang: deLang, nav: deNav, onboarding: deOnboarding, setup: deSetup, areas: deAreas, plans: dePlans, tasks: deTasks, routines: deRoutines, settings: deSettings, today: deToday, lists: deLists, agenda: deAgenda, mealPlanning: deMealPlanning, recipeLibrary: deRecipeLibrary },
-  es: { assets: esAssets, telegram: esTelegram, auth: esAuth, common: esCommon, lang: esLang, nav: esNav, onboarding: esOnboarding, setup: esSetup, areas: esAreas, plans: esPlans, tasks: esTasks, routines: esRoutines, settings: esSettings, today: esToday, lists: esLists, agenda: esAgenda, mealPlanning: esMealPlanning, recipeLibrary: esRecipeLibrary },
+  es: { assets: esAssets, documents: esDocuments, telegram: esTelegram, auth: esAuth, common: esCommon, lang: esLang, nav: esNav, onboarding: esOnboarding, setup: esSetup, areas: esAreas, plans: esPlans, tasks: esTasks, routines: esRoutines, settings: esSettings, today: esToday, lists: esLists, agenda: esAgenda, mealPlanning: esMealPlanning, recipeLibrary: esRecipeLibrary },
   fr: { auth: frAuth, common: frCommon, lang: frLang, nav: frNav, onboarding: frOnboarding, setup: frSetup, areas: frAreas, plans: frPlans, tasks: frTasks, routines: frRoutines, settings: frSettings, today: frToday, lists: frLists, agenda: frAgenda, mealPlanning: frMealPlanning, recipeLibrary: frRecipeLibrary },
   it: { auth: itAuth, common: itCommon, lang: itLang, nav: itNav, onboarding: itOnboarding, setup: itSetup, areas: itAreas, plans: itPlans, tasks: itTasks, routines: itRoutines, settings: itSettings, today: itToday, lists: itLists, agenda: itAgenda, mealPlanning: itMealPlanning, recipeLibrary: itRecipeLibrary },
   ja: { auth: jaAuth, common: jaCommon, lang: jaLang, nav: jaNav, onboarding: jaOnboarding, setup: jaSetup, areas: jaAreas, plans: jaPlans, tasks: jaTasks, routines: jaRoutines, settings: jaSettings, today: jaToday, lists: jaLists, agenda: jaAgenda, mealPlanning: jaMealPlanning, recipeLibrary: jaRecipeLibrary },

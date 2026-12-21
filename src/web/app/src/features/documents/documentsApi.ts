@@ -1,0 +1,94 @@
+import { request, requestBlob } from "../../api/request";
+
+export interface HouseholdDocument {
+  id: string;
+  title: string;
+  provenance: string;
+  kind: "pdf" | "external";
+  state: "active";
+  updatedAtUtc: string;
+  version: number;
+  revision: number | null;
+  bytes: number | null;
+  externalUrl: string | null;
+  canManage: boolean;
+  readerIds: string[];
+}
+
+interface DocumentInput {
+  title: string;
+  provenance: string;
+  requestId: string;
+}
+
+export const documentPageSize = 50;
+export const documentPdfLimit = 10 * 1024 * 1024;
+
+const familyDocuments = (familyId: string) => `/api/families/${familyId}/documents`;
+const individualDocument = (familyId: string, documentId: string) => `${familyDocuments(familyId)}/${documentId}`;
+
+export const documentsApi = {
+  status(familyId: string, signal?: AbortSignal) {
+    return request<{ available: boolean }>(`${familyDocuments(familyId)}/status`, { signal });
+  },
+  list(familyId: string, title: string, offset: number, signal?: AbortSignal) {
+    const filter = new URLSearchParams({ title, offset: String(offset) });
+    return request<{ documents: HouseholdDocument[] }>(`${familyDocuments(familyId)}?${filter}`, { signal });
+  },
+  detail(familyId: string, id: string, signal?: AbortSignal) {
+    return request<HouseholdDocument>(individualDocument(familyId, id), { signal });
+  },
+  upload(familyId: string, input: DocumentInput, pdf: File) {
+    const body = new FormData();
+    for (const [key, value] of Object.entries(input)) body.append(key, value);
+    body.append("pdf", pdf);
+    return request<HouseholdDocument>(`${familyDocuments(familyId)}/pdf`, { method: "POST", body });
+  },
+  registerReference(familyId: string, input: DocumentInput, url: string) {
+    return request<HouseholdDocument>(`${familyDocuments(familyId)}/external`, {
+      method: "POST",
+      body: JSON.stringify({ ...input, url }),
+    });
+  },
+  replace(familyId: string, document: HouseholdDocument, requestId: string, pdf: File) {
+    const body = new FormData();
+    body.append("requestId", requestId);
+    body.append("expectedVersion", String(document.version));
+    body.append("pdf", pdf);
+    return request<HouseholdDocument>(`${individualDocument(familyId, document.id)}/pdf`, {
+      method: "PUT",
+      body,
+    });
+  },
+  setReaders(familyId: string, document: HouseholdDocument, memberIds: string[]) {
+    return request<HouseholdDocument>(`${individualDocument(familyId, document.id)}/readers`, {
+      method: "PUT",
+      body: JSON.stringify({ expectedVersion: document.version, memberIds }),
+    });
+  },
+  download(familyId: string, documentId: string) {
+    return requestBlob(`${individualDocument(familyId, documentId)}/pdf`);
+  },
+};
+
+// randomUUID is restricted to secure contexts. getRandomValues is also available on the isolated HTTP pilot.
+export function documentRequestId() {
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+}
+
+export function documentError(error: unknown) {
+  const { code, status } = error as { code?: string; status?: number };
+  if (status === 404 || status === 403) return "errors.access";
+  if (status === 413) return code === "document_household_quota" ? "errors.quota" : "errors.size";
+  if (status === 503) return "errors.unavailable";
+  if (status === 409) return "errors.changed";
+  if (code === "invalid_document_url") return "errors.url";
+  if (code === "invalid_document_pdf" || code === "document_pdf_incomplete") return "errors.pdf";
+  if (code === "invalid_document_readers") return "errors.readers";
+  if (status === 400) return "errors.input";
+  return "errors.general";
+}

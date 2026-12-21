@@ -1,0 +1,108 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { useAppSelector } from "../../store/hooks";
+import { RegisterDocument } from "./RegisterDocument";
+import { DocumentDetail } from "./DocumentDetail";
+import { documentError, documentPageSize, documentsApi, type HouseholdDocument } from "./documentsApi";
+import "./documents.css";
+
+export function DocumentsPage() {
+  const { t } = useTranslation("documents");
+  const familyId = useAppSelector(state => state.household.family?.familyId);
+  const members = useAppSelector(state => state.household.members);
+  const { documentId } = useParams();
+  const navigate = useNavigate();
+  const [documents, setDocuments] = useState<HouseholdDocument[]>([]);
+  const [selected, setSelected] = useState<HouseholdDocument>();
+  const [filter, setFilter] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [showCreate, setShowCreate] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [pending, setPending] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!familyId) return;
+    const controller = new AbortController();
+    const signal = controller.signal;
+
+    async function load(id: string) {
+      setPending(true);
+      setError("");
+      try {
+        if (documentId) {
+          const result = await documentsApi.detail(id, documentId, signal);
+          if (!signal.aborted) setSelected(result);
+        } else {
+          const result = await documentsApi.list(id, filter, offset, signal);
+          if (!signal.aborted) setDocuments(result.documents);
+        }
+      } catch (e) {
+        if (!signal.aborted) setError(documentError(e));
+      } finally {
+        if (!signal.aborted) setPending(false);
+      }
+    }
+
+    void load(familyId);
+    return () => controller.abort();
+  }, [familyId, documentId, filter, offset, refresh]);
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setOffset(0);
+    setFilter(String(new FormData(event.currentTarget).get("title") ?? "").trim());
+  }
+
+  if (!familyId) return null;
+  if (documentId) return (
+    <section className="documents-page">
+      <Link to="/documents">{t("back")}</Link>
+      {pending && <p role="status">{t("loading")}</p>}
+      {error && <p className="documents-error" role="alert">{t(error)}</p>}
+      {!pending && !error && selected?.id === documentId && (
+        <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
+          onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
+      )}
+    </section>
+  );
+
+  return (
+    <section className="documents-page">
+      <header className="documents-header">
+        <h1>{t("heading")}</h1>
+        {!showCreate && !error && <button type="button" className="btn" onClick={() => setShowCreate(true)}>{t("add")}</button>}
+      </header>
+      {showCreate && <RegisterDocument familyId={familyId} onCancel={() => setShowCreate(false)} onSaved={(document) => {
+        setShowCreate(false);
+        navigate(`/documents/${document.id}`);
+      }} />}
+      <form className="documents-search" onSubmit={search}>
+        <label>{t("searchLabel")}<input type="search" name="title" defaultValue={filter} maxLength={160} /></label>
+        <button type="submit" className="btn btn-ghost">{t("search")}</button>
+      </form>
+      {pending && <p role="status">{t("loading")}</p>}
+      {error && <p className="documents-error" role="alert">{t(error)}</p>}
+      {!pending && !error && (
+        <>
+          {documents.length === 0 && <p>{t(filter ? "noMatches" : "empty")}</p>}
+          <ul className="documents-list">
+            {documents.map(document => (
+              <li key={document.id}>
+                <Link to={`/documents/${document.id}`}>
+                  <strong>{document.title}</strong>
+                  <span>{document.provenance} · {t(document.kind)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <nav className="documents-actions" aria-label={t("paging")}>
+            {offset > 0 && <button className="btn btn-ghost" onClick={() => setOffset(offset - documentPageSize)}>{t("previous")}</button>}
+            {documents.length === documentPageSize && <button className="btn btn-ghost" onClick={() => setOffset(offset + documentPageSize)}>{t("next")}</button>}
+          </nav>
+        </>
+      )}
+    </section>
+  );
+}

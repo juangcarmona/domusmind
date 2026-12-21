@@ -7,6 +7,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { useAppSelector } from "../store/hooks";
 import { MemberAvatar } from "../features/settings/components/avatar/MemberAvatar";
 import { NavRail } from "./NavRail";
+import { useDocumentsAvailable } from "../features/documents/useDocumentsAvailable";
 import type { NavRailItem } from "./NavRail";
 
 const IconAgenda = (
@@ -67,6 +68,13 @@ const IconAssets = (
   </svg>
 );
 
+const IconDocuments = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 2h5l4 4v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/>
+    <path d="M10 2v4h4M7 10h4M7 13h4"/>
+  </svg>
+);
+
 const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
   { to: "/inbox", labelKey: "inbox", icon: IconLists },
@@ -84,6 +92,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t: tNav } = useTranslation("nav");
   const { t: tCommon } = useTranslation("common");
   const family = useAppSelector((s) => s.household.family);
+  const documentsAvailable = useDocumentsAvailable(family?.familyId);
+  const navItems = documentsAvailable
+    ? [...NAV_ITEMS, { to: "/documents", labelKey: "documents", icon: IconDocuments }]
+    : NAV_ITEMS;
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -124,7 +136,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-layout">
       {/* Desktop navigation rail — hidden on mobile via CSS */}
-      <NavRail items={NAV_ITEMS} />
+      <NavRail items={navItems} />
 
       {/* Mobile header — hidden on desktop via CSS */}
       <header className="site-header">
@@ -210,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <ul>
-              {NAV_ITEMS.map(({ to, labelKey }) => (
+              {navItems.map(({ to, labelKey }) => (
                 <li key={to}>
                   <NavLink
                     to={to}
