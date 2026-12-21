@@ -77,12 +77,13 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
 
     [HttpGet("{documentId:guid}/pdf")]
     [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "application/pdf")]
-    public Task<IActionResult> Download(Guid familyId, Guid documentId, CancellationToken ct) => Run(async () =>
-    {
-        var pdf = await queries.Dispatch(new DownloadDocumentQuery(familyId, UserId, documentId), ct);
-        Response.Headers["X-Content-Type-Options"] = "nosniff";
-        return File(pdf.Content, "application/pdf", pdf.Filename, enableRangeProcessing: false);
-    });
+    public Task<IActionResult> Download(Guid familyId, Guid documentId, [FromQuery] int? revision, CancellationToken ct) =>
+        Run(async () =>
+        {
+            var pdf = await queries.Dispatch(new DownloadDocumentQuery(familyId, UserId, documentId, revision), ct);
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+            return File(pdf.Content, "application/pdf", pdf.Filename, enableRangeProcessing: false);
+        });
 
     private async Task<IActionResult> Run(Func<Task<IActionResult>> action)
     {

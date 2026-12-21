@@ -22,3 +22,4 @@
 .documents-metadata { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .5rem; }
 .documents-metadata dd { margin: 0; overflow-wrap: anywhere; }
 .documents-error { color: var(--color-danger, #b42318); }
+.documents-evidence { white-space: pre-wrap; overflow-wrap: anywhere; }

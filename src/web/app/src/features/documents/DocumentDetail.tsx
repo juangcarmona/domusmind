@@ -1,4 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { DocumentIndexPanel } from "./DocumentIndexPanel";
 import { useTranslation } from "react-i18next";
 import { documentError, documentPdfLimit, documentRequestId, documentsApi, type HouseholdDocument } from "./documentsApi";
 import type { FamilyMemberResponse } from "../../api/types/memberTypes";
@@ -7,11 +9,12 @@ interface Props {
   familyId: string;
   members: FamilyMemberResponse[];
   document: HouseholdDocument;
+  citation?: { revision: number; page: number };
   onSaved: (document: HouseholdDocument) => void;
   onRefresh: () => void;
 }
 
-export function DocumentDetail({ familyId, members, document, onSaved, onRefresh }: Props) {
+export function DocumentDetail({ familyId, members, document, citation, onSaved, onRefresh }: Props) {
   const { t, i18n } = useTranslation("documents");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -58,7 +61,7 @@ export function DocumentDetail({ familyId, members, document, onSaved, onRefresh
 
   function download() {
     void act(async () => {
-      const file = await documentsApi.download(familyId, document.id);
+      const file = await documentsApi.download(familyId, document.id, citation?.revision);
       const url = URL.createObjectURL(file);
       const link = window.document.createElement("a");
       link.href = url;
@@ -68,6 +71,7 @@ export function DocumentDetail({ familyId, members, document, onSaved, onRefresh
     });
   }
 
+  const staleCitation = citation !== undefined && document.revision !== citation.revision;
   const eligible = members.filter(member => !member.isCurrentUser && member.accessStatus === "Active");
   const unavailableReaders = document.readerIds.filter(id => !eligible.some(member => member.memberId === id));
 
@@ -82,8 +86,11 @@ export function DocumentDetail({ familyId, members, document, onSaved, onRefresh
           <dt>{t("modified")}</dt>
           <dd>{new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(new Date(document.updatedAtUtc))}</dd>
         </dl>
+        {staleCitation && <p className="documents-error" role="alert">{t("content.staleCitation")}</p>}
+        {citation && !staleCitation && <p>{t("content.citedPage", { page: citation.page, revision: citation.revision })}</p>}
         <div className="documents-actions">
-          {document.kind === "pdf" && (
+          {staleCitation && <Link to={`/documents/${document.id}`}>{t("content.current")}</Link>}
+          {document.kind === "pdf" && !staleCitation && (
             <button type="button" className="btn" onClick={download} disabled={pending}>{t("download")}</button>
           )}
           {document.externalUrl && (
@@ -93,7 +100,10 @@ export function DocumentDetail({ familyId, members, document, onSaved, onRefresh
       </article>
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {error === "errors.changed" && <button className="btn btn-ghost" onClick={onRefresh}>{t("reload")}</button>}
-      {document.canManage && document.kind === "pdf" && (
+      {document.canManage && document.kind === "pdf" && !citation && (
+        <DocumentIndexPanel key={document.version} familyId={familyId} documentId={document.id} />
+      )}
+      {document.canManage && document.kind === "pdf" && !citation && (
         <form className="documents-panel" onSubmit={replace}>
           <h2>{t("replace")}</h2>
           <fieldset disabled={pending}>
@@ -106,7 +116,7 @@ export function DocumentDetail({ familyId, members, document, onSaved, onRefresh
           </fieldset>
         </form>
       )}
-      {document.canManage && (
+      {document.canManage && !citation && (
         <form className="documents-panel" onSubmit={setReaders} key={document.version}>
           <h2>{t("readers")}</h2>
           <fieldset disabled={pending}>

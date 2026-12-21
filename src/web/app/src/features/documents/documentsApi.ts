@@ -66,8 +66,9 @@ export const documentsApi = {
       body: JSON.stringify({ expectedVersion: document.version, memberIds }),
     });
   },
-  download(familyId: string, documentId: string) {
-    return requestBlob(`${individualDocument(familyId, documentId)}/pdf`);
+  download(familyId: string, documentId: string, expectedRevision?: number) {
+    const revision = expectedRevision === undefined ? "" : `?revision=${expectedRevision}`;
+    return requestBlob(`${individualDocument(familyId, documentId)}/pdf${revision}`);
   },
 };
 
@@ -82,6 +83,13 @@ export function documentRequestId() {
 
 export function documentError(error: unknown) {
   const { code, status } = error as { code?: string; status?: number };
+  switch (code) {
+    case "document_index_unavailable": return "content.unavailable";
+    case "source_too_large": return "content.requestTooLarge";
+    case "invalid_source_scope": return "content.scopeRejected";
+    case "document_index_text_too_large": return "index.textTooLarge";
+    case "document_index_pdf_required": return "index.pdfRequired";
+  }
   if (status === 404 || status === 403) return "errors.access";
   if (status === 413) return code === "document_household_quota" ? "errors.quota" : "errors.size";
   if (status === 503) return "errors.unavailable";

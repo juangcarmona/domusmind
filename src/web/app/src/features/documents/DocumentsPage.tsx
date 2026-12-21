@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../store/hooks";
 import { RegisterDocument } from "./RegisterDocument";
@@ -13,6 +13,12 @@ export function DocumentsPage() {
   const members = useAppSelector(state => state.household.members);
   const { documentId } = useParams();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const revision = Number(searchParams.get("revision"));
+  const page = Number(searchParams.get("page"));
+  const citation = Number.isSafeInteger(revision) && revision > 0 && Number.isSafeInteger(page) && page > 0
+    ? { revision, page }
+    : undefined;
   const [documents, setDocuments] = useState<HouseholdDocument[]>([]);
   const [selected, setSelected] = useState<HouseholdDocument>();
   const [filter, setFilter] = useState("");
@@ -63,7 +69,7 @@ export function DocumentsPage() {
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {!pending && !error && selected?.id === documentId && (
         <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
-          onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
+          citation={citation} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
       )}
     </section>
   );
@@ -74,6 +80,7 @@ export function DocumentsPage() {
         <h1>{t("heading")}</h1>
         {!showCreate && !error && <button type="button" className="btn" onClick={() => setShowCreate(true)}>{t("add")}</button>}
       </header>
+      {!error && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
       {showCreate && <RegisterDocument familyId={familyId} onCancel={() => setShowCreate(false)} onSaved={(document) => {
         setShowCreate(false);
         navigate(`/documents/${document.id}`);

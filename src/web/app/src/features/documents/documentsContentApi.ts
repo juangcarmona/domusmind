@@ -1,0 +1,39 @@
+import { request } from "../../api/request";
+
+export type ContentSearchMode = "text" | "semantic";
+
+export interface DocumentContentIndex {
+  state: "disabled" | "pending" | "ready" | "stale" | "unavailable" | "failed";
+  fileRevision: number | null;
+}
+
+export interface DocumentContentPassage {
+  documentId: string;
+  title: string;
+  fileRevision: number;
+  startPage: number;
+  endPage: number;
+  text: string;
+}
+
+const documentsPath = (familyId: string) => `/api/families/${familyId}/documents`;
+const indexPath = (familyId: string, documentId: string) => `${documentsPath(familyId)}/${documentId}/index`;
+
+export const documentsContentApi = {
+  status(familyId: string, documentId: string, signal?: AbortSignal) {
+    return request<DocumentContentIndex>(indexPath(familyId, documentId), { signal });
+  },
+  setIndexed(familyId: string, documentId: string, enabled: boolean) {
+    return request<DocumentContentIndex>(indexPath(familyId, documentId), {
+      method: "POST",
+      body: JSON.stringify({ enabled }),
+    });
+  },
+  search(familyId: string, query: string, mode: ContentSearchMode, signal?: AbortSignal) {
+    return request<{ passages: DocumentContentPassage[] }>(`${documentsPath(familyId)}/search/content`, {
+      method: "POST",
+      body: JSON.stringify({ query, mode }),
+      signal,
+    });
+  },
+};

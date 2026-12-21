@@ -34,3 +34,9 @@ node scripts/documents-browser-qualification.mjs
 ```
 
 Pasar las contraseñas sintéticas al proceso en `DOCUMENTS_OWNER_PASSWORD` y `DOCUMENTS_READER_PASSWORD`. Elegir `DOCUMENTS_READER_DISPLAY` si la segunda cuenta tiene otro nombre visible. Si Playwright necesita un Chromium instalado fuera de su ruta por defecto, pasar `DOCUMENTS_TEST_CHROMIUM`.
+
+## Búsqueda de contenido opcional
+
+La búsqueda por título consulta PostgreSQL. «Buscar dentro de los PDF» usa Yaker cuando el piloto de índice está configurado. El dueño puede activar el índice desde la ficha del PDF, comprobar una publicación pendiente y retirar texto del índice. Las referencias externas siguen la búsqueda por título. Cada cita muestra el documento, la revisión del archivo y las páginas del pasaje. La ruta de descarga acepta la revisión exacta de la cita y comprueba la autorización y la revisión vigente de nuevo.
+
+La interfaz usa `GET` y `POST /{documentId}/index` y `POST /search/content` bajo la ruta de Documentos. La respuesta identifica vacío, incidencias de disponibilidad y permisos en el canal de DomusMind. El transporte de Yaker, los pares exactos y sus límites se rigen por el [contrato candidato de índice restringido](../../../../../integrations/yaker-household-document-candidate.md).

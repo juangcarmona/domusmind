@@ -13,7 +13,8 @@ public sealed record ListDocumentsQuery(Guid FamilyId, Guid UserId, string? Titl
 
 public sealed record GetDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentModel>;
 
-public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentDownload>;
+public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid DocumentId, int? ExpectedRevision = null)
+    : IQuery<DocumentDownload>;
 
 public sealed record DocumentDownload(Stream Content, string Filename);
 
@@ -70,13 +71,16 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
             .Select(x => new
             {
                 x.Title,
-                Revision = x.Revisions.OrderByDescending(r => r.Number).Select(r => (Guid?)r.Id).FirstOrDefault(),
+                Revision = x.Revisions.OrderByDescending(r => r.Number)
+                    .Select(r => new { r.Id, r.Number }).FirstOrDefault(),
             }).SingleOrDefaultAsync(ct);
         if (pdf?.Revision is not { } revision) throw new DocumentException(404, "document_not_found");
+        if (query.ExpectedRevision is { } expected && expected != revision.Number)
+            throw new DocumentException(409, "document_changed");
 
         // Authorization, membership and the current revision are resolved for each download.
         var filename = string.Concat(pdf.Title.Select(c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_')) + ".pdf";
-        return new DocumentDownload(storage.OpenPdf(query.FamilyId, revision), filename);
+        return new DocumentDownload(storage.OpenPdf(query.FamilyId, revision.Id), filename);
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
