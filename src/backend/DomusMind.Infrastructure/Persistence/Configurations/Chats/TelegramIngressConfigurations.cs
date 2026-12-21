@@ -87,6 +87,9 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.BodyExpiresAtUtc).HasColumnName("body_expires_at_utc");
         b.Property(x => x.InputCiphertext).HasColumnName("input_ciphertext");
         b.Property(x => x.ResultCiphertext).HasColumnName("result_ciphertext");
+        b.Property(x => x.SpecialistSource).HasColumnName("specialist_source").HasMaxLength(40);
+        b.Property(x => x.SpecialistExecutionId).HasColumnName("specialist_execution_id");
+        b.Property(x => x.SpecialistModel).HasColumnName("specialist_model").HasMaxLength(200);
         b.Property(x => x.ClaimId).HasColumnName("claim_id");
         b.Property(x => x.ClaimExpiresAtUtc).HasColumnName("claim_expires_at_utc");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
@@ -7,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Integrations.Herd;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
@@ -26,9 +28,12 @@ public sealed class TelegramHerdSpecialistLiveTests
     public async Task NamedSpecialistUsesTheActualAuthorizedPairingAndDirectReadsBypassHerd()
     {
         var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
-        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddHerdFamilySynthesis(config));
-        f.Clock.Now = DateTimeOffset.UtcNow;
-        var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda", "Lists"]);
+        await using var clientServices = new ServiceCollection().AddHerdFamilySynthesis(config).BuildServiceProvider();
+        var captured = new ObservedHerd(clientServices.GetRequiredService<IHerdFamilySynthesisClient>());
+        await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+            services.AddSingleton<IHerdFamilySynthesisClient>(captured));
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        var h = await TelegramAnswerHarness.CreateAsync(f, inference: true, capabilities: ["Agenda", "Lists"]);
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         Assert.NotNull(settings.Disclosures.HerdDisclosureRevision);
         var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
@@ -43,7 +48,7 @@ public sealed class TelegramHerdSpecialistLiveTests
         using var wait = new CancellationTokenSource(TimeSpan.FromMinutes(8));
         while (!File.Exists(registeredFile)) await Task.Delay(TimeSpan.FromSeconds(1), wait.Token);
 
-        f.Clock.Now = DateTimeOffset.UtcNow;
+        f.Clock.Now = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
         var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(f.Clock.Now,
             TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")).DateTime);
         await using (var seed = f.Open())
@@ -66,6 +71,7 @@ public sealed class TelegramHerdSpecialistLiveTests
         await h.Deliver(denied);
         Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[0].Text);
         Assert.DoesNotContain("Herd · Shepherd", f.Messages.Sent[0].Text);
+        Assert.Equal(0, captured.Calls);
 
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
@@ -76,6 +82,7 @@ public sealed class TelegramHerdSpecialistLiveTests
         await h.Deliver(direct);
         Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[1].Text);
         Assert.Contains("Videollamada remota desde casa", f.Messages.Sent[1].Text);
+        Assert.Equal(0, captured.Calls);
 
         var selected = await h.Mention(question, 102);
         Assert.True(await h.Produce(selected));
@@ -87,5 +94,63 @@ public sealed class TelegramHerdSpecialistLiveTests
         Assert.DoesNotContain("SENTINEL", reply.Text);
         Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
         Assert.Equal(0, f.Assistant.Calls);
+        Assert.Equal(1, captured.Calls);
+        var provenance = Assert.IsType<HerdFamilySynthesisResult>(captured.Result);
+        await using var db = f.Open();
+        var receipt = await db.Set<TelegramExecutionRecord>().SingleAsync(item => item.Id == selected);
+        Assert.Equal(Guid.ParseExact(provenance.ExecutionId, "N"), receipt.SpecialistExecutionId);
+        Assert.Equal(provenance.Model, receipt.SpecialistModel);
+        Assert.Equal("DomusMind", receipt.SpecialistSource);
+        Assert.DoesNotContain(provenance.ExecutionId, reply.Text);
+        await File.WriteAllTextAsync(Path.Combine(synthetic, "result.json"), JsonSerializer.Serialize(new
+        {
+            executionId = provenance.ExecutionId, source = receipt.SpecialistSource, model = receipt.SpecialistModel,
+        }));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task RevokingTheHerdGrantAfterProductionStopsTheSpecialistReceipt()
+    {
+        var herd = new RecordedSelection();
+        await using var f = await TelegramDatabaseFixture.CreateAsync(
+            configure: services => services.AddSingleton<IHerdFamilySynthesisClient>(herd));
+        var h = await TelegramAnswerHarness.CreateAsync(f);
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda"], true, [], "Europe/Madrid", 1, false,
+                settings.Disclosures.Revision, true, settings.Disclosures.HerdDisclosureRevision)));
+
+        var id = await h.Mention("@fixture_bot Shepherd, ¿Qué hay en la Agenda de hoy?");
+        Assert.True(await h.Produce(id));
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        await h.Deliver(id);
+        Assert.Empty(f.Messages.Sent);
+        await using var db = f.Open();
+        var result = await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.Id == id);
+        Assert.Equal("Cancelled", result.State);
+        Assert.Equal(herd.ExecutionId, result.SpecialistExecutionId);
+        Assert.Equal("DomusMind", result.SpecialistSource);
+        Assert.Null(result.ResultCiphertext);
+    }
+
+    private sealed class RecordedSelection : IHerdFamilySynthesisClient
+    {
+        public Guid ExecutionId { get; } = Guid.NewGuid();
+        public Task<HerdFamilySynthesisResult?> SynthesizeAsync(HerdFamilySynthesisInput input, CancellationToken ct) =>
+            Task.FromResult<HerdFamilySynthesisResult?>(new("herd-family/1", Guid.NewGuid(), "Herd · Shepherd",
+                "DomusMind", "ok", ExecutionId.ToString("N"), "synthetic-model", "Cita compartida"));
+    }
+
+    private sealed class ObservedHerd(IHerdFamilySynthesisClient actual) : IHerdFamilySynthesisClient
+    {
+        public HerdFamilySynthesisResult? Result { get; private set; }
+        public int Calls { get; private set; }
+        public async Task<HerdFamilySynthesisResult?> SynthesizeAsync(HerdFamilySynthesisInput input, CancellationToken ct)
+        {
+            Calls++;
+            Result = await actual.SynthesizeAsync(input, ct);
+            return Result;
+        }
     }
 }

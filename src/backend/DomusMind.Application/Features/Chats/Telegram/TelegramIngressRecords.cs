@@ -64,6 +64,9 @@ public sealed class TelegramExecutionRecord
     public DateTime BodyExpiresAtUtc { get; set; }
     public byte[]? InputCiphertext { get; set; }
     public byte[]? ResultCiphertext { get; set; }
+    public string? SpecialistSource { get; set; }
+    public Guid? SpecialistExecutionId { get; set; }
+    public string? SpecialistModel { get; set; }
     public Guid? ClaimId { get; set; }
     public DateTime? ClaimExpiresAtUtc { get; set; }
     public long Revision { get; set; } = 1;

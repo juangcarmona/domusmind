@@ -6,8 +6,11 @@ using DomusMind.Application.Features.Documents;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
+public sealed record TelegramSpecialistProvenance(string Source, string ExecutionId, string Model);
+
 public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
-    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null);
+    Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
+    TelegramSpecialistProvenance? Specialist = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)
@@ -43,7 +46,8 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             var selected = herd is null ? null : await herd.SelectAsync(authorization, question, projection, original, ct);
             if (selected is not null)
                 return new(TelegramAnswerText.Parts(requester + " · " + selected.Producer + " · " + selected.Model,
-                    selected.Text, agendaUrl ?? AppReadUrl), TelegramHerdSpecialist.Producer, Model: selected.Model);
+                    selected.Text, agendaUrl ?? AppReadUrl), TelegramHerdSpecialist.Producer, Model: selected.Model,
+                    Specialist: new(selected.Source, selected.ExecutionId, selected.Model));
             var direct = agendaDay ? TelegramAnswerText.RenderAgendaDay(projection)
                 : question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection) : TelegramAnswerText.Render(projection);
             return Direct("Vista directa de DomusMind. La consulta a Shepherd no está disponible.\n" + direct,

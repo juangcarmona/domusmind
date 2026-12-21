@@ -387,6 +387,20 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("source_sent_at_utc");
 
+                    b.Property<Guid?>("SpecialistExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("specialist_execution_id");
+
+                    b.Property<string>("SpecialistModel")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("specialist_model");
+
+                    b.Property<string>("SpecialistSource")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("specialist_source");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
