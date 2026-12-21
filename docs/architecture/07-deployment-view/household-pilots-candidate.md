@@ -1,0 +1,20 @@
+---
+title: Proposed infrastructure records for the household pilots
+description: Operational handoff to infra.homelab for the Agenda, Documents and private integration pilots.
+---
+
+# Proposed infrastructure records for the household pilots
+
+Handoff for **juangcarmona/infra.homelab**, GitHub ID **1121582538**, reviewed at `fead648eff96bc7efbd12e93bff14d2238a08912`. DomusMind source baseline is **juangcarmona/domusmind**, ID **1176806574**, at `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. These records describe future qualification and promotion. Track actual runtime revision, environment, approval, activation and observed acceptance independently.
+
+| Scope | Record at qualification or promotion |
+| --- | --- |
+| Agenda on Node-Home | Exact image digest and source SHA, isolated PostgreSQL and Data Protection during qualification, separate test bot and target, one continuous DomusMind receiver per bot, private access route, transport secret reference, and time zone and activation owner. Record continuity, outbox outcomes and sanitized test/device receipts. Roll back by pausing the schedule and preserving database, leases, delivery fences and cursor evidence. A new receiver epoch requires pairing reconciliation. |
+| Document custody on Node-Home | Dedicated private host volume, provisioned and written only by DomusMind API. Candidate mount `/srv/data/domusmind/documents` to `/data/documents`. Record actual UID/GID, ownership, private permissions and persistence across container replacement. Use one local filesystem for staging and immutable originals. Match proxy and API size/time limits. Specify quota and free-space alerts, scanner policy and failure alert, staging cleanup and private download headers. |
+| Recovery | Version the PostgreSQL migration, volume layout and compatible image. Coordinate encrypted off-host backups of PostgreSQL, originals and authority state. Record key custody, retention and deletion, RPO/RTO, a restore drill in another isolated environment and revocation reconciliation before making restored data available. Validate file integrity, missing files and authorized retrieval. Keep unreconciled content unavailable. Preserve existing Keycloak and Data Protection state as required by the deployed identity path. |
+| Herd on Bastion, later | Pin the compatible DomusMind and Herd images and private TLS callback and resource routes. Track separation of the private bot secret, selected-child client and channel delivery authority, using secret references rather than credentials. Verify the trusted issuer, audience, private route, binding revocation and phone receipt. Roll back by disabling the private receiver and its grants without touching the group receiver. |
+| Yaker on Bastion, later | Record the development-plane consumer, domain, isolated index/DB and reader/writer client references. Pin Yaker, DomusMind, extraction and embedding profile revisions. Confirm restricted search compatibility before enrollment. Disable search and reconcile withdrawals on restore. Keep document capture and original retrieval working during Bastion outage. |
+
+Register owner, environment, exposure, private TLS, build and image identities, backup location and restore receipt, health checks and rollback in the service inventory. Record telemetry using existing node, service, environment and trace conventions. Keep household content, prompts, titles, document URLs, Telegram identifiers and credentials out of operational logs and traces.
+
+[Deployment authority](README.md) · [infra.homelab service catalog](https://github.com/juangcarmona/infra.homelab/blob/fead648eff96bc7efbd12e93bff14d2238a08912/observability/services/portal/registry.json) · [Yaker development deployment](https://github.com/juangcarmona/infra.homelab/tree/fead648eff96bc7efbd12e93bff14d2238a08912/bastion/srv/services/yaker-dev) · [Document custody ADR](../09-architecture-decisions/ADR-0017-own-documents-and-project-search.md) · [Private channel ADR](../09-architecture-decisions/ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md)

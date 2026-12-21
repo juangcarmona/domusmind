@@ -1,0 +1,43 @@
+# Candidate contract for Yaker
+
+For review by **juangcarmona/yaker**, GitHub ID **1501678148**, at `b64b7c78aeaf868ea4b87c2a16414c796b27b6e0`. DomusMind is **juangcarmona/domusmind**, GitHub ID **1176806574**, at `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. This proposal follows the authenticated web upload and recovery pilot. The current [development integration](yaker-development.md) uses split service grants and a domain-wide reader.
+
+## Identity, revision and citation
+
+| Field | Candidate semantics |
+| --- | --- |
+| Consumer and domain | Derive consumer from the authenticated service grant. Scope the domain to an approved environment and collection. Keep household and development or research domains separate. |
+| `sourceKey` | `document-<opaque-id>` stays stable through title, URL, audience and revision changes. Its full identity is consumer, domain and key. Never reuse a retired key for a new Document. |
+| `revision` | Immutable opaque identifier of the exact published text and its citation map. DomusMind associates it with the original file version and extraction profile. Re-extraction that changes text or citations requires a new publication revision. |
+| `expectedRevision` | Writer precondition on replacement and withdrawal. Conflict triggers reconciliation with the current authoritative DomusMind state. A late job cannot reactivate a superseded revision. |
+| `reference` | Authenticated DomusMind locator for that Document and version. Keep storage paths, provider URLs, temporary credentials, titles and names out of the locator. Treat it as a locator requiring authorization. |
+| Passage | Return `sourceKey`, `revision`, `reference`, `startLine`, `endLine` and authorized text. DomusMind maps line ranges to PDF pages using a map stored with the exact indexed revision. Agree the line convention and normalization with Yaker. Unmapped evidence stays out of the result. |
+
+Continue using the domain source and operation APIs for publish, status and withdrawal. Idempotency follows the exact key and revision. An ambiguous publication is reconciled with operation and active revision state before a retry. Optional content indexing sends only explicitly enrolled derived text. External references stay metadata-only in this pilot.
+
+## Search scope and revalidation
+
+DomusMind resolves the signed-in member and current household. It intersects active membership, document read permission, current source authorization, opt-in and active non-withdrawn revision. It intersects contextual-target access if search is scoped to an Asset. It sends the resulting pairs server to server using the approved reader. A caller cannot supply their own pairs or choose another consumer or domain.
+
+Proposed additive field on `POST /v1/domains/{domain}/search` for the restricted collection:
+
+```json
+{
+  "query": "¿Qué hay de primero?",
+  "mode": "text",
+  "limit": 5,
+  "allowedRevisions": [
+    { "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2", "revision": "publication-2" }
+  ]
+}
+```
+
+A restricted collection requires the field and the authorized service reader. Empty scope returns zero results. Missing, malformed or oversized scope fails closed. Never truncate scope silently or fall back to unscoped search. Discard unknown, stale and withdrawn pairs without revealing which exist. Apply both domain isolation and exact scope **before** selecting text or semantic candidates, ranking, reranking and result limits. Existing uniform collections keep their current behavior under a separate grant and configuration.
+
+DomusMind distrusts the returned locator and resolves the pair through its own metadata. Immediately before rendering excerpts or issuing a download it checks permission and the active revision again. Dropped results never contribute to generated answers or contextual counts. Revocation takes effect at this boundary even while Yaker’s index converges. Reconcile withdrawals and active versions before reopening search after restore.
+
+## Review and acceptance
+
+Agree the version negotiation, member-scope size and latency budget, expiry and operation conflict semantics, and line-to-page contract. Prove an allowed Spanish near match survives an excluded exact match in both search modes, empty and missing scope differ, and a same key in another domain never appears. Replace the menu and verify a stale pair returns no text. Revoke a read while a result is in flight and show that DomusMind drops it. Restore Yaker from before a withdrawal and verify reconciliation before any reader resumes.
+
+Candidate authority references are [Yaker’s current isolation rule](https://github.com/juangcarmona/yaker/blob/b64b7c78aeaf868ea4b87c2a16414c796b27b6e0/docs/product/model/business-rules/br-isolation.md) and [DomusMind ADR-0017](../architecture/09-architecture-decisions/ADR-0017-own-documents-and-project-search.md). No wire field or activation is approved by this proposal.

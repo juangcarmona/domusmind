@@ -1,0 +1,47 @@
+---
+id: ADR-0018
+title: Keep family Agenda delivery and qualify a private Shepherd channel
+status: Proposed
+date: "2026-12-21"
+deciders: [juangcarmona]
+---
+
+<!-- markdownlint-disable-next-line MD025 -->
+# ADR-0018: Keep family Agenda delivery and qualify a private Shepherd channel
+
+## Context
+
+ADR-0014 assigns reception and publication of the existing family bot to DomusMind. The owner wants the scheduled family Agenda first and a private agent conversation second. Herd's local commit 1d1b831 explores a common Telegram entry point, authorized adapters and managed triggers. That proposal includes group flows which need permissions and product behavior beyond the current family contract.
+
+## Decision
+
+Propose retaining the existing DomusMind poller, calculation of Daily Agenda, group attestation, publication job and outbox for the first family pilot. Verify closed audience, duplicate handling, stop and recovery in a test group before enabling household delivery. Telegram membership operations and sends are separate. If the required audience evidence is unavailable, keep family data delivery paused.
+
+As a second pilot, enroll a separate private bot with Herd as its only receiver. Admit an explicit original request from an invited person. Link the numeric Telegram identity and private chat to DomusMind access through short-lived one-use proof in an authenticated session. Use private TLS and a distinct service identity and audience. DomusMind independently resolves the binding, intersects active membership, integration scope and delegated person/operation grant, and returns a minimized read-only agenda projection. An invocation may use Shepherd under Herd's exact execution grants and an approved local profile. Neither credentials nor broader callable tools enter the model. Recheck the binding and disclosure before each send, and erase transient content. Keep scope by environment, bot, actor, destination and operation.
+
+Start with the selected-child authorization in #387 for one invited adult and one day in the authoritative household time zone. Qualify that grant independently of Telegram. Web consent and current bot/chat delivery authorization both apply. Qualify revocation and prevent reuse of previously authorized content across requests. A naked member ID, operator identity or selected-child token cannot stand for Telegram audience authority. Record a scoped delivery outcome with request correlation and an explicit uncertain state. Phone receipt and owner acceptance are separate checks. Any household action goes through existing authenticated capture and approval. The birthday-to-Inbox draft from Herd's branch needs a later DomusMind Product Change with explicit data, participant/date validation, idempotency and consent.
+
+## Alternatives considered
+
+- Move the family receiver to Herd now. This adds cross-product transport, audience revalidation and cursor migration to the first pilot.
+- Route the private conversation through the family group bot. This further couples release, permissions and incident recovery between the two experiments.
+- Give Telegram users the Herd operator console or use a durable Pack thread. Those existing capabilities have a separate authority and retention model.
+- A separate messaging service could help after multiple approved channels have stable shared contracts and measured maintenance cost.
+
+## Consequences
+
+- Daily household Agenda has no Herd, Yaker or model dependency. Private Shepherd assistance can fail independently with an explicit unavailable outcome.
+- The pilot uses two bot identities while each has one continuous receiver. Rollback pauses and revokes the private bot without losing the family group's cursor.
+- A future handover of the family bot needs joint acceptance, one cutover of checkpoint ownership, invalidated pending permissions, deduplication and a tested rollback. The current accepted ADR remains in effect.
+
+## References
+
+- [Existing family bot decision](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)
+- [Private Shepherd Product Change](../../product/changes/active/chg-telegram-private-shepherd/change.md)
+- [Herd candidate contract](../../integrations/herd-private-agenda-candidate.md)
+- [Telegram Bot API](https://core.telegram.org/bots/api)
+
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
