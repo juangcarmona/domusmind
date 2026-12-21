@@ -5,6 +5,7 @@ using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.HouseholdAssets;
 using Microsoft.EntityFrameworkCore;
+using static DomusMind.Application.Features.Documents.DocumentWriteInputs;
 
 namespace DomusMind.Application.Features.Documents;
 
@@ -23,39 +24,20 @@ public sealed record SetDocumentReadersCommand(Guid FamilyId, Guid UserId, Guid 
 public sealed record SetDocumentAssetCommand(Guid FamilyId, Guid UserId, Guid DocumentId,
     long ExpectedVersion, Guid? AssetId) : ICommand<DocumentModel>;
 
+public sealed record RevokeDocumentTelegramSearchCommand(Guid FamilyId, Guid UserId, Guid DocumentId)
+    : ICommand<DocumentModel>;
+
 public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
-    IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
+    IDocumentStorage storage, IEventLogWriter events, TimeProvider time, IngestDocumentPdf pdf)
     : ICommandHandler<RegisterPdfCommand, DocumentModel>,
       ICommandHandler<RegisterDocumentReferenceCommand, DocumentModel>,
       ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>,
       ICommandHandler<SetDocumentReadersCommand, DocumentModel>,
-      ICommandHandler<SetDocumentAssetCommand, DocumentModel>
+      ICommandHandler<SetDocumentAssetCommand, DocumentModel>,
+      ICommandHandler<RevokeDocumentTelegramSearchCommand, DocumentModel>
 {
-    public async Task<DocumentModel> Handle(RegisterPdfCommand command, CancellationToken ct)
-    {
-        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
-        var title = RequireText(command.Title, 160);
-        var provenance = RequireText(command.Provenance, 300);
-        RequireRequestId(command.RequestId);
-        await using var tx = await writeLock.BeginAsync(command.FamilyId, ct);
-        await using var staged = await storage.StagePdfAsync(command.FamilyId, command.Content, command.Length, ct);
-        var existing = await FindCreationAsync(command.FamilyId, owner, command.RequestId, ct);
-        if (existing is not null)
-        {
-            RequireSameCreation(existing, title, provenance, null);
-            RequireSamePdf(existing.Revisions.Single(x => x.Number == 1), staged);
-            return DocumentAccess.Map(existing, owner);
-        }
-
-        var now = time.GetUtcNow().UtcDateTime;
-        var document = new HouseholdDocument(new FamilyId(command.FamilyId), owner, command.RequestId,
-            title, provenance, null, now);
-        var revisionId = Guid.NewGuid();
-        document.AddPdf(revisionId, command.RequestId, staged.Length, staged.Digest, now);
-        db.Set<HouseholdDocument>().Add(document);
-        staged.Promote(revisionId);
-        return await SaveAsync(document, owner, tx, ct);
-    }
+    public Task<DocumentModel> Handle(RegisterPdfCommand command, CancellationToken ct) =>
+        pdf.RegisterAsync(command, ct);
 
     public async Task<DocumentModel> Handle(RegisterDocumentReferenceCommand command, CancellationToken ct)
     {
@@ -136,6 +118,16 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
         return await SaveAsync(document, owner, tx, ct);
     }
 
+    public async Task<DocumentModel> Handle(RevokeDocumentTelegramSearchCommand command, CancellationToken ct)
+    {
+        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
+        await using var tx = await writeLock.BeginAsync(command.FamilyId, ct);
+        var document = await GetOwnedAsync(command.FamilyId, owner, command.DocumentId, ct);
+        if (!document.TelegramGroupSearchAllowed) return DocumentAccess.Map(document, owner);
+        document.RevokeTelegramGroupSearch(time.GetUtcNow().UtcDateTime);
+        return await SaveAsync(document, owner, tx, ct);
+    }
+
     private Task<HouseholdDocument?> FindCreationAsync(Guid familyId, MemberId owner, Guid requestId,
         CancellationToken ct) => access.Owned(familyId, owner)
             .SingleOrDefaultAsync(x => x.CreationRequestId == requestId, ct);
@@ -159,28 +151,4 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
         if (document.Version != expected) throw new DocumentException(409, "document_changed");
     }
 
-    private static void RequireRequestId(Guid id)
-    {
-        if (id == Guid.Empty) throw new DocumentException(400, "invalid_document_request");
-    }
-
-    private static string RequireText(string? value, int maximum)
-    {
-        var trimmed = value?.Trim();
-        if (string.IsNullOrEmpty(trimmed) || trimmed.Length > maximum || trimmed.Any(char.IsControl))
-            throw new DocumentException(400, "invalid_document_metadata");
-        return trimmed;
-    }
-
-    private static void RequireSameCreation(HouseholdDocument existing, string title, string provenance, string? url)
-    {
-        if (existing.Title != title || existing.Provenance != provenance || existing.ExternalUrl != url)
-            throw new DocumentException(409, "document_request_conflict");
-    }
-
-    private static void RequireSamePdf(DocumentRevision revision, IStagedPdf staged)
-    {
-        if (revision.Digest != staged.Digest || revision.Length != staged.Length)
-            throw new DocumentException(409, "document_request_conflict");
-    }
 }

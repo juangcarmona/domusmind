@@ -107,6 +107,17 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, cita
       )}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
       {error === "errors.changed" && <button className="btn btn-ghost" onClick={onRefresh}>{t("reload")}</button>}
+      {document.canRevokeTelegramSearch && !citation && (
+        <section className="documents-panel">
+          <h2>{t("telegramImport.groupSearch")}</h2>
+          <div className="documents-actions">
+            <button type="button" className="btn btn-ghost" disabled={pending} onClick={() =>
+              void act(async () => onSaved(await documentsApi.revokeTelegramSearch(familyId, document.id)))}>
+              {t("telegramImport.revokeGroupSearch")}
+            </button>
+          </div>
+        </section>
+      )}
       {document.canManage && document.kind === "pdf" && !citation && (
         <DocumentIndexPanel key={`search:${document.version}`} familyId={familyId} documentId={document.id} />
       )}

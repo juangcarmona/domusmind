@@ -318,8 +318,15 @@ public sealed class DocumentContentIndexPilotTests
         public DocumentAccess Access(DomusMindDbContext db) =>
             new(db, new FamilyAuthorizationService(db), new AuthUserRepository(db), Storage);
 
-        private WriteDocument Writer(DomusMindDbContext db) =>
-            new(db, Access(db), new DocumentWriteLock(db), Storage, new EventLogWriter(db), TimeProvider.System);
+        private WriteDocument Writer(DomusMindDbContext db)
+        {
+            var access = Access(db);
+            var store = Storage;
+            var writeLock = new DocumentWriteLock(db);
+            var events = new EventLogWriter(db);
+            return new(db, access, writeLock, store, events, TimeProvider.System,
+                new IngestDocumentPdf(db, access, writeLock, store, events, TimeProvider.System));
+        }
 
         public async Task<DocumentModel> CreatePdf(byte[] bytes, CancellationToken ct)
         {

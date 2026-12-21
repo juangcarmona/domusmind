@@ -40,7 +40,7 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
     internal async Task<HashSet<MemberId>> ResolveReadersAsync(Guid familyId,
         IReadOnlyList<Guid>? ids, MemberId owner, CancellationToken ct)
     {
-        if (ids is null || ids.Count > 64 || ids.Any(id => id == Guid.Empty || id == owner.Value))
+        if (ids is null || ids.Count > 100 || ids.Any(id => id == Guid.Empty || id == owner.Value))
             throw new DocumentException(400, "invalid_document_readers");
 
         var desired = ids.Select(id => new MemberId(id)).ToHashSet();
@@ -63,6 +63,7 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         return new DocumentModel(document.Id.Value, document.Title, document.Provenance,
             document.ExternalUrl is null ? "pdf" : "external", "active", document.UpdatedAtUtc,
             document.Version, revision?.Number, revision?.Length, document.ExternalUrl, canManage,
-            canManage ? document.Grants.Select(x => x.MemberId.Value).Order().ToArray() : [], document.AssetId);
+            canManage ? document.Grants.Select(x => x.MemberId.Value).Order().ToArray() : [], document.AssetId,
+            CanRevokeTelegramSearch: canManage && document.TelegramGroupSearchAllowed);
     }
 }

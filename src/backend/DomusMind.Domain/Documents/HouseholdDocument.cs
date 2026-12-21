@@ -17,6 +17,10 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
     public string? ExternalUrl { get; private set; }
     public Guid? AssetId { get; private set; }
     public Guid CreationRequestId { get; private set; }
+    public Guid? TelegramPairingId { get; private set; }
+    public long? TelegramPairingGeneration { get; private set; }
+    public Guid? TelegramShareFileRevisionId { get; private set; }
+    public bool TelegramGroupSearchAllowed { get; private set; }
     public long Version { get; private set; } = 1;
     public DateTime UpdatedAtUtc { get; private set; }
     public IReadOnlyCollection<DocumentGrant> Grants => _grants.AsReadOnly();
@@ -54,6 +58,29 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
         Version++;
         UpdatedAtUtc = now;
         RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "AssetAssociationChanged", now));
+    }
+
+    public void ShareFromTelegram(Guid pairingId, long pairingGeneration, Guid fileRevisionId,
+        IReadOnlySet<MemberId> readers, bool allowSearch, DateTime now)
+    {
+        if (TelegramPairingId is not null || _revisions.Count != 1 || _revisions[0].Id != fileRevisionId)
+            throw new InvalidOperationException("Sharing requires the original attachment as the initial revision.");
+
+        SetReaders(readers, now);
+        TelegramPairingId = pairingId;
+        TelegramPairingGeneration = pairingGeneration;
+        TelegramShareFileRevisionId = fileRevisionId;
+        TelegramGroupSearchAllowed = allowSearch;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "SharedFromTelegram", now));
+    }
+
+    public void RevokeTelegramGroupSearch(DateTime now)
+    {
+        if (!TelegramGroupSearchAllowed) return;
+        TelegramGroupSearchAllowed = false;
+        Version++;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "TelegramGroupSearchRevoked", now));
     }
 
     public void SetReaders(IReadOnlySet<MemberId> readers, DateTime now)

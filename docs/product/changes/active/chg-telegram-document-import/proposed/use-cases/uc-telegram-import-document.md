@@ -1,7 +1,7 @@
 ---
 id: UC-TELEGRAM-IMPORT-DOCUMENT
 type: use-case
-title: Review an explicitly selected Telegram attachment in DomusMind
+title: Save a PDF from an explicit Telegram caption
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: [ACT-TELEGRAM-BOT]
@@ -15,7 +15,7 @@ Keep an explicitly selected attachment under the household’s Document access p
 
 ## Trigger
 
-An enrolled member addresses the bot with a Telegram mention and `importar:` followed by a title in the caption of an original PDF in the verified family group.
+An enrolled member addresses the bot with a real mention and a save instruction followed by a title in the caption of an original PDF in the verified family group.
 
 ## Preconditions
 
@@ -23,14 +23,14 @@ The verified group, originating update, selecting member and binding are current
 
 ## Main Flow
 
-1. Admit the member’s selected attachment for a short-lived review in DomusMind.
-2. In their authenticated Documents session, the sender reviews the PDF title and confirms private import.
-3. Revalidate group and sender authority, retrieve the selected file and run the web PDF custody policy.
-4. Revalidate authority before availability and present the result under the sender’s document permissions.
+1. Read the eligible caption as the sender's instruction for the private or current-family audience.
+2. Revalidate verified group, actor binding and household access before requesting the attachment.
+3. Validate and durably store the original PDF with its first revision and exact grants.
+4. Revalidate authority and send a generic receipt with an authenticated link. Show the outcome in the sender's Documents history.
 
 ## Alternative Flows
 
-Offer web upload if the file exceeds the channel’s supported limit. Repeated confirmation resolves to the same import.
+Offer web upload if the file exceeds the channel’s supported limit. An uncertain receipt leaves the result available from Documents. A repeated update resolves to the same import.
 
 ## Failure Conditions
 
@@ -38,4 +38,4 @@ Unknown provenance, an invalid binding, revoked authority or unreliable download
 
 ## Postconditions
 
-The original becomes available as a private Document revision after durable custody and commit. The sender can share it through ordinary document permissions.
+The original becomes available with the caption’s explicit reader grants after durable custody and commit. Future members receive access through an explicit document permission.

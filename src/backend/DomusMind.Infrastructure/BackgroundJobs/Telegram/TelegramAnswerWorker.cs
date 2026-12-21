@@ -15,8 +15,10 @@ public sealed class TelegramAnswerWorker(IServiceScopeFactory scopes, TelegramPr
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2), clock);
+        Task import = Task.CompletedTask;
         do
         {
+            if (import.IsCompleted) import = ProcessDocumentAsync(stoppingToken);
             try
             {
                 await using var scan = scopes.CreateAsyncScope();
@@ -45,5 +47,18 @@ public sealed class TelegramAnswerWorker(IServiceScopeFactory scopes, TelegramPr
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { logger.LogWarning("Telegram answer worker could not complete its bounded sweep."); }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
+        await import;
+    }
+
+    private async Task ProcessDocumentAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            if (scope.ServiceProvider.GetService<TelegramDocumentImportDelivery>() is { } delivery)
+                await delivery.ProcessOneAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception) { logger.LogWarning("Telegram document import processing was interrupted."); }
     }
 }

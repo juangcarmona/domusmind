@@ -1,4 +1,5 @@
 using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Features.Chats.Telegram;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -15,6 +16,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddSingleton<TelegramProcessIdentity>();
         services.AddSingleton<TelegramSendPacer>();
+        services.AddScoped<ITelegramDocumentFiles>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramMessages>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramUpdates>(p => p.GetRequiredService<TelegramBotApi>());
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
@@ -22,6 +24,9 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramStreamStore>();
         services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
         services.AddScoped<TelegramUpdateProcessor>();
+        services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
+        services.AddScoped<TelegramDocumentImports>();
+        services.AddScoped<TelegramDocumentImportDelivery>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
         services.AddScoped<TelegramPublicationScheduler>();

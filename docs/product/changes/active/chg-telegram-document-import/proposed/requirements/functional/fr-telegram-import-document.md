@@ -1,7 +1,7 @@
 ---
 id: FR-TELEGRAM-IMPORT-DOCUMENT
 type: functional-requirement
-title: Import one attachment after authenticated confirmation
+title: Save one attachment from an explicitly authorized Telegram caption
 status: active
 derived-from: [UC-TELEGRAM-IMPORT-DOCUMENT]
 verification:
@@ -11,8 +11,10 @@ verification:
 
 ## Requirement
 
-A real mention of the configured bot and an explicit import caption on an original PDF initiate a bounded review in the verified group. Download and custody require revalidated group and household authority, the sender’s active identity binding, and their authenticated confirmation of a private document. A fully validated revision becomes available after commit. Import status is visible in the sender’s Documents session.
+The sender’s real Telegram mention, explicit audience phrase and document title authorize one original PDF import. DomusMind checks the verified group and sender before retrieving bytes and before making the first revision available. It commits the document with the owner and selected reader grants together. A generic receipt carries an authenticated link after commit and current audience revalidation.
+
+Only a caption that explicitly allows search can add group-search consent for the exact saved revision, pairing and roster generation. The owner can revoke that consent in DomusMind. Document access and current group authorization remain required at the point of disclosure.
 
 ## Rationale
 
-The selection and successful transfer are separate facts. The accepted web journey determines when the original and its audience are available.
+The caption authorizes transfer. Durable validation and commit establish its outcome. The accepted web journey determines when the original and its audience are available.

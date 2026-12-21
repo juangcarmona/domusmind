@@ -2,7 +2,8 @@ namespace DomusMind.Contracts.Documents;
 
 public sealed record DocumentModel(Guid Id, string Title, string Provenance, string Kind, string State,
     DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, string? ExternalUrl,
-    bool CanManage, IReadOnlyList<Guid> ReaderIds, Guid? AssetId = null, string? SearchState = null, string? SearchError = null);
+    bool CanManage, IReadOnlyList<Guid> ReaderIds, Guid? AssetId = null, string? SearchState = null,
+    string? SearchError = null, bool CanRevokeTelegramSearch = false);
 
 public sealed record DocumentStatusModel(bool Available, bool PdfAvailable, bool ContentSearchConfigured = false);
 

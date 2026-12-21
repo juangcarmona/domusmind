@@ -18,13 +18,19 @@ A person with an attachment already shared in the family Telegram group must cur
 
 ## Intended Product Outcome
 
-In the verified family group, an enrolled member addresses the configured bot with a real Telegram mention in the caption of their original PDF. For example, `@<bot> importar: Menú del colegio`. The words after `importar:` suggest the document title. The original sender reviews the suggestion in their own authenticated Documents session and explicitly confirms a private import. The ordinary document permissions apply if they later select readers.
+In the verified family group, an enrolled member addresses the configured bot with a real Telegram mention in the caption of their original PDF. The caption records the sender’s authorization and the document title.
 
-DomusMind retrieves the selected attachment only after confirmation and uses the web upload policy for validation, private custody and the first revision. The member receives the result in Documents. A caption cannot itself grant access to other members or trigger a search or publication.
+| Caption after the real bot mention | Authorization |
+| --- | --- |
+| `guarda para la familia: Menú enero` | Store the original and grant access to the exact human roster currently attested for this group. |
+| `guarda en privado: Contrato` | Store the original for the sender. |
+| `guarda y permite buscar para la familia: Menú enero` | Store the original for that same roster and opt in to content indexing and group search for this exact revision, pairing and generation. |
+
+DomusMind retrieves one attachment after checking active group and sender authority. It uses the web PDF validation and private custody policy. The explicit readers and first revision are committed together with the original's availability. The bot can acknowledge the stored PDF with a generic success message and an authenticated DomusMind link. It rechecks group and sender immediately before delivery. The message conveys storage status and an opaque locator. Documents shows the sender’s import history.
 
 ## Rationale
 
-Choosing the file and audience explicitly preserves household document authorization while avoiding manual transfer through the member’s device. The previously shared Telegram copy remains subject to that service’s retention and audience.
+The caption selects the file and the consented audience in the same interaction. Group access is captured as individual document grants for the current roster. The previously shared Telegram copy remains subject to that service’s retention and audience.
 
 ## Affected Product Areas
 
@@ -32,19 +38,27 @@ Telegram admission and identity proof, household membership, and Household Docum
 
 ## Open Questions
 
-Review the real caption interaction, the 15-minute confirmation window, and the wording of the private import step. The isolated candidate uses the web PDF limit of 10 MiB. Telegram's cloud API has a 20 MB file download limit and uses UTF-16 for caption entity offsets. Offer authenticated web upload when the candidate's file or provenance rules prevent import. [Telegram file transport](https://core.telegram.org/bots/api#getfile) · [Caption entity positions](https://core.telegram.org/bots/api#messageentity)
+Review the real caption interaction, the 15-minute processing window, and the wording of the generic group receipt. The isolated candidate uses the web PDF limit of 10 MiB. Telegram's cloud API has a 20 MB file download limit and uses UTF-16 for caption entity offsets. Offer authenticated web upload when the candidate's file or provenance rules prevent import. [Telegram file transport](https://core.telegram.org/bots/api#getfile) · [Caption entity positions](https://core.telegram.org/bots/api#messageentity)
 
-Keep the optional feature disabled until approval and operational qualification. Confirm credentials, operating conditions, scanning or quarantine, and recovery alongside the web upload decisions. Keep transport credentials under the owner of the bot.
+Keep Telegram intake and Telegram group search as distinct deployment opt-ins pending operational qualification. Confirm credentials, operating conditions, scanning or quarantine, and recovery alongside the web upload decisions. Keep transport credentials under the owner of the bot.
 
 ## Product Acceptance
 
 The existing Household Documents proposal remains the authority for custody and access. Use its synthetic menu in an isolated environment with a simulated Bot API. A supervised operational trial needs separate approval.
 
-- An active, bound member sends a PDF under the caption invocation and sees the title proposal only in their Documents session. The correct actor reviews and confirms the PDF and the private destination. Another member cannot see or confirm the intent.
-- Verify ordinary and forwarded posts, other bots, caption text without a mention entity, unknown audience and an unbound sender. Confirm that expired and revoked intents leave downloads at zero. Repeat one update and confirmation and check a single available revision.
-- Interrupt the download and revoke group or binding during transfer. An available document requires durable validated bytes and a committed revision. Another member can open it with an explicit document grant.
-- Exercise byte limits, interrupted staging, the private result and a coordinated restore of file, metadata and access policy. The outward group message count stays at zero.
+- A bound sender uses the caption on a synthetic PDF. Qualify family save, private save and the separate search consent. With the optional index unavailable, the PDF and grants are durable and the receipt conveys that indexing remains pending.
+- Ordinary posts, forwarded documents, unbound senders and captions lacking a genuine mention yield zero attachment downloads. Revalidate complete group evidence and all relevant bindings before downloading, then revalidate group and actor before availability.
+- Repeat an update and inject an interrupted download, failed database commit, lost commit response and uncertain receipt. One available revision corresponds to one intent. The result remains recoverable from the member’s Documents session. At most one outbound receipt attempt follows a captured send claim.
+- The received link resolves on an authenticated session. A later member and a revoked reader cannot open it. On an index opt-in, a replacement revision requires new consent before it can enter Telegram search.
+
+## Isolated deployment
+
+Enable the Documents synthetic pilot and opt in with `Telegram__DocumentImportEnabled=true` on the existing receiver. Configure its established application base URL for authenticated links. Set `Telegram__DocumentGroupSearchEnabled=true` only for an authorized restricted Yaker pilot that may serve explicitly opted-in revisions in this group. A failed or pending index operation leaves the original and its permissions available in Documents.
+
+Use the same private original volume and coherent PostgreSQL backup as web upload. The encrypted attachment selector expires after 15 minutes and its process-local key is destroyed once the import is stored or terminal. Keep the opaque activity record for up to 90 days. A failed or ambiguous save returns through the existing bounded worker and reconciles the exact creation request before retry. A captured receipt attempt survives in PostgreSQL and can end as uncertain. The authenticated Documents history gives the sender the outcome independently of receipt delivery.
+
+The schema change adds the import activity and Telegram consent fields to PostgreSQL. Revert by disabling the two Telegram options while preserving original files, read grants, and activity. The group linking and receiver deployment remain under their existing operational ownership.
 
 ## Out of Scope
 
-Bulk history ingestion, passive monitoring of attachments, import from arbitrary chats, voice, indexing, agent-mediated document disclosure, publication to the family group and migration of its receiver. Availability of a Telegram message alone conveys no import authority.
+Bulk history ingestion, passive monitoring of attachments, import from arbitrary chats, voice, general document disclosure, publication of originals to the family group and migration of its receiver. Availability of a Telegram message alone conveys no import authority.

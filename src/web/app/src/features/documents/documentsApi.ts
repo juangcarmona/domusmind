@@ -18,6 +18,7 @@ export interface HouseholdDocument {
   bytes: number | null;
   externalUrl: string | null;
   canManage: boolean;
+  canRevokeTelegramSearch: boolean;
   readerIds: string[];
   assetId: string | null;
   searchState: "ready" | "pending" | "failed" | "unavailable" | null;
@@ -82,6 +83,9 @@ export const documentsApi = {
       method: "PUT",
       body: JSON.stringify({ expectedVersion: document.version, memberIds }),
     });
+  },
+  revokeTelegramSearch(familyId: string, documentId: string) {
+    return request<HouseholdDocument>(`${individualDocument(familyId, documentId)}/telegram-search`, { method: "DELETE" });
   },
   download(familyId: string, documentId: string, expectedRevision?: number) {
     const revision = expectedRevision === undefined ? "" : `?revision=${expectedRevision}`;

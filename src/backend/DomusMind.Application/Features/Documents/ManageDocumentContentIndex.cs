@@ -11,7 +11,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
 
-public sealed record SetDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, bool Enabled)
+public sealed record TelegramDocumentIndexConsent(Guid PairingId, long PairingGeneration, Guid FileRevisionId);
+
+public sealed record SetDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, bool Enabled,
+    TelegramDocumentIndexConsent? TelegramConsent = null)
     : ICommand<DocumentContentIndexModel>;
 
 public sealed record RefreshDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, int FileRevision)
@@ -54,6 +57,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
         member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
         var pdf = await CurrentOwnedFile(command.FamilyId, documentId, member, ct);
+        RequireTelegramConsent(command.TelegramConsent, pdf);
         if (pdf.Id is not { } fileId || pdf.Number is not { } number)
             throw new DocumentException(422, "document_index_pdf_required");
 
@@ -138,8 +142,9 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         var extracted = extractor.Extract(pdf, ct);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(extracted.Text)));
         var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
-        if ((await CurrentOwnedFile(command.FamilyId, documentId, owner, ct)).Id != fileId)
-            throw new DocumentException(409, "document_revision_changed");
+        var current = await CurrentOwnedFile(command.FamilyId, documentId, owner, ct);
+        if (current.Id != fileId) throw new DocumentException(409, "document_revision_changed");
+        RequireTelegramConsent(command.TelegramConsent, current);
 
         if (index is null)
         {
@@ -227,9 +232,20 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     private static IQueryable<FileProjection> SelectFile(IQueryable<HouseholdDocument> documents, DocumentId id) =>
         documents.Where(x => x.Id == id).Select(document => new FileProjection(
             document.Revisions.OrderByDescending(x => x.Number).Select(x => (Guid?)x.Id).FirstOrDefault(),
-            document.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault()));
+            document.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault(),
+            document.TelegramPairingId, document.TelegramPairingGeneration, document.TelegramShareFileRevisionId,
+            document.TelegramGroupSearchAllowed));
 
-    private sealed record FileProjection(Guid? Id, int? Number);
+    private static void RequireTelegramConsent(TelegramDocumentIndexConsent? consent, FileProjection file)
+    {
+        if (consent is { } source && (file.Id != source.FileRevisionId || file.PairingId != source.PairingId
+            || file.PairingGeneration != source.PairingGeneration || file.ShareRevision != source.FileRevisionId
+            || !file.GroupSearchAllowed))
+            throw new DocumentException(403, "document_telegram_search_consent_revoked");
+    }
+
+    private sealed record FileProjection(Guid? Id, int? Number, Guid? PairingId, long? PairingGeneration,
+        Guid? ShareRevision, bool GroupSearchAllowed);
 
     private static DocumentException NotFound() => new(404, "document_not_found");
 }

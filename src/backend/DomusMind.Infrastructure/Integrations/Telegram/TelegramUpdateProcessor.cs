@@ -7,7 +7,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
-    TimeProvider clock)
+    TimeProvider clock, TelegramDocumentImports? imports = null)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
         IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
@@ -60,10 +60,18 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 execution.InputCiphertext = bodies.Protect(execution.Id, "input", message!.Text, execution.BodyExpiresAtUtc);
                 db.Set<TelegramExecutionRecord>().Add(execution);
             }
+            TelegramDocumentImportRecord? import = null;
+            if (imports is not null && item.Pdf is { } pdf && pdf.SentAtUtc >= stream.TimeFloorUtc)
+                import = await imports.AdmitAsync(pdf, bot.Id, item.Id, owner, epoch, ct);
             stream.NextOffset = item.Id + 1;
             RequireOwner(stream, owner, epoch);
             try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }
-            catch { if (execution is not null) bodies.Forget(execution.Id); throw; }
+            catch
+            {
+                if (execution is not null) bodies.Forget(execution.Id);
+                if (import is not null) imports!.Forget(import);
+                throw;
+            }
         }
         return await db.Set<TelegramStreamRecord>().AsNoTracking().Where(x => x.BotId == bot.Id)
             .Select(x => x.NextOffset).SingleAsync(ct);

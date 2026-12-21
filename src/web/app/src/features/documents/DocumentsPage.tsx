@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../store/hooks";
 import { RegisterDocument } from "./RegisterDocument";
+import { TelegramDocumentImportLink } from "./TelegramDocumentImportLink";
 import { DocumentDetail } from "./DocumentDetail";
 import { documentError, documentPageSize, documentsApi, type HouseholdDocument } from "./documentsApi";
 import "./documents.css";
@@ -101,7 +102,12 @@ export function DocumentsPage() {
           <Link to={`/assets/${encodeURIComponent(assetId)}`}>{t("asset.open")}</Link>
           <Link to="/documents">{t("back")}</Link>
         </div>
-      ) : !error && contentSearchConfigured && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
+      ) : !error && (
+        <div className="documents-actions">
+          {contentSearchConfigured && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
+          <TelegramDocumentImportLink familyId={familyId} />
+        </div>
+      )}
       {pdfAvailable === false && !error && <p role="status">{t("errors.pdfUnavailable")}</p>}
       {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} contentSearchConfigured={contentSearchConfigured} onCancel={() => setShowCreate(false)} onSaved={(document) => {
         setShowCreate(false);

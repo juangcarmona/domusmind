@@ -10,6 +10,10 @@ public static class DocumentsApplicationRegistration
     {
         services.AddScoped<DocumentAccess>();
         services.AddScoped<ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
+
+        services.AddScoped<IngestDocumentPdf>();
+        services.AddScoped<SaveTelegramDocumentImport>();
+        services.AddScoped<IQueryHandler<GetTelegramDocumentImportsQuery, TelegramDocumentImportsModel>, GetTelegramDocumentImports>();
         services.AddScoped<ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>, SearchDocumentContent>();
@@ -18,6 +22,7 @@ public static class DocumentsApplicationRegistration
         services.AddScoped<ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<SetDocumentAssetCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<SetDocumentReadersCommand, DocumentModel>, WriteDocument>();
+        services.AddScoped<ICommandHandler<RevokeDocumentTelegramSearchCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<IQueryHandler<GetDocumentsPilotStatusQuery, DocumentStatusModel>, ReadDocument>();
         services.AddScoped<IQueryHandler<ListDocumentsQuery, DocumentListModel>, ReadDocument>();
         services.AddScoped<IQueryHandler<GetDocumentQuery, DocumentModel>, ReadDocument>();

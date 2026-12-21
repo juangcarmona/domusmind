@@ -97,15 +97,16 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
-        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage, Guid? AssetId);
+        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage, Guid? AssetId, bool CanRevokeTelegramSearch);
 
     private static IQueryable<DocumentProjection> Project(IQueryable<HouseholdDocument> documents, MemberId member) =>
         documents.Select(d => new DocumentProjection(d.Id, d.Title, d.Provenance, d.ExternalUrl, d.UpdatedAtUtc,
             d.Version, d.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault(),
             d.Revisions.OrderByDescending(x => x.Number).Select(x => (long?)x.Length).FirstOrDefault(),
-            d.OwnerId == member, d.AssetId));
+            d.OwnerId == member, d.AssetId, d.OwnerId == member && d.TelegramGroupSearchAllowed));
 
     private static DocumentModel Map(DocumentProjection d, IReadOnlyList<Guid> readers) =>
         new(d.Id.Value, d.Title, d.Provenance, d.ExternalUrl is null ? "pdf" : "external", "active", d.UpdatedAtUtc,
-            d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers, d.AssetId);
+            d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers, d.AssetId,
+            CanRevokeTelegramSearch: d.CanRevokeTelegramSearch);
 }

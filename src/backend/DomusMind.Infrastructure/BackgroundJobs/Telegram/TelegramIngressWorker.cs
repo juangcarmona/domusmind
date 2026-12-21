@@ -42,7 +42,9 @@ public sealed class TelegramIngressWorker(IServiceScopeFactory scopes, TimeProvi
                     if (identity.Id != botId) throw new TelegramConsumerConflictException();
                     var updates = poll.ServiceProvider.GetRequiredService<ITelegramUpdates>();
                     if (await updates.HasWebhookAsync(owned.Token)) throw new TelegramConsumerConflictException();
-                    var batch = TelegramMentionFilter.Normalize(await updates.PollAsync(offset, owned.Token), identity);
+                    var import = poll.ServiceProvider.GetService<TelegramDocumentImports>();
+                    var batch = TelegramMentionFilter.Normalize(await updates.PollAsync(offset, owned.Token), identity,
+                        allowPdfImports: import?.Enabled == true);
                     offset = await poll.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>()
                         .ProcessAsync(identity, _owner, epoch, batch, owned.Token);
                 }

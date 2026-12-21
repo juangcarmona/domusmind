@@ -94,6 +94,11 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
         CancellationToken ct) => Run(async () => Ok(await commands.Dispatch(new SetDocumentAssetCommand(
             familyId, UserId, documentId, request.ExpectedVersion, request.AssetId), ct)));
 
+    [HttpDelete("{documentId:guid}/telegram-search")]
+    [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
+    public Task<IActionResult> RevokeTelegramSearch(Guid familyId, Guid documentId, CancellationToken ct) => Run(async () =>
+        Ok(await commands.Dispatch(new RevokeDocumentTelegramSearchCommand(familyId, UserId, documentId), ct)));
+
     [HttpGet("{documentId:guid}/pdf")]
     [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "application/pdf")]
     public Task<IActionResult> Download(Guid familyId, Guid documentId, [FromQuery] int? revision, CancellationToken ct) =>
