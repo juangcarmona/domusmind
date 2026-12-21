@@ -1,0 +1,42 @@
+using System.Net;
+
+namespace DomusMind.Application.Abstractions.Integrations.Knowledge;
+
+public interface IYakerClient
+{
+    Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication,
+        CancellationToken cancellationToken = default);
+
+    Task<YakerOperation> GetOperationAsync(Guid operationId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit,
+        CancellationToken cancellationToken = default);
+
+    Task WithdrawAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed record YakerPublication(
+    string Revision, string MediaType, string Text, string? Reference, string? ExpectedRevision);
+
+public sealed record YakerOperation(
+    Guid Id, string SourceKey, string Revision, string State, string? ActiveRevision, YakerFailure? Failure);
+
+public sealed record YakerFailure(string Code, bool Retryable);
+
+public sealed record YakerPassage(
+    string Text, string SourceKey, string Revision, string? Reference, int StartLine, int EndLine);
+
+public enum YakerSearchMode
+{
+    Text,
+    Semantic,
+}
+
+public sealed class YakerRequestException(HttpStatusCode status, string? code, bool retryable)
+    : HttpRequestException($"Yaker returned HTTP {(int)status}.", null, status)
+{
+    public string? Code { get; } = code;
+    public bool Retryable { get; } = retryable;
+}
