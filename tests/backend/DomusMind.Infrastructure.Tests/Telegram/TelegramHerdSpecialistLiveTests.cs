@@ -5,6 +5,7 @@ using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Integrations.Herd;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
@@ -26,6 +27,7 @@ public sealed class TelegramHerdSpecialistLiveTests
     {
         var config = new ConfigurationBuilder().AddEnvironmentVariables().Build();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: services => services.AddHerdFamilySynthesis(config));
+        f.Clock.Now = DateTimeOffset.UtcNow;
         var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda", "Lists"]);
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         Assert.NotNull(settings.Disclosures.HerdDisclosureRevision);
@@ -41,14 +43,20 @@ public sealed class TelegramHerdSpecialistLiveTests
         using var wait = new CancellationTokenSource(TimeSpan.FromMinutes(8));
         while (!File.Exists(registeredFile)) await Task.Delay(TimeSpan.FromSeconds(1), wait.Token);
 
+        f.Clock.Now = DateTimeOffset.UtcNow;
+        var day = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(f.Clock.Now,
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Madrid")).DateTime);
         await using (var seed = f.Open())
         {
+            await seed.Set<TelegramStreamRecord>().ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddSeconds(60))
+                .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
             var family = FamilyId.From(f.FamilyId);
             seed.CalendarEvents.AddRange(
                 CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Visita presencial al museo"),
-                    null, EventTime.Moment(h.Day, new TimeOnly(11, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime),
+                    null, EventTime.Moment(day, new TimeOnly(11, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime),
                 CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Videollamada remota desde casa"),
-                    null, EventTime.Moment(h.Day, new TimeOnly(12, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
+                    null, EventTime.Moment(day, new TimeOnly(12, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
             await seed.SaveChangesAsync();
         }
 

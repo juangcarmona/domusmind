@@ -5,6 +5,8 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
+using DomusMind.Infrastructure.Integrations.Knowledge;
+using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -14,6 +16,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using UglyToad.PdfPig.Writer;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Fonts.Standard14Fonts;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
@@ -168,6 +172,82 @@ public sealed class TelegramDocumentImportPostgreSqlTests
         Assert.Empty(harness.Fixture.Messages.Sent);
     }
 
+    [DocumentContentPilotFact]
+    public async Task CaptionSavesAndIndexesMenuThenVerifiedGroupCanAskWithAnExactCitation()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var configuration = new ConfigurationBuilder().AddEnvironmentVariables().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
+        await using var harness = await ImportHarness.CreateAsync(MenuPdf(), configuration, services =>
+        {
+            services.AddYakerIntegration(configuration);
+            services.AddScoped<TelegramGroupDocumentAnswers>();
+            services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
+            services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+        });
+        var f = harness.Fixture;
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú del colegio", 150);
+        await harness.ProcessAsync();
+
+        DocumentId imported;
+        await using (var db = f.Open())
+        {
+            var document = await db.Set<HouseholdDocument>().SingleAsync();
+            Assert.True(document.TelegramGroupSearchAllowed);
+            var expected = document.Revisions.Single();
+            Assert.Equal(expected.Id, document.TelegramShareFileRevisionId);
+            imported = document.Id;
+        }
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            while (!await IsReady(f, imported, timeout.Token))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(300), timeout.Token);
+                await harness.ProcessAsync();
+            }
+
+            var h = harness.Answers;
+            var execution = await h.Mention("@fixture_bot ¿Qué comen el lunes en el menú?", 151);
+            Assert.True(await h.Produce(execution));
+            await h.Deliver(execution);
+            var reply = f.Messages.Sent.Last();
+            Assert.Equal(20, reply.Reply);
+            Assert.Contains("DomusMind · Documentos", reply.Text);
+            Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("pág. 1 · versión 1", reply.Text);
+            Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
+            Assert.Equal(0, f.Assistant.Calls);
+
+            var pending = await h.Mention("@fixture_bot ¿Qué hay para comer en el menú?", 152);
+            Assert.True(await h.Produce(pending));
+            await f.Send(new SetDocumentReadersCommand(f.FamilyId, f.ManagerId, imported.Value, 2, []));
+            var sent = f.Messages.Sent.Count;
+            await h.Deliver(pending);
+            Assert.Equal(sent, f.Messages.Sent.Count);
+        }
+        finally
+        {
+            await f.Send(new SetDocumentContentIndexCommand(f.FamilyId, f.ManagerId, imported.Value, false));
+        }
+    }
+
+    private static async Task<bool> IsReady(TelegramDatabaseFixture fixture, DocumentId id, CancellationToken ct)
+    {
+        await using var db = fixture.Open();
+        return await db.Set<DocumentContentIndex>().AnyAsync(item => item.DocumentId == id && item.State == "ready", ct);
+    }
+
+    private static byte[] MenuPdf()
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        var page = builder.AddPage(595, 842);
+        page.AddText("Lunes: lentejas, arroz y pera.", 16, new PdfPoint(50, 760), font);
+        return builder.Build();
+    }
+
     private sealed class ImportHarness(TelegramDatabaseFixture fixture, TelegramStreamRecord lease, string root,
         FakeFiles files, CommitControl commit) : IAsyncDisposable
     {
@@ -175,17 +255,19 @@ public sealed class TelegramDocumentImportPostgreSqlTests
         public string Root => root;
         public FakeFiles Files => files;
         public CommitControl Commit => commit;
+        public TelegramAnswerHarness Answers => new(fixture, lease);
 
         [SupportedOSPlatform("linux")]
-        public static async Task<ImportHarness> CreateAsync()
+        public static async Task<ImportHarness> CreateAsync(byte[]? pdf = null, IConfiguration? configuration = null,
+            Action<IServiceCollection>? configure = null)
         {
             var volume = Path.Combine(Path.GetTempPath(), $"dm-import-{Guid.NewGuid():N}");
             Directory.CreateDirectory(volume, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            var files = new FakeFiles();
+            var files = new FakeFiles { Bytes = pdf ?? FakeFiles.MakePdf() };
             var commit = new CommitControl();
             var fixture = await TelegramDatabaseFixture.CreateAsync(configure: services =>
             {
-                services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+                services.AddSingleton<IConfiguration>(configuration ?? new ConfigurationBuilder().Build());
                 services.AddSingleton<ITelegramDocumentFiles>(files);
                 services.AddSingleton<ITelegramPublicLinks>(new DocumentLinks());
                 services.AddSingleton<IDocumentStorage>(new PrivateDocumentVolume(Options.Create(
@@ -196,6 +278,7 @@ public sealed class TelegramDocumentImportPostgreSqlTests
                 services.AddScoped<IDocumentWriteLock>(sp => new FaultableWriteLock(
                     new DocumentWriteLock(sp.GetRequiredService<DomusMindDbContext>()), commit));
                 services.AddScoped<IEventLogWriter, EventLogWriter>();
+                configure?.Invoke(services);
             });
 
             await fixture.Pair();
@@ -250,7 +333,7 @@ public sealed class TelegramDocumentImportPostgreSqlTests
         public bool ImportsEnabled => true;
         public int Calls { get; private set; }
         public Func<Task>? DuringOpen { get; set; }
-        public byte[] Bytes { get; } = MakePdf();
+        public required byte[] Bytes { get; init; }
 
         public async Task<TelegramDocumentDownload> OpenAsync(long botId, string fileId, long length, CancellationToken ct)
         {
@@ -259,7 +342,7 @@ public sealed class TelegramDocumentImportPostgreSqlTests
             return new(new MemoryStream(Bytes));
         }
 
-        private static byte[] MakePdf()
+        public static byte[] MakePdf()
         {
             var builder = new PdfDocumentBuilder();
             builder.AddPage(595, 842);

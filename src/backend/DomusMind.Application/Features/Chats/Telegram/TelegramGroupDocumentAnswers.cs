@@ -57,9 +57,8 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             text.AppendLine().AppendLine($"{TelegramAnswerText.SingleLine(passage.Title)} · {page} · versión {passage.FileRevision}");
             var quote = new StringInfo(TelegramAnswerText.SingleLine(passage.Text));
             text.AppendLine(quote.LengthInTextElements > 450 ? quote.SubstringByTextElements(0, 450) + "…" : quote.String);
-            if (DocumentsUrl() is { } origin)
-                text.AppendLine(FormattableString.Invariant(
-                    $"{origin}/{passage.DocumentId:D}?revision={passage.FileRevision}&page={passage.StartPage}"));
+            if (links.DocumentUrl(passage.DocumentId) is { } link)
+                text.AppendLine(FormattableString.Invariant($"{link}?revision={passage.FileRevision}&page={passage.StartPage}"));
         }
         return new(TelegramAnswerText.Parts(Producer, text.ToString(), DocumentsUrl()), Producer,
             DocumentEvidence: passages.Select(hit => hit.Evidence).Distinct().ToArray());

@@ -325,6 +325,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("input_ciphertext");
 
+                    b.Property<bool>("IsDocumentSearch")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_document_search");
+
                     b.Property<Guid?>("JobId")
                         .HasColumnType("uuid")
                         .HasColumnName("job_id");
@@ -413,6 +417,8 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.ToTable("telegram_executions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_telegram_execution_document_search", "NOT is_document_search OR (job_id IS NULL AND binding_id IS NOT NULL AND grant_id = '00000000-0000-0000-0000-000000000000')");
+
                             t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
 
                             t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
