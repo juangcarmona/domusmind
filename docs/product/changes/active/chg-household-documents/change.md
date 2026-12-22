@@ -56,7 +56,7 @@ Household Documents owns Document identity, metadata, revisions, document grants
 
 Retain the IDs and proposed context from [draft PR #246](https://github.com/juangcarmona/domusmind/pull/246) at head `bb834cd71eaa26ed871c2a4573e43bce41d15b17`. The [review delta and decision table](drafts/reconciliation-pr-246.md) traces this candidate to that exact head and the existing [Documents epic #245](https://github.com/juangcarmona/domusmind/issues/245). The attachment's custody and disclosure rules map to the proposed Documents access, upload and association artifacts here. This proposed revision retires three overlapping low-confidence entries from the live Roadmap draft. The reviewed base revision retains their original text. BC-DOCUMENTS maps to BC-HOUSEHOLD-DOCUMENTS, TERM-IMPORTANT-DOCUMENT to TERM-DOCUMENT, and UC-ROADMAP-TRACK-IMPORTANT-DOCUMENTS to the dedicated upload and retrieval use cases. Apply at most one Documents definition.
 
-[CHG-HOUSEHOLD-ASSETS-001](../../completed/chg-household-assets/change.md) is already accepted. [#360](https://github.com/juangcarmona/domusmind/issues/360) covers reference-only paperwork. [#252](https://github.com/juangcarmona/domusmind/issues/252) covers the candidate typed link from a Document to an Asset once the target can be resolved and authorized. Use [#362](https://github.com/juangcarmona/domusmind/issues/362) for its exposure in the Asset inspector. Agree that projection contract in [#247](https://github.com/juangcarmona/domusmind/issues/247) before delivering it.
+[CHG-HOUSEHOLD-ASSETS-001](../../completed/chg-household-assets/change.md) is already accepted. [#360](https://github.com/juangcarmona/domusmind/issues/360) covers reference-only paperwork. [#252](https://github.com/juangcarmona/domusmind/issues/252) covers the candidate typed link from a Document to an Asset once the target can be resolved and authorized. Use [#362](https://github.com/juangcarmona/domusmind/issues/362) for its exposure in the Asset inspector. The synthetic candidate now has an authorized target from the delivered #356/#357 code. Review the projection and production acceptance in [#247](https://github.com/juangcarmona/domusmind/issues/247).
 
 ## Rationale
 
@@ -64,16 +64,29 @@ The same library serves a shared menu and restricted paperwork. An owned origina
 
 ## Affected Product Areas
 
-The first delivery covers Household Documents, its authenticated library and current Household access. The draft retains a separate later extension to the Household Assets inspector.
+The core delivery covers Household Documents, its authenticated library and current household access. The optional pilot includes the typed link to Household Assets and the inspector projection.
 
-## Open Questions
+## Candidate readiness
 
-Approve file type and size, quota, scanning failure policy, rights to administer a document, access when its uploader leaves, version retention, encryption and backup and deletion policy before enabling upload. The candidate private filesystem belongs to infrastructure. Keep the deployment and consistency mechanism in proposed ADR-0017.
+| Scope | Candidate and remaining work |
+| --- | --- |
+| Proposed target | Manage access and the complete document lifecycle. [FR-DOCUMENTS-VERSIONS-AND-LIFECYCLE](proposed/requirements/functional/fr-documents-versions-and-lifecycle.md) proposes authorized recovery of earlier revisions, archive, restore and delete under an agreed retention policy. The requirement and the Product Change remain drafts. |
+| Core implementation | On mobile, upload and download a PDF, record an HTTPS reference, find by title, manage explicit readers, and replace the PDF without losing the previous bytes. The download checks the member and the current file revision; asking for a superseded revision returns a conflict. The pilot has no history browser or document archive, restore or delete action. |
+| Optional pilots | An authorized Document can link to an Asset from #235 and appear under that Asset for current readers. An explicitly enrolled PDF can be searched via Yaker against its exact published revision and page map. Both were qualified with synthetic data. Attachment import from an explicit Telegram request has its own proposed Product Change and activation. |
+| Scanned PDF | A synthetic PDF of a single image passed the mobile upload and byte-for-byte download. It remains findable by title, and the content search reports that it has no extractable text. The pilot does not perform OCR. |
+| Input and custody | Qualification covers synthetic files only. PdfPig performs synchronous structural parsing in the application process, without internal isolation or malware scanning. The private volume holds original and retained bytes; PostgreSQL holds revisions and grants. Decide how to handle real input and protect originals and derivatives at rest before accepting real custody. |
+
+## Decisions before promotion
+
+1. Confirm formats and quotas, handling of active or hostile PDFs, the process isolation/resource budget and the scanning or quarantine policy. The [synthetic qualification](drafts/synthetic-pilot.md) records the current limits and the behavior of an image-only PDF.
+2. Agree document management and the departure of an uploader, authorization for past revisions, archive/restore and deletion semantics, retention of replacements and backup expiry in [#247](https://github.com/juangcarmona/domusmind/issues/247). Preserve the current download policy until these decisions are approved.
+3. Approve protection at rest and key custody, the operator responsible for the private Node-Home volume, and RPO/RTO in [#248](https://github.com/juangcarmona/domusmind/issues/248) and [proposed ADR-0017](../../../../architecture/09-architecture-decisions/ADR-0017-own-documents-and-project-search.md). Qualify a coordinated DB/volume restore, reapply later permission changes and reconcile Yaker withdrawals before restoring search.
+4. Record the pinned image and additive migrations, the tested backup and rollback, and the flags selected for each optional surface. Qualify the exact candidate before enabling real data or Telegram intake. See [infra.homelab #25](https://github.com/juangcarmona/infra.homelab/pull/25).
 
 ## Product Acceptance
 
-Use the [mobile journey and acceptance matrix](drafts/design/surfaces/documents.md). Qualify a managed PDF and an external reference with two distinct members. Show restriction, explicit read grant and live revocation. Test interrupted upload, retry, failed replacement and coordinated recovery in the first delivery. Test association and independent unlink in the separately scheduled Assets delivery. Route product and access decisions through [#247](https://github.com/juangcarmona/domusmind/issues/247) and storage and recovery through [#248](https://github.com/juangcarmona/domusmind/issues/248).
+Use the [mobile journey and acceptance matrix](drafts/design/surfaces/documents.md). Qualify a managed PDF and an external reference with two distinct members. Show restriction, explicit read grant and live revocation. Test interrupted upload, retry, failed replacement and coordinated recovery in the first delivery. Review the independently qualified Asset association and unlink against its joint acceptance criteria. Route product and access decisions through [#247](https://github.com/juangcarmona/domusmind/issues/247) and storage and recovery through [#248](https://github.com/juangcarmona/domusmind/issues/248).
 
 ## Out of Scope
 
-Defer Asset association until #235 provides an available authorized target slice. Defer other cross-context targets, image formats, OCR, full-text indexing, external-folder sync, assistant or MCP access to content, and automated expiry actions. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
+The pilot covers authorized Asset links and optional restricted PDF content search. Other cross-context targets, image uploads, OCR, external-folder sync, general assistant or MCP access to content, and automated expiry actions remain outside this delivery. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
