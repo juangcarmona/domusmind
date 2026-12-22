@@ -60,6 +60,9 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         var disclosure = await disclosures.ReadAsync(familyId, ct);
         if (disclosure.Model.Revision != request.DisclosureRevision || disclosure.Model.InboxCaptureUrl is null)
             throw new TelegramOperationException("disclosures_changed");
+        if (request.Publish && replacement is null && (await transition.EnabledLegacyAsync(pairing.Id, ct)).Count != 0)
+            throw new TelegramOperationException("agenda_publication_already_enabled");
+
         Guid[]? roster = null;
         if (replacement is not null || !request.Publish)
         {
