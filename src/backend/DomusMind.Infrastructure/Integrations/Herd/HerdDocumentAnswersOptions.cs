@@ -6,6 +6,7 @@ public sealed class HerdDocumentAnswersOptions
     internal const string Route = "/family/v1/document-answers";
 
     public bool Enabled { get; set; }
+    public bool PersonalQuestionsEnabled { get; set; } = true;
     public string Endpoint { get; set; } = "";
     public string TrustCertificateFile { get; set; } = "";
     public string ClientCertificateFile { get; set; } = "";

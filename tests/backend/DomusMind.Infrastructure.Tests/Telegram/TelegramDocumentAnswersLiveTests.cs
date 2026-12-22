@@ -4,7 +4,6 @@ using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
-using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -45,9 +44,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         {
             services.AddYakerIntegration(configuration);
             services.AddSingleton<IHerdDocumentAnswersClient>(observed);
-            services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
-            services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-            services.AddScoped<TelegramGroupDocumentAnswers>();
+            AddFamilyIntakeApproval(services);
         });
         var f = harness.Fixture;
         await using var db = f.Open();
@@ -67,9 +64,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         Assert.Equal("Enabled", (await SetCurrentDocumentAnswerConsent(f, true)).State);
 
-        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú del colegio", 230);
+        await harness.ReceiveAsync(null, 230, filename: "Menú del colegio.pdf");
         await harness.ProcessAsync();
-        var imported = await db.Set<HouseholdDocument>().Select(document => document.Id).SingleAsync();
+        var saved = await db.Set<HouseholdDocument>().AsNoTracking().SingleAsync();
+        Assert.True(saved.IsFamilyDocument);
+        var imported = saved.Id;
         try
         {
             using var indexTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
@@ -121,6 +120,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         public List<HerdDocumentAnswerInput> Inputs { get; } = [];
         public HerdDocumentAnswer? Result { get; private set; }
+        public bool PersonalQuestionsEnabled => inner.PersonalQuestionsEnabled;
 
         public async Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
         {

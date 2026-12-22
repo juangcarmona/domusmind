@@ -10,6 +10,7 @@ verification:
   - scenario: An explicit request in a verified group with the document capability enabled can search across the indexed documents shared with its current audience.
   - scenario: A household manager enables and disables group document answers from one Telegram settings card. Disabling or changing the verified audience prevents delivery under the earlier approval.
   - scenario: A question across the authorized library about the school lunch timetable returns the correct day's time with a link to the current authorized page and revision.
+  - scenario: A question about today or tomorrow uses the configured household date. A missing or invalid time zone, or an unsupported period, prompts for a concrete date before retrieval.
   - scenario: A question about a ceremony returns the ceremony details from the invitation and withholds an RSVP date absent from the source.
   - scenario: An image-only PDF is downloadable and findable by title and shows that it cannot answer content questions.
   - scenario: Revocation, replacement or audience change while answering prevents the answer and stale citations from being delivered.

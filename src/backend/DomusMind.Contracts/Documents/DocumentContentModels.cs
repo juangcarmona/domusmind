@@ -9,4 +9,6 @@ public sealed record DocumentContentSearchModel(IReadOnlyList<DocumentContentPas
 
 public sealed record DocumentQuestionRequest(string Question, string? Locale, Guid? DocumentId, int? FileRevision);
 
-public sealed record DocumentQuestionModel(string Status, IReadOnlyList<DocumentContentPassageModel> Quotes);
+public sealed record DocumentQuestionModel(string Status, IReadOnlyList<DocumentContentPassageModel> Quotes,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? DateLabel = null);

@@ -2,6 +2,7 @@ export default {
   sharing: {"destination": "Destino del documento", "family": "Documento familiar", "private": "Documento privado", "automatic": "Los PDF familiares se indexan automáticamente. Puedes preguntar por Telegram cuando las respuestas estén habilitadas para el grupo.", "wholeFamily": "Toda la familia, incluidos nuevos miembros", "restrictHelp": "Para restringir el acceso, desmarca toda la familia y elige lectores. Los administradores conservan la gestión."},
   deletion: {"heading": "Eliminar documento", "warning": "Guarda una copia si la necesitas. La eliminación retira el documento y sus evidencias de búsqueda. No hay archivo ni restauración. Las copias del proveedor externo no se eliminan.", "confirm": "¿Eliminar este documento?", "action": "Eliminar"},
   questions: {
+    dateLabel: "Fechas consultadas: {{dates}}",
     heading: "Preguntas sobre documentos",
     disclosure: "Pregunta sobre los PDF indexados que puedes leer. Tu pregunta y los fragmentos pertinentes se procesan en local.",
     prompt: "Tu pregunta",
@@ -12,7 +13,7 @@ export default {
     insufficient: "No he encontrado información suficiente en los documentos que puedes consultar.",
     unavailable: "Las respuestas no están disponibles en este momento. Puedes seguir buscando o descargando documentos.",
     narrow: "Hay demasiado texto para una respuesta. Acota la pregunta o elige un PDF.",
-    dateRequired: "Indica una fecha concreta en tu pregunta, por ejemplo el 22 de diciembre, en lugar de «hoy».",
+    dateRequired: "Indica una fecha concreta. Para preguntar por hoy o mañana, configura la zona horaria del hogar.",
     tooLong: "Escribe una pregunta más corta.",
   },
   asset: {

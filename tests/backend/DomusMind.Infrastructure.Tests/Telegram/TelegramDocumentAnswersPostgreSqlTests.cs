@@ -21,6 +21,38 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramDocumentImportPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
+    public async Task Telegram_uses_the_household_date_when_personal_questions_are_disabled()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var index = new GroupAnswerIndex();
+        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
+            ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas"))) { PersonalQuestionsEnabled = false };
+        await using var import = await CreateAnswerHarness(index, herd);
+        var f = import.Fixture;
+        await using (var db = f.Open())
+        {
+            var family = await db.Families.SingleAsync();
+            family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
+                family.DateFormatPreference, f.Clock.Now.UtcDateTime, "America/Los_Angeles");
+            await db.SaveChangesAsync();
+        }
+        await SetCurrentDocumentAnswerConsent(f, true);
+        var document = await ImportIndexedDocument(import, 175, "Horario escolar", shared: true);
+
+        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el comedor para hoy y mañana?", 176);
+        Assert.True(await import.Answers.Produce(id));
+        await import.Answers.Deliver(id);
+        var input = Assert.Single(herd.Inputs);
+        Assert.Equal(HerdDocumentAudienceKind.TelegramGroup, input.AudienceKind);
+        Assert.Contains("domingo, 13 de diciembre de 2026", input.Question);
+        Assert.Contains("lunes, 14 de diciembre de 2026", input.Question);
+        Assert.Equal(index.LastQuery, input.Question);
+        var text = f.Messages.Sent.Last().Text;
+        Assert.Contains("Fechas consultadas: domingo, 13 de diciembre de 2026", text);
+        Assert.Contains($"/documents/{document:D}?revision=1&page=1", text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Telegram_document_answers_use_the_current_pairing_and_cite_only_supported_quotes()
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -274,6 +306,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         : IHerdDocumentAnswersClient
     {
         public List<HerdDocumentAnswerInput> Inputs { get; } = [];
+        public bool PersonalQuestionsEnabled { get; init; } = true;
 
         public Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
         {
@@ -286,6 +319,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         private readonly Dictionary<string, YakerPublication> _published = new();
         public int Searches { get; private set; }
+        public string? LastQuery { get; private set; }
         public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
 
         public Task<YakerOperation> PublishAsync(string key, YakerPublication publication, CancellationToken ct)
@@ -298,6 +332,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken ct)
         {
             LastScope = sourceRevisions.ToArray();
+            LastQuery = query;
             if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
             Searches++;
             // Include even unrequested candidates to exercise DomusMind's own scope check.

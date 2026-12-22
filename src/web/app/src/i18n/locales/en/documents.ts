@@ -2,6 +2,7 @@ export default {
   sharing: {"destination": "Document audience", "family": "Family document", "private": "Private document", "automatic": "Family PDFs are indexed automatically. You can ask through Telegram when document answers are enabled for the group.", "wholeFamily": "Everyone in the family, including new members", "restrictHelp": "To restrict sharing, clear the whole-family option and choose the readers. Family administrators retain management access."},
   deletion: {"heading": "Delete document", "warning": "Keep a separate copy if needed. Deletion removes this document and its search evidence. There is no archive or restore action. External provider copies are not deleted.", "confirm": "Delete this document?", "action": "Delete"},
   questions: {
+    dateLabel: "Dates consulted: {{dates}}",
     heading: "Questions about documents",
     disclosure: "Ask about your readable indexed PDFs. Your question and relevant excerpts are processed locally.",
     prompt: "Your question",
@@ -12,7 +13,7 @@ export default {
     insufficient: "I couldn't find enough information in the documents you can consult.",
     unavailable: "A document answer is temporarily unavailable. You can still search or download documents.",
     narrow: "The evidence is too large for one answer. Try a more specific question or select one PDF.",
-    dateRequired: "Use a specific date in your question instead of a relative day such as today.",
+    dateRequired: "Use a specific date. To ask about today or tomorrow, set the household time zone.",
     tooLong: "Enter a shorter question.",
   },
   asset: {
