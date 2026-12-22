@@ -27,6 +27,7 @@ export interface HouseholdDocument {
   assetId: string | null;
   searchState: "ready" | "pending" | "failed" | "unavailable" | null;
   searchError: string | null;
+  synopsis?: { text: string | null; state: string; source: string } | null;
 }
 
 interface DocumentInput {

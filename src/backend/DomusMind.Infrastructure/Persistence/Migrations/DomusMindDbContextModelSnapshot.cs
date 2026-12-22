@@ -1038,6 +1038,60 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("household_document_index_work", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentSynopsis", b =>
+                {
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FileRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GeneratedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Profile")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("FileId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("State", "NextAttemptAtUtc");
+
+                    b.ToTable("household_document_synopses", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3380,6 +3434,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
                         .WithOne()
                         .HasForeignKey("DomusMind.Application.Features.Documents.DocumentIndexWork", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentSynopsis", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

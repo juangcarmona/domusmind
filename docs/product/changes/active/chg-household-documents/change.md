@@ -91,9 +91,13 @@ Use the [mobile journey and acceptance matrix](drafts/design/surfaces/documents.
 
 ## Out of Scope
 
-Other cross-context targets, image uploads, OCR, external-folder sync, general assistant or MCP access to content, and automated expiry actions remain outside this delivery. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
+Other cross-context targets, image uploads, OCR for indexed evidence, external-folder sync, general assistant or MCP access to content, and automated expiry actions remain outside this delivery. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
 
 
 ## Owner-directed family administration increment — proposed
 
 The 22 December owner decisions select automatic family indexing at upload, current-member family access, existing Adult-manager administration, immediate revocation/deletion for future answers and no document archive. Preserve all old private/explicit-grant rows as such. New family documents can be restricted; the uploader has no unrevocable private-owner bypass in that scope. A retained filesystem deletion/permission ledger intersects database access after recovery; positive grants are never issued by the ledger alone. Permanent source retirement uses a distinct Yaker receipt; unsupported servers keep retirement pending and the application keeps the document unavailable. The owner retains their recovery key; no independent custodian role is required. The optional server-local fallback remains undecided. This increment and its ADR remain proposals, not accepted model changes or permission to deploy.
+
+## Owner-directed automatic synopsis increment — 22 December 2026
+
+The owner authorized automatic background synopses, editable under the current document management policy and bound to the exact revision and current permissions. The metadata requirement now covers this increment. Native text and bounded rendered PDF pages may be processed by the approved local workload; direct image uploads and replacing indexed source text with generated descriptions remain outside this increment. This source candidate leaves model enrollment and deployment to the platform's explicit release approval.

@@ -29,7 +29,7 @@ The member has current household access. PDF size, structural validation and sto
 
 1. The family library clearly defaults to a family document. The member supplies a title, provenance and PDF.
 2. The system validates and durably promotes an opaque immutable original, commits metadata and family-sharing intent, and records indexing work in the same transaction.
-3. Current family members can retrieve the original independently of Yaker availability. Indexing starts or retries automatically after an outage or process restart.
+3. Current family members can retrieve the original independently of Yaker availability. Indexing starts or retries automatically after an outage or process restart. An independent durable synopsis job describes the exact file revision; current document managers can correct the description, and model retries preserve their corrections.
 4. After the separately approved Telegram capability is active, members ask through Telegram and the agent layer retrieves only current, authorized family evidence with original/page citations.
 5. A family administrator can later restrict sharing or delete the document from the same library.
 

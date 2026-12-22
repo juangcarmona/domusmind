@@ -59,7 +59,7 @@ export default {
   saveReaders: "Guardar permisos",
   reload: "Volver a cargar",
   back: "Volver a Documentos",
-  searchLabel: "Buscar por título",
+  searchLabel: "Buscar por título o descripción",
   search: "Buscar",
   loading: "Cargando…",
   empty: "Todavía no hay documentos disponibles.",
@@ -137,6 +137,12 @@ export default {
     original: "Ver documento citado",
     staleCitation: "La cita corresponde a una versión anterior. Vuelve a buscar para obtener la cita vigente.",
     current: "Ver documento actual",
+  },
+  synopsis: {
+    heading: "Descripción", automatic: "Descripción automática", manual: "Descripción editada",
+    pending: "Preparando la descripción…", unavailable: "Puedes añadir una descripción mientras la automática no esté disponible.",
+    edit: "Editar descripción", save: "Guardar descripción", cancel: "Cancelar",
+    editHelp: "Hasta 240 caracteres. Tu corrección se conserva para esta versión del documento.",
   },
   errors: {
     deleted: "Este documento se ha eliminado.",

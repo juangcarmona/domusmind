@@ -71,6 +71,7 @@ public sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentStora
             ct.ThrowIfCancellationRequested();
             storage.RecordDeletion(deletion with { LastAttemptAtUtc = time.GetUtcNow().UtcDateTime });
             var id = new DocumentId(deletion.DocumentId);
+            await db.Set<DocumentSynopsis>().Where(s => s.DocumentId == id && s.FamilyId == deletion.FamilyId).ExecuteDeleteAsync(ct);
             var family = new FamilyId(deletion.FamilyId);
             var document = await db.Set<HouseholdDocument>().SingleOrDefaultAsync(x => x.Id == id && x.FamilyId == family, ct);
             // Reconcile an older database before any index work. Reads independently consult the same ledger.

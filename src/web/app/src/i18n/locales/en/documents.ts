@@ -59,7 +59,7 @@ export default {
   saveReaders: "Save permissions",
   reload: "Reload",
   back: "Back to Documents",
-  searchLabel: "Search by title",
+  searchLabel: "Search by title or description",
   search: "Search",
   loading: "Loading…",
   empty: "No documents are available yet.",
@@ -137,6 +137,12 @@ export default {
     original: "View cited document",
     staleCitation: "This citation refers to an earlier version. Search again to find a current citation.",
     current: "View current document",
+  },
+  synopsis: {
+    heading: "Description", automatic: "Automatic description", manual: "Edited description",
+    pending: "Preparing the description…", unavailable: "You can add a description while the automatic one is unavailable.",
+    edit: "Edit description", save: "Save description", cancel: "Cancel",
+    editHelp: "Up to 240 characters. Your correction is kept for this document version.",
   },
   errors: {
     deleted: "This document was deleted.",

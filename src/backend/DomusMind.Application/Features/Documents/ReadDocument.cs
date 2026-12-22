@@ -1,4 +1,5 @@
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Contracts.Documents;
@@ -21,7 +22,7 @@ public sealed record DownloadDocumentQuery(Guid FamilyId, Guid UserId, Guid Docu
 public sealed record DocumentDownload(Stream Content, string Filename);
 
 public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage, IYakerClient? yaker = null,
-    IHerdDocumentAnswersClient? documentAnswers = null)
+    IHerdDocumentAnswersClient? documentAnswers = null, IDomusMindDbContext? db = null)
     : IQueryHandler<GetDocumentsPilotStatusQuery, DocumentStatusModel>,
       IQueryHandler<ListDocumentsQuery, DocumentListModel>,
       IQueryHandler<GetDocumentQuery, DocumentModel>,
@@ -48,12 +49,17 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
         if (!string.IsNullOrEmpty(title))
         {
             var escaped = title.ToLowerInvariant().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-            documents = documents.Where(x => EF.Functions.Like(x.Title.ToLower(), "%" + escaped + "%", "\\"));
+            var pattern = "%" + escaped + "%";
+            if (db is null) documents = documents.Where(x => EF.Functions.Like(x.Title.ToLower(), pattern, "\\"));
+            else documents = documents.Where(x => EF.Functions.Like(x.Title.ToLower(), pattern, "\\") ||
+                db.Set<DocumentSynopsis>().Any(s => s.DocumentId == x.Id && s.FamilyId == query.FamilyId
+                    && s.FileRevision == x.Revisions.Max(r => r.Number) && s.State == "ready" && s.Text != null
+                    && EF.Functions.Like(s.Text.ToLower(), pattern, "\\")));
         }
 
         var result = await Project(documents.OrderByDescending(x => x.UpdatedAtUtc).ThenBy(x => x.Id)
             .Skip(query.Offset).Take(PageSize), member, await access.IsManagerAsync(query.FamilyId, member, ct)).ToListAsync(ct);
-        return new DocumentListModel(result.Select(x => access.ApplyRecoveryPolicy(query.FamilyId, Map(x, []))).ToList());
+        return new DocumentListModel(await WithSynopses(query.FamilyId, result.Select(x => access.ApplyRecoveryPolicy(query.FamilyId, Map(x, []))).ToArray(), ct));
     }
 
     public async Task<DocumentModel> Handle(GetDocumentQuery query, CancellationToken ct)
@@ -66,7 +72,7 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
             ? await document.SelectMany(x => x.Grants)
                 .Select(x => x.MemberId).ToListAsync(ct)
             : [];
-        return access.ApplyRecoveryPolicy(query.FamilyId, Map(detail, readers.Select(x => x.Value).Order().ToList()));
+        return (await WithSynopses(query.FamilyId, [access.ApplyRecoveryPolicy(query.FamilyId, Map(detail, readers.Select(x => x.Value).Order().ToList()))], ct))[0];
     }
 
     public async Task<DocumentDownload> Handle(DownloadDocumentQuery query, CancellationToken ct)
@@ -97,6 +103,15 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
         }
         await original.DisposeAsync();
         throw new DocumentException(503, "document_storage_unavailable");
+    }
+
+    private async Task<DocumentModel[]> WithSynopses(Guid familyId, DocumentModel[] models, CancellationToken ct)
+    {
+        if (db is null || models.Length == 0) return models;
+        var ids = models.Select(m => new DocumentId(m.Id)).ToArray();
+        var rows = await db.Set<DocumentSynopsis>().AsNoTracking().Where(s => s.FamilyId == familyId && ids.Contains(s.DocumentId)).ToListAsync(ct);
+        return models.Select(model => model with { Synopsis = rows.SingleOrDefault(s => s.DocumentId.Value == model.Id
+            && s.FileRevision == model.Revision) is { } row ? ManageDocumentSynopsis.Map(row) : null }).ToArray();
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,

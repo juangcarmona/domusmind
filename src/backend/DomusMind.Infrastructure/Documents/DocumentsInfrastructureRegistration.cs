@@ -16,6 +16,9 @@ public static class DocumentsInfrastructureRegistration
         services.AddScoped<DocumentIndexObserver>();
         services.AddScoped<ManageDocumentContentIndex>();
         services.AddScoped<DocumentKnowledgeWork>();
+        services.AddSingleton<IDocumentSynopsisInput, PdfSynopsisInput>();
+        services.AddScoped<DocumentSynopsisWork>();
+        services.AddHostedService<DocumentSynopsisWorker>();
         services.AddHostedService<DocumentIndexObservationWorker>();
     }
 }

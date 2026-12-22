@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { DocumentAssetAssociation } from "./DocumentAssetAssociation";
 import { DocumentQuestionsPanel } from "./DocumentQuestionsPanel";
+import { DocumentSynopsisPanel } from "./DocumentSynopsisPanel";
 import { DocumentIndexPanel } from "./DocumentIndexPanel";
 import { useTranslation } from "react-i18next";
 import { documentError, documentPdfLimit, documentRequestId, documentsApi, type HouseholdDocument } from "./documentsApi";
@@ -106,6 +107,7 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, ques
           )}
         </div>
       </article>
+      {!citation && document.kind === "pdf" && <DocumentSynopsisPanel key={`synopsis:${document.id}:${document.revision}:${document.version}`} familyId={familyId} document={document} />}
       {questionsConfigured && !citation && document.kind === "pdf" && document.revision !== null && (
         <DocumentQuestionsPanel key={`${familyId}:${document.id}:${document.version}`} familyId={familyId}
           selectedPdf={{ id: document.id, revision: document.revision, title: document.title }} />

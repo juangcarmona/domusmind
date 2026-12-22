@@ -88,6 +88,7 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
 
         var revisionId = Guid.NewGuid();
         document.AddPdf(revisionId, command.RequestId, staged.Length, staged.Digest, time.GetUtcNow().UtcDateTime);
+        db.Set<DocumentSynopsis>().Add(new() { DocumentId = document.Id, FamilyId = command.FamilyId, FileId = revisionId, FileRevision = document.Revisions.Count });
         staged.Promote(revisionId);
         if (document.IsFamilyDocument) await QueueIndexAsync(document, revisionId, ct);
         return (await SaveAsync(document, owner, tx, ct)) with { SearchState = document.IsFamilyDocument ? "pending" : null };
