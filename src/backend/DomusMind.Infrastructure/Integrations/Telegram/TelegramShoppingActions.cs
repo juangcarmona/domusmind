@@ -296,8 +296,14 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         return true;
     }
 
-    private IQueryable<SharedList> ShoppingLists(Guid familyId) =>
-        db.Set<SharedList>().ForHouseholdGroup(FamilyId.From(familyId)).OfShoppingKind().Where(x => !x.IsArchived);
+    private IQueryable<SharedList> ShoppingLists(Guid familyId, string? requestedName = null)
+    {
+        var lists = db.Set<SharedList>();
+        // Keep all case-insensitive matches. A stored name is not a unique identifier.
+        var candidates = requestedName is null ? lists
+            : lists.FromSqlInterpolated($"SELECT * FROM shared_lists WHERE lower(name) = lower({requestedName.Trim()})");
+        return candidates.ForHouseholdGroup(FamilyId.From(familyId)).OfShoppingKind().Where(x => !x.IsArchived);
+    }
 
     private static string Digest(string code) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
     private static string SingleLine(string value) => TelegramAnswerText.SingleLine(value).Replace('\u2028', ' ').Replace('\u2029', ' ');

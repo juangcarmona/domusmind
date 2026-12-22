@@ -141,7 +141,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
         Assert.False(await db.Set<TelegramShoppingProposal>().AnyAsync(p => p.DecisionExecutionId == confirmation));
 
-        var explicitPreview = await Reply(h, "@fixture_bot añade leche a \"Navidad\"", 342);
+        var explicitPreview = await Reply(h, "@fixture_bot añade leche a \"navidad\"", 342);
         Assert.Contains("leche", explicitPreview);
         Assert.DoesNotContain("turrón", explicitPreview);
         Assert.Contains("La autorización del grupo", explicitPreview);
@@ -154,7 +154,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Null(pairing.ShoppingAuthorizerUserId);
 
         await f.Send(new AddItemToListCommand(list, "turrón", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
-        await Reply(h, "@fixture_bot Marca la leche y el turrón como comprados en la lista Navidad", 344);
+        await Reply(h, "@fixture_bot Marca la leche y el turrón como comprados en la lista navidad", 344);
         var pending = await Accept(h, Press(f, 345, "Marcar comprados"), 345);
         // The ordinary web command wins the race to mark milk before Telegram commits its mixed batch.
         await f.Send(new ToggleListItemCommand(list, milk.Id.Value, f.ManagerId, Checked: true));
@@ -163,6 +163,35 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Equal(2, (await scenario.Items(list)).Count);
         Assert.All(await scenario.Items(list), item => Assert.True(item.Checked));
         Assert.Contains("Comprados", f.Messages.Sent.Last().Text);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Case_insensitive_named_list_collision_requires_a_choice()
+    {
+        var requests = new List<JsonNode>();
+        await using var server = await StartShoppingPlannerAsync(requests);
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: services =>
+        {
+            server.Register(services);
+            services.AddScoped<TelegramFamilyActionPlanning>();
+        }, enableLegacyApproval: false);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await ApprovePreviousDisclosure(f);
+        var upper = await scenario.AddList("NAVIDAD", "shopping");
+        var title = await scenario.AddList("Navidad", "shopping");
+
+        Assert.Contains("¿En qué lista", await Reply(h, "@fixture_bot añade leche a \"navidad\"", 350));
+        var buttons = f.Messages.Keyboards.Last().Buttons;
+        Assert.Equal(3, buttons.Count);
+        var choice = Assert.Single(buttons, b => b.Text.EndsWith(". Navidad", StringComparison.Ordinal));
+        var preview = await ButtonReply(h, 351, choice.Text);
+        Assert.Contains("¿Añado a «Navidad»?", preview);
+        Assert.Empty(await scenario.Items(upper));
+        Assert.Empty(await scenario.Items(title));
+        await ButtonReply(h, 352, "Activar y añadir");
+        Assert.Empty(await scenario.Items(upper));
+        Assert.Equal("leche", Assert.Single(await scenario.Items(title)).Name.Value);
     }
 
     private sealed class RejectLaterProduct : SaveChangesInterceptor
@@ -232,7 +261,7 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.All(await scenario.Items(list.Id.Value), item => Assert.False(item.Checked));
         await ButtonReply(h, 307, "Marcar comprados");
         Assert.EndsWith($"/lists/{list.Id.Value:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
-        await Reply(h, "@fixture_bot Marca la leche como comprada", 308);
+        await Reply(h, "@fixture_bot Marca la leche como comprada en la lista navidad", 308);
         await ButtonReply(h, 309, "Marcar comprados");
         items = (await scenario.Items(list.Id.Value)).ToArray();
         Assert.Equal("leche", Assert.Single(items, i => i.Checked).Name.Value, ignoreCase: true);
@@ -261,16 +290,16 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
             {
                 var value when value.StartsWith("crea") => ("shopping.create", """{"name":"Navidad"}"""),
                 var value when value.Contains("leche a ") => ("shopping.add",
-                    """{"listName":"Navidad","items":[{"name":"leche","quantity":null,"note":null}]}"""),
+                    """{"listName":"navidad","items":[{"name":"leche","quantity":null,"note":null}]}"""),
                 var value when value.StartsWith("añade") => ("shopping.add",
                     """{"listName":null,"items":[{"name":"leche","quantity":"2 litros","note":null},{"name":"turrón","quantity":null,"note":null}]}"""),
                 var value when value.Contains("turrón") => ("shopping.purchase",
-                    """{"listName":"Navidad","items":[{"name":"leche"},{"name":"turrón"}],"purchased":true}"""),
+                    """{"listName":"navidad","items":[{"name":"leche"},{"name":"turrón"}],"purchased":true}"""),
                 _ => ("shopping.purchase", """{"listName":null,"items":[{"name":"leche"}],"purchased":true}"""),
             };
             var arguments = JsonNode.Parse(args)!;
-            if (kind == "shopping.add" && text.Contains(" a la lista Navidad", StringComparison.Ordinal))
-                arguments["listName"] = "Navidad";
+            if (text.Contains("la lista navidad", StringComparison.OrdinalIgnoreCase))
+                arguments["listName"] = "navidad";
             return Task.FromResult<JsonNode>(new JsonObject
             {
                 ["protocol"] = "herd-family-intent/0.2", ["turnId"] = request["turnId"]!.DeepClone(), ["status"] = "proposed",

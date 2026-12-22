@@ -70,7 +70,7 @@ internal sealed partial class TelegramShoppingActions
     private async Task<TelegramProducedAnswer?> OfferShoppingAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
         AuthorizedTelegramShopping current, ShoppingBatch batch, Guid? listId, TelegramShoppingProposal? previous, CancellationToken ct)
     {
-        var lists = ShoppingLists(execution.FamilyId);
+        var lists = ShoppingLists(execution.FamilyId, listId is null ? batch.RequestedList : null);
         if (!TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing))
         {
             // Before expansion, the existing Lists read grant determines what a preview can disclose.
@@ -84,11 +84,6 @@ internal sealed partial class TelegramShoppingActions
 
         if (listId is { } selected)
             lists = lists.Where(list => list.Id == ListId.From(selected));
-        else if (batch.RequestedList is { } requested)
-        {
-            var name = ListName.Create(requested);
-            lists = lists.Where(list => list.Name == name);
-        }
         var available = await lists.OrderBy(list => list.Id).Take(ShoppingChoiceLimit + 1)
             .Select(list => new { list.Id, Name = list.Name.Value, Count = list.Items.Count }).ToListAsync(ct);
         if (available.Count == 0)
