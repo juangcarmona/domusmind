@@ -17,6 +17,9 @@ public abstract record TelegramFamilyIntent(string Kind)
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
     public sealed record AddShoppingProducts(string? ListName, TelegramShoppingProduct[] Items) : TelegramFamilyIntent("shopping.add");
     public sealed record PurchaseShoppingProducts(string? ListName, string[] Items) : TelegramFamilyIntent("shopping.purchase");
+    public sealed record ReadAgenda(DateOnly Date, bool ByMember) : TelegramFamilyIntent("agenda.read");
+    public sealed record ResumeShopping(string ListName) : TelegramFamilyIntent("shopping.resume");
+    public sealed record ReadPendingShopping(string? ListName) : TelegramFamilyIntent("shopping.pending");
     public sealed record CreateSelfAgendaEvent(string Title, DateOnly Date, TimeOnly Time) : TelegramFamilyIntent("agenda.create");
     public sealed record ClarifyTime(TimeOnly First, TimeOnly Second) : TelegramFamilyIntent("clarify");
     public sealed record Clarify(string Reason) : TelegramFamilyIntent("clarify");
@@ -42,6 +45,19 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         && !text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029')
         && (question.IsAction || question.Capability is null);
 
+    public static bool IsShoppingResume(string text, string username) =>
+        text.StartsWith("@" + username + " ", StringComparison.OrdinalIgnoreCase)
+        && ShoppingResumeName(text[(username.Length + 2)..]) is not null;
+
+    public static string? ShoppingResumeName(string text)
+    {
+        var match = Regex.Match(text, @"^\s*(?:volvamos|volver|vuelve|regresemos|regresa|retomemos|retoma)\s+a\s+(?:la lista\s+)?(.+?)\s*$",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (!match.Success) return null;
+        var name = match.Groups[1].Value.Trim().TrimEnd('.', '?', '!').Trim('"', '«', '»').Trim();
+        return name.Length is > 0 and <= 200 && !name.Any(char.IsControl) ? name : null;
+    }
+
     public static (string Code, bool Cancel)? Decision(string text, string username)
     {
         var match = Regex.Match(text, @"\A@" + Regex.Escape(username) + @" (confirma|cancela) acci[oó]n ([0-9a-f]{16})\z",
@@ -64,19 +80,30 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         string text, DateTime sentAtUtc, CancellationToken ct, bool continuing = false, bool shoppingOnly = false, bool hasCurrentShoppingList = false)
     {
         var family = FamilyId.From(actor.Pairing.FamilyId);
-        var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking()
-            .Where(item => item.Id == family).Select(item => item.TimeZoneId).SingleAsync(ct);
-        DateOnly? date = null;
-        if (zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone))
-            date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone));
+        var date = await HouseholdDateAsync(family.Value, sentAtUtc, ct);
         var allowed = continuing ? AgendaIntent : shoppingOnly ? ShoppingIntents : WriteIntents;
         var intent = await planner!.PlanAsync(new(turnId, family.Value, actor.Pairing.Id, text, "es", date, allowed, hasCurrentShoppingList), ct);
+        intent = BindAgenda(text, date, intent);
+        return (intent is TelegramFamilyIntent.Clarify or TelegramFamilyIntent.ClarifyTime or TelegramFamilyIntent.Unsupported or TelegramFamilyIntent.Unavailable
+            || allowed.Contains(intent.Kind, StringComparer.Ordinal)) ? intent : new TelegramFamilyIntent.Unavailable();
+    }
+
+    public async Task<DateOnly?> HouseholdDateAsync(Guid familyId, DateTime sentAtUtc, CancellationToken ct)
+    {
+        var family = FamilyId.From(familyId);
+        var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking()
+            .Where(item => item.Id == family).Select(item => item.TimeZoneId).SingleAsync(ct);
+        return zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone)
+            ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone)) : null;
+    }
+
+    public static TelegramFamilyIntent BindAgenda(string text, DateOnly? date, TelegramFamilyIntent intent)
+    {
         if (intent is TelegramFamilyIntent.ClarifyTime or TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" })
             return ResolveBareHour(text);
         if (intent is TelegramFamilyIntent.CreateSelfAgendaEvent agenda && !IsGroundedAgendaTime(text, date, agenda))
             return BareHour(text) is null ? new TelegramFamilyIntent.Clarify("ambiguous_request") : ResolveBareHour(text);
-        return intent is TelegramFamilyIntent.Clarify or TelegramFamilyIntent.Unsupported or TelegramFamilyIntent.Unavailable
-            || allowed.Contains(intent.Kind, StringComparer.Ordinal) ? intent : new TelegramFamilyIntent.Unavailable();
+        return intent;
     }
 
     public static string? ReplaceAmbiguousHour(string text, TimeOnly first, TimeOnly second, TimeOnly choice)

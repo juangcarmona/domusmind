@@ -26,6 +26,8 @@ internal sealed partial class TelegramShoppingActions
             return FamilyReply("Para activar estas acciones, una persona gestora del hogar debe escribir al bot en este grupo.");
         if (execution.IsFamilyPolicyRequest && TelegramFamilyActionPlanning.PolicyDecision(original, proof.Pairing.BotUsername) is { } approval)
             return await DecideAsync(execution, proof, approval, false, ct);
+        if (owl is not null && execution.FamilyPromptId is { } owlReply && await IsOwlShoppingResultAsync(owlReply, ct))
+            return await ProduceOwlAsync(execution, proof, original.Trim(), execution.SourceSentAtUtc, owlReply, ct);
         var replyContext = execution.FamilyPromptId is { } origin
             ? await RecentShoppingListAsync(execution, origin, ct) : null;
         if (execution.FamilyPromptId is { } promptId && replyContext is null)
@@ -34,10 +36,15 @@ internal sealed partial class TelegramShoppingActions
             return await DecideAsync(execution, proof, decision.Code, decision.Cancel, ct);
 
         var question = TelegramQuestion.Parse(original, TimeZoneInfo.Utc, clock.GetUtcNow());
-        if (replyContext is null && !TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question)) return null;
+        var owlShopping = owl is not null && (question.PendingShopping
+            || TelegramFamilyActionPlanning.IsShoppingResume(original, proof.Pairing.BotUsername));
+        if (replyContext is null && !owlShopping && !TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question))
+            return null;
         var text = replyContext is null ? original[(proof.Pairing.BotUsername.Length + 2)..].Trim() : original.Trim();
         if (text.Length > 420 || text.Any(char.IsControl)) return null;
         var askedAt = execution.SourceSentAtUtc;
+        if (owl is not null && replyContext is null)
+            return await ProduceOwlAsync(execution, proof, text, askedAt, null, ct);
         var context = replyContext ?? await RecentShoppingListAsync(execution, null, ct);
         var intent = await familyActions.PlanAsync(proof, execution.Id, text, askedAt, ct,
             shoppingOnly: replyContext is not null, hasCurrentShoppingList: context is not null);
@@ -103,6 +110,8 @@ internal sealed partial class TelegramShoppingActions
         if (completed is null)
             return FamilyReply("Si quieres otra hora, vuelve a enviar la petición completa con la hora.");
 
+        if (pending.UseOwl && owl is not null)
+            return await ProduceOwlAsync(execution, proof, completed, pending.SentAtUtc, null, ct, previousId: snapshot.Id, agendaOnly: true);
         var intent = await familyActions!.PlanAsync(proof, execution.Id, completed, pending.SentAtUtc, ct, continuing: true);
         var current = await authority.CurrentAsync(execution, true, ct);
         if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;

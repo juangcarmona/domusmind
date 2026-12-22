@@ -12,6 +12,7 @@ public sealed class HerdFamilyIntentOptions
     public const string Route = "/family/v1/plan-intent";
 
     public bool Enabled { get; set; }
+    public bool EnableOwlContext { get; set; }
     public string Endpoint { get; set; } = "";
     public string TrustCertificateFile { get; set; } = "";
     public string ClientCertificateFile { get; set; } = "";
@@ -41,6 +42,8 @@ public static class HerdFamilyIntentRegistration
             return HerdFamilyTlsHandler.Create(options.TrustCertificateFile, options.ClientCertificateFile, options.ClientPrivateKeyFile);
         });
         services.AddSingleton<ITelegramFamilyActionPlanner, HerdFamilyIntentPlanner>();
+        if (section.GetValue<bool>(nameof(HerdFamilyIntentOptions.EnableOwlContext)))
+            services.AddSingleton<ITelegramOwlCoordinator, HerdOwlCoordinator>();
         return services;
     }
 }

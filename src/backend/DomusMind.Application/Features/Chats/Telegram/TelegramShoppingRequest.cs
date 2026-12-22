@@ -43,6 +43,7 @@ public sealed record TelegramAgendaActionEvidence(Guid PlanId, DateOnly Date, Ti
 
 public interface ITelegramShoppingActions
 {
+    Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct);
     Task<bool> IsRecentShoppingResultAsync(Guid origin, CancellationToken ct);
     Task<bool> IsLiveFamilyPromptAsync(Guid origin, CancellationToken ct);
     Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord execution, string original, CancellationToken ct);

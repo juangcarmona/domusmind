@@ -7,7 +7,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ITelegramShoppingActions? shopping = null,
     TelegramShoppingAuthority? shoppingAuthority = null, TelegramHelp? help = null,
-    TelegramFamilyActionPlanning? familyActions = null)
+    TelegramFamilyActionPlanning? familyActions = null, ITelegramOwlCoordinator? owl = null)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -43,15 +43,29 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                     row => row.Id, part => part.ExecutionId, (row, part) => new
                     { row.Id, row.IsFamilyPolicyRequest, row.IsFamilyTimePrompt, row.ReceivedAtUtc, part.KeyboardExpiresAtUtc })
                 .SingleOrDefaultAsync(ct);
-            if (addressed is null) return null;
+            if (addressed is null)
+            {
+                if (owl is null || message.CallbackOrigin is not null) return null;
+                var earlier = await db.Set<TelegramExecutionRecord>().AsNoTracking()
+                    .Where(row => row.PairingId == pairing.Id && row.FamilyId == pairing.FamilyId && row.BotId == botId
+                        && row.ChatId == pairing.ChatId && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
+                        && row.PairingGeneration == pairing.Generation && row.ReceivedAtUtc >= now.AddDays(-30))
+                    .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo
+                            && part.KeyboardExpiresAtUtc == null),
+                        row => row.Id, part => part.ExecutionId, (row, part) => (Guid?)row.Id).SingleOrDefaultAsync(ct);
+                if (earlier is not { } origin || !await shopping.IsOwlShoppingResultAsync(origin, ct)) return null;
+                execution.FamilyPromptId = origin;
+                return await TryActionAsync(familyAction: true) ? execution : null;
+            }
             execution.FamilyPromptId = addressed.Id;
             if ((addressed.KeyboardExpiresAtUtc > now || addressed.IsFamilyTimePrompt && addressed.ReceivedAtUtc >= now.AddMinutes(-10))
                 && await shopping.IsLiveFamilyPromptAsync(addressed.Id, ct))
                 return await TryActionAsync(familyAction: true, policyRequest: addressed.IsFamilyPolicyRequest) ? execution : null;
 
             if (message.CallbackOrigin is not null || addressed.KeyboardExpiresAtUtc is not null
-                || !TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow()).IsAction
-                || !await shopping.IsRecentShoppingResultAsync(addressed.Id, ct)) return null;
+                || !(owl is not null && await shopping.IsOwlShoppingResultAsync(addressed.Id, ct)
+                    || TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow()).IsAction
+                        && await shopping.IsRecentShoppingResultAsync(addressed.Id, ct))) return null;
             return await TryActionAsync(familyAction: true) ? execution : null;
         }
 
@@ -61,12 +75,14 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0);
         var familyDecision = TelegramFamilyActionPlanning.Decision(message.Text, pairing.BotUsername);
         var policyDecision = TelegramFamilyActionPlanning.PolicyDecision(message.Text, pairing.BotUsername);
+        var owlShopping = owl is not null && (question.PendingShopping
+            || TelegramFamilyActionPlanning.IsShoppingResume(message.Text, pairing.BotUsername));
         var shoppingRequest = message.StartsWithBotMention ? TelegramShoppingRequest.Parse(message.Text, pairing.BotUsername) : null;
         if (message.StartsWithBotMention && message.SentAtUtc >= now.AddMinutes(-10) && shopping is not null && shoppingAuthority is not null)
         {
             if (familyActions?.Available == true && (familyDecision is not null
                 || !documentQuestion && !TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)
-                    && TelegramFamilyActionPlanning.CanPlan(message.Text, pairing.BotUsername, question))
+                    && (owlShopping || TelegramFamilyActionPlanning.CanPlan(message.Text, pairing.BotUsername, question)))
                 && policyDecision is null && TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true)
                 && await TryActionAsync(familyAction: true)) return execution;
             if (familyActions?.Available == true && !TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true)

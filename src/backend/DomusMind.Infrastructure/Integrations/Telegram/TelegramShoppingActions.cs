@@ -20,7 +20,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, ITelegramPublicLinks links, TimeProvider clock,
-    TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null) : ITelegramShoppingActions
+    TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
+    ITelegramOwlCoordinator? owl = null, TelegramOwlReceipts? owlReceipts = null, TelegramAudienceContext? readContext = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
     private const string ItemPurpose = "shopping-proposal";
@@ -166,6 +167,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return Reply(InvalidProposal);
 
         var deliveryAuthority = execution;
+        var proposed = ReadOffer(proposal);
+        string? owlResourceName = null;
         TelegramProducedAnswer? answer;
         if (cancel)
         {
@@ -173,7 +176,6 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         else
         {
-            var proposed = ReadOffer(proposal);
             if (proposed is null || proposed.Clarification is not null || proposed.Choice is not null
                 || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
             if (proposed.ApprovesPolicy)
@@ -200,6 +202,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 if (!proposed.ApprovesPolicy && !TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing)) return null;
                 answer = await CommitShoppingBatchAsync(execution, current, proposal, proposed, ct);
                 if (proposal.ShoppingResult is null) return answer;
+                owlResourceName = proposed.ListName;
             }
             else if (proposal.IsFamilyAction && proposed.ListName is { } name)
             {
@@ -208,6 +211,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 proposal.ListId = created.ListId;
                 proposal.ShoppingResult = "created";
                 answer = ListCreated(proposal.ListId, created.Name);
+                owlResourceName = created.Name;
             }
             else if (proposed.Item is not null && !proposal.IsFamilyAction)
             {
@@ -218,6 +222,14 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         proposal.DecisionExecutionId = execution.Id;
         proposal.Ciphertext = null;
+        if (proposed?.Owl is { } turn && proposed.Choice is null && proposed.Clarification is null
+            && owlReceipts?.Enabled == true)
+            owlReceipts.Record(execution.Id, turn with
+            {
+                Outcome = cancel ? "canceled" : "applied",
+                ResourceId = owlResourceName is not null ? proposal.ListId : null,
+                ResourceName = owlResourceName,
+            });
         await db.SaveChangesAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
         if (proposal.ExpiresAtUtc <= now || await authority.CurrentAsync(deliveryAuthority, false, ct) is null
@@ -321,7 +333,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null,
-        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null);
+        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null, TelegramOwlCompletion? Owl = null, bool OwlTopicChoice = false, bool? OwlPendingRead = null);
 
-    private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second);
+    private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second, bool UseOwl = false);
 }

@@ -18,7 +18,8 @@ internal sealed class HerdFamilyIntentLoopback(WebApplication app, string direct
     public static JsonNode Golden() => JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
         "Integrations", "Herd", "Fixtures", "herd-family-intent-v0.1.json")))!;
 
-    public static async Task<HerdFamilyIntentLoopback> StartAsync(Func<JsonNode, Task<JsonNode>> respond)
+    public static async Task<HerdFamilyIntentLoopback> StartAsync(Func<JsonNode, Task<JsonNode>> respond,
+        Func<string, JsonNode, Task<JsonNode>>? owl = null)
     {
         var directory = Directory.CreateTempSubdirectory("domus-herd-intent-").FullName;
         using var rootKey = RSA.Create(2048);
@@ -51,17 +52,31 @@ internal sealed class HerdFamilyIntentLoopback(WebApplication app, string direct
             var request = await JsonNode.ParseAsync(http.Request.Body, cancellationToken: http.RequestAborted);
             return Results.Json(await respond(request!));
         });
+        if (owl is not null)
+        {
+            foreach (var operation in new[] { "turn", "ack", "context" })
+            {
+                app.MapPost("/family/v1/owl/" + operation, async (HttpContext http) =>
+                {
+                    Assert.Equal("application/json; charset=utf-8", http.Request.ContentType);
+                    Assert.False(http.Request.Headers.ContainsKey("Authorization"));
+                    var request = await JsonNode.ParseAsync(http.Request.Body, cancellationToken: http.RequestAborted);
+                    return Results.Json(await owl(operation, request!));
+                });
+            }
+        }
         var fixture = new HerdFamilyIntentLoopback(app, directory, serverCertificate);
         try { await app.StartAsync(); return fixture; }
         catch { await fixture.DisposeAsync(); throw; }
     }
 
-    public void Register(IServiceCollection services)
+    public void Register(IServiceCollection services, bool enableOwl = false)
     {
         services.AddLogging();
         services.AddHerdFamilyIntent(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["HerdFamilyIntent:Enabled"] = "true",
+            ["HerdFamilyIntent:EnableOwlContext"] = enableOwl ? "true" : "false",
             ["HerdFamilyIntent:Endpoint"] = app.Urls.Single() + HerdFamilyIntentOptions.Route,
             ["HerdFamilyIntent:TrustCertificateFile"] = Path.Combine(directory, "ca.pem"),
             ["HerdFamilyIntent:ClientCertificateFile"] = Path.Combine(directory, "client.pem"),

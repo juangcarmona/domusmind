@@ -2745,6 +2745,50 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("system_initialization", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
+                {
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<DateTime?>("AcknowledgedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at_utc");
+
+                    b.Property<bool>("Closed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("closed");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("ResourceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("resource_name");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.HasKey("ExecutionId");
+
+                    b.HasIndex("Closed", "ExpiresAtUtc");
+
+                    b.ToTable("telegram_owl_receipts", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramShoppingProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4002,6 +4046,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", "ExecutionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

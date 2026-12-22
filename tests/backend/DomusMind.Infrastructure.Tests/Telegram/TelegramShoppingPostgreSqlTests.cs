@@ -273,7 +273,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         private TelegramDatabaseFixture Fixture => Answers.Fixture;
 
         public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true,
-            Action<IServiceCollection>? configure = null, bool enableLegacyApproval = true)
+            Action<IServiceCollection>? configure = null, bool enableLegacyApproval = true, IReadOnlyList<string>? readCapabilities = null)
         {
             var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
                 {
@@ -296,7 +296,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                 Assert.Equal("Verified", (await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId,
                     [manager, member]))).State);
                 var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-                await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(["Lists"],
+                await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(readCapabilities ?? ["Lists"],
                     true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
                 var scenario = new ShoppingScenario(h);
                 if (enableRuntime && enableLegacyApproval) await scenario.SetConsent(true);

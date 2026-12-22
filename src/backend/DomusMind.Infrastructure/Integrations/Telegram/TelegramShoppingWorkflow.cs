@@ -13,8 +13,11 @@ internal sealed partial class TelegramShoppingActions
     private static readonly TimeSpan ShoppingContextLifetime = TimeSpan.FromMinutes(30);
 
     private sealed record ShoppingTarget(Guid Id, string Name, string? Quantity = null, string? Note = null, int Order = 0);
-    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null);
+    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null);
     private sealed record ShoppingChoice(int? ProductIndex, ShoppingTarget[] Options);
+
+    public Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct) =>
+        owlReceipts?.IsShoppingReplyAsync(origin, ct) ?? Task.FromResult(false);
 
     public Task<bool> IsRecentShoppingResultAsync(Guid origin, CancellationToken ct) =>
         db.Set<TelegramShoppingProposal>().AnyAsync(p => p.DecisionExecutionId == origin
@@ -38,13 +41,13 @@ internal sealed partial class TelegramShoppingActions
     }
 
     private async Task<TelegramProducedAnswer?> PlanShoppingAsync(TelegramExecutionRecord execution,
-        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, string sourceText, Guid? replyContext, CancellationToken ct, Guid? previousId = null)
+        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, string sourceText, Guid? replyContext, CancellationToken ct, Guid? previousId = null, TelegramOwlCompletion? owlTurn = null, bool preferExplicit = false)
     {
         var batch = intent switch
         {
-            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items),
+            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, Owl: owlTurn),
             PurchaseShoppingProducts purchase => new ShoppingBatch(purchase.ListName,
-                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length]),
+                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length], owlTurn),
             _ => throw new InvalidOperationException("Unsupported shopping intent."),
         };
         if (batch.Products.Length is < 1 or > 5 || batch.Products.Any(p => !ValidName(p.Name.Trim(), ListItemName.MaxLength)
@@ -63,7 +66,7 @@ internal sealed partial class TelegramShoppingActions
             ? await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(p => p.Id == id, ct) : null;
         if (previousId is not null && (previous is null || !previous.BelongsTo(execution, current.Binding)
             || previous.DecisionExecutionId is not null || previous.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)) return null;
-        var context = batch.RequestedList is null || previous is not null ? replyContext : null;
+        var context = batch.RequestedList is null || previous is not null && !preferExplicit ? replyContext : null;
         return await OfferShoppingAsync(tx, execution, current, batch, context, previous, ct);
     }
 
@@ -87,7 +90,8 @@ internal sealed partial class TelegramShoppingActions
         var available = await lists.OrderBy(list => list.Id).Take(ShoppingChoiceLimit + 1)
             .Select(list => new { list.Id, Name = list.Name.Value, Count = list.Items.Count }).ToListAsync(ct);
         if (available.Count == 0)
-            return FamilyReply("No encuentro esa lista de compra entre las listas compartidas disponibles. Indica su nombre o pide crear una.");
+            return FamilyReply("No encuentro esa lista de compra entre las listas compartidas disponibles. Indica su nombre o pide crear una.")
+                with { Owl = listId is not null && batch.Owl is { } hint ? hint with { Outcome = "target_unavailable" } : null };
         if (available.Count > ShoppingChoiceLimit)
             return FamilyReply("Hay varias listas posibles. Incluye el nombre exacto de la lista en tu petición.");
         if (available.Count > 1)
@@ -137,7 +141,7 @@ internal sealed partial class TelegramShoppingActions
         if (preview.Length > 2350) return FamilyReply("Esta selección es demasiado larga para una sola propuesta. Pide menos productos.");
         var (_, expires) = await RecordOfferAsync(tx, execution, current, chosen.Id.Value,
             new(ListName: chosen.Name, ApprovesPolicy: expand, DisclosureRevision: expand ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null,
-                Batch: batch), ct, previous);
+                Batch: batch, Owl: batch.Owl), ct, previous);
         var adding = batch.Purchase is null;
         var question = (adding ? "¿Añado a" : "¿Marco como comprados en") + $" «{SingleLine(chosen.Name)}»?\n" + preview;
         if (expand)
@@ -155,6 +159,11 @@ internal sealed partial class TelegramShoppingActions
             return FamilyReply("Elige una opción en el mensaje anterior o pulsa «Cancelar».");
 
         var chosen = choice.Options[reply[0] - '1'];
+        if (offer.OwlPendingRead is { } pendingRead && offer.Owl is { } read)
+            return await ResolveOwlReadChoiceAsync(execution, proof, snapshot.Id, read, chosen, pendingRead, ct);
+        if (offer.OwlTopicChoice && offer.Owl is { } turn && offer.ShoppingRequestText is { } request)
+            return await ProduceOwlAsync(execution, proof, request, execution.SourceSentAtUtc, null, ct,
+                new TelegramOwlChoice(turn.TurnId, chosen.Id), snapshot.Id);
         if (offer.ShoppingRequestText is { } original)
         {
             var intent = await familyActions!.PlanAsync(proof, execution.Id, original, execution.SourceSentAtUtc, ct,
@@ -182,7 +191,7 @@ internal sealed partial class TelegramShoppingActions
         TelegramShoppingProposal? previous, CancellationToken ct, string? request = null)
     {
         var (_, expires) = await RecordOfferAsync(tx, execution, current, listId,
-            new(Batch: batch, Choice: new(index, options), ShoppingRequestText: request), ct, previous);
+            new(Batch: batch, Choice: new(index, options), ShoppingRequestText: request, Owl: batch?.Owl), ct, previous);
         var question = index is { } product ? $"¿Qué producto corresponde a «{SingleLine(batch!.Products[product].Name)}»?"
             : "¿En qué lista de compra?";
         var lines = options.Select((option, i) => $"{i + 1}. {ButtonTitle(option.Name)}"

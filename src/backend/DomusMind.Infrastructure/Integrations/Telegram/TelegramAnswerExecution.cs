@@ -11,7 +11,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null, TelegramOwlAgenda? owlAgenda = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -78,7 +78,9 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             .SingleOrDefaultAsync(x => x.Id == row.JobId, ct);
         var access = await AuthorizeAsync(row, job, ct);
         if (access is null || !await admission.IsCurrentAsync(row, ct)) return null;
-        var answer = job is null ? await producer.ProduceAsync(access, input!, ct)
+        var answer = job is null
+            ? (owlAgenda is not null ? await owlAgenda.TryReadAsync(row, access, input!, ct) : null)
+                ?? await producer.ProduceAsync(access, input!, ct)
             : await daily.ProduceAsync(job, row, access, ct);
         access = await AuthorizeAsync(row, job, ct);
         return access is not null && await admission.IsCurrentAsync(row, ct) ? answer : null;
@@ -108,7 +110,8 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             row.SpecialistModel = provenance.Model;
         }
         row.IsFamilyTimePrompt = row.IsFamilyAction && answer.IsFamilyTimePrompt;
-        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null }), row.BodyExpiresAtUtc);
+        if (answer.Owl is { } receipt) owlReceipts?.Record(row.Id, receipt);
+        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null, Owl = null }), row.BodyExpiresAtUtc);
         row.InputCiphertext = null; row.State = "Produced"; row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         for (var index = 0; index < answer.Parts.Count; index++)
             db.Set<TelegramDeliveryPartRecord>().Add(new()
