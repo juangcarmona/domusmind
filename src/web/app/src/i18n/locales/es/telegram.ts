@@ -23,7 +23,7 @@ export default {
     saveReads: "Activar solo las consultas",
     nextReplacement: "Primera ejecución del nuevo resumen: {{date}}",
     title: "Acceso del hogar en Telegram",
-    scope: "Todo el grupo verificado puede consultar la Acceso del hogar en Telegram, incluidas las próximas entradas.",
+    scope: "El grupo verificado puede consultar la Agenda compartida (incluidas las tareas con fecha), las compras y demás listas compartidas, y los nombres y categorías de Mis cosas. El acceso incluye las nuevas entradas compartidas. Para consultar Áreas compartidas, el grupo necesita una autorización que las incluya. Los documentos tienen sus propios permisos.",
     allowed: "El acceso de lectura del hogar está activo para este grupo.",
     chooseZone: "Elige una zona IANA. Después podrás revisar y activar la lectura o el resumen en esta ficha.",
     householdZone: "Zona horaria del hogar",

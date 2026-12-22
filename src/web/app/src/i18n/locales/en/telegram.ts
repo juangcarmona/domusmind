@@ -23,7 +23,7 @@ export default {
     saveReads: "Enable household reads only",
     nextReplacement: "First run of the new summary: {{date}}",
     title: "Household access in Telegram",
-    scope: "The verified group can read the shared Agenda, shared lists and shopping, and the names and categories of current assets. Future shared entries are included.",
+    scope: "The verified group can read the shared Agenda (including dated tasks), shared shopping and other shared lists, and the names and categories in My things. New shared entries are included. Reading shared Areas requires a grant that includes them. Documents have their own permissions.",
     allowed: "Household read access is active for this group.",
     chooseZone: "Choose an IANA time zone. You can then review and activate household reads or the summary here.",
     householdZone: "Household time zone",
