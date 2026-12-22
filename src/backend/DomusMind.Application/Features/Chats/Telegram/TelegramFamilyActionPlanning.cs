@@ -8,11 +8,15 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramFamilyActionInput(Guid TurnId, Guid HouseholdId, Guid PairingId,
-    string Text, string Locale, DateOnly? HouseholdDate, IReadOnlyList<string> AllowedIntents);
+    string Text, string Locale, DateOnly? HouseholdDate, IReadOnlyList<string> AllowedIntents, bool HasCurrentShoppingList = false);
+
+public sealed record TelegramShoppingProduct(string Name, string? Quantity = null, string? Note = null);
 
 public abstract record TelegramFamilyIntent(string Kind)
 {
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
+    public sealed record AddShoppingProducts(string? ListName, TelegramShoppingProduct[] Items) : TelegramFamilyIntent("shopping.add");
+    public sealed record PurchaseShoppingProducts(string? ListName, string[] Items) : TelegramFamilyIntent("shopping.purchase");
     public sealed record CreateSelfAgendaEvent(string Title, DateOnly Date, TimeOnly Time) : TelegramFamilyIntent("agenda.create");
     public sealed record ClarifyTime(TimeOnly First, TimeOnly Second) : TelegramFamilyIntent("clarify");
     public sealed record Clarify(string Reason) : TelegramFamilyIntent("clarify");
@@ -28,8 +32,10 @@ public interface ITelegramFamilyActionPlanner
 public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegramFamilyActionPlanner? planner = null)
 {
     public bool Available => planner is not null;
-    private static readonly IReadOnlyList<string> WriteIntents = Array.AsReadOnly(new[] { "shopping.create", "agenda.create" });
+    private static readonly IReadOnlyList<string> WriteIntents = Array.AsReadOnly(new[] { "shopping.create", "shopping.add", "shopping.purchase", "agenda.create" });
     private static readonly IReadOnlyList<string> AgendaIntent = Array.AsReadOnly(new[] { "agenda.create" });
+
+    private static readonly IReadOnlyList<string> ShoppingIntents = Array.AsReadOnly(new[] { "shopping.add", "shopping.purchase" });
 
     public static bool CanPlan(string text, string username, TelegramQuestion question) =>
         text.StartsWith("@" + username + " ", StringComparison.OrdinalIgnoreCase) && text.Length <= 420
@@ -51,16 +57,11 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         return match.Success ? match.Groups[1].Value.ToUpperInvariant() : null;
     }
 
-    public static bool CanOfferPolicy(string text, string username, TelegramQuestion question, TelegramShoppingRequest? shopping) =>
-        CanPlan(text, username, question) &&
-        (shopping is null && (question.IsAction || text[(username.Length + 2)..].StartsWith("cvrea ", StringComparison.OrdinalIgnoreCase))
-            || Regex.IsMatch(text, @"\b(?:para\s+m[ií]|tengo|a[nñ][aá]deme)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
-
     public static bool TryClockReply(string text, out TimeOnly clock) =>
         TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out clock);
 
     public async Task<TelegramFamilyIntent> PlanAsync(AuthorizedTelegramShopping actor, Guid turnId,
-        string text, DateTime sentAtUtc, CancellationToken ct, bool continuing = false)
+        string text, DateTime sentAtUtc, CancellationToken ct, bool continuing = false, bool shoppingOnly = false, bool hasCurrentShoppingList = false)
     {
         var family = FamilyId.From(actor.Pairing.FamilyId);
         var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking()
@@ -68,14 +69,14 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         DateOnly? date = null;
         if (zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone))
             date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone));
-        var allowed = continuing ? AgendaIntent : WriteIntents;
-        var intent = await planner!.PlanAsync(new(turnId, family.Value, actor.Pairing.Id, text, "es", date, allowed), ct);
+        var allowed = continuing ? AgendaIntent : shoppingOnly ? ShoppingIntents : WriteIntents;
+        var intent = await planner!.PlanAsync(new(turnId, family.Value, actor.Pairing.Id, text, "es", date, allowed, hasCurrentShoppingList), ct);
         if (intent is TelegramFamilyIntent.ClarifyTime or TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" })
             return ResolveBareHour(text);
         if (intent is TelegramFamilyIntent.CreateSelfAgendaEvent agenda && !IsGroundedAgendaTime(text, date, agenda))
             return BareHour(text) is null ? new TelegramFamilyIntent.Clarify("ambiguous_request") : ResolveBareHour(text);
-        return continuing && intent is TelegramFamilyIntent.CreateShoppingList
-            ? new TelegramFamilyIntent.Unavailable() : intent;
+        return intent is TelegramFamilyIntent.Clarify or TelegramFamilyIntent.Unsupported or TelegramFamilyIntent.Unavailable
+            || allowed.Contains(intent.Kind, StringComparer.Ordinal) ? intent : new TelegramFamilyIntent.Unavailable();
     }
 
     public static string? ReplaceAmbiguousHour(string text, TimeOnly first, TimeOnly second, TimeOnly choice)
@@ -111,9 +112,10 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         TelegramFamilyIntent.Clarify { Reason: "missing_day" } => "¿Para qué día? Indícame una fecha concreta.",
         TelegramFamilyIntent.Clarify { Reason: "missing_subject" } => "¿Es para ti? Repite la petición con «para mí».",
         TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" } => "Repite la petición completa con la hora en formato de 24 horas.",
+        TelegramFamilyIntent.Clarify { Reason: "missing_items" } => "¿Qué productos? Indica sus nombres en la petición.",
         TelegramFamilyIntent.Clarify => "Indica una sola acción con su fecha, hora y destinatario cuando corresponda.",
         TelegramFamilyIntent.ClarifyTime choice => $"¿Te refieres a las {FormatClock(choice.First)} o a las {FormatClock(choice.Second)}?",
-        _ => "No entendí una acción que pueda realizar. Puedes pedir una lista de compra con nombre o añadir un plan para ti.",
+        _ => "No entendí una acción que pueda realizar. Puedes crear una lista, añadir productos, marcarlos como comprados o añadir un plan para ti.",
     };
 
     public async Task<bool> OverlapsAsync(AuthorizedTelegramShopping actor, TelegramFamilyIntent.CreateSelfAgendaEvent agenda,

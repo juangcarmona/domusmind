@@ -26,18 +26,28 @@ internal sealed partial class TelegramShoppingActions
             return FamilyReply("Para activar estas acciones, una persona gestora del hogar debe escribir al bot en este grupo.");
         if (execution.IsFamilyPolicyRequest && TelegramFamilyActionPlanning.PolicyDecision(original, proof.Pairing.BotUsername) is { } approval)
             return await DecideAsync(execution, proof, approval, false, ct);
-        if (execution.FamilyPromptId is { } promptId)
+        var replyContext = execution.FamilyPromptId is { } origin
+            ? await RecentShoppingListAsync(execution, origin, ct) : null;
+        if (execution.FamilyPromptId is { } promptId && replyContext is null)
             return await ResolvePromptAsync(execution, proof, original, promptId, ct);
         if (TelegramFamilyActionPlanning.Decision(original, proof.Pairing.BotUsername) is { } decision)
             return await DecideAsync(execution, proof, decision.Code, decision.Cancel, ct);
 
         var question = TelegramQuestion.Parse(original, TimeZoneInfo.Utc, clock.GetUtcNow());
-        if (!TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question)) return null;
-        var text = original[(proof.Pairing.BotUsername.Length + 2)..].Trim();
+        if (replyContext is null && !TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question)) return null;
+        var text = replyContext is null ? original[(proof.Pairing.BotUsername.Length + 2)..].Trim() : original.Trim();
+        if (text.Length > 420 || text.Any(char.IsControl)) return null;
         var askedAt = execution.SourceSentAtUtc;
-        var intent = await familyActions.PlanAsync(proof, execution.Id, text, askedAt, ct);
+        var context = replyContext ?? await RecentShoppingListAsync(execution, null, ct);
+        var intent = await familyActions.PlanAsync(proof, execution.Id, text, askedAt, ct,
+            shoppingOnly: replyContext is not null, hasCurrentShoppingList: context is not null);
         var current = await authority.CurrentAsync(execution, true, ct);
         if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
+
+        if (intent is AddShoppingProducts or PurchaseShoppingProducts)
+            return await PlanShoppingAsync(execution, proof, intent, text, context, ct);
+        if (intent is Clarify { Reason: "missing_list" })
+            return await AskForShoppingListAsync(execution, proof, text, ct);
 
         if (intent is ClarifyTime times && TelegramFamilyActionPlanning.ReplaceAmbiguousHour(text, times.First, times.Second, times.First) is not null)
         {
@@ -80,6 +90,8 @@ internal sealed partial class TelegramShoppingActions
         var reply = text.Trim().ToLowerInvariant();
         if (reply is "cancelar" or "cancela")
             return await DecideAsync(execution, proof, null, true, ct, promptId);
+        if (offer.Choice is not null)
+            return await ResolveShoppingChoiceAsync(execution, proof, snapshot, offer, reply, ct);
         if (offer.Clarification is not { } pending)
             return reply is "sí" or "si"
                 ? await DecideAsync(execution, proof, null, false, ct, promptId)
@@ -118,13 +130,15 @@ internal sealed partial class TelegramShoppingActions
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
         var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
-            body with { ApprovesPolicy = execution.IsFamilyPolicyRequest }, ct, previousPrompt);
+            body with { ApprovesPolicy = execution.IsFamilyPolicyRequest,
+                DisclosureRevision = execution.IsFamilyPolicyRequest ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : null },
+            ct, previousPrompt);
         var proposal = body.Agenda is { } plan ? $"¿Añado «{SingleLine(plan.Title)}» a tu Agenda {When(plan.Date, plan.Time)}?"
             : $"¿Creo la lista de compra «{SingleLine(body.ListName!)}»?";
         var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
         {
-            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra y añadir planes para sí mismos. Cada acción requiere confirmación.";
+            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra, añadir productos, marcarlos como comprados y añadir planes para sí mismos. Cada acción requiere confirmación.";
             verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
         }
         return FamilyReply(proposal, expires: expires,

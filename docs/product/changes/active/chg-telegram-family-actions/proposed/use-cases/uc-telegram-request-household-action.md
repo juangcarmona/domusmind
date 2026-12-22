@@ -26,12 +26,12 @@ The group is verified and the member can perform the same action in DomusMind. W
 
 1. Interpret the request as a supported action and identify any missing detail.
 2. Show the proposed action and its inline choices. Accept a button press or a supported reply to that exact message from the original member. If first-use approval is needed, show the policy and offer one combined confirmation to the bound manager.
-3. Recheck the actor, audience and action authority. Commit through the ordinary domain command and record the result once.
+3. Recheck the actor, audience and action authority. Use the owning commands to create a named list, add a bounded batch, set the selected products to purchased or create a self Plan. Record the result once. A batch commits together.
 4. Report the committed result with an authenticated link. Retire the prior choices.
 
 ## Alternative Flows
 
-Offer both times when the hour could mean morning or evening. A reply with the exact time also works on that question. A cancellation closes the proposal without changing household data. If the proposed time overlaps a known timed commitment, explain the conflict and await the member's decision under the approved scheduling policy. If the outcome is uncertain, provide the available verification path.
+Offer both times when the hour could mean morning or evening. A reply with the exact time also works on that question. When a shopping target is ambiguous, offer matching choices in the chat. A cancellation closes the proposal without changing household data. If the proposed time overlaps a known timed commitment, explain the conflict and await the member's decision under the approved scheduling policy. If the outcome is uncertain, provide the available verification path.
 
 ## Failure Conditions
 

@@ -27,6 +27,8 @@ internal sealed class TelegramShoppingProposal
     public DateTime ExpiresAtUtc { get; set; }
     public Guid? DecisionExecutionId { get; set; }
     public Guid? AddedItemId { get; set; }
+    public string? ShoppingResult { get; set; }
+    public Guid[]? ShoppingItemIds { get; set; }
 
     public bool BelongsTo(TelegramExecutionRecord execution, TelegramIdentityBindingRecord actor) =>
         PairingId == execution.PairingId && FamilyId == execution.FamilyId && BotId == execution.BotId
@@ -64,6 +66,8 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
         builder.Property(x => x.DecisionExecutionId).HasColumnName("decision_execution_id");
         builder.Property(x => x.AddedItemId).HasColumnName("added_item_id");
+        builder.Property(x => x.ShoppingResult).HasColumnName("shopping_result").HasMaxLength(16);
+        builder.Property(x => x.ShoppingItemIds).HasColumnName("shopping_item_ids");
         builder.HasIndex(x => x.OriginExecutionId).IsUnique();
         builder.HasIndex(x => x.CodeDigest).IsUnique();
         builder.HasIndex(x => x.ExpiresAtUtc);

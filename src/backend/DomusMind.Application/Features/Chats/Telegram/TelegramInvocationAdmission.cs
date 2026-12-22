@@ -31,24 +31,28 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         {
             if (familyActions?.Available != true || shopping is null || shoppingAuthority is null
                 || message.SentAtUtc < now.AddMinutes(-10)) return null;
-            var needsPolicy = !TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true);
-            var prompt = await db.Set<TelegramExecutionRecord>().AsNoTracking()
+            var addressed = await db.Set<TelegramExecutionRecord>().AsNoTracking()
                 .Where(row => row.PairingId == pairing.Id && row.ChatId == pairing.ChatId && row.BotId == botId
                     && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
                     && row.PairingGeneration == pairing.Generation && row.StreamEpoch == epoch
                     && row.GrantRevision == pairing.FamilyActionConsentRevision && row.IsFamilyAction
-                    && row.IsFamilyPolicyRequest == needsPolicy
                     && (message.CallbackOrigin == null || row.Id == message.CallbackOrigin))
                 .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo
                     && part.KeyboardRetirementAttemptedAtUtc == null
                     && (part.KeyboardExpiresAtUtc > now || message.CallbackOrigin == null && part.KeyboardExpiresAtUtc == null)),
-                    row => row.Id, part => part.ExecutionId, (row, part) => new { row, part })
-                .Where(x => x.part.KeyboardExpiresAtUtc > now || x.row.IsFamilyTimePrompt && x.part.KeyboardExpiresAtUtc == null
-                    && x.row.ReceivedAtUtc >= now.AddMinutes(-10))
-                .Select(x => (Guid?)x.row.Id).SingleOrDefaultAsync(ct);
-            if (prompt is null || !await shopping.IsLiveFamilyPromptAsync(prompt.Value, ct)) return null;
-            execution.FamilyPromptId = prompt;
-            return await TryActionAsync(familyAction: true, policyRequest: needsPolicy) ? execution : null;
+                    row => row.Id, part => part.ExecutionId, (row, part) => new
+                    { row.Id, row.IsFamilyPolicyRequest, row.IsFamilyTimePrompt, row.ReceivedAtUtc, part.KeyboardExpiresAtUtc })
+                .SingleOrDefaultAsync(ct);
+            if (addressed is null) return null;
+            execution.FamilyPromptId = addressed.Id;
+            if ((addressed.KeyboardExpiresAtUtc > now || addressed.IsFamilyTimePrompt && addressed.ReceivedAtUtc >= now.AddMinutes(-10))
+                && await shopping.IsLiveFamilyPromptAsync(addressed.Id, ct))
+                return await TryActionAsync(familyAction: true, policyRequest: addressed.IsFamilyPolicyRequest) ? execution : null;
+
+            if (message.CallbackOrigin is not null || addressed.KeyboardExpiresAtUtc is not null
+                || !TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow()).IsAction
+                || !await shopping.IsRecentShoppingResultAsync(addressed.Id, ct)) return null;
+            return await TryActionAsync(familyAction: true) ? execution : null;
         }
 
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
@@ -61,13 +65,14 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         if (message.StartsWithBotMention && message.SentAtUtc >= now.AddMinutes(-10) && shopping is not null && shoppingAuthority is not null)
         {
             if (familyActions?.Available == true && (familyDecision is not null
-                || !documentQuestion && shoppingRequest?.Code is null && shoppingRequest?.List is null
+                || !documentQuestion && !TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)
                     && TelegramFamilyActionPlanning.CanPlan(message.Text, pairing.BotUsername, question))
                 && policyDecision is null && TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true)
                 && await TryActionAsync(familyAction: true)) return execution;
             if (familyActions?.Available == true && !TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true)
                 && (policyDecision is not null || familyDecision is null && !documentQuestion
-                    && TelegramFamilyActionPlanning.CanOfferPolicy(message.Text, pairing.BotUsername, question, shoppingRequest))
+                    && TelegramFamilyActionPlanning.CanPlan(message.Text, pairing.BotUsername, question)
+                    && !TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername))
                 && await TryActionAsync(familyAction: true, policyRequest: true)) return execution;
             if (shoppingRequest is not null && await TryActionAsync(familyAction: false)) return execution;
         }

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed record SetTelegramShoppingConsentCommand(Guid FamilyId, Guid UserId, TelegramShoppingConsentRequest Request)
+public sealed record SetTelegramShoppingConsentCommand(Guid FamilyId, Guid UserId, TelegramShoppingConsentRequest Request, bool HonorLegacyOffer = false)
     : ICommand<TelegramMutationResult>;
 
 public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, TelegramAccess access,
@@ -24,7 +24,9 @@ public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, Te
         if (pairing.Generation != request.PairingGeneration
             || TelegramShoppingAuthority.ConsentRevision(pairing, request.FamilyActions) != request.ExpectedRevision)
             throw new TelegramOperationException("concurrent_or_conflicting_change");
-        if (request.Enabled && request.FamilyActions && request.DisclosureRevision != TelegramShoppingAuthority.CurrentFamilyActionDisclosure)
+        if (request.Enabled && request.FamilyActions && request.DisclosureRevision != TelegramShoppingAuthority.CurrentFamilyActionDisclosure
+            && (!command.HonorLegacyOffer || request.DisclosureRevision != TelegramShoppingAuthority.ListAndPlanDisclosure
+                || TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true)))
             throw new TelegramOperationException("concurrent_or_conflicting_change");
         if (request.Enabled && (shopping is null || request.FamilyActions && familyActions?.Available != true
             || pairing.State != "Verified" || !await HasCurrentAudienceAsync(pairing, ct)))
@@ -35,7 +37,7 @@ public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, Te
             pairing.FamilyActionAuthorizerUserId = request.Enabled ? command.UserId : null;
             pairing.FamilyActionConsentGeneration = request.Enabled ? pairing.Generation : null;
             pairing.FamilyActionConsentRevision++;
-            pairing.FamilyActionDisclosureRevision = request.Enabled ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : 0;
+            pairing.FamilyActionDisclosureRevision = request.Enabled ? request.DisclosureRevision!.Value : 0;
         }
         else
         {

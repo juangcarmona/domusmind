@@ -12,7 +12,7 @@ public sealed record TelegramQuestion(string? Capability, DateOnly From, DateOnl
     {
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
         var text = Normalize(Regex.Replace(original, @"@[\p{L}\p{N}_]{1,32}", "", RegexOptions.CultureInvariant));
-        if (Regex.IsMatch(text, @"\b(anade|anademe|anadir|agrega|crea|creame|crear|borra|borrar|elimina|cancela|marca|asigna|asignar|programa|reprograma|reprogramar|modifica|cambia|actualiza|actualizar|mueve|mover|anota|anotar|apunta|apuntar|pon|poner|edita|editar|quita|quitar|pospon|posponer|aplaza|aplazar|termina|terminar|completar|recuerda|recuerdame|avisame|create|add|delete|update|schedule|complete)\b"))
+        if (Regex.IsMatch(text, @"\b(anade|anademe|anadir|agrega|crea|creame|crear|borra|borrar|elimina|cancela|marca|asigna|asignar|programa|reprograma|reprogramar|modifica|cambia|actualiza|actualizar|mueve|mover|anota|anotar|apunta|apuntar|pon|poner|edita|editar|quita|quitar|pospon|posponer|aplaza|aplazar|termina|terminar|completar|recuerda|recuerdame|avisame|create|add|delete|update|schedule|complete)\b|\bya\s+estan?\s+comprad[oa]s?\b"))
             return new(null, today, today, true, false, null);
         var requestsHerd = Regex.IsMatch(text, @"^\W*shepherd\b");
         var agenda = Regex.IsMatch(text, @"\b(agenda|planes|plan|evento|eventos|calendario|calendar|hoy|manana|today|tomorrow)\b");

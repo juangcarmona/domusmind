@@ -37,6 +37,7 @@ public static class TelegramFamilyInteraction
         {
             "y" => "sí",
             "x" => "cancelar",
+            "1" or "2" or "3" or "4" or "5" => data[35..],
             var time when TelegramFamilyActionPlanning.TryClockReply(time, out _) => time,
             _ => null,
         };

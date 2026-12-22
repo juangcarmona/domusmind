@@ -54,6 +54,35 @@ public sealed class HerdFamilyIntentPlannerTests
         Task<TelegramFamilyIntent> Plan() => client.PlanAsync(input, default);
     }
 
+    [Fact]
+    public async Task PurchaseV02MatchesSharedGoldenAndRequiresAnExplicitSet()
+    {
+        var golden = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Integrations", "Herd",
+            "Fixtures", "herd-family-shopping-purchase-v0.2.json")))!;
+        var expected = golden["request"]!;
+        var reply = golden["result"]!.DeepClone();
+        await using var server = await HerdFamilyIntentLoopback.StartAsync(actual =>
+        {
+            Assert.True(JsonNode.DeepEquals(expected, actual));
+            return Task.FromResult(reply);
+        });
+        var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(new FixedTime(expected["issuedAtUtc"]!.GetValue<DateTimeOffset>()));
+        server.Register(services);
+        await using var provider = services.BuildServiceProvider();
+        var planner = provider.GetRequiredService<ITelegramFamilyActionPlanner>();
+        var input = new TelegramFamilyActionInput(expected["turnId"]!.GetValue<Guid>(), expected["householdId"]!.GetValue<Guid>(),
+            expected["audience"]!["id"]!.GetValue<Guid>(), expected["text"]!.GetValue<string>(), "es",
+            DateOnly.ParseExact(expected["householdDate"]!.GetValue<string>(), "yyyy-MM-dd",
+                System.Globalization.CultureInfo.InvariantCulture),
+            expected["allowedIntents"]!.AsArray().Select(x => x!.GetValue<string>()).ToArray(),
+            expected["hasCurrentShoppingList"]!.GetValue<bool>());
+        var purchase = Assert.IsType<TelegramFamilyIntent.PurchaseShoppingProducts>(await planner.PlanAsync(input, default));
+        Assert.Equal("leche", Assert.Single(purchase.Items));
+        reply["proposal"]!["arguments"]!["purchased"] = false;
+        Assert.IsType<TelegramFamilyIntent.Unavailable>(await planner.PlanAsync(input, default));
+    }
+
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;

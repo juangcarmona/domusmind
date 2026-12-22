@@ -30,16 +30,15 @@ public sealed partial class TelegramBotApi
         if (replyToMessageId is > 0) body["reply_parameters"] = new { message_id = replyToMessageId, allow_sending_without_reply = false };
         if (buttons is not null)
         {
-            if (buttons.Count is < 1 or > 3 || buttons.Any(button => string.IsNullOrWhiteSpace(button.Text)
+            if (buttons.Count is < 1 or > 6 || buttons.Any(button => string.IsNullOrWhiteSpace(button.Text)
                 || (button.CallbackData is { } data ? button.Url is not null || System.Text.Encoding.UTF8.GetByteCount(data) is < 1 or > 64
                     : !Uri.TryCreate(button.Url, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http"))))
                 return new("Rejected", "keyboard_invalid");
-            body["reply_markup"] = new { inline_keyboard = new[]
-            {
-                buttons.Select(button => button.CallbackData is { } data
+            body["reply_markup"] = new { inline_keyboard = buttons
+                .Select(button => button.CallbackData is { } data
                     ? (object)new { text = button.Text, callback_data = data }
-                    : new { text = button.Text, url = button.Url }).ToArray(),
-            } };
+                    : new { text = button.Text, url = button.Url })
+                .Chunk(buttons.Count <= 3 ? 3 : 2).ToArray() };
         }
         HttpRequestMessage request;
         try { request = await CreateRequestAsync("sendMessage", body, ct); }

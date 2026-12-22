@@ -2825,6 +2825,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("person_id");
 
+                    b.PrimitiveCollection<Guid[]>("ShoppingItemIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("shopping_item_ids");
+
+                    b.Property<string>("ShoppingResult")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("shopping_result");
+
                     b.Property<long>("StreamEpoch")
                         .HasColumnType("bigint")
                         .HasColumnName("stream_epoch");

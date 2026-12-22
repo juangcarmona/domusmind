@@ -159,6 +159,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             var reply = golden[source]!.DeepClone();
             if (source == "clarify" && guessedTime == false) reply["clarification"]!["choices"] = null;
             reply["turnId"] = request["turnId"]!.DeepClone();
+            reply["protocol"] = request["protocol"]!.DeepClone();
             if (source == "agendaProposed")
             {
                 reply["proposal"]!["arguments"]!["date"] = request["householdDate"]!.DeepClone();

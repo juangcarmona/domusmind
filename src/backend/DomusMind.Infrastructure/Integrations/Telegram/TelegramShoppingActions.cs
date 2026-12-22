@@ -20,7 +20,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, ITelegramPublicLinks links, TimeProvider clock,
-    TelegramFamilyActionPlanning? familyActions = null) : ITelegramShoppingActions
+    TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
     private const string ItemPurpose = "shopping-proposal";
@@ -136,6 +136,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                     ListUrl(proposal.ListId), [new(proposal.ListId, null)]);
 
             bodies.Forget(proposal.Id);
+            if (proposal.ShoppingResult is "added" or "purchased") return await RecoverShoppingBatchAsync(proposal, ct);
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
                 return proposal.ListId == Guid.Empty ? FamilyReply("La propuesta se canceló.")
@@ -173,14 +174,18 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         else
         {
             var proposed = ReadOffer(proposal);
-            if (proposed is null || proposed.Clarification is not null
+            if (proposed is null || proposed.Clarification is not null || proposed.Choice is not null
                 || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
             if (proposed.ApprovesPolicy)
             {
                 if (!current.ActorIsManager) return Reply(InvalidProposal);
+                if (proposed.Batch is not null && !(await ShoppingPreviewScopesAsync(execution, ct))
+                    .Any(scope => Covers(scope, proposal.ListId))) return null;
                 await commands.Dispatch(new SetTelegramShoppingConsentCommand(execution.FamilyId, current.Binding.UserId,
                     new(execution.PairingId, execution.PairingGeneration, execution.GrantRevision, true,
-                        FamilyActions: true, DisclosureRevision: TelegramShoppingAuthority.CurrentFamilyActionDisclosure)), ct);
+                        FamilyActions: true, DisclosureRevision: proposed.DisclosureRevision
+                            ?? TelegramShoppingAuthority.ListAndPlanDisclosure),
+                    HonorLegacyOffer: proposed.DisclosureRevision is null), ct);
                 deliveryAuthority = await db.Set<TelegramExecutionRecord>().SingleAsync(item => item.Id == execution.Id, ct);
                 deliveryAuthority.GrantRevision++;
                 deliveryAuthority.IsFamilyPolicyRequest = false;
@@ -190,11 +195,18 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
                 answer = await CreateAgendaAsync(execution, current, proposal, agenda, ct);
                 if (proposal.CreatedPlanId is null) return answer;
             }
+            else if (proposal.IsFamilyAction && proposed.Batch is { })
+            {
+                if (!proposed.ApprovesPolicy && !TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing)) return null;
+                answer = await CommitShoppingBatchAsync(execution, current, proposal, proposed, ct);
+                if (proposal.ShoppingResult is null) return answer;
+            }
             else if (proposal.IsFamilyAction && proposed.ListName is { } name)
             {
                 var created = await commands.Dispatch(new CreateListCommand(execution.FamilyId, name,
                     "shopping", null, null, current.Binding.UserId), ct);
                 proposal.ListId = created.ListId;
+                proposal.ShoppingResult = "created";
                 answer = ListCreated(proposal.ListId, created.Name);
             }
             else if (proposed.Item is not null && !proposal.IsFamilyAction)
@@ -256,18 +268,32 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             ? current : null;
     }
 
-    public async Task<bool> IsEvidenceCurrentAsync(Guid familyId, IReadOnlyList<TelegramShoppingEvidence>? evidence,
+    public async Task<bool> IsEvidenceCurrentAsync(TelegramExecutionRecord execution, IReadOnlyList<TelegramShoppingEvidence>? evidence,
         CancellationToken ct)
     {
         if (evidence is null || evidence.Count == 0) return true;
         var now = clock.GetUtcNow().UtcDateTime;
         if (evidence.Any(x => x.OfferExpiresAtUtc <= now)) return false;
         var ids = evidence.Select(x => ListId.From(x.ListId)).ToArray();
-        var rows = await ShoppingLists(familyId).Where(x => ids.Contains(x.Id))
+        var rows = await ShoppingLists(execution.FamilyId).Where(x => ids.Contains(x.Id))
             .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
         var names = rows.ToDictionary(x => x.Id.Value, x => x.Name);
-        return evidence.All(x => names.TryGetValue(x.ListId, out var name)
-            && (x.DisplayName is null || x.DisplayName == name));
+        if (evidence.Any(x => !names.TryGetValue(x.ListId, out var name)
+            || x.DisplayName is not null && x.DisplayName != name)) return false;
+        if (evidence.Any(x => x.RequiresListsRead))
+        {
+            var scopes = await ShoppingPreviewScopesAsync(execution, ct, verifyAuthority: true);
+            if (evidence.Any(x => x.RequiresListsRead && !scopes.Any(scope => Covers(scope, x.ListId)))) return false;
+        }
+        foreach (var item in evidence.Where(x => x.ItemIds is { Count: > 0 }))
+        {
+            var listId = ListId.From(item.ListId);
+            var expected = item.ItemIds!.Select(ListItemId.From).ToArray();
+            var present = await ShoppingLists(execution.FamilyId).Where(l => l.Id == listId).SelectMany(l => l.Items)
+                .CountAsync(p => expected.Contains(p.Id) && (!item.Purchased || p.Checked), ct);
+            if (present != expected.Length) return false;
+        }
+        return true;
     }
 
     private IQueryable<SharedList> ShoppingLists(Guid familyId) =>
@@ -289,7 +315,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null,
-        bool ApprovesPolicy = false);
+        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null);
 
     private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second);
 }
