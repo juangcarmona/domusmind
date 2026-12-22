@@ -39,8 +39,8 @@ public sealed class TelegramPublicationsController(ICurrentUser user, ICommandDi
         await commands.Dispatch(new RevokeTelegramPublicationCommand(familyId, UserId(), jobId, expectedRevision), ct));
     [HttpGet("~/api/families/{familyId:guid}/telegram/shared-agenda")]
     [ProducesResponseType<TelegramSharedAgendaSettings>(200)]
-    public Task<IActionResult> SharedAgenda(Guid familyId, CancellationToken ct) => Respond(async () =>
-        await queries.Dispatch(new GetTelegramSharedAgendaQuery(familyId, UserId()), ct));
+    public Task<IActionResult> SharedAgenda(Guid familyId, [FromQuery] string? previewAtLocal, CancellationToken ct) => Respond(async () =>
+        await queries.Dispatch(new GetTelegramSharedAgendaQuery(familyId, UserId(), previewAtLocal), ct));
 
     [HttpPut("~/api/families/{familyId:guid}/telegram/shared-agenda")]
     [ProducesResponseType<TelegramMutationResult>(200)]

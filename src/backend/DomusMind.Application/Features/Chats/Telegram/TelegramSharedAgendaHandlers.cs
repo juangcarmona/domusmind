@@ -35,10 +35,28 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
             : null;
         var publishing = current && job is { State: "Enabled" } && job.GrantId == grant!.Id
             && job.GrantRevision == grant.Revision;
+        var now = clock.GetUtcNow().UtcDateTime;
+        var next = publishing ? TelegramPublicationTiming.Next(job!, now) : null;
+        if (query.PreviewAtLocal is { } preview)
+        {
+            next = null;
+            if (pairing.State == "Verified" && existingName is null && zone is not null
+                && TimeOnly.TryParseExact(preview, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+            {
+                next = TelegramPublicationTiming.Next(new TelegramPublicationJobRecord
+                {
+                    AtLocal = time,
+                    TimeZoneId = zone,
+                    QuietStart = job?.QuietStart ?? TelegramSharedAgenda.QuietStart,
+                    QuietEnd = job?.QuietEnd ?? TelegramSharedAgenda.QuietEnd,
+                    LocalDateFence = job?.LocalDateFence,
+                }, now);
+            }
+        }
         return new(zone, grant?.Id, grant?.Revision, current,
             grant is not null && !current ? "consent_review_required" : null,
             job?.Id, job?.Revision, job?.AtLocal.ToString("HH:mm", CultureInfo.InvariantCulture), publishing,
-            publishing ? TelegramPublicationTiming.Next(job!, clock.GetUtcNow().UtcDateTime) : null,
+            next,
             last?.State, last?.Reason, existingName);
     }
 }
@@ -89,7 +107,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         }
         if (!consentCurrent && !request.ConsentToSharedAgenda)
             throw new TelegramOperationException("consent_review_required");
-        if (request.Publish && TelegramPublicationTiming.IsQuiet(at, job?.QuietStart ?? new(22, 0), job?.QuietEnd ?? new(8, 0)))
+        if (request.Publish && TelegramPublicationTiming.IsQuiet(at, job?.QuietStart ?? TelegramSharedAgenda.QuietStart,
+            job?.QuietEnd ?? TelegramSharedAgenda.QuietEnd))
             throw new TelegramOperationException("quiet_hours");
         if (!await audience.IsSafeAsync(pairing.Id, ct))
         {
@@ -129,7 +148,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         {
             job = new() { Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId,
                 Name = "Agenda compartida", CreatedAtUtc = now, CreatedByUserId = command.UserId,
-                ResourceIdsJson = TelegramSharedAgenda.Resources, IsSharedAgendaSchedule = true };
+                ResourceIdsJson = TelegramSharedAgenda.Resources, IsSharedAgendaSchedule = true,
+                QuietStart = TelegramSharedAgenda.QuietStart, QuietEnd = TelegramSharedAgenda.QuietEnd };
             db.Set<TelegramPublicationJobRecord>().Add(job);
         }
 

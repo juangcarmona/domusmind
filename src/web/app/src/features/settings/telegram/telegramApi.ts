@@ -7,6 +7,8 @@ export const telegramApi = {
   setup: (f: string) => request<Setup>(`${root(f)}/setup`),
   reads: (f: string) => request<ReadSettings>(`${root(f)}/read-grant`),
   sharedAgenda: (f: string) => request<SharedAgendaSettings>(`${root(f)}/shared-agenda`),
+  previewSharedAgenda: (f: string, at: string, signal: AbortSignal) =>
+    request<SharedAgendaSettings>(`${root(f)}/shared-agenda?${new URLSearchParams({ previewAtLocal: at })}`, { signal }),
   saveSharedAgenda: (f: string, body: SharedAgendaRequest) => send<Mutation>(`${root(f)}/shared-agenda`, "PUT", body),
   revokeSharedAgenda: (f: string, grantId: string, expectedGrantRevision: number) =>
     send<Mutation>(`${root(f)}/shared-agenda/revoke`, "POST", { grantId, expectedGrantRevision }),

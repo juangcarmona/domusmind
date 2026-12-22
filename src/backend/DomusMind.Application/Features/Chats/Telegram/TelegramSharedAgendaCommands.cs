@@ -3,7 +3,7 @@ using DomusMind.Contracts.Chats.Telegram;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed record GetTelegramSharedAgendaQuery(Guid FamilyId, Guid UserId)
+public sealed record GetTelegramSharedAgendaQuery(Guid FamilyId, Guid UserId, string? PreviewAtLocal = null)
     : IQuery<TelegramSharedAgendaSettings>;
 
 public sealed record SaveTelegramSharedAgendaCommand(Guid FamilyId, Guid UserId, SaveTelegramSharedAgendaRequest Request)

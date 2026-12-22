@@ -41,7 +41,10 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       if (suffix === "/setup") return answer(setup);
       if (suffix === "/read-grant") return answer({ canManage: integration.canManage, disclosures, grant });
       if (suffix === "/jobs") return answer({ canManage: integration.canManage, jobs });
-      if (suffix === "/shared-agenda") return answer(shared);
+      if (suffix === "/shared-agenda") {
+        const preview = url.searchParams.get("previewAtLocal");
+        return answer(preview === "09:30" ? { ...shared, nextAtUtc: "2030-01-02T08:30:00Z" } : shared);
+      }
     }
     if (suffix === "/pairing" && method === "POST") {
       expect(body?.chatId).toBe(groupId);
@@ -142,6 +145,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(sharing.getByText("Synthetic family group", { exact: false })).toBeVisible();
     await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");
     await sharing.getByLabel("Publish a daily Agenda summary").check();
+    await expect(sharing.getByText(/Next scheduled time/)).toBeVisible();
     const activate = sharing.getByRole("button", { name: "Activate household access" });
     await expect(activate).toBeDisabled();
     await sharing.getByLabel("I allow the verified group", { exact: false }).check();

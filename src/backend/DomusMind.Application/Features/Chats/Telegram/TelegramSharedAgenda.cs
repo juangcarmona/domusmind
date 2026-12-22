@@ -6,6 +6,8 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramSharedAgenda(IDomusMindDbContext db)
 {
+    public static readonly TimeOnly QuietStart = new(22, 0);
+    public static readonly TimeOnly QuietEnd = new(8, 0);
     public const string Resources = "[\"*\"]";
     public const string Capabilities = "[\"Agenda\",\"Lists\",\"Assets\"]";
     public static bool IsHouseholdReadScope(IReadOnlyCollection<string> capabilities) =>

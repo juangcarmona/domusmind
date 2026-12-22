@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { telegramApi } from "./telegramApi";
 import { TelegramReason } from "./TelegramReason";
@@ -16,9 +16,24 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
   const existing = current.existingPublicationName;
   const available = !!zone && pairing?.state === "Verified" && data.setup.receiverConnected
     && data.integration.enabled && data.reads.disclosures.inboxCaptureUrl !== null;
-  const next = current.nextAtUtc && zone && at === current.atLocal && publish
+  const [preview, setPreview] = useState<{ key: string; utc: string | null } | null>(null);
+  const previewKey = JSON.stringify([data.familyId, pairing?.generation, zone, at, current.jobRevision]);
+  const usesSavedTime = current.publishing && at === current.atLocal;
+  useEffect(() => {
+    if (!available || !publish || !at || usesSavedTime || existing) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void telegramApi.previewSharedAgenda(data.familyId, at, controller.signal).then(result => {
+        if (!controller.signal.aborted) setPreview({ key: previewKey, utc: result.nextAtUtc });
+      }).catch(() => undefined);
+    }, 200);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [at, available, data.familyId, existing, previewKey, publish, usesSavedTime]);
+
+  const nextAtUtc = usesSavedTime ? current.nextAtUtc : preview?.key === previewKey ? preview.utc : null;
+  const next = publish && nextAtUtc && zone
     ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full", timeStyle: "short", timeZone: zone })
-      .format(new Date(current.nextAtUtc))
+      .format(new Date(nextAtUtc))
     : null;
 
   function save() {

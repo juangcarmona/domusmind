@@ -9,6 +9,26 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed class TelegramSharedAgendaPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
+    public async Task Schedule_preview_uses_the_civil_day_and_quiet_hours_before_any_save()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = new DateTimeOffset(2026, 12, 22, 8, 15, 0, TimeSpan.Zero);
+        await TelegramAnswerHarness.CreateAsync(f);
+        await SetHouseholdZone(f);
+
+        var today = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "09:30"));
+        Assert.Equal(new DateTime(2026, 12, 22, 8, 30, 0, DateTimeKind.Utc), today.NextAtUtc);
+        var tomorrow = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "08:30"));
+        Assert.Equal(new DateTime(2026, 12, 23, 7, 30, 0, DateTimeKind.Utc), tomorrow.NextAtUtc);
+        var quiet = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "07:30"));
+        Assert.Null(quiet.NextAtUtc);
+        Assert.False(today.Publishing);
+        Assert.Null(today.JobId);
+        await using var db = f.Open();
+        Assert.Empty(await db.Set<TelegramPublicationJobRecord>().ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task SharedGrantCoexistsWithTheLegacyJobAndCannotCreateASecondAutomaticSummary()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
