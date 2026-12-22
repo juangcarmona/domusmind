@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.HouseholdAssets;
@@ -9,6 +10,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [Route("api/families/{familyId:guid}/assets")]
 public sealed class HouseholdAssetsController(ICurrentUser currentUser, ICommandDispatcher commands, IQueryDispatcher queries) : ControllerBase
 {

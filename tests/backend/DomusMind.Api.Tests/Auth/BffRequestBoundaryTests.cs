@@ -31,6 +31,44 @@ public sealed class BffRequestBoundaryTests
     }
 
     [Theory]
+    [InlineData(false, false, 204)]
+    [InlineData(true, false, 403)]
+    [InlineData(true, true, 204)]
+    public async Task MarkedEndpointValidatesTheBrowserTokenAndPreservesBearerEntryPoints(bool bff, bool sendToken, int expected)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt",
+        });
+        builder.Services.AddControllersWithViews().AddApplicationPart(typeof(CsrfContractController).Assembly);
+        builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+        await using var app = builder.Build();
+        app.UseRouting();
+        if (bff) app.UseMiddleware<BffRequestBoundary>();
+        app.MapControllers();
+        app.MapGet("/csrf", (HttpContext context, IAntiforgery antiforgery) =>
+            Results.Text(antiforgery.GetAndStoreTokens(context).RequestToken!));
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/csrf-contract-bff");
+        if (bff) request.Headers.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
+        if (sendToken)
+        {
+            var token = await client.GetAsync("/csrf");
+            request.Headers.Add("X-CSRF-TOKEN", await token.Content.ReadAsStringAsync());
+            request.Headers.Add("Cookie", Assert.Single(token.Headers.GetValues("Set-Cookie")).Split(';', 2)[0]);
+        }
+
+        using var response = await client.SendAsync(request);
+        Assert.Equal(expected, (int)response.StatusCode);
+        if (expected == 403)
+            Assert.Contains("csrf_rejected", await response.Content.ReadAsStringAsync());
+    }
+
+    [Theory]
     [InlineData("/api/families/fixture/members/fixture/PROVISION-ACCESS/")]
     [InlineData("/api/families/fixture/members/fixture/REGENERATE-PASSWORD//")]
     [InlineData("/api/families/fixture/MEMBERS/INVITE/")]
@@ -149,4 +187,8 @@ public sealed class CsrfContractController : Microsoft.AspNetCore.Mvc.Controller
     [Microsoft.AspNetCore.Mvc.HttpPost("api/csrf-contract")]
     [Microsoft.AspNetCore.Mvc.ValidateAntiForgeryToken]
     public Microsoft.AspNetCore.Mvc.IActionResult Submit() => NoContent();
+
+    [Microsoft.AspNetCore.Mvc.HttpPost("api/csrf-contract-bff")]
+    [ValidateBffAntiForgeryToken]
+    public Microsoft.AspNetCore.Mvc.IActionResult SubmitBff() => NoContent();
 }

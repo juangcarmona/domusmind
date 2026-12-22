@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Documents;
@@ -9,6 +10,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [Route("api/families/{familyId:guid}/documents")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispatcher commands, IQueryDispatcher queries)

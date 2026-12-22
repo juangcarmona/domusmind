@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -10,6 +11,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [Route("api/families/{familyId:guid}/telegram/jobs")]
 public sealed class TelegramPublicationsController(ICurrentUser user, ICommandDispatcher commands, IQueryDispatcher queries) : ControllerBase
 {
