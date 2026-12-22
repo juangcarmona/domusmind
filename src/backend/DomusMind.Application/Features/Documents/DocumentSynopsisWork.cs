@@ -17,12 +17,16 @@ public sealed class DocumentSynopsisWork(IDomusMindDbContext db, DocumentAccess 
         foreach (var row in due)
         {
             ct.ThrowIfCancellationRequested();
-            // A lease survives worker restarts and prevents duplicate admission by other processes.
+            // Each claim gets its own full lease and version. An expired owner cannot
+            // finalize a later claim even when the file and document are unchanged.
+            var claimedAt = time.GetUtcNow().UtcDateTime;
             var claim = await db.Set<DocumentSynopsis>().Where(s => s.FileId == row.FileId && s.Version == row.Version
                 && s.Source == "automatic" && s.NextAttemptAtUtc == row.NextAttemptAtUtc && s.State == row.State)
                 .ExecuteUpdateAsync(set => set.SetProperty(s => s.State, "processing")
-                    .SetProperty(s => s.NextAttemptAtUtc, now.AddMinutes(2)).SetProperty(s => s.Attempts, s => s.Attempts + 1), ct);
+                    .SetProperty(s => s.NextAttemptAtUtc, claimedAt.AddMinutes(2))
+                    .SetProperty(s => s.Attempts, s => s.Attempts + 1).SetProperty(s => s.Version, s => s.Version + 1), ct);
             if (claim != 1) continue;
+            row.Version++;
             var document = await Current(row, ct);
             if (document is null) { await Finish(row, "stale", null, ct); continue; }
             var policy = PolicyVersion(row);

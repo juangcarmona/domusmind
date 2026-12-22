@@ -26,6 +26,8 @@ Use the real private host and certificate SAN; never disable TLS verification. T
 
 Herd enforces the configured Shepherd input and reservation budgets as well as the wire limits. The existing maximum configurable model input is 192,000 bytes; PNG base64 and prompt overhead count toward it. The connected synthetic two-page case is qualified with this limit. A larger payload receives 413 and becomes `too_large`, rather than retrying indefinitely or enlarging operator budgets. Original retrieval and manual description stay available. Disabled or unavailable inference is reported as unavailable; its durable work can resume after configuration/restart.
 
+Each worker claim receives a fresh two-minute lease and atomically advances the synopsis version. Finalization must match that exact claim version; an expired owner cannot publish over a later claim, even when the file is unchanged.
+
 The synopsis has its own pending, processing, ready, unavailable, unreadable, too_large and stale states. A lease is recoverable after two minutes; transient unavailability retries with backoff up to fifteen minutes. Complete coverage and unreadable content are explicit. The description never marks a Yaker index ready, changes document permissions, establishes an Asset association or becomes quoted source text. There is no Yaker wire-contract change in this increment; library metadata search covers title and description.
 
 ## Synthetic connected qualification
