@@ -49,6 +49,8 @@ The existing web handler selects twelve previous messages regardless of explicit
 
 The household read form commits the explicit consent and optional schedule in one PostgreSQL save. A new consent covers all eligible shared Agenda and List resources and the current asset overview. The job still produces only Agenda. An existing grant or job keeps its own scope, revision and occurrence fence.
 
+The manager can preserve an enabled legacy Agenda job or explicitly replace it from the household read form. Saving only read consent preserves the existing publication. To replace it, acquire the same stream and job locks as the scheduler, check the exact configuration revisions and current audience, and verify that no delivery is active. The old job keeps its history. The replacement carries the latest consumed civil date, including an uncertain delivery. If a changed zone cannot be reconciled from the recorded occurrence instant, keep the legacy job and return a conflict.
+
 ## Deliver and recover
 
 `DeliverTelegramResult` claims each part transactionally before any external send. The [delivery table](../08-crosscutting-concepts/telegram-safety-and-delivery.md#delivery-outcomes-and-retries) defines known rejection versus uncertain acceptance. A crash with a persisted `Sending` claim and no durable acknowledgement becomes uncertain, even if a send might not actually have started. This conservative loss is deliberate: Bot API `sendMessage` has no client idempotency key.

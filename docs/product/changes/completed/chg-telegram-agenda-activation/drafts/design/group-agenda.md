@@ -3,7 +3,7 @@
 Propuesta móvil en Ajustes → Telegram. La tarjeta del grupo sigue el orden de lectura de la [superficie de DomusMind](../../../../../../design/surface-system.md). El [prototipo interactivo](group-agenda.html) usa un grupo, un calendario y un reloj ficticios.
 
 1. **Grupo.** Mostrar el destino actual y «Grupo verificado». Si falta vínculo o verificación, abrir el control correspondiente y volver a esta ficha con el horario de borrador.
-2. **Agenda compartida del hogar.** Mostrar qué recibirá el grupo, incluidos los cambios futuros que el hogar comparta. El gestor da acceso explícito una vez. Internamente se usa `Agenda` con `allSharedResources` y sin lista de IDs. Tras conectar, la ficha explica cómo preguntar mediante una mención de Telegram y ofrece «Retirar acceso».
+2. **Lectura familiar.** Mostrar qué podrá consultar el grupo en la Agenda compartida, las listas y el inventario básico, incluidos los cambios futuros que el hogar comparta. El gestor da acceso explícito una vez, sin seleccionar recursos individuales. Tras conectar, la ficha explica cómo preguntar mediante una mención de Telegram y ofrece «Retirar acceso».
 3. **Publicación automática.** Mostrar estado, hora, zona IANA y silencio. El gestor activa el horario explícitamente y ve la próxima ocurrencia según el scheduler vigente. Puede cambiar la hora o pausar independientemente. Pausar conserva el horario y la marca del día, y permite seguir preguntando. Revocar acceso detiene preguntas y publicaciones.
 4. **Recuperar.** Sin verificación o con consentimiento invalidado, mostrar el motivo y la acción requerida. Tras reconciliar, revisar una vez el nuevo consentimiento. Mantener el horario recuperable y pedir activación explícita si quedó suspendido.
 
@@ -11,9 +11,9 @@ La clasificación de una fuente personal se cambia de forma explícita en el con
 
 ## Vigencia y compatibilidad
 
-Hoy la autorización de lectura dura de 1 a 30 días y el scheduler referencia la concesión vigente. Proponer un acceso explícito ligado al grupo verificado, gestor, alcance Agenda y revisión de divulgación, sin vencimiento periódico mientras esas condiciones sigan vigentes. Revocar, cambiar el destino o perder evidencia bloquea la lectura y el envío. Recobrar certeza de la audiencia requiere reconciliación. Una audiencia o divulgación nueva exige renovar el consentimiento una vez para el grupo. La autorización se comprueba antes de leer y antes de enviar.
+La concesión detallada anterior conserva su duración de 1 a 30 días y el scheduler referencia su concesión vigente. El acceso de lectura familiar está ligado al grupo verificado, al gestor, al alcance compartido y a la revisión de divulgación, sin vencimiento periódico mientras esas condiciones sigan vigentes. Revocar, cambiar el destino o perder evidencia bloquea la lectura y el envío. Recobrar certeza de la audiencia requiere reconciliación. Una audiencia o divulgación nueva exige renovar el consentimiento una vez para el grupo. La autorización se comprueba antes de leer y antes de enviar.
 
-Conservar la vigencia, el alcance y la configuración de los trabajos existentes. Una migración requiere aprobación expresa del gestor y conserva identidad, revisiones y marca diaria. Para el piloto vigente se usa el camino anterior. El cambio de vigencia necesita aceptación de producto. Si se exige caducidad máxima, usar una renovación de grupo con el horario guardado.
+Los trabajos existentes conservan la vigencia, el alcance y la configuración. La sustitución exige confirmación expresa del gestor. El nuevo trabajo hereda la marca diaria y el anterior conserva su identidad y su historial. El ensayo de las 09:00 usa el trabajo existente.
 
 Las acciones de acceso y horario son independientes. Una concesión de lectura deja intactos los envíos. El horario solo queda habilitado con consentimiento vigente y una revisión confirmada. Usar control de versión e idempotencia por intención. Si una respuesta se pierde, consultar el resultado de esa intención. Una edición confirmada conserva historial y deja inservible la revisión de entrega anterior. Un fallo preserva la última configuración válida, sujeta a que la autoridad todavía esté vigente. Una entrega incierta sigue sin reenvío automático.
 
@@ -38,4 +38,4 @@ La confirmación retira el trabajo anterior y habilita el resumen en la misma tr
 | Hora pasada, en silencio, inexistente o repetida por DST | Usar fecha local y políticas vigentes. La vista previa muestra la próxima ejecución elegible. |
 | Agenda sin entradas o fuente temporalmente indisponible | La primera se identifica como vacía. La segunda no afirma que el día esté libre. |
 
-El escenario `?estado=audiencia` del prototipo prueba el bloqueo hasta verificar. En el recorrido normal probar consentimiento, programación, edición de hora, pausa y retirada. Los cambios del prototipo viven en memoria y la transacción, vigencia y revalidación real son pruebas de la implementación futura.
+El escenario `?estado=audiencia` del prototipo prueba el bloqueo hasta verificar. En el recorrido normal probar consentimiento, programación, edición de hora, pausa y retirada. Los cambios del prototipo viven en memoria. La cualificación del candidato comprueba transacción, vigencia y revalidación con PostgreSQL y un grupo sintético. La entrega al grupo operativo se comprueba por separado.

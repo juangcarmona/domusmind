@@ -33,6 +33,8 @@ The candidate uses an explicit real bot mention and a one-use code that lasts te
 
 If several active shared shopping lists qualify, the bot shows available names and the syntax «@familia_bot añade leche a "Compra semanal"». Duplicate names require clarification in DomusMind. A receipt may be uncertain after an item commits. The member checks the authenticated list before making a new proposal.
 
+The candidate has passed synthetic qualification with PostgreSQL and a local Bot API transport. Product acceptance and activation in a real group are separate decisions.
+
 ## Product Acceptance
 
 From the same verified group, an explicit «Añade leche» presents one proposed item on the named list. An ambiguous request asks which list to use. Ordinary chat does not create an item. Duplicate confirmation and replay for one proposal converge on one item. An uncertain delivery results in no automatic repeat of the write or reply. Another member cannot approve on the sender's behalf. List archive, lost membership, changed group authority, cancellation or expiry prevent approval. A successful confirmation appears in the shared list and the next pending-shopping query.
