@@ -10,6 +10,8 @@ using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
@@ -183,6 +185,36 @@ public sealed class TelegramShoppingPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task ReceiverRecoveryKeepsManagerConsentButClosesOldProposalEpoch()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var old = scenario.Answers;
+        var f = old.Fixture;
+        var list = await scenario.AddList("Compra", "shopping");
+        var code = await scenario.Offer("@fixture_bot añade leche", 100);
+        f.Clock.Now = f.Clock.Now.AddSeconds(61);
+        await using var scope = f.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<TelegramStreamStore>();
+        var lease = (await store.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
+        Assert.True(lease.Epoch > old.Lease.Epoch);
+        f.Stream.Snapshot = new(true, lease.Epoch);
+        var recovered = new TelegramAnswerHarness(f, lease);
+        await recovered.Process([]);
+        await scope.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+            .RevalidateAsync(TelegramDatabaseFixture.BotId, lease.OwnerId, lease.Epoch, default);
+        var status = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
+        Assert.Equal("Verified", status.Pairing!.State);
+        Assert.True(status.ShoppingAction!.Enabled);
+
+        var current = new ShoppingScenario(recovered);
+        var confirmation = await current.Accept(code, 101);
+        Assert.True(await recovered.Produce(confirmation));
+        await recovered.Deliver(confirmation);
+        Assert.Contains("no está vigente", f.Messages.Sent.Last().Text);
+        Assert.Empty(await current.Items(list));
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task OptInAndRevocationLeaveAgendaJobGrantAndOccurrenceUntouched()
     {
         await using var scenario = await ShoppingScenario.CreateAsync();
@@ -201,6 +233,12 @@ public sealed class TelegramShoppingPostgreSqlTests
                 .ExecuteUpdateAsync(set => set.SetProperty(x => x.LocalDateFence, new DateOnly(2026, 12, 22)));
         }
         var original = await Snapshot();
+        await using (var db = f.Open())
+        {
+            await db.GetService<IMigrator>().MigrateAsync("20261222000359_ObserveAdmittedDocumentIndexes");
+            await db.Database.MigrateAsync();
+        }
+        Assert.Equal(original, await Snapshot());
         await scenario.SetConsent(false);
         f.Bot.Count++;
         var rejected = await Assert.ThrowsAsync<TelegramOperationException>(() => scenario.SetConsent(true));
@@ -235,7 +273,8 @@ public sealed class TelegramShoppingPostgreSqlTests
 
         public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true)
         {
-            var f = await TelegramDatabaseFixture.CreateAsync(configure: enableRuntime ? RegisterShopping : null, interceptor: fault);
+            var f = await TelegramDatabaseFixture.CreateAsync(configure: enableRuntime ? RegisterShopping : null,
+                recoverAfterRestart: true, interceptor: fault);
             try
             {
                 await f.Pair();

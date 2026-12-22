@@ -17,6 +17,8 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   const groupId = "-9007199254740993"; const humanId = "8000000001";
   const pairId = randomUUID(), bindingId = randomUUID(), challengeId = randomUUID(), grantId = randomUUID(), planId = randomUUID(), jobId = randomUUID();
   const integration = { enabled: true, canManage: true, pairing: null as null | { id: string; botId: string; botUsername: string; chatId: string; chatTitle: string; state: string; reason: string | null; generation: number }, bindings: [] as { id: string; personId: string; telegramUserId: string; isOwn: boolean }[], ownChallenge: null as null | { id: string; expiresAtUtc: string; observedTelegramUserId: string | null } };
+  const shoppingAction = { available: true, enabled: false, revision: 0 };
+  let shoppingWrites = 0;
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: groupId, receiverConnected: true, botAdministrator: true, problem: null,
     resources: [{ id: planId, label: "Synthetic shared Plan", capabilities: ["Agenda"] }], resourcesTruncated: false };
   const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [], inboxCaptureUrl: "http://fixture.invalid/inbox" };
@@ -37,7 +39,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     const answer = (value: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
     if (method === "GET") {
       if (suffix === "" && failStatus) { failStatus = false; return answer({ code: "telegram_unavailable" }, 503); }
-      if (suffix === "") return answer(integration);
+      if (suffix === "") return answer({ ...integration, shoppingAction });
       if (suffix === "/setup") return answer(setup);
       if (suffix === "/read-grant") return answer({ canManage: integration.canManage, disclosures, grant });
       if (suffix === "/jobs") return answer({ canManage: integration.canManage, jobs });
@@ -63,6 +65,14 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     if (suffix === "/audience") {
       expect(body).toEqual({ bindingIds: [bindingId] }); integration.pairing!.state = "Verified"; integration.pairing!.reason = null; integration.pairing!.generation++;
       return answer({ id: pairId, state: "Verified" });
+    }
+    if (suffix === "/shopping-action" && method === "PUT") {
+      expect(body).toEqual({ pairingId: pairId, pairingGeneration: integration.pairing?.generation,
+        expectedRevision: shoppingAction.revision, enabled: !shoppingAction.enabled });
+      shoppingWrites++;
+      shoppingAction.enabled = !shoppingAction.enabled;
+      shoppingAction.revision++;
+      return answer({ id: pairId, state: shoppingAction.enabled ? "Enabled" : "Revoked" });
     }
     if (suffix === "/shared-agenda" && method === "PUT") {
       sharedWrites++;
@@ -197,7 +207,19 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByRole("button", { name: "Refresh status" }).click(); await expect(row).toContainText("Uncertain; no automatic resend");
     failStatus = true; await page.getByRole("button", { name: "Refresh status" }).click(); await expect(page.getByRole("alert")).toContainText("Telegram could not be verified");
     await page.getByRole("button", { name: "Refresh status" }).click(); await expect(page.getByRole("alert")).toHaveCount(0);
-    await page.setViewportSize({ width: 390, height: 844 }); await audit("phone");
+    await page.setViewportSize({ width: 390, height: 844 });
+    const shopping = page.getByRole("region", { name: "Add shopping items from Telegram" });
+    const allowShopping = shopping.getByRole("button", { name: "Authorize adding shopping items" });
+    await expect(allowShopping).toBeDisabled();
+    await shopping.getByLabel("I authorize this shopping action in the verified group", { exact: false }).check();
+    await allowShopping.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(shopping.getByText("Adding shopping items is authorized.")).toBeVisible();
+    expect(shoppingWrites).toBe(1);
+    await shopping.getByRole("button", { name: "Revoke permission to add shopping items" }).click();
+    await expect(allowShopping).toBeDisabled();
+    expect(shoppingWrites).toBe(2);
+    await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
+    await audit("phone");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     await info.attach("telegram-synthetic-phone.png", { body: await page.screenshot(), contentType: "image/png" });
     page.once("dialog", dialog => dialog.accept()); await row.getByRole("button", { name: "Revoke job" }).click(); await expect(row).toContainText("Revoked");
@@ -240,6 +262,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByRole("button", { name: "Refresh status" }).click();
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Shared read permission" })).toHaveCount(0);
+    await expect(shopping).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Revoke my identity" })).toBeVisible();
   } finally { await page.unroute(pattern); }
 }
