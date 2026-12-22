@@ -12,7 +12,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
     SaveTelegramDocumentImport storage, TelegramDocumentImports imports, TelegramSendPacer pacer,
-    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, DocumentKnowledgeWork? familyIndexing = null)
+    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, DocumentAccess access, DocumentKnowledgeWork? familyIndexing = null)
 {
     public async Task ProcessOneAsync(CancellationToken ct)
     {
@@ -25,7 +25,15 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
             .OrderBy(x => x.CapturedAtUtc).FirstOrDefaultAsync(ct);
         if (row is null) return;
 
-        if (row.State is "Pending" or "Saving") await storage.SaveAsync(row, ct);
+        if (row.State is "Pending" or "Saving")
+        {
+            try { await storage.SaveAsync(row, ct); }
+            finally
+            {
+                // Apply a live roster change after the document transaction has committed or rolled back.
+                await imports.RevokeObservedApprovalAsync(ct);
+            }
+        }
         db.ChangeTracker.Clear();
         var stored = await db.Set<TelegramDocumentImportRecord>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == row.Id && (x.State == "Stored" || x.State == "Failed"), ct);
@@ -63,7 +71,9 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         }
 
         var text = url is null
-            ? "El PDF no se guardó en Documentos. Puedes reenviarlo con la indicación de guardado."
+            ? stored.ShareWithFamily
+                ? "El PDF no se guardó en Documentos. Puedes volver a adjuntarlo."
+                : "El PDF no se guardó en Documentos. Puedes volver a adjuntarlo con la indicación de guardado privado."
             : $"PDF guardado en Documentos. {url}";
         if (url is not null && stored.AllowGroupSearch)
             text += indexState switch
@@ -72,8 +82,10 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
                 "pending" => "\nLa búsqueda de contenido sigue pendiente.",
                 "no_text" => "\nEl PDF no contiene texto extraíble. Puedes descargarlo y encontrarlo por título en Documentos.",
                 "too_large" => "\nEl texto del PDF supera el límite para la búsqueda de contenido. Puedes descargar el original.",
-                "failed" => "\nNo se pudo preparar la búsqueda de contenido. Puedes volver a intentarlo en Documentos.",
-                _ => "\nLa búsqueda de contenido no está disponible. Puedes volver a intentarlo en Documentos sin subir el PDF otra vez.",
+                "failed" => "\nNo se pudo preparar la búsqueda de contenido. El original sigue disponible en Documentos.",
+                _ => stored.ShareWithFamily
+                    ? "\nLa búsqueda de contenido no está disponible ahora. Se volverá a intentar automáticamente, sin subir el PDF otra vez."
+                    : "\nLa búsqueda de contenido no está disponible. Puedes volver a intentarlo en Documentos sin subir el PDF otra vez.",
             };
         try
         {
@@ -115,8 +127,9 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
                     var source = new TelegramDocumentIndexConsent(row.PairingId, row.PairingGeneration, fileRevision);
                     var familyDocument = await db.Set<HouseholdDocument>().AsNoTracking()
                         .AnyAsync(document => document.Id == new DocumentId(documentId) && document.IsFamilyDocument, ct);
-                    var response = familyDocument && familyIndexing is not null
-                        ? await familyIndexing.EnrollAsync(row.FamilyId, new DocumentId(documentId), fileRevision, ct)
+                    if (familyDocument && familyIndexing is null) throw new DocumentException(503, "document_index_unavailable");
+                    var response = familyDocument
+                        ? await familyIndexing!.EnrollAsync(row.FamilyId, new DocumentId(documentId), fileRevision, ct)
                         : await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
                             documentId, true, source), ct);
                     state = response.State;
@@ -164,15 +177,13 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
     private async Task<bool> MaySendAsync(TelegramDocumentImportRecord intent, Guid? documentId, CancellationToken ct)
     {
         var before = await imports.AuthorityAsync(intent, checkLiveAudience: true, ct);
+        await imports.RevokeObservedApprovalAsync(ct);
         if (before is null) return false;
         var after = await imports.AuthorityAsync(intent, checkLiveAudience: false, ct);
         if (after is null || !before.SameRoster(after)) return false;
         if (documentId is not { } id) return true;
-        var document = await db.Set<HouseholdDocument>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == new DocumentId(id)
-            && x.FamilyId == new FamilyId(intent.FamilyId) && x.OwnerId == new MemberId(intent.PersonId), ct);
-        if (document is null) return false;
-        return !intent.ShareWithFamily || document.IsFamilyDocument && document.ShareWithWholeFamily || after.Roster.All(person => person.PersonId == intent.PersonId ||
-            document.Grants.Any(grant => grant.MemberId.Value == person.PersonId));
+        return await access.IsImportReceiptCurrentAsync(intent.FamilyId, id, intent.PersonId,
+            after.Roster.Select(person => person.PersonId).ToArray(), intent.ShareWithFamily, ct);
     }
 
     private Task<int> UpdateStateAsync(Guid id, string previous, string next, CancellationToken ct) =>

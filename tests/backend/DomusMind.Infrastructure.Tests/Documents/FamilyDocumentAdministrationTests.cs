@@ -33,6 +33,9 @@ public sealed partial class DocumentContentIndexPilotTests
         await using (var db = p.OpenDb())
         {
             var search = Search(p, db, index);
+            var narrow = scope with { IncludeFamilyKnowledge = false };
+            Assert.Empty(await search.SearchForGroupAsync("menú", narrow, _ => Task.FromResult<GroupDocumentSearchScope?>(narrow), default));
+            Assert.Empty(await search.SearchForGroupAsync("menú", scope, _ => Task.FromResult<GroupDocumentSearchScope?>(narrow), default));
             Assert.Equal(familyPdf.Id, Assert.Single(await search.SearchForGroupAsync("menú", scope,
                 _ => Task.FromResult<GroupDocumentSearchScope?>(scope), default)).Passage.DocumentId);
             Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new ReadDocument(p.Access(db), p.Storage)
@@ -217,7 +220,7 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     [DocumentQuestionPostgreSqlFact]
-    public async Task ImageOnlyPdfAndExternalReferenceStayUsableWithoutInventedTextOrFetch()
+    public async Task NoTextPdfAndExternalReferenceStayUsableWithoutInventedTextOrFetch()
     {
         await using var p = await Pilot.CreateAsync();
         var index = new FamilyIndex();
@@ -236,6 +239,104 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Empty(await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == new DocumentId(reference.Id)).ToListAsync());
         await Delete(p, reference); await RunWork(p, index);
         Assert.Contains($"document-{reference.Id:D}", index.RetiredSources);
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task ConfirmedRetryableIndexFailureEnrollsFreshRevisionWithoutUserIntervention()
+    {
+        await using var p = await Pilot.CreateAsync();
+        var index = new FamilyIndex { FailNextPublication = true };
+        var pdf = await FamilyPdf(p, p.Owner, "Retryable menu", Guid.NewGuid());
+        await RunWork(p, index);
+        await using (var db = p.OpenDb())
+            Assert.Equal("unavailable", (await db.Set<DocumentIndexWork>().SingleAsync()).State);
+        await RunWork(p, index, DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Equal(2, index.Publications.Count);
+        Assert.Single(index.WithdrawnRevisions);
+        await using var check = p.OpenDb();
+        Assert.Equal("ready", (await check.Set<DocumentIndexWork>().SingleAsync()).State);
+        Assert.Equal(pdf.Id, Assert.Single((await p.Search(index, new(p.FamilyId, p.Reader, "menu", "text"), default)).Passages).DocumentId);
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task RevokedAccessWhileWaitingForWriteCannotAdministerFamilyDocument()
+    {
+        await using var p = await Pilot.CreateAsync();
+        var pdf = await FamilyPdf(p, p.Reader, "Family menu", Guid.NewGuid());
+        await using var db = p.OpenDb();
+        var actual = new DocumentWriteLock(db);
+        var locks = new BeforeFenceLock(actual, async () =>
+        {
+            await using var revoke = p.OpenDb();
+            await revoke.UserFamilyAccesses.Where(x => x.UserId == p.Owner && x.FamilyId == p.FamilyId).ExecuteDeleteAsync();
+        });
+        var error = await Assert.ThrowsAsync<DocumentException>(() => new DeleteDocument(db, p.Access(db), locks,
+            p.Storage, new EventLogWriter(db), TimeProvider.System)
+            .Handle(new(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default));
+        Assert.Equal(403, error.Status);
+        Assert.Empty(p.Storage.Deletions());
+        Assert.NotNull(await new ReadDocument(p.Access(db), p.Storage).Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default));
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task FailedOriginalPurgeDoesNotBlockPermanentWithdrawalAndRetriesAfterRestart()
+    {
+        await using var p = await Pilot.CreateAsync();
+        var index = new FamilyIndex();
+        var pdf = await FamilyPdf(p, p.Owner, "Family menu", Guid.NewGuid());
+        await RunWork(p, index); await Delete(p, pdf);
+        var storage = new PurgeFailureStorage(p.Storage);
+        await using (var db = p.OpenDb())
+        {
+            var manager = new ManageDocumentContentIndex(db, p.Access(db), storage, new PdfDocumentTextExtractor(), new DocumentIndexWriteLock(db), index);
+            await new DocumentKnowledgeWork(db, storage, manager, TimeProvider.System).ProcessAsync(default);
+        }
+        Assert.True(Assert.Single(storage.Deletions()).WithdrawalCompleted);
+        Assert.Contains($"document-{pdf.Id:D}", index.RetiredSources);
+        var file = Assert.Single(storage.Deletions()).FileIds.Single();
+        using (var original = p.Storage.OpenPdf(p.FamilyId, file)) Assert.True(original.Length > 0);
+        await RunWork(p, index, DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Throws<DocumentException>(() => p.Storage.OpenPdf(p.FamilyId, file));
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task DocumentWriterRetainsOrderingAfterSqlCommitUntilRecoveryLedgerFinishes()
+    {
+        await using var p = await Pilot.CreateAsync();
+        await using var first = p.OpenDb();
+        await using var second = p.OpenDb();
+        var key = System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(p.FamilyId.ToByteArray());
+        var tx = await new DocumentWriteLock(first).BeginAsync(p.FamilyId, default);
+        try
+        {
+            await tx.CommitAsync(default);
+            Assert.False(await second.Database.SqlQuery<bool>(
+                $"SELECT pg_try_advisory_xact_lock({1212436292}, {key}) AS \"Value\"").SingleAsync());
+        }
+        finally { await tx.DisposeAsync(); }
+        Assert.True(await second.Database.SqlQuery<bool>(
+            $"SELECT pg_try_advisory_xact_lock({1212436292}, {key}) AS \"Value\"").SingleAsync());
+    }
+
+    private sealed class BeforeFenceLock(IDocumentWriteLock inner, Func<Task> wait) : IDocumentWriteLock
+    {
+        public async Task<IDocumentWriteTransaction> BeginAsync(Guid familyId, CancellationToken ct)
+        {
+            var tx = await inner.BeginAsync(familyId, ct); await wait(); return tx;
+        }
+        public Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct) => inner.FenceActorAsync(familyId, userId, ct);
+    }
+    private sealed class PurgeFailureStorage(IDocumentStorage inner) : IDocumentStorage
+    {
+        public bool IsEnabled => inner.IsEnabled; public bool IsAvailable => inner.IsAvailable;
+        public Task<IStagedPdf> StagePdfAsync(Guid familyId, Stream content, long length, CancellationToken ct) => inner.StagePdfAsync(familyId, content, length, ct);
+        public Stream OpenPdf(Guid familyId, Guid revisionId) => inner.OpenPdf(familyId, revisionId);
+        public IReadOnlyList<Guid> DeletedDocuments(Guid familyId) => inner.DeletedDocuments(familyId);
+        public IReadOnlyList<DocumentDeletion> Deletions() => inner.Deletions();
+        public IReadOnlyList<DocumentAccessSnapshot> AccessSnapshots(Guid familyId) => inner.AccessSnapshots(familyId);
+        public void RecordAccessSnapshot(DocumentAccessSnapshot value) => inner.RecordAccessSnapshot(value);
+        public void RecordDeletion(DocumentDeletion value) => inner.RecordDeletion(value);
+        public void PurgePdf(Guid familyId, Guid revisionId) => throw new IOException("Synthetic purge outage");
     }
 
     private sealed class FailingDocumentEvents : DomusMind.Application.Abstractions.Persistence.IEventLogWriter
@@ -281,7 +382,7 @@ public sealed partial class DocumentContentIndexPilotTests
     private static async Task<GroupDocumentSearchScope> FamilyScope(Pilot p)
     {
         await using var db = p.OpenDb();
-        return new(p.FamilyId, Guid.NewGuid(), 1, (await db.Families.Include(x => x.Members).SingleAsync()).Members.Select(x => x.Id).ToArray());
+        return new(p.FamilyId, Guid.NewGuid(), 1, (await db.Families.Include(x => x.Members).SingleAsync()).Members.Select(x => x.Id).ToArray(), true);
     }
     private sealed class WorkClock(DateTimeOffset now) : TimeProvider { public override DateTimeOffset GetUtcNow() => now; }
     private sealed class FamilyIndex : IYakerClient
@@ -291,6 +392,8 @@ public sealed partial class DocumentContentIndexPilotTests
         public HashSet<string> RetiredSources { get; } = [];
         public bool Available { get; set; } = true;
         public bool LoseNextPublicationReceipt { get; set; }
+        public bool FailNextPublication { get; set; }
+        public HashSet<string> WithdrawnRevisions { get; } = [];
         public bool PermanentAcknowledgement { get; set; } = true;
         public Func<Task>? DuringSearch { get; set; }
         private void RequireAvailable() { if (!Available) throw new HttpRequestException("Synthetic unavailable"); }
@@ -300,7 +403,9 @@ public sealed partial class DocumentContentIndexPilotTests
             if (RetiredSources.Contains(sourceKey)) throw new YakerRequestException(HttpStatusCode.Conflict, "source_retired", false);
             if (_operations.TryGetValue(publication.Revision, out var existing)) return Task.FromResult(existing);
             Publications[publication.Revision] = publication;
-            var result = new YakerOperation(Guid.NewGuid(), sourceKey, publication.Revision, "ready", publication.Revision, null);
+            var failed = FailNextPublication; FailNextPublication = false;
+            var result = new YakerOperation(Guid.NewGuid(), sourceKey, publication.Revision, failed ? "failed" : "ready",
+                failed ? null : publication.Revision, failed ? new YakerFailure("synthetic_transient", true) : null);
             _operations[publication.Revision] = result;
             if (LoseNextPublicationReceipt) { LoseNextPublicationReceipt = false; throw new IOException("Synthetic lost acknowledgement"); }
             return Task.FromResult(result);
@@ -313,7 +418,7 @@ public sealed partial class DocumentContentIndexPilotTests
                 .Select(pair => new YakerPassage(Publications[pair.Revision].Text, pair.SourceKey, pair.Revision, null, 1, 1)).ToArray();
         }
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit, CancellationToken ct) => throw new InvalidOperationException("Broad search forbidden");
-        public Task WithdrawAsync(string key, string revision, CancellationToken ct) => Task.CompletedTask;
+        public Task WithdrawAsync(string key, string revision, CancellationToken ct) { WithdrawnRevisions.Add(revision); return Task.CompletedTask; }
         public Task<bool> RetireExactRevisionAsync(string key, string revision, CancellationToken ct) => Task.FromResult(true);
         public Task<YakerSourceRetirement> RetireSourceAsync(string key, CancellationToken ct)
         { RequireAvailable();if (PermanentAcknowledgement) RetiredSources.Add(key);return Task.FromResult(new YakerSourceRetirement(PermanentAcknowledgement)); }

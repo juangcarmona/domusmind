@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(DomusMindDbContext))]
-    [Migration("20261222051427_FamilyDocumentAdministration")]
+    [Migration("20261222054801_FamilyDocumentAdministration")]
     partial class FamilyDocumentAdministration
     {
         /// <inheritdoc />
@@ -192,6 +192,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<long?>("FamilyKnowledgeConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_knowledge_consent_revision");
 
                     b.Property<string>("IndexState")
                         .HasMaxLength(16)
@@ -554,6 +558,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("DocumentAnswerConsentRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("document_answer_consent_revision");
+
+                    b.Property<int>("DocumentAnswerDisclosureRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_answer_disclosure_revision");
 
                     b.Property<long>("EvidenceEpoch")
                         .HasColumnType("bigint")

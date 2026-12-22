@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
+using DomusMind.Domain.Family;
 using DomusMind.Contracts.Chats.Telegram;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -67,7 +68,21 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException("No group composition is authorized"));
         await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
-        await ImportIndexedDocument(import, 190, "Menu", shared: true);
+        await SetCurrentDocumentAnswerConsent(import.Fixture, true);
+        var legacyId = await ImportIndexedDocument(import, 190, "Menu", shared: true);
+        // Recreate a pre-family-scope record: it retains its exact per-document Telegram grant,
+        // not the later family-wide knowledge approval or dynamic member policy.
+        await using (var legacyDb = import.Fixture.Open())
+        {
+            await legacyDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {legacyId}");
+            var legacy = await legacyDb.Set<HouseholdDocument>().SingleAsync(x => x.Id == new DocumentId(legacyId));
+            var reader = await legacyDb.Set<TelegramIdentityBindingRecord>().Where(binding => binding.UserId == import.Fixture.MemberId)
+                .Select(binding => binding.PersonId).SingleAsync();
+            legacy.SetReaders(new HashSet<MemberId> { new(reader) }, DateTime.UtcNow);
+            await legacyDb.SaveChangesAsync();
+        }
+        await SetCurrentDocumentAnswerConsent(import.Fixture, false);
 
         var search = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 191);
         Assert.True(await import.Answers.Produce(search));
@@ -76,9 +91,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         await SetCurrentDocumentAnswerConsent(import.Fixture, true);
         await SetCurrentDocumentAnswerConsent(import.Fixture, false);
-        var mismatched = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
-        Assert.True(await import.Answers.Produce(mismatched));
-        await import.Answers.Deliver(mismatched);
+        var afterRenewal = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
+        Assert.True(await import.Answers.Produce(afterRenewal));
+        await import.Answers.Deliver(afterRenewal);
         Assert.Contains("Encontré estos pasajes", import.Fixture.Messages.Sent.Last().Text);
         Assert.Empty(herd.Inputs);
     }
@@ -219,6 +234,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddSingleton<IHerdDocumentAnswersClient>(herd);
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+            services.AddScoped<ManageDocumentContentIndex>();
+            services.AddScoped<DocumentKnowledgeWork>();
             services.AddScoped<TelegramGroupDocumentAnswers>();
         });
     }
@@ -247,7 +264,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var settings = await GetIntegration(f);
         var pairing = settings.Pairing!;
         return await f.Send(new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.ManagerId,
-            new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled)));
+            new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled, settings.DocumentAnswers.DisclosureRevision)));
     }
 
     private static HerdDocumentAnswer ExtractiveAnswer(string id, string quote) =>

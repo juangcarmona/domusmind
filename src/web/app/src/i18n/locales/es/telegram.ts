@@ -1,14 +1,15 @@
 export default {
   herdSpecialist: { consent: "Autorizo a Shepherd local a contestar peticiones explícitas de especialista con la Agenda o las listas autorizadas.", allowed: "Se permiten peticiones explícitas de Agenda o listas a Shepherd." },
   documentAnswers: {
-    title: "Respuestas sobre documentos",
-    scope: "Herd procesa las preguntas y los fragmentos relevantes de forma local. En «{{group}}» se pueden hacer preguntas sobre los documentos indexados que ya se comparten con todo el grupo verificado. Se mantienen los permisos de cada documento.",
-    needsGroup: "Verifica el grupo para activar las respuestas sobre documentos.",
+    title: "Documentos familiares en Telegram",
+    scope: "Permite que DomusMind guarde e indexe los PDF que adjunten las personas vinculadas a «{{group}}». Herd procesa las preguntas y los fragmentos relevantes de forma local. Las respuestas usan documentos indexados compartidos con todo el grupo verificado y respetan los permisos de cada archivo.",
+    needsGroup: "Verifica el grupo antes de activar esta opción.",
     unavailable: "Las respuestas locales sobre documentos no están disponibles en este momento.",
-    enabled: "Las respuestas sobre documentos están activadas para este grupo.",
-    disabled: "Las respuestas sobre documentos están desactivadas.",
-    enable: "Activar respuestas sobre documentos",
-    disable: "Desactivar respuestas sobre documentos",
+    enabled: "El guardado de PDF y las respuestas locales están autorizados en este grupo.",
+    review: "Las respuestas locales están autorizadas. Revisa el nuevo alcance para permitir el guardado y la indexación de PDF.",
+    disabled: "El guardado de PDF y las respuestas locales están desactivados.",
+    enable: "Permitir el guardado de PDF y las respuestas locales",
+    disable: "Desactivar documentos familiares",
   },
   shopping: {
     title: "Añadir artículos de compra desde Telegram",
@@ -68,7 +69,7 @@ export default {
   usage: {
     title: "Cómo usar el bot en el grupo",
     request: "Pide ayuda en el grupo con",
-    documents: "Si la importación está habilitada, adjunta un PDF original en un mensaje nuevo y elige uno de estos pies de foto. Consultar y buscar por contenido también requiere que esté habilitada la búsqueda en el grupo.",
+    documents: "Cuando un gestor apruebe los documentos familiares, adjunta un PDF para compartirlo con el grupo. Usa el pie de foto privado de abajo para guardar un PDF original solo para ti.",
   },
   "herdBoundary": "Las notificaciones existentes de Herd tienen su propia autorización. No habilitan lecturas ni publicaciones de DomusMind.",
   "groupTitle": "Grupo privado",
@@ -184,6 +185,7 @@ export default {
     "Failed": "Fallido"
   },
   "reasons": {
+    "document_answer_disclosure_changed": "El alcance de esta opción ha cambiado. Revísalo antes de activarla.",
     "document_answers_unavailable": "Las respuestas locales sobre documentos no están disponibles en este momento.",
     "concurrent_or_conflicting_change": "Los ajustes de Telegram han cambiado. Revisa los ajustes actuales y vuelve a intentarlo.",
     "bot_administrator_required": "Haz administrador al bot configurado con los permisos mínimos; actualiza y verifica la audiencia completa.",

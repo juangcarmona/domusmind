@@ -19,3 +19,5 @@ Managed file content, version metadata, authorization state and associations hav
 ## Measurement
 
 Repeatable backup/restore and corruption/reconciliation tests demonstrate the accepted recovery objectives. Storage and database restore sequencing is documented; orphaned bytes and dangling metadata are detectable and recoverable or safely removable.
+
+Restore must retain newer deletion and permission-restriction records independently of the checkpoint. Effective access is the intersection of database policy and the retained recovery restriction; a ledger alone cannot grant access. If the latest records are unavailable, recovered reads remain quarantined pending reconciliation. A deleted source cannot be republished by restoring an older database or retrying an old creation request.

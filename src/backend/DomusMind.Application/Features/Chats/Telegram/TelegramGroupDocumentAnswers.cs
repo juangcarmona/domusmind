@@ -21,10 +21,6 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     public bool Enabled => storage.IsEnabled;
     public bool Available => Enabled && herd is not null;
 
-    internal static long ConsentRevision(TelegramPairingRecord pairing) =>
-        pairing.State == "Verified" && pairing.DocumentAnswerAuthorizerUserId.HasValue
-            && pairing.DocumentAnswerConsentGeneration == pairing.Generation ? pairing.DocumentAnswerConsentRevision : 0;
-
     public static bool IsExplicitQuestion(string message, bool includeAnswers = false)
     {
         var text = QuestionText(message);
@@ -144,7 +140,8 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             pairing.Id == execution.PairingId && pairing.FamilyId == execution.FamilyId && pairing.State == "Verified" &&
             pairing.Generation == execution.PairingGeneration && pairing.EvidenceEpoch == execution.StreamEpoch &&
             pairing.DocumentAnswerConsentGeneration == pairing.Generation &&
-            pairing.DocumentAnswerConsentRevision == execution.GrantRevision);
+            pairing.DocumentAnswerConsentRevision == execution.GrantRevision &&
+            pairing.DocumentAnswerDisclosureRevision == TelegramDocumentAnswerConsent.CurrentDisclosureRevision);
         var authorizer = await pairings.Select(pairing => pairing.DocumentAnswerAuthorizerUserId).SingleOrDefaultAsync(ct);
         if (authorizer is null) return false;
         try { await access.RequireManagerAsync(execution.FamilyId, authorizer.Value, ct); }
@@ -183,19 +180,10 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             || !bindings.Any(binding => binding.Id == execution.BindingId && binding.Revision == execution.BindingRevision))
             return null;
         var (reason, epoch) = await audience.EvaluateAsync(pairing, ids, ct);
-        if (ConsentRevision(pairing) > 0 && reason is
-            "audience_changed" or "membership_changed" or "identity_changed" or "roster_invalid" or "destination_changed")
-        {
-            // A confirmed change must require new consent even if the group later returns to its former roster.
-            await db.Set<TelegramPairingRecord>().Where(item => item.Id == pairing.Id && item.Revision == pairing.Revision)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(item => item.DocumentAnswerAuthorizerUserId, (Guid?)null)
-                    .SetProperty(item => item.DocumentAnswerConsentGeneration, (long?)null)
-                    .SetProperty(item => item.DocumentAnswerConsentRevision, item => item.DocumentAnswerConsentRevision + 1)
-                    .SetProperty(item => item.Revision, item => item.Revision + 1), ct);
-        }
+        await TelegramDocumentAnswerConsent.RevokeForAudienceChangeAsync(db, pairing, reason, ct);
         return reason is null && epoch == execution.StreamEpoch ? new(pairing.FamilyId, pairing.Id, pairing.Generation,
-            bindings.Select(binding => MemberId.From(binding.PersonId)).ToArray()) : null;
+            bindings.Select(binding => MemberId.From(binding.PersonId)).ToArray(),
+            TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing) && await ConsentIsCurrentAsync(execution, ct)) : null;
     }
 
     private string? DocumentsUrl() => links.InboxCaptureUrl is { } url

@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text.Json;
+using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -14,6 +15,7 @@ using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using UglyToad.PdfPig.Writer;
 using UglyToad.PdfPig.Core;
@@ -27,13 +29,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Foreign_and_passive_attachments_are_ignored_and_a_member_can_share_a_pdf_once()
     {
         if (!OperatingSystem.IsLinux()) return;
-        await using var harness = await ImportHarness.CreateAsync();
+        await using var harness = await ImportHarness.CreateAsync(configure: AddFamilyIntakeApproval);
         await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 10, mention: false);
         await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 11, forwarded: true);
         await harness.ReceiveAsync("@fixture_bot guarda para la familia: Ignorar", 12, senderId: 11110);
         await harness.ProcessAsync();
         Assert.Equal(0, harness.Files.Calls);
         Assert.Empty(harness.Fixture.Messages.Sent);
+        await SetCurrentDocumentAnswerConsent(harness.Fixture, true);
 
         const string caption = "@fixture_bot guarda y permite buscar para la familia: MENÚ SINTÉTICO";
         await harness.ReceiveAsync(caption, 13);
@@ -47,7 +50,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
         Assert.Equal("MENÚ SINTÉTICO", document.Title);
         Assert.Equal(harness.Fixture.ManagerPersonId, document.OwnerId.Value);
-        Assert.Single(document.Grants);
+        Assert.True(document.IsFamilyDocument);
+        Assert.True(document.ShareWithWholeFamily);
+        Assert.Empty(document.Grants);
         Assert.Equal(intent.PairingId, document.TelegramPairingId);
         Assert.Equal(intent.PairingGeneration, document.TelegramPairingGeneration);
         Assert.Equal(revision.Id, document.TelegramShareFileRevisionId);
@@ -72,7 +77,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Audience_changes_before_or_during_download_leave_no_document_or_receipt()
     {
         if (!OperatingSystem.IsLinux()) return;
-        await using var harness = await ImportHarness.CreateAsync();
+        await using var harness = await ImportHarness.CreateAsync(approveFamilyKnowledge: true);
         const string caption = "@fixture_bot guarda para la familia: PRUEBA DE REVOCACIÓN";
         await harness.ReceiveAsync(caption, 20);
         harness.Fixture.Bot.Count = 4;
@@ -80,6 +85,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal(0, harness.Files.Calls);
 
         harness.Fixture.Bot.Count = 3;
+        await SetCurrentDocumentAnswerConsent(harness.Fixture, true);
         await harness.ReceiveAsync(caption, 21);
         harness.Files.DuringOpen = async () => await harness.Fixture.Send(
             new RevokeTelegramIdentityCommand(harness.Fixture.FamilyId, harness.Fixture.MemberId));
@@ -154,7 +160,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Audience_change_after_commit_suppresses_the_receipt_and_keeps_custody()
     {
         if (!OperatingSystem.IsLinux()) return;
-        await using var harness = await ImportHarness.CreateAsync();
+        await using var harness = await ImportHarness.CreateAsync(approveFamilyKnowledge: true);
         int observations = 0;
         harness.Fixture.Bot.DuringCount = async () =>
         {
@@ -186,7 +192,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        });
+        }, approveFamilyKnowledge: true);
         var f = harness.Fixture;
         await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú del colegio", 150);
         await harness.ProcessAsync();
@@ -216,7 +222,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await h.Deliver(execution);
             var reply = f.Messages.Sent.Last();
             Assert.Equal(20, reply.Reply);
-            Assert.Contains("DomusMind · Documentos", reply.Text);
+            Assert.Contains("Herd · Documentos", reply.Text);
             Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("pág. 1 · versión 1", reply.Text);
             Assert.Contains($"/documents/{imported.Value:D}?revision=1&page=1", reply.Text);
@@ -250,6 +256,20 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         return builder.Build();
     }
 
+    private static void AddFamilyIntakeApproval(IServiceCollection services)
+    {
+        services.TryAddScoped<TelegramGroupDocumentAnswers>();
+        services.TryAddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
+        services.TryAddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+        services.TryAddScoped<ManageDocumentContentIndex>();
+        services.TryAddScoped<DocumentKnowledgeWork>();
+        services.TryAddSingleton<IHerdDocumentAnswersClient>(new GroupAnswerHerd(input =>
+        {
+            var evidence = Assert.Single(input.Evidence);
+            return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(evidence.Id, "Lunes: lentejas"));
+        }));
+    }
+
     private sealed class ImportHarness(TelegramDatabaseFixture fixture, TelegramStreamRecord lease, string root,
         FakeFiles files, CommitControl commit) : IAsyncDisposable
     {
@@ -261,7 +281,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         [SupportedOSPlatform("linux")]
         public static async Task<ImportHarness> CreateAsync(byte[]? pdf = null, IConfiguration? configuration = null,
-            Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false)
+            Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, bool approveFamilyKnowledge = false)
         {
             var volume = Path.Combine(Path.GetTempPath(), $"dm-import-{Guid.NewGuid():N}");
             Directory.CreateDirectory(volume, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
@@ -282,6 +302,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                     new DocumentWriteLock(sp.GetRequiredService<DomusMindDbContext>()), commit));
                 services.AddScoped<IEventLogWriter, EventLogWriter>();
                 configure?.Invoke(services);
+                if (approveFamilyKnowledge) AddFamilyIntakeApproval(services);
             }, recoverAfterRestart: recoverAfterRestart);
 
             await fixture.Pair();
@@ -295,28 +316,35 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             fixture.Bot.Count = 3;
             Assert.Equal("Verified", (await fixture.Send(new AttestTelegramAudienceCommand(fixture.FamilyId,
                 fixture.ManagerId, [first, second]))).State);
+            if (approveFamilyKnowledge)
+                Assert.Equal("Enabled", (await SetCurrentDocumentAnswerConsent(fixture, true)).State);
             return new ImportHarness(fixture, lease, volume, files, commit);
         }
 
         public async Task ReceiveAsync(string? caption, long id, bool mention = true, bool forwarded = false,
-            long senderId = TelegramDatabaseFixture.HumanId, string mimeType = "application/pdf")
+            long senderId = TelegramDatabaseFixture.HumanId, string mimeType = "application/pdf",
+            string? filename = null, bool botSender = false, long? messageId = null, bool automaticForward = false,
+            bool forwardedFromBot = false, bool asText = false)
         {
             var message = new Dictionary<string, object>
             {
                 ["chat"] = new { id = TelegramDatabaseFixture.ChatId, type = "supergroup" },
-                ["from"] = new { id = senderId, is_bot = false },
-                ["message_id"] = id,
+                ["from"] = new { id = senderId, is_bot = botSender },
+                ["message_id"] = messageId ?? id,
                 ["date"] = fixture.Clock.Now.ToUnixTimeSeconds(),
-                ["document"] = new { file_id = "synthetic-file_1", file_size = Files.Bytes.Length, mime_type = mimeType },
             };
+            if (!asText)
+                message["document"] = new { file_id = "synthetic-file_1", file_size = Files.Bytes.Length, mime_type = mimeType, file_name = filename };
             if (caption is not null)
             {
-                message["caption"] = caption;
+                message[asText ? "text" : "caption"] = caption;
                 var offset = caption.IndexOf("@fixture_bot", StringComparison.Ordinal);
                 if (mention && offset >= 0)
-                    message["caption_entities"] = new[] { new { type = "mention", offset, length = 12 } };
+                    message[asText ? "entities" : "caption_entities"] = new[] { new { type = "mention", offset, length = 12 } };
             }
             if (forwarded) message["forward_origin"] = new { type = "hidden_user" };
+            if (forwardedFromBot) message["forward_origin"] = new { type = "user", sender_user = new { is_bot = true } };
+            if (automaticForward) message["is_automatic_forward"] = true;
             var raw = JsonSerializer.SerializeToElement(new { update_id = id, message });
             var bot = new TelegramBotIdentity(TelegramDatabaseFixture.BotId, "fixture_bot");
             await using var scope = fixture.Services.CreateAsyncScope();
@@ -381,6 +409,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         public async Task<IDocumentWriteTransaction> BeginAsync(Guid familyId, CancellationToken ct) =>
             new Transaction(await actual.BeginAsync(familyId, ct), control);
+
+        public Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct) => actual.FenceActorAsync(familyId, userId, ct);
 
         private sealed class Transaction(IDocumentWriteTransaction actual, CommitControl control) : IDocumentWriteTransaction
         {

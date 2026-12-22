@@ -164,9 +164,15 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
         return await SaveAsync(document, owner, tx, ct);
     }
 
-    private Task<HouseholdDocument?> FindCreationAsync(Guid familyId, MemberId owner, Guid requestId,
-        CancellationToken ct) => access.Owned(familyId, owner)
-            .SingleOrDefaultAsync(x => x.CreationRequestId == requestId, ct);
+    private async Task<HouseholdDocument?> FindCreationAsync(Guid familyId, MemberId owner, Guid requestId,
+        CancellationToken ct)
+    {
+        var document = await db.Set<HouseholdDocument>().SingleOrDefaultAsync(x => x.FamilyId == new FamilyId(familyId)
+            && x.OwnerId == owner && x.CreationRequestId == requestId, ct);
+        if (document is not null && (document.DeletedAtUtc is not null || storage.DeletedDocuments(familyId).Contains(document.Id.Value)))
+            throw new DocumentException(410, "document_deleted");
+        return document;
+    }
 
     private async Task<HouseholdDocument> GetManagedAsync(Guid familyId, MemberId owner, Guid documentId,
         CancellationToken ct) {

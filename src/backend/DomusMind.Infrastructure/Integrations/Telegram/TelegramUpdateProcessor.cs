@@ -53,7 +53,10 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             RequireOwner(stream, owner, epoch);
             if (item.Id < stream.NextOffset) continue;
             if (proof is not null) await observations.CommitAsync(proof, ct);
-            if (execution is not null && await admission.IsCurrentAsync(execution, ct)
+            TelegramDocumentImportRecord? import = null;
+            if (imports is not null && item.Pdf is { } pdf && pdf.SentAtUtc >= stream.TimeFloorUtc)
+                import = await imports.AdmitAsync(pdf, bot.Id, item.Id, owner, epoch, ct);
+            if (import is null && execution is not null && await admission.IsCurrentAsync(execution, ct)
                 && !await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.BotId == bot.Id && x.UpdateId == item.Id, ct))
             {
                 execution.ProcessOwnerId = owner; execution.SourceSentAtUtc = message!.SentAtUtc;
@@ -61,9 +64,6 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 execution.InputCiphertext = bodies.Protect(execution.Id, "input", input, execution.BodyExpiresAtUtc);
                 db.Set<TelegramExecutionRecord>().Add(execution);
             }
-            TelegramDocumentImportRecord? import = null;
-            if (imports is not null && item.Pdf is { } pdf && pdf.SentAtUtc >= stream.TimeFloorUtc)
-                import = await imports.AdmitAsync(pdf, bot.Id, item.Id, owner, epoch, ct);
             stream.NextOffset = item.Id + 1;
             RequireOwner(stream, owner, epoch);
             try { await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); }

@@ -1,14 +1,15 @@
 export default {
   herdSpecialist: { consent: "I allow local Shepherd to answer explicit specialist requests using the authorized Agenda or lists.", allowed: "Explicit Agenda or list requests to Shepherd are allowed." },
   documentAnswers: {
-    title: "Document answers",
-    scope: "Herd processes questions and relevant excerpts locally. People in “{{group}}” can ask about indexed documents already shared with everyone in the verified group. File permissions still apply.",
-    needsGroup: "Verify the group before enabling document answers.",
+    title: "Family documents in Telegram",
+    scope: "Allow DomusMind to save and index PDFs that linked members attach to “{{group}}”. Herd processes questions and relevant excerpts locally. Answers use indexed documents shared with everyone in the verified group, and file permissions still apply.",
+    needsGroup: "Verify the group before enabling this feature.",
     unavailable: "Local document answers are currently unavailable.",
-    enabled: "Document answers are enabled for this group.",
-    disabled: "Document answers are disabled.",
-    enable: "Enable document answers",
-    disable: "Disable document answers",
+    enabled: "PDF saving and local document answers are approved for this group.",
+    review: "Local answers are approved. Review the expanded scope to allow PDF saving and indexing.",
+    disabled: "PDF saving and local document answers are off.",
+    enable: "Allow PDF saving and local answers",
+    disable: "Turn off family documents",
   },
   shopping: {
     title: "Add shopping items from Telegram",
@@ -68,7 +69,7 @@ export default {
   usage: {
     title: "How to use the bot in the group",
     request: "Ask for help in the group with",
-    documents: "If importing is enabled, attach an original PDF in a new message and choose one of these captions. Asking about document contents also requires group search to be enabled.",
+    documents: "After a manager approves family documents, attach a PDF to share it with the group. Use the private caption below to save an original PDF just for yourself.",
   },
   "herdBoundary": "Existing Herd notifications use their own authorization. They do not enable DomusMind household reads or publications.",
   "groupTitle": "Private group",
@@ -184,6 +185,7 @@ export default {
     "Failed": "Failed"
   },
   "reasons": {
+    "document_answer_disclosure_changed": "The scope of this feature has changed. Review it before enabling it.",
     "document_answers_unavailable": "Local document answers are currently unavailable.",
     "concurrent_or_conflicting_change": "These Telegram settings changed. Review the current settings and try again.",
     "bot_administrator_required": "Make the configured bot a minimum-rights administrator, then refresh and verify the full audience.",

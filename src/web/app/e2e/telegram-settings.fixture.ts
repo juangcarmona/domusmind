@@ -18,7 +18,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   const pairId = randomUUID(), bindingId = randomUUID(), challengeId = randomUUID(), grantId = randomUUID(), planId = randomUUID(), jobId = randomUUID();
   const integration = { enabled: true, canManage: true, pairing: null as null | { id: string; botId: string; botUsername: string; chatId: string; chatTitle: string; state: string; reason: string | null; generation: number }, bindings: [] as { id: string; personId: string; telegramUserId: string; isOwn: boolean }[], ownChallenge: null as null | { id: string; expiresAtUtc: string; observedTelegramUserId: string | null } };
   const shoppingAction = { available: true, enabled: false, revision: 0 };
-  const documentAnswers = { available: true, enabled: false, revision: 0 };
+  const documentAnswers = { available: true, enabled: false, revision: 0, disclosureRevision: 1, familyPdfIntakeApproved: false };
   let shoppingWrites = 0;
   let documentAnswerWrites = 0;
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: groupId, receiverConnected: true, botAdministrator: true, problem: null,
@@ -90,9 +90,11 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     }
     if (suffix === "/document-answers" && method === "PUT") {
       expect(body).toEqual({ pairingId: pairId, pairingGeneration: integration.pairing?.generation,
-        expectedRevision: documentAnswers.revision, enabled: !documentAnswers.enabled });
+        expectedRevision: documentAnswers.revision, enabled: !documentAnswers.familyPdfIntakeApproved,
+        disclosureRevision: documentAnswers.disclosureRevision });
       documentAnswerWrites++;
-      documentAnswers.enabled = !documentAnswers.enabled;
+      documentAnswers.enabled = body?.enabled === true;
+      documentAnswers.familyPdfIntakeApproved = documentAnswers.enabled;
       documentAnswers.revision++;
       return answer({ id: pairId, state: documentAnswers.enabled ? "Enabled" : "Revoked" });
     }
@@ -202,17 +204,21 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(page.getByText("@fixture_bot guarda en privado: Contrato", { exact: true })).toBeVisible();
     await expect(page.getByText("@fixture_bot guarda y permite buscar para la familia: Menú enero", { exact: true })).toBeVisible();
     await usage.click();
-    const documents = page.getByRole("region", { name: "Document answers" });
-    await expect(documents.getByText(/Herd processes questions and relevant excerpts locally/)).toBeVisible();
-    await expect(documents.getByText("Document answers are disabled.")).toBeVisible();
-    await documents.getByRole("button", { name: "Enable document answers" })
+    const documents = page.getByRole("region", { name: "Family documents in Telegram" });
+    await expect(documents.getByText(/save and index PDFs that linked members attach/)).toBeVisible();
+    await expect(documents.getByText("PDF saving and local document answers are off.")).toBeVisible();
+    documentAnswers.enabled = true;
+    documentAnswers.revision++;
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(documents.getByText("Local answers are approved. Review the expanded scope to allow PDF saving and indexing.")).toBeVisible();
+    await documents.getByRole("button", { name: "Allow PDF saving and local answers" })
       .evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
-    await expect(documents.getByText("Document answers are enabled for this group.")).toBeVisible();
+    await expect(documents.getByText("PDF saving and local document answers are approved for this group.")).toBeVisible();
     expect(documentAnswerWrites).toBe(1);
     await page.getByRole("button", { name: "Refresh status" }).click();
-    await expect(documents.getByRole("button", { name: "Disable document answers" })).toBeVisible();
-    await documents.getByRole("button", { name: "Disable document answers" }).click();
-    await expect(documents.getByText("Document answers are disabled.")).toBeVisible();
+    await expect(documents.getByRole("button", { name: "Turn off family documents" })).toBeVisible();
+    await documents.getByRole("button", { name: "Turn off family documents" }).click();
+    await expect(documents.getByText("PDF saving and local document answers are off.")).toBeVisible();
     expect(documentAnswerWrites).toBe(2);
     expect(sharedWrites).toBe(0);
     await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");

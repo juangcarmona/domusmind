@@ -16,7 +16,7 @@ public sealed record SearchDocumentContentQuery(Guid FamilyId, Guid UserId, stri
     : IQuery<DocumentContentSearchModel>;
 
 public sealed record GroupDocumentSearchScope(Guid FamilyId, Guid PairingId, long PairingGeneration,
-    IReadOnlyList<MemberId> Roster);
+    IReadOnlyList<MemberId> Roster, bool IncludeFamilyKnowledge = false);
 
 public sealed record GroupDocumentEvidence(Guid DocumentId, string SourceRevision, int FileRevision);
 
@@ -212,10 +212,10 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
                join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
                where document.FamilyId == family && index.FamilyId == scope.FamilyId
                     && (document.IsFamilyDocument
-                        ? document.ShareWithWholeFamily || db.Set<Domain.Family.Family>()
+                        ? scope.IncludeFamilyKnowledge && (document.ShareWithWholeFamily || db.Set<Domain.Family.Family>()
                             .Where(home => home.Id == family).SelectMany(home => home.Members)
                             .Count(member => roster.Contains(member.Id) && (member.IsManager && member.Role == MemberRole.Adult
-                                || document.Grants.Any(grant => grant.MemberId == member.Id))) == roster.Length
+                                || document.Grants.Any(grant => grant.MemberId == member.Id))) == roster.Length)
                         : document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
                             && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
                             && roster.Contains(document.OwnerId)

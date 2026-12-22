@@ -16,7 +16,7 @@ export const telegramApi = {
     send<Mutation>(`${root(f)}/shared-agenda/replace`, "POST", body),
   setShoppingAction: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean }) =>
     send<Mutation>(root(f) + "/shopping-action", "PUT", body),
-  setDocumentAnswers: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean }) =>
+  setDocumentAnswers: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean; disclosureRevision: number }) =>
     send<Mutation>(root(f) + "/document-answers", "PUT", body),
   revokeSharedAgenda: (f: string, grantId: string, expectedGrantRevision: number) =>
     send<Mutation>(`${root(f)}/shared-agenda/revoke`, "POST", { grantId, expectedGrantRevision }),

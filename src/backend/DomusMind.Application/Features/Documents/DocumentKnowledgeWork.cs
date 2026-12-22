@@ -34,8 +34,16 @@ public sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentStora
             timeout.CancelAfter(TimeSpan.FromSeconds(30));
             try
             {
-                var result = await indexing.EnrollFamilyAsync(item.FamilyId, id, item.FileId, timeout.Token);
-                state = result.State;
+                // Admitted operations are observed fairly by DocumentIndexObserver. This queue owns
+                // missing/uncertain admission and retries after a confirmed terminal operation failure.
+                var admitted = await db.Set<DocumentContentIndex>().AsNoTracking().AnyAsync(index =>
+                    index.DocumentId == id && index.FileId == item.FileId && index.State == "pending" && index.OperationId != null, ct);
+                if (admitted) state = "pending";
+                else
+                {
+                    var result = await indexing.EnrollFamilyAsync(item.FamilyId, id, item.FileId, timeout.Token);
+                    state = result.State == "failed" && result.Retryable ? "unavailable" : result.State;
+                }
             }
             catch (DocumentException failure)
             {
@@ -46,6 +54,7 @@ public sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentStora
                     "document_index_text_too_large" => "too_large",
                     "document_not_found" => "cancelled",
                     "document_revision_changed" => "cancelled",
+                    "document_index_disabled" => "cancelled",
                     _ => "unavailable",
                 };
             }

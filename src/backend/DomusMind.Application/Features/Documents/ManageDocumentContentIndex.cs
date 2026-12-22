@@ -73,9 +73,14 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
             if (!command.Enabled)
             {
                 if (index is not null) await WithdrawAsync(index, ct);
+                await db.Set<DocumentIndexWork>().Where(work => work.DocumentId == documentId)
+                    .ExecuteUpdateAsync(set => set.SetProperty(work => work.State, "cancelled"), ct);
                 return new("disabled", number);
             }
 
+            await db.Set<DocumentIndexWork>().Where(work => work.DocumentId == documentId && work.FileId == fileId)
+                .ExecuteUpdateAsync(set => set.SetProperty(work => work.State, "queued")
+                    .SetProperty(work => work.NextAttemptAtUtc, DateTime.MinValue).SetProperty(work => work.ErrorCode, (string?)null), ct);
             return await EnrollAsync(command, documentId, index, fileId, number, ct);
         }
         catch (YakerRequestException ex) when (ex.Code == "source_too_large" &&
@@ -123,9 +128,14 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     public async Task<DocumentContentIndexModel> EnrollFamilyAsync(Guid familyId, DocumentId id, Guid expectedFile, CancellationToken ct)
     {
         await using var mutation = await serialization.AcquireAsync(id.Value, ct);
-        async Task<FileProjection> Current(CancellationToken token) =>
-            await SelectFile(access.Active(familyId).Where(document => document.IsFamilyDocument).AsNoTracking(), id)
+        async Task<FileProjection> Current(CancellationToken token)
+        {
+            if (await db.Set<DocumentIndexWork>().AsNoTracking().AnyAsync(work => work.DocumentId == id
+                && work.FileId == expectedFile && work.State == "cancelled", token))
+                throw new DocumentException(409, "document_index_disabled");
+            return await SelectFile(access.Active(familyId).Where(document => document.IsFamilyDocument).AsNoTracking(), id)
                 .SingleOrDefaultAsync(token) ?? throw NotFound();
+        }
         var file = await Current(ct);
         if (file.Id != expectedFile || file.Number is not { } number)
             throw new DocumentException(409, "document_revision_changed");
@@ -137,6 +147,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     {
         if (yaker is null) throw SearchDocumentContent.Unavailable();
         var id = new DocumentId(deletion.DocumentId);
+        await using var mutation = await serialization.AcquireAsync(id.Value, ct);
         var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(item => item.DocumentId == id, ct);
         if (index is not null)
         {
@@ -170,14 +181,18 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
             await WithdrawAsync(index, ct);
 
         var sourceKey = DocumentContentIndex.SourceKey(documentId);
-        if (index is { State: "pending", OperationId: { } operationId } && sameFile)
+        if (index is { State: "pending" or "failed", OperationId: { } operationId } && sameFile)
         {
             var known = await yaker.GetOperationAsync(operationId, ct);
+            if (known.Id != operationId || !index.Matches(known)) throw SearchDocumentContent.Unavailable();
             if (known.State != "failed" || known.Failure?.Retryable != true)
             {
                 if (command.TelegramConsent is null) index.AllowWebObservation();
                 return await ObserveAsync(index, known, ct);
             }
+            // A confirmed retryable failure needs a fresh immutable revision, after fencing the failed one.
+            // Unknown admission never comes here and keeps its original publication identity.
+            await WithdrawAsync(index, ct);
         }
 
         using var pdf = storage.OpenPdf(command.FamilyId, fileId);
@@ -232,7 +247,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
 
         index.Observe(operation.Id, operation.State);
         await db.SaveChangesAsync(ct);
-        return new(index.State, index.FileRevision);
+        return new(index.State, index.FileRevision, operation.Failure?.Retryable == true);
     }
 
     private async Task WithdrawAsync(DocumentContentIndex index, CancellationToken ct)

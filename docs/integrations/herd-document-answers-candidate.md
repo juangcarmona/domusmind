@@ -20,7 +20,9 @@ Run the question and Herd client tests in `DomusMind.Infrastructure.Tests` with 
 
 ## Telegram group pilot
 
-In Settings → Telegram, a household manager can enable or disable **Document answers** for the verified group. The setting starts off. Approval is saved for the current pairing and audience. Re-pairing or a change to the verified audience requires new approval. Previously qualified pinned consent settings no longer confer group access. Personal document questions grant no group capability.
+In Settings → Telegram, a household manager can enable or disable **Family documents in Telegram** for the verified group. The setting starts off. Approval is saved for the current pairing and audience. Re-pairing or a change to the verified audience requires new approval. Previously qualified pinned consent settings no longer confer group access. Personal document questions grant no group capability.
+
+The card discloses saving and indexing PDFs attached by linked group members. Earlier answers-only decisions leave intake off until a manager approves the new scope. Following approval and with `Telegram__DocumentImportEnabled=true`, a linked member can attach an eligible PDF directly or deliberately forward one. An explicit private-save caption on an original PDF still saves privately. A forwarded caption supplies no command.
 
 The deployment still needs `Telegram__DocumentGroupSearchEnabled=true`, the local document processor settings above and the private workload credential. Herd independently admits the exact household and pairing with the `telegram-group` kind and `document-answer` purpose. The family setting does not configure this workload policy. An unenrolled pairing fails closed.
 

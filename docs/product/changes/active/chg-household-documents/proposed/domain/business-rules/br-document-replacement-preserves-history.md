@@ -9,7 +9,7 @@ uses-terms:
 ---
 ## Rule
 
-Replacing the file for the same logical Document creates a new immutable version and retains the previous version subject to the accepted retention policy. A renewed or separately issued document with a distinct validity period should be represented as a new Document that can identify the prior Document it supersedes. Archive and delete are separate lifecycle actions; neither is an implicit file replacement.
+Replacing the file for the same logical Document creates a new immutable version and retains the previous version subject to the accepted retention policy. A renewed or separately issued document with a distinct validity period should be represented as a new Document that can identify the prior Document it supersedes. Deletion is a separate explicit lifecycle action; it is not an implicit file replacement and does not introduce an archive screen.
 
 ## Rationale
 
@@ -22,4 +22,4 @@ Households may need prior insurance periods, corrected invoices or warranty evid
 
 ## Exceptions
 
-Permanent deletion, retention periods, recoverable trash and version access policy remain open product/security decisions.
+An authorized administrator can explicitly delete a family document. It immediately becomes unavailable while original purge and permanent search-source retirement retry durably. There is no recoverable trash or document archive; retention of operational backups and access to superseded replacement bytes remain separate decisions.

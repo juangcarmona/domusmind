@@ -30,6 +30,17 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         return memberId;
     }
 
+    public async Task<bool> IsImportReceiptCurrentAsync(Guid familyId, Guid documentId, Guid creatorId,
+        IReadOnlyList<Guid> readers, bool shared, CancellationToken ct)
+    {
+        var id = new DocumentId(documentId);
+        if (!await Active(familyId).AnyAsync(document => document.Id == id && document.OwnerId == new MemberId(creatorId), ct))
+            return false;
+        foreach (var reader in shared ? readers : new[] { creatorId })
+            if (!await Readable(familyId, new MemberId(reader)).AnyAsync(document => document.Id == id, ct)) return false;
+        return true;
+    }
+
     internal IQueryable<HouseholdDocument> Active(Guid familyId)
     {
         var deleted = storage.DeletedDocuments(familyId).Select(id => new DocumentId(id)).ToArray();

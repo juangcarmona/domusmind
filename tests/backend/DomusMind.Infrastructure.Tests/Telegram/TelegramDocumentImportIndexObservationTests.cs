@@ -51,7 +51,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.True(await group.Produce(execution));
         await group.Deliver(execution);
         var reply = harness.Fixture.Messages.Sent.Last();
-        Assert.Contains("DomusMind · Documentos", reply.Text);
+        Assert.Contains("Herd · Documentos", reply.Text);
         Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", reply.Text);
         Assert.Contains($"/documents/{index.DocumentId.Value:D}?revision=1&page=1", reply.Text);
@@ -79,6 +79,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using (var pendingDb = harness.Fixture.Open())
         {
             document = (await pendingDb.Set<TelegramDocumentImportRecord>().SingleAsync()).DocumentId!.Value;
+            // Legacy import-only search followed per-document consent. New family indexing is independent
+            // of a Telegram channel, while current group disclosure is still fenced separately.
+            await pendingDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {document}");
+            await pendingDb.Database.ExecuteSqlInterpolatedAsync(
+                $"UPDATE household_document_content_index SET requires_telegram_search_consent = true WHERE document_id = {document}");
+            await pendingDb.Set<DocumentIndexWork>().Where(x => x.DocumentId == new DocumentId(document)).ExecuteDeleteAsync();
         }
 
         await harness.Fixture.Send(new RevokeDocumentTelegramSearchCommand(harness.Fixture.FamilyId,
@@ -304,6 +311,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         resume.TrySetResult();
         await Task.WhenAll(observation, withdrawal);
         var observations = yaker.Observations;
+        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddMinutes(1);
         await harness.ObserveIndexAsync();
 
         Assert.Equal("disabled", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
@@ -324,7 +332,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        }, recoverAfterRestart);
+        }, recoverAfterRestart, approveFamilyKnowledge: true);
     }
 
     private sealed class PendingYaker : IYakerClient

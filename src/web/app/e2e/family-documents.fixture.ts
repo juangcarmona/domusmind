@@ -32,7 +32,7 @@ export async function exerciseFamilyDocumentAdministration(manager: Page, member
   await manager.getByRole("button", { name: "Save permissions", exact: true }).click();
   expect((await restriction).status()).toBe(200);
   await member.reload();
-  await expect(member.getByRole("alert")).toContainText("not available");
+  await expect(member.getByRole("alert")).toContainText("unavailable to your account");
   await expect(manager.getByRole("button", { name: "Delete", exact: true })).toBeVisible();
   manager.once("dialog", dialog => void dialog.accept());
   const removed = manager.waitForResponse(response => response.request().method() === "DELETE" && response.url().includes(document.id));

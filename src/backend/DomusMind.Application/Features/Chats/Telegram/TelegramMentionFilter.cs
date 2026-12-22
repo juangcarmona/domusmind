@@ -30,7 +30,7 @@ public static class TelegramMentionFilter
                 if ((update.TryGetProperty("chat_member", out _) || update.TryGetProperty("my_chat_member", out _))
                     && changedChat is null) throw new TelegramTransportUnavailableException();
                 var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
-                    ? TelegramPdfCaption.Read(update, bot) : default;
+                    ? TelegramPdfCaption.Read(update, bot, allowPdfImports) : default;
                 normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
@@ -55,13 +55,11 @@ public static class TelegramMentionFilter
         return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention, explicitStart, topic);
     }
 
-    internal static OriginalHumanMessage? OriginalMessage(JsonElement update)
+    internal static OriginalHumanMessage? OriginalMessage(JsonElement update, bool allowForwardedPdf = false)
     {
         if (update.ValueKind != JsonValueKind.Object || !update.TryGetProperty("message", out var m)
             || m.ValueKind != JsonValueKind.Object || m.TryGetProperty("sender_chat", out _)
-            || m.TryGetProperty("forward_origin", out _) || m.TryGetProperty("forward_from", out _)
-            || m.TryGetProperty("forward_from_chat", out _) || m.TryGetProperty("forward_sender_name", out _)
-            || m.TryGetProperty("forward_date", out _) || m.TryGetProperty("is_automatic_forward", out _)
+            || m.TryGetProperty("is_automatic_forward", out _)
             || m.TryGetProperty("via_bot", out _) || m.TryGetProperty("edit_date", out _)
             || !m.TryGetProperty("from", out var from) || from.ValueKind != JsonValueKind.Object
             || !from.TryGetProperty("is_bot", out var isBot) || isBot.ValueKind != JsonValueKind.False
@@ -73,11 +71,15 @@ public static class TelegramMentionFilter
             || !Number(m, "message_id", out var messageId) || messageId <= 0
             || !Number(m, "date", out var sent) || sent < 0 || sent > 253402300799)
             return null;
-        return new(m, chatId, sender, messageId, DateTimeOffset.FromUnixTimeSeconds(sent).UtcDateTime);
+        var forwarded = m.TryGetProperty("forward_origin", out _) || m.TryGetProperty("forward_from", out _)
+            || m.TryGetProperty("forward_from_chat", out _) || m.TryGetProperty("forward_sender_name", out _)
+            || m.TryGetProperty("forward_date", out _);
+        if (forwarded && !allowForwardedPdf) return null;
+        return new(m, chatId, sender, messageId, DateTimeOffset.FromUnixTimeSeconds(sent).UtcDateTime, forwarded);
     }
 
     internal sealed record OriginalHumanMessage(JsonElement Message, long ChatId, long SenderId,
-        long MessageId, DateTime SentAtUtc);
+        long MessageId, DateTime SentAtUtc, bool Forwarded);
 
     internal static bool HasBotMention(JsonElement message, string field, string text, TelegramBotIdentity bot,
         bool startsCaption = false)

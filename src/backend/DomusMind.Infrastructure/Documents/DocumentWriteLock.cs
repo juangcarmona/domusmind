@@ -8,19 +8,24 @@ namespace DomusMind.Infrastructure.Documents;
 
 internal sealed class DocumentWriteLock(DomusMindDbContext db) : IDocumentWriteLock
 {
+    private const int NamespaceKey = 1212436292;
+
     public async Task<IDocumentWriteTransaction> BeginAsync(Guid familyId, CancellationToken ct)
     {
-        var tx = await db.Database.BeginTransactionAsync(ct);
+        // Hold the explicit connection/session lock through post-commit recovery-ledger writes.
+        // Transaction-only locking would allow a later manager's restriction to be overwritten.
+        await db.Database.OpenConnectionAsync(ct);
+        var household = BinaryPrimitives.ReadInt32LittleEndian(familyId.ToByteArray());
         try
         {
-            // Reserve a module-specific namespace. A key collision only serializes two households.
-            var household = BinaryPrimitives.ReadInt32LittleEndian(familyId.ToByteArray());
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock({1212436292}, {household})", ct);
-            return new Transaction(tx);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_lock({NamespaceKey}, {household})", ct);
+            var tx = await db.Database.BeginTransactionAsync(ct);
+            return new Transaction(db, household, tx);
         }
         catch
         {
-            await tx.DisposeAsync();
+            try { await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
+            finally { await db.Database.CloseConnectionAsync(); }
             throw;
         }
     }
@@ -35,9 +40,17 @@ internal sealed class DocumentWriteLock(DomusMindDbContext db) : IDocumentWriteL
             $"SELECT user_id FROM user_family_access WHERE family_id = {familyId} AND user_id = {userId} FOR SHARE", ct);
     }
 
-    private sealed class Transaction(IDbContextTransaction tx) : IDocumentWriteTransaction
+    private sealed class Transaction(DomusMindDbContext db, int household, IDbContextTransaction tx) : IDocumentWriteTransaction
     {
         public Task CommitAsync(CancellationToken ct) => tx.CommitAsync(ct);
-        public ValueTask DisposeAsync() => tx.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            try { await tx.DisposeAsync(); }
+            finally
+            {
+                try { await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
+                finally { await db.Database.CloseConnectionAsync(); }
+            }
+        }
     }
 }

@@ -26,6 +26,7 @@ public sealed class TelegramPairingConfiguration : IEntityTypeConfiguration<Tele
         b.Property(x => x.DocumentAnswerAuthorizerUserId).HasColumnName("document_answer_authorizer_user_id");
         b.Property(x => x.DocumentAnswerConsentGeneration).HasColumnName("document_answer_consent_generation");
         b.Property(x => x.DocumentAnswerConsentRevision).HasColumnName("document_answer_consent_revision");
+        b.Property(x => x.DocumentAnswerDisclosureRevision).HasColumnName("document_answer_disclosure_revision");
         b.Property(x => x.EvidenceEpoch).HasColumnName("evidence_epoch");
         b.Property(x => x.AttestedBindingIdsJson).HasColumnName("attested_binding_ids");
         b.Property(x => x.AttestedAtUtc).HasColumnName("attested_at_utc");

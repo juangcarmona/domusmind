@@ -14,8 +14,8 @@ The explicit audience rule that determines which authorized household members ma
 
 ## Distinguish From
 
-Household membership, document association, a member's relationship to the subject, or a manager role alone does not necessarily grant access to a restricted Document.
+A document association or a member's relationship to the subject does not grant document access. Existing Adult managers administer and can read explicitly family-owned documents, including a restricted reader policy; this authority does not extend to legacy private documents.
 
 ## Usage
 
-The policy may make a Document household-shared or restrict it to explicitly permitted members, subject to product decisions about defaults, child-related records, grant administration and lifecycle changes. Unknown policy or unavailable authorization denies access.
+New uploads default clearly to family ownership and current-family access. An existing Adult manager can restrict the audience to explicit readers; new members follow only whole-family scope. Legacy private and selected-reader records retain their existing policy. Unknown policy or unavailable authorization denies access.
