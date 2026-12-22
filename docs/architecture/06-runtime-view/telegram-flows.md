@@ -61,3 +61,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
 <!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
+
+## Power and network recovery
+
+The opted-in receiver now uses the [ADR-0020 proposal](../09-architecture-decisions/ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md): technical outages leave existing authority dormant while the new sole receiver drains retained events and checks the current authorized audience. Long downtime and transient transport errors do not demand another human attestation. Manual/revoked/changed audience authority stays blocked. Legacy restart-only pauses can rebind only immediately preceding active authority after live validation. Schedules retain occurrence fences; old uncertain deliveries and commands never replay. The proposal is implemented for owner-requested qualification, not applied to the product baseline.

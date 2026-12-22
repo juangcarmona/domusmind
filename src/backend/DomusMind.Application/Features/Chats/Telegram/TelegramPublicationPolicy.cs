@@ -27,9 +27,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         try { await access.RequireManagerAsync(job.FamilyId, grant.AuthorizerUserId, ct); }
         catch (UnauthorizedAccessException) { return "authorization_revoked"; }
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == job.PairingId && (x.State == "Verified" || x.State == "RecoveryPending"
-                && db.Set<TelegramStreamRecord>().Any(s => s.BotId == x.BotId
-                    && s.LeaseExpiresAtUtc > clock.GetUtcNow().UtcDateTime
-                    && s.TimeFloorUtc >= clock.GetUtcNow().UtcDateTime.AddSeconds(-120)))
+                && (x.Reason == "receiver_revalidating" || x.Reason == "receiver_revalidating_legacy"))
             && x.Generation == job.PairingGeneration, ct)) return "audience_unverified";
         var disclosure = await disclosures.ReadAsync(job.FamilyId, ct);
         return disclosure.Model.Revision != job.DisclosedRouteRevision || disclosure.Model.InboxCaptureUrl is null

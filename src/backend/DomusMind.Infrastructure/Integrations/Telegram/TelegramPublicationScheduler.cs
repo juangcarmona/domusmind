@@ -26,7 +26,7 @@ public sealed class TelegramPublicationScheduler(DomusMindDbContext db, Telegram
         }
         if (TelegramPublicationTiming.Due(expected, now) is not { } slot) return null;
         var pair = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == expected.PairingId, ct);
-        if (pair is null) return null;
+        if (pair is null || pair.State != "Verified") return null;
         var streamEvidence = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pair.BotId, ct);
         if (streamEvidence is null || !streams.Owns(streamEvidence, process.Id, pair.EvidenceEpoch)
             || !streamEvidence.IsContinuous || streamEvidence.LastPollAtUtc < now.AddSeconds(-60)) return null;

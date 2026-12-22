@@ -55,7 +55,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ChangedOrUncertainAuthorityCannotRecover()
     {
-        foreach (var change in new[] { "third-party", "binding-revoked", "manager-disabled", "public-destination", "bot-demoted", "late" })
+        foreach (var change in new[] { "third-party", "binding-revoked", "manager-disabled", "public-destination", "bot-demoted" })
             await CannotRecover(change);
     }
 
@@ -76,7 +76,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
                 await using (var db = f.Open())
                     await db.AuthUsers.Where(x => x.UserId == f.ManagerId).ExecuteUpdateAsync(s => s.SetProperty(x => x.IsDisabled, true));
                 break;
-            case "late": f.Clock.Now = f.Clock.Now.AddSeconds(121); break;
+
         }
         await PollAndRecover(f, lease);
         await using var verify = f.Open();
@@ -90,7 +90,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
         await TelegramAnswerHarness.CreateAsync(f);
         await using (var db = f.Open())
             await db.Set<TelegramPairingRecord>().ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Paused").SetProperty(x => x.Reason, "manager_paused"));
-        f.Clock.Now = f.Clock.Now.AddSeconds(61);
+        f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = (await Acquire(f, Guid.NewGuid()))!;
         await PollAndRecover(f, lease);
         await using var verify = f.Open();
@@ -98,9 +98,9 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task FaultsAndStaleOrDisabledRecoveryKeepTheConservativeRestartPolicy()
+    public async Task ConflictsDisabledRecoveryAndFutureEvidenceRemainBlocked()
     {
-        foreach (var mode in new[] { "fault", "stale", "disabled", "future" })
+        foreach (var mode in new[] { "fault", "disabled", "future" })
         {
             await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
             await TelegramAnswerHarness.CreateAsync(f);
@@ -145,7 +145,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task InterruptedRevalidationCannotStartAnotherRecoveryCycle()
+    public async Task InterruptedRevalidationResumesWithoutLosingExistingConsent()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates());
         await TelegramAnswerHarness.CreateAsync(f);
@@ -158,7 +158,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
         var second = (await Acquire(f, Guid.NewGuid()))!;
         await PollAndRecover(f, second);
         await using var db = f.Open();
-        Assert.Equal("Paused", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+        Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
     }
 
     [TelegramPostgreSqlFact]
@@ -174,7 +174,7 @@ public sealed class TelegramReceiverRecoveryPostgreSqlTests
         Assert.Equal(101, await updates.NextPoll());
         await updates.Queue([]); Assert.Equal(101, await updates.NextPoll());
         await old.StopAsync(default);
-        f.Clock.Now = f.Clock.Now.AddSeconds(61);
+        f.Clock.Now = f.Clock.Now.AddHours(6);
         using var replacement = new TelegramIngressWorker(f.Services.GetRequiredService<IServiceScopeFactory>(), f.Clock,
             new TelegramProcessIdentity(), Microsoft.Extensions.Logging.Abstractions.NullLogger<TelegramIngressWorker>.Instance);
         await replacement.StartAsync(default);

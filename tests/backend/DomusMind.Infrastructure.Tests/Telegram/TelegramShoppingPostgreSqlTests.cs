@@ -193,7 +193,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         var f = old.Fixture;
         var list = await scenario.AddList("Compra", "shopping");
         var code = await scenario.Offer("@fixture_bot añade leche", 100);
-        f.Clock.Now = f.Clock.Now.AddSeconds(61);
+        f.Clock.Now = f.Clock.Now.AddHours(6);
         await using var scope = f.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<TelegramStreamStore>();
         var lease = (await store.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;

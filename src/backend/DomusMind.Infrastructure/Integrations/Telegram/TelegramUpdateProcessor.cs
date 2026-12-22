@@ -7,7 +7,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
-    TimeProvider clock, TelegramDocumentImports? imports = null, ITelegramMessages? messages = null)
+    TimeProvider clock, TelegramDocumentImports? imports = null, ITelegramMessages? messages = null,
+    TelegramReceiverRecovery? recovery = null)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
         IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
@@ -37,6 +38,11 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         }
         await AcknowledgeCallbacksAsync(ordered, startingOffset, ct);
+        // After the final retained batch's membership invalidations, renew audience
+        // evidence before admitting its fresh mentions. The first question after
+        // reconnection must not be silently consumed while the group is dormant.
+        if (ordered.Length < 100 && recovery is not null)
+            await recovery.RevalidateAsync(bot.Id, owner, epoch, ct);
         foreach (var item in ordered)
         {
             var current = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleAsync(x => x.BotId == bot.Id, ct);
