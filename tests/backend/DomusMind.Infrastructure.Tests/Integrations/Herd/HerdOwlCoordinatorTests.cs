@@ -72,14 +72,16 @@ public sealed class HerdOwlCoordinatorTests
 
         var oldReceipt = Guid.NewGuid();
         expected["replyToReceiptId"] = oldReceipt;
-        expected["text"] = "Añade pan a Compra semanal";
-        response = golden["replyReference"]!["response"]!.DeepClone();
+        expected["text"] = "Añade pan a Navidad";
+        var namedAfterRename = golden["explicitNameAfterRename"]!;
+        response = namedAfterRename["response"]!.DeepClone();
         response["turnId"] = turnId;
+        response["target"] = namedAfterRename["previousAssociation"]!.DeepClone();
+        Assert.Null(await Turn("Añade pan a Navidad", oldReceipt));
         response["target"] = null;
-        response["proposal"]!["arguments"]!["listName"] = "Compra semanal";
         var explicitList = Assert.IsType<TelegramFamilyIntent.AddShoppingProducts>(
-            (await Turn("Añade pan a Compra semanal", oldReceipt))!.Intent);
-        Assert.Equal("Compra semanal", explicitList.ListName);
+            (await Turn("Añade pan a Navidad", oldReceipt))!.Intent);
+        Assert.Equal("Navidad", explicitList.ListName);
         expected["text"] = "Añade pan";
         response["status"] = "clarify";
         response["proposal"] = null;

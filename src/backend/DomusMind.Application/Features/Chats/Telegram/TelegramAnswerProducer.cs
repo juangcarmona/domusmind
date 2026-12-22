@@ -17,9 +17,12 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)
 {
-    public async Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct)
+    public Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct) =>
+        ProduceAsync(authorization, original, TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow()), ct);
+
+    public async Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original,
+        TelegramQuestion question, CancellationToken ct)
     {
-        var question = TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow());
         var requester = authorization.RequesterName ?? "Consulta de grupo";
         TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa",
             string? readUrl = null, string readLabel = "Abrir Agenda", bool appendLink = true) =>

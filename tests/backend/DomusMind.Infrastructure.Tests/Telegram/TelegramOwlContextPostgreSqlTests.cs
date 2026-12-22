@@ -10,7 +10,7 @@ using static DomusMind.Infrastructure.Tests.Telegram.TelegramShoppingPostgreSqlT
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-public sealed class TelegramOwlContextPostgreSqlTests
+public sealed partial class TelegramOwlContextPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
     public async Task Transcript_keeps_two_topics_after_both_kinds_of_acknowledgement_loss()
@@ -55,7 +55,7 @@ public sealed class TelegramOwlContextPostgreSqlTests
         await ButtonReply(successor, 455, "Cancelar");
         Assert.Empty(await scenario.Items(list.Id.Value));
         await f.Send(new ArchiveListCommand(list.Id.Value, f.ManagerId));
-        Assert.Contains("ya no está disponible", await Reply(successor, "@fixture_bot Volvamos a Navidad", 456));
+        Assert.Contains("No encuentro esa lista", await Reply(successor, "@fixture_bot Volvamos a Navidad", 456));
         Assert.Empty(await scenario.Items(list.Id.Value));
         Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
         Assert.Single(owl.Turns.Select(t => t.Actor).Distinct());
@@ -181,6 +181,7 @@ public sealed class TelegramOwlContextPostgreSqlTests
         private readonly Dictionary<(Guid Actor, string Name), TelegramOwlTarget> _topics = [];
         private readonly Dictionary<Guid, TelegramOwlTarget> _receipts = [];
         private readonly HashSet<Guid> _acknowledged = [];
+        private readonly HashSet<Guid> _choiceTurns = [];
         public List<Guid> Attempts { get; } = [];
         public string? RejectName { get; set; }
         public TelegramOwlTarget[] Choices { get; set; } = [];
@@ -190,12 +191,15 @@ public sealed class TelegramOwlContextPostgreSqlTests
             IReadOnlyList<string> allowedIntents, Guid? replyToReceiptId, TelegramOwlChoice? choice, CancellationToken ct)
         {
             Turns.Add((subject.ActorId, text, replyToReceiptId));
-            if (Choices.Length > 0) return Task.FromResult<TelegramOwlTurn?>(new(turnId, "clarify", null, null, Choices, "choose_topic"));
             var named = text.Contains("Navidad", StringComparison.OrdinalIgnoreCase) ? "Navidad"
                 : text.Contains("semanal", StringComparison.OrdinalIgnoreCase) ? "Compra semanal" : null;
-            var target = named is not null ? _topics.GetValueOrDefault((subject.ActorId, named))
-                : replyToReceiptId is { } reply ? _receipts.GetValueOrDefault(reply)
-                : _focus.GetValueOrDefault(subject.ActorId);
+            if (Choices.Length > 0 && named is null)
+            {
+                _choiceTurns.Add(turnId);
+                return Task.FromResult<TelegramOwlTurn?>(new(turnId, "clarify", null, null, Choices, "choose_topic"));
+            }
+            var target = named is not null ? null : replyToReceiptId is { } reply
+                ? _receipts.GetValueOrDefault(reply) : _focus.GetValueOrDefault(subject.ActorId);
             if (text.StartsWith("Volvamos", StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult<TelegramOwlTurn?>(new(turnId, "resumed",
                     target is null ? new ResumeShopping(TelegramFamilyActionPlanning.ShoppingResumeName(text)!) : null,
@@ -220,7 +224,8 @@ public sealed class TelegramOwlContextPostgreSqlTests
             Guid? resourceId, string? resourceName, CancellationToken ct)
         {
             Attempts.Add(receiptId);
-            if (resourceName is not null && resourceName == RejectName) return Task.FromResult(false);
+            if (_choiceTurns.Contains(turnId) || resourceName is not null && resourceName == RejectName)
+                return Task.FromResult(false);
             if (_acknowledged.Add(receiptId) && resourceId is { } id && resourceName is not null && outcome is "applied" or "read")
             {
                 var old = _topics.GetValueOrDefault((subject.ActorId, resourceName));

@@ -120,7 +120,7 @@ internal sealed partial class TelegramShoppingActions
                 evidence.Add(new(target.ResourceId, currentName, RequiresListsRead: true));
             }
         }
-        if (options.Count == 0) return UnavailableTopic(receipt);
+        if (options.Count == 0) return FamilyReply("No quedan listas disponibles entre esas opciones. Indica el nombre de la lista de compra.");
         if (options.Count > ShoppingChoiceLimit)
             return FamilyReply("Hay varias listas posibles. Indica el nombre de la lista de compra.");
 

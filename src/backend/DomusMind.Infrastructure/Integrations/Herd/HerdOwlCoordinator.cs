@@ -45,7 +45,10 @@ internal sealed class HerdOwlCoordinator(IHttpClientFactory clients, IOptions<He
                     || response.Specialist?.Agent != (proposal.Kind.StartsWith("agenda.", StringComparison.Ordinal)
                         ? "agenda-specialist" : "shopping-specialist")) return null;
                 intent = HerdFamilyIntentPlanner.ReadProposal(proposal.Kind, proposal.Arguments, response.Target is not null, owl: true);
-                if (intent is null) return null;
+                if (intent is null || response.Target is not null && intent is
+                    (TelegramFamilyIntent.AddShoppingProducts { ListName: not null }
+                    or TelegramFamilyIntent.PurchaseShoppingProducts { ListName: not null }
+                    or TelegramFamilyIntent.ReadPendingShopping { ListName: not null })) return null;
             }
             if (response.LookupListName is { } lookup)
             {
