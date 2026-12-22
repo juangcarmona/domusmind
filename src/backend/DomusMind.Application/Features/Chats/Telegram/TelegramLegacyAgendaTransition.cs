@@ -33,6 +33,14 @@ public sealed class TelegramLegacyAgendaTransition(IDomusMindDbContext db)
         new(legacy.Id, legacy.Revision, legacy.Name, legacy.AtLocal.ToString("HH:mm", CultureInfo.InvariantCulture),
             legacy.TimeZoneId, TelegramPublicationTiming.Next(legacy, now));
 
+    internal async Task<LegacyAgendaOccurrence> InspectSharedScheduleAsync(TelegramPublicationJobRecord job,
+        string officialZone, bool replacing, CancellationToken ct)
+    {
+        if (job.TimeZoneId != officialZone) return await InspectAsync(job, officialZone, ct);
+        if (replacing && await HasActiveExecutionAsync(job, ct)) return new(null, InFlight);
+        return new(job.LocalDateFence, null);
+    }
+
     internal async Task<LegacyAgendaOccurrence> InspectAsync(TelegramPublicationJobRecord legacy, string officialZone, CancellationToken ct)
     {
         if (legacy.Producer != "DailyAgenda" || !TelegramPublicationTiming.TryZone(officialZone, out var zone)
@@ -53,18 +61,21 @@ public sealed class TelegramLegacyAgendaTransition(IDomusMindDbContext db)
             return new(Later(legacy.LocalDateFence, journalDate), null);
         }
 
-        // Translate documented instants rather than interpreting a legacy calendar date in another zone.
-        if (await executions.AnyAsync(x => x.DueAtUtc == null, ct)) return new(null, UnknownOccurrence);
-        if (legacy.LocalDateFence is { } prior && !await executions.AnyAsync(x => x.ScheduledLocalDate == prior, ct))
+        // Retained occurrence instants carry their original meaning even after a schedule changes zones.
+        var instants = await executions.Select(x => x.DueAtUtc).ToListAsync(ct);
+        if (instants.Any(instant => instant is null)) return new(null, UnknownOccurrence);
+        if (legacy.LocalDateFence is { } prior && !instants.Any(instant =>
+                DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(instant!.Value, legacyZone!)) >= prior))
         {
             var initial = legacy.EnabledAtUtc is { } enabled
                 ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(enabled, legacyZone!)).AddDays(-1)
                 : (DateOnly?)null;
-            if (initial is null || prior > initial || await executions.AnyAsync(ct))
+            if (initial is null || prior > initial || instants.Count != 0)
                 return new(null, UnknownOccurrence);
         }
-        var latest = await executions.MaxAsync(x => x.DueAtUtc, ct);
-        return new(latest is { } instant ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(instant, zone!)) : null, null);
+        var latestDate = instants.Max(instant =>
+            (DateOnly?)DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(instant!.Value, zone!)));
+        return new(latestDate, null);
     }
 
     internal Task<bool> HasActiveExecutionAsync(TelegramPublicationJobRecord job, CancellationToken ct) =>

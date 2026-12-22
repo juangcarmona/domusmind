@@ -214,6 +214,71 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).NextAtUtc);
     }
 
+    [TelegramPostgreSqlFact]
+    public Task Replacement_translates_a_paused_summary_in_a_different_zone() =>
+        AssertPausedSummaryIsNotRepeatedAsync(replaceLegacy: true);
+
+    [TelegramPostgreSqlFact]
+    public Task Resuming_a_summary_after_a_zone_change_does_not_repeat_the_consumed_day() =>
+        AssertPausedSummaryIsNotRepeatedAsync(replaceLegacy: false);
+
+    private static async Task AssertPausedSummaryIsNotRepeatedAsync(bool replaceLegacy)
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        var (h, _) = await LegacyAtNine(f, "America/Adak", "2026-12-23T06:55:00Z");
+        await SetHouseholdZone(f, "America/Adak");
+        var summary = await f.Send(await ReplaceRequest(f, "21:00"));
+        await Tick(f, "2026-12-23T07:00:00Z");
+        var execution = Assert.IsType<Guid>(await Schedule(f, summary.Id));
+        Assert.True(await h.Produce(execution));
+        await h.Deliver(execution);
+        var used = await Job(f, summary.Id);
+        Assert.Equal(new DateOnly(2026, 12, 22), used.LocalDateFence);
+        await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, summary.Id, used.Revision));
+
+        await SetHouseholdZone(f);
+        // Renewing only the read consent must retain the zone that gave the stored date its meaning.
+        await f.Send(await Request(f, publish: false, at: "10:00"));
+        Assert.Equal("America/Adak", (await Job(f, summary.Id)).TimeZoneId);
+        if (replaceLegacy)
+            await EnableLegacy(f, "Europe/Madrid", "Otro envío sintético");
+
+        await using var db = f.Open();
+        var recorded = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == execution);
+        var dueAtUtc = recorded.DueAtUtc;
+        recorded.DueAtUtc = null;
+        await db.SaveChangesAsync();
+
+        var preview = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "10:00"));
+        Assert.Null(preview.NextAtUtc);
+        if (replaceLegacy)
+        {
+            Assert.Equal("legacy_agenda_occurrence_unknown", preview.LegacyTransitionBlock);
+            await RefusedAsync(f, await ReplaceRequest(f, "10:00"), "legacy_agenda_occurrence_unknown");
+            Assert.NotNull((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).LegacyPublication);
+        }
+        else
+        {
+            var enable = await Request(f, publish: true, at: "10:00");
+            var error = await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(enable));
+            Assert.Equal("legacy_agenda_occurrence_unknown", error.Code);
+        }
+
+        recorded.DueAtUtc = dueAtUtc;
+        await db.SaveChangesAsync();
+        var expectedNext = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(expectedNext,
+            (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "10:00"))).NextAtUtc);
+        var updated = replaceLegacy ? await f.Send(await ReplaceRequest(f, "10:00"))
+            : await f.Send(await Request(f, publish: true, at: "10:00"));
+        Assert.Equal(summary.Id, updated.Id);
+        Assert.Equal(new DateOnly(2026, 12, 23), (await Job(f, summary.Id)).LocalDateFence);
+        Assert.Equal(expectedNext, (await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).NextAtUtc);
+        await Tick(f, "2026-12-23T09:00:00Z");
+        Assert.Null(await Schedule(f, summary.Id));
+        Assert.Single(f.Messages.Sent);
+    }
+
     private static async Task<(TelegramAnswerHarness Harness, Guid JobId)> LegacyAtNine(TelegramDatabaseFixture f,
         string zone = "Europe/Madrid", string before = "2026-12-22T07:55:00Z")
     {

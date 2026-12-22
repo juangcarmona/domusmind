@@ -148,11 +148,11 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         Assert.True((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).ConsentCurrent);
     }
 
-    private static async Task SetHouseholdZone(TelegramDatabaseFixture f)
+    private static async Task SetHouseholdZone(TelegramDatabaseFixture f, string zone = "Europe/Madrid")
     {
         await using var db = f.Open();
         var household = await db.Families.SingleAsync(x => x.Id == DomusMind.Domain.Family.FamilyId.From(f.FamilyId));
-        household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+        household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, zone);
         await db.SaveChangesAsync();
     }
 
