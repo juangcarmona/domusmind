@@ -77,23 +77,39 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
     public async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct) =>
         result.Producer == Producer && await CurrentAsync(row, true, ct) is not null;
 
-    private string CommandExamples(string bot, bool searchEnabled) => string.Join('\n',
-        "Menciona al bot en el grupo. Las consultas dependen de lo habilitado y compartido para este grupo.",
-        $"Agenda · {bot} ¿Qué toca hoy?",
-        $"Compras · {bot} ¿Qué falta por comprar?",
-        $"Inventario · {bot} ¿Qué tenemos en el inventario?",
-        $"Documentos · {bot} ¿Qué dice el menú?" + (searchEnabled ? "" : " (requiere habilitar la búsqueda en el grupo)."),
-        imports?.Enabled == true
-            ? $"Para guardar un PDF, usa este pie de foto: {bot} {TelegramPdfCaption.Family} Menú de ejemplo"
-            : "El guardado de PDF desde Telegram requiere activación. Puedes subir el original en Documentos de DomusMind.");
+    private string CommandExamples(string bot, bool searchEnabled)
+    {
+        var captions = PdfCaptions(bot);
+        return string.Join('\n',
+            "Menciona al bot en el grupo. Las consultas dependen de lo habilitado y compartido para este grupo.",
+            $"Agenda · {bot} ¿Qué toca hoy?",
+            $"Compras · {bot} ¿Qué falta por comprar?",
+            $"Inventario · {bot} ¿Qué tenemos en el inventario?",
+            $"Documentos · {bot} ¿Qué dice el menú?" + (searchEnabled ? "" : " (requiere habilitar la búsqueda en el grupo)."),
+            "\nAl adjuntar un PDF, elige un pie de foto y escribe un título.",
+            captions.Family, captions.Private, captions.Search,
+            imports?.Enabled != true
+                ? "El guardado de PDF desde Telegram requiere activación. Puedes subir el original en Documentos de DomusMind."
+                : !searchEnabled ? "La tercera opción requiere habilitar la búsqueda de documentos en el grupo."
+                    : "Usa un título propio y sustituye el del ejemplo.");
+    }
 
-    private string CaptionExamples(string bot, bool searchEnabled) => string.Join('\n',
-        "Elige cómo guardar el PDF y escribe un título. Vuelve a adjuntarlo en un mensaje nuevo con uno de estos pies de foto.",
-        $"\nPara el grupo familiar verificado\n{bot} {TelegramPdfCaption.Family} Menú de ejemplo",
-        $"\nSolo para ti en DomusMind\n{bot} {TelegramPdfCaption.Private} Título de ejemplo",
-        $"\nCompartir y permitir búsqueda\n{bot} {TelegramPdfCaption.Search} Menú de ejemplo",
-        !searchEnabled ? "La tercera opción requiere habilitar la búsqueda de documentos en el grupo." :
-            "La búsqueda se aplica a la versión que se guarda con esa opción.",
-        imports?.Enabled == true ? "Usa un título propio y sustituye el del ejemplo." :
-            "El guardado desde Telegram requiere activación. Mientras tanto, sube el PDF en Documentos de DomusMind.");
+    private string CaptionExamples(string bot, bool searchEnabled)
+    {
+        var captions = PdfCaptions(bot);
+        return string.Join('\n',
+            "Elige cómo guardar el PDF y escribe un título. Vuelve a adjuntarlo en un mensaje nuevo con uno de estos pies de foto.",
+            $"\nPara el grupo familiar verificado\n{captions.Family}",
+            $"\nSolo para ti en DomusMind\n{captions.Private}",
+            $"\nCompartir y permitir búsqueda\n{captions.Search}",
+            !searchEnabled ? "La tercera opción requiere habilitar la búsqueda de documentos en el grupo." :
+                "La búsqueda se aplica a la versión que se guarda con esa opción.",
+            imports?.Enabled == true ? "Usa un título propio y sustituye el del ejemplo." :
+                "El guardado desde Telegram requiere activación. Mientras tanto, sube el PDF en Documentos de DomusMind.");
+    }
+
+    private static (string Family, string Private, string Search) PdfCaptions(string bot) =>
+        ($"{bot} {TelegramPdfCaption.Family} Menú de ejemplo",
+            $"{bot} {TelegramPdfCaption.Private} Título de ejemplo",
+            $"{bot} {TelegramPdfCaption.Search} Menú de ejemplo");
 }

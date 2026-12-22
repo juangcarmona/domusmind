@@ -84,6 +84,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Contains("@fixture_bot ¿Qué falta por comprar?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué tenemos en el inventario?", sent.Text);
         Assert.Contains("@fixture_bot ¿Qué dice el menú?", sent.Text);
+        var lines = sent.Text.Split('\n');
+        Assert.Contains("@fixture_bot guarda para la familia: Menú de ejemplo", lines);
+        Assert.Contains("@fixture_bot guarda en privado: Título de ejemplo", lines);
+        Assert.Contains("@fixture_bot guarda y permite buscar para la familia: Menú de ejemplo", lines);
+        Assert.InRange(sent.Text.Length, 1, 1000);
         Assert.Contains("requiere habilitar la búsqueda", sent.Text);
         Assert.Contains("requiere activación", sent.Text);
         Assert.Equal(0, harness.Fixture.Assistant.Calls);
