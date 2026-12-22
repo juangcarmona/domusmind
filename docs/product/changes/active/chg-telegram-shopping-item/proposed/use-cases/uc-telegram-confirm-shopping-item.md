@@ -20,22 +20,22 @@ A member mentions the verified group bot and explicitly requests one shopping it
 
 ## Preconditions
 
-The household has enabled the action. The verified audience, proposing member, identity binding and eligible list are current.
+A household manager has consented to this separate action for the verified group. The verified audience, proposing member, identity binding and eligible list are current.
 
 ## Main Flow
 
-1. Show the proposed item and the exact list with a way for the proposing member to confirm.
-2. On confirmation, resolve the same member, proposal, group and list and verify the current permission.
-3. Add the item through the normal list action and record that the proposal has been applied.
+1. Show the proposed item, the exact list and the bot mention with the one-use confirmation and cancellation code. The code lasts ten minutes.
+2. The proposing member sends the confirmation with a real bot mention in the same group. Revalidate the actor, proposal, group, list and current permission.
+3. Add the item through the normal list action and consume the proposal in the same transaction.
 4. Report the result and link to the authorized list.
 
 ## Alternative Flows
 
-Ask the sender to identify the list if more than one candidate matches. A retry resolves to the same proposal or committed item.
+If more than one candidate matches, show the available shared shopping list names and ask for an exact name in quotes. If the receipt is uncertain, the member checks the authenticated list. Repeating the same code never appends a second item.
 
 ## Failure Conditions
 
-A revoked binding or permission, changed audience, expired proposal, archived list or mismatched approver leaves the list unchanged. Declining a proposal creates no item.
+A revoked binding or permission, changed audience, expired proposal, archived list or mismatched approver leaves the list unchanged. Cancellation consumes the proposal without creating an item. Proposals issued before a receiver continuity change require a fresh request.
 
 ## Postconditions
 

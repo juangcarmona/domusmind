@@ -12,6 +12,8 @@ export const telegramApi = {
   saveSharedAgenda: (f: string, body: SharedAgendaRequest) => send<Mutation>(`${root(f)}/shared-agenda`, "PUT", body),
   replaceAgendaPublication: (f: string, body: ReplaceAgendaPublicationRequest) =>
     send<Mutation>(`${root(f)}/shared-agenda/replace`, "POST", body),
+  setShoppingAction: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean }) =>
+    send<Mutation>(root(f) + "/shopping-action", "PUT", body),
   revokeSharedAgenda: (f: string, grantId: string, expectedGrantRevision: number) =>
     send<Mutation>(`${root(f)}/shared-agenda/revoke`, "POST", { grantId, expectedGrantRevision }),
   jobs: (f: string) => request<Publications>(`${root(f)}/jobs`),

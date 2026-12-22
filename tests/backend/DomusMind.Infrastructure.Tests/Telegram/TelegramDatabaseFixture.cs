@@ -51,18 +51,20 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public DbContextOptions<DomusMindDbContext> Options { get; }
     public ServiceProvider Services { get; private set; } = null!;
 
-    private TelegramDatabaseFixture(string admin, string schema)
+    private TelegramDatabaseFixture(string admin, string schema, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor)
     {
         _admin = admin; _schema = schema;
         _connection = new NpgsqlConnectionStringBuilder(admin) { SearchPath = schema }.ConnectionString;
-        Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql).Options;
+        var options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql);
+        if (interceptor is not null) options.AddInterceptors(interceptor);
+        Options = options.Options;
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
-        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false)
+        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
         var fixture = new TelegramDatabaseFixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!,
-            "telegram_" + Guid.NewGuid().ToString("N"));
+            "telegram_" + Guid.NewGuid().ToString("N"), interceptor);
         await using var admin = new NpgsqlConnection(fixture._admin);
         await admin.OpenAsync();
         await using var create = admin.CreateCommand();

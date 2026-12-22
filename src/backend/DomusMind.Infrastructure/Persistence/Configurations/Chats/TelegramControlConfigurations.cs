@@ -20,6 +20,9 @@ public sealed class TelegramPairingConfiguration : IEntityTypeConfiguration<Tele
         b.Property(x => x.ManagerUserId).HasColumnName("manager_user_id");
         b.Property(x => x.Generation).HasColumnName("generation");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.Property(x => x.ShoppingAuthorizerUserId).HasColumnName("shopping_authorizer_user_id");
+        b.Property(x => x.ShoppingConsentGeneration).HasColumnName("shopping_consent_generation");
+        b.Property(x => x.ShoppingConsentRevision).HasColumnName("shopping_consent_revision");
         b.Property(x => x.EvidenceEpoch).HasColumnName("evidence_epoch");
         b.Property(x => x.AttestedBindingIdsJson).HasColumnName("attested_binding_ids");
         b.Property(x => x.AttestedAtUtc).HasColumnName("attested_at_utc");

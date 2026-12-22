@@ -10,7 +10,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
-    TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null)
+    TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null,
+    ITelegramShoppingActions? shopping = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -38,9 +39,13 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         production.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            var answer = row.IsDocumentSearch
-                ? await ProduceDocumentAnswerAsync(row, input!, production.Token)
-                : await ProduceAgendaOrReadAnswerAsync(row, input, production.Token);
+            var answer = row switch
+            {
+                { IsShoppingAction: true } when shopping is not null => await shopping.ProduceAsync(row, input!, production.Token),
+                { IsShoppingAction: true } => null,
+                { IsDocumentSearch: true } => await ProduceDocumentAnswerAsync(row, input!, production.Token),
+                _ => await ProduceAgendaOrReadAnswerAsync(row, input, production.Token),
+            };
             if (answer is null)
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
             if (!await CommitAsync(row, claim, answer, ct))

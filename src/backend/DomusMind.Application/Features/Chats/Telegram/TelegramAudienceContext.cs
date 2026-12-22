@@ -91,12 +91,7 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
             .Where(x => !x.IsArchived && (all || ids.Contains(x.Id)));
         if (q.Capability == "Lists")
         {
-            if (q.PendingShopping)
-            {
-                var shopping = ListKind.Create("shopping");
-                var legacyShopping = ListKind.Create("Shopping");
-                lists = lists.Where(list => list.Kind == shopping || list.Kind == legacyShopping);
-            }
+            if (q.PendingShopping) lists = lists.OfShoppingKind();
             var headers = await lists.OrderBy(x => x.Id).Take(limit + 1).Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
             rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id.Value, "Lista", x.Name)));
             var selected = headers.Take(limit).Select(x => x.Id).ToArray();

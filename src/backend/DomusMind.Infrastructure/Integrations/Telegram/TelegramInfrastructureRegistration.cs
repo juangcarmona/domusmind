@@ -29,6 +29,8 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
         services.AddScoped<TelegramDocumentImports>();
         services.AddScoped<TelegramDocumentImportDelivery>();
+        if (config.GetValue<bool>("Telegram:ShoppingConfirmationEnabled"))
+            services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))

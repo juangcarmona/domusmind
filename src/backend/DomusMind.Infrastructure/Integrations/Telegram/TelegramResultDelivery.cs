@@ -10,7 +10,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
-    TelegramGroupDocumentAnswers? documents = null)
+    TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
+    ITelegramShoppingActions? shopping = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -54,6 +55,10 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
 
     private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)
     {
+        if (row.IsShoppingAction)
+            return shoppingAuthority is not null && shopping is not null && await admission.IsCurrentAsync(row, ct)
+                && await shoppingAuthority.CurrentAsync(row, true, ct) is not null
+                && await shopping.IsEvidenceCurrentAsync(row.FamilyId, result.ShoppingEvidence, ct);
         if (row.IsDocumentSearch)
             return documents is not null && await admission.IsCurrentAsync(row, ct)
                 && await documents.IsCurrentAsync(row, result.DocumentEvidence, ct);

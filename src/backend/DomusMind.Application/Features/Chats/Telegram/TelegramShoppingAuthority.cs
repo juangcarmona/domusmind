@@ -1,0 +1,62 @@
+using System.Text.Json;
+using DomusMind.Application.Abstractions.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+public sealed record AuthorizedTelegramShopping(TelegramPairingRecord Pairing, TelegramIdentityBindingRecord Binding,
+    IReadOnlyList<TelegramIdentityBindingRecord> Roster);
+
+public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAccess access, TelegramAudiencePolicy audience)
+{
+    public static bool ConsentIsCurrent(TelegramPairingRecord pairing) =>
+        pairing.State == "Verified" && pairing.ShoppingAuthorizerUserId.HasValue
+        && pairing.ShoppingConsentGeneration == pairing.Generation;
+
+    public async Task<AuthorizedTelegramShopping?> CurrentAsync(TelegramExecutionRecord execution, bool checkLiveAudience,
+        CancellationToken ct)
+    {
+        if (!execution.IsShoppingAction || execution.JobId is not null || execution.BindingId is null) return null;
+        var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x =>
+            x.Id == execution.PairingId && x.Id == execution.GrantId && x.FamilyId == execution.FamilyId
+            && x.BotId == execution.BotId && x.ChatId == execution.ChatId && x.State == "Verified"
+            && x.Generation == execution.PairingGeneration && x.EvidenceEpoch == execution.StreamEpoch
+            && x.ShoppingConsentRevision == execution.GrantRevision && x.AttestedAtUtc != null, ct);
+        if (pairing is null || !ConsentIsCurrent(pairing)) return null;
+
+        Guid[]? ids;
+        try { ids = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson); }
+        catch (JsonException) { return null; }
+        if (ids is not { Length: > 0 and <= 100 } || ids.Distinct().Count() != ids.Length
+            || !ids.Contains(execution.BindingId.Value)) return null;
+        var bindings = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking().Where(binding =>
+            ids.Contains(binding.Id) && binding.PairingId == pairing.Id && binding.FamilyId == pairing.FamilyId
+            && binding.BotId == pairing.BotId && binding.RevokedAtUtc == null).ToListAsync(ct);
+        var actor = bindings.SingleOrDefault(x => x.Id == execution.BindingId && x.Revision == execution.BindingRevision);
+        if (actor is null || bindings.Count != ids.Length
+            || bindings.Select(binding => binding.PersonId).Distinct().Count() != ids.Length) return null;
+        try
+        {
+            if (checkLiveAudience)
+            {
+                var proof = await audience.EvaluateAsync(pairing, ids, ct);
+                if (proof.Reason is not null || proof.Epoch != execution.StreamEpoch) return null;
+            }
+            else
+            {
+                await access.RequireManagerAsync(pairing.FamilyId, pairing.ManagerUserId, ct);
+                foreach (var binding in bindings)
+                {
+                    if ((await access.RequireMemberAsync(pairing.FamilyId, binding.UserId, ct)).PersonId != binding.PersonId)
+                        return null;
+                }
+            }
+
+            await access.RequireManagerAsync(pairing.FamilyId, pairing.ShoppingAuthorizerUserId!.Value, ct);
+            if ((await access.RequireMemberAsync(pairing.FamilyId, actor.UserId, ct)).PersonId != actor.PersonId) return null;
+            return await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == pairing.Id && x.Revision == pairing.Revision, ct)
+                ? new(pairing, actor, bindings) : null;
+        }
+        catch (UnauthorizedAccessException) { return null; }
+    }
+}

@@ -10,7 +10,8 @@ public sealed record TelegramSpecialistProvenance(string Source, string Executio
 
 public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
     Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
-    TelegramSpecialistProvenance? Specialist = null);
+    TelegramSpecialistProvenance? Specialist = null,
+    IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)

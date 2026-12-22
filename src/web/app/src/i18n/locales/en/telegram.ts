@@ -1,5 +1,16 @@
 export default {
   herdSpecialist: { consent: "I allow local Shepherd to answer explicit specialist requests using the authorized Agenda or lists.", allowed: "Explicit Agenda or list requests to Shepherd are allowed." },
+  shopping: {
+    title: "Add shopping items from Telegram",
+    scope: "Let linked members propose and confirm one item on a shared shopping list from this group.",
+    consent: "I authorize this shopping action in the verified group {{group}}.",
+    enable: "Authorize adding shopping items",
+    enabled: "Adding shopping items is authorized.",
+    revoke: "Revoke permission to add shopping items",
+    needsGroup: "Verify all group members to authorize this action.",
+    unavailable: "The shopping action is disabled in this environment.",
+    example: "Try “@{{bot}} añade leche”. The bot shows the list and a code only you can confirm in the group.",
+  },
   sharedAgenda: {
     currentDelivery: "Current delivery",
     legacySchedule: "“{{name}}” · {{at}} · {{zone}}",

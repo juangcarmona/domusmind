@@ -329,6 +329,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_document_search");
 
+                    b.Property<bool>("IsShoppingAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_shopping_action");
+
                     b.Property<Guid?>("JobId")
                         .HasColumnType("uuid")
                         .HasColumnName("job_id");
@@ -565,6 +569,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("RevokedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at_utc");
+
+                    b.Property<Guid?>("ShoppingAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shopping_authorizer_user_id");
+
+                    b.Property<long?>("ShoppingConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shopping_consent_generation");
+
+                    b.Property<long>("ShoppingConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shopping_consent_revision");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -2615,6 +2631,99 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("system_initialization", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramShoppingProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AddedItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_item_id");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("binding_id");
+
+                    b.Property<long>("BindingRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("binding_revision");
+
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bot_id");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<byte[]>("Ciphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<string>("CodeDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_digest");
+
+                    b.Property<long>("ConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consent_revision");
+
+                    b.Property<Guid?>("DecisionExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_execution_id");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("ListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("list_id");
+
+                    b.Property<Guid>("OriginExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_execution_id");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<long>("StreamEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stream_epoch");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeDigest")
+                        .IsUnique();
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("OriginExecutionId")
+                        .IsUnique();
+
+                    b.ToTable("telegram_shopping_proposals", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Languages.SupportedLanguage", b =>

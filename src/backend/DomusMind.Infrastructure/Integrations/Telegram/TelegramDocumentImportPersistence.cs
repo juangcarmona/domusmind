@@ -58,15 +58,6 @@ internal sealed class TelegramDocumentImportFence(DomusMindDbContext db) : ITele
             $"SELECT bot_id FROM telegram_streams WHERE bot_id = {intent.BotId} FOR SHARE", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM telegram_pairings WHERE id = {intent.PairingId} FOR SHARE", ct);
-        var bindingIds = authority.Roster.Select(x => x.Id).ToArray();
-        var userIds = authority.Roster.Select(x => x.UserId).Append(authority.ManagerUserId).Distinct().ToArray();
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM telegram_identity_bindings WHERE id = ANY({bindingIds}) ORDER BY id FOR SHARE", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT \"UserId\" FROM auth_users WHERE \"UserId\" = ANY({userIds}) ORDER BY \"UserId\" FOR SHARE", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM family_members WHERE auth_user_id = ANY({userIds}) ORDER BY id FOR SHARE", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT user_id FROM user_family_access WHERE user_id = ANY({userIds}) AND family_id = {intent.FamilyId} ORDER BY user_id FOR SHARE", ct);
+        await TelegramAuthorityRows.LockAsync(db, intent.FamilyId, authority.Roster, [authority.ManagerUserId], ct);
     }
 }

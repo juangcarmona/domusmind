@@ -46,6 +46,7 @@ public sealed class TelegramExecutionRecord
     public Guid ProcessOwnerId { get; set; }
     public DateTime SourceSentAtUtc { get; set; }
     public Guid? BindingId { get; set; }
+    public bool IsShoppingAction { get; set; }
     public bool IsDocumentSearch { get; set; }
     public Guid? JobId { get; set; }
     public long? JobRevision { get; set; }

@@ -1,5 +1,16 @@
 export default {
   herdSpecialist: { consent: "Autorizo a Shepherd local a contestar peticiones explícitas de especialista con la Agenda o las listas autorizadas.", allowed: "Se permiten peticiones explícitas de Agenda o listas a Shepherd." },
+  shopping: {
+    title: "Añadir artículos de compra desde Telegram",
+    scope: "Permite a los miembros vinculados proponer y confirmar un artículo en una lista de compra compartida desde este grupo.",
+    consent: "Autorizo esta acción de compra en el grupo verificado {{group}}.",
+    enable: "Autorizar altas de compra",
+    enabled: "Las altas de compra están autorizadas.",
+    revoke: "Revocar altas de compra",
+    needsGroup: "Verifica todos los miembros del grupo para autorizar esta acción.",
+    unavailable: "La acción de compra está deshabilitada en este entorno.",
+    example: "Prueba «@{{bot}} añade leche». El bot mostrará la lista y un código que sólo tú puedes confirmar en el grupo.",
+  },
   sharedAgenda: {
     currentDelivery: "Envío actual",
     legacySchedule: "«{{name}}» · {{at}} · {{zone}}",

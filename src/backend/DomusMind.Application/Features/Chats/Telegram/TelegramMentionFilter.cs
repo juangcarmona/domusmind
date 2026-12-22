@@ -4,7 +4,7 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
-    DateTime SentAtUtc, string Text, string? Nonce, bool IsMention);
+    DateTime SentAtUtc, string Text, string? Nonce, bool IsMention, bool StartsWithBotMention = false);
 
 public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long MessageId, DateTime SentAtUtc,
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
@@ -48,7 +48,8 @@ public static class TelegramMentionFilter
         var nonce = LinkNonce(text, bot.Username);
         var mention = HasBotMention(m.Message, "entities", text, bot);
         return nonce is null && !mention ? null
-            : new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, nonce, mention);
+            : new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, nonce, mention,
+                mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true));
     }
 
     internal static OriginalHumanMessage? OriginalMessage(JsonElement update)

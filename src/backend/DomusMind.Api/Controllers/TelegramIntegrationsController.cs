@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -10,6 +11,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [Route("api/families/{familyId:guid}/telegram")]
 public sealed class TelegramIntegrationsController(ICurrentUser user, ICommandDispatcher commands,
     IQueryDispatcher queries) : ControllerBase
@@ -56,6 +58,11 @@ public sealed class TelegramIntegrationsController(ICurrentUser user, ICommandDi
     [ProducesResponseType<TelegramMutationResult>(200)]
     public Task<IActionResult> Revoke(Guid familyId, CancellationToken ct) => Respond(async () =>
         await commands.Dispatch(new RevokeTelegramIdentityCommand(familyId, UserId()), ct));
+
+    [HttpPut("shopping-action")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> SetShoppingConsent(Guid familyId, TelegramShoppingConsentRequest request, CancellationToken ct)
+        => Respond(async () => await commands.Dispatch(new SetTelegramShoppingConsentCommand(familyId, UserId(), request), ct));
 
     [HttpGet("read-grant")]
     [ProducesResponseType<TelegramReadSettings>(200)]
