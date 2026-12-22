@@ -17,11 +17,13 @@ The family can read shared information in Telegram, but routine changes often se
 
 ## Intended Product Outcome
 
-The verified group is the everyday conversational entry. A real bot mention admits one request. The bot answers or asks for the missing detail in the same chat and links to the authenticated result when a change commits. A bound household manager sees the exact first action and one policy that allows linked members to create named shopping lists and Plans for themselves. Confirm both in the same chat with one expiring code. Membership, audience, private data and command permissions still apply to every request. On 22 December 2026 Juan directed that neither action requires Inbox or web setup.
+The verified group is the everyday conversational entry. A real bot mention admits one request. The bot answers or asks for the missing detail in the same chat and links to the authenticated result when a change commits. A bound household manager sees the exact first action and one policy that allows linked members to create named shopping lists and Plans for themselves. One expiring inline confirmation approves the policy and the displayed action together. Later proposals use a concrete action button and Cancel. Only the original requester can reply «sí» or «cancelar» to the exact pending bot message. Membership, audience, private data and command permissions still apply to every request. On 22 December 2026 Juan directed that neither action requires Inbox or web setup.
 
 ## Rationale
 
 Reuse normal domain commands and keep clarification, confirmation and result in the chat that began the request.
+
+The proposal narrows visible attribution for these write prompts and receipts. Telegram identifies the bot and the reply links back to the requester or the exact proposal. DomusMind keeps producer and execution attribution internally. The review should reconcile this presentation with [FR-TELEGRAM-REPLY](../../../model/requirements/functional/fr-telegram-reply.md), [group result attribution](../../../model/domain/terms/term-telegram-attribution.md) and the [Telegram spec](../../../../../openspec/specs/telegram/spec.md). Read answers, document citations and publications keep their own attribution.
 
 ## Affected Product Areas
 
@@ -29,9 +31,9 @@ Telegram, Agenda, shared lists, Mis cosas, document questions and contextual rev
 
 ## Open Questions
 
-- Review one revocable group policy for household writes and the proposed rule for accepting a complete, explicit, reversible command without a second confirmation. The local candidate retains same-chat confirmation. Existing permissions for document answers, reads and single-item addition cannot imply the new approval.
+- Review one household-write policy that covers list creation and subsequent item addition. The current item capability retains its own approval. Creating a list does not authorize adding items, and existing grants retain their scope. Document answers and reads keep separate permissions. Immediate execution with a real Undo is a separate proposal.
 - Decide the product response to an actual schedule conflict and simultaneous point events. A date-only reminder contributes no timed interval, and a missing duration stays missing. The existing web conflict suggestion assumes a duration for point events. The Telegram preview only reports a proposed instant inside a known interval assigned to the actor.
-- Review the scope of named or agent-directed requests. Owl is a coordination candidate. Agent character and household authority are separate concepts.
+- Review named or agent-directed requests. A future adapter can admit «Herd, …» and «Hey Herd, …» at the start of delivered text, outside quotes, forwards and code. After group and actor verification, DomusMind strips the address and sends the existing planner fields: normalized text, caller-issued turn ID, group audience, household date, locale and allowed intents. DomusMind resolves replies against an exact pending prompt before sending the bounded continuation. No actor ID or quoted conversation goes to the planner. This slice keeps the existing real-mention entry point and adds replies to its own pending action messages. Owl remains a coordination candidate. Agent character and household authority are separate concepts.
 - Establish current site and room mappings through Herd before offering a temperature query. Review contextual proposal history and navigation through [the existing conversations change](../chg-contextual-review-and-conversations/change.md).
 
 ## Product Acceptance
@@ -39,7 +41,7 @@ Telegram, Agenda, shared lists, Mis cosas, document questions and contextual rev
 | Request | Expected result |
 | --- | --- |
 | «Qué toca hoy» and «resumen de hoy de toda la familia, miembro a miembro» | Show the authorized Agenda for the household civil day. The proposed member view groups eligible commitments and can show an empty day for a member. The web Agenda keeps its existing views. |
-| «añade que hoy tengo ensayo a las8» | Clarify 08:00 versus 20:00 in Telegram. Resolve the reply against the same actor and intent. |
+| «añade que hoy tengo ensayo a las8» | Offer 08:00 and 20:00 buttons as well as an exact-time reply. Resolve either against the original actor, message and live intent. |
 | «añade ensayo hoy a las20:00 para mí» | Use the member's own identity and the normal Plan command. Return the committed result. Check timed commitments and preserve the distinction between an exact time and a known interval. |
 | «CVrea una lsita de la comrpa para navbidad» | Interpret the request, confirm the proposed name in the group and create one shared shopping list. Duplicate updates or confirmations create no additional list. |
 | «qué listas hay activas» and «qué falta por comprar» | Catalog active shared lists, including empty ones, separately from their products. Distinguish no lists, no pending products and denied access. |
@@ -47,9 +49,9 @@ Telegram, Agenda, shared lists, Mis cosas, document questions and contextual rev
 | Temperature in a named living room | Resolve an authorized Home Assistant connection, site, room and sensor. Ask when ambiguous and report unavailable when there is no verified route. |
 | «Qué comieron ayer» | Use the household date and authorized document evidence. Indexing in progress, unavailable indexing and insufficient evidence have distinct replies. A quotation can establish a fact on a covered page. |
 
-The local candidate qualifies named shopping-list creation and a self Plan at a specific time. A reply with an exact time continues the original clarification only for the same bound member and confirmed Telegram prompt. It then asks for confirmation in the same chat. A known interval assigned to that member can block the candidate action at preview or confirmation. The test uses PostgreSQL, a synthetic HTTPS Herd endpoint and simulated Telegram. Member-by-member presentation remains open.
+The local candidate covers named shopping-list creation and a self Plan at a specific time. The prompt shows the actual proposal. Its result has an authenticated link to the committed list or Agenda date. A cancellation consumes the proposal without a domain write. A known interval assigned to that member can block the action at preview or confirmation. Member-by-member presentation remains open.
 
-First use by a bound manager starts with a local Herd preview of the explicit request. A single confirmation records the group policy, executes the displayed action and consumes the offer atomically. Incomplete time requests receive a clarification first. Only the original actor can confirm. Existing read and document approval cannot activate writes. Deployment remains default-off.
+First use by a bound manager starts with a local Herd preview of the explicit request. A single confirmation records the group policy, executes the displayed action and consumes the offer atomically. Incomplete time requests receive a clarification first. Only the original actor can clarify, confirm or cancel a live proposal. The bot attempts to clear consumed or expired buttons. A replay, a stale button or an uncertain acknowledgement cannot commit a second write. Previously delivered typed codes stay valid within their original expiry and authority. Existing read and document approval cannot activate writes. Deployment remains default-off.
 
 ## Out of Scope
 

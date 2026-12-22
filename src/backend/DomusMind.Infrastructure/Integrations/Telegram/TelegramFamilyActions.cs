@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text.Json;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
@@ -14,6 +14,10 @@ internal sealed partial class TelegramShoppingActions
 {
     private const string FamilyProducer = "DomusMind";
 
+    public Task<bool> IsLiveFamilyPromptAsync(Guid origin, CancellationToken ct) =>
+        db.Set<TelegramShoppingProposal>().AnyAsync(row => row.OriginExecutionId == origin && row.IsFamilyAction
+            && row.DecisionExecutionId == null && row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && row.Ciphertext != null, ct);
+
     private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, string original, CancellationToken ct)
     {
@@ -22,8 +26,8 @@ internal sealed partial class TelegramShoppingActions
             return FamilyReply("Para activar estas acciones, una persona gestora del hogar debe escribir al bot en este grupo.");
         if (execution.IsFamilyPolicyRequest && TelegramFamilyActionPlanning.PolicyDecision(original, proof.Pairing.BotUsername) is { } approval)
             return await DecideAsync(execution, proof, approval, false, ct);
-        if (execution.FamilyTimePromptId is { } promptId)
-            return await ContinueAgendaAsync(execution, proof, original, promptId, ct);
+        if (execution.FamilyPromptId is { } promptId)
+            return await ResolvePromptAsync(execution, proof, original, promptId, ct);
         if (TelegramFamilyActionPlanning.Decision(original, proof.Pairing.BotUsername) is { } decision)
             return await DecideAsync(execution, proof, decision.Code, decision.Cancel, ct);
 
@@ -42,8 +46,11 @@ internal sealed partial class TelegramShoppingActions
             if (current is null) return null;
             var pending = new AgendaTimePrompt(text, askedAt, times.First, times.Second);
             var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty, new(Clarification: pending), ct);
-            return FamilyReply(TelegramFamilyActionPlanning.Explain(intent) + " Responde a este mensaje con la hora completa.",
-                expires: expires, isTimePrompt: true);
+            var first = TelegramFamilyActionPlanning.FormatClock(times.First);
+            var second = TelegramFamilyActionPlanning.FormatClock(times.Second);
+            return FamilyReply($"¿A las {first} o a las {second}? Puedes elegir aquí o responder con la hora.",
+                expires: expires, isTimePrompt: true,
+                buttons: [Option(execution, first, first), Option(execution, second, second), Option(execution, "Cancelar", "x")]);
         }
 
         var body = intent switch
@@ -61,16 +68,25 @@ internal sealed partial class TelegramShoppingActions
         return current is null ? null : await OfferFamilyAsync(transaction, execution, current, body, ct);
     }
 
-    private async Task<TelegramProducedAnswer?> ContinueAgendaAsync(TelegramExecutionRecord execution,
+    private async Task<TelegramProducedAnswer?> ResolvePromptAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, string text, Guid promptId, CancellationToken ct)
     {
-        if (!TelegramFamilyActionPlanning.TryClockReply(text, out var selected)) return null;
         var snapshot = await db.Set<TelegramShoppingProposal>().AsNoTracking()
             .SingleOrDefaultAsync(row => row.OriginExecutionId == promptId, ct);
-        if (snapshot is null || !snapshot.BelongsTo(execution, proof.Binding)) return null;
-        if (snapshot.DecisionExecutionId is not null || snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
-            return FamilyReply("La aclaración ya no está disponible. Si todavía lo necesitas, envía la petición completa.");
-        if (ReadOffer(snapshot)?.Clarification is not { } pending) return null;
+        if (snapshot is null || !snapshot.BelongsTo(execution, proof.Binding)
+            || snapshot.DecisionExecutionId is not null || snapshot.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
+            return null;
+        if (ReadOffer(snapshot) is not { } offer) return null;
+        var reply = text.Trim().ToLowerInvariant();
+        if (reply is "cancelar" or "cancela")
+            return await DecideAsync(execution, proof, null, true, ct, promptId);
+        if (offer.Clarification is not { } pending)
+            return reply is "sí" or "si"
+                ? await DecideAsync(execution, proof, null, false, ct, promptId)
+                : FamilyReply("¿Lo confirmas o lo cancelo? Responde al mensaje de la propuesta.");
+        if (!TelegramFamilyActionPlanning.TryClockReply(reply, out var selected))
+            return FamilyReply("¿A qué hora? Responde al mensaje de la pregunta con la hora completa.");
+
         var completed = TelegramFamilyActionPlanning.ReplaceAmbiguousHour(pending.Text, pending.First, pending.Second, selected);
         if (completed is null)
             return FamilyReply("Si quieres otra hora, vuelve a enviar la petición completa con la hora.");
@@ -101,18 +117,18 @@ internal sealed partial class TelegramShoppingActions
             return Conflict(agenda);
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
-        var (code, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
+        var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
             body with { ApprovesPolicy = execution.IsFamilyPolicyRequest }, ct, previousPrompt);
         var proposal = body.Agenda is { } plan ? $"¿Añado «{SingleLine(plan.Title)}» a tu Agenda {When(plan.Date, plan.Time)}?"
             : $"¿Creo la lista de compra «{SingleLine(body.ListName!)}»?";
+        var verb = body.Agenda is { } eventPlan ? "Añadir " + ButtonTitle(eventPlan.Title) : "Crear lista";
         if (execution.IsFamilyPolicyRequest)
-            return FamilyReply(proposal + "\nSi confirmas, también autorizas a los miembros vinculados a crear listas de la compra y añadir planes para sí mismos. "
-                + "Herd interpreta las peticiones y cada miembro confirma sus propias acciones. "
-                + "Tienes 10 minutos para autorizar el grupo y realizar esta acción. Envía este comando:\n"
-                + $"@{current.Pairing.BotUsername} activa acciones {code}",
-                expires: expires);
-        return FamilyReply(proposal + $"\nDurante 10 minutos puedes responder: @{current.Pairing.BotUsername} confirma acción {code}\n"
-            + $"Para cancelarla: @{current.Pairing.BotUsername} cancela acción {code}", expires: expires);
+        {
+            proposal += "\nAl activar las acciones, los miembros vinculados podrán crear listas de compra y añadir planes para sí mismos. Cada acción requiere confirmación.";
+            verb = body.Agenda is null ? "Activar y crear" : "Activar y añadir";
+        }
+        return FamilyReply(proposal, expires: expires,
+            buttons: [Option(execution, verb, "y"), Option(execution, "Cancelar", "x")]);
     }
 
     private async Task<TelegramProducedAnswer> CreateAgendaAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping current,
@@ -155,9 +171,25 @@ internal sealed partial class TelegramShoppingActions
     {
         var link = links.InboxCaptureUrl is { } url ? new Uri(new Uri(url),
             FormattableString.Invariant($"agenda?date={date:yyyy-MM-dd}")).AbsoluteUri : null;
-        var text = $"Añadí «{SingleLine(title)}» a tu Agenda {When(date, time)}."
-            + (link is null ? "" : "\nAbrir Agenda: " + link);
-        return FamilyReply(text, agendaEvidence: new(id, date, time, title));
+        return FamilyReply($"Añadí «{SingleLine(title)}» a tu Agenda {When(date, time)}.",
+            agendaEvidence: new(id, date, time, title), buttons: OpenLink("Abrir Agenda", link));
+    }
+
+    private TelegramProducedAnswer ListCreated(Guid id, string? name) =>
+        FamilyReply(name is null ? "He creado la lista de compra." : $"He creado la lista de compra «{SingleLine(name)}».",
+            evidence: [new(id, name)], buttons: OpenLink("Abrir lista", ListUrl(id)));
+
+    private static TelegramInlineButton Option(TelegramExecutionRecord execution, string text, string choice) =>
+        new(text, CallbackData: $"fa:{execution.Id:N}{choice}");
+
+    private static TelegramInlineButton[]? OpenLink(string label, string? url) =>
+        url is null ? null : [new(label, Url: url)];
+
+    private static string ButtonTitle(string title)
+    {
+        var line = SingleLine(title);
+        var length = new StringInfo(line).LengthInTextElements;
+        return length <= 27 ? line : new StringInfo(line).SubstringByTextElements(0, 27) + "…";
     }
 
     private static TelegramProducedAnswer Conflict(CreateSelfAgendaEvent agenda) =>
@@ -170,7 +202,8 @@ internal sealed partial class TelegramShoppingActions
         && !text.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029');
 
     private static TelegramProducedAnswer FamilyReply(string text, DateTime? expires = null, bool isTimePrompt = false,
-        TelegramAgendaActionEvidence? agendaEvidence = null) =>
-        new(TelegramAnswerText.Parts(FamilyProducer, text), FamilyProducer, OfferExpiresAtUtc: expires,
-            IsFamilyTimePrompt: isTimePrompt, AgendaActionEvidence: agendaEvidence);
+        TelegramAgendaActionEvidence? agendaEvidence = null, IReadOnlyList<TelegramShoppingEvidence>? evidence = null,
+        IReadOnlyList<TelegramInlineButton>? buttons = null) =>
+        new([text], FamilyProducer, ShoppingEvidence: evidence, OfferExpiresAtUtc: expires,
+            IsFamilyTimePrompt: isTimePrompt, AgendaActionEvidence: agendaEvidence, Buttons: buttons);
 }

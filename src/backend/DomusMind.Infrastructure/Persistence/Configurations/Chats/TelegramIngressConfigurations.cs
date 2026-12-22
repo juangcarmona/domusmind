@@ -79,7 +79,7 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.IsFamilyAction).HasColumnName("is_family_action");
         b.Property(x => x.IsFamilyPolicyRequest).HasColumnName("is_family_policy_request");
         b.Property(x => x.IsFamilyTimePrompt).HasColumnName("is_family_time_prompt");
-        b.Property(x => x.FamilyTimePromptId).HasColumnName("family_time_prompt_id");
+        b.Property(x => x.FamilyPromptId).HasColumnName("family_time_prompt_id");
         b.Property(x => x.IsDocumentSearch).HasColumnName("is_document_search");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");

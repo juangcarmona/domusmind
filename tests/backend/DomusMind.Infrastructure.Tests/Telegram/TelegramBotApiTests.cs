@@ -74,7 +74,7 @@ public sealed class TelegramBotApiTests
         Assert.Equal(123456, json.RootElement.GetProperty("offset").GetInt64());
         Assert.Equal(25, json.RootElement.GetProperty("timeout").GetInt32());
         Assert.Equal(100, json.RootElement.GetProperty("limit").GetInt32());
-        Assert.Equal(new[] { "message", "my_chat_member", "chat_member" }, json.RootElement.GetProperty("allowed_updates")
+        Assert.Equal(new[] { "message", "callback_query", "my_chat_member", "chat_member" }, json.RootElement.GetProperty("allowed_updates")
             .EnumerateArray().Select(x => x.GetString()).ToArray());
         Assert.False(json.RootElement.TryGetProperty("drop_pending_updates", out _));
         Assert.EndsWith("/getUpdates", fixture.Handler.Uri!.AbsolutePath);
@@ -113,6 +113,39 @@ public sealed class TelegramBotApiTests
         Assert.Equal(20, wire.RootElement.GetProperty("reply_parameters").GetProperty("message_id").GetInt64());
         Assert.False(wire.RootElement.GetProperty("reply_parameters").GetProperty("allow_sending_without_reply").GetBoolean());
         if (status == 429) { Assert.True(result.Retryable); Assert.Equal(7, result.RetryAfterSeconds); }
+    }
+
+    [Fact]
+    public async Task Native_buttons_and_retirement_use_Telegram_wire_shapes()
+    {
+        const long chat = -1001234567890;
+        await using var send = new WireFixture("""
+            {"ok":true,"result":{"message_id":45,"chat":{"id":-1001234567890}}}
+            """);
+        var result = await send.Client.SendWithButtonsAsync(chat, "¿Creo la lista?", 20,
+            [new("Crear lista", CallbackData: "fa:00000000000000000000000000000001y"),
+                new("Abrir lista", Url: "https://domusmind.fixture.invalid/lists/123")], default);
+        Assert.Equal("Confirmed", result.Outcome);
+        Assert.EndsWith("/sendMessage", send.Handler.Uri!.AbsolutePath);
+        using var wire = System.Text.Json.JsonDocument.Parse(send.Handler.Body!);
+        var buttons = wire.RootElement.GetProperty("reply_markup").GetProperty("inline_keyboard")[0];
+        Assert.Equal("Crear lista", buttons[0].GetProperty("text").GetString());
+        Assert.StartsWith("fa:", buttons[0].GetProperty("callback_data").GetString());
+        Assert.False(buttons[0].TryGetProperty("url", out _));
+        Assert.False(buttons[1].TryGetProperty("callback_data", out _));
+        Assert.EndsWith("/lists/123", buttons[1].GetProperty("url").GetString());
+
+        await using var control = new WireFixture("""{"ok":true,"result":true}""");
+        await control.Client.AnswerCallbackAsync("synthetic-query", default);
+        Assert.EndsWith("/answerCallbackQuery", control.Handler.Uri!.AbsolutePath);
+        using var acknowledgement = System.Text.Json.JsonDocument.Parse(control.Handler.Body!);
+        Assert.Equal("synthetic-query", acknowledgement.RootElement.GetProperty("callback_query_id").GetString());
+        await control.Client.RemoveButtonsAsync(chat, 45, default);
+        Assert.EndsWith("/editMessageReplyMarkup", control.Handler.Uri!.AbsolutePath);
+        using var edit = System.Text.Json.JsonDocument.Parse(control.Handler.Body!);
+        Assert.Equal(45, edit.RootElement.GetProperty("message_id").GetInt64());
+        Assert.Equal(0, edit.RootElement.GetProperty("reply_markup").GetProperty("inline_keyboard").GetArrayLength());
+        Assert.Equal(2, control.Handler.Calls);
     }
 
     [Fact]

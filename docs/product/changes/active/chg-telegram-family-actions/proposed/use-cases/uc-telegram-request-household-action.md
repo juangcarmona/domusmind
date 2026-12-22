@@ -20,22 +20,22 @@ A currently bound household member addresses the bot in the verified family grou
 
 ## Preconditions
 
-The verified group has a current manager approval for the operation and the member can perform the same action in DomusMind.
+The group is verified and the member can perform the same action in DomusMind. Without current group approval, a bound manager can review the policy and the first proposed action together.
 
 ## Main Flow
 
 1. Interpret the request as a supported action and identify any missing detail.
-2. Resolve clarification or required confirmation in the same group with the same member.
+2. Show the proposed action and its inline choices. Accept a button press or a supported reply to that exact message from the original member. If first-use approval is needed, show the policy and offer one combined confirmation to the bound manager.
 3. Recheck the actor, audience and action authority. Commit through the ordinary domain command and record the result once.
-4. Report the result and an authenticated link the member can reopen.
+4. Report the committed result with an authenticated link. Retire the prior choices.
 
 ## Alternative Flows
 
-Ask for an explicit hour when it could mean morning or evening. If the proposed time overlaps a known timed commitment, explain the conflict and await the member's decision under the approved scheduling policy. If the outcome is uncertain, provide the available verification path.
+Offer both times when the hour could mean morning or evening. A reply with the exact time also works on that question. A cancellation closes the proposal without changing household data. If the proposed time overlaps a known timed commitment, explain the conflict and await the member's decision under the approved scheduling policy. If the outcome is uncertain, provide the available verification path.
 
 ## Failure Conditions
 
-An unrecognized action, missing consent, changed group, expired approval or revoked member does not commit a change. Replayed updates or confirmations cannot commit twice.
+An unrecognized action, missing consent, changed group, expired approval or revoked member does not commit a change. An inaccessible, unrelated or expired bot message cannot authorize a choice. Replayed updates or confirmations cannot commit twice.
 
 ## Postconditions
 

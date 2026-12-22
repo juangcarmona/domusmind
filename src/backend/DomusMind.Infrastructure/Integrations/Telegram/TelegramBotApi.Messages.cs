@@ -6,13 +6,41 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed partial class TelegramBotApi
 {
-    public async Task<TelegramSendResult> SendPlainAsync(long chatId, string text, long? replyToMessageId, CancellationToken ct)
+    public Task<TelegramSendResult> SendPlainAsync(long chatId, string text, long? replyToMessageId, CancellationToken ct) =>
+        SendAsync(chatId, text, replyToMessageId, null, ct);
+
+    public Task<TelegramSendResult> SendWithButtonsAsync(long chatId, string text, long? replyToMessageId,
+        IReadOnlyList<TelegramInlineButton> buttons, CancellationToken ct) =>
+        SendAsync(chatId, text, replyToMessageId, buttons, ct);
+
+    public Task AnswerCallbackAsync(string id, CancellationToken ct) =>
+        CallAsync("answerCallbackQuery", new { callback_query_id = id }, ct);
+
+    public Task RemoveButtonsAsync(long chatId, long messageId, CancellationToken ct) =>
+        CallAsync("editMessageReplyMarkup", new { chat_id = TelegramNumber(chatId), message_id = messageId,
+            reply_markup = new { inline_keyboard = Array.Empty<object>() } }, ct);
+
+    private async Task<TelegramSendResult> SendAsync(long chatId, string text, long? replyToMessageId,
+        IReadOnlyList<TelegramInlineButton>? buttons, CancellationToken ct)
     {
         if (chatId >= 0 || string.IsNullOrWhiteSpace(text) || text.Length > 3500)
             return new("Rejected", "message_invalid");
         var body = new Dictionary<string, object> { ["chat_id"] = TelegramNumber(chatId), ["text"] = text,
             ["link_preview_options"] = new { is_disabled = true } };
         if (replyToMessageId is > 0) body["reply_parameters"] = new { message_id = replyToMessageId, allow_sending_without_reply = false };
+        if (buttons is not null)
+        {
+            if (buttons.Count is < 1 or > 3 || buttons.Any(button => string.IsNullOrWhiteSpace(button.Text)
+                || (button.CallbackData is { } data ? button.Url is not null || System.Text.Encoding.UTF8.GetByteCount(data) is < 1 or > 64
+                    : !Uri.TryCreate(button.Url, UriKind.Absolute, out var url) || url.Scheme is not ("https" or "http"))))
+                return new("Rejected", "keyboard_invalid");
+            body["reply_markup"] = new { inline_keyboard = new[]
+            {
+                buttons.Select(button => button.CallbackData is { } data
+                    ? (object)new { text = button.Text, callback_data = data }
+                    : new { text = button.Text, url = button.Url }).ToArray(),
+            } };
+        }
         HttpRequestMessage request;
         try { request = await CreateRequestAsync("sendMessage", body, ct); }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }

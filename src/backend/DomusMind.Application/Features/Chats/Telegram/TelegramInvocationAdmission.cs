@@ -37,11 +37,17 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                     && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
                     && row.PairingGeneration == pairing.Generation && row.StreamEpoch == epoch
                     && row.GrantRevision == pairing.FamilyActionConsentRevision && row.IsFamilyAction
-                    && row.IsFamilyPolicyRequest == needsPolicy && row.IsFamilyTimePrompt && row.ReceivedAtUtc >= now.AddMinutes(-10))
-                .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo),
-                    row => row.Id, part => part.ExecutionId, (row, part) => (Guid?)row.Id).SingleOrDefaultAsync(ct);
-            if (prompt is null) return null;
-            execution.FamilyTimePromptId = prompt;
+                    && row.IsFamilyPolicyRequest == needsPolicy
+                    && (message.CallbackOrigin == null || row.Id == message.CallbackOrigin))
+                .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo
+                    && part.KeyboardRetirementAttemptedAtUtc == null
+                    && (part.KeyboardExpiresAtUtc > now || message.CallbackOrigin == null && part.KeyboardExpiresAtUtc == null)),
+                    row => row.Id, part => part.ExecutionId, (row, part) => new { row, part })
+                .Where(x => x.part.KeyboardExpiresAtUtc > now || x.row.IsFamilyTimePrompt && x.part.KeyboardExpiresAtUtc == null
+                    && x.row.ReceivedAtUtc >= now.AddMinutes(-10))
+                .Select(x => (Guid?)x.row.Id).SingleOrDefaultAsync(ct);
+            if (prompt is null || !await shopping.IsLiveFamilyPromptAsync(prompt.Value, ct)) return null;
+            execution.FamilyPromptId = prompt;
             return await TryActionAsync(familyAction: true, policyRequest: needsPolicy) ? execution : null;
         }
 

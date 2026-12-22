@@ -108,10 +108,16 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             row.SpecialistModel = provenance.Model;
         }
         row.IsFamilyTimePrompt = row.IsFamilyAction && answer.IsFamilyTimePrompt;
-        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer), row.BodyExpiresAtUtc);
+        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null }), row.BodyExpiresAtUtc);
         row.InputCiphertext = null; row.State = "Produced"; row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         for (var index = 0; index < answer.Parts.Count; index++)
-            db.Set<TelegramDeliveryPartRecord>().Add(new() { ExecutionId = row.Id, Index = index });
+            db.Set<TelegramDeliveryPartRecord>().Add(new()
+            {
+                ExecutionId = row.Id, Index = index,
+                KeyboardCiphertext = index == 0 && answer.Buttons is not null
+                    ? bodies.Protect(row.Id, "keyboard", JsonSerializer.Serialize(answer.Buttons), row.BodyExpiresAtUtc) : null,
+                KeyboardExpiresAtUtc = index == 0 && answer.Buttons is not null ? answer.OfferExpiresAtUtc : null,
+            });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return true;
     }
 }

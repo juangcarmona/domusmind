@@ -7,7 +7,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramInvocationAdmission admission, TelegramIdentityObservationPolicy observations, ITelegramTransientBodies bodies,
-    TimeProvider clock, TelegramDocumentImports? imports = null)
+    TimeProvider clock, TelegramDocumentImports? imports = null, ITelegramMessages? messages = null)
 {
     public async Task<long> ProcessAsync(TelegramBotIdentity bot, Guid owner, long epoch,
         IReadOnlyList<TelegramIngressUpdate> batch, CancellationToken ct)
@@ -16,12 +16,14 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
         var ordered = batch.OrderBy(x => x.Id).ToArray();
         if (ordered.Any(x => x.Id < 0 || x.Id == long.MaxValue)
             || ordered.Select(x => x.Id).Distinct().Count() != ordered.Length) throw new TelegramTransportUnavailableException();
+        long startingOffset;
         // Drain every observed membership invalidation before any audience decision, regardless of batch order.
         await using (var tx = await db.Database.BeginTransactionAsync(ct))
         {
             var stream = await streams.LockAsync(bot.Id, ct);
             RequireOwner(stream, owner, epoch);
-            foreach (var item in ordered.Where(x => x.Id >= stream.NextOffset))
+            startingOffset = stream.NextOffset;
+            foreach (var item in ordered.Where(x => x.Id >= startingOffset))
             {
                 var changedChat = item.ChangedChat;
                 if (changedChat is not null)
@@ -34,6 +36,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             stream.LastPollAtUtc = clock.GetUtcNow().UtcDateTime; stream.IsContinuous = true; stream.Fault = null;
             await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         }
+        await AcknowledgeCallbacksAsync(ordered, startingOffset, ct);
         foreach (var item in ordered)
         {
             var current = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleAsync(x => x.BotId == bot.Id, ct);
@@ -41,6 +44,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             if (item.Id < current.NextOffset) continue;
             var message = item.Message;
             var now = clock.GetUtcNow().UtcDateTime;
+            if (item.Callback is { } callback) message = callback.ToOriginal(now);
             if (message is not null && (message.SentAtUtc < current.TimeFloorUtc
                 || message.SentAtUtc < now.AddMinutes(-30) || message.SentAtUtc > now.AddSeconds(30))) message = null;
             TelegramExecutionRecord? execution = null;
@@ -76,6 +80,25 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
         }
         return await db.Set<TelegramStreamRecord>().AsNoTracking().Where(x => x.BotId == bot.Id)
             .Select(x => x.NextOffset).SingleAsync(ct);
+    }
+
+    private async Task AcknowledgeCallbacksAsync(TelegramIngressUpdate[] ordered, long offset, CancellationToken ct)
+    {
+        if (messages is null || !ordered.Any(x => x.Id >= offset && x.Callback is not null)) return;
+        // Clear the client spinner ahead of audience lookups. The acknowledgement carries no grant or result.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(1));
+        try
+        {
+            await Parallel.ForEachAsync(ordered.Where(x => x.Id >= offset && x.Callback is not null),
+                new ParallelOptions { CancellationToken = budget.Token, MaxDegreeOfParallelism = 4 },
+                async (item, token) =>
+                {
+                    try { await messages.AnswerCallbackAsync(item.Callback!.Id, token); }
+                    catch (Exception error) when (error is TelegramTransportUnavailableException or TelegramConsumerConflictException) { }
+                });
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
     }
 
     private void RequireOwner(TelegramStreamRecord stream, Guid owner, long epoch)

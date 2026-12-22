@@ -90,6 +90,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<TelegramAnswerExecution>();
         services.AddScoped<TelegramPublicationScheduler>();
         services.AddScoped<TelegramResultDelivery>();
+        services.AddScoped<TelegramKeyboardRetirement>();
         services.AddSingleton(fixture.Process);
         services.AddSingleton<TelegramSendPacer>();
         fixture.Routes.FamilyId = fixture.FamilyId;

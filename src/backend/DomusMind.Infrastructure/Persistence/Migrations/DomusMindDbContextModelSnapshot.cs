@@ -111,6 +111,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
+                    b.Property<byte[]>("KeyboardCiphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("keyboard_ciphertext");
+
+                    b.Property<DateTime?>("KeyboardExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("keyboard_expires_at_utc");
+
+                    b.Property<DateTime?>("KeyboardRetirementAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("keyboard_retirement_attempted_at_utc");
+
                     b.Property<long?>("MessageId")
                         .HasColumnType("bigint")
                         .HasColumnName("message_id");
@@ -317,7 +329,7 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<Guid?>("FamilyTimePromptId")
+                    b.Property<Guid?>("FamilyPromptId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_time_prompt_id");
 

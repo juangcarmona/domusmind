@@ -11,5 +11,8 @@ public sealed class TelegramDeliveryPartRecord
     public string? Reason { get; set; }
     public int AttemptCount { get; set; }
     public DateTime? NextAttemptAtUtc { get; set; }
+    public byte[]? KeyboardCiphertext { get; set; }
+    public DateTime? KeyboardExpiresAtUtc { get; set; }
+    public DateTime? KeyboardRetirementAttemptedAtUtc { get; set; }
     public long Revision { get; set; } = 1;
 }

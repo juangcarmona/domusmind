@@ -43,6 +43,7 @@ public sealed class TelegramAnswerWorker(IServiceScopeFactory scopes, TelegramPr
                         logger.LogWarning("Telegram execution closed after a processing failure.");
                     }
                 }
+                await scan.ServiceProvider.GetRequiredService<TelegramKeyboardRetirement>().RetireOneAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { logger.LogWarning("Telegram answer worker could not complete its bounded sweep."); }

@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
@@ -24,35 +24,34 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
 
         var offer = await Reply(h, utterance, 111);
         Assert.Contains("Compra para Navidad", offer);
-        var code = Assert.Single(Regex.Matches(offer, @"activa acciones ([A-F0-9]{16})")).Groups[1].Value;
+        Assert.DoesNotContain("@fixture_bot", offer);
+        Assert.DoesNotContain("DomusMind", offer);
+        var prompt = f.Messages.Keyboards.Last();
+        Assert.Equal(["Activar y crear", "Cancelar"], prompt.Buttons.Select(x => x.Text));
         Assert.Contains("miembros vinculados", offer);
         Assert.Equal("crea una lista de la compra para Navidad", Assert.Single(planner.Inputs).Text);
         Assert.NotEqual(Guid.Empty, planner.Inputs[0].TurnId);
         await using (var before = f.Open()) Assert.Empty(await before.Lists.ToListAsync());
-        var confirmation = $"@fixture_bot activa acciones {code}";
-
-        await h.Process([scenario.Update(confirmation, 112, TelegramDatabaseFixture.HumanId + 1)]);
+        await h.Process([Press(f, 112, "Activar y crear", sender: TelegramDatabaseFixture.HumanId + 1)]);
         await using (var db = f.Open())
-        {
-            var wrongActor = await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.UpdateId == 112);
-            Assert.True(await h.Produce(wrongActor.Id));
-            await h.Deliver(wrongActor.Id);
-            Assert.Contains("persona gestora", f.Messages.Sent.Last().Text);
-        }
+            Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 112));
 
         fault.Arm();
-        var first = await h.Mention(confirmation, 113);
+        var confirmation = Press(f, 113, "Activar y crear");
+        var repeated = Press(f, 114, "Activar y crear");
+        var first = await Accept(h, confirmation, 113);
         Assert.True(await h.Produce(first));
         Assert.True(fault.FaultOccurred);
         await h.Deliver(first);
-        Assert.Contains("quedó creada", f.Messages.Sent.Last().Text);
-        await h.Process([scenario.Update(confirmation, 113), scenario.Update(confirmation, 114)]);
+        Assert.Contains("He creado", f.Messages.Sent.Last().Text);
+        await h.Process([confirmation, repeated]);
         await using var after = f.Open();
         var list = Assert.Single(await after.Lists.Include(x => x.Items).ToListAsync());
         Assert.Equal("Compra para Navidad", list.Name.Value);
         Assert.Equal("shopping", list.Kind.Value);
         Assert.Empty(list.Items);
-        Assert.Contains(f.Messages.Sent, result => result.Text.Contains($"/lists/{list.Id.Value:D}", StringComparison.Ordinal));
+        Assert.EndsWith($"/lists/{list.Id.Value:D}", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        Assert.Equal(["callback-112", "callback-113", "callback-114"], f.Messages.AcknowledgedCallbacks);
         Assert.Equal(1, await after.Set<TelegramExecutionRecord>().CountAsync(row => row.UpdateId == 113));
         Assert.False(await after.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 114));
         var integration = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
@@ -94,7 +93,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             db.CalendarEvents.Add(Event("Cita con intervalo real", EventTime.Range(h.Day, new(19, 45), h.Day, new(20, 15)), f));
             await db.SaveChangesAsync();
         }
-        Assert.Contains("Ya tienes un plan con horario", await Reply(h, Confirm(offer), 122));
+        Assert.Contains("Ya tienes un plan con horario", await ButtonReply(h, 122, "Añadir Ensayo"));
         Assert.Contains("Ya tienes un plan con horario", await Reply(h, explicitTime, 123));
         Assert.Equal(h.Day, planner.Inputs[^1].HouseholdDate);
         await using var after = f.Open();
@@ -114,7 +113,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await using var db = f.Open();
         db.CalendarEvents.Add(Event("Otro compromiso", EventTime.Range(h.Day, new(19, 30), h.Day, new(20, 30)), f));
         await db.SaveChangesAsync();
-        var response = await Reply(h, ApproveFirstUse(offer), 126);
+        var response = await ButtonReply(h, 126, "Activar y añadir");
         Assert.Contains("Ya tienes un plan con horario", response);
         Assert.DoesNotContain("/inbox", response);
         Assert.Single(await db.CalendarEvents.ToListAsync());
@@ -131,8 +130,8 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => SetConsent(f, true, f.MemberId));
         await SetConsent(f, true);
         var offer = await Reply(h, "@fixture_bot crea una lista de compra", 130);
-        var code = Assert.Single(Regex.Matches(offer, @"confirma acción ([A-F0-9]{16})")).Groups[1].Value;
-        var id = await h.Mention($"@fixture_bot confirma acción {code}", 131);
+        Assert.Contains("Compra familiar", offer);
+        var id = await Accept(h, Press(f, 131, "Crear lista"), 131);
         await SetConsent(f, false);
         Assert.False(await h.Produce(id));
         await h.Deliver(id);
@@ -161,6 +160,43 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     internal static async Task<string> Reply(TelegramAnswerHarness h, string message, long update)
     {
         var id = await h.Mention(message, update);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        return h.Fixture.Messages.Sent.Last().Text;
+    }
+
+    internal static JsonElement Press(TelegramDatabaseFixture f, long update, string label,
+        long sender = TelegramDatabaseFixture.HumanId, long? messageId = null, int date = 1, bool isBot = false)
+    {
+        var message = f.Messages.Keyboards.Last(x => x.Buttons.Any(b => b.Text == label && b.CallbackData is not null));
+        return JsonSerializer.SerializeToElement(new
+        {
+            update_id = update,
+            callback_query = new
+            {
+                id = $"callback-{update}", from = new { id = sender, is_bot = isBot },
+                data = message.Buttons.Single(x => x.Text == label).CallbackData,
+                message = new
+                {
+                    message_id = messageId ?? message.MessageId, date,
+                    chat = new { id = TelegramDatabaseFixture.ChatId, type = "supergroup" },
+                    from = new { id = TelegramDatabaseFixture.BotId, is_bot = true },
+                },
+            },
+        });
+    }
+
+    internal static async Task<Guid> Accept(TelegramAnswerHarness h, JsonElement message, long update)
+    {
+        await h.Process([message]);
+        await using var db = h.Fixture.Open();
+        return await db.Set<TelegramExecutionRecord>().Where(row => row.UpdateId == update)
+            .Select(row => row.Id).SingleAsync();
+    }
+
+    internal static async Task<string> ButtonReply(TelegramAnswerHarness h, long update, string label)
+    {
+        var id = await Accept(h, Press(h.Fixture, update, label), update);
         Assert.True(await h.Produce(id));
         await h.Deliver(id);
         return h.Fixture.Messages.Sent.Last().Text;

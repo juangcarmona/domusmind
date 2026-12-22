@@ -50,7 +50,7 @@ public sealed class TelegramExecutionRecord
     public bool IsFamilyAction { get; set; }
     public bool IsFamilyPolicyRequest { get; set; }
     public bool IsFamilyTimePrompt { get; set; }
-    public Guid? FamilyTimePromptId { get; set; }
+    public Guid? FamilyPromptId { get; set; }
     public bool IsDocumentSearch { get; set; }
     public Guid? JobId { get; set; }
     public long? JobRevision { get; set; }

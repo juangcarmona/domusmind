@@ -5,13 +5,13 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
     DateTime SentAtUtc, string Text, string? Nonce, bool IsMention, bool StartsWithBotMention = false,
-    TelegramHelpTopic? HelpTopic = null, long? ReplyToBotMessageId = null);
+    TelegramHelpTopic? HelpTopic = null, long? ReplyToBotMessageId = null, Guid? CallbackOrigin = null);
 
 public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long MessageId, DateTime SentAtUtc,
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
 
 public sealed record TelegramIngressUpdate(long Id, long? ChangedChat, TelegramOriginalText? Message,
-    TelegramOriginalPdf? Pdf = null);
+    TelegramOriginalPdf? Pdf = null, TelegramCallbackPress? Callback = null);
 
 public static class TelegramMentionFilter
 {
@@ -31,7 +31,7 @@ public static class TelegramMentionFilter
                     && changedChat is null) throw new TelegramTransportUnavailableException();
                 var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
                     ? TelegramPdfCaption.Read(update, bot, allowPdfImports) : default;
-                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null));
+                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null, TelegramFamilyInteraction.ReadCallback(update, bot)));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
                 throw new TelegramTransportUnavailableException();
@@ -51,8 +51,7 @@ public static class TelegramMentionFilter
         var mention = HasBotMention(m.Message, "entities", text, bot);
         if (nonce is null && !mention)
         {
-            if (!TelegramFamilyActionPlanning.TryClockReply(text, out _)
-                || !m.Message.TryGetProperty("reply_to_message", out var reply) || reply.ValueKind != JsonValueKind.Object
+            if (!m.Message.TryGetProperty("reply_to_message", out var reply) || reply.ValueKind != JsonValueKind.Object
                 || !Number(reply, "message_id", out var replyId) || replyId <= 0
                 || !reply.TryGetProperty("from", out var sender) || sender.ValueKind != JsonValueKind.Object
                 || !Number(sender, "id", out var fromId) || fromId != bot.Id) return null;

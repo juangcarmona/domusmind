@@ -120,6 +120,9 @@ public sealed class TelegramAnswerReliabilityTests
         f.Assistant.Answer = "He creado un evento sin tu aprobación.";
         var id = await h.Mention("@fixture_bot compara la agenda de hoy"); Assert.True(await h.Produce(id)); await h.Deliver(id);
         var text = Assert.Single(f.Messages.Sent).Text;
-        Assert.Contains("/inbox", text); Assert.DoesNotContain("He creado", text);
+        Assert.Equal(1, f.Assistant.Calls);
+        Assert.Contains("No se ha guardado ningún cambio", text);
+        Assert.DoesNotContain("/inbox", text);
+        Assert.DoesNotContain("He creado", text);
     }
 }

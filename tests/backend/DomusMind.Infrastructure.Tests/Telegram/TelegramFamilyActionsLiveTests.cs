@@ -50,16 +50,21 @@ public sealed class TelegramFamilyActionsLiveTests
 
         var named = await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 200);
         Assert.Contains("Navidad", named, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("/lists/", await Reply(h, ApproveFirstUse(named), 201));
-        await h.Process([scenario.Update(ApproveFirstUse(named), 201), scenario.Update(ApproveFirstUse(named), 202)]);
+        var repeated = Press(f, 202, "Activar y crear");
+        Assert.Contains("He creado", await ButtonReply(h, 201, "Activar y crear"));
+        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
+        await h.Process([repeated]);
 
         var misspelled = await Reply(h, "@fixture_bot CVrea una lsita de la comrpa para navbidad", 203);
         Assert.Contains("Navidad", misspelled, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("/lists/", await Reply(h, Confirm(misspelled), 204));
+        Assert.Contains("He creado", await ButtonReply(h, 204, "Crear lista"));
+        Assert.Contains("/lists/", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
 
         var explicitPlan = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 205);
         Assert.Contains("20:00", explicitPlan);
-        Assert.Contains("/agenda?date=", await Reply(h, Confirm(explicitPlan), 206));
+        var confirmPlan = f.Messages.Keyboards.Last().Buttons[0].Text;
+        await ButtonReply(h, 206, confirmPlan);
+        Assert.Contains("/agenda?date=", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
 
         f.Messages.Result = new("Confirmed", "telegram_accepted", 7030);
         var ambiguous = await Reply(h, "@fixture_bot añade que hoy tengo ensayo a las8", 207);
@@ -71,7 +76,8 @@ public sealed class TelegramFamilyActionsLiveTests
         var resumed = (await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.UpdateId == 209)).Id;
         Assert.True(await h.Produce(resumed));
         await h.Deliver(resumed);
-        Assert.Contains("/agenda?date=", await Reply(h, Confirm(f.Messages.Sent.Last().Text), 210));
+        await ButtonReply(h, 210, f.Messages.Keyboards.Last().Buttons[0].Text);
+        Assert.Contains("/agenda?date=", Assert.Single(f.Messages.Keyboards.Last().Buttons).Url);
 
         var lists = await db.Lists.ToListAsync();
         var plans = await db.CalendarEvents.ToListAsync();
