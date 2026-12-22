@@ -20,9 +20,10 @@ public sealed class TelegramPairingInvalidator(DomusMindDbContext db, IOptions<T
                     .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
             return;
         }
-        await db.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId && x.State != "Revoked" && x.State != "Paused")
+        await db.Set<TelegramPairingRecord>().Where(x => x.Id == pairingId && x.State != "Revoked")
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.State, "Paused")
-                .SetProperty(x => x.Reason, reason).SetProperty(x => x.Generation, x => x.Generation + 1)
+                .SetProperty(x => x.Reason, x => x.State == "Paused" && x.Reason != "receiver_restarted" ? x.Reason : reason)
+                .SetProperty(x => x.Generation, x => x.Generation + 1)
                 .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
     }
 }
