@@ -245,12 +245,15 @@ public sealed partial class DocumentContentIndexPilotTests
     public async Task ConfirmedRetryableIndexFailureEnrollsFreshRevisionWithoutUserIntervention()
     {
         await using var p = await Pilot.CreateAsync();
-        var index = new FamilyIndex { FailNextPublication = true };
+        var index = new FamilyIndex { FailNextPublication = true, ExactRetirementAcknowledgement = false };
         var pdf = await FamilyPdf(p, p.Owner, "Retryable menu", Guid.NewGuid());
         await RunWork(p, index);
         await using (var db = p.OpenDb())
             Assert.Equal("unavailable", (await db.Set<DocumentIndexWork>().SingleAsync()).State);
         await RunWork(p, index, DateTimeOffset.UtcNow.AddMinutes(1));
+        Assert.Single(index.Publications); // Bare/unsupported exact withdrawal cannot allocate a replacement.
+        index.ExactRetirementAcknowledgement = true;
+        await RunWork(p, index, DateTimeOffset.UtcNow.AddMinutes(2));
         Assert.Equal(2, index.Publications.Count);
         Assert.Single(index.WithdrawnRevisions);
         await using var check = p.OpenDb();
@@ -395,6 +398,7 @@ public sealed partial class DocumentContentIndexPilotTests
         public bool FailNextPublication { get; set; }
         public HashSet<string> WithdrawnRevisions { get; } = [];
         public bool PermanentAcknowledgement { get; set; } = true;
+        public bool ExactRetirementAcknowledgement { get; set; } = true;
         public Func<Task>? DuringSearch { get; set; }
         private void RequireAvailable() { if (!Available) throw new HttpRequestException("Synthetic unavailable"); }
         public Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication, CancellationToken ct)
@@ -419,7 +423,7 @@ public sealed partial class DocumentContentIndexPilotTests
         }
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit, CancellationToken ct) => throw new InvalidOperationException("Broad search forbidden");
         public Task WithdrawAsync(string key, string revision, CancellationToken ct) { WithdrawnRevisions.Add(revision); return Task.CompletedTask; }
-        public Task<bool> RetireExactRevisionAsync(string key, string revision, CancellationToken ct) => Task.FromResult(true);
+        public Task<bool> RetireExactRevisionAsync(string key, string revision, CancellationToken ct) => Task.FromResult(ExactRetirementAcknowledgement);
         public Task<YakerSourceRetirement> RetireSourceAsync(string key, CancellationToken ct)
         { RequireAvailable();if (PermanentAcknowledgement) RetiredSources.Add(key);return Task.FromResult(new YakerSourceRetirement(PermanentAcknowledgement)); }
     }

@@ -190,8 +190,12 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
                 if (command.TelegramConsent is null) index.AllowWebObservation();
                 return await ObserveAsync(index, known, ct);
             }
-            // A confirmed retryable failure needs a fresh immutable revision, after fencing the failed one.
-            // Unknown admission never comes here and keeps its original publication identity.
+            // A failed revision may never have been active. Confirm its durable exact fence before
+            // allocating a fresh immutable revision; ordinary active-revision withdrawal is insufficient.
+            // An unsupported receipt leaves the failed operation retryable with the same identity.
+            await ObserveAsync(index, known, ct);
+            if (!await yaker.RetireExactRevisionAsync(sourceKey, index.SourceRevision, ct))
+                throw new DocumentException(503, "document_index_withdrawal_unconfirmed");
             await WithdrawAsync(index, ct);
         }
 
