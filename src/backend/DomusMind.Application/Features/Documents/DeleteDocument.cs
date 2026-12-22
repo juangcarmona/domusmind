@@ -39,6 +39,7 @@ public sealed class DeleteDocument(IDomusMindDbContext db, DocumentAccess access
         storage.RecordDeletion(new(command.FamilyId, command.DocumentId,
             document.Revisions.Select(file => file.Id).ToArray(), revisions, now));
         document.Delete(now);
+        await db.Set<DocumentSynopsis>().Where(s => s.DocumentId == id && s.FamilyId == command.FamilyId).ExecuteDeleteAsync(ct);
         await events.WriteAsync([document], ct);
         await mutation.CommitAsync(ct);
         document.ClearDomainEvents();

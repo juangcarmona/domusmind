@@ -135,6 +135,7 @@ export function DocumentsPage() {
               <li key={document.id}>
                 <Link to={`/documents/${document.id}${assetId ? `?assetId=${encodeURIComponent(assetId)}` : ""}`}>
                   <strong>{document.title}</strong>
+                  {document.synopsis?.text && <span>{document.synopsis.text}</span>}
                   <span>{document.provenance} · {t(document.kind)}</span>
                 </Link>
               </li>

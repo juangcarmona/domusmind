@@ -41,6 +41,7 @@ public sealed class IngestDocumentPdf(IDomusMindDbContext db, DocumentAccess acc
         db.Set<HouseholdDocument>().Add(document);
         if (document.IsFamilyDocument) db.Set<DocumentIndexWork>().Add(new DocumentIndexWork
             { DocumentId = document.Id, FamilyId = command.FamilyId, FileId = revisionId });
+        db.Set<DocumentSynopsis>().Add(new() { DocumentId = document.Id, FamilyId = command.FamilyId, FileId = revisionId, FileRevision = 1 });
         staged.Promote(revisionId);
         await events.WriteAsync([document], ct);
         await tx.CommitAsync(ct);

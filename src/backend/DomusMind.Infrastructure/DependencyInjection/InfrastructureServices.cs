@@ -80,6 +80,7 @@ public static class InfrastructureServices
         services.AddHerdFamilySynthesis(configuration);
         services.AddHerdDocumentAnswers(configuration);
         services.AddHerdFamilyIntent(configuration);
+        services.AddHerdDocumentSynopsis(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()
