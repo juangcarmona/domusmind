@@ -11,15 +11,12 @@ namespace DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
 internal static class MealPlansForAgendaProjection
 {
     internal static async Task<MealPlansForAgendaResponse> ReadAsync(IDomusMindDbContext db, FamilyId familyId,
-        DateOnly weekStart, CancellationToken cancellationToken, bool wholeHouseholdOnly = false)
+        DateOnly weekStart, CancellationToken cancellationToken)
     {
         var plan = await db.Set<MealPlan>()
             .Include(mp => mp.MealSlots)
             .AsNoTracking()
-            .FirstOrDefaultAsync(
-                mp => mp.FamilyId == familyId && mp.WeekStart == weekStart
-                    && (!wholeHouseholdOnly || mp.AffectsWholeHousehold),
-                cancellationToken);
+            .FirstOrDefaultAsync(mp => mp.FamilyId == familyId && mp.WeekStart == weekStart, cancellationToken);
 
         if (plan is null)
             return new MealPlansForAgendaResponse([]);

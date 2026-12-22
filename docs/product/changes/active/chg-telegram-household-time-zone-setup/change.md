@@ -25,7 +25,7 @@ Use the household setting as the authority for civil dates. Keep confirming that
 
 ## Affected Product Areas
 
-The verified-group setup in Telegram Settings and the initial Family time zone confirmation.
+The verified-group setup in Telegram Settings and the initial Family time zone confirmation. The proposed flow also specifies which routines and meals the direct day reply and the shared summary include. Routine scope and the meal plan's affected-household setting describe applicability. Separate access rules determine who can read the Agenda.
 
 ## Open Questions
 

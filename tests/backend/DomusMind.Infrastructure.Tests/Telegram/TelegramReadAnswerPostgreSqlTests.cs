@@ -74,6 +74,8 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             null, EventTime.Day(date.AddDays(1)), color, f.Clock.Now.UtcDateTime);
         await using var db = f.Open();
         db.CalendarEvents.AddRange(allowed, excluded, nextDay);
+        db.Set<Routine>().Add(Routine.Create(RoutineId.New(), family, RoutineName.Create("ROUTINE-OUTSIDE-SELECTED-GRANT"),
+            RoutineScope.Members, RoutineKind.Scheduled, color, RoutineSchedule.Daily(), [MemberId.From(f.ManagerPersonId)]));
         await db.SaveChangesAsync();
 
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
@@ -104,6 +106,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", reply.Text);
         Assert.Contains("Ensayo compartido", reply.Text);
         Assert.DoesNotContain("OUTSIDE-AGENDA-GRANT", reply.Text);
+        Assert.DoesNotContain("ROUTINE-OUTSIDE-SELECTED-GRANT", reply.Text);
         Assert.DoesNotContain("OTHER-CIVIL-DAY", reply.Text);
         Assert.DoesNotContain("OWNER-ONLY-", reply.Text);
         Assert.Equal(0, f.Assistant.Calls);
@@ -154,10 +157,10 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
             RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
             RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: []);
-        var personalRoutine = Routine.Create(RoutineId.New(), family, RoutineName.Create("PERSONAL-ROUTINE-SENTINEL"),
+        var memberRoutine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Uniforme del gestor"),
             RoutineScope.Members, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
             RoutineSchedule.Daily(new TimeOnly(19, 30)), targetMembers: [MemberId.From(f.ManagerPersonId)]);
-        db.Set<Routine>().AddRange(routine, personalRoutine);
+        db.Set<Routine>().AddRange(routine, memberRoutine);
         var meals = MealPlan.Create(MealPlanId.New(), family, day.AddDays(-1), true, f.Clock.Now.UtcDateTime);
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
             null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);
@@ -179,7 +182,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("18:30 · Recoger el reciclaje (Rutina)", text);
         Assert.Contains("Almuerzo · Sopa compartida (Plan de comidas)", text);
         Assert.Contains("Traer el paraguas (Nota de Agenda)", text);
-        Assert.DoesNotContain("PERSONAL-ROUTINE-SENTINEL", text);
+        Assert.Contains("19:30 · Uniforme del gestor (Rutina) · Manager", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);
         Assert.DoesNotContain("OWNER-ONLY-EXTERNAL-SENTINEL", text);
         var purchase = await harness.Mention("@fixture_bot ¿Qué falta por comprar?", 101);

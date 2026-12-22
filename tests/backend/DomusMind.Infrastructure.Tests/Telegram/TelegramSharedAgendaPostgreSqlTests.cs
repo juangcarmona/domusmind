@@ -1,9 +1,15 @@
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
+using DomusMind.Domain.Shared;
+using DomusMind.Domain.Tasks;
+using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Domain.Tasks.ValueObjects;
+using DayOfWeek = System.DayOfWeek;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +19,7 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramSharedAgendaPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task Shared_meal_slots_have_the_same_labels_in_the_direct_reply_and_scheduled_summary()
+    public async Task Shared_day_includes_applicable_routines_and_all_meal_slots_in_both_delivery_paths()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
         f.Clock.Now = DateTimeOffset.Parse("2026-12-22T07:55:00Z");
@@ -21,8 +27,35 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await SetHouseholdZone(f);
         var job = await f.Send(await Request(f, publish: true));
 
-        var meals = MealPlan.Create(MealPlanId.New(), FamilyId.From(f.FamilyId),
-            new DateOnly(2026, 12, 21), true, f.Clock.Now.UtcDateTime);
+        var now = f.Clock.Now.UtcDateTime;
+        var family = FamilyId.From(f.FamilyId);
+        await using var db = f.Open();
+        var home = await db.Families.SingleAsync(x => x.Id == family);
+        var child = home.AddMember(MemberId.New(), MemberName.Create("Ana"), MemberRole.Child, now);
+        var secondChild = home.AddMember(MemberId.New(), MemberName.Create("Leo"), MemberRole.Child, now);
+        var otherHome = Family.Create(FamilyId.New(), FamilyName.Create("Otro hogar sintético"), "es", now);
+        var foreignMember = otherHome.AddMember(MemberId.New(), MemberName.Create("FOREIGN-MEMBER"), MemberRole.Child, now);
+        db.Families.Add(otherHome);
+
+        Routine MemberRoutine(string title, RoutineSchedule schedule, params MemberId[] targets) =>
+            Routine.Create(RoutineId.New(), family, RoutineName.Create(title), RoutineScope.Members,
+                RoutineKind.Scheduled, HexColor.From("#AABBCC"), schedule, targets, now);
+        var paused = MemberRoutine("PAUSED-ROUTINE", RoutineSchedule.Daily(), child.Id);
+        paused.Pause();
+        db.Set<Routine>().AddRange(
+            MemberRoutine("Uniforme de prueba", RoutineSchedule.Weekly([DayOfWeek.Tuesday], new TimeOnly(7, 30)),
+                secondChild.Id, child.Id, foreignMember.Id, MemberId.New()),
+            MemberRoutine("Merienda de prueba", RoutineSchedule.Monthly([22], new TimeOnly(17, 0), new TimeOnly(17, 30)), child.Id),
+            MemberRoutine("WEDNESDAY-ROUTINE", RoutineSchedule.Weekly([DayOfWeek.Wednesday]), child.Id),
+            MemberRoutine("STALE-TARGETS-ROUTINE", RoutineSchedule.Daily(), foreignMember.Id, MemberId.New()),
+            paused,
+            Routine.Create(RoutineId.New(), family, RoutineName.Create("Reciclaje del hogar"),
+                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
+            Routine.Create(RoutineId.New(), otherHome.Id, RoutineName.Create("FOREIGN-ROUTINE"),
+                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now));
+
+        var meals = MealPlan.Create(MealPlanId.New(), family, new DateOnly(2026, 12, 21),
+            affectsWholeHousehold: false, now);
         var slots = new (MealType Type, string Label, string Title)[]
         {
             (MealType.Breakfast, "Desayuno", "Tostadas"),
@@ -34,7 +67,9 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         foreach (var (type, _, title) in slots)
             meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday,
                 type, MealSourceType.FreeText, null, title, null, false, false, f.Clock.Now.UtcDateTime);
-        await using var db = f.Open();
+        meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Wednesday,
+            MealType.AfternoonSnack, MealSourceType.FreeText, null, "NEXT-DAY-MEAL",
+            null, false, false, now);
         db.Set<MealPlan>().Add(meals);
         await db.SaveChangesAsync();
 
@@ -49,7 +84,17 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
 
         Assert.Equal(2, f.Messages.Sent.Count);
         Assert.All(f.Messages.Sent, message =>
-            Assert.All(slots, slot => Assert.Contains($"• {slot.Label} · {slot.Title} (Plan de comidas)", message.Text)));
+        {
+            Assert.All(slots, slot => Assert.Contains($"• {slot.Label} · {slot.Title} (Plan de comidas)", message.Text));
+            var uniformLine = Assert.Single(message.Text.Split('\n'), line => line.Contains("Uniforme de prueba"));
+            Assert.Contains("07:30 · Uniforme de prueba (Rutina) · Ana, Leo", uniformLine);
+            Assert.Contains("17:00–17:30 · Merienda de prueba (Rutina) · Ana", message.Text);
+            Assert.Contains("Reciclaje del hogar (Rutina)", message.Text);
+            foreach (var excluded in new[] { "WEDNESDAY-ROUTINE", "STALE-TARGETS-ROUTINE", "PAUSED-ROUTINE",
+                         "FOREIGN-ROUTINE", "FOREIGN-MEMBER", "NEXT-DAY-MEAL", "OWNER-ONLY-EXTERNAL-SENTINEL" })
+                Assert.DoesNotContain(excluded, message.Text);
+        });
+        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
