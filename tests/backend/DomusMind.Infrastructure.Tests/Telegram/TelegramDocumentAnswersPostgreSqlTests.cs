@@ -1,0 +1,318 @@
+using System.Runtime.Versioning;
+using DomusMind.Application.Abstractions.Integrations.Herd;
+using DomusMind.Application.Abstractions.Integrations.Knowledge;
+using DomusMind.Application.Abstractions.Integrations.Telegram;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Application.Features.Documents;
+using DomusMind.Domain.Documents;
+using DomusMind.Infrastructure.Documents;
+using DomusMind.Infrastructure.Integrations.Telegram;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using UglyToad.PdfPig.Core;
+using UglyToad.PdfPig.Fonts.Standard14Fonts;
+using UglyToad.PdfPig.Writer;
+
+namespace DomusMind.Infrastructure.Tests.Telegram;
+
+public sealed partial class TelegramDocumentImportPostgreSqlTests
+{
+    [TelegramPostgreSqlFact]
+    public async Task Telegram_document_answers_use_the_current_pairing_and_cite_only_supported_quotes()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        var index = new GroupAnswerIndex();
+        var herd = new GroupAnswerHerd(input =>
+        {
+            var quote = input.Question.Contains("boda", StringComparison.Ordinal) ? "ceremonia a las 18:00" : "Lunes: lentejas";
+            var excerpt = Assert.Single(input.Evidence);
+            return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(excerpt.Id, quote));
+        });
+        await using var import = await CreateAnswerHarness(consent, index, herd);
+        var f = import.Fixture;
+        await EnrollCurrentGroup(f, consent);
+        var shared = await ImportIndexedDocument(import, 180, "Horario y boda", shared: true);
+        var privateDocument = await ImportIndexedDocument(import, 181, "PRIVADO", shared: false);
+        var before = f.Messages.Sent.Count;
+
+        var wedding = await import.Answers.Mention("@fixture_bot ¿A qué hora es la ceremonia de la boda?", 182);
+        Assert.True(await import.Answers.Produce(wedding));
+        await import.Answers.Deliver(wedding);
+        var input = Assert.Single(herd.Inputs);
+        Assert.Equal(HerdDocumentAudienceKind.TelegramGroup, input.AudienceKind);
+        Assert.Equal(consent.PairingId, input.AudienceId);
+        Assert.NotEqual(f.ManagerPersonId, input.AudienceId);
+        Assert.Equal(f.FamilyId, input.HouseholdId);
+        Assert.Equal($"document-{shared:D}", Assert.Single(index.LastScope).SourceKey);
+        Assert.DoesNotContain(index.LastScope, pair => pair.SourceKey == $"document-{privateDocument:D}");
+        var weddingReply = Assert.Single(f.Messages.Sent.Skip(before)).Text;
+        Assert.Contains("ceremonia a las 18:00", weddingReply);
+        Assert.Contains($"/documents/{shared:D}?revision=1&page=1", weddingReply);
+        Assert.DoesNotContain("cena", weddingReply);
+        Assert.DoesNotContain("PRIVADO", weddingReply);
+
+        var lunch = await import.Answers.Mention("@fixture_bot ¿Qué dice el horario del comedor del lunes?", 183);
+        Assert.True(await import.Answers.Produce(lunch));
+        await import.Answers.Deliver(lunch);
+        Assert.Contains("Lunes: lentejas", f.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("y pera", f.Messages.Sent.Last().Text);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Personal_document_client_and_a_mismatched_group_enrollment_keep_legacy_search()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException("No group composition is authorized"));
+        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        await ImportIndexedDocument(import, 190, "Menu", shared: true);
+
+        var search = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 191);
+        Assert.True(await import.Answers.Produce(search));
+        await import.Answers.Deliver(search);
+        Assert.Contains("Encontré estos pasajes", import.Fixture.Messages.Sent.Last().Text);
+
+        await EnrollCurrentGroup(import.Fixture, consent);
+        consent.Generation++;
+        var mismatched = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
+        Assert.True(await import.Answers.Produce(mismatched));
+        await import.Answers.Deliver(mismatched);
+        Assert.Contains("Encontré estos pasajes", import.Fixture.Messages.Sent.Last().Text);
+        Assert.Empty(herd.Inputs);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Telegram_document_answers_distinguish_date_clarification_absence_and_provider_failure()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        var index = new GroupAnswerIndex();
+        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
+            input.Question.Contains("cuenta") ? new("insufficient_evidence", [], "fixture", "fixture") : null));
+        await using var import = await CreateAnswerHarness(consent, index, herd);
+        await EnrollCurrentGroup(import.Fixture, consent);
+        await ImportIndexedDocument(import, 200, "Horario escolar", shared: true);
+        var searches = index.Searches;
+
+        var today = await import.Answers.Mention("@fixture_bot ¿Qué comen hoy en el comedor?", 201);
+        Assert.True(await import.Answers.Produce(today));
+        await import.Answers.Deliver(today);
+        Assert.Contains("Indica una fecha concreta", import.Fixture.Messages.Sent.Last().Text);
+        Assert.Empty(herd.Inputs);
+        Assert.Equal(searches, index.Searches);
+
+        var absent = await import.Answers.Mention("@fixture_bot ¿Cuál es la cuenta para el regalo de boda?", 202);
+        Assert.True(await import.Answers.Produce(absent));
+        await import.Answers.Deliver(absent);
+        Assert.Contains("No encontré información suficiente", import.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("versión", import.Fixture.Messages.Sent.Last().Text);
+
+        var down = await import.Answers.Mention("@fixture_bot ¿A qué hora es la boda?", 203);
+        Assert.True(await import.Answers.Produce(down));
+        await import.Answers.Deliver(down);
+        Assert.Contains("La respuesta sobre documentos no está disponible", import.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("lentejas", import.Fixture.Messages.Sent.Last().Text);
+        Assert.Equal(2, herd.Inputs.Count);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Revoking_an_unquoted_source_during_composition_suppresses_the_whole_reply()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        TelegramDatabaseFixture f = null!;
+        Guid withheld = default;
+        var herd = new GroupAnswerHerd(async input =>
+        {
+            Assert.Equal(2, input.Evidence.Count);
+            await f.Send(new RevokeDocumentTelegramSearchCommand(f.FamilyId, f.ManagerId, withheld));
+            return ExtractiveAnswer(input.Evidence[0].Id, "Lunes: lentejas");
+        });
+        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        f = import.Fixture;
+        await EnrollCurrentGroup(f, consent);
+        await ImportIndexedDocument(import, 210, "Menu de referencia", shared: true);
+        withheld = await ImportIndexedDocument(import, 211, "Otra referencia", shared: true);
+        var before = f.Messages.Sent.Count;
+
+        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 212);
+        Assert.False(await import.Answers.Produce(id));
+        await import.Answers.Deliver(id);
+        Assert.Equal(before, f.Messages.Sent.Count);
+        Assert.Single(herd.Inputs);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Deleting_a_document_during_composition_suppresses_the_reply_even_if_its_index_remains()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        TelegramDatabaseFixture f = null!;
+        DocumentId deleted = default;
+        var herd = new GroupAnswerHerd(async input =>
+        {
+            await using var db = f.Open();
+            Assert.Equal(1, await db.Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
+            return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
+        });
+        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        f = import.Fixture;
+        await EnrollCurrentGroup(f, consent);
+        deleted = new(await ImportIndexedDocument(import, 216, "Menu que se retira", shared: true));
+        var before = f.Messages.Sent.Count;
+
+        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 217);
+        Assert.False(await import.Answers.Produce(id));
+        await import.Answers.Deliver(id);
+        Assert.Equal(before, f.Messages.Sent.Count);
+        Assert.Single(herd.Inputs);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Lost_audience_or_group_scope_at_the_final_send_check_suppresses_document_delivery()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var consent = new DocumentAnswerConsent();
+        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
+            ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas")));
+        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        var f = import.Fixture;
+        await EnrollCurrentGroup(f, consent);
+        await ImportIndexedDocument(import, 220, "Menu de referencia", shared: true);
+
+        var before = f.Messages.Sent.Count;
+        var denied = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 221);
+        Assert.True(await import.Answers.Produce(denied));
+        consent.Generation++;
+        await import.Answers.Deliver(denied);
+        Assert.Equal(before, f.Messages.Sent.Count);
+
+        consent.Generation--;
+        var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 222);
+        Assert.True(await import.Answers.Produce(id));
+        var verifiedAfterClaim = false;
+        f.Bot.DuringCount = async () =>
+        {
+            await using var db = f.Open();
+            if (!await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.Id == id && row.State == "Sending")) return;
+            verifiedAfterClaim = true;
+            f.Bot.Count++;
+        };
+        await import.Answers.Deliver(id);
+        Assert.True(verifiedAfterClaim);
+        Assert.Equal(before, f.Messages.Sent.Count);
+    }
+
+    [SupportedOSPlatform("linux")]
+    private static Task<ImportHarness> CreateAnswerHarness(DocumentAnswerConsent consent, GroupAnswerIndex index, GroupAnswerHerd herd)
+    {
+        var builder = new PdfDocumentBuilder();
+        var font = builder.AddStandard14Font(Standard14Font.Helvetica);
+        var page = builder.AddPage(595, 842);
+        page.AddText("Lunes: lentejas, arroz y pera. Boda: ceremonia a las 18:00; cena a las 20:00.", 14, new PdfPoint(50, 760), font);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
+        return ImportHarness.CreateAsync(builder.Build(), config, services =>
+        {
+            services.AddSingleton<IYakerClient>(index);
+            services.AddSingleton<IHerdDocumentAnswersClient>(herd);
+            services.AddSingleton<ITelegramDocumentAnswerConsent>(consent);
+            services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
+            services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+            services.AddScoped<TelegramGroupDocumentAnswers>();
+        });
+    }
+
+    private static async Task<Guid> ImportIndexedDocument(ImportHarness import, long update, string title, bool shared)
+    {
+        var caption = shared ? $"@fixture_bot guarda y permite buscar para la familia: {title}"
+            : $"@fixture_bot guarda en privado: {title}";
+        await import.ReceiveAsync(caption, update);
+        await import.ProcessAsync();
+        var f = import.Fixture;
+        await using var db = f.Open();
+        var id = await db.Set<HouseholdDocument>().Where(document => document.Title == title)
+            .Select(document => document.Id).SingleAsync();
+        if (!shared)
+            await f.Send(new SetDocumentContentIndexCommand(f.FamilyId, f.ManagerId, id.Value, true));
+        Assert.True(await IsReady(f, id, CancellationToken.None));
+        return id.Value;
+    }
+
+    private static async Task EnrollCurrentGroup(TelegramDatabaseFixture f, DocumentAnswerConsent consent)
+    {
+        await using var db = f.Open();
+        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+        consent.PairingId = pairing.Id;
+        consent.HouseholdId = f.FamilyId;
+        consent.Generation = pairing.Generation;
+    }
+
+    private static HerdDocumentAnswer ExtractiveAnswer(string id, string quote) =>
+        new("answered", [new(id, quote)], "fixture-model", "fixture-identifier");
+
+    private sealed class DocumentAnswerConsent : ITelegramDocumentAnswerConsent
+    {
+        public Guid PairingId { get; set; }
+        public Guid HouseholdId { get; set; }
+        public long Generation { get; set; }
+        public bool Allows(Guid householdId, Guid pairingId, long generation) =>
+            HouseholdId == householdId && PairingId == pairingId && Generation == generation;
+    }
+
+    private sealed class GroupAnswerHerd(Func<HerdDocumentAnswerInput, Task<HerdDocumentAnswer?>> answer)
+        : IHerdDocumentAnswersClient
+    {
+        public List<HerdDocumentAnswerInput> Inputs { get; } = [];
+
+        public Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
+        {
+            Inputs.Add(input);
+            return answer(input);
+        }
+    }
+
+    private sealed class GroupAnswerIndex : IYakerClient
+    {
+        private readonly Dictionary<string, YakerPublication> _published = new();
+        public int Searches { get; private set; }
+        public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
+
+        public Task<YakerOperation> PublishAsync(string key, YakerPublication publication, CancellationToken ct)
+        {
+            _published[key] = publication;
+            return Task.FromResult(new YakerOperation(Guid.NewGuid(), key, publication.Revision, "ready", publication.Revision, null));
+        }
+
+        public Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode, int limit,
+            IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken ct)
+        {
+            LastScope = sourceRevisions.ToArray();
+            if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
+            Searches++;
+            // Include even unrequested candidates to exercise DomusMind's own scope check.
+            return Task.FromResult<IReadOnlyList<YakerPassage>>(_published.Select(pair =>
+                new YakerPassage(pair.Value.Text, pair.Key, pair.Value.Revision, null, 1, 1)).ToArray());
+        }
+
+        public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit, CancellationToken ct) =>
+            throw new InvalidOperationException("Broad search is forbidden");
+
+        public Task<YakerOperation> GetOperationAsync(Guid operationId, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task WithdrawAsync(string key, string expectedRevision, CancellationToken ct)
+        {
+            _published.Remove(key);
+            return Task.CompletedTask;
+        }
+
+        public async Task<bool> RetireExactRevisionAsync(string key, string expectedRevision, CancellationToken ct)
+        {
+            await WithdrawAsync(key, expectedRevision, ct);
+            return true;
+        }
+    }
+}

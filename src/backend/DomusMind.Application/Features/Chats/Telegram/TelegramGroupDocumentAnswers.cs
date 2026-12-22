@@ -2,26 +2,39 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Documents;
+using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
-    SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage)
+    SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage,
+    ITelegramDocumentAnswerConsent? consent = null, IHerdDocumentAnswersClient? herd = null)
 {
     internal const string Producer = "DomusMind · Documentos";
+    public const string ComposedProducer = "Herd · Documentos";
     public bool Enabled => storage.IsEnabled;
 
-    public static bool IsExplicitQuestion(string message)
+    internal bool IsAdmissibleQuestion(TelegramExecutionRecord execution, string message) =>
+        IsExplicitQuestion(message, AllowsComposition(execution));
+
+    public static bool IsExplicitQuestion(string message, bool includeAnswers = false)
     {
         var text = QuestionText(message);
         if (text.Length is < 3 or > 320) return false;
         var normalized = new string(text.ToLowerInvariant().Normalize(NormalizationForm.FormD)
             .Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark).ToArray());
+        if (includeAnswers &&
+            (Regex.IsMatch(normalized, @"^(?:documentos?|documents?):\s*\S")
+                || Regex.IsMatch(normalized, @"\b(que|cual(?:es)?|cuando|donde|como|hasta|what|when|where|which|how)\b") &&
+                Regex.IsMatch(normalized, @"\b(boda|invitacion|ceremonia|comedor|almuerzo|wedding|invitation|ceremony|lunch|rsvp)\b")))
+            return true;
+
         return Regex.IsMatch(normalized, @"\b(que comen|que comemos|que hay de comer)\b")
             || Regex.IsMatch(normalized, @"\b(que|cual|cuales|busca|buscar|consulta|dice)\b")
                 && Regex.IsMatch(normalized, @"\b(menu|documentos?|contratos?|facturas?)\b");
@@ -34,25 +47,75 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     {
         var scope = await CurrentScopeAsync(execution, ct);
         if (scope is null) return null;
+        var question = QuestionText(original);
+        var compose = AllowsComposition(execution);
+        if (!compose && !IsExplicitQuestion(original)) return null;
+        if (compose && DocumentAnswerEvidence.RequiresConcreteDate(question))
+            return Reply("Indica una fecha concreta en tu pregunta, en lugar de «hoy» u otra fecha relativa.", ComposedProducer);
+        if (compose && herd is null) return AnswerUnavailable();
+
         IReadOnlyList<GroupDocumentPassage> passages;
         try
         {
             if (!storage.IsAvailable) throw SearchDocumentContent.Unavailable();
-            passages = await search.SearchForGroupAsync(QuestionText(original), scope,
+            passages = await search.SearchForGroupAsync(question, scope,
                 token => CurrentScopeAsync(execution, token), ct);
         }
         catch (DocumentException error) when (error.Status is 413 or 422 or 503)
         {
-            return new(TelegramAnswerText.Parts(Producer,
-                "La búsqueda de contenido no está disponible. Puedes abrir Documentos en DomusMind.", DocumentsUrl()), Producer);
+            return compose ? AnswerUnavailable() : Reply(
+                "La búsqueda de contenido no está disponible. Puedes abrir Documentos en DomusMind.", Producer);
         }
-        if (passages.Count == 0) return new(TelegramAnswerText.Parts(Producer,
-            "No encontré contenido en los documentos que se pueden consultar en este grupo.", DocumentsUrl()), Producer);
+        if (compose)
+            return await ComposeAsync(execution, scope, question, passages, ct);
 
-        var text = new StringBuilder("Encontré estos pasajes en los documentos compartidos.\n");
-        foreach (var hit in passages)
+        if (passages.Count == 0)
+            return Reply("No encontré contenido en los documentos que se pueden consultar en este grupo.", Producer);
+
+        return Reply(FormatCitations("Encontré estos pasajes en los documentos compartidos.", passages.Select(hit => hit.Passage)),
+            Producer, passages.Select(hit => hit.Evidence).Distinct().ToArray());
+    }
+
+    private async Task<TelegramProducedAnswer?> ComposeAsync(TelegramExecutionRecord execution, GroupDocumentSearchScope initial,
+        string question, IReadOnlyList<GroupDocumentPassage> passages, CancellationToken ct)
+    {
+        var revisions = passages.Select(hit => hit.Evidence).Distinct().ToArray();
+        if (!await CanComposeAsync()) return null;
+
+        if (passages.Count == 0)
+            return Reply("No encontré información suficiente en los documentos compartidos con este grupo.", ComposedProducer);
+
+        try
         {
-            var passage = hit.Passage;
+            var evidence = new DocumentAnswerEvidence(passages);
+            var answer = await herd!.AnswerAsync(new(initial.FamilyId, initial.PairingId, question, "es",
+                evidence.Excerpts, HerdDocumentAudienceKind.TelegramGroup), ct);
+            if (!await CanComposeAsync()) return null;
+            var result = evidence.Resolve(answer);
+            return result.Status == "answered"
+                ? Reply(FormatCitations("Según los documentos compartidos:", result.Quotes), ComposedProducer, evidence.Revisions)
+                : Reply("No encontré información suficiente en los documentos compartidos con este grupo.",
+                    ComposedProducer, evidence.Revisions);
+        }
+        catch (DocumentException error) when (error.Status is 413 or 503)
+        {
+            return await CanComposeAsync() ? AnswerUnavailable(revisions) : null;
+        }
+
+        async Task<bool> CanComposeAsync()
+        {
+            var current = await CurrentScopeAsync(execution, ct);
+            return AllowsComposition(execution) && current is not null &&
+                current.Roster.ToHashSet().SetEquals(initial.Roster) &&
+                await search.IsGroupEvidenceCurrentAsync(current, revisions, ct);
+        }
+    }
+
+    private string FormatCitations(string heading, IEnumerable<DocumentContentPassageModel> passages)
+    {
+        var text = new StringBuilder(heading).AppendLine();
+        foreach (var passage in passages)
+        {
             var page = passage.StartPage == passage.EndPage ? $"pág. {passage.StartPage}"
                 : $"págs. {passage.StartPage}–{passage.EndPage}";
             text.AppendLine().AppendLine($"{TelegramAnswerText.SingleLine(passage.Title)} · {page} · versión {passage.FileRevision}");
@@ -61,15 +124,23 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             if (links.DocumentUrl(passage.DocumentId) is { } link)
                 text.AppendLine(FormattableString.Invariant($"{link}?revision={passage.FileRevision}&page={passage.StartPage}"));
         }
-        return new(TelegramAnswerText.Parts(Producer, text.ToString(), DocumentsUrl()), Producer,
-            DocumentEvidence: passages.Select(hit => hit.Evidence).Distinct().ToArray());
+        return text.ToString();
     }
 
+    private TelegramProducedAnswer Reply(string text, string producer, IReadOnlyList<GroupDocumentEvidence>? evidence = null) =>
+        new(TelegramAnswerText.Parts(producer, text, DocumentsUrl()), producer, DocumentEvidence: evidence);
+
+    private TelegramProducedAnswer AnswerUnavailable(IReadOnlyList<GroupDocumentEvidence>? evidence = null) =>
+        Reply("La respuesta sobre documentos no está disponible. Puedes abrir Documentos en DomusMind.", ComposedProducer, evidence);
+
+    private bool AllowsComposition(TelegramExecutionRecord execution) =>
+        consent?.Allows(execution.FamilyId, execution.PairingId, execution.PairingGeneration) == true;
+
     public async Task<bool> IsCurrentAsync(TelegramExecutionRecord execution, IReadOnlyList<GroupDocumentEvidence>? evidence,
-        CancellationToken ct)
+        CancellationToken ct, bool composed = false)
     {
         var scope = await CurrentScopeAsync(execution, ct);
-        return scope is not null && (evidence is null || evidence.Count == 0
+        return scope is not null && (!composed || AllowsComposition(execution)) && (evidence is null || evidence.Count == 0
             || storage.IsAvailable && await search.IsGroupEvidenceCurrentAsync(scope, evidence, ct));
     }
 

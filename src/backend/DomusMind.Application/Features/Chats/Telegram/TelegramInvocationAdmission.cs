@@ -43,7 +43,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             }
         }
         if (TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)) return null;
-        if (documents is not null && !question.IsAction && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text))
+        if (documents is not null && !question.IsAction && documents.IsAdmissibleQuestion(execution, message.Text))
         {
             execution.IsDocumentSearch = true;
             return await documents.IsCurrentAsync(execution, null, ct) ? execution : null;

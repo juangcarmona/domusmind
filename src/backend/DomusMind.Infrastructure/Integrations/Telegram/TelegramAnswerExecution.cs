@@ -67,7 +67,8 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
     {
         if (documents is null || !await admission.IsCurrentAsync(row, ct)) return null;
         var answer = await documents.ProduceAsync(row, input, ct);
-        return answer is not null && await documents.IsCurrentAsync(row, answer.DocumentEvidence, ct) ? answer : null;
+        return answer is not null && await documents.IsCurrentAsync(row, answer.DocumentEvidence, ct,
+            composed: answer.Producer == TelegramGroupDocumentAnswers.ComposedProducer) ? answer : null;
     }
 
     private async Task<TelegramProducedAnswer?> ProduceAgendaOrReadAnswerAsync(TelegramExecutionRecord row,

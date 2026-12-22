@@ -64,7 +64,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
                 && await shopping.IsEvidenceCurrentAsync(row.FamilyId, result.ShoppingEvidence, ct);
         if (row.IsDocumentSearch)
             return documents is not null && await admission.IsCurrentAsync(row, ct)
-                && await documents.IsCurrentAsync(row, result.DocumentEvidence, ct);
+                && await documents.IsCurrentAsync(row, result.DocumentEvidence, ct,
+                    composed: result.Producer == TelegramGroupDocumentAnswers.ComposedProducer);
         var current = await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct);
         return current is not null && (result.Producer != TelegramHerdSpecialist.Producer || current.AllowsHerd)
             && await admission.IsCurrentAsync(row, ct);

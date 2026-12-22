@@ -7,8 +7,14 @@ public interface IHerdDocumentAnswersClient
 
 public sealed record HerdDocumentEvidence(string Id, string Text);
 
+public enum HerdDocumentAudienceKind
+{
+    Personal,
+    TelegramGroup,
+}
+
 public sealed record HerdDocumentAnswerInput(Guid HouseholdId, Guid AudienceId, string Question, string Locale,
-    IReadOnlyList<HerdDocumentEvidence> Evidence);
+    IReadOnlyList<HerdDocumentEvidence> Evidence, HerdDocumentAudienceKind AudienceKind = HerdDocumentAudienceKind.Personal);
 
 public sealed record HerdDocumentQuote(string EvidenceId, string Text);
 

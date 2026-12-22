@@ -31,7 +31,8 @@ internal sealed class HerdDocumentAnswersClient(IHttpClientFactory clients, IOpt
 
         var now = DateTimeOffset.FromUnixTimeSeconds(time.GetUtcNow().ToUnixTimeSeconds()).UtcDateTime;
         var request = new DocumentAnswerRequest(Protocol, Guid.NewGuid(), now, now.AddSeconds(60),
-            input.HouseholdId, new("personal", input.AudienceId.ToString("D")), input.Question, input.Locale, input.Evidence);
+            input.HouseholdId, new(input.AudienceKind == HerdDocumentAudienceKind.TelegramGroup ? "telegram-group" : "personal",
+                input.AudienceId.ToString("D")), input.Question, input.Locale, input.Evidence);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(request, Wire);
         if (bytes.Length > MaxRequestBytes) return null;
 
@@ -63,6 +64,7 @@ internal sealed class HerdDocumentAnswersClient(IHttpClientFactory clients, IOpt
 
     private static bool ValidInput(HerdDocumentAnswerInput input) =>
         input.HouseholdId != Guid.Empty && input.AudienceId != Guid.Empty &&
+        input.AudienceKind is HerdDocumentAudienceKind.Personal or HerdDocumentAudienceKind.TelegramGroup &&
         ValidText(input.Question, HerdDocumentAnswerLimits.QuestionBytes) &&
         ValidText(input.Locale, 16) && input.Locale.All(character => char.IsAsciiLetterOrDigit(character) || character == '-') &&
         input.Evidence is { Count: > 0 and <= HerdDocumentAnswerLimits.EvidenceCount } &&
@@ -95,8 +97,8 @@ internal sealed class HerdDocumentAnswersClient(IHttpClientFactory clients, IOpt
     private static bool ValidText(string? value, int bytes) => !string.IsNullOrWhiteSpace(value) && Encoding.UTF8.GetByteCount(value) <= bytes;
 
     private sealed record DocumentAnswerRequest(string Protocol, Guid RequestId, DateTime IssuedAtUtc, DateTime ExpiresAtUtc,
-        Guid HouseholdId, PersonalAudience Audience, string Question, string Locale, IReadOnlyList<HerdDocumentEvidence> Evidence);
-    private sealed record PersonalAudience(string Kind, string Id);
+        Guid HouseholdId, DocumentAudience Audience, string Question, string Locale, IReadOnlyList<HerdDocumentEvidence> Evidence);
+    private sealed record DocumentAudience(string Kind, string Id);
     private sealed record DocumentAnswerReply(string Protocol, Guid RequestId, string Status, IReadOnlyList<HerdDocumentQuote> Quotes,
         string Model, string ExecutionId);
 }

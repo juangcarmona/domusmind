@@ -29,17 +29,20 @@ public sealed class HerdDocumentAnswersClientTests
     }
 
     [Theory]
-    [InlineData("answered")]
-    [InlineData("insufficient")]
-    [InlineData("unsupported")]
-    [InlineData("wrong-evidence")]
-    [InlineData("wrong-request")]
-    [InlineData("unavailable")]
-    [InlineData("malformed")]
-    [InlineData("oversized")]
-    public async Task UsesThePinnedHerdFixtureAndRejectsInvalidOutput(string scenario)
+    [InlineData("answered", false)]
+    [InlineData("answered", true)]
+    [InlineData("insufficient", false)]
+    [InlineData("insufficient", true)]
+    [InlineData("unsupported", false)]
+    [InlineData("wrong-evidence", true)]
+    [InlineData("wrong-request", true)]
+    [InlineData("unavailable", false)]
+    [InlineData("denied", true)]
+    [InlineData("malformed", false)]
+    [InlineData("oversized", false)]
+    public async Task UsesThePinnedHerdFixtureAndRejectsInvalidOutput(string scenario, bool telegramGroup)
     {
-        var fixture = Fixture();
+        var fixture = Fixture(telegramGroup);
         var original = fixture["request"]!;
         var now = original["issuedAtUtc"]!.GetValue<DateTimeOffset>();
         var requests = 0;
@@ -57,6 +60,7 @@ public sealed class HerdDocumentAnswersClientTests
             Assert.True(JsonNode.DeepEquals(expected, actual), actual.ToJsonString());
 
             if (scenario == "unavailable") return Json(HttpStatusCode.ServiceUnavailable, fixture["unavailable"]!.ToJsonString());
+            if (scenario == "denied") return new HttpResponseMessage(HttpStatusCode.Forbidden);
             if (scenario == "malformed") return Json(HttpStatusCode.OK, "{");
             if (scenario == "oversized") return Json(HttpStatusCode.OK, new string('x', 20_000));
             var reply = fixture[scenario == "insufficient" ? "insufficient" : "answered"]!.DeepClone();
@@ -66,7 +70,10 @@ public sealed class HerdDocumentAnswersClientTests
             return Json(HttpStatusCode.OK, reply.ToJsonString());
         });
 
-        var result = await client.AnswerAsync(Input(original), CancellationToken.None);
+        var result = await client.AnswerAsync(Input(original) with
+        {
+            AudienceKind = telegramGroup ? HerdDocumentAudienceKind.TelegramGroup : HerdDocumentAudienceKind.Personal,
+        }, CancellationToken.None);
         Assert.Equal(1, requests);
         if (scenario is not ("answered" or "insufficient"))
         {
@@ -95,8 +102,11 @@ public sealed class HerdDocumentAnswersClientTests
         Assert.Null(await Client(DateTimeOffset.UtcNow, Unexpected).AnswerAsync(input with { Question = new string('á', 1025) }, CancellationToken.None));
     }
 
-    private static JsonNode Fixture() => JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,
-        "Integrations", "Herd", "Fixtures", "herd-document-answers-v1.json")))!;
+    private static JsonNode Fixture(bool telegramGroup = false)
+    {
+        var name = telegramGroup ? "herd-document-answers-telegram-group-v1.json" : "herd-document-answers-v1.json";
+        return JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Integrations", "Herd", "Fixtures", name)))!;
+    }
 
     private static HerdDocumentAnswerInput Input(JsonNode request) => new(request["householdId"]!.GetValue<Guid>(),
         request["audience"]!["id"]!.GetValue<Guid>(), request["question"]!.GetValue<string>(), request["locale"]!.GetValue<string>(),
