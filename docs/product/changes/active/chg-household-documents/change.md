@@ -76,7 +76,9 @@ The core delivery covers Household Documents, its authenticated library and curr
 | Scanned PDF | A synthetic PDF of a single image passed the mobile upload and byte-for-byte download. It remains findable by title, and the content search reports that it has no extractable text. The pilot does not perform OCR. |
 | Input and custody | Qualification covers synthetic files only. PdfPig performs synchronous structural parsing in the application process, without internal isolation or malware scanning. The private volume holds original and retained bytes; PostgreSQL holds revisions and grants. Decide how to handle real input and protect originals and derivatives at rest before accepting real custody. |
 
-## Decisions before promotion
+## Open Questions
+
+Resolve these decisions before promotion beyond the synthetic profile.
 
 1. Confirm formats and quotas, handling of active or hostile PDFs, the process isolation/resource budget and the scanning or quarantine policy. The [synthetic qualification](drafts/synthetic-pilot.md) records the current limits and the behavior of an image-only PDF.
 2. Agree document management and the departure of an uploader, authorization for past revisions, archive/restore and deletion semantics, retention of replacements and backup expiry in [#247](https://github.com/juangcarmona/domusmind/issues/247). Preserve the current download policy until these decisions are approved.
@@ -89,4 +91,4 @@ Use the [mobile journey and acceptance matrix](drafts/design/surfaces/documents.
 
 ## Out of Scope
 
-The pilot covers authorized Asset links and optional restricted PDF content search. Other cross-context targets, image uploads, OCR, external-folder sync, general assistant or MCP access to content, and automated expiry actions remain outside this delivery. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
+Other cross-context targets, image uploads, OCR, external-folder sync, general assistant or MCP access to content, and automated expiry actions remain outside this delivery. Registering a reference opens the external provider under the member's own credentials. DomusMind performs no backend fetch or preview of that URL. Telegram attachment import follows accepted web upload under its own Product Change.
