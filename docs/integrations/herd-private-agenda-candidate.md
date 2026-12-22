@@ -2,6 +2,8 @@
 
 For review by **juangcarmona/herd**, GitHub ID **1491140602**, at `44a9cdccf2726ace0ff37a26ab63a0e391f5e5f1`. DomusMind is **juangcarmona/domusmind**, GitHub ID **1176806574**, at `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. First qualify the existing named Shepherd grant under [DomusMind #387](https://github.com/juangcarmona/domusmind/issues/387) and the existing family Agenda under [#401](https://github.com/juangcarmona/domusmind/issues/401). The channel flow here is a separate proposed Product Change, aligned with [Herd #66](https://github.com/juangcarmona/herd/issues/66).
 
+This is the separate proposed private Shepherd channel in ADR-0018. For explicit requests to the existing family bot, see the [optional group specialist contract](herd-family-specialist-candidate.md). The group stays on the DomusMind receiver.
+
 ## One adult, one read and one destination
 
 1. **Enroll.** In an authenticated DomusMind session an invited adult approves the named Shepherd integration, explicitly selects children and consents to the disclosed Telegram processing. A separately enrolled Herd bot observes a short-lived, single-use proof from an original direct chat, tied to bot ID, numeric account and numeric chat. The same adult session confirms the binding. DomusMind decides membership, grants and whether that destination may receive the projection. Unlink and named-grant revocation are independent.

@@ -21,7 +21,7 @@ Las acciones de acceso y horario son independientes. Una concesión de lectura d
 
 La ficha muestra el nombre, la hora, el huso y la próxima ejecución del envío actual. Conservarlo es la opción inicial. El mismo grupo puede autorizar las consultas sin modificar el trabajo. Para cambiar el envío, elegir «Sustituirlo por el resumen de Agenda», revisar la hora y confirmar de forma explícita.
 
-La confirmación retira el trabajo anterior y habilita el resumen en la misma transacción. Conserva el diario de entregas y la marca del día civil ya tratado. Si el huso cambió, usa el instante registrado de la ocurrencia para convertir la marca. Con varios envíos habilitados, una entrega en curso o un cambio de huso sin historial suficiente, la ficha explica el motivo y permite conservar el envío.
+La confirmación retira el trabajo anterior y habilita el resumen en la misma transacción. Conserva el diario de entregas y la marca del día civil ya tratado. Si el huso cambió, convierte al nuevo día civil las marcas del trabajo anterior y del resumen reutilizado con los instantes de sus diarios. La vista previa aplica la misma comprobación. Con varios envíos habilitados, una entrega en curso o un cambio de huso sin historial suficiente, la ficha explica el motivo y permite conservar el envío.
 
 ## Casos de aceptación
 
