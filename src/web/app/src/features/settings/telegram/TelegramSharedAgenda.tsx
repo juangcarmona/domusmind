@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { telegramApi } from "./telegramApi";
+import { TelegramHouseholdTimeZone } from "./TelegramHouseholdTimeZone";
 import { TelegramReason } from "./TelegramReason";
 import type { Run, Snapshot } from "./types";
 
@@ -13,13 +14,15 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
   const [at, setAt] = useState(current.atLocal ?? (legacy?.timeZone === zone ? legacy.atLocal : "09:00"));
   const [publish, setPublish] = useState(current.publishing);
   const [consent, setConsent] = useState(false);
-  const showPause = current.publishing && current.jobId !== null && current.jobRevision !== null;
+  const showPause = current.jobId !== null && current.jobRevision !== null
+    && (current.publishing || data.publications.jobs.some(job => job.id === current.jobId && job.state === "Enabled"));
   const block = current.legacyTransitionBlock;
   const legacyPresent = !!(legacy || block || current.existingPublicationName);
   const [replace, setReplace] = useState(false);
   const [confirmReplacement, setConfirmReplacement] = useState(false);
-  const available = !!zone && pairing?.state === "Verified" && data.setup.receiverConnected
+  const groupReady = pairing?.state === "Verified" && data.setup.receiverConnected
     && data.integration.enabled && data.reads.disclosures.inboxCaptureUrl !== null;
+  const available = !!zone && groupReady;
   const replacing = !!(available && legacy && !block && replace);
   const schedules = legacyPresent ? replacing : publish;
   const canSave = current.consentCurrent || consent;
@@ -49,13 +52,14 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
     : null;
 
   function save() {
-    if (!pairing || !canSave) return;
+    if (!pairing || !zone || !canSave) return;
     const request = {
       pairingId: pairing.id,
       pairingGeneration: pairing.generation,
       expectedGrantRevision: current.grantRevision,
       expectedJobRevision: current.jobRevision,
       disclosureRevision: data.reads.disclosures.revision,
+      expectedTimeZone: zone,
       consentToSharedAgenda: !current.consentCurrent && consent,
       atLocal: at,
     };
@@ -81,8 +85,8 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
       <p>{t("sharedAgenda.scope")}</p>
       {current.consentCurrent && <p role="status">{t("sharedAgenda.allowed")}</p>}
       {!current.consentCurrent && current.consentReason && <TelegramReason reason={current.consentReason} />}
-      {!zone && <p>{t("sharedAgenda.chooseZone")}</p>}
-      {!available && <p>{t("sharedAgenda.needsGroup")}</p>}
+      {zone && <p>{t("sharedAgenda.confirmedZone", { zone })}</p>}
+      {!groupReady && <p>{t("sharedAgenda.needsGroup")}</p>}
       {legacy && (
         <div>
           <h4>{t("sharedAgenda.currentDelivery")}</h4>
@@ -95,6 +99,9 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
       )}
       {block && <TelegramReason reason={block} />}
       {legacyPresent && (!legacy || !!block || !available) && <p>{t("sharedAgenda.keepCurrent")}</p>}
+      {groupReady && !zone && (
+        <TelegramHouseholdTimeZone key={legacy?.timeZone} familyId={data.familyId} suggestedZone={legacy?.timeZone} run={run} />
+      )}
       {available && (
         <form className="telegram-form" onSubmit={(event) => { event.preventDefault(); save(); }}>
           {!current.consentCurrent && (
@@ -150,6 +157,12 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
         </form>
       )}
       <div className="telegram-actions">
+        {!zone && legacy && (
+          <button type="button" className="btn btn-secondary"
+            onClick={() => void run(() => telegramApi.pauseJob(data.familyId, legacy.id, legacy.revision))}>
+            {t("sharedAgenda.pauseLegacy")}
+          </button>
+        )}
         {showPause && (
           <button type="button" className="btn btn-secondary"
             onClick={() => void run(() => telegramApi.pauseJob(data.familyId, current.jobId!, current.jobRevision!))}>

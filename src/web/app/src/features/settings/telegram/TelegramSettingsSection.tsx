@@ -17,14 +17,14 @@ function HouseholdTelegram({ familyId }: { familyId: string }) {
     <h2 id="telegram-title" className="settings-section-title">Telegram</h2><p>{t("intro")}</p>
     <div className="telegram-actions"><button className="btn btn-secondary" type="button" disabled={busy} onClick={() => void refresh()}>{t("refresh")}</button>{busy && <span role="status">{t("working")}</span>}</div>
     {error && <p className="telegram-error" role="alert">{t(`reasons.${error}`, { defaultValue: t("requestError") })}</p>}
-    {success && !error && <p role="status">{t("saved")}</p>}
+    {success && (!error || success === "sharedAgenda.zoneSaved") && <p role="status">{t(success)}</p>}
     {!data && !error && <p role="status">{t("loading")}</p>}
     {data && <fieldset className="telegram-controls" disabled={busy}>
       <legend className="sr-only">{t("configuration")}</legend>
       {!data.integration.enabled && <p>{t("notConfigured")}</p>}
       {data.integration.canManage && (
         <TelegramSharedAgenda
-          key={`${data.integration.pairing?.generation}:${data.sharedAgenda.grantId}:${data.sharedAgenda.grantRevision}:${data.sharedAgenda.jobRevision}:${data.sharedAgenda.legacyPublication?.id}:${data.sharedAgenda.legacyPublication?.revision}:${data.sharedAgenda.legacyTransitionBlock}`}
+          key={`${data.sharedAgenda.timeZone}:${data.integration.pairing?.generation}:${data.sharedAgenda.grantId}:${data.sharedAgenda.grantRevision}:${data.sharedAgenda.jobRevision}:${data.sharedAgenda.legacyPublication?.id}:${data.sharedAgenda.legacyPublication?.revision}:${data.sharedAgenda.legacyTransitionBlock}`}
           data={data} run={run}
         />
       )}

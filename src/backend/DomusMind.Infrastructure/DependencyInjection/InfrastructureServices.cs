@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Languages;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
@@ -54,6 +55,7 @@ public static class InfrastructureServices
         services.AddScoped<IMcpConfirmedWriteMaintenance>(sp =>
             (IMcpConfirmedWriteMaintenance)sp.GetRequiredService<IMcpConfirmedWriteCoordinator>());
         services.AddHostedService<McpConfirmedWriteCleanupService>();
+        services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
         services.AddHttpClient(nameof(OllamaInboxInterpreter)).ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));

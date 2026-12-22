@@ -3,6 +3,8 @@ import type { GrantRequest, Integration, IssuedChallenge, JobRequest, Mutation, 
 const root = (family: string) => `/api/families/${encodeURIComponent(family)}/telegram`;
 const send = <T>(path: string, method: string, body?: unknown) => request<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 export const telegramApi = {
+  confirmHouseholdTimeZone: (f: string, timeZoneId: string) =>
+    send<{ timeZoneId: string }>(`/api/families/${encodeURIComponent(f)}/settings/time-zone`, "PUT", { timeZoneId }),
   status: (f: string) => request<Integration>(root(f)),
   setup: (f: string) => request<Setup>(`${root(f)}/setup`),
   reads: (f: string) => request<ReadSettings>(`${root(f)}/read-grant`),

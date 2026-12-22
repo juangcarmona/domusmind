@@ -48,6 +48,7 @@ export interface SharedAgendaRequest {
   expectedGrantRevision: number | null;
   expectedJobRevision: number | null;
   disclosureRevision: string;
+  expectedTimeZone: string;
   consentToSharedAgenda: boolean;
   publish: boolean;
   atLocal: string;
@@ -61,4 +62,4 @@ export interface ReplaceAgendaPublicationRequest extends Omit<SharedAgendaReques
 }
 
 export interface Snapshot { familyId: string; integration: Integration; reads: ReadSettings; publications: Publications; setup: Setup; sharedAgenda: SharedAgendaSettings }
-export type Run = <T>(operation: () => Promise<T>) => Promise<T | undefined>;
+export type Run = <T>(operation: () => Promise<T>, successMessage?: "sharedAgenda.zoneSaved") => Promise<T | undefined>;

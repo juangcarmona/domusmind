@@ -7,7 +7,7 @@ export function useTelegramSettings(familyId: string) {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [success, setSuccess] = useState<"saved" | "sharedAgenda.zoneSaved" | null>(null);
   const generation = useRef(0);
   const operationPending = useRef(false);
   const refresh = useCallback(async () => {
@@ -32,11 +32,11 @@ export function useTelegramSettings(familyId: string) {
     const timer = window.setInterval(() => { if (!busy) void refresh(); }, polling);
     return () => window.clearInterval(timer);
   }, [refresh, polling, busy]);
-  async function run<T>(operation: () => Promise<T>): Promise<T | undefined> {
+  async function run<T>(operation: () => Promise<T>, successMessage: "saved" | "sharedAgenda.zoneSaved" = "saved"): Promise<T | undefined> {
     if (operationPending.current) return;
     operationPending.current = true;
-    setBusy(true); setError(""); setSuccess(false);
-    try { const result = await operation(); await refresh(); setSuccess(true); return result; }
+    setBusy(true); setError(""); setSuccess(null);
+    try { const result = await operation(); setSuccess(successMessage); await refresh(); return result; }
     catch (reason) {
       await refresh();
       setError(typeof reason === "object" && reason && "code" in reason && typeof reason.code === "string" ? reason.code : "request_failed");

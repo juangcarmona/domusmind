@@ -31,7 +31,19 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     atLocal: null as string | null, publishing: false, nextAtUtc: null as string | null,
     lastState: null, lastReason: null, existingPublicationName: null,
   };
-  let enables = 0, replacements = 0, failStatus = false;
+  let enables = 0, replacements = 0, failStatus = false, failActivation = false;
+  let zoneWrites = 0;
+  const zonePath = `/api/families/${familyId}/settings/time-zone`;
+  await page.route(zonePath, async route => {
+    expect(route.request().method()).toBe("PUT");
+    expect(route.request().postDataJSON()).toEqual({ timeZoneId: "Europe/Madrid" });
+    zoneWrites++;
+    const response = await route.fetch();
+    expect(response.ok()).toBeTruthy();
+    const result = await response.json() as { timeZoneId: string };
+    shared = { ...shared, timeZone: result.timeZoneId };
+    await route.fulfill({ response, json: result });
+  });
   const pattern = /\/api\/families\/[^/]+\/telegram(?:\/|\?|$)/;
   await page.route(pattern, async route => {
     const request = route.request(), url = new URL(request.url()), suffix = url.pathname.split("/telegram")[1], method = request.method();
@@ -80,6 +92,8 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       expect(body?.pairingGeneration).toBe(integration.pairing?.generation);
       expect(body?.expectedGrantRevision).toBe(shared.grantRevision);
       expect(body?.expectedJobRevision).toBe(shared.jobRevision);
+      expect(body?.expectedTimeZone).toBe(shared.timeZone);
+      if (failActivation) { failActivation = false; return answer({ code: "configuration_changed" }, 409); }
       expect(body?.consentToSharedAgenda).toBe(!shared.consentCurrent);
       expect(body).not.toHaveProperty("resourceIds");
       const at = String(body?.atLocal);
@@ -96,7 +110,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
         legacyJobId: shared.legacyPublication?.id, expectedLegacyRevision: shared.legacyPublication?.revision,
         expectedGrantId: shared.grantId, expectedGrantRevision: shared.grantRevision,
         expectedJobId: shared.jobId, expectedJobRevision: shared.jobRevision,
-        disclosureRevision: disclosures.revision, consentToSharedAgenda: false,
+        disclosureRevision: disclosures.revision, expectedTimeZone: shared.timeZone, consentToSharedAgenda: false,
         confirmReplacement: true, atLocal: "09:30",
       });
       const legacy = jobs.find(job => job.id === shared.legacyPublication?.id)!;
@@ -235,14 +249,40 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       timeZone: "Europe/Madrid", nextAtUtc: "2030-01-02T08:00:00Z" };
     jobs.push({ ...jobs[0], ...legacy, state: "Enabled", reason: null });
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
-    shared = { ...shared, atLocal: null, legacyTransitionBlock: "multiple_legacy_agenda_publications" };
+    shared = { ...shared, timeZone: null, atLocal: null, grantId: null, grantRevision: null,
+      jobId: null, jobRevision: null, consentCurrent: false, legacyTransitionBlock: "multiple_legacy_agenda_publications" };
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(sharing.getByText(/Several Agenda deliveries are enabled/)).toBeVisible();
+    const zoneInput = sharing.getByLabel("Household time zone", { exact: true });
+    await expect(zoneInput).toHaveValue("");
+    await expect(sharing.getByRole("button", { name: /Confirm time zone/ })).toBeDisabled();
     await expect(sharing.getByRole("radio", { name: "Replace it with the Agenda summary" })).toHaveCount(0);
     shared = { ...shared, legacyPublication: legacy, legacyTransitionBlock: null, existingPublicationName: legacy.name };
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(sharing.getByRole("heading", { name: "Current delivery" })).toBeVisible();
     await expect(sharing.getByText("“Synthetic ugly sweater day” · 09:00 · Europe/Madrid", { exact: true })).toBeVisible();
+    await expect(sharing.getByText("Suggested time zone from the existing delivery: Europe/Madrid.")).toBeVisible();
+    await expect(zoneInput).toHaveValue("Europe/Madrid");
+    await expect(sharing.getByRole("button", { name: "Pause the existing delivery" })).toBeVisible();
+    const writesBeforeZone = sharedWrites;
+    await sharing.getByRole("button", { name: "Confirm time zone Europe/Madrid" }).click();
+    await expect(page.getByText("Time zone saved. Review household reads and publication here before activating them.")).toBeVisible();
+    await expect(sharing.getByText("Household time zone: Europe/Madrid.")).toBeVisible();
+    expect(zoneWrites).toBe(1);
+    expect(sharedWrites).toBe(writesBeforeZone);
+    await expect(page).toHaveURL(/\/settings\?tab=telegram$/);
+    failActivation = true;
+    const saveReads = sharing.getByRole("button", { name: "Enable household reads only" });
+    await sharing.getByLabel("I allow the verified group", { exact: false }).check();
+    await saveReads.click();
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(sharing.getByText("Household time zone: Europe/Madrid.")).toBeVisible();
+    await expect(sharing.getByText("Household read access is active for this group.")).toHaveCount(0);
+    expect(jobs.find(job => job.id === legacy.id)?.state).toBe("Enabled");
+    await sharing.getByLabel("I allow the verified group", { exact: false }).check();
+    await saveReads.click();
+    await expect(sharing.getByText("Household read access is active for this group.")).toBeVisible();
+    expect(jobs.find(job => job.id === legacy.id)?.revision).toBe(4);
     await expect(sharing.getByRole("radio", { name: "Keep the current delivery" })).toBeChecked();
     expect(replacements).toBe(0);
     await sharing.getByRole("radio", { name: "Replace it with the Agenda summary" }).check();
@@ -272,5 +312,5 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(page.getByRole("heading", { name: "Shared read permission" })).toHaveCount(0);
     await expect(shopping).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Revoke my identity" })).toBeVisible();
-  } finally { await page.unroute(pattern); }
+  } finally { await page.unroute(pattern); await page.unroute(zonePath); }
 }

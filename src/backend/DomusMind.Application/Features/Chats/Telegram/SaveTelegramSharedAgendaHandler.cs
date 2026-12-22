@@ -24,7 +24,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("legacy_agenda_confirmation_required");
         return await SaveAsync(command.FamilyId, command.UserId,
             new(request.PairingId, request.PairingGeneration, request.ExpectedGrantRevision, request.ExpectedJobRevision,
-                request.DisclosureRevision, request.ConsentToSharedAgenda, true, request.AtLocal),
+                request.DisclosureRevision, request.ConsentToSharedAgenda, true, request.AtLocal, request.ExpectedTimeZone),
             request, ct);
     }
 
@@ -55,6 +55,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         var timezone = await agenda.TimeZoneAsync(familyId, ct);
         if (timezone is null || !TelegramPublicationTiming.TryZone(timezone, out var zone))
             throw new TelegramOperationException("household_time_zone_required");
+        if (request.ExpectedTimeZone is not null && request.ExpectedTimeZone != timezone)
+            throw new TelegramOperationException("household_time_zone_changed");
         if (!TimeOnly.TryParseExact(request.AtLocal, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var at))
             throw new TelegramOperationException("publication_configuration_invalid");
         var disclosure = await disclosures.ReadAsync(familyId, ct);
@@ -64,7 +66,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("agenda_publication_already_enabled");
 
         Guid[]? roster = null;
-        if (replacement is not null || !request.Publish || job is not null && job.TimeZoneId != timezone)
+        if (replacement is not null || !request.Publish || request.ExpectedTimeZone is not null
+            || job is not null && job.TimeZoneId != timezone)
         {
             // Settings failures must not pause an independently enabled legacy publication.
             roster = await RequireCurrentAudienceAsync(pairing, ct);

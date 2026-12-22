@@ -42,6 +42,16 @@ public sealed class Family : AggregateRoot<FamilyId>
         RaiseDomainEvent(new Events.FamilySettingsUpdated(Guid.NewGuid(), Id.Value, updatedAtUtc));
     }
 
+    public bool TryInitializeTimeZone(string timeZoneId, DateTime updatedAtUtc)
+    {
+        if (TimeZoneId is not null)
+            return TimeZoneId == timeZoneId;
+
+        TimeZoneId = timeZoneId;
+        RaiseDomainEvent(new FamilySettingsUpdated(Guid.NewGuid(), Id.Value, updatedAtUtc));
+        return true;
+    }
+
     // Backward-compatible overload
     public FamilyMember AddMember(MemberId memberId, MemberName name, MemberRole role, DateTime addedAtUtc)
         => AddMember(memberId, name, role, false, null, addedAtUtc, null);

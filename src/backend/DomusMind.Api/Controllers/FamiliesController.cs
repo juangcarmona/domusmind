@@ -1,3 +1,5 @@
+using DomusMind.Api.Auth;
+using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Family;
@@ -179,6 +181,31 @@ public sealed class FamiliesController : ControllerBase
                 cancellationToken);
 
             return Ok(response);
+        }
+        catch (FamilyException ex)
+        {
+            return MapFamilyException(ex);
+        }
+    }
+
+    /// <summary>Confirms the official IANA time zone during initial household setup.</summary>
+    [HttpPut("{familyId:guid}/settings/time-zone")]
+    [ValidateBffAntiForgeryToken]
+    [ProducesResponseType(typeof(ConfirmFamilyTimeZoneResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ConfirmTimeZone(Guid familyId, [FromBody] ConfirmFamilyTimeZoneRequest request,
+        [FromServices] ICommandDispatcher dispatcher, CancellationToken ct)
+    {
+        try
+        {
+            return Ok(await dispatcher.Dispatch(new ConfirmFamilyTimeZoneCommand(
+                familyId, _currentUser.UserId!.Value, request.TimeZoneId), ct));
+        }
+        catch (FamilyException ex) when (ex.Code == FamilyErrorCode.InvalidInput)
+        {
+            return BadRequest(new { code = "invalid_household_time_zone", error = ex.Message });
         }
         catch (FamilyException ex)
         {
@@ -666,6 +693,8 @@ public sealed class FamiliesController : ControllerBase
             NotFound(new { error = ex.Message }),
         FamilyErrorCode.FamilyAlreadyExists =>
             Conflict(new { error = ex.Message }),
+        FamilyErrorCode.TimeZoneAlreadyConfigured =>
+            Conflict(new { code = "household_time_zone_changed", error = ex.Message }),
         FamilyErrorCode.InvalidInput =>
             BadRequest(new { error = ex.Message }),
         _ =>
