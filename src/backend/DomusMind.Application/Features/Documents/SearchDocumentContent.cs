@@ -58,6 +58,61 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
         }
     }
 
+    internal async Task<DocumentQuestionScope> ResolveQuestionScopeAsync(AskDocumentQuestionQuery query, CancellationToken ct)
+    {
+        if (query.DocumentId is null && query.FileRevision is not null ||
+            query.DocumentId is not null && query.FileRevision is not > 0)
+            throw new DocumentException(400, "invalid_document_question");
+
+        var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
+        if (query.DocumentId is { } documentId)
+        {
+            var id = new DocumentId(documentId);
+            var activeRevision = await access.Readable(query.FamilyId, member)
+                .Where(document => document.Id == id && document.ExternalUrl == null)
+                .SelectMany(document => document.Revisions).MaxAsync(revision => (int?)revision.Number, ct);
+            if (activeRevision is null) throw new DocumentException(404, "document_not_found");
+            if (activeRevision != query.FileRevision) throw new DocumentException(409, "document_changed");
+        }
+
+        return new(member, query.DocumentId, query.FileRevision);
+    }
+
+    internal async Task<IReadOnlyList<GroupDocumentPassage>> SearchForQuestionAsync(AskDocumentQuestionQuery query,
+        DocumentQuestionScope scope, string question, CancellationToken ct)
+    {
+        if (yaker is null) throw Unavailable();
+
+        return await SearchScopedAsync(question, YakerSearchMode.Semantic, EligibleForQuestion(query.FamilyId, scope),
+            async token =>
+            {
+                var current = await ResolveQuestionScopeAsync(query, token);
+                if (current != scope) throw new DocumentException(409, "document_changed");
+                return EligibleForQuestion(query.FamilyId, current);
+            }, ct, queryEmptyScope: false);
+    }
+
+    internal async Task RequireCurrentQuestionEvidenceAsync(AskDocumentQuestionQuery query, DocumentQuestionScope scope,
+        IReadOnlyList<GroupDocumentEvidence> evidence, CancellationToken ct)
+    {
+        var current = await ResolveQuestionScopeAsync(query, ct);
+        if (current != scope) throw new DocumentException(409, "document_changed");
+
+        var ids = evidence.Select(item => new DocumentId(item.DocumentId)).Distinct().ToArray();
+        var active = await EligibleForQuestion(query.FamilyId, current).Where(item => ids.Contains(item.Index.DocumentId))
+            .Select(item => new GroupDocumentEvidence(item.Index.DocumentId.Value,
+                item.Index.SourceRevision, item.Index.FileRevision)).ToListAsync(ct);
+        if (!evidence.All(active.Contains)) throw new DocumentException(409, "document_changed");
+    }
+
+    private IQueryable<EligibleDocument> EligibleForQuestion(Guid familyId, DocumentQuestionScope scope)
+    {
+        var eligible = Eligible(familyId, scope.Member);
+        if (scope.DocumentId is not { } documentId) return eligible;
+        var id = new DocumentId(documentId);
+        return eligible.Where(item => item.Index.DocumentId == id && item.Index.FileRevision == scope.FileRevision);
+    }
+
     public async Task<IReadOnlyList<GroupDocumentPassage>> SearchForGroupAsync(string query,
         GroupDocumentSearchScope scope, Func<CancellationToken, Task<GroupDocumentSearchScope?>> revalidate,
         CancellationToken ct)

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../store/hooks";
 import { RegisterDocument } from "./RegisterDocument";
 import { TelegramDocumentImportLink } from "./TelegramDocumentImportLink";
+import { DocumentQuestionsPanel } from "./DocumentQuestionsPanel";
 import { DocumentDetail } from "./DocumentDetail";
 import { documentError, documentPageSize, documentsApi, type HouseholdDocument } from "./documentsApi";
 import "./documents.css";
@@ -28,6 +29,7 @@ export function DocumentsPage() {
   const [filter, setFilter] = useState("");
   const [offset, setOffset] = useState(0);
   const [contentSearchConfigured, setContentSearchConfigured] = useState(false);
+  const [questionsConfigured, setQuestionsConfigured] = useState(false);
   const [pdfAvailable, setPdfAvailable] = useState<boolean>();
   const [showCreate, setShowCreate] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -47,6 +49,7 @@ export function DocumentsPage() {
         if (!signal.aborted) {
           setPdfAvailable(status.pdfAvailable);
           setContentSearchConfigured(status.contentSearchConfigured);
+          setQuestionsConfigured(status.questionsConfigured === true);
         }
         if (documentId) {
           const result = await documentsApi.detail(id, documentId, signal);
@@ -86,7 +89,7 @@ export function DocumentsPage() {
       )}
       {!pending && !error && selected?.id === documentId && (
         <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
-          citation={citation} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
+          citation={citation} questionsConfigured={questionsConfigured} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
       )}
     </section>
   );
@@ -107,6 +110,9 @@ export function DocumentsPage() {
           {contentSearchConfigured && <Link className="btn btn-ghost" to="/documents/search">{t("content.heading")}</Link>}
           <TelegramDocumentImportLink familyId={familyId} />
         </div>
+      )}
+      {!pending && !error && questionsConfigured && !assetId && !showCreate && (
+        <DocumentQuestionsPanel key={familyId} familyId={familyId} />
       )}
       {pdfAvailable === false && !error && <p role="status">{t("errors.pdfUnavailable")}</p>}
       {showCreate && <RegisterDocument familyId={familyId} pdfAvailable={pdfAvailable !== false} contentSearchConfigured={contentSearchConfigured} onCancel={() => setShowCreate(false)} onSaved={(document) => {

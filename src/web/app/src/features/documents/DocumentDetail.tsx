@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { DocumentAssetAssociation } from "./DocumentAssetAssociation";
+import { DocumentQuestionsPanel } from "./DocumentQuestionsPanel";
 import { DocumentIndexPanel } from "./DocumentIndexPanel";
 import { useTranslation } from "react-i18next";
 import { documentError, documentPdfLimit, documentRequestId, documentsApi, type HouseholdDocument } from "./documentsApi";
@@ -11,12 +12,13 @@ interface Props {
   members: FamilyMemberResponse[];
   document: HouseholdDocument;
   pdfAvailable: boolean;
+  questionsConfigured: boolean;
   citation?: { revision: number; page: number };
   onSaved: (document: HouseholdDocument) => void;
   onRefresh: () => void;
 }
 
-export function DocumentDetail({ familyId, members, document, pdfAvailable, citation, onSaved, onRefresh }: Props) {
+export function DocumentDetail({ familyId, members, document, pdfAvailable, questionsConfigured, citation, onSaved, onRefresh }: Props) {
   const { t, i18n } = useTranslation("documents");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -101,6 +103,10 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, cita
           )}
         </div>
       </article>
+      {questionsConfigured && !citation && document.kind === "pdf" && document.revision !== null && (
+        <DocumentQuestionsPanel key={`${familyId}:${document.id}:${document.version}`} familyId={familyId}
+          selectedPdf={{ id: document.id, revision: document.revision, title: document.title }} />
+      )}
       {!citation && (document.canManage || document.assetId) && (
         <DocumentAssetAssociation key={`asset:${document.version}`} familyId={familyId} document={document}
           onSaved={onSaved} onRefresh={onRefresh} />

@@ -31,7 +31,7 @@ public sealed class DocumentContentPilotFactAttribute : FactAttribute
     }
 }
 
-public sealed class DocumentContentIndexPilotTests
+public sealed partial class DocumentContentIndexPilotTests
 {
     [DocumentContentPilotFact]
     public async Task MenuPdf_PublishesPageMap_RevalidatesRevocation_ReplacesAndWithdraws()

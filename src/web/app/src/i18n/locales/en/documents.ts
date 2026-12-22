@@ -1,4 +1,17 @@
 export default {
+  questions: {
+    heading: "Questions about documents",
+    disclosure: "Ask about your readable indexed PDFs. Your question and relevant excerpts are processed locally.",
+    prompt: "Your question",
+    onlyPdf: "Only {{title}}",
+    submit: "Ask",
+    working: "Checking your documents…",
+    answer: "Answer",
+    insufficient: "I couldn't find enough information in the documents you can consult.",
+    unavailable: "A document answer is temporarily unavailable. You can still search or download documents.",
+    narrow: "The evidence is too large for one answer. Try a more specific question or select one PDF.",
+    tooLong: "Enter a shorter question.",
+  },
   asset: {
     heading: "Asset",
     documents: "Asset documents",

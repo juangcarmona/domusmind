@@ -1,4 +1,17 @@
 export default {
+  questions: {
+    heading: "Preguntas sobre documentos",
+    disclosure: "Pregunta sobre los PDF indexados que puedes leer. Tu pregunta y los fragmentos pertinentes se procesan en local.",
+    prompt: "Tu pregunta",
+    onlyPdf: "Solo {{title}}",
+    submit: "Preguntar",
+    working: "Consultando tus documentos…",
+    answer: "Respuesta",
+    insufficient: "No he encontrado información suficiente en los documentos que puedes consultar.",
+    unavailable: "Las respuestas no están disponibles en este momento. Puedes seguir buscando o descargando documentos.",
+    narrow: "Hay demasiado texto para una respuesta. Acota la pregunta o elige un PDF.",
+    tooLong: "Escribe una pregunta más corta.",
+  },
   asset: {
     heading: "Activo",
     documents: "Documentos del activo",

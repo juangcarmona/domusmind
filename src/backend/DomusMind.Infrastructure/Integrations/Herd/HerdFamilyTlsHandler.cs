@@ -7,17 +7,20 @@ namespace DomusMind.Infrastructure.Integrations.Herd;
 internal sealed class HerdFamilyTlsHandler(SocketsHttpHandler transport, X509Certificate2 root, X509Certificate2 leaf)
     : DelegatingHandler(transport)
 {
-    internal static HttpMessageHandler Create(HerdFamilySynthesisOptions options)
-    {
-        EnsurePrivateFile(options.TrustCertificateFile);
-        EnsurePrivateFile(options.ClientCertificateFile);
-        EnsurePrivateFile(options.ClientPrivateKeyFile);
+    internal static HttpMessageHandler Create(HerdFamilySynthesisOptions options) =>
+        Create(options.TrustCertificateFile, options.ClientCertificateFile, options.ClientPrivateKeyFile);
 
-        var root = X509Certificate2.CreateFromPem(File.ReadAllText(options.TrustCertificateFile));
+    internal static HttpMessageHandler Create(string trustCertificateFile, string clientCertificateFile, string clientPrivateKeyFile)
+    {
+        EnsurePrivateFile(trustCertificateFile);
+        EnsurePrivateFile(clientCertificateFile);
+        EnsurePrivateFile(clientPrivateKeyFile);
+
+        var root = X509Certificate2.CreateFromPem(File.ReadAllText(trustCertificateFile));
         X509Certificate2? leaf = null;
         try
         {
-            leaf = X509Certificate2.CreateFromPemFile(options.ClientCertificateFile, options.ClientPrivateKeyFile);
+            leaf = X509Certificate2.CreateFromPemFile(clientCertificateFile, clientPrivateKeyFile);
             if (!leaf.HasPrivateKey || !HasUsage(leaf, "1.3.6.1.5.5.7.3.2") ||
                 !root.Extensions.OfType<X509BasicConstraintsExtension>().Any(constraints => constraints.CertificateAuthority))
                 throw new InvalidDataException("Herd family credentials are not valid for this connection.");

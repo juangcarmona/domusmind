@@ -1,3 +1,4 @@
+import { exerciseDocumentQuestions } from "./document-questions.fixture";
 import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
@@ -162,6 +163,10 @@ test("onboard a generated household and cover primary workflows at desktop and p
   });
   await test.step("Telegram settings synthetic contract, consent, jobs, keyboard and accessibility", async () => {
     await exerciseTelegramSettings(page, testInfo);
+  });
+
+  await test.step("ask about documents and clear superseded answers at phone width", async () => {
+    await exerciseDocumentQuestions(page);
   });
 
   await test.step("provision a member account through household settings", async () => {

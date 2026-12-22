@@ -9,6 +9,7 @@ public static class DocumentsApplicationRegistration
     public static void AddDocumentsApplication(IServiceCollection services)
     {
         services.AddScoped<DocumentAccess>();
+        services.AddScoped<IQueryHandler<AskDocumentQuestionQuery, DocumentQuestionModel>, AskDocumentQuestion>();
         services.AddScoped<ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
 
         services.AddScoped<IngestDocumentPdf>();

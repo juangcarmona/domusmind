@@ -16,10 +16,22 @@ export interface DocumentContentPassage {
   text: string;
 }
 
+export interface DocumentQuestionResult {
+  status: "answered" | "insufficient_evidence";
+  quotes: DocumentContentPassage[];
+}
+
 const documentsPath = (familyId: string) => `/api/families/${familyId}/documents`;
 const indexPath = (familyId: string, documentId: string) => `${documentsPath(familyId)}/${documentId}/index`;
 
 export const documentsContentApi = {
+  ask(familyId: string, question: string, locale: string, pdf: { id: string; revision: number } | undefined, signal: AbortSignal) {
+    return request<DocumentQuestionResult>(`${documentsPath(familyId)}/questions`, {
+      method: "POST",
+      body: JSON.stringify({ question, locale, documentId: pdf?.id, fileRevision: pdf?.revision }),
+      signal,
+    });
+  },
   status(familyId: string, documentId: string, signal?: AbortSignal) {
     return request<DocumentContentIndex>(indexPath(familyId, documentId), { signal });
   },

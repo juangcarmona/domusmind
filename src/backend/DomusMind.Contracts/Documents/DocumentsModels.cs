@@ -5,7 +5,8 @@ public sealed record DocumentModel(Guid Id, string Title, string Provenance, str
     bool CanManage, IReadOnlyList<Guid> ReaderIds, Guid? AssetId = null, string? SearchState = null,
     string? SearchError = null, bool CanRevokeTelegramSearch = false);
 
-public sealed record DocumentStatusModel(bool Available, bool PdfAvailable, bool ContentSearchConfigured = false);
+public sealed record DocumentStatusModel(bool Available, bool PdfAvailable, bool ContentSearchConfigured = false,
+    bool QuestionsConfigured = false);
 
 public sealed record DocumentListModel(IReadOnlyList<DocumentModel> Documents);
 

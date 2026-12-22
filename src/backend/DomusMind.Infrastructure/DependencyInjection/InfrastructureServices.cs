@@ -78,6 +78,7 @@ public static class InfrastructureServices
         services.AddScoped<ISupportedLanguageReader, SupportedLanguageReader>();
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
+        services.AddHerdDocumentAnswers(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()
