@@ -56,6 +56,8 @@ Household Documents, the optional Telegram document reader and the disclosed loc
 | In web, submit one question after seeing the local processing explanation. Then ask in an enabled test group without naming a PDF. | Web starts one attempt without another confirmation. The group receives evidence only from indexed revisions shared with every current recipient. An Agenda-only or Lists-only grant cannot activate these document questions. |
 | Revoke the reader, change the Telegram audience, withdraw the index or replace the PDF while a question is in progress. | Suppress the affected answer and citations. A previously delivered Telegram message is subject to Telegram's own retention and deletion behavior. |
 | The local answer processor is down or returns unsupported evidence. | Explain that a composed answer is unavailable. Show separately authorized current passages if search succeeded. If retrieval itself is unavailable, say so and keep Documents reachable. |
+| No current passages can answer while an eligible file is still indexing or its index has failed. | Disclose the indexing state for the authorized scope without naming unavailable files. Keep the original accessible under its current permissions. |
+| A document has both readable and image-only pages. | Cite supported facts from readable pages. An unanswered question does not establish that the omitted pages lack the fact. |
 
 ## Out of Scope
 

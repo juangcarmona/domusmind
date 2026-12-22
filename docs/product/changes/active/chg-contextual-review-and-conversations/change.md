@@ -157,6 +157,8 @@ unaffected:
 
 Juan does not see a reason to open Inbox or Chats in day-to-day use. The primary navigation presents both as general destinations. Inbox starts with a text box and a provider inventory. Chats starts with a second conversation list, an `@dm` instruction and another provider inventory. Both pages use hardcoded English in the surface. The product already gives each feature a more specific purpose.
 
+In the current family trial, a note saved into Inbox while interpretation was unavailable. The UI should keep the note and show its interpretation and retry status. Telegram members should resolve routine actionable requests in the originating chat under [the proposed family action flow](../chg-telegram-family-actions/change.md). Contextual web review should link to the pending decision or committed result where that information is authorized.
+
 | Surface | Accepted purpose | What the candidate shows |
 | --- | --- | --- |
 | Inbox | Capture household text and review one proposal at a time before an authorized domain action. Keep the note, decision, failure and applied result distinguishable. | Save and interpret, edit, approve and reject in a separate page. Provider names, models, hosting and protocols precede the work. [Model](../../../model/use-cases/uc-inbox-capture-and-review.md) · [Page](../../../../../src/web/app/src/features/inbox/pages/InboxPage.tsx) |
