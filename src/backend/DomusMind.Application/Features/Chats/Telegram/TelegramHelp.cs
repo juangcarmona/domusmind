@@ -65,10 +65,11 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
         if (pairing is null) return null;
         var bot = "@" + pairing.BotUsername;
         var searchEnabled = documentSearch?.Enabled == true;
+        var pdfIntakeApproved = TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing);
         var text = input switch
         {
-            nameof(TelegramHelpTopic.Commands) => CommandExamples(bot, searchEnabled),
-            nameof(TelegramHelpTopic.PdfCaption) => CaptionExamples(bot, searchEnabled),
+            nameof(TelegramHelpTopic.Commands) => CommandExamples(bot, searchEnabled, pdfIntakeApproved),
+            nameof(TelegramHelpTopic.PdfCaption) => CaptionExamples(bot, searchEnabled, pdfIntakeApproved),
             _ => null,
         };
         return text is null ? null : new([text], Producer);
@@ -77,7 +78,7 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
     public async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct) =>
         result.Producer == Producer && await CurrentAsync(row, true, ct) is not null;
 
-    private string CommandExamples(string bot, bool searchEnabled)
+    private string CommandExamples(string bot, bool searchEnabled, bool pdfIntakeApproved)
     {
         var captions = PdfCaptions(bot);
         return string.Join('\n',
@@ -86,7 +87,7 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
             $"Compras · {bot} ¿Qué falta por comprar?",
             $"Inventario · {bot} ¿Qué tenemos en el inventario?",
             $"Documentos · {bot} ¿Qué dice el menú?" + (searchEnabled ? "" : " (requiere habilitar la búsqueda en el grupo)."),
-            "\nAl adjuntar un PDF, elige un pie de foto y escribe un título.",
+            "\n" + IntakeInstructions(pdfIntakeApproved),
             captions.Family, captions.Private, captions.Search,
             imports?.Enabled != true
                 ? "El guardado de PDF desde Telegram requiere activación. Puedes subir el original en Documentos de DomusMind."
@@ -94,11 +95,11 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
                     : "Usa un título propio y sustituye el del ejemplo.");
     }
 
-    private string CaptionExamples(string bot, bool searchEnabled)
+    private string CaptionExamples(string bot, bool searchEnabled, bool pdfIntakeApproved)
     {
         var captions = PdfCaptions(bot);
         return string.Join('\n',
-            "Elige cómo guardar el PDF y escribe un título. Vuelve a adjuntarlo en un mensaje nuevo con uno de estos pies de foto.",
+            IntakeInstructions(pdfIntakeApproved),
             $"\nPara el grupo familiar verificado\n{captions.Family}",
             $"\nSolo para ti en DomusMind\n{captions.Private}",
             $"\nCompartir y permitir búsqueda\n{captions.Search}",
@@ -107,6 +108,10 @@ public sealed class TelegramHelp(IDomusMindDbContext db, TelegramAccess access, 
             imports?.Enabled == true ? "Usa un título propio y sustituye el del ejemplo." :
                 "El guardado desde Telegram requiere activación. Mientras tanto, sube el PDF en Documentos de DomusMind.");
     }
+
+    private string IntakeInstructions(bool approved) => approved && imports?.Enabled == true
+        ? "Adjunta un PDF al grupo para guardarlo e indexarlo. Para un guardado privado, usa el pie de foto de abajo."
+        : "Un gestor puede activar Documentos familiares en Ajustes de Telegram. Para guardar un PDF en privado, usa el pie de foto de abajo.";
 
     private static (string Family, string Private, string Search) PdfCaptions(string bot) =>
         ($"{bot} {TelegramPdfCaption.Family} Menú de ejemplo",

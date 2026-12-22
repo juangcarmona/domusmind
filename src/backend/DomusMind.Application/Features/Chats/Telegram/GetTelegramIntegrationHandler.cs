@@ -31,7 +31,8 @@ public sealed class GetTelegramIntegrationHandler(IDomusMindDbContext db, Telegr
             ShoppingAction = person.IsManager ? new(bot.Enabled && shopping is not null,
                 TelegramShoppingAuthority.ConsentIsCurrent(pairing), pairing.ShoppingConsentRevision) : null,
             DocumentAnswers = person.IsManager ? new(bot.Enabled && documents?.Available == true,
-                TelegramGroupDocumentAnswers.ConsentRevision(pairing) > 0, pairing.DocumentAnswerConsentRevision) : null,
+                TelegramDocumentAnswerConsent.CurrentRevision(pairing) > 0, pairing.DocumentAnswerConsentRevision,
+                TelegramDocumentAnswerConsent.CurrentDisclosureRevision, TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing)) : null,
         };
     }
 }

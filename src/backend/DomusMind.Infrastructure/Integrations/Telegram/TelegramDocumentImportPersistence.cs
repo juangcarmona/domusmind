@@ -31,6 +31,7 @@ internal sealed class TelegramDocumentImportPersistence : IEntityTypeConfigurati
         builder.Property(x => x.StreamEpoch).HasColumnName("stream_epoch");
         builder.Property(x => x.ShareWithFamily).HasColumnName("share_with_family");
         builder.Property(x => x.AllowGroupSearch).HasColumnName("allow_group_search");
+        builder.Property(x => x.FamilyKnowledgeConsentRevision).HasColumnName("family_knowledge_consent_revision");
         builder.Property(x => x.CapturedAtUtc).HasColumnName("captured_at_utc");
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(24);
         builder.Property(x => x.IndexState).HasColumnName("index_state").HasMaxLength(16);
@@ -58,6 +59,9 @@ internal sealed class TelegramDocumentImportFence(DomusMindDbContext db) : ITele
             $"SELECT bot_id FROM telegram_streams WHERE bot_id = {intent.BotId} FOR SHARE", ct);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM telegram_pairings WHERE id = {intent.PairingId} FOR SHARE", ct);
-        await TelegramAuthorityRows.LockAsync(db, intent.FamilyId, authority.Roster, [authority.ManagerUserId], ct);
+        var managers = authority.DocumentAuthorizerUserId is { } documentAuthorizer
+            ? new[] { authority.ManagerUserId, documentAuthorizer }
+            : [authority.ManagerUserId];
+        await TelegramAuthorityRows.LockAsync(db, intent.FamilyId, authority.Roster, managers, ct);
     }
 }

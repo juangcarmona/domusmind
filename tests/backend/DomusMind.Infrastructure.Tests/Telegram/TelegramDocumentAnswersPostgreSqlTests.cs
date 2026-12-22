@@ -67,7 +67,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         if (!OperatingSystem.IsLinux()) return;
         var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException("No group composition is authorized"));
         await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
+        await SetCurrentDocumentAnswerConsent(import.Fixture, true);
         await ImportIndexedDocument(import, 190, "Menu", shared: true);
+        await SetCurrentDocumentAnswerConsent(import.Fixture, false);
 
         var search = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 191);
         Assert.True(await import.Answers.Produce(search));
@@ -76,9 +78,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         await SetCurrentDocumentAnswerConsent(import.Fixture, true);
         await SetCurrentDocumentAnswerConsent(import.Fixture, false);
-        var mismatched = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
-        Assert.True(await import.Answers.Produce(mismatched));
-        await import.Answers.Deliver(mismatched);
+        var afterRenewal = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
+        Assert.True(await import.Answers.Produce(afterRenewal));
+        await import.Answers.Deliver(afterRenewal);
         Assert.Contains("Encontré estos pasajes", import.Fixture.Messages.Sent.Last().Text);
         Assert.Empty(herd.Inputs);
     }
@@ -247,7 +249,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var settings = await GetIntegration(f);
         var pairing = settings.Pairing!;
         return await f.Send(new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.ManagerId,
-            new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled)));
+            new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled, settings.DocumentAnswers.DisclosureRevision)));
     }
 
     private static HerdDocumentAnswer ExtractiveAnswer(string id, string quote) =>

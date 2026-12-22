@@ -25,7 +25,15 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
             .OrderBy(x => x.CapturedAtUtc).FirstOrDefaultAsync(ct);
         if (row is null) return;
 
-        if (row.State is "Pending" or "Saving") await storage.SaveAsync(row, ct);
+        if (row.State is "Pending" or "Saving")
+        {
+            try { await storage.SaveAsync(row, ct); }
+            finally
+            {
+                // Apply a live roster change after the document transaction has committed or rolled back.
+                await imports.RevokeObservedApprovalAsync(ct);
+            }
+        }
         db.ChangeTracker.Clear();
         var stored = await db.Set<TelegramDocumentImportRecord>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.Id == row.Id && (x.State == "Stored" || x.State == "Failed"), ct);
@@ -63,7 +71,9 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         }
 
         var text = url is null
-            ? "El PDF no se guardó en Documentos. Puedes reenviarlo con la indicación de guardado."
+            ? stored.ShareWithFamily
+                ? "El PDF no se guardó en Documentos. Puedes volver a adjuntarlo."
+                : "El PDF no se guardó en Documentos. Puedes volver a adjuntarlo con la indicación de guardado privado."
             : $"PDF guardado en Documentos. {url}";
         if (url is not null && stored.AllowGroupSearch)
             text += indexState switch
@@ -160,6 +170,7 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
     private async Task<bool> MaySendAsync(TelegramDocumentImportRecord intent, Guid? documentId, CancellationToken ct)
     {
         var before = await imports.AuthorityAsync(intent, checkLiveAudience: true, ct);
+        await imports.RevokeObservedApprovalAsync(ct);
         if (before is null) return false;
         var after = await imports.AuthorityAsync(intent, checkLiveAudience: false, ct);
         if (after is null || !before.SameRoster(after)) return false;

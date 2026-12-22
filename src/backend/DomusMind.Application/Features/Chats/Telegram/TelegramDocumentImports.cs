@@ -28,6 +28,7 @@ public sealed class TelegramDocumentImportRecord
     public long StreamEpoch { get; init; }
     public bool ShareWithFamily { get; init; }
     public bool AllowGroupSearch { get; init; }
+    public long? FamilyKnowledgeConsentRevision { get; init; }
     public DateTime CapturedAtUtc { get; init; }
     public DateTime ExpiresAtUtc { get; init; }
     public DateTime? SaveLeaseUntilUtc { get; set; }
@@ -37,10 +38,12 @@ public sealed class TelegramDocumentImportRecord
     public string? IndexState { get; set; }
 }
 
-public sealed record TelegramImportAuthority(Guid ManagerUserId, IReadOnlyList<TelegramIdentityBindingRecord> Roster)
+public sealed record TelegramImportAuthority(Guid ManagerUserId, IReadOnlyList<TelegramIdentityBindingRecord> Roster,
+    Guid? DocumentAuthorizerUserId = null)
 {
     public bool SameRoster(TelegramImportAuthority other) =>
-        ManagerUserId == other.ManagerUserId && Roster.Select(x => (x.Id, x.Revision, x.UserId, x.PersonId))
+        ManagerUserId == other.ManagerUserId && DocumentAuthorizerUserId == other.DocumentAuthorizerUserId
+            && Roster.Select(x => (x.Id, x.Revision, x.UserId, x.PersonId))
             .SequenceEqual(other.Roster.Select(x => (x.Id, x.Revision, x.UserId, x.PersonId)));
 }
 
@@ -55,6 +58,7 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
 {
     public sealed record Payload(string FileId, string Title);
     private const string Purpose = "document-import";
+    private (TelegramPairingRecord Pairing, string? Reason)? _observedAudienceChange;
 
     public bool Enabled => files.ImportsEnabled && storage.IsEnabled;
 
@@ -70,6 +74,7 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
             .SingleOrDefaultAsync(x => x.BotId == botId && x.ChatId == pdf.ChatId && x.State == "Verified"
                 && x.EvidenceEpoch == epoch && x.AttestedAtUtc != null, ct);
         if (pairing is null || AttestedIds(pairing) is not { Length: > 0 and <= 100 } roster) return null;
+        if (pdf.ShareWithFamily && !TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing)) return null;
         var binding = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.PairingId == pairing.Id && x.BotId == botId && x.FamilyId == pairing.FamilyId
                 && x.TelegramUserId == pdf.SenderId && x.RevokedAtUtc == null, ct);
@@ -86,6 +91,8 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
         {
             var actor = await access.RequireMemberAsync(pairing.FamilyId, binding.UserId, ct);
             if (actor.PersonId != binding.PersonId) return null;
+            if (pdf.ShareWithFamily && pairing.DocumentAnswerAuthorizerUserId is { } authorizer)
+                await access.RequireManagerAsync(pairing.FamilyId, authorizer, ct);
         }
         catch (UnauthorizedAccessException) { return null; }
 
@@ -98,6 +105,7 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
             PairingGeneration = pairing.Generation, BindingRevision = binding.Revision,
             StreamEpoch = epoch, CapturedAtUtc = now, ExpiresAtUtc = expires,
             ShareWithFamily = pdf.ShareWithFamily, AllowGroupSearch = pdf.AllowGroupSearch,
+            FamilyKnowledgeConsentRevision = pdf.ShareWithFamily ? pairing.DocumentAnswerConsentRevision : null,
         };
         intent.Payload = bodies.Protect(intent.Id, Purpose, JsonSerializer.Serialize(new Payload(pdf.FileId, pdf.ProposedTitle)), expires);
         db.Set<TelegramDocumentImportRecord>().Add(intent);
@@ -105,6 +113,13 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
     }
 
     public void Forget(TelegramDocumentImportRecord intent) => bodies.Forget(intent.Id, Purpose);
+
+    public async Task RevokeObservedApprovalAsync(CancellationToken ct)
+    {
+        if (_observedAudienceChange is not { } change) return;
+        await TelegramDocumentAnswerConsent.RevokeForAudienceChangeAsync(db, change.Pairing, change.Reason, ct);
+        _observedAudienceChange = null;
+    }
 
     public Payload? Read(TelegramDocumentImportRecord intent)
     {
@@ -122,6 +137,9 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
             && x.BotId == intent.BotId && x.ChatId == intent.ChatId && x.FamilyId == intent.FamilyId && x.State == "Verified"
             && x.Generation == intent.PairingGeneration && x.EvidenceEpoch == intent.StreamEpoch && x.AttestedAtUtc != null, ct);
         if (pairing is null || AttestedIds(pairing) is not { } roster || !roster.SequenceEqual(intent.RosterBindingIds)) return null;
+        if (intent.ShareWithFamily && (!TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing)
+            || pairing.DocumentAnswerConsentRevision != intent.FamilyKnowledgeConsentRevision)) return null;
+        var authorizer = intent.ShareWithFamily ? pairing.DocumentAnswerAuthorizerUserId : null;
         var bindings = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking().Where(x => x.BotId == intent.BotId
                 && x.PairingId == intent.PairingId && x.FamilyId == intent.FamilyId && x.RevokedAtUtc == null
                 && roster.Contains(x.Id)).OrderBy(x => x.Id).ToListAsync(ct);
@@ -134,6 +152,8 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
         {
             // Reuse closed group verification without pausing this group's other features as an import side effect.
             var (reason, epoch) = await audience.EvaluateAsync(pairing, roster, ct);
+            if (intent.ShareWithFamily && TelegramDocumentAnswerConsent.IsDefiniteAudienceChange(reason))
+                _observedAudienceChange = (pairing, reason);
             if (reason is not null || epoch != intent.StreamEpoch) return null;
         }
         else
@@ -152,7 +172,14 @@ public sealed class TelegramDocumentImports(IDomusMindDbContext db, TelegramAcce
             catch (UnauthorizedAccessException) { return null; }
         }
 
-        return new TelegramImportAuthority(pairing.ManagerUserId, bindings);
+        if (authorizer is { } userId)
+        {
+            try { await access.RequireManagerAsync(intent.FamilyId, userId, ct); }
+            catch (UnauthorizedAccessException) { return null; }
+            if (!await db.Set<TelegramPairingRecord>().AnyAsync(item => item.Id == pairing.Id
+                && item.Revision == pairing.Revision, ct)) return null;
+        }
+        return new TelegramImportAuthority(pairing.ManagerUserId, bindings, authorizer);
     }
 
     private static Guid[]? AttestedIds(TelegramPairingRecord pairing)

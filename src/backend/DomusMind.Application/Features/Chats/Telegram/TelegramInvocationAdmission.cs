@@ -43,7 +43,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             }
         }
         if (TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)) return null;
-        var documentConsent = TelegramGroupDocumentAnswers.ConsentRevision(pairing);
+        var documentConsent = TelegramDocumentAnswerConsent.CurrentRevision(pairing);
         if (documents is not null && !question.IsAction
             && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0))
         {

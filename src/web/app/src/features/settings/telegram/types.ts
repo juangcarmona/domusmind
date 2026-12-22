@@ -4,7 +4,7 @@ export interface Binding { id: string; personId: string; telegramUserId: string;
 export interface Challenge { id: string; expiresAtUtc: string; observedTelegramUserId: string | null }
 export interface IssuedChallenge { challengeId: string; instruction: string; expiresAtUtc: string }
 export interface ShoppingActionSettings { available: boolean; enabled: boolean; revision: number }
-export interface DocumentAnswerSettings { available: boolean; enabled: boolean; revision: number }
+export interface DocumentAnswerSettings { available: boolean; enabled: boolean; revision: number; disclosureRevision: number; familyPdfIntakeApproved: boolean }
 export interface Integration { enabled: boolean; canManage: boolean; pairing: Pairing | null; bindings: Binding[]; ownChallenge: Challenge | null; shoppingAction?: ShoppingActionSettings | null; documentAnswers?: DocumentAnswerSettings | null }
 export type Capability = "Agenda" | "Tasks" | "Lists" | "Areas";
 export interface ResourceOption { id: string; label: string; capabilities: Capability[] }

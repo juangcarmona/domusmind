@@ -51,7 +51,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.True(await group.Produce(execution));
         await group.Deliver(execution);
         var reply = harness.Fixture.Messages.Sent.Last();
-        Assert.Contains("DomusMind · Documentos", reply.Text);
+        Assert.Contains("Herd · Documentos", reply.Text);
         Assert.Contains("lentejas", reply.Text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", reply.Text);
         Assert.Contains($"/documents/{index.DocumentId.Value:D}?revision=1&page=1", reply.Text);
@@ -324,7 +324,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        }, recoverAfterRestart);
+        }, recoverAfterRestart, approveFamilyKnowledge: true);
     }
 
     private sealed class PendingYaker : IYakerClient

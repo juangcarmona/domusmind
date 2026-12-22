@@ -31,7 +31,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        });
+        }, approveFamilyKnowledge: true);
         var fixture = harness.Fixture;
         await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú antes del reinicio", 300);
         await harness.ProcessAsync();
@@ -106,14 +106,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var afterRevocation = await RestartQuestion(services, fixture, replacement.Id, epoch, 304);
         await RestartDeliver(services, afterRevocation);
         var refusal = fixture.Messages.Sent.Last().Text;
-        Assert.Contains("No encontré contenido", refusal);
+        Assert.Contains("No encontré información suficiente", refusal);
         Assert.DoesNotContain("lentejas", refusal, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain($"/documents/{original.Id.Value:D}", refusal);
     }
 
     private static void AssertMenuCitation(string text, Guid id)
     {
-        Assert.Contains("DomusMind · Documentos", text);
+        Assert.Contains("Herd · Documentos", text);
         Assert.Contains("lentejas", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("pág. 1 · versión 1", text);
         Assert.Contains($"/documents/{id:D}?revision=1&page=1", text);

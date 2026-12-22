@@ -8,12 +8,13 @@ export function TelegramDocumentAnswers({ familyId, pairing, current, run }: {
   const { t } = useTranslation("telegram");
   const verified = pairing.state === "Verified";
 
-  function change() {
+  function change(enabled: boolean) {
     void run(() => telegramApi.setDocumentAnswers(familyId, {
       pairingId: pairing.id,
       pairingGeneration: pairing.generation,
       expectedRevision: current.revision,
-      enabled: !current.enabled,
+      enabled,
+      disclosureRevision: current.disclosureRevision,
     }));
   }
 
@@ -23,12 +24,20 @@ export function TelegramDocumentAnswers({ familyId, pairing, current, run }: {
       <p>{t("documentAnswers.scope", { group: pairing.chatTitle })}</p>
       {!verified && <p>{t("documentAnswers.needsGroup")}</p>}
       {!current.available && <p>{t("documentAnswers.unavailable")}</p>}
-      <p role="status">{t(current.enabled ? "documentAnswers.enabled" : "documentAnswers.disabled")}</p>
-      {(current.enabled || (verified && current.available)) && (
-        <button type="button" className={current.enabled ? "btn btn-secondary" : "btn btn-primary"} onClick={change}>
-          {t(current.enabled ? "documentAnswers.disable" : "documentAnswers.enable")}
-        </button>
-      )}
+      <p role="status">{t(current.familyPdfIntakeApproved ? "documentAnswers.enabled"
+        : current.enabled ? "documentAnswers.review" : "documentAnswers.disabled")}</p>
+      <div className="telegram-actions">
+        {verified && current.available && !current.familyPdfIntakeApproved && (
+          <button type="button" className="btn btn-primary" onClick={() => change(true)}>
+            {t("documentAnswers.enable")}
+          </button>
+        )}
+        {current.enabled && (
+          <button type="button" className="btn btn-secondary" onClick={() => change(false)}>
+            {t("documentAnswers.disable")}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

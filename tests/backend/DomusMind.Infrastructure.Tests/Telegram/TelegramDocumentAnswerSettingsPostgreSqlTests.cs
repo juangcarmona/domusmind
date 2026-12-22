@@ -34,7 +34,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         db.Add(existingDelivery);
         await db.SaveChangesAsync();
         Assert.False((await GetIntegration(f)).DocumentAnswers!.Enabled);
-        var request = new TelegramDocumentAnswerConsentRequest(pairing.Id, pairing.Generation, settings.DocumentAnswers.Revision, true);
+        var request = new TelegramDocumentAnswerConsentRequest(pairing.Id, pairing.Generation, settings.DocumentAnswers.Revision, true,
+            settings.DocumentAnswers.DisclosureRevision);
         Assert.Null((await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.MemberId))).DocumentAnswers);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             f.Send(new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.MemberId, request)));

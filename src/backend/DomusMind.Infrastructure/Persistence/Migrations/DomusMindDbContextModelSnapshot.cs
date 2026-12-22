@@ -190,6 +190,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<long?>("FamilyKnowledgeConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_knowledge_consent_revision");
+
                     b.Property<string>("IndexState")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -551,6 +555,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("DocumentAnswerConsentRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("document_answer_consent_revision");
+
+                    b.Property<int>("DocumentAnswerDisclosureRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_answer_disclosure_revision");
 
                     b.Property<long>("EvidenceEpoch")
                         .HasColumnType("bigint")
