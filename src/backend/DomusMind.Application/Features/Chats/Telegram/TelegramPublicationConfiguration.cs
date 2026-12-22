@@ -44,9 +44,15 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
     }
     public async Task FenceEnableAsync(TelegramPairingRecord pairing, TelegramPublicationJobRecord job, CancellationToken ct)
     {
-        if (await db.Set<TelegramPublicationJobRecord>().AnyAsync(x => x.PairingId == pairing.Id && x.Id != job.Id
-                && x.State == "Enabled" && (job.IsSharedAgendaSchedule || x.IsSharedAgendaSchedule), ct))
-            throw new TelegramOperationException("agenda_publication_already_enabled");
+        var enabled = await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
+            .Where(x => x.PairingId == pairing.Id && x.Id != job.Id && x.State == "Enabled"
+                && (job.IsSharedAgendaSchedule || x.IsSharedAgendaSchedule))
+            .OrderBy(x => x.IsSharedAgendaSchedule)
+            .Select(x => (bool?)x.IsSharedAgendaSchedule).FirstOrDefaultAsync(ct);
+        if (enabled is { } shared)
+            throw new TelegramOperationException(job.IsSharedAgendaSchedule && shared
+                ? "configuration_changed"
+                : "agenda_publication_already_enabled");
         // Both configuration paths contend on the pairing revision before enabling.
         db.Set<TelegramPairingRecord>().Attach(pairing);
         pairing.Revision++;

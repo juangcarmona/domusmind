@@ -16,9 +16,9 @@ public static class DocumentsApplicationRegistration
         services.AddScoped<IQueryHandler<GetTelegramDocumentImportsQuery, TelegramDocumentImportsModel>, GetTelegramDocumentImports>();
         services.AddScoped<ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
         services.AddScoped<IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>, ManageDocumentContentIndex>();
-        services.AddScoped<SearchDocumentContent>();
-        services.AddScoped<IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>>(
-            provider => provider.GetRequiredService<SearchDocumentContent>());
+        services.AddScoped<IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>, SearchDocumentContent>();
+        services.AddScoped(provider => (SearchDocumentContent)provider
+            .GetRequiredService<IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>>());
         services.AddScoped<ICommandHandler<RegisterPdfCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<RegisterDocumentReferenceCommand, DocumentModel>, WriteDocument>();
         services.AddScoped<ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>, WriteDocument>();
