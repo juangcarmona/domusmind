@@ -64,7 +64,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("agenda_publication_already_enabled");
 
         Guid[]? roster = null;
-        if (replacement is not null || !request.Publish)
+        if (replacement is not null || !request.Publish || job is not null && job.TimeZoneId != timezone)
         {
             // Settings failures must not pause an independently enabled legacy publication.
             roster = await RequireCurrentAudienceAsync(pairing, ct);
@@ -117,7 +117,7 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         if (!consentCurrent && !request.ConsentToSharedAgenda)
             throw new TelegramOperationException("consent_review_required");
 
-        var matches = consentCurrent && job is not null && job.TimeZoneId == timezone && job.AtLocal == at
+        var matches = consentCurrent && job is not null && (!request.Publish || job.TimeZoneId == timezone) && job.AtLocal == at
             && job.GrantId == grant!.Id && job.GrantRevision == grant.Revision
             && job.State == (request.Publish ? "Enabled" : "Paused");
 
@@ -136,8 +136,6 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
                 || grant?.Id != replacement.ExpectedGrantId || job?.Id != replacement.ExpectedJobId
                 || job?.State == "Enabled")
                 throw new TelegramOperationException("configuration_changed");
-            if (job is not null && await transition.HasActiveExecutionAsync(job, ct))
-                throw new TelegramOperationException(TelegramLegacyAgendaTransition.InFlight);
             var candidates = await transition.EnabledLegacyAsync(pairing.Id, ct);
             if (candidates.Count != 1)
                 throw new TelegramOperationException(candidates.Count > 1 ? TelegramLegacyAgendaTransition.Multiple : "configuration_changed");
@@ -153,6 +151,14 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
             throw new TelegramOperationException("quiet_hours");
         if (grant?.Revision != request.ExpectedGrantRevision || job?.Revision != request.ExpectedJobRevision)
             throw new TelegramOperationException("configuration_changed");
+
+        var consumedDate = legacyDate;
+        if (request.Publish && job is not null)
+        {
+            var currentOccurrence = await transition.InspectSharedScheduleAsync(job, timezone, replacement is not null, ct);
+            if (currentOccurrence.Block is { } block) throw new TelegramOperationException(block);
+            consumedDate = TelegramLegacyAgendaTransition.Later(consumedDate, currentOccurrence.Fence);
+        }
 
         if (grant is null)
         {
@@ -177,14 +183,13 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         {
             job = new() { Id = Guid.NewGuid(), PairingId = pairing.Id, FamilyId = pairing.FamilyId,
                 Name = "Agenda compartida", CreatedAtUtc = now, CreatedByUserId = userId,
-                ResourceIdsJson = TelegramSharedAgenda.Resources, IsSharedAgendaSchedule = true,
+                ResourceIdsJson = TelegramSharedAgenda.Resources, IsSharedAgendaSchedule = true, TimeZoneId = timezone,
                 QuietStart = TelegramSharedAgenda.QuietStart, QuietEnd = TelegramSharedAgenda.QuietEnd };
             db.Set<TelegramPublicationJobRecord>().Add(job);
         }
 
         if (legacy is not null)
         {
-            job.LocalDateFence = TelegramLegacyAgendaTransition.Later(job.LocalDateFence, legacyDate);
             job.QuietStart = legacy.QuietStart;
             job.QuietEnd = legacy.QuietEnd;
             legacy.State = "Revoked";
@@ -201,10 +206,11 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
 
         job.GrantId = grant.Id;
         job.GrantRevision = grant.Revision;
-        job.TimeZoneId = timezone;
         job.AtLocal = at;
         if (request.Publish)
         {
+            job.LocalDateFence = consumedDate;
+            job.TimeZoneId = timezone;
             await configuration.FenceEnableAsync(pairing, job, ct, legacy?.Id);
             TelegramPublicationConfiguration.Enable(job, userId, clock.GetUtcNow().UtcDateTime, zone!, pairing.Generation,
                 grant.Revision, grant.DisclosedRouteRevision);

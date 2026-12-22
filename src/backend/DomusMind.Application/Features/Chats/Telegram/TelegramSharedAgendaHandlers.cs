@@ -32,7 +32,11 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
         var occurrence = legacy is not null && zone is not null
             ? await transition.InspectAsync(legacy, zone, ct)
             : null;
-        var replacementBlock = existing.Count > 1 ? TelegramLegacyAgendaTransition.Multiple : occurrence?.Block;
+        var sharedOccurrence = job is not null && zone is not null && (legacy is not null || query.PreviewAtLocal is not null)
+            ? await transition.InspectSharedScheduleAsync(job, zone, legacy is not null, ct)
+            : null;
+        var replacementBlock = existing.Count > 1 ? TelegramLegacyAgendaTransition.Multiple
+            : occurrence?.Block ?? (legacy is not null ? sharedOccurrence?.Block : null);
         var last = job?.LastExecutionId is { } id
             ? await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.JobId == job.Id, ct)
             : null;
@@ -43,7 +47,7 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
         if (query.PreviewAtLocal is { } preview)
         {
             next = null;
-            if (pairing.State == "Verified" && replacementBlock is null && zone is not null
+            if (pairing.State == "Verified" && replacementBlock is null && sharedOccurrence?.Block is null && zone is not null
                 && TimeOnly.TryParseExact(preview, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
             {
                 next = TelegramPublicationTiming.Next(new TelegramPublicationJobRecord
@@ -52,7 +56,7 @@ public sealed class GetTelegramSharedAgendaHandler(IDomusMindDbContext db, Teleg
                     TimeZoneId = zone,
                     QuietStart = legacy?.QuietStart ?? job?.QuietStart ?? TelegramSharedAgenda.QuietStart,
                     QuietEnd = legacy?.QuietEnd ?? job?.QuietEnd ?? TelegramSharedAgenda.QuietEnd,
-                    LocalDateFence = TelegramLegacyAgendaTransition.Later(job?.LocalDateFence, occurrence?.Fence),
+                    LocalDateFence = TelegramLegacyAgendaTransition.Later(sharedOccurrence?.Fence, occurrence?.Fence),
                 }, now);
             }
         }
