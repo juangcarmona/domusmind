@@ -53,8 +53,20 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         var compose = execution.GrantRevision > 0;
         if (compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
         if (!compose && !IsExplicitQuestion(original)) return null;
-        if (compose && DocumentAnswerEvidence.RequiresConcreteDate(question))
-            return Reply("Indica una fecha concreta en tu pregunta, en lugar de «hoy» u otra fecha relativa.", ComposedProducer);
+        ResolvedDocumentQuestion resolved = new(question);
+        if (compose)
+        {
+            try
+            {
+                resolved = await DocumentQuestionDates.ResolveAsync(db, scope.FamilyId, question, "es",
+                    new DateTimeOffset(DateTime.SpecifyKind(execution.SourceSentAtUtc, DateTimeKind.Utc)), ct);
+                question = resolved.Text;
+            }
+            catch (DocumentException error) when (error.Code == "document_question_date_required")
+            {
+                return Reply("Indica una fecha concreta o configura la zona horaria familiar en DomusMind.", ComposedProducer);
+            }
+        }
         if (compose && herd is null) return AnswerUnavailable();
 
         IReadOnlyList<GroupDocumentPassage> passages;
@@ -70,7 +82,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
                 "La búsqueda de contenido no está disponible. Puedes abrir Documentos en DomusMind.", Producer);
         }
         if (compose)
-            return await ComposeAsync(execution, scope, question, passages, ct);
+            return await ComposeAsync(execution, scope, question, passages, resolved.DateLabel, ct);
 
         if (passages.Count == 0)
             return Reply("No encontré contenido en los documentos que se pueden consultar en este grupo.", Producer);
@@ -80,13 +92,13 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     }
 
     private async Task<TelegramProducedAnswer?> ComposeAsync(TelegramExecutionRecord execution, GroupDocumentSearchScope initial,
-        string question, IReadOnlyList<GroupDocumentPassage> passages, CancellationToken ct)
+        string question, IReadOnlyList<GroupDocumentPassage> passages, string? dateLabel, CancellationToken ct)
     {
         var revisions = passages.Select(hit => hit.Evidence).Distinct().ToArray();
         if (!await CanComposeAsync()) return null;
 
         if (passages.Count == 0)
-            return Reply("No encontré información suficiente en los documentos compartidos con este grupo.", ComposedProducer);
+            return Reply(AbsenceText(dateLabel), ComposedProducer);
 
         try
         {
@@ -96,9 +108,9 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             if (!await CanComposeAsync()) return null;
             var result = evidence.Resolve(answer);
             return result.Status == "answered"
-                ? Reply(FormatCitations("Según los documentos compartidos:", result.Quotes), ComposedProducer, evidence.Revisions)
-                : Reply("No encontré información suficiente en los documentos compartidos con este grupo.",
-                    ComposedProducer, evidence.Revisions);
+                ? Reply(FormatCitations(dateLabel is null ? "Según los documentos compartidos:"
+                    : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:", result.Quotes), ComposedProducer, evidence.Revisions)
+                : Reply(AbsenceText(dateLabel), ComposedProducer, evidence.Revisions);
         }
         catch (DocumentException error) when (error.Status is 413 or 503)
         {
@@ -114,6 +126,10 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
                 await ConsentIsCurrentAsync(execution, ct);
         }
     }
+
+    private static string AbsenceText(string? dateLabel) =>
+        (dateLabel is null ? "" : $"Fechas consultadas: {dateLabel}\n")
+        + "No encontré información suficiente en los documentos compartidos con este grupo.";
 
     private string FormatCitations(string heading, IEnumerable<DocumentContentPassageModel> passages)
     {

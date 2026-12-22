@@ -14,6 +14,7 @@ internal sealed class HerdDocumentAnswersClient(IHttpClientFactory clients, IOpt
     TimeProvider time, ILogger<HerdDocumentAnswersClient> logger) : IHerdDocumentAnswersClient
 {
     internal const string HttpClientName = "HerdDocumentAnswers";
+    public bool PersonalQuestionsEnabled => options.Value.PersonalQuestionsEnabled;
     internal const int MaxResponseBytes = 16 * 1024;
     private const int MaxRequestBytes = 96 * 1024;
     private const string Protocol = "herd-documents/1";
@@ -27,7 +28,8 @@ internal sealed class HerdDocumentAnswersClient(IHttpClientFactory clients, IOpt
     {
         ct.ThrowIfCancellationRequested();
         var endpoint = options.Value.GetEndpoint();
-        if (endpoint is null || !ValidInput(input)) return null;
+        if (endpoint is null || !ValidInput(input) ||
+            input.AudienceKind == HerdDocumentAudienceKind.Personal && !PersonalQuestionsEnabled) return null;
 
         var now = DateTimeOffset.FromUnixTimeSeconds(time.GetUtcNow().ToUnixTimeSeconds()).UtcDateTime;
         var request = new DocumentAnswerRequest(Protocol, Guid.NewGuid(), now, now.AddSeconds(60),

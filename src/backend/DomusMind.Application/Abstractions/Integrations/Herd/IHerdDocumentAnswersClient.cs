@@ -2,6 +2,7 @@ namespace DomusMind.Application.Abstractions.Integrations.Herd;
 
 public interface IHerdDocumentAnswersClient
 {
+    bool PersonalQuestionsEnabled => true;
     Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct);
 }
 

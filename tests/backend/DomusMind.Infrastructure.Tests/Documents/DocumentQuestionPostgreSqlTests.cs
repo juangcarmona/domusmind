@@ -174,6 +174,7 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         public HerdDocumentAnswerInput? LastInput { get; private set; }
         public int Calls { get; private set; }
+        public bool PersonalQuestionsEnabled { get; init; } = true;
 
         public Task<HerdDocumentAnswer?> AnswerAsync(HerdDocumentAnswerInput input, CancellationToken ct)
         {
@@ -188,6 +189,7 @@ public sealed partial class DocumentContentIndexPilotTests
         private readonly Dictionary<string, YakerPublication> _published = new();
         public IReadOnlyList<YakerSourceRevision> LastScope { get; private set; } = [];
         public int NonEmptySearches { get; private set; }
+        public string? LastQuery { get; private set; }
 
         public Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication, CancellationToken ct)
         {
@@ -200,6 +202,7 @@ public sealed partial class DocumentContentIndexPilotTests
             IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken ct)
         {
             LastScope = sourceRevisions.ToArray();
+            LastQuery = query;
             if (sourceRevisions.Count == 0) return Task.FromResult<IReadOnlyList<YakerPassage>>([]);
             NonEmptySearches++;
             // Include even unrequested candidates to exercise DomusMind's own scope check.

@@ -1,5 +1,6 @@
 export default {
   questions: {
+    dateLabel: "Fechas consultadas: {{dates}}",
     heading: "Preguntas sobre documentos",
     disclosure: "Pregunta sobre los PDF indexados que puedes leer. Tu pregunta y los fragmentos pertinentes se procesan en local.",
     prompt: "Tu pregunta",

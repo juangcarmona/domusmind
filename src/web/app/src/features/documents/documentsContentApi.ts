@@ -17,6 +17,7 @@ export interface DocumentContentPassage {
 }
 
 export interface DocumentQuestionResult {
+  dateLabel?: string;
   status: "answered" | "insufficient_evidence";
   quotes: DocumentContentPassage[];
 }

@@ -1,5 +1,6 @@
 export default {
   questions: {
+    dateLabel: "Dates consulted: {{dates}}",
     heading: "Questions about documents",
     disclosure: "Ask about your readable indexed PDFs. Your question and relevant excerpts are processed locally.",
     prompt: "Your question",

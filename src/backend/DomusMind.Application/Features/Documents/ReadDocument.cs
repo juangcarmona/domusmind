@@ -33,7 +33,7 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     {
         await access.RequireMemberAsync(query.FamilyId, query.UserId, ct, requirePilot: false);
         return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable, yaker is not null,
-            storage.IsEnabled && yaker is not null && documentAnswers is not null);
+            storage.IsEnabled && yaker is not null && documentAnswers?.PersonalQuestionsEnabled == true);
     }
 
     public async Task<DocumentListModel> Handle(ListDocumentsQuery query, CancellationToken ct)
