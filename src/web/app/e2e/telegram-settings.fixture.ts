@@ -170,6 +170,14 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(page.getByRole("heading", { name: "Household access in Telegram" })).toBeVisible();
     const sharing = page.getByRole("region", { name: "Household access in Telegram" });
     await expect(sharing.getByText("Synthetic family group", { exact: false })).toBeVisible();
+    const usage = page.getByText("How to use the bot in the group", { exact: true });
+    await usage.click();
+    await expect(page.getByText("@fixture_bot ayuda", { exact: true })).toBeVisible();
+    await expect(page.getByText("@fixture_bot ¿Qué tenemos en el inventario?", { exact: true })).toBeVisible();
+    await expect(page.getByText("@fixture_bot guarda para la familia: Menú enero", { exact: true })).toBeVisible();
+    await expect(page.getByText("@fixture_bot guarda en privado: Contrato", { exact: true })).toBeVisible();
+    await expect(page.getByText("@fixture_bot guarda y permite buscar para la familia: Menú enero", { exact: true })).toBeVisible();
+    await usage.click();
     await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");
     await sharing.getByLabel("Publish a daily Agenda summary").check();
     await expect(sharing.getByText(/Next scheduled time/)).toBeVisible();

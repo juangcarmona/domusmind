@@ -57,7 +57,8 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
                 && !await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.BotId == bot.Id && x.UpdateId == item.Id, ct))
             {
                 execution.ProcessOwnerId = owner; execution.SourceSentAtUtc = message!.SentAtUtc;
-                execution.InputCiphertext = bodies.Protect(execution.Id, "input", message!.Text, execution.BodyExpiresAtUtc);
+                var input = message!.HelpTopic?.ToString() ?? message.Text;
+                execution.InputCiphertext = bodies.Protect(execution.Id, "input", input, execution.BodyExpiresAtUtc);
                 db.Set<TelegramExecutionRecord>().Add(execution);
             }
             TelegramDocumentImportRecord? import = null;

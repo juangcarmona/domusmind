@@ -58,6 +58,13 @@ Only an original text message from a currently authorized bound human in the pai
 - **WHEN** a person posts without mentioning the paired bot, mentions another bot or only replies to a bot message
 - **THEN** no assistant answer, household query, model invocation or retained message body results
 
+#### Scenario: Explicit help explains available conversation without reading household data
+
+- **GIVEN** a bound member and current whole-audience authority
+- **WHEN** an original message starts with the actual bot mention followed by `ayuda`
+- **THEN** the bot replies in that group with examples and setup requirements
+- **AND** the reply can be produced independently of a household read grant, without consulting household data sources, invoking inference or staging a change
+
 #### Scenario: Sender provenance cannot be borrowed
 
 - **WHEN** an anonymous, forwarded, unbound or other-bot message contains the mention

@@ -11,7 +11,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null,
-    ITelegramShoppingActions? shopping = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -41,6 +41,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         {
             var answer = row switch
             {
+                _ when TelegramHelp.IsExecution(row) => help is null ? null : await help.ProduceAsync(row, input!, production.Token),
                 { IsShoppingAction: true } when shopping is not null => await shopping.ProduceAsync(row, input!, production.Token),
                 { IsShoppingAction: true } => null,
                 { IsDocumentSearch: true } => await ProduceDocumentAnswerAsync(row, input!, production.Token),

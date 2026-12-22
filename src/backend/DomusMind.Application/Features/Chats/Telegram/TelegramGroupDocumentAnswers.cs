@@ -14,6 +14,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage)
 {
     internal const string Producer = "DomusMind · Documentos";
+    public bool Enabled => storage.IsEnabled;
 
     public static bool IsExplicitQuestion(string message)
     {
@@ -74,7 +75,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
 
     private async Task<GroupDocumentSearchScope?> CurrentScopeAsync(TelegramExecutionRecord execution, CancellationToken ct)
     {
-        if (!storage.IsEnabled || !execution.IsDocumentSearch || execution.BindingId is null || execution.JobId is not null) return null;
+        if (!Enabled || !execution.IsDocumentSearch || execution.BindingId is null || execution.JobId is not null) return null;
         var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(item =>
             item.Id == execution.PairingId && item.FamilyId == execution.FamilyId && item.BotId == execution.BotId
             && item.ChatId == execution.ChatId && item.State == "Verified"

@@ -298,8 +298,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             return new ImportHarness(fixture, lease, volume, files, commit);
         }
 
-        public async Task ReceiveAsync(string caption, long id, bool mention = true, bool forwarded = false,
-            long senderId = TelegramDatabaseFixture.HumanId)
+        public async Task ReceiveAsync(string? caption, long id, bool mention = true, bool forwarded = false,
+            long senderId = TelegramDatabaseFixture.HumanId, string mimeType = "application/pdf")
         {
             var message = new Dictionary<string, object>
             {
@@ -307,16 +307,21 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                 ["from"] = new { id = senderId, is_bot = false },
                 ["message_id"] = id,
                 ["date"] = fixture.Clock.Now.ToUnixTimeSeconds(),
-                ["document"] = new { file_id = "synthetic-file_1", file_size = Files.Bytes.Length },
-                ["caption"] = caption,
+                ["document"] = new { file_id = "synthetic-file_1", file_size = Files.Bytes.Length, mime_type = mimeType },
             };
-            if (mention) message["caption_entities"] = new[] { new { type = "mention", offset = 0, length = 12 } };
+            if (caption is not null)
+            {
+                message["caption"] = caption;
+                var offset = caption.IndexOf("@fixture_bot", StringComparison.Ordinal);
+                if (mention && offset >= 0)
+                    message["caption_entities"] = new[] { new { type = "mention", offset, length = 12 } };
+            }
             if (forwarded) message["forward_origin"] = new { type = "hidden_user" };
             var raw = JsonSerializer.SerializeToElement(new { update_id = id, message });
             var bot = new TelegramBotIdentity(TelegramDatabaseFixture.BotId, "fixture_bot");
             await using var scope = fixture.Services.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(bot, lease.OwnerId, lease.Epoch,
-                TelegramMentionFilter.Normalize([raw], bot, allowPdfImports: true), default);
+                TelegramMentionFilter.Normalize([raw], bot, allowPdfImports: Files.ImportsEnabled, allowPdfHelp: true), default);
         }
 
         public async Task ProcessAsync(CancellationToken ct = default)
@@ -340,7 +345,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     private sealed class FakeFiles : ITelegramDocumentFiles
     {
-        public bool ImportsEnabled => true;
+        public bool ImportsEnabled { get; set; } = true;
         public int Calls { get; private set; }
         public Func<Task>? DuringOpen { get; set; }
         public required byte[] Bytes { get; init; }

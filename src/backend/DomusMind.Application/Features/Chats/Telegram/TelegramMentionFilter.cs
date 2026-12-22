@@ -4,7 +4,8 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
-    DateTime SentAtUtc, string Text, string? Nonce, bool IsMention, bool StartsWithBotMention = false);
+    DateTime SentAtUtc, string Text, string? Nonce, bool IsMention, bool StartsWithBotMention = false,
+    TelegramHelpTopic? HelpTopic = null);
 
 public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long MessageId, DateTime SentAtUtc,
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
@@ -16,7 +17,7 @@ public static class TelegramMentionFilter
 {
     // Takes ownership of the wire array. No raw envelope survives into persistence/authorization.
     public static IReadOnlyList<TelegramIngressUpdate> Normalize(JsonElement[] updates, TelegramBotIdentity bot,
-        bool allowPdfImports = false)
+        bool allowPdfImports = false, bool allowPdfHelp = false)
     {
         try
         {
@@ -28,8 +29,9 @@ public static class TelegramMentionFilter
                 var changedChat = ChangedChat(update);
                 if ((update.TryGetProperty("chat_member", out _) || update.TryGetProperty("my_chat_member", out _))
                     && changedChat is null) throw new TelegramTransportUnavailableException();
-                var pdf = allowPdfImports && changedChat is null ? TelegramPdfCaption.Read(update, bot) : null;
-                normalized.Add(new(id, changedChat, Read(update, bot), pdf));
+                var (pdf, help) = changedChat is null && (allowPdfImports || allowPdfHelp)
+                    ? TelegramPdfCaption.Read(update, bot) : default;
+                normalized.Add(new(id, changedChat, Read(update, bot) ?? (allowPdfHelp ? help : null), allowPdfImports ? pdf : null));
             }
             if (normalized.Select(x => x.Id).Distinct().Count() != normalized.Count)
                 throw new TelegramTransportUnavailableException();
@@ -47,9 +49,10 @@ public static class TelegramMentionFilter
         if (text.Length is < 1 or > 4096 || HasAttachment(m.Message)) return null;
         var nonce = LinkNonce(text, bot.Username);
         var mention = HasBotMention(m.Message, "entities", text, bot);
-        return nonce is null && !mention ? null
-            : new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, nonce, mention,
-                mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true));
+        if (nonce is null && !mention) return null;
+        var explicitStart = mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true);
+        var topic = explicitStart && TelegramHelp.IsCommand(text, bot.Username) ? TelegramHelpTopic.Commands : (TelegramHelpTopic?)null;
+        return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention, explicitStart, topic);
     }
 
     internal static OriginalHumanMessage? OriginalMessage(JsonElement update)

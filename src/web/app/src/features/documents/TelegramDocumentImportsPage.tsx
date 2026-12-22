@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAppSelector } from "../../store/hooks";
 import { documentError } from "./documentsApi";
 import { telegramDocumentImportsApi, type TelegramDocumentActivity } from "./telegramDocumentImportsApi";
+import { TelegramPdfCaptions } from "./TelegramPdfCaptions";
 import "./documents.css";
 
 export function TelegramDocumentImportsPage() {
@@ -33,13 +34,7 @@ export function TelegramDocumentImportsPage() {
       {result?.available === false && <p>{t("telegramImport.disabled")}</p>}
       {result?.available && <>
         <p>{t("telegramImport.instructions")}</p>
-        {result.botUsername && (
-          <ul>
-            <li><code>@{result.botUsername} guarda para la familia: Menú enero</code></li>
-            <li><code>@{result.botUsername} guarda en privado: Contrato</code></li>
-            <li><code>@{result.botUsername} guarda y permite buscar para la familia: Menú enero</code></li>
-          </ul>
-        )}
+        {result.botUsername && <TelegramPdfCaptions botUsername={result.botUsername} />}
         <button type="button" className="btn btn-ghost" onClick={() => {
           setResult(undefined);
           setError("");

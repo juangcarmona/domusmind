@@ -7,6 +7,7 @@ import { TelegramAudience } from "./TelegramAudience";
 import { TelegramReadGrant } from "./TelegramReadGrant";
 import { TelegramSharedAgenda } from "./TelegramSharedAgenda";
 import { TelegramShoppingConsent } from "./TelegramShoppingConsent";
+import { TelegramUsageHelp } from "./TelegramUsageHelp";
 import { TelegramJobs } from "./TelegramJobs";
 import "./telegram.css";
 
@@ -36,6 +37,9 @@ function HouseholdTelegram({ familyId }: { familyId: string }) {
       {data.integration.enabled && (
         <>
           {!data.integration.canManage && <p>{t("memberHelp")}</p>}
+          {data.integration.pairing?.state === "Verified" && data.integration.bindings.some(binding => binding.isOwn) && (
+            <TelegramUsageHelp botUsername={data.integration.pairing.botUsername} />
+          )}
           {(data.integration.pairing?.state !== "Verified" || !data.integration.bindings.some(binding => binding.isOwn)) && (
             <ol className="telegram-steps">
               <li><TelegramConnection data={data} run={run} /></li>

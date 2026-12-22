@@ -49,6 +49,11 @@ export default {
   "requestError": "No se pudo completar la solicitud. Actualiza el estado y vuelve a intentarlo.",
   "notConfigured": "Telegram no está configurado en esta instalación. El operador debe instalar la credencial protegida del bot y arrancar el receptor.",
   "memberHelp": "Puedes vincular o revocar tu propia identidad. Un gestor configura el grupo, los permisos compartidos y las publicaciones.",
+  usage: {
+    title: "Cómo usar el bot en el grupo",
+    request: "Pide ayuda en el grupo con",
+    documents: "Si la importación está habilitada, adjunta un PDF original en un mensaje nuevo y elige uno de estos pies de foto. Consultar y buscar por contenido también requiere que esté habilitada la búsqueda en el grupo.",
+  },
   "herdBoundary": "Las notificaciones existentes de Herd tienen su propia autorización. No habilitan lecturas ni publicaciones de DomusMind.",
   "groupTitle": "Grupo privado",
   "groupHelp": "Añade el bot configurado a tu grupo privado y hazlo administrador con los permisos mínimos necesarios para verificar la audiencia. Cada persona debe demostrar su propia identidad antes de verificar el grupo.",

@@ -11,7 +11,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
-    ITelegramShoppingActions? shopping = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -55,6 +55,9 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
 
     private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)
     {
+        if (TelegramHelp.IsExecution(row))
+            return help is not null && await help.CanDeliverAsync(row, result, ct);
+
         if (row.IsShoppingAction)
             return shoppingAuthority is not null && shopping is not null && await admission.IsCurrentAsync(row, ct)
                 && await shoppingAuthority.CurrentAsync(row, true, ct) is not null
