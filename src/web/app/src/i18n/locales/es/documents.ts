@@ -140,7 +140,7 @@ export default {
   },
   synopsis: {
     heading: "Descripción", automatic: "Descripción automática", manual: "Descripción editada",
-    pending: "Preparando la descripción…", unavailable: "Puedes añadir una descripción mientras la automática no esté disponible.",
+    pending: "Preparando la descripción…", unavailable: "La descripción automática no está disponible.",
     edit: "Editar descripción", save: "Guardar descripción", cancel: "Cancelar",
     editHelp: "Hasta 240 caracteres. Tu corrección se conserva para esta versión del documento.",
   },

@@ -140,7 +140,7 @@ export default {
   },
   synopsis: {
     heading: "Description", automatic: "Automatic description", manual: "Edited description",
-    pending: "Preparing the description…", unavailable: "You can add a description while the automatic one is unavailable.",
+    pending: "Preparing the description…", unavailable: "The automatic description is unavailable.",
     edit: "Edit description", save: "Save description", cancel: "Cancel",
     editHelp: "Up to 240 characters. Your correction is kept for this document version.",
   },
