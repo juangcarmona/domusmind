@@ -345,10 +345,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.setViewportSize({ width: 390, height: 844 });
       const chooseList = page.locator(".lists-mobile-header__trigger");
       await chooseList.click();
-      const kind = page.getByLabel("Kind", { exact: true });
+      const kind = page.getByRole("combobox", { name: "Kind", exact: true });
+      await expect(kind).toBeVisible();
       const changing = page.waitForResponse(response => response.request().method() === "PATCH"
         && response.url().endsWith(`/api/shared-lists/${list.listId}`));
-      await kind.selectOption("shopping");
+      await kind.selectOption("shopping", { timeout: 10_000 });
       const changed = await changing;
       expect(changed.ok()).toBeTruthy();
       expect(await changed.json()).toMatchObject({ kind: "shopping" });
@@ -358,7 +359,8 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await expect(kind).toHaveValue("shopping");
       await page.getByRole("button", { name: /New list/ }).click();
       await page.getByLabel("List name").fill("Groceries from mobile");
-      await page.getByLabel("Kind", { exact: true }).selectOption("shopping");
+      await expect(kind).toBeVisible();
+      await kind.selectOption("shopping", { timeout: 10_000 });
       const creating = page.waitForResponse(response => response.request().method() === "POST"
         && response.url().endsWith("/api/shared-lists"));
       await page.getByRole("button", { name: "Create", exact: true }).click();

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 export type SelectableListKind = "General" | "shopping";
@@ -10,14 +11,15 @@ interface ListKindFieldProps {
 
 export function ListKindField({ kind, saving, onChange }: ListKindFieldProps) {
   const { t } = useTranslation("lists");
+  const id = useId();
   const normalized = kind.toLowerCase();
   const standard = normalized === "general" || normalized === "shopping";
   const value = normalized === "general" ? "General" : normalized === "shopping" ? "shopping" : kind;
 
   return (
-    <label className="form-group">
-      {t("kindLabel")}
-      <select className="form-control" value={value} disabled={saving} onChange={(event) => {
+    <div className="form-group">
+      <label htmlFor={id}>{t("kindLabel")}</label>
+      <select id={id} className="form-control" value={value} disabled={saving} onChange={(event) => {
         const selected = event.target.value;
         if (selected === "General" || selected === "shopping") onChange(selected);
       }}>
@@ -25,6 +27,6 @@ export function ListKindField({ kind, saving, onChange }: ListKindFieldProps) {
         <option value="General">{t("kindGeneral")}</option>
         <option value="shopping">{t("kindGroceries")}</option>
       </select>
-    </label>
+    </div>
   );
 }
