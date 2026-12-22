@@ -107,8 +107,9 @@ internal sealed partial class TelegramShoppingActions
             : $"¿Creo la lista de compra «{SingleLine(body.ListName!)}»?";
         if (execution.IsFamilyPolicyRequest)
             return FamilyReply(proposal + "\nSi confirmas, también autorizas a los miembros vinculados a crear listas de la compra y añadir planes para sí mismos. "
-                + "Herd interpreta las peticiones y cada miembro confirma sus propias acciones.\n"
-                + $"Durante 10 minutos, responde @{current.Pairing.BotUsername} activa acciones {code} para autorizar el grupo y realizar esta acción.",
+                + "Herd interpreta las peticiones y cada miembro confirma sus propias acciones. "
+                + "Tienes 10 minutos para autorizar el grupo y realizar esta acción. Envía este comando:\n"
+                + $"@{current.Pairing.BotUsername} activa acciones {code}",
                 expires: expires);
         return FamilyReply(proposal + $"\nDurante 10 minutos puedes responder: @{current.Pairing.BotUsername} confirma acción {code}\n"
             + $"Para cancelarla: @{current.Pairing.BotUsername} cancela acción {code}", expires: expires);

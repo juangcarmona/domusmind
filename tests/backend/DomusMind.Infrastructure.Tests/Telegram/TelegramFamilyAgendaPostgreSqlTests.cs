@@ -186,8 +186,12 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
     internal static string Confirm(string offer) => "@fixture_bot " +
         Assert.Single(Regex.Matches(offer, @"confirma acción [A-F0-9]{16}")).Value;
 
-    internal static string ApproveFirstUse(string offer) => "@fixture_bot " +
-        Assert.Single(Regex.Matches(offer, @"activa acciones [A-F0-9]{16}")).Value;
+    internal static string ApproveFirstUse(string offer)
+    {
+        var command = offer.TrimEnd().Split('\n')[^1];
+        Assert.Matches(@"\A@fixture_bot activa acciones [A-F0-9]{16}\z", command);
+        return command;
+    }
 
     internal static JsonElement ClockReply(TelegramDatabaseFixture f, long update, long target,
         long sender = TelegramDatabaseFixture.HumanId) => JsonSerializer.SerializeToElement(new
