@@ -14,10 +14,12 @@ namespace DomusMind.Api.Controllers;
 public sealed class DocumentSynopsisController(ICurrentUser user, ICommandDispatcher commands, IQueryDispatcher queries) : ControllerBase
 {
     [HttpGet]
+    [ProducesResponseType<DocumentSynopsisModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> Get(Guid familyId, Guid documentId, CancellationToken ct) => Run(async () =>
         Ok(await queries.Dispatch(new GetDocumentSynopsisQuery(familyId, user.UserId!.Value, documentId), ct)));
 
     [HttpPut]
+    [ProducesResponseType<DocumentSynopsisModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> Update(Guid familyId, Guid documentId, UpdateDocumentSynopsisRequest request, CancellationToken ct) => Run(async () =>
         Ok(await commands.Dispatch(new UpdateDocumentSynopsisCommand(familyId, user.UserId!.Value, documentId, request), ct)));
 
