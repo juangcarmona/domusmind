@@ -18,6 +18,10 @@ internal sealed partial class TelegramShoppingActions
         AuthorizedTelegramShopping proof, string original, CancellationToken ct)
     {
         if (familyActions?.Available != true) return null;
+        if (execution.IsFamilyPolicyRequest && !proof.ActorIsManager)
+            return FamilyReply("Para activar estas acciones, una persona gestora del hogar debe escribir al bot en este grupo.");
+        if (execution.IsFamilyPolicyRequest && TelegramFamilyActionPlanning.PolicyDecision(original, proof.Pairing.BotUsername) is { } approval)
+            return await DecideAsync(execution, proof, approval, false, ct);
         if (execution.FamilyTimePromptId is { } promptId)
             return await ContinueAgendaAsync(execution, proof, original, promptId, ct);
         if (TelegramFamilyActionPlanning.Decision(original, proof.Pairing.BotUsername) is { } decision)
@@ -26,7 +30,8 @@ internal sealed partial class TelegramShoppingActions
         var question = TelegramQuestion.Parse(original, TimeZoneInfo.Utc, clock.GetUtcNow());
         if (!TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question)) return null;
         var text = original[(proof.Pairing.BotUsername.Length + 2)..].Trim();
-        var intent = await familyActions.PlanAsync(proof, execution.Id, text, execution.SourceSentAtUtc, ct);
+        var askedAt = execution.SourceSentAtUtc;
+        var intent = await familyActions.PlanAsync(proof, execution.Id, text, askedAt, ct);
         var current = await authority.CurrentAsync(execution, true, ct);
         if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
 
@@ -35,7 +40,7 @@ internal sealed partial class TelegramShoppingActions
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             current = await LockAndCheckAsync(execution, proof, ct);
             if (current is null) return null;
-            var pending = new AgendaTimePrompt(text, execution.SourceSentAtUtc, times.First, times.Second);
+            var pending = new AgendaTimePrompt(text, askedAt, times.First, times.Second);
             var (_, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty, new(Clarification: pending), ct);
             return FamilyReply(TelegramFamilyActionPlanning.Explain(intent) + " Responde a este mensaje con la hora completa.",
                 expires: expires, isTimePrompt: true);
@@ -90,13 +95,21 @@ internal sealed partial class TelegramShoppingActions
         TelegramExecutionRecord execution, AuthorizedTelegramShopping current, ProposalBody body, CancellationToken ct,
         TelegramShoppingProposal? previousPrompt = null)
     {
+        if (execution.IsFamilyPolicyRequest && !current.ActorIsManager)
+            return FamilyReply("Solo una persona gestora del hogar puede activar estas acciones.");
         if (body.Agenda is { } agenda && await familyActions!.OverlapsAsync(current, agenda, ct))
             return Conflict(agenda);
         if (previousPrompt is not null && previousPrompt.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración caducó. Envía la petición completa con la hora.");
-        var (code, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty, body, ct, previousPrompt);
+        var (code, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty,
+            body with { ApprovesPolicy = execution.IsFamilyPolicyRequest }, ct, previousPrompt);
         var proposal = body.Agenda is { } plan ? $"¿Añado «{SingleLine(plan.Title)}» a tu Agenda {When(plan.Date, plan.Time)}?"
             : $"¿Creo la lista de compra «{SingleLine(body.ListName!)}»?";
+        if (execution.IsFamilyPolicyRequest)
+            return FamilyReply(proposal + "\nSi confirmas, también autorizas a los miembros vinculados a crear listas de la compra y añadir planes para sí mismos. "
+                + "Herd interpreta las peticiones y cada miembro confirma sus propias acciones.\n"
+                + $"Durante 10 minutos, responde @{current.Pairing.BotUsername} activa acciones {code} para autorizar el grupo y realizar esta acción.",
+                expires: expires);
         return FamilyReply(proposal + $"\nDurante 10 minutos puedes responder: @{current.Pairing.BotUsername} confirma acción {code}\n"
             + $"Para cancelarla: @{current.Pairing.BotUsername} cancela acción {code}", expires: expires);
     }

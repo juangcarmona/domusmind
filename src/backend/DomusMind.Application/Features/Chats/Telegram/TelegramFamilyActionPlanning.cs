@@ -44,6 +44,18 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
             match.Groups[1].Value.Equals("cancela", StringComparison.OrdinalIgnoreCase)) : null;
     }
 
+    public static string? PolicyDecision(string text, string username)
+    {
+        var match = Regex.Match(text, @"\A@" + Regex.Escape(username) + @" (?:activa|activar) acciones ([0-9a-f]{16})\z",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return match.Success ? match.Groups[1].Value.ToUpperInvariant() : null;
+    }
+
+    public static bool CanOfferPolicy(string text, string username, TelegramQuestion question, TelegramShoppingRequest? shopping) =>
+        CanPlan(text, username, question) &&
+        (shopping is null && (question.IsAction || text[(username.Length + 2)..].StartsWith("cvrea ", StringComparison.OrdinalIgnoreCase))
+            || Regex.IsMatch(text, @"\b(?:para\s+m[ií]|tengo|a[nñ][aá]deme)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+
     public static bool TryClockReply(string text, out TimeOnly clock) =>
         TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out clock);
 
@@ -58,8 +70,10 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
             date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone));
         var allowed = continuing ? AgendaIntent : WriteIntents;
         var intent = await planner!.PlanAsync(new(turnId, family.Value, actor.Pairing.Id, text, "es", date, allowed), ct);
+        if (intent is TelegramFamilyIntent.ClarifyTime or TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" })
+            return ResolveBareHour(text);
         if (intent is TelegramFamilyIntent.CreateSelfAgendaEvent agenda && !IsGroundedAgendaTime(text, date, agenda))
-            return new TelegramFamilyIntent.Clarify("ambiguous_request");
+            return BareHour(text) is null ? new TelegramFamilyIntent.Clarify("ambiguous_request") : ResolveBareHour(text);
         return continuing && intent is TelegramFamilyIntent.CreateShoppingList
             ? new TelegramFamilyIntent.Unavailable() : intent;
     }
@@ -67,13 +81,28 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
     public static string? ReplaceAmbiguousHour(string text, TimeOnly first, TimeOnly second, TimeOnly choice)
     {
         if (choice != first && choice != second) return null;
+        if (BareHour(text) is not { } match) return null;
+        var hour = int.Parse(match.Value, CultureInfo.InvariantCulture) % 12;
+        if (first != new TimeOnly(hour, 0) || second != new TimeOnly(hour + 12, 0)) return null;
+        return text[..match.Index].TrimEnd() + " " + FormatClock(choice) + text[(match.Index + match.Length)..];
+    }
+
+    private static TelegramFamilyIntent ResolveBareHour(string text)
+    {
+        if (BareHour(text) is not { } match) return new TelegramFamilyIntent.Clarify("ambiguous_time");
+        var hour = int.Parse(match.Value, CultureInfo.InvariantCulture) % 12;
+        return new TelegramFamilyIntent.ClarifyTime(new(hour, 0), new(hour + 12, 0));
+    }
+
+    private static Group? BareHour(string text)
+    {
+        if (Regex.IsMatch(text, @"(?<![\d:])\d{1,2}:\d{2}(?![\d:])")) return null;
         var matches = Regex.Matches(text, @"\ba\s+las?\s*(0?[1-9]|1[0-2])(?![\d:])\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (matches.Count != 1) return null;
         var match = matches[0].Groups[1];
-        var hour = int.Parse(match.Value, CultureInfo.InvariantCulture) % 12;
-        if (first != new TimeOnly(hour, 0) || second != new TimeOnly(hour + 12, 0)) return null;
-        return text[..match.Index].TrimEnd() + " " + FormatClock(choice) + text[(match.Index + match.Length)..];
+        return Regex.IsMatch(text[(match.Index + match.Length)..], @"^\s*(?:[-–]|(?:y|o|a)\s+(?:las?\s*)?\d)", RegexOptions.IgnoreCase)
+            ? null : match;
     }
 
     public static string Explain(TelegramFamilyIntent intent) => intent switch
@@ -81,7 +110,7 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
         TelegramFamilyIntent.Unavailable => "No pude interpretar la petición en este momento. Inténtalo más tarde.",
         TelegramFamilyIntent.Clarify { Reason: "missing_day" } => "¿Para qué día? Indícame una fecha concreta.",
         TelegramFamilyIntent.Clarify { Reason: "missing_subject" } => "¿Es para ti? Repite la petición con «para mí».",
-        TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" } => "¿A qué hora? Indícame la hora en formato de 24 horas.",
+        TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" } => "Repite la petición completa con la hora en formato de 24 horas.",
         TelegramFamilyIntent.Clarify => "Indica una sola acción con su fecha, hora y destinatario cuando corresponda.",
         TelegramFamilyIntent.ClarifyTime choice => $"¿Te refieres a las {FormatClock(choice.First)} o a las {FormatClock(choice.Second)}?",
         _ => "No entendí una acción que pueda realizar. Puedes pedir una lista de compra con nombre o añadir un plan para ti.",

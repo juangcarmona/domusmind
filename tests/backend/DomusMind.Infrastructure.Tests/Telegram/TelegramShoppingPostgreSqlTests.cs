@@ -176,7 +176,8 @@ public sealed class TelegramShoppingPostgreSqlTests
         var id = await h.Mention("@fixture_bot añade leche", 102);
         Assert.True(await h.Produce(id));
         await h.Deliver(id);
-        Assert.Contains("Inbox", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Contains("No se ha guardado ningún cambio", h.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("/inbox", h.Fixture.Messages.Sent.Last().Text);
         await using var db = h.Fixture.Open();
         Assert.Empty(await db.Set<TelegramShoppingProposal>().ToListAsync());
         Assert.Empty(await scenario.Items(list));

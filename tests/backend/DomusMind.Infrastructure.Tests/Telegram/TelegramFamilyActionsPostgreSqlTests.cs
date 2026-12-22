@@ -20,18 +20,16 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await using var scenario = await ShoppingScenario.CreateAsync(fault, configure: planner.Register);
         var h = scenario.Answers;
         var f = h.Fixture;
-        const string utterance = "@fixture_bot CVrea una lsita de la comrpa para navbidad";
+        const string utterance = "@fixture_bot crea una lista de la compra para Navidad";
 
-        await Reply(h, utterance, 110);
-        Assert.Empty(planner.Inputs);
-        await SetConsent(f, true);
         var offer = await Reply(h, utterance, 111);
         Assert.Contains("Compra para Navidad", offer);
-        var code = Assert.Single(Regex.Matches(offer, @"confirma acción ([A-F0-9]{16})")).Groups[1].Value;
-        Assert.Equal("CVrea una lsita de la comrpa para navbidad", Assert.Single(planner.Inputs).Text);
+        var code = Assert.Single(Regex.Matches(offer, @"activa acciones ([A-F0-9]{16})")).Groups[1].Value;
+        Assert.Contains("miembros vinculados", offer);
+        Assert.Equal("crea una lista de la compra para Navidad", Assert.Single(planner.Inputs).Text);
         Assert.NotEqual(Guid.Empty, planner.Inputs[0].TurnId);
         await using (var before = f.Open()) Assert.Empty(await before.Lists.ToListAsync());
-        var confirmation = $"@fixture_bot confirma acción {code}";
+        var confirmation = $"@fixture_bot activa acciones {code}";
 
         await h.Process([scenario.Update(confirmation, 112, TelegramDatabaseFixture.HumanId + 1)]);
         await using (var db = f.Open())
@@ -39,7 +37,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             var wrongActor = await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.UpdateId == 112);
             Assert.True(await h.Produce(wrongActor.Id));
             await h.Deliver(wrongActor.Id);
-            Assert.Contains("no está vigente", f.Messages.Sent.Last().Text);
+            Assert.Contains("persona gestora", f.Messages.Sent.Last().Text);
         }
 
         fault.Arm();
@@ -48,8 +46,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.True(fault.FaultOccurred);
         await h.Deliver(first);
         Assert.Contains("quedó creada", f.Messages.Sent.Last().Text);
-        Assert.Contains("ya se usó", await Reply(h, confirmation, 114));
-        await h.Process([scenario.Update(confirmation, 113)]);
+        await h.Process([scenario.Update(confirmation, 113), scenario.Update(confirmation, 114)]);
         await using var after = f.Open();
         var list = Assert.Single(await after.Lists.Include(x => x.Items).ToListAsync());
         Assert.Equal("Compra para Navidad", list.Name.Value);
@@ -57,6 +54,9 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Empty(list.Items);
         Assert.Contains(f.Messages.Sent, result => result.Text.Contains($"/lists/{list.Id.Value:D}", StringComparison.Ordinal));
         Assert.Equal(1, await after.Set<TelegramExecutionRecord>().CountAsync(row => row.UpdateId == 113));
+        Assert.False(await after.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 114));
+        var integration = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
+        Assert.True(integration.FamilyActions!.Enabled);
 
         var catalog = await Reply(h, "@fixture_bot ¿Qué listas hay activas?", 115);
         Assert.Contains("Compra para Navidad", catalog);
@@ -79,7 +79,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             var home = await db.Families.SingleAsync();
             home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
                 home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
-            db.CalendarEvents.Add(Event("Lleva uniforme", EventTime.Day(h.Day), f));
+            db.CalendarEvents.Add(Event("Lleva el jersey", EventTime.Day(h.Day), f));
             db.CalendarEvents.Add(Event("Recordatorio puntual", EventTime.Moment(h.Day, new(19, 30)), f));
             await db.SaveChangesAsync();
         }
@@ -99,6 +99,26 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Equal(h.Day, planner.Inputs[^1].HouseholdDate);
         await using var after = f.Open();
         Assert.Equal(3, await after.CalendarEvents.CountAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task First_use_overlap_rolls_back_both_the_plan_and_policy()
+    {
+        var planner = new FixturePlanner(input => new TelegramFamilyIntent.CreateSelfAgendaEvent(
+            "Ensayo", input.HouseholdDate!.Value, new(20, 0)));
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: planner.Register);
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        await EnableAgendaActionsAsync(f, approve: false);
+        var offer = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 125);
+        await using var db = f.Open();
+        db.CalendarEvents.Add(Event("Otro compromiso", EventTime.Range(h.Day, new(19, 30), h.Day, new(20, 30)), f));
+        await db.SaveChangesAsync();
+        var response = await Reply(h, ApproveFirstUse(offer), 126);
+        Assert.Contains("Ya tienes un plan con horario", response);
+        Assert.DoesNotContain("/inbox", response);
+        Assert.Single(await db.CalendarEvents.ToListAsync());
+        Assert.False((await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).FamilyActions!.Enabled);
     }
 
     [TelegramPostgreSqlFact]
@@ -138,7 +158,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
                 DisclosureRevision: status.FamilyActions.DisclosureRevision)));
     }
 
-    private static async Task<string> Reply(TelegramAnswerHarness h, string message, long update)
+    internal static async Task<string> Reply(TelegramAnswerHarness h, string message, long update)
     {
         var id = await h.Mention(message, update);
         Assert.True(await h.Produce(id));

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record AuthorizedTelegramShopping(TelegramPairingRecord Pairing, TelegramIdentityBindingRecord Binding,
-    IReadOnlyList<TelegramIdentityBindingRecord> Roster);
+    IReadOnlyList<TelegramIdentityBindingRecord> Roster, bool ActorIsManager);
 
 public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAccess access, TelegramAudiencePolicy audience)
 {
@@ -31,7 +31,9 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
             && x.Generation == execution.PairingGeneration && x.EvidenceEpoch == execution.StreamEpoch
             && (execution.IsFamilyAction ? x.FamilyActionConsentRevision : x.ShoppingConsentRevision) == execution.GrantRevision
             && x.AttestedAtUtc != null, ct);
-        if (pairing is null || !ConsentIsCurrent(pairing, execution.IsFamilyAction)) return null;
+        if (pairing is null || (execution.IsFamilyPolicyRequest
+            ? !execution.IsFamilyAction || ConsentIsCurrent(pairing, familyAction: true)
+            : !ConsentIsCurrent(pairing, execution.IsFamilyAction))) return null;
 
         Guid[]? ids;
         try { ids = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson); }
@@ -61,10 +63,12 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
                 }
             }
 
-            await access.RequireManagerAsync(pairing.FamilyId, Authorizer(pairing, execution.IsFamilyAction)!.Value, ct);
-            if ((await access.RequireMemberAsync(pairing.FamilyId, actor.UserId, ct)).PersonId != actor.PersonId) return null;
+            if (!execution.IsFamilyPolicyRequest)
+                await access.RequireManagerAsync(pairing.FamilyId, Authorizer(pairing, execution.IsFamilyAction)!.Value, ct);
+            var member = await access.RequireMemberAsync(pairing.FamilyId, actor.UserId, ct);
+            if (member.PersonId != actor.PersonId) return null;
             return await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == pairing.Id && x.Revision == pairing.Revision, ct)
-                ? new(pairing, actor, bindings) : null;
+                ? new(pairing, actor, bindings, member.IsManager) : null;
         }
         catch (UnauthorizedAccessException) { return null; }
     }

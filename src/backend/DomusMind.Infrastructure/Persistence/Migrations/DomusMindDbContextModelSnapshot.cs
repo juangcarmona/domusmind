@@ -341,6 +341,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_family_action");
 
+                    b.Property<bool>("IsFamilyPolicyRequest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_policy_request");
+
                     b.Property<bool>("IsFamilyTimePrompt")
                         .HasColumnType("boolean")
                         .HasColumnName("is_family_time_prompt");

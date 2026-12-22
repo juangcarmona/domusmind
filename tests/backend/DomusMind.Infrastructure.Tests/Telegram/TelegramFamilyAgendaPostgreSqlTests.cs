@@ -22,7 +22,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await using var scenario = await ShoppingScenario.CreateAsync(lostCommit, configure: services => RegisterPlanner(services, server));
         var h = scenario.Answers;
         var f = h.Fixture;
-        await EnableAgendaActionsAsync(f);
+        await EnableAgendaActionsAsync(f, approve: false);
 
         var explicitOffer = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 170);
         Assert.Contains("20:00", explicitOffer);
@@ -33,7 +33,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
 
         await using var db = f.Open();
         Assert.Empty(await db.CalendarEvents.ToListAsync());
-        var confirmation = Confirm(explicitOffer);
+        var confirmation = ApproveFirstUse(explicitOffer);
         lostCommit.Arm();
         f.Messages.Result = new("Uncertain", "transport_unknown");
         var confirmed = await Reply(h, confirmation, 171);
@@ -46,8 +46,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await h.Deliver(receipt.Id);
         Assert.Equal(sent, f.Messages.Sent.Count);
         f.Messages.Result = new("Confirmed", "telegram_accepted", 7002);
-        Assert.Contains("ya se usó", await Reply(h, confirmation, 172));
-        await h.Process([scenario.Update(confirmation, 171)]);
+        await h.Process([scenario.Update(confirmation, 171), scenario.Update(confirmation, 172)]);
         var plan = Assert.Single(await db.CalendarEvents.AsNoTracking().ToListAsync());
         Assert.Equal(EventTimeKind.Moment, plan.Time.Kind);
         Assert.Null(plan.Time.EndTime);
@@ -55,22 +54,30 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Equal(new TimeOnly(20, 0), plan.Time.Time);
         Assert.Equal(f.ManagerPersonId, Assert.Single(plan.ParticipantIds).Value);
 
-        var shoppingOffer = await Reply(h, "@fixture_bot CVrea una lsita de la comrpa para navbidad", 173);
+        var shoppingOffer = await Reply(h, "@fixture_bot crea una lista de la compra para Navidad", 173);
         Assert.Contains("Navidad", shoppingOffer);
         Assert.Contains("/lists/", await Reply(h, Confirm(shoppingOffer), 174));
-        Assert.Single(await db.Lists.ToListAsync());
-        Assert.Equal(2, requests.Count);
+        var typoOffer = await Reply(h, "@fixture_bot CVrea una lsita de la comrpa para navbidad", 175);
+        Assert.Contains("Navidad", typoOffer);
+        Assert.Contains("/lists/", await Reply(h, Confirm(typoOffer), 176));
+        Assert.Equal(2, await db.Lists.CountAsync());
+        Assert.Equal(3, requests.Count);
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Clock_reply_is_bound_to_the_confirmed_prompt_and_current_actor_and_remains_one_use()
+    public Task Clock_reply_from_bare_hour_survives_no_choices() => QualifyFallbackAsync(guessedTime: false);
+
+    [TelegramPostgreSqlFact]
+    public Task Clock_reply_from_bare_hour_survives_a_guessed_time() => QualifyFallbackAsync(guessedTime: true);
+
+    private static async Task QualifyFallbackAsync(bool guessedTime)
     {
         var requests = new List<JsonNode>();
-        await using var server = await StartPlannerAsync(requests);
+        await using var server = await StartPlannerAsync(requests, guessedTime);
         await using var scenario = await ShoppingScenario.CreateAsync(configure: services => RegisterPlanner(services, server));
         var h = scenario.Answers;
         var f = h.Fixture;
-        await EnableAgendaActionsAsync(f);
+        await EnableAgendaActionsAsync(f, approve: false);
         f.Messages.Result = new("Confirmed", "telegram_accepted", 7010);
         var prompt = await Reply(h, "@fixture_bot añade que hoy tengo ensayo a las8", 180);
         Assert.Contains("08:00", prompt);
@@ -99,7 +106,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await h.Deliver(repeated);
         Assert.Contains("aclaración ya no está disponible", f.Messages.Sent.Last().Text);
         Assert.Equal(2, requests.Count);
-        Assert.Contains("Añadí «Ensayo»", await Reply(h, Confirm(offer), 186));
+        Assert.Contains("Añadí «Ensayo»", await Reply(h, ApproveFirstUse(offer), 186));
         Assert.Single(await db.CalendarEvents.ToListAsync());
     }
 
@@ -137,7 +144,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         Assert.Single(await db.CalendarEvents.ToListAsync());
     }
 
-    private static Task<HerdFamilyIntentLoopback> StartPlannerAsync(List<JsonNode> requests)
+    private static Task<HerdFamilyIntentLoopback> StartPlannerAsync(List<JsonNode> requests, bool? guessedTime = null)
     {
         var golden = HerdFamilyIntentLoopback.Golden();
         return HerdFamilyIntentLoopback.StartAsync(request =>
@@ -145,8 +152,11 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             requests.Add(request);
             var text = request["text"]!.GetValue<string>();
             var source = text.Contains("20:00", StringComparison.Ordinal) ? "agendaProposed"
-                : text.StartsWith("CVrea", StringComparison.Ordinal) ? "shoppingProposed" : "clarify";
+                : text.StartsWith("CVrea", StringComparison.Ordinal) || text.StartsWith("crea ", StringComparison.Ordinal)
+                    ? "shoppingProposed" : "clarify";
+            if (source == "clarify" && guessedTime == true) source = "agendaProposed";
             var reply = golden[source]!.DeepClone();
+            if (source == "clarify" && guessedTime == false) reply["clarification"]!["choices"] = null;
             reply["turnId"] = request["turnId"]!.DeepClone();
             if (source == "agendaProposed")
             {
@@ -163,20 +173,23 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         services.AddScoped<TelegramFamilyActionPlanning>();
     }
 
-    private static async Task EnableAgendaActionsAsync(TelegramDatabaseFixture f)
+    internal static async Task EnableAgendaActionsAsync(TelegramDatabaseFixture f, bool approve = true)
     {
         await using var db = f.Open();
         var home = await db.Families.SingleAsync(item => item.Id == FamilyId.From(f.FamilyId));
         home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
             home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
         await db.SaveChangesAsync();
-        await SetConsent(f, true);
+        if (approve) await SetConsent(f, true);
     }
 
-    private static string Confirm(string offer) => "@fixture_bot " +
+    internal static string Confirm(string offer) => "@fixture_bot " +
         Assert.Single(Regex.Matches(offer, @"confirma acción [A-F0-9]{16}")).Value;
 
-    private static JsonElement ClockReply(TelegramDatabaseFixture f, long update, long target,
+    internal static string ApproveFirstUse(string offer) => "@fixture_bot " +
+        Assert.Single(Regex.Matches(offer, @"activa acciones [A-F0-9]{16}")).Value;
+
+    internal static JsonElement ClockReply(TelegramDatabaseFixture f, long update, long target,
         long sender = TelegramDatabaseFixture.HumanId) => JsonSerializer.SerializeToElement(new
     {
         update_id = update,

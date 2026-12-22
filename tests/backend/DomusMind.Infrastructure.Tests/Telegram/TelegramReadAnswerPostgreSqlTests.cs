@@ -286,14 +286,15 @@ public sealed class TelegramReadAnswerPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task ActionsUseOnlyFixedAuthenticatedCaptureLinkWithoutCopyingStagingOrChangingRecords()
+    public async Task UnavailableActionsStayInTelegramWithoutCopyingStagingOrChangingRecords()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot añade SECRET-REQUEST-CONTENT a la lista");
         Assert.True(await h.Produce(id)); await h.Deliver(id);
         Assert.Equal(0, f.Assistant.Calls);
         var text = Assert.Single(f.Messages.Sent).Text;
-        Assert.Contains("http://node-home.fixture.invalid/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
+        Assert.Contains("No se ha guardado ningún cambio", text);
+        Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
         Assert.DoesNotContain("?", text); Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
         await using var db = f.Open(); Assert.Empty(await db.InboxItems.ToListAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         Assert.Equal(1, await db.Tasks.CountAsync());
@@ -306,7 +307,8 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         f.Assistant.Proposal = new("CreatePlan", null, null, "UNAUTHORIZED-MODEL-WRITE", null, null, null, null, null, null, null, null);
         var first = await h.Mention("@fixture_bot compara la agenda de hoy");
         Assert.True(await h.Produce(first)); await h.Deliver(first);
-        Assert.Contains("/inbox", Assert.Single(f.Messages.Sent).Text); Assert.DoesNotContain("UNAUTHORIZED-MODEL-WRITE", f.Messages.Sent[0].Text);
+        Assert.Contains("No se ha guardado ningún cambio", Assert.Single(f.Messages.Sent).Text);
+        Assert.DoesNotContain("/inbox", f.Messages.Sent[0].Text); Assert.DoesNotContain("UNAUTHORIZED-MODEL-WRITE", f.Messages.Sent[0].Text);
         f.Assistant.Unavailable = true; var second = await h.Mention("@fixture_bot recomienda prioridades para las tareas", 101);
         Assert.True(await h.Produce(second)); await h.Deliver(second);
         var text = f.Messages.Sent[^1].Text; Assert.Contains("no está disponible", text);

@@ -26,7 +26,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             new(TelegramAnswerText.Parts(requester + " · " + producer,
                 readUrl is null || !appendLink ? text : text + $"\n{readLabel}: {readUrl}", readUrl ?? AppReadUrl,
                 readUrl is null ? "Consulta DomusMind" : readLabel), producer);
-        if (question.IsAction) return Direct(CaptureInstruction());
+        if (question.IsAction) return Direct(ActionUnavailable);
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
             return Direct("Esta capacidad no está autorizada para el grupo. Pide a una persona gestora que revise el alcance en DomusMind.");
@@ -71,7 +71,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             var target = authorization.Route.Targets.SingleOrDefault(x => x.Id == result.TargetId);
             if (target is null || target.Model != result.Model || target.Name != result.ProviderName || target.Hosting != result.Hosting)
                 throw new ChatAssistantUnavailableException("Effective provider attribution is unavailable.");
-            if (result.Completion.Proposal is not null || ClaimsChange(result.Completion.Answer)) return Direct(CaptureInstruction());
+            if (result.Completion.Proposal is not null || ClaimsChange(result.Completion.Answer)) return Direct(ActionUnavailable);
             var producer = $"DomusMind · {target.Name} · {target.Model}" + (result.FallbackOccurred ? " · proveedor alternativo" : "");
             var text = result.Completion.Answer + (projection.Truncated ? "\nEl contexto está limitado; acota la consulta para más resultados." : "");
             return new(TelegramAnswerText.Parts(requester + " · " + producer, text, AppReadUrl), producer, target.Id, target.Model, result.FallbackOccurred);
@@ -83,9 +83,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
     }
     private string? AppReadUrl => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), ".").AbsoluteUri : null;
     private string? AppSectionUrl(string path) => AppReadUrl is { } url ? new Uri(new Uri(url), path).AbsoluteUri : null;
-    private string CaptureInstruction() => links.InboxCaptureUrl is { } url
-        ? "Para realizar cambios, abre Inbox en DomusMind, captura allí la petición y revisa la propuesta antes de aprobarla: " + url
-        : "Para realizar cambios, abre DomusMind → Inbox, captura allí la petición y revisa la propuesta antes de aprobarla.";
+    private const string ActionUnavailable = "No pude realizar ese cambio desde Telegram. No se ha guardado ningún cambio.";
     private static bool ClaimsChange(string text) => Regex.IsMatch(text,
         @"\b(he|hemos) (creado|añadido|actualizado|cambiado|borrado|eliminado|asignado|programado|completado)\b|\b(i|we) (have )?(created|updated|deleted|added|scheduled|completed)\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);

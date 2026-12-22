@@ -162,6 +162,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             ? FamilyReply("Ese código ya se usó. Revisa el resultado en DomusMind.") : Reply(AlreadyUsed);
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return Reply(InvalidProposal);
 
+        var deliveryAuthority = execution;
         TelegramProducedAnswer? answer;
         if (cancel)
         {
@@ -170,7 +171,18 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         else
         {
             var proposed = ReadOffer(proposal);
-            if (proposed is null || proposed.Clarification is not null) return Reply(InvalidProposal);
+            if (proposed is null || proposed.Clarification is not null
+                || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
+            if (proposed.ApprovesPolicy)
+            {
+                if (!current.ActorIsManager) return Reply(InvalidProposal);
+                await commands.Dispatch(new SetTelegramShoppingConsentCommand(execution.FamilyId, current.Binding.UserId,
+                    new(execution.PairingId, execution.PairingGeneration, execution.GrantRevision, true,
+                        FamilyActions: true, DisclosureRevision: TelegramShoppingAuthority.CurrentFamilyActionDisclosure)), ct);
+                deliveryAuthority = await db.Set<TelegramExecutionRecord>().SingleAsync(item => item.Id == execution.Id, ct);
+                deliveryAuthority.GrantRevision++;
+                deliveryAuthority.IsFamilyPolicyRequest = false;
+            }
             if (proposed.Agenda is { } agenda && proposal.IsFamilyAction)
             {
                 answer = await CreateAgendaAsync(execution, current, proposal, agenda, ct);
@@ -195,7 +207,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         proposal.Ciphertext = null;
         await db.SaveChangesAsync(ct);
         var now = clock.GetUtcNow().UtcDateTime;
-        if (proposal.ExpiresAtUtc <= now || await authority.CurrentAsync(execution, false, ct) is null
+        if (proposal.ExpiresAtUtc <= now || await authority.CurrentAsync(deliveryAuthority, false, ct) is null
             || !await db.Set<TelegramStreamRecord>().AnyAsync(x => x.BotId == execution.BotId
                 && x.OwnerId == process.Id && x.Epoch == execution.StreamEpoch && x.LeaseExpiresAtUtc > now, ct)) return null;
         await tx.CommitAsync(ct);
@@ -234,7 +246,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM telegram_pairings WHERE id = {execution.PairingId} FOR UPDATE", ct);
         await TelegramAuthorityRows.LockAsync(db, execution.FamilyId, proof.Roster,
-            [proof.Pairing.ManagerUserId, TelegramShoppingAuthority.Authorizer(proof.Pairing, execution.IsFamilyAction)!.Value], ct);
+            [proof.Pairing.ManagerUserId, execution.IsFamilyPolicyRequest ? proof.Binding.UserId
+                : TelegramShoppingAuthority.Authorizer(proof.Pairing, execution.IsFamilyAction)!.Value], ct);
         var current = await authority.CurrentAsync(execution, false, ct);
         if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
         return await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.Id == execution.Id && x.State == "Producing"
@@ -274,7 +287,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     }
 
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
-        TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null);
+        TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null,
+        bool ApprovesPolicy = false);
 
     private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second);
 }
