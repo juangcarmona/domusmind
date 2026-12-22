@@ -5,6 +5,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using Microsoft.EntityFrameworkCore;
+using MealType = DomusMind.Domain.MealPlanning.Enums.MealType;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
@@ -40,10 +41,11 @@ internal static class SharedHouseholdAgendaProjection
         {
             var mealType = slot.MealType switch
             {
-                "Breakfast" => "Desayuno",
-                "Lunch" => "Comida",
-                "Snack" => "Merienda",
-                "Dinner" => "Cena",
+                nameof(MealType.Breakfast) => "Desayuno",
+                nameof(MealType.MidMorningSnack) => "Media mañana",
+                nameof(MealType.Lunch) => "Almuerzo",
+                nameof(MealType.AfternoonSnack) => "Merienda",
+                nameof(MealType.Dinner) => "Cena",
                 _ => "Comida",
             };
             var title = slot.MealSourceType switch

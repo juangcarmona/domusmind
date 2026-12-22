@@ -177,7 +177,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("Por hora\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
         Assert.Contains("/agenda?date=2026-12-22", text);
         Assert.Contains("18:30 · Recoger el reciclaje (Rutina)", text);
-        Assert.Contains("Comida · Sopa compartida (Plan de comidas)", text);
+        Assert.Contains("Almuerzo · Sopa compartida (Plan de comidas)", text);
         Assert.Contains("Traer el paraguas (Nota de Agenda)", text);
         Assert.DoesNotContain("PERSONAL-ROUTINE-SENTINEL", text);
         Assert.DoesNotContain("CONTROL-DIA-SIGUIENTE", text);

@@ -1,5 +1,9 @@
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.MealPlanning.Entities;
+using DomusMind.Domain.MealPlanning.Enums;
+using DomusMind.Domain.MealPlanning.ValueObjects;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -8,6 +12,46 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 
 public sealed partial class TelegramSharedAgendaPostgreSqlTests
 {
+    [TelegramPostgreSqlFact]
+    public async Task Shared_meal_slots_have_the_same_labels_in_the_direct_reply_and_scheduled_summary()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        f.Clock.Now = DateTimeOffset.Parse("2026-12-22T07:55:00Z");
+        var h = await TelegramAnswerHarness.CreateAsync(f);
+        await SetHouseholdZone(f);
+        var job = await f.Send(await Request(f, publish: true));
+
+        var meals = MealPlan.Create(MealPlanId.New(), FamilyId.From(f.FamilyId),
+            new DateOnly(2026, 12, 21), true, f.Clock.Now.UtcDateTime);
+        var slots = new (MealType Type, string Label, string Title)[]
+        {
+            (MealType.Breakfast, "Desayuno", "Tostadas"),
+            (MealType.MidMorningSnack, "Media mañana", "Manzana"),
+            (MealType.Lunch, "Almuerzo", "Sopa"),
+            (MealType.AfternoonSnack, "Merienda", "Bocadillo"),
+            (MealType.Dinner, "Cena", "Tortilla"),
+        };
+        foreach (var (type, _, title) in slots)
+            meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday,
+                type, MealSourceType.FreeText, null, title, null, false, false, f.Clock.Now.UtcDateTime);
+        await using var db = f.Open();
+        db.Set<MealPlan>().Add(meals);
+        await db.SaveChangesAsync();
+
+        var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?");
+        Assert.True(await h.Produce(direct));
+        await h.Deliver(direct);
+
+        await Tick(f, "2026-12-22T08:00:00Z");
+        var scheduled = Assert.IsType<Guid>(await Schedule(f, job.Id));
+        Assert.True(await h.Produce(scheduled));
+        await h.Deliver(scheduled);
+
+        Assert.Equal(2, f.Messages.Sent.Count);
+        Assert.All(f.Messages.Sent, message =>
+            Assert.All(slots, slot => Assert.Contains($"• {slot.Label} · {slot.Title} (Plan de comidas)", message.Text)));
+    }
+
     [TelegramPostgreSqlFact]
     public async Task Schedule_preview_uses_the_civil_day_and_quiet_hours_before_any_save()
     {
