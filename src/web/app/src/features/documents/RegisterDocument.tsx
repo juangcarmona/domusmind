@@ -14,6 +14,7 @@ export function RegisterDocument({ familyId, pdfAvailable, contentSearchConfigur
   const { t } = useTranslation("documents");
   const [selectedKind, setKind] = useState<"pdf" | "external">(pdfAvailable ? "pdf" : "external");
   const kind = pdfAvailable ? selectedKind : "external";
+  const [familyDocument, setFamilyDocument] = useState(true);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const requestId = useRef<string | null>(null);
@@ -40,8 +41,8 @@ export function RegisterDocument({ familyId, pdfAvailable, contentSearchConfigur
     };
     try {
       const result = kind === "pdf" && pdf instanceof File
-        ? await documentsApi.upload(familyId, input, pdf, contentSearchConfigured && form.has("allowContentSearch"))
-        : await documentsApi.registerReference(familyId, input, String(form.get("url") ?? ""));
+        ? await documentsApi.upload(familyId, input, pdf, !familyDocument && contentSearchConfigured && form.has("allowContentSearch"), familyDocument)
+        : await documentsApi.registerReference(familyId, input, String(form.get("url") ?? ""), familyDocument);
       onSaved(result);
     } catch (e) {
       setError(documentError(e));
@@ -64,6 +65,12 @@ export function RegisterDocument({ familyId, pdfAvailable, contentSearchConfigur
             <option value="external">{t("external")}</option>
           </select>
         </label>
+        <label>{t("sharing.destination")}
+          <select value={familyDocument ? "family" : "private"} onChange={(event) => setFamilyDocument(event.target.value === "family")}>
+            <option value="family">{t("sharing.family")}</option>
+            <option value="private">{t("sharing.private")}</option>
+          </select>
+        </label>
         <label>{t("title")}<input name="title" required maxLength={160} /></label>
         <label>{t("provenance")}<input name="provenance" required maxLength={300} /></label>
         {kind === "pdf" ? (
@@ -75,13 +82,13 @@ export function RegisterDocument({ familyId, pdfAvailable, contentSearchConfigur
             <small>{t("externalAccess")}</small>
           </label>
         )}
-        {kind === "pdf" && contentSearchConfigured && (
+        {!familyDocument && kind === "pdf" && contentSearchConfigured && (
           <label className="documents-checkbox">
             <input type="checkbox" name="allowContentSearch" />
             <span>{t("index.searchOnUpload")}<small>{t("index.searchOnUploadHelp")}</small></span>
           </label>
         )}
-        <small>{t("privateByDefault")}</small>
+        <small>{t(familyDocument ? "sharing.automatic" : "privateByDefault")}</small>
         <div className="documents-actions">
           <button type="submit" className="btn">{t(pending ? "saving" : "save")}</button>
           <button type="button" className="btn btn-ghost" onClick={onCancel}>{t("cancel")}</button>

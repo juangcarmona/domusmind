@@ -21,6 +21,9 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
     public long? TelegramPairingGeneration { get; private set; }
     public Guid? TelegramShareFileRevisionId { get; private set; }
     public bool TelegramGroupSearchAllowed { get; private set; }
+    public bool IsFamilyDocument { get; private set; }
+    public bool ShareWithWholeFamily { get; private set; }
+    public DateTime? DeletedAtUtc { get; private set; }
     public long Version { get; private set; } = 1;
     public DateTime UpdatedAtUtc { get; private set; }
     public IReadOnlyCollection<DocumentGrant> Grants => _grants.AsReadOnly();
@@ -29,7 +32,7 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
     private HouseholdDocument() : base(default) { }
 
     public HouseholdDocument(FamilyId familyId, MemberId ownerId, Guid requestId,
-        string title, string provenance, Uri? externalUrl, DateTime now) : base(new(Guid.NewGuid()))
+        string title, string provenance, Uri? externalUrl, DateTime now, bool familyDocument = false) : base(new(Guid.NewGuid()))
     {
         FamilyId = familyId;
         OwnerId = ownerId;
@@ -38,6 +41,8 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
         Provenance = provenance;
         ExternalUrl = externalUrl?.AbsoluteUri;
         UpdatedAtUtc = now;
+        IsFamilyDocument = familyDocument;
+        ShareWithWholeFamily = familyDocument;
         RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "Registered", now));
     }
 
@@ -66,7 +71,12 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
         if (TelegramPairingId is not null || _revisions.Count != 1 || _revisions[0].Id != fileRevisionId)
             throw new InvalidOperationException("Sharing requires the original attachment as the initial revision.");
 
-        SetReaders(readers, now);
+        if (IsFamilyDocument)
+        {
+            Version++;
+            UpdatedAtUtc = now;
+        }
+        else SetReaders(readers, now);
         TelegramPairingId = pairingId;
         TelegramPairingGeneration = pairingGeneration;
         TelegramShareFileRevisionId = fileRevisionId;
@@ -83,10 +93,32 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
         RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "TelegramGroupSearchRevoked", now));
     }
 
+    public void Delete(DateTime now)
+    {
+        if (DeletedAtUtc is not null) return;
+        DeletedAtUtc = now;
+        TelegramGroupSearchAllowed = false;
+        Version++;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "Deleted", now));
+    }
+
+    public void ShareWithFamily(DateTime now)
+    {
+        if (!IsFamilyDocument) throw new InvalidOperationException("Legacy private documents require their existing access policy.");
+        if (ShareWithWholeFamily) return;
+        ShareWithWholeFamily = true;
+        _grants.Clear();
+        Version++;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new HouseholdDocumentChanged(Id.Value, FamilyId.Value, "FamilySharingChanged", now));
+    }
+
     public void SetReaders(IReadOnlySet<MemberId> readers, DateTime now)
     {
-        if (readers.Contains(OwnerId)) throw new InvalidOperationException("The owner already has access.");
-        if (readers.SetEquals(_grants.Select(x => x.MemberId))) return;
+        if (!IsFamilyDocument && readers.Contains(OwnerId)) throw new InvalidOperationException("The owner already has access.");
+        if (!ShareWithWholeFamily && readers.SetEquals(_grants.Select(x => x.MemberId))) return;
+        ShareWithWholeFamily = false;
         _grants.RemoveAll(x => !readers.Contains(x.MemberId));
         foreach (var memberId in readers.Except(_grants.Select(x => x.MemberId)))
             _grants.Add(new DocumentGrant(memberId));

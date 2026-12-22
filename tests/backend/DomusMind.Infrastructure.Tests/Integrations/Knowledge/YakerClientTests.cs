@@ -9,6 +9,30 @@ namespace DomusMind.Infrastructure.Tests.Integrations.Knowledge;
 
 public sealed class YakerClientTests
 {
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("revision-retirement-v1", false)]
+    [InlineData("source-retirement-v1", true)]
+    [InlineData("source-retirement-v1, revision-retirement-v1", false)]
+    public async Task PermanentSourceRetirementRequiresItsOwnExactConfirmation(string? semantics, bool expected)
+    {
+        var identity = new Handler(_ => Task.FromResult(Json(HttpStatusCode.OK,
+            """{"access_token":"writer-token","expires_in":300}""")));
+        var api = new Handler(request =>
+        {
+            Assert.Equal(HttpMethod.Put, request.Method);
+            Assert.Equal("/v1/domains/household-documents-dev/retired-sources/document-fixture", request.RequestUri!.AbsolutePath);
+            Assert.Equal("writer-token", request.Headers.Authorization?.Parameter);
+            var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+            if (semantics is not null) response.Headers.TryAddWithoutValidation("Yaker-Withdrawal-Semantics", semantics);
+            return Task.FromResult(response);
+        });
+        var clients = new TestClients(identity, api);
+        var options = Options.Create(OptionsForTest());
+        var client = new YakerClient(clients, new YakerTokenProvider(clients, options, TimeProvider.System), options);
+        Assert.Equal(expected, (await client.RetireSourceAsync("document-fixture")).Confirmed);
+    }
+
     [Fact]
     public async Task PublishAndSearch_UseDistinctServiceTokensAndReuseThem()
     {

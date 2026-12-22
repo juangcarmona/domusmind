@@ -12,7 +12,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
     SaveTelegramDocumentImport storage, TelegramDocumentImports imports, TelegramSendPacer pacer,
-    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration)
+    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, DocumentKnowledgeWork? familyIndexing = null)
 {
     public async Task ProcessOneAsync(CancellationToken ct)
     {
@@ -113,8 +113,12 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
                 if (consent is { } fileRevision)
                 {
                     var source = new TelegramDocumentIndexConsent(row.PairingId, row.PairingGeneration, fileRevision);
-                    var response = await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
-                        documentId, true, source), ct);
+                    var familyDocument = await db.Set<HouseholdDocument>().AsNoTracking()
+                        .AnyAsync(document => document.Id == new DocumentId(documentId) && document.IsFamilyDocument, ct);
+                    var response = familyDocument && familyIndexing is not null
+                        ? await familyIndexing.EnrollAsync(row.FamilyId, new DocumentId(documentId), fileRevision, ct)
+                        : await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
+                            documentId, true, source), ct);
                     state = response.State;
                 }
             }
@@ -167,7 +171,7 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         var document = await db.Set<HouseholdDocument>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == new DocumentId(id)
             && x.FamilyId == new FamilyId(intent.FamilyId) && x.OwnerId == new MemberId(intent.PersonId), ct);
         if (document is null) return false;
-        return !intent.ShareWithFamily || after.Roster.All(person => person.PersonId == intent.PersonId ||
+        return !intent.ShareWithFamily || document.IsFamilyDocument && document.ShareWithWholeFamily || after.Roster.All(person => person.PersonId == intent.PersonId ||
             document.Grants.Any(grant => grant.MemberId.Value == person.PersonId));
     }
 

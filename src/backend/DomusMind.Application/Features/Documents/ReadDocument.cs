@@ -52,21 +52,21 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
         }
 
         var result = await Project(documents.OrderByDescending(x => x.UpdatedAtUtc).ThenBy(x => x.Id)
-            .Skip(query.Offset).Take(PageSize), member).ToListAsync(ct);
-        return new DocumentListModel(result.Select(x => Map(x, [])).ToList());
+            .Skip(query.Offset).Take(PageSize), member, await access.IsManagerAsync(query.FamilyId, member, ct)).ToListAsync(ct);
+        return new DocumentListModel(result.Select(x => access.ApplyRecoveryPolicy(query.FamilyId, Map(x, []))).ToList());
     }
 
     public async Task<DocumentModel> Handle(GetDocumentQuery query, CancellationToken ct)
     {
         var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
         var document = access.Readable(query.FamilyId, member).Where(x => x.Id == new DocumentId(query.DocumentId));
-        var detail = await Project(document, member).SingleOrDefaultAsync(ct)
+        var detail = await Project(document, member, await access.IsManagerAsync(query.FamilyId, member, ct)).SingleOrDefaultAsync(ct)
             ?? throw new DocumentException(404, "document_not_found");
         var readers = detail.CanManage
-            ? await document.Where(x => x.OwnerId == member).SelectMany(x => x.Grants)
+            ? await document.SelectMany(x => x.Grants)
                 .Select(x => x.MemberId).ToListAsync(ct)
             : [];
-        return Map(detail, readers.Select(x => x.Value).Order().ToList());
+        return access.ApplyRecoveryPolicy(query.FamilyId, Map(detail, readers.Select(x => x.Value).Order().ToList()));
     }
 
     public async Task<DocumentDownload> Handle(DownloadDocumentQuery query, CancellationToken ct)
@@ -100,16 +100,19 @@ public sealed class ReadDocument(DocumentAccess access, IDocumentStorage storage
     }
 
     private sealed record DocumentProjection(DocumentId Id, string Title, string Provenance, string? ExternalUrl,
-        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage, Guid? AssetId, bool CanRevokeTelegramSearch);
+        DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, bool CanManage, Guid? AssetId, bool CanRevokeTelegramSearch, bool IsFamilyDocument, bool ShareWithWholeFamily, Guid OwnerId);
 
-    private static IQueryable<DocumentProjection> Project(IQueryable<HouseholdDocument> documents, MemberId member) =>
+    private static IQueryable<DocumentProjection> Project(IQueryable<HouseholdDocument> documents, MemberId member, bool manager) =>
         documents.Select(d => new DocumentProjection(d.Id, d.Title, d.Provenance, d.ExternalUrl, d.UpdatedAtUtc,
             d.Version, d.Revisions.OrderByDescending(x => x.Number).Select(x => (int?)x.Number).FirstOrDefault(),
             d.Revisions.OrderByDescending(x => x.Number).Select(x => (long?)x.Length).FirstOrDefault(),
-            d.OwnerId == member, d.AssetId, d.OwnerId == member && d.TelegramGroupSearchAllowed));
+            d.IsFamilyDocument ? manager : d.OwnerId == member, d.AssetId,
+            !d.IsFamilyDocument && d.OwnerId == member && d.TelegramGroupSearchAllowed,
+            d.IsFamilyDocument, d.ShareWithWholeFamily, d.OwnerId.Value));
 
     private static DocumentModel Map(DocumentProjection d, IReadOnlyList<Guid> readers) =>
         new(d.Id.Value, d.Title, d.Provenance, d.ExternalUrl is null ? "pdf" : "external", "active", d.UpdatedAtUtc,
             d.Version, d.Revision, d.Bytes, d.ExternalUrl, d.CanManage, readers, d.AssetId,
-            CanRevokeTelegramSearch: d.CanRevokeTelegramSearch);
+            CanRevokeTelegramSearch: d.CanRevokeTelegramSearch, IsFamilyDocument: d.IsFamilyDocument,
+            ShareWithWholeFamily: d.ShareWithWholeFamily, OwnerId: d.OwnerId);
 }

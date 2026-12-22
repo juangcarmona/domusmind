@@ -90,6 +90,16 @@ internal sealed class YakerClient(IHttpClientFactory clients, YakerTokenProvider
             semantics.SequenceEqual(["revision-retirement-v1"], StringComparer.Ordinal);
     }
 
+    public async Task<YakerSourceRetirement> RetireSourceAsync(string sourceKey, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Put, $"retired-sources/{Uri.EscapeDataString(sourceKey)}",
+            await tokens.GetPublisherTokenAsync(cancellationToken), null, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        return new(response.StatusCode == HttpStatusCode.NoContent &&
+            response.Headers.TryGetValues("Yaker-Withdrawal-Semantics", out var semantics) &&
+            semantics.SequenceEqual(["source-retirement-v1"], StringComparer.Ordinal));
+    }
+
     private async Task<HttpResponseMessage> SendWithdrawalAsync(string sourceKey, string expectedRevision,
         CancellationToken cancellationToken)
     {

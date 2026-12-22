@@ -1,4 +1,6 @@
 export default {
+  sharing: {"destination": "Document audience", "family": "Family document", "private": "Private document", "automatic": "Family PDFs are indexed automatically. You can ask through Telegram when document answers are enabled for the group.", "wholeFamily": "Everyone in the family, including new members", "restrictHelp": "To restrict sharing, clear the whole-family option and choose the readers. Family administrators retain management access."},
+  deletion: {"heading": "Delete document", "warning": "Keep a separate copy if needed. Deletion removes this document and its search evidence. There is no archive or restore action. External provider copies are not deleted.", "confirm": "Delete this document?", "action": "Delete"},
   questions: {
     heading: "Questions about documents",
     disclosure: "Ask about your readable indexed PDFs. Your question and relevant excerpts are processed locally.",
@@ -109,6 +111,8 @@ export default {
     withdrawalUnconfirmed: "The document is out of search. Check its removal from the index when the service is back.",
     pdfRequired: "Choose a PDF with extractable text.",
     state: {
+      no_text: "No extractable text. The original remains downloadable.",
+      too_large: "The extracted text exceeds the index limit.",
       disabled: "Not indexed.",
       pending: "Publication is in progress.",
       ready: "The current version is searchable.",
@@ -134,6 +138,7 @@ export default {
     current: "View current document",
   },
   errors: {
+    deleted: "This document was deleted.",
     access: "This document is unavailable to your account.",
     size: "The PDF exceeds the 10 MiB limit.",
     quota: "This household has reached the pilot storage limit for PDFs.",

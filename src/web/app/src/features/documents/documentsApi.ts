@@ -19,6 +19,9 @@ export interface HouseholdDocument {
   bytes: number | null;
   externalUrl: string | null;
   canManage: boolean;
+  isFamilyDocument?: boolean;
+  shareWithWholeFamily?: boolean;
+  ownerId?: string;
   canRevokeTelegramSearch: boolean;
   readerIds: string[];
   assetId: string | null;
@@ -50,17 +53,18 @@ export const documentsApi = {
   detail(familyId: string, id: string, signal?: AbortSignal) {
     return request<HouseholdDocument>(individualDocument(familyId, id), { signal });
   },
-  upload(familyId: string, input: DocumentInput, pdf: File, allowContentSearch: boolean) {
+  upload(familyId: string, input: DocumentInput, pdf: File, allowContentSearch: boolean, familyDocument = true) {
     const body = new FormData();
     for (const [key, value] of Object.entries(input)) body.append(key, value);
     body.append("pdf", pdf);
+    body.append("familyDocument", String(familyDocument));
     if (allowContentSearch) body.append("allowContentSearch", "true");
     return request<HouseholdDocument>(`${familyDocuments(familyId)}/pdf`, { method: "POST", body });
   },
-  registerReference(familyId: string, input: DocumentInput, url: string) {
+  registerReference(familyId: string, input: DocumentInput, url: string, familyDocument = true) {
     return request<HouseholdDocument>(`${familyDocuments(familyId)}/external`, {
       method: "POST",
-      body: JSON.stringify({ ...input, url }),
+      body: JSON.stringify({ ...input, url, familyDocument }),
     });
   },
   replace(familyId: string, document: HouseholdDocument, requestId: string, pdf: File) {
@@ -79,11 +83,15 @@ export const documentsApi = {
       body: JSON.stringify({ expectedVersion: document.version, assetId }),
     });
   },
-  setReaders(familyId: string, document: HouseholdDocument, memberIds: string[]) {
+  setReaders(familyId: string, document: HouseholdDocument, memberIds: string[], shareWithWholeFamily = false) {
     return request<HouseholdDocument>(`${individualDocument(familyId, document.id)}/readers`, {
       method: "PUT",
-      body: JSON.stringify({ expectedVersion: document.version, memberIds }),
+      body: JSON.stringify({ expectedVersion: document.version, memberIds, shareWithWholeFamily }),
     });
+  },
+  delete(familyId: string, document: HouseholdDocument) {
+    return request<{ deleted: boolean; withdrawalPending: boolean }>(
+      `${individualDocument(familyId, document.id)}?expectedVersion=${document.version}`, { method: "DELETE" });
   },
   revokeTelegramSearch(familyId: string, documentId: string) {
     return request<HouseholdDocument>(`${individualDocument(familyId, documentId)}/telegram-search`, { method: "DELETE" });
@@ -106,6 +114,7 @@ export function documentRequestId() {
 export function documentError(error: unknown) {
   const { code, status } = error as { code?: string; status?: number };
   switch (code) {
+    case "document_deleted": return "errors.deleted";
     case "document_index_withdrawal_unconfirmed": return "index.withdrawalUnconfirmed";
     case "document_question_date_required": return "questions.dateRequired";
     case "document_question_unavailable": return "questions.unavailable";

@@ -89,7 +89,7 @@ export function DocumentsPage() {
       )}
       {!pending && !error && selected?.id === documentId && (
         <DocumentDetail key={documentId} document={selected} familyId={familyId} members={members}
-          citation={citation} questionsConfigured={questionsConfigured} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onRefresh={() => setRefresh(value => value + 1)} />
+          citation={citation} questionsConfigured={questionsConfigured} pdfAvailable={pdfAvailable !== false} onSaved={setSelected} onDeleted={() => navigate("/documents", { replace: true })} onRefresh={() => setRefresh(value => value + 1)} />
       )}
     </section>
   );

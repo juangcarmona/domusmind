@@ -25,6 +25,16 @@ internal sealed class DocumentWriteLock(DomusMindDbContext db) : IDocumentWriteL
         }
     }
 
+    public async Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT "UserId" FROM auth_users WHERE "UserId" = {userId} FOR SHARE""", ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM family_members WHERE family_id = {familyId} AND auth_user_id = {userId} FOR SHARE", ct);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT user_id FROM user_family_access WHERE family_id = {familyId} AND user_id = {userId} FOR SHARE", ct);
+    }
+
     private sealed class Transaction(IDbContextTransaction tx) : IDocumentWriteTransaction
     {
         public Task CommitAsync(CancellationToken ct) => tx.CommitAsync(ct);

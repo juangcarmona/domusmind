@@ -24,6 +24,9 @@ internal sealed class DocumentPersistence : IEntityTypeConfiguration<HouseholdDo
         builder.Property(x => x.TelegramPairingGeneration).HasColumnName("telegram_pairing_generation");
         builder.Property(x => x.TelegramShareFileRevisionId).HasColumnName("telegram_share_file_revision_id");
         builder.Property(x => x.TelegramGroupSearchAllowed).HasColumnName("telegram_group_search_allowed");
+        builder.Property(x => x.IsFamilyDocument).HasColumnName("is_family_document");
+        builder.Property(x => x.ShareWithWholeFamily).HasColumnName("share_with_whole_family");
+        builder.Property(x => x.DeletedAtUtc).HasColumnName("deleted_at_utc");
         builder.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
         builder.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc");
         builder.HasIndex(x => new { x.FamilyId, x.UpdatedAtUtc });

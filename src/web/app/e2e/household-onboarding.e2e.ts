@@ -1,3 +1,4 @@
+import { exerciseFamilyDocumentAdministration } from "./family-documents.fixture";
 import { exerciseDocumentQuestions } from "./document-questions.fixture";
 import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
@@ -334,6 +335,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await memberPage.getByLabel("Password").fill(memberNewPassword);
     await memberPage.getByRole("button", { name: "Sign in" }).click();
     await expect(memberPage).toHaveURL(/\/agenda(?:\?.*)?$/);
+    if (process.env.DOCUMENTS_ADMINISTRATION_E2E === "1") {
+      await test.step("family PDF defaults, automatic indexing intent, admin restriction and deletion at phone width", async () => {
+        await exerciseFamilyDocumentAdministration(page, memberPage, testInfo);
+      });
+    }
     const memberViewport = memberPage.viewportSize();
     await test.step("reconcile conflicting mobile asset edits and preserve archive identity", async () => {
       await exerciseHouseholdAssetLifecycle(page, memberPage);

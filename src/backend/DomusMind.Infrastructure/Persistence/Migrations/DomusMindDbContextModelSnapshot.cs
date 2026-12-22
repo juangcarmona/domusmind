@@ -994,6 +994,42 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("household_document_content_index", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentIndexWork", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("error_code");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("NextAttemptAtUtc");
+
+                    b.ToTable("household_document_index_work", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1579,6 +1615,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("creation_request_id");
 
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
                     b.Property<string>("ExternalUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)")
@@ -1587,6 +1627,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<bool>("IsFamilyDocument")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_document");
 
                     b.Property<Guid>("OwnerId")
                         .HasColumnType("uuid")
@@ -1597,6 +1641,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)")
                         .HasColumnName("provenance");
+
+                    b.Property<bool>("ShareWithWholeFamily")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_with_whole_family");
 
                     b.Property<bool>("TelegramGroupSearchAllowed")
                         .HasColumnType("boolean")
@@ -3315,6 +3363,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
                         .WithOne()
                         .HasForeignKey("DomusMind.Application.Features.Documents.DocumentContentIndex", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentIndexWork", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Application.Features.Documents.DocumentIndexWork", "DocumentId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

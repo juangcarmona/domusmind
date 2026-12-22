@@ -7,6 +7,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
@@ -207,13 +208,19 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
     {
         var roster = scope.Roster.ToArray();
         var family = FamilyId.From(scope.FamilyId);
-        return from document in db.Set<HouseholdDocument>().AsNoTracking()
+        return from document in access.ApplyGroupRestrictions(access.Active(scope.FamilyId).AsNoTracking(), scope.FamilyId, roster)
                join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
                where document.FamilyId == family && index.FamilyId == scope.FamilyId
-                    && document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
-                    && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
-                    && document.ExternalUrl == null && roster.Contains(document.OwnerId)
-                    && document.Grants.Count(grant => roster.Contains(grant.MemberId)) == roster.Length - 1
+                    && (document.IsFamilyDocument
+                        ? document.ShareWithWholeFamily || db.Set<Domain.Family.Family>()
+                            .Where(home => home.Id == family).SelectMany(home => home.Members)
+                            .Count(member => roster.Contains(member.Id) && (member.IsManager && member.Role == MemberRole.Adult
+                                || document.Grants.Any(grant => grant.MemberId == member.Id))) == roster.Length
+                        : document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
+                            && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
+                            && roster.Contains(document.OwnerId)
+                            && document.Grants.Count(grant => roster.Contains(grant.MemberId)) == roster.Length - 1)
+                    && document.ExternalUrl == null
                     && index.State == "ready" && index.Profile == extractor.Profile && index.SourceRevision == index.ActiveSourceRevision
                     && document.Revisions.OrderByDescending(row => row.Number).Select(row => (Guid?)row.Id).FirstOrDefault() == index.FileId
                select new EligibleDocument { Index = index, Title = document.Title };

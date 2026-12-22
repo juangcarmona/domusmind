@@ -1,4 +1,6 @@
 export default {
+  sharing: {"destination": "Destino del documento", "family": "Documento familiar", "private": "Documento privado", "automatic": "Los PDF familiares se indexan automáticamente. Puedes preguntar por Telegram cuando las respuestas estén habilitadas para el grupo.", "wholeFamily": "Toda la familia, incluidos nuevos miembros", "restrictHelp": "Para restringir el acceso, desmarca toda la familia y elige lectores. Los administradores conservan la gestión."},
+  deletion: {"heading": "Eliminar documento", "warning": "Guarda una copia si la necesitas. La eliminación retira el documento y sus evidencias de búsqueda. No hay archivo ni restauración. Las copias del proveedor externo no se eliminan.", "confirm": "¿Eliminar este documento?", "action": "Eliminar"},
   questions: {
     heading: "Preguntas sobre documentos",
     disclosure: "Pregunta sobre los PDF indexados que puedes leer. Tu pregunta y los fragmentos pertinentes se procesan en local.",
@@ -109,6 +111,8 @@ export default {
     withdrawalUnconfirmed: "El documento ya no participa en búsquedas. Vuelve a comprobar la retirada del índice cuando haya conexión.",
     pdfRequired: "Se requiere un PDF con texto extraíble.",
     state: {
+      no_text: "Sin texto extraíble. El original sigue disponible para descargar.",
+      too_large: "El texto extraído supera el límite del índice.",
       disabled: "Sin indexar.",
       pending: "La publicación está en curso.",
       ready: "El contenido de esta versión aparece en la búsqueda.",
@@ -134,6 +138,7 @@ export default {
     current: "Ver documento actual",
   },
   errors: {
+    deleted: "Este documento se ha eliminado.",
     access: "Este documento no está disponible para tu cuenta.",
     size: "El PDF supera el límite de 10 MiB.",
     quota: "El hogar ha alcanzado el espacio del piloto para archivos PDF.",

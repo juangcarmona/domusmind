@@ -39,7 +39,12 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         var index = await db.Set<DocumentContentIndex>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.DocumentId == documentId && x.FamilyId == query.FamilyId, ct);
         if (yaker is null) return new("unavailable", index?.FileRevision);
-        if (index is null) return new("disabled", pdf.Number);
+        if (index is null)
+        {
+            var work = await db.Set<DocumentIndexWork>().AsNoTracking().SingleOrDefaultAsync(x =>
+                x.DocumentId == documentId && x.FileId == pdf.Id, ct);
+            return work is null ? new("disabled", pdf.Number) : new(work.State == "queued" ? "pending" : work.State, pdf.Number);
+        }
         if (index.State == "withdrawing") return new("unavailable", index.FileRevision);
         if (index.State != "disabled" && (index.FileId != pdf.Id || index.Profile != extractor.Profile))
             return new("stale", pdf.Number);
@@ -51,7 +56,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         var documentId = new DocumentId(command.DocumentId);
         // Authorize before acquiring a cross-process lock, then check again from the database.
         var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
-        if (!await access.Owned(command.FamilyId, member).AnyAsync(x => x.Id == documentId, ct))
+        if (!await access.Administrable(command.FamilyId, member).AnyAsync(x => x.Id == documentId, ct))
             throw NotFound();
 
         await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
@@ -89,7 +94,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         if (yaker is null) throw SearchDocumentContent.Unavailable();
         var id = new DocumentId(command.DocumentId);
         var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
-        if (!await access.Owned(command.FamilyId, member).AnyAsync(x => x.Id == id, ct)) throw NotFound();
+        if (!await access.Administrable(command.FamilyId, member).AnyAsync(x => x.Id == id, ct)) throw NotFound();
 
         await using var mutation = await serialization.AcquireAsync(command.DocumentId, ct);
         member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
@@ -115,8 +120,42 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         }
     }
 
+    public async Task<DocumentContentIndexModel> EnrollFamilyAsync(Guid familyId, DocumentId id, Guid expectedFile, CancellationToken ct)
+    {
+        await using var mutation = await serialization.AcquireAsync(id.Value, ct);
+        async Task<FileProjection> Current(CancellationToken token) =>
+            await SelectFile(access.Active(familyId).Where(document => document.IsFamilyDocument).AsNoTracking(), id)
+                .SingleOrDefaultAsync(token) ?? throw NotFound();
+        var file = await Current(ct);
+        if (file.Id != expectedFile || file.Number is not { } number)
+            throw new DocumentException(409, "document_revision_changed");
+        var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(x => x.DocumentId == id && x.FamilyId == familyId, ct);
+        return await EnrollAsync(new(familyId, Guid.Empty, id.Value, true), id, index, expectedFile, number, ct, Current);
+    }
+
+    internal async Task RetireDeletedEvidenceAsync(DocumentDeletion deletion, CancellationToken ct)
+    {
+        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        var id = new DocumentId(deletion.DocumentId);
+        var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(item => item.DocumentId == id, ct);
+        if (index is not null)
+        {
+            index.BeginWithdrawal();
+            await db.SaveChangesAsync(ct);
+        }
+        // Unlike disabling an index, deletion permanently retires the source, including unknown future revisions.
+        var receipt = await yaker.RetireSourceAsync(DocumentContentIndex.SourceKey(id), ct);
+        if (!receipt.Confirmed) throw new DocumentException(503, "document_index_withdrawal_unconfirmed");
+        if (index is not null)
+        {
+            index.FinishWithdrawal();
+            await db.SaveChangesAsync(ct);
+        }
+    }
+
     private async Task<DocumentContentIndexModel> EnrollAsync(SetDocumentContentIndexCommand command,
-        DocumentId documentId, DocumentContentIndex? index, Guid fileId, int fileRevision, CancellationToken ct)
+        DocumentId documentId, DocumentContentIndex? index, Guid fileId, int fileRevision, CancellationToken ct,
+        Func<CancellationToken, Task<FileProjection>>? resolveCurrent = null)
     {
         if (yaker is null) throw SearchDocumentContent.Unavailable();
         var sameFile = index?.FileId == fileId && index.Profile == extractor.Profile;
@@ -144,8 +183,13 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         using var pdf = storage.OpenPdf(command.FamilyId, fileId);
         var extracted = extractor.Extract(pdf, ct);
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(extracted.Text)));
-        var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
-        var current = await CurrentOwnedFile(command.FamilyId, documentId, owner, ct);
+        FileProjection current;
+        if (resolveCurrent is not null) current = await resolveCurrent(ct);
+        else
+        {
+            var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct, requirePilot: command.Enabled);
+            current = await CurrentOwnedFile(command.FamilyId, documentId, owner, ct);
+        }
         if (current.Id != fileId) throw new DocumentException(409, "document_revision_changed");
         RequireTelegramConsent(command.TelegramConsent, current);
 
@@ -168,6 +212,8 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
 
         var operation = await yaker.PublishAsync(sourceKey,
             new(index.SourceRevision, "text/plain", extracted.Text, null, index.ActiveSourceRevision), ct);
+        if (resolveCurrent is not null && (await resolveCurrent(ct)).Id != fileId)
+            throw new DocumentException(409, "document_revision_changed");
         if (command.TelegramConsent is null) index.AllowWebObservation();
         var result = await ObserveAsync(index, operation, ct);
         for (var poll = 0; poll < 6 && result.State == "pending"; poll++)
@@ -228,7 +274,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     }
 
     private async Task<FileProjection> CurrentOwnedFile(Guid familyId, DocumentId id, MemberId owner, CancellationToken ct) =>
-        await SelectFile(access.Owned(familyId, owner).AsNoTracking(), id).SingleOrDefaultAsync(ct) ?? throw NotFound();
+        await SelectFile(access.Administrable(familyId, owner).AsNoTracking(), id).SingleOrDefaultAsync(ct) ?? throw NotFound();
 
     private static IQueryable<FileProjection> SelectFile(IQueryable<HouseholdDocument> documents, DocumentId id) =>
         documents.Where(x => x.Id == id).Select(document => new FileProjection(

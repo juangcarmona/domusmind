@@ -50,3 +50,12 @@ PdfPig parses synchronously in the web process. Internal isolation, malware scan
 
 <!-- pdac:cite id="FR-ASSETS-REFERENCE-DOCUMENTS" digest="sha256:bee3f5f7f6e8648f1b8c0af6290a76a57668e720b9ccdb346332cbfcb17bb877" -->
 <!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES" digest="sha256:cdc3766e60717f042d2a1c5b99f93b4e62ec710bfaa9fa7c4b7fe798d661a659" -->
+
+
+## Proposed family-administration implementation, 22 December
+
+New family-document scope is explicit and additive; old rows default to their existing private/explicit-grant policy. Family scope follows current membership until an existing Adult manager restricts readers. Upload commits per-revision indexing intent beside metadata; a bounded worker reuses exact Yaker enrollment, retries admission and observes operations without impersonating the uploader. The separate Telegram group approval and final evidence/audience fences remain mandatory.
+
+Deletion has no user archive state. A private application-owned recovery ledger records deletion before the SQL mutation, denies reads even against older restored rows, and drives immutable-file purge and permanent Yaker source retirement. `PUT /v1/domains/{domain}/retired-sources/{key}` is confirmed only by a single `Yaker-Withdrawal-Semantics: source-retirement-v1` on 204; ordinary revision withdrawal remains for index disable/replacement. A missing/unsupported acknowledgement stays pending. Permission restrictions are likewise retained; a positive snapshot is written only after commit and cannot grant beyond the database policy or activate an older database version.
+
+Configure `Documents:DeletionLedgerRoot` as a retained private recovery mount, independent of replacing a restored database/originals snapshot. Its default is `.deletions` below the private originals root for compatibility; restore must preserve/merge the latest ledger rather than overwrite it from an old backup. Losing that ledger loses the post-checkpoint recovery guarantee: keep a recovered deployment quarantined until reconciled. The current-DB authorization checks remain required. These are technical recovery records, not another household role, archive or restoration UI. The owner retains/export-saves the recovery key; a server-local fallback has not been selected.

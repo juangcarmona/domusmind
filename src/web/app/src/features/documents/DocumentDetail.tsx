@@ -16,9 +16,10 @@ interface Props {
   citation?: { revision: number; page: number };
   onSaved: (document: HouseholdDocument) => void;
   onRefresh: () => void;
+  onDeleted?: () => void;
 }
 
-export function DocumentDetail({ familyId, members, document, pdfAvailable, questionsConfigured, citation, onSaved, onRefresh }: Props) {
+export function DocumentDetail({ familyId, members, document, pdfAvailable, questionsConfigured, citation, onSaved, onRefresh, onDeleted }: Props) {
   const { t, i18n } = useTranslation("documents");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -59,8 +60,10 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, ques
 
   function setReaders(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const memberIds = new FormData(event.currentTarget).getAll("readers").map(String);
-    void act(async () => onSaved(await documentsApi.setReaders(familyId, document, memberIds)));
+    const form = new FormData(event.currentTarget);
+    const memberIds = form.getAll("readers").map(String);
+    const wholeFamily = form.has("wholeFamily");
+    void act(async () => onSaved(await documentsApi.setReaders(familyId, document, memberIds, wholeFamily)));
   }
 
   function download() {
@@ -76,7 +79,7 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, ques
   }
 
   const staleCitation = citation !== undefined && document.revision !== citation.revision;
-  const eligible = members.filter(member => !member.isCurrentUser && member.accessStatus === "Active");
+  const eligible = members.filter(member => (document.isFamilyDocument || member.memberId !== document.ownerId && (document.ownerId || !member.isCurrentUser)) && member.accessStatus === "Active");
   const unavailableReaders = document.readerIds.filter(id => !eligible.some(member => member.memberId === id));
 
   return (
@@ -124,8 +127,8 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, ques
           </div>
         </section>
       )}
-      {document.canManage && document.kind === "pdf" && !citation && (
-        <DocumentIndexPanel key={`search:${document.version}`} familyId={familyId} documentId={document.id} />
+      {(document.canManage || document.isFamilyDocument) && document.kind === "pdf" && !citation && (
+        <DocumentIndexPanel key={`search:${document.version}`} familyId={familyId} documentId={document.id} automatic={document.isFamilyDocument} />
       )}
       {document.canManage && document.kind === "pdf" && !citation && pdfAvailable && (
         <form className="documents-panel" onSubmit={replace}>
@@ -141,10 +144,26 @@ export function DocumentDetail({ familyId, members, document, pdfAvailable, ques
         </form>
       )}
       {document.canManage && !citation && (
+        <section className="documents-panel">
+          <h2>{t("deletion.heading")}</h2><p>{t("deletion.warning")}</p>
+          <button type="button" className="btn btn-ghost" disabled={pending} onClick={() => {
+            if (window.confirm(t("deletion.confirm"))) void act(async () => {
+              await documentsApi.delete(familyId, document);
+              onDeleted?.();
+            });
+          }}>{t("deletion.action")}</button>
+        </section>
+      )}
+      {document.canManage && !citation && (
         <form className="documents-panel" onSubmit={setReaders} key={`readers:${document.version}`}>
           <h2>{t("readers")}</h2>
           <fieldset disabled={pending}>
             <legend>{t("readersHelp")}</legend>
+            {document.isFamilyDocument && <label className="documents-checkbox">
+              <input type="checkbox" name="wholeFamily" defaultChecked={document.shareWithWholeFamily} />
+              {t("sharing.wholeFamily")}
+            </label>}
+            {document.isFamilyDocument && <small>{t("sharing.restrictHelp")}</small>}
             {eligible.map(member => (
               <label className="documents-checkbox" key={member.memberId}>
                 <input type="checkbox" name="readers" value={member.memberId}

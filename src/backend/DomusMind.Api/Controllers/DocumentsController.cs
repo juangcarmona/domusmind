@@ -44,8 +44,8 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
         {
             await using var content = form.Pdf.OpenReadStream();
             var response = await commands.Dispatch(new RegisterPdfCommand(familyId, UserId, form.RequestId,
-                form.Title, form.Provenance, content, form.Pdf.Length), ct);
-            if (form.AllowContentSearch)
+                form.Title, form.Provenance, content, form.Pdf.Length, form.FamilyDocument), ct);
+            if (form.AllowContentSearch && !form.FamilyDocument)
             {
                 try
                 {
@@ -67,7 +67,7 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
         CancellationToken ct) => Run(async () =>
         {
             var response = await commands.Dispatch(new RegisterDocumentReferenceCommand(familyId, UserId,
-                request.RequestId, request.Title, request.Provenance, request.Url), ct);
+                request.RequestId, request.Title, request.Provenance, request.Url, request.FamilyDocument), ct);
             return CreatedAtAction(nameof(Detail), new { familyId, documentId = response.Id }, response);
         });
 
@@ -88,7 +88,7 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> SetReaders(Guid familyId, Guid documentId, SetDocumentReadersRequest request,
         CancellationToken ct) => Run(async () => Ok(await commands.Dispatch(new SetDocumentReadersCommand(
-            familyId, UserId, documentId, request.ExpectedVersion, request.MemberIds), ct)));
+            familyId, UserId, documentId, request.ExpectedVersion, request.MemberIds, request.ShareWithWholeFamily), ct)));
 
     [HttpPut("{documentId:guid}/asset")]
     [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
@@ -100,6 +100,10 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     [ProducesResponseType<DocumentModel>(StatusCodes.Status200OK)]
     public Task<IActionResult> RevokeTelegramSearch(Guid familyId, Guid documentId, CancellationToken ct) => Run(async () =>
         Ok(await commands.Dispatch(new RevokeDocumentTelegramSearchCommand(familyId, UserId, documentId), ct)));
+
+    [HttpDelete("{documentId:guid}")]
+    public Task<IActionResult> Delete(Guid familyId, Guid documentId, [FromQuery] long expectedVersion, CancellationToken ct) =>
+        Run(async () => Ok(await commands.Dispatch(new DeleteDocumentCommand(familyId, UserId, documentId, expectedVersion), ct)));
 
     [HttpGet("{documentId:guid}/pdf")]
     [ProducesResponseType(typeof(FileStreamResult), StatusCodes.Status200OK, "application/pdf")]
@@ -118,5 +122,5 @@ public sealed class DocumentsController(ICurrentUser currentUser, ICommandDispat
     }
 }
 
-public sealed record UploadDocumentPdfForm(Guid RequestId, string Title, string Provenance, IFormFile Pdf, bool AllowContentSearch = false);
+public sealed record UploadDocumentPdfForm(Guid RequestId, string Title, string Provenance, IFormFile Pdf, bool AllowContentSearch = false, bool FamilyDocument = true);
 public sealed record ReplaceDocumentPdfForm(Guid RequestId, long ExpectedVersion, IFormFile Pdf);

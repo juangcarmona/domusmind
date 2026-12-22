@@ -3,7 +3,7 @@ import { request } from "../../api/request";
 export type ContentSearchMode = "text" | "semantic";
 
 export interface DocumentContentIndex {
-  state: "disabled" | "pending" | "ready" | "stale" | "unavailable" | "failed";
+  state: "disabled" | "pending" | "ready" | "stale" | "unavailable" | "failed" | "no_text" | "too_large";
   fileRevision: number | null;
 }
 

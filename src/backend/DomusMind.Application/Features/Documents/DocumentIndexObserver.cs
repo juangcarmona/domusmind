@@ -7,12 +7,13 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Documents;
 
 public sealed class DocumentIndexObserver(IDomusMindDbContext db, IDocumentTextExtractor extractor,
-    IDocumentIndexWriteLock serialization, TimeProvider time, IYakerClient? yaker = null)
+    IDocumentIndexWriteLock serialization, TimeProvider time, IYakerClient? yaker = null, DocumentKnowledgeWork? work = null)
 {
     internal const int BatchSize = 3;
 
     public async Task ObserveBatchAsync(CancellationToken ct)
     {
+        if (work is not null) await work.ProcessAsync(ct);
         if (yaker is null) return;
 
         var now = time.GetUtcNow().UtcDateTime;
@@ -53,7 +54,7 @@ public sealed class DocumentIndexObserver(IDomusMindDbContext db, IDocumentTextE
 
     private IQueryable<DocumentContentIndex> Eligible() => db.Set<DocumentContentIndex>()
         .Where(index => index.State == "pending" && index.OperationId != null && index.Profile == extractor.Profile
-            && db.Set<HouseholdDocument>().Any(document => document.Id == index.DocumentId
+            && db.Set<HouseholdDocument>().Any(document => document.Id == index.DocumentId && document.DeletedAtUtc == null
                 && (!index.RequiresTelegramSearchConsent || document.TelegramGroupSearchAllowed
                     && document.TelegramShareFileRevisionId == index.FileId)
                 && document.Revisions.OrderByDescending(file => file.Number).Take(1)

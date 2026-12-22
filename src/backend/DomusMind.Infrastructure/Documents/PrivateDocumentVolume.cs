@@ -14,9 +14,10 @@ internal sealed class DocumentPilotOptions
     public bool? Enabled { get; set; }
     public string? PilotRoot { get; set; }
     public bool SyntheticPilotEnabled { get; set; }
+    public string? DeletionLedgerRoot { get; set; }
 }
 
-internal sealed class PrivateDocumentVolume(IOptions<DocumentPilotOptions> options) : IDocumentStorage
+internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOptions> options) : IDocumentStorage
 {
     private const UnixFileMode PrivateDirectory = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -25,7 +26,9 @@ internal sealed class PrivateDocumentVolume(IOptions<DocumentPilotOptions> optio
     private string? Root => options.Value.PrivateRoot ?? options.Value.PilotRoot;
     public bool IsEnabled => options.Value.Enabled ?? options.Value.SyntheticPilotEnabled;
     public bool IsAvailable => OperatingSystem.IsLinux() && IsEnabled
-        && Root is { } root && Path.IsPathFullyQualified(root) && IsPrivateRoot(root);
+        && Root is { } root && Path.IsPathFullyQualified(root) && IsPrivateRoot(root)
+        && (options.Value.DeletionLedgerRoot is not { } ledger
+            || Path.IsPathFullyQualified(ledger) && IsPrivateRoot(ledger));
 
     public async Task<IStagedPdf> StagePdfAsync(Guid familyId, Stream content, long length, CancellationToken ct)
     {
@@ -199,7 +202,7 @@ internal sealed class PrivateDocumentVolume(IOptions<DocumentPilotOptions> optio
             return ValueTask.CompletedTask;
         }
 
-        private static void FlushDirectory(string path)
+        internal static void FlushDirectory(string path)
         {
             var fd = OpenDirectory(path, 0);
             if (fd is -1) throw new IOException("Unable to open the document volume directory.");

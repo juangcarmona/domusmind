@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { documentsContentApi, type DocumentContentIndex } from "./documentsContentApi";
 import { documentError } from "./documentsApi";
 
-export function DocumentIndexPanel({ familyId, documentId }: { familyId: string; documentId: string }) {
+export function DocumentIndexPanel({ familyId, documentId, automatic = false }: { familyId: string; documentId: string; automatic?: boolean }) {
   const { t } = useTranslation("documents");
   const [index, setIndex] = useState<DocumentContentIndex>();
   const [busy, setBusy] = useState(false);
@@ -18,10 +18,11 @@ export function DocumentIndexPanel({ familyId, documentId }: { familyId: string;
       if (!controller.signal.aborted) setError(documentError(error));
     });
     return () => controller.abort();
-  }, [familyId, documentId]);
+  }, [familyId, documentId, automatic]);
 
   useEffect(() => {
-    if (busy || index?.state !== "pending" || index.fileRevision === null) return;
+    if (busy || !index || index.fileRevision === null
+      || !(index.state === "pending" || automatic && index.state === "unavailable")) return;
     const controller = new AbortController();
     const { signal } = controller;
     const revision = index.fileRevision;
@@ -31,10 +32,12 @@ export function DocumentIndexPanel({ familyId, documentId }: { familyId: string;
     function poll() {
       timer = window.setTimeout(async () => {
         try {
-          const result = await documentsContentApi.refresh(familyId, documentId, revision, signal);
+          const result = automatic
+            ? await documentsContentApi.status(familyId, documentId, signal)
+            : await documentsContentApi.refresh(familyId, documentId, revision, signal);
           if (signal.aborted) return;
           setIndex(result);
-          if (result.state === "pending" && ++attempts < 10) poll();
+          if ((result.state === "pending" || automatic && result.state === "unavailable") && (automatic || ++attempts < 10)) poll();
         } catch (reason) {
           if (!signal.aborted) setError(documentError(reason));
         }
@@ -46,7 +49,7 @@ export function DocumentIndexPanel({ familyId, documentId }: { familyId: string;
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [busy, index?.state, index?.fileRevision, familyId, documentId]);
+  }, [busy, index?.state, index?.fileRevision, familyId, documentId, automatic]);
 
   async function setIndexed(enabled: boolean) {
     if (acting.current) return;
@@ -66,10 +69,10 @@ export function DocumentIndexPanel({ familyId, documentId }: { familyId: string;
   return (
     <section className="documents-panel" aria-label={t("index.heading")}>
       <h2>{t("index.heading")}</h2>
-      <p>{t("index.description")}</p>
+      <p>{t(automatic ? "sharing.automatic" : "index.description")}</p>
       {index && <p role="status">{t(`index.state.${index.state}`)}</p>}
       {error && <p className="documents-error" role="alert">{t(error)}</p>}
-      {index && index.state !== "unavailable" && (
+      {!automatic && index && index.state !== "unavailable" && (
         <div className="documents-actions">
           {index.state !== "ready" && (
             <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void setIndexed(true)}>

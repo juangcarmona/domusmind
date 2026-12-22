@@ -7,20 +7,26 @@ uses-terms:
   - TERM-DOCUMENT
   - TERM-DOCUMENT-ACCESS-POLICY
 ---
+
 ## Rule
 
-A requester may discover document metadata, preview or retrieve content only when authorized for the household and allowed by the Document's explicit access policy. If access depends on a contextual entity, its owning context must also authorize that disclosure. Missing, ambiguous, stale or failed authorization denies access. Association, household membership, uploader identity or manager role alone does not widen restricted access unless an accepted policy explicitly grants it.
+Current household membership and current document policy intersect for every discovery, original, citation and agent answer. New family documents belong to the family: current active members, including later members, may read them while whole-family sharing is enabled. Existing active Adult managers administer these family documents and retain access after a restrictive reader change. The uploader is provenance, not an irrevocable reader of a restricted family document.
+
+An administrator can restrict a family document to selected active readers. Ordinary members, including the uploader, lose access when excluded. Existing private and explicit-grant records retain their prior owner/reader policy; this proposal does not publish them or give managers a blanket legacy-private bypass. Context associations do not grant document access.
+
+Deleted documents are excluded immediately. Current database policy is intersected with retained permission restrictions during recovery; a ledger alone never grants access. Failed or pending withdrawal cannot authorize an original or future answer.
 
 ## Rationale
 
-Household paperwork can contain identity, school, financial, insurance and health-adjacent information. Broad household membership is not sufficient justification for exposing every file.
+Family knowledge should be usable without per-file setup while deliberate restrictions and old private material remain protected. Administration uses the existing family manager role rather than another household role.
 
 ## Examples
 
-- A member-restricted document does not appear in another member's search results or leak its title/date through an Asset inspector.
-- A user authorized to see an Asset but not the linked Document cannot preview or retrieve that file.
-- A signed download URL, if ever used, cannot outlive or bypass the authorization decision that issued it.
+- A newly joined member can read a whole-family menu, but not a restricted contract.
+- A parent administers a family PDF uploaded by a child, including revoking that child's reading access.
+- An Asset remains visible while an unauthorized associated Document and its metadata remain absent.
+- An older database restore cannot bypass a later deletion or reader revocation.
 
 ## Exceptions
 
-No default administrative bypass is defined here. Product owners must decide manager recovery/access rules and child-document policy before acceptance.
+Family administrators retain administration/read authority for family-owned documents. This exception does not transfer to legacy private files or another household, and never overrides deletion.

@@ -16,6 +16,10 @@ public interface IYakerClient
     Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode, int limit,
         IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken cancellationToken = default);
 
+    /// <summary>Confirms a durable source-wide fence. Unsupported/ambiguous replies are never confirmations.</summary>
+    Task<YakerSourceRetirement> RetireSourceAsync(string sourceKey, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new YakerSourceRetirement(false));
+
     Task WithdrawAsync(string sourceKey, string expectedRevision,
         CancellationToken cancellationToken = default);
 
@@ -53,3 +57,5 @@ public sealed class YakerRequestException(HttpStatusCode status, string? code, b
     public bool Retryable { get; } = retryable;
     public string? RequestId { get; } = requestId;
 }
+
+public sealed record YakerSourceRetirement(bool Confirmed);

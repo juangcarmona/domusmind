@@ -14,7 +14,8 @@ public static class DocumentsInfrastructureRegistration
         services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
         services.AddScoped<DocumentIndexObserver>();
-        if (configuration.GetValue<bool>("Yaker:Enabled"))
-            services.AddHostedService<DocumentIndexObservationWorker>();
+        services.AddScoped<ManageDocumentContentIndex>();
+        services.AddScoped<DocumentKnowledgeWork>();
+        services.AddHostedService<DocumentIndexObservationWorker>();
     }
 }

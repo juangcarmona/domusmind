@@ -14,34 +14,35 @@ uses-terms:
   - TERM-DOCUMENT-VERSION
   - TERM-DOCUMENT-ACCESS-POLICY
 ---
+
 ## Goal
 
-Keep a Document current and correctly shared while retaining useful history and explicit lifecycle control.
+Keep documents current and let an existing family administrator control family sharing, revocation and deletion.
 
 ## Trigger
 
-A member needs to correct/replace a file, renew a policy, change permitted members, archive an outdated record or request deletion.
+An administrator changes readers, replaces a family PDF or deletes an unwanted document.
 
 ## Preconditions
 
-The member is authenticated, authorized for the household and permitted to administer this Document under the accepted policy.
+The actor is an active Adult manager of this household for family documents; legacy private documents retain their existing owner policy. No new household role is introduced.
 
 ## Main Flow
 
-1. Member chooses a distinct action: replace file, add renewed/superseding Document, change access, archive, restore or delete.
-2. System confirms consequential access/removal operations and validates the member's authority.
-3. System preserves the prior version or Document history as specified by policy.
-4. System updates discoverability and associations consistently and records an auditable outcome.
+1. The actor chooses whole-family sharing, an explicit restricted reader set, replacement or deletion.
+2. The system revalidates identity/role and the expected document version. Reader selection distinguishes the acting administrator from the uploader.
+3. A restriction immediately removes future disclosure and is retained for recovery. A positive grant is not authoritative until committed; current database authorization always remains necessary.
+4. Replacement preserves immutable bytes internally and automatically queues the current family revision for indexing; old citations do not silently open different bytes.
+5. Delete immediately removes the document from application discovery, originals, contextual links and future agent evidence. The system durably retries permanent index retirement and original-file cleanup.
 
 ## Alternative Flows
 
-- A member restores an archived Document during its retention period.
-- Deletion request is scheduled/soft-deleted pending the approved retention and backup policy.
+A repeated deletion or an uncertain original-upload retry cannot resurrect the document. An unavailable search service leaves retirement pending while the application continues denying access. The user keeps their own separate copy if needed.
 
 ## Failure Conditions
 
-- The action is ambiguous (replacement versus renewal), retention/legal hold rules prevent deletion, or authorization is insufficient.
+Inactive/unauthorized actor, invalid readers or a conflicting version prevents mutation. Recovery must retain/replay newer deletion and restriction records before opening reads.
 
 ## Postconditions
 
-The current accessible state is clear; prior information is retained or removed according to the accepted policy, not silently overwritten.
+Sharing and future answers reflect current authority. Documents have no archive or user restoration workflow. Physical backup expiry is operational policy, not a prerequisite for deleting a document from the application.

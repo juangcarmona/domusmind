@@ -42,7 +42,7 @@ public sealed class SaveTelegramDocumentImport(IDomusMindDbContext db, IDocument
             var before = await imports.AuthorityAsync(intent, checkLiveAudience: true, limit.Token) ?? throw Denied();
             await using var file = await files.OpenAsync(intent.BotId, payload.FileId, intent.Bytes, limit.Token);
             var saved = await ingestion.RegisterAsync(new RegisterPdfCommand(intent.FamilyId, intent.UserId,
-                intent.DocumentRequestId, payload.Title, "Telegram", file.Content, intent.Bytes), limit.Token,
+                intent.DocumentRequestId, payload.Title, "Telegram", file.Content, intent.Bytes, FamilyDocument: intent.ShareWithFamily && intent.AllowGroupSearch), limit.Token,
                 confirmSource: async (document, revision, token) =>
                 {
                     var current = await imports.AuthorityAsync(intent, checkLiveAudience: true, token) ?? throw Denied();
