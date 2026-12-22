@@ -15,6 +15,15 @@ export interface GrantRequest extends Scope { capabilities: Capability[]; readTi
 export interface JobRequest extends Scope { name: string; grantId: string; timeZone: string; atLocal: string; quietStart: string; quietEnd: string; expectedRevision: number }
 export interface Job extends Omit<JobRequest, "expectedRevision"> { id: string; producer: string; state: string; reason: string | null; revision: number; nextAtUtc: string | null; lastState: string | null; lastReason: string | null; lastAtUtc: string | null; isSharedAgendaSchedule: boolean }
 export interface Publications { canManage: boolean; jobs: Job[] }
+export interface LegacyAgendaPublication {
+  id: string;
+  revision: number;
+  name: string;
+  atLocal: string;
+  timeZone: string;
+  nextAtUtc: string | null;
+}
+
 export interface SharedAgendaSettings {
   timeZone: string | null;
   grantId: string | null;
@@ -29,6 +38,8 @@ export interface SharedAgendaSettings {
   lastState: string | null;
   lastReason: string | null;
   existingPublicationName: string | null;
+  legacyPublication?: LegacyAgendaPublication | null;
+  legacyTransitionBlock?: string | null;
 }
 export interface SharedAgendaRequest {
   pairingId: string;
@@ -40,5 +51,13 @@ export interface SharedAgendaRequest {
   publish: boolean;
   atLocal: string;
 }
+export interface ReplaceAgendaPublicationRequest extends Omit<SharedAgendaRequest, "publish"> {
+  legacyJobId: string;
+  expectedLegacyRevision: number;
+  expectedGrantId: string | null;
+  expectedJobId: string | null;
+  confirmReplacement: boolean;
+}
+
 export interface Snapshot { familyId: string; integration: Integration; reads: ReadSettings; publications: Publications; setup: Setup; sharedAgenda: SharedAgendaSettings }
 export type Run = <T>(operation: () => Promise<T>) => Promise<T | undefined>;

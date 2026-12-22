@@ -22,6 +22,7 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<ITelegramPublicLinks, TelegramPublicLinks>();
         services.AddScoped<ITelegramSetupHints, TelegramSetupHints>();
         services.AddScoped<TelegramStreamStore>();
+        services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
         services.AddScoped<TelegramReceiverRecovery>();
         services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
         services.AddScoped<TelegramUpdateProcessor>();

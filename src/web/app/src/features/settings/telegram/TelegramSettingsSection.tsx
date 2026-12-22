@@ -22,7 +22,7 @@ function HouseholdTelegram({ familyId }: { familyId: string }) {
       {!data.integration.enabled && <p>{t("notConfigured")}</p>}
       {data.integration.canManage && (
         <TelegramSharedAgenda
-          key={`${data.integration.pairing?.generation}:${data.sharedAgenda.grantId}:${data.sharedAgenda.grantRevision}:${data.sharedAgenda.jobRevision}`}
+          key={`${data.integration.pairing?.generation}:${data.sharedAgenda.grantId}:${data.sharedAgenda.grantRevision}:${data.sharedAgenda.jobRevision}:${data.sharedAgenda.legacyPublication?.id}:${data.sharedAgenda.legacyPublication?.revision}:${data.sharedAgenda.legacyTransitionBlock}`}
           data={data} run={run}
         />
       )}

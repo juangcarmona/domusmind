@@ -42,10 +42,11 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
         if (job.Revision != revision) throw new TelegramOperationException("configuration_changed");
         return job;
     }
-    public async Task FenceEnableAsync(TelegramPairingRecord pairing, TelegramPublicationJobRecord job, CancellationToken ct)
+    public async Task FenceEnableAsync(TelegramPairingRecord pairing, TelegramPublicationJobRecord job,
+        CancellationToken ct, Guid? replacedLegacyJobId = null)
     {
         var enabled = await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
-            .Where(x => x.PairingId == pairing.Id && x.Id != job.Id && x.State == "Enabled"
+            .Where(x => x.PairingId == pairing.Id && x.Id != job.Id && x.Id != replacedLegacyJobId && x.State == "Enabled"
                 && (job.IsSharedAgendaSchedule || x.IsSharedAgendaSchedule))
             .OrderBy(x => x.IsSharedAgendaSchedule)
             .Select(x => (bool?)x.IsSharedAgendaSchedule).FirstOrDefaultAsync(ct);
@@ -74,7 +75,8 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
         job.State = "Paused"; job.Reason = reason; job.Revision++; job.EnabledRevision = null;
     }
 
-    public async Task SaveAsync(TelegramPublicationJobRecord job, Guid actor, string action, CancellationToken ct)
+    public async Task SaveAsync(TelegramPublicationJobRecord job, Guid actor, string action, CancellationToken ct,
+        ITelegramAgendaSettingsTransaction? transaction = null)
     {
         // Configuration invalidation closes durable old work in the same save; it never recalls an external send.
         var pending = await db.Set<TelegramExecutionRecord>().Where(x => x.JobId == job.Id
@@ -92,6 +94,7 @@ public sealed class TelegramPublicationConfiguration(IDomusMindDbContext db, Tel
         db.Set<TelegramSecurityAuditRecord>().Add(new() { Id = Guid.NewGuid(), PairingId = job.PairingId,
             JobId = job.Id, ActorUserId = actor, Action = action, AtUtc = clock.GetUtcNow().UtcDateTime });
         await TelegramAccess.SaveAsync(db, ct);
+        if (transaction is not null) await transaction.CommitAsync(ct);
         foreach (var id in ids) bodies.Forget(id);
     }
 }

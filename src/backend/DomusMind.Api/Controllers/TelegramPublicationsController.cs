@@ -50,6 +50,12 @@ public sealed class TelegramPublicationsController(ICurrentUser user, ICommandDi
         CancellationToken ct) => Respond(async () =>
         await commands.Dispatch(new SaveTelegramSharedAgendaCommand(familyId, UserId(), request), ct));
 
+    [HttpPost("~/api/families/{familyId:guid}/telegram/shared-agenda/replace")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> ReplaceSharedAgenda(Guid familyId, ReplaceTelegramAgendaPublicationRequest request,
+        CancellationToken ct) => Respond(async () =>
+        await commands.Dispatch(new ReplaceTelegramAgendaPublicationCommand(familyId, UserId(), request), ct));
+
     [HttpPost("~/api/families/{familyId:guid}/telegram/shared-agenda/revoke")]
     [ProducesResponseType<TelegramMutationResult>(200)]
     public Task<IActionResult> RevokeSharedAgenda(Guid familyId, RevokeTelegramSharedAgendaRequest request,

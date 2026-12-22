@@ -17,10 +17,19 @@ Conservar la vigencia, el alcance y la configuración de los trabajos existentes
 
 Las acciones de acceso y horario son independientes. Una concesión de lectura deja intactos los envíos. El horario solo queda habilitado con consentimiento vigente y una revisión confirmada. Usar control de versión e idempotencia por intención. Si una respuesta se pierde, consultar el resultado de esa intención. Una edición confirmada conserva historial y deja inservible la revisión de entrega anterior. Un fallo preserva la última configuración válida, sujeta a que la autoridad todavía esté vigente. Una entrega incierta sigue sin reenvío automático.
 
+## Sustituir un envío anterior
+
+La ficha muestra el nombre, la hora, el huso y la próxima ejecución del envío actual. Conservarlo es la opción inicial. El mismo grupo puede autorizar las consultas sin modificar el trabajo. Para cambiar el envío, elegir «Sustituirlo por el resumen de Agenda», revisar la hora y confirmar de forma explícita.
+
+La confirmación retira el trabajo anterior y habilita el resumen en la misma transacción. Conserva el diario de entregas y la marca del día civil ya tratado. Si el huso cambió, usa el instante registrado de la ocurrencia para convertir la marca. Con varios envíos habilitados, una entrega en curso o un cambio de huso sin historial suficiente, la ficha explica el motivo y permite conservar el envío.
+
 ## Casos de aceptación
 
 | Situación | Resultado |
 | --- | --- |
+| El grupo ya tiene un envío a las 09:00 y el gestor quiere mantenerlo | Abrir la ficha, ver la vista previa y activar sólo consultas conserva el trabajo y su próxima ejecución. |
+| Confirmar el cambio después de una entrega incierta | Conservar el recibo y presentar la primera ejecución elegible del resumen en el siguiente día. |
+| Confirmar tras empezar a enviar el trabajo anterior | Mostrar el bloqueo de la ocurrencia. El envío anterior continúa. |
 | Conectar un grupo verificado y luego crear un plan compartido | El nuevo plan entra en Agenda al corresponder al día. No aparece otra solicitud de permiso. |
 | Preguntar sin horario, al activarlo y después de pausarlo | La consulta sigue disponible con la misma autorización. Las publicaciones se detienen mientras están pausadas. |
 | Incluir un día siguiente o un dato privado de control | Ninguno aparece en la respuesta de hoy. Compartir una fuente es una decisión explícita de su contexto. |

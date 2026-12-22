@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-public sealed class TelegramSharedAgendaPostgreSqlTests
+public sealed partial class TelegramSharedAgendaPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
     public async Task Schedule_preview_uses_the_civil_day_and_quiet_hours_before_any_save()

@@ -1,4 +1,4 @@
-import type { Setup } from "../src/features/settings/telegram/types";
+import type { Setup, SharedAgendaSettings } from "../src/features/settings/telegram/types";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type TestInfo } from "@playwright/test";
@@ -23,13 +23,13 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   let grant: null | Record<string, unknown> = null;
   let jobs: Record<string, unknown>[] = [];
   let sharedWrites = 0;
-  let shared = {
+  let shared: SharedAgendaSettings = {
     timeZone: "Europe/Madrid", grantId: null as string | null, grantRevision: null as number | null,
     consentCurrent: false, consentReason: null, jobId: null as string | null, jobRevision: null as number | null,
     atLocal: null as string | null, publishing: false, nextAtUtc: null as string | null,
     lastState: null, lastReason: null, existingPublicationName: null,
   };
-  let enables = 0, failStatus = false;
+  let enables = 0, replacements = 0, failStatus = false;
   const pattern = /\/api\/families\/[^/]+\/telegram(?:\/|\?|$)/;
   await page.route(pattern, async route => {
     const request = route.request(), url = new URL(request.url()), suffix = url.pathname.split("/telegram")[1], method = request.method();
@@ -78,6 +78,23 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
         consentCurrent: true, jobId: shared.jobId ?? randomUUID(), jobRevision: (shared.jobRevision ?? 0) + 1,
         atLocal: at, publishing: publish, nextAtUtc: publish ? "2030-01-02T08:30:00Z" : null };
       return answer({ id: shared.jobId, state: publish ? "Enabled" : "Paused" });
+    }
+    if (suffix === "/shared-agenda/replace" && method === "POST") {
+      replacements++;
+      expect(body).toEqual({
+        pairingId: pairId, pairingGeneration: integration.pairing?.generation,
+        legacyJobId: shared.legacyPublication?.id, expectedLegacyRevision: shared.legacyPublication?.revision,
+        expectedGrantId: shared.grantId, expectedGrantRevision: shared.grantRevision,
+        expectedJobId: shared.jobId, expectedJobRevision: shared.jobRevision,
+        disclosureRevision: disclosures.revision, consentToSharedAgenda: false,
+        confirmReplacement: true, atLocal: "09:30",
+      });
+      const legacy = jobs.find(job => job.id === shared.legacyPublication?.id)!;
+      legacy.state = "Revoked";
+      legacy.reason = "legacy_agenda_replaced";
+      shared = { ...shared, atLocal: "09:30", publishing: true, nextAtUtc: "2030-01-02T08:30:00Z",
+        legacyPublication: null, legacyTransitionBlock: null, existingPublicationName: null };
+      return answer({ id: shared.jobId, state: "Enabled" });
     }
     if (shared.jobId && suffix === `/jobs/${shared.jobId}/pause`) {
       expect(body?.expectedRevision).toBe(shared.jobRevision);
@@ -184,6 +201,39 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     await info.attach("telegram-synthetic-phone.png", { body: await page.screenshot(), contentType: "image/png" });
     page.once("dialog", dialog => dialog.accept()); await row.getByRole("button", { name: "Revoke job" }).click(); await expect(row).toContainText("Revoked");
+    const legacy = { id: randomUUID(), revision: 4, name: "Synthetic ugly sweater day", atLocal: "09:00",
+      timeZone: "Europe/Madrid", nextAtUtc: "2030-01-02T08:00:00Z" };
+    jobs.push({ ...jobs[0], ...legacy, state: "Enabled", reason: null });
+    await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
+    shared = { ...shared, atLocal: null, legacyTransitionBlock: "multiple_legacy_agenda_publications" };
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(sharing.getByText(/Several Agenda deliveries are enabled/)).toBeVisible();
+    await expect(sharing.getByRole("radio", { name: "Replace it with the Agenda summary" })).toHaveCount(0);
+    shared = { ...shared, legacyPublication: legacy, legacyTransitionBlock: null, existingPublicationName: legacy.name };
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(sharing.getByRole("heading", { name: "Current delivery" })).toBeVisible();
+    await expect(sharing.getByText(/Synthetic ugly sweater day · 09:00 · Europe\/Madrid/)).toBeVisible();
+    await expect(sharing.getByRole("radio", { name: "Keep the current delivery" })).toBeChecked();
+    expect(replacements).toBe(0);
+    await sharing.getByRole("radio", { name: "Replace it with the Agenda summary" }).check();
+    await expect(sharing.getByLabel("Time in Europe/Madrid")).toHaveValue("09:00");
+    await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");
+    await expect(sharing.getByText(/First run of the new summary/)).toBeVisible();
+    const replace = sharing.getByRole("button", { name: "Replace and enable" });
+    await expect(replace).toBeDisabled();
+    await sharing.getByLabel(/I confirm replacing “Synthetic ugly sweater day”/).check();
+    await sharing.getByRole("radio", { name: "Keep the current delivery" }).check();
+    await expect(replace).toHaveCount(0);
+    expect(replacements).toBe(0);
+    await sharing.getByRole("radio", { name: "Replace it with the Agenda summary" }).check();
+    await expect(replace).toBeDisabled();
+    await sharing.getByLabel(/I confirm replacing “Synthetic ugly sweater day”/).check();
+    await audit("legacy-transition-phone");
+    await replace.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(sharing.getByRole("button", { name: "Pause automatic summary" })).toBeVisible();
+    await expect(sharing.getByRole("heading", { name: "Current delivery" })).toHaveCount(0);
+    expect(replacements).toBe(1);
+
     integration.canManage = false; setup.resources = []; setup.suggestedChatId = null;
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(page.getByRole("heading", { name: "Shared read permission" })).toHaveCount(0);

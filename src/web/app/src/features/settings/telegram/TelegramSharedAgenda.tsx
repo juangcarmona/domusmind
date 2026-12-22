@@ -8,19 +8,26 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
   const { t, i18n } = useTranslation("telegram");
   const current = data.sharedAgenda;
   const pairing = data.integration.pairing;
-  const [at, setAt] = useState(current.atLocal ?? "09:00");
+  const zone = current.timeZone;
+  const legacy = current.legacyPublication;
+  const [at, setAt] = useState(current.atLocal ?? (legacy?.timeZone === zone ? legacy.atLocal : "09:00"));
   const [publish, setPublish] = useState(current.publishing);
   const [consent, setConsent] = useState(false);
-  const zone = current.timeZone;
   const showPause = current.publishing && current.jobId !== null && current.jobRevision !== null;
-  const existing = current.existingPublicationName;
+  const block = current.legacyTransitionBlock;
+  const legacyPresent = !!(legacy || block || current.existingPublicationName);
+  const [replace, setReplace] = useState(false);
+  const [confirmReplacement, setConfirmReplacement] = useState(false);
   const available = !!zone && pairing?.state === "Verified" && data.setup.receiverConnected
     && data.integration.enabled && data.reads.disclosures.inboxCaptureUrl !== null;
+  const replacing = !!(available && legacy && !block && replace);
+  const schedules = legacyPresent ? replacing : publish;
+  const canSave = current.consentCurrent || consent;
   const [preview, setPreview] = useState<{ key: string; utc: string | null } | null>(null);
-  const previewKey = JSON.stringify([data.familyId, pairing?.generation, zone, at, current.jobRevision]);
-  const usesSavedTime = current.publishing && at === current.atLocal;
+  const previewKey = JSON.stringify([data.familyId, pairing?.generation, zone, at, current.jobRevision, legacy?.id, legacy?.revision]);
+  const usesSavedTime = !replacing && current.publishing && at === current.atLocal;
   useEffect(() => {
-    if (!available || !publish || !at || usesSavedTime || existing) return;
+    if (!available || !schedules || !at || usesSavedTime) return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       void telegramApi.previewSharedAgenda(data.familyId, at, controller.signal).then(result => {
@@ -28,26 +35,43 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
       }).catch(() => undefined);
     }, 200);
     return () => { window.clearTimeout(timer); controller.abort(); };
-  }, [at, available, data.familyId, existing, previewKey, publish, usesSavedTime]);
+  }, [at, available, data.familyId, previewKey, schedules, usesSavedTime]);
 
   const nextAtUtc = usesSavedTime ? current.nextAtUtc : preview?.key === previewKey ? preview.utc : null;
-  const next = publish && nextAtUtc && zone
+  const next = schedules && nextAtUtc && zone
     ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full", timeStyle: "short", timeZone: zone })
       .format(new Date(nextAtUtc))
     : null;
 
+  const legacyNext = legacy?.nextAtUtc
+    ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "full", timeStyle: "short", timeZone: legacy.timeZone })
+      .format(new Date(legacy.nextAtUtc))
+    : null;
+
   function save() {
-    if (!pairing) return;
-    void run(() => telegramApi.saveSharedAgenda(data.familyId, {
+    if (!pairing || !canSave) return;
+    const request = {
       pairingId: pairing.id,
       pairingGeneration: pairing.generation,
       expectedGrantRevision: current.grantRevision,
       expectedJobRevision: current.jobRevision,
       disclosureRevision: data.reads.disclosures.revision,
       consentToSharedAgenda: !current.consentCurrent && consent,
-      publish,
       atLocal: at,
-    }));
+    };
+    if (replacing && legacy) {
+      if (!confirmReplacement) return;
+      void run(() => telegramApi.replaceAgendaPublication(data.familyId, {
+        ...request,
+        legacyJobId: legacy.id,
+        expectedLegacyRevision: legacy.revision,
+        expectedGrantId: current.grantId,
+        expectedJobId: current.jobId,
+        confirmReplacement,
+      }));
+    } else {
+      void run(() => telegramApi.saveSharedAgenda(data.familyId, { ...request, publish: schedules }));
+    }
   }
 
   return (
@@ -59,7 +83,18 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
       {!current.consentCurrent && current.consentReason && <TelegramReason reason={current.consentReason} />}
       {!zone && <p>{t("sharedAgenda.chooseZone")}</p>}
       {!available && <p>{t("sharedAgenda.needsGroup")}</p>}
-      {existing && <p>{t("sharedAgenda.existingJob", { name: existing })}</p>}
+      {legacy && (
+        <div className="telegram-operation">
+          <h4>{t("sharedAgenda.currentDelivery")}</h4>
+          <p>{t("sharedAgenda.legacySchedule", { name: legacy.name, at: legacy.atLocal, zone: legacy.timeZone })}</p>
+          {legacyNext && <p>{t("nextRun", { date: legacyNext })}</p>}
+        </div>
+      )}
+      {!legacy && current.existingPublicationName && (
+        <p>{t("sharedAgenda.existingJob", { name: current.existingPublicationName })}</p>
+      )}
+      {block && <TelegramReason reason={block} />}
+      {legacyPresent && (!legacy || !!block || !available) && <p>{t("sharedAgenda.keepCurrent")}</p>}
       {available && (
         <form className="telegram-form" onSubmit={(event) => { event.preventDefault(); save(); }}>
           {!current.consentCurrent && (
@@ -68,21 +103,50 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
               {t("sharedAgenda.consent")}
             </label>
           )}
-          <label className="telegram-check">
-            <input type="checkbox" checked={publish} disabled={!!existing}
-              onChange={(event) => setPublish(event.target.checked)} />
-            {t("sharedAgenda.publish")}
-          </label>
-          <label>
-            {t("sharedAgenda.hour", { zone })}
-            <input type="time" required value={at} onChange={(event) => setAt(event.target.value)} />
-          </label>
-          {next && <p>{t("nextRun", { date: next })}</p>}
-          {!next && publish && at && <p>{t("sharedAgenda.preview", { at, zone })}</p>}
-          <button type="submit" className="btn btn-primary"
-            disabled={(!current.consentCurrent && !consent) || (publish && !!existing)}>
-            {t(current.consentCurrent ? "sharedAgenda.save" : "sharedAgenda.activate")}
-          </button>
+          {legacy && !block && (
+            <fieldset>
+              <legend>{t("sharedAgenda.deliveryChoice")}</legend>
+              <label className="telegram-check">
+                <input type="radio" name="agenda-delivery" checked={!replace} onChange={() => {
+                  setReplace(false); setConfirmReplacement(false);
+                }} />
+                {t("sharedAgenda.keep")}
+              </label>
+              <label className="telegram-check">
+                <input type="radio" name="agenda-delivery" checked={replace} onChange={() => setReplace(true)} />
+                {t("sharedAgenda.replace")}
+              </label>
+            </fieldset>
+          )}
+          {!legacyPresent && (
+            <label className="telegram-check">
+              <input type="checkbox" checked={publish} onChange={(event) => setPublish(event.target.checked)} />
+              {t("sharedAgenda.publish")}
+            </label>
+          )}
+          {(!legacyPresent || replacing) && (
+            <label>
+              {t("sharedAgenda.hour", { zone })}
+              <input type="time" required value={at} onChange={(event) => {
+                setAt(event.target.value); setConfirmReplacement(false);
+              }} />
+            </label>
+          )}
+          {next && <p>{t(replacing ? "sharedAgenda.nextReplacement" : "nextRun", { date: next })}</p>}
+          {!next && schedules && at && <p>{t("sharedAgenda.preview", { at, zone })}</p>}
+          {replacing && (
+            <label className="telegram-check">
+              <input type="checkbox" checked={confirmReplacement} onChange={(event) =>
+                setConfirmReplacement(event.target.checked)} />
+              {t("sharedAgenda.confirmReplacement", { name: legacy?.name, at, zone })}
+            </label>
+          )}
+          {(!legacyPresent || replacing || !current.consentCurrent) && (
+            <button type="submit" className="btn btn-primary" disabled={!canSave || (replacing && !confirmReplacement)}>
+              {t(replacing ? "sharedAgenda.submitReplacement" : legacyPresent ? "sharedAgenda.saveReads"
+                : current.consentCurrent ? "sharedAgenda.save" : "sharedAgenda.activate")}
+            </button>
+          )}
         </form>
       )}
       <div className="telegram-actions">

@@ -23,6 +23,8 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramPublicationPolicy>();
         services.AddScoped<TelegramPublicationConfiguration>();
         services.AddScoped<TelegramSharedAgenda>();
+        services.AddScoped<TelegramLegacyAgendaTransition>();
+        services.AddScoped<ICommandHandler<ReplaceTelegramAgendaPublicationCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
         services.AddScoped<IQueryHandler<GetTelegramSharedAgendaQuery, TelegramSharedAgendaSettings>, GetTelegramSharedAgendaHandler>();
         services.AddScoped<ICommandHandler<SaveTelegramSharedAgendaCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
         services.AddScoped<ICommandHandler<RevokeTelegramSharedAgendaCommand, TelegramMutationResult>, RevokeTelegramSharedAgendaHandler>();
