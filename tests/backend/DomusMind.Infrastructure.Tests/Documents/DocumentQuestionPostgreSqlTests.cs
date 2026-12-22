@@ -37,7 +37,12 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Equal(1, citation.StartPage);
         Assert.Equal("Primaria come a las 13:30.", citation.Text);
 
-        var selected = query with { DocumentId = menu.Id, FileRevision = 1 };
+        var selected = query with
+        {
+            DocumentId = menu.Id,
+            FileRevision = 1,
+            Question = "¿A qué hora come primaria por la mañana el 22 de diciembre?",
+        };
         Assert.Equal(menu.Id, Assert.Single((await Ask(pilot, yaker, herd, selected, ct)).Quotes).DocumentId);
         Assert.Equal($"document-{menu.Id:D}", Assert.Single(yaker.LastScope).SourceKey);
         Assert.Single(herd.LastInput!.Evidence);
@@ -93,6 +98,27 @@ public sealed partial class DocumentContentIndexPilotTests
         var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
         Assert.Equal("document_changed", error.Code);
         Assert.Equal(1, herd.Calls);
+    }
+
+    [DocumentQuestionPostgreSqlTheory]
+    [InlineData("What do they eat today?", "en")]
+    [InlineData("What are they serving next Tuesday?", "en")]
+    [InlineData("¿Qué comen hoy?", "es")]
+    [InlineData("¿Qué comen mañana?", "es")]
+    [InlineData("¿Qué comen la semana pasada?", "es")]
+    public async Task RelativeDateRequestsRequireAnExactDateWithoutCallingProviders(string question, string locale)
+    {
+        await using var pilot = await Pilot.CreateAsync();
+        var ct = CancellationToken.None;
+        var yaker = new QuestionIndex();
+        await Enroll(pilot, yaker, "Martes 22: lentejas y fruta.", shared: true, ct);
+        var herd = new QuestionHerd(_ => throw new InvalidOperationException("Relative date reached Herd"));
+        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, question, locale, null, null);
+
+        var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
+        Assert.Equal("document_question_date_required", error.Code);
+        Assert.Equal(0, yaker.NonEmptySearches);
+        Assert.Equal(0, herd.Calls);
     }
 
     [DocumentQuestionPostgreSqlFact]

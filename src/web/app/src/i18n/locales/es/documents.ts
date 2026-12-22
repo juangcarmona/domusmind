@@ -10,6 +10,7 @@ export default {
     insufficient: "No he encontrado información suficiente en los documentos que puedes consultar.",
     unavailable: "Las respuestas no están disponibles en este momento. Puedes seguir buscando o descargando documentos.",
     narrow: "Hay demasiado texto para una respuesta. Acota la pregunta o elige un PDF.",
+    dateRequired: "Indica una fecha concreta en tu pregunta, por ejemplo el 22 de diciembre, en lugar de «hoy».",
     tooLong: "Escribe una pregunta más corta.",
   },
   asset: {

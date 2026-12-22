@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Contracts.Documents;
@@ -11,7 +12,7 @@ public sealed record AskDocumentQuestionQuery(Guid FamilyId, Guid UserId, string
 
 internal sealed record DocumentQuestionScope(MemberId Member, Guid? DocumentId, int? FileRevision);
 
-public sealed class AskDocumentQuestion(SearchDocumentContent search, IHerdDocumentAnswersClient? herd = null)
+public sealed partial class AskDocumentQuestion(SearchDocumentContent search, IHerdDocumentAnswersClient? herd = null)
     : IQueryHandler<AskDocumentQuestionQuery, DocumentQuestionModel>
 {
     public async Task<DocumentQuestionModel> Handle(AskDocumentQuestionQuery query, CancellationToken ct)
@@ -22,6 +23,9 @@ public sealed class AskDocumentQuestion(SearchDocumentContent search, IHerdDocum
 
         var scope = await search.ResolveQuestionScopeAsync(query, ct);
         if (herd is null) throw Unavailable();
+        // The document protocol has no household civil-date context.
+        if (RelativeDate().IsMatch(Whitespace().Replace(question.Normalize(), " ")))
+            throw new DocumentException(422, "document_question_date_required");
         var hits = await search.SearchForQuestionAsync(query, scope, question, ct);
         if (hits.Count == 0) return new("insufficient_evidence", []);
 
@@ -57,6 +61,18 @@ public sealed class AskDocumentQuestion(SearchDocumentContent search, IHerdDocum
 
         return new(answer.Status, citations);
     }
+
+    [GeneratedRegex(
+        @"\b(?:today|yesterday|tomorrow|tonight|hoy|ayer|anoche|anteayer|antier)\b"
+        + @"|\b(?:this|next|last) (?:morning|afternoon|evening|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b"
+        + @"|\b(?:esta (?:semana|tarde|noche)|la semana (?:pasada|que viene)|la próxima semana)\b"
+        + @"|\b(?:este|próximo|pasado) (?:mes|año|lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b"
+        + @"|(?<!la )(?<!media )\bma[nñ]ana\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex RelativeDate();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Whitespace();
 
     private static string QuestionLocale(string? locale) =>
         locale is { Length: > 0 and <= 16 } && locale.All(character => char.IsAsciiLetterOrDigit(character) || character == '-')

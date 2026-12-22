@@ -107,6 +107,7 @@ export function documentError(error: unknown) {
   const { code, status } = error as { code?: string; status?: number };
   switch (code) {
     case "document_index_withdrawal_unconfirmed": return "index.withdrawalUnconfirmed";
+    case "document_question_date_required": return "questions.dateRequired";
     case "document_question_unavailable": return "questions.unavailable";
     case "document_question_evidence_too_large": return "questions.narrow";
     case "document_index_unavailable": return "content.unavailable";

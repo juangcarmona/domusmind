@@ -47,6 +47,10 @@ export async function exerciseDocumentQuestions(page: Page) {
       await route.fulfill({ json: { status: "insufficient_evidence", quotes: [] } });
       return;
     }
+    if (body.question === "What is for lunch today?") {
+      await route.fulfill({ status: 422, json: { code: "document_question_date_required" } });
+      return;
+    }
     if (body.question === "Unavailable model") {
       await route.fulfill({ status: 503, json: { code: "document_question_unavailable" } });
       return;
@@ -69,6 +73,8 @@ export async function exerciseDocumentQuestions(page: Page) {
     await ask("What is the gift bank account?");
     await expect(pane.getByRole("status")).toContainText("enough information");
     await expect(pane).not.toContainText("13:30");
+    await ask("What is for lunch today?");
+    await expect(pane.getByRole("alert")).toContainText("Use a specific date");
     await ask("Unavailable model");
     await expect(pane.getByRole("alert")).toContainText("temporarily unavailable");
     await expect(pane.getByRole("link", { name: "Search within PDFs" })).toBeVisible();

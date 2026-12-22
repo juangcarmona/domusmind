@@ -1,6 +1,6 @@
 # Herd document answers
 
-The authenticated Documents screen can ask across the reader's indexed PDFs or narrow the request to one current PDF. DomusMind calls the restricted Yaker reader, sends bounded excerpts over mTLS and renders literal quotes with local page and revision links. It checks every excerpt's revision and the current member's access again after inference. With no eligible evidence, DomusMind returns insufficient evidence without calling Herd. Search and download retain their existing paths.
+The authenticated Documents screen can ask across the reader's indexed PDFs or narrow the request to one current PDF. DomusMind calls the restricted Yaker reader, sends bounded excerpts over mTLS and renders literal quotes with local page and revision links. It checks every excerpt's revision and the current member's access again after inference. With no eligible evidence, DomusMind returns insufficient evidence without calling Herd. Search and download retain their existing paths. The current wire request has no household civil date. For a relative date such as “today”, the UI asks for a specific date without calling the providers.
 
 The transport follows [Herd's fixture](https://github.com/juangcarmona/herd/blob/99067f42ac6099555a50b13edfd8c731f1608310/tests/fixtures/herd-document-answers-v1.json) at `99067f42ac6099555a50b13edfd8c731f1608310`. The replicated fixture under Infrastructure tests pins the request, reply and bounds. The personal audience is the server-resolved member UUID. The caller never accepts it from the web request.
 
