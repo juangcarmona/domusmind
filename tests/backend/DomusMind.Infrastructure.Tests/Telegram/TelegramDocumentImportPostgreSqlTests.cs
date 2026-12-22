@@ -319,10 +319,10 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                 TelegramMentionFilter.Normalize([raw], bot, allowPdfImports: true), default);
         }
 
-        public async Task ProcessAsync()
+        public async Task ProcessAsync(CancellationToken ct = default)
         {
             await using var scope = fixture.Services.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<TelegramDocumentImportDelivery>().ProcessOneAsync(default);
+            await scope.ServiceProvider.GetRequiredService<TelegramDocumentImportDelivery>().ProcessOneAsync(ct);
         }
 
         public async Task ObserveIndexAsync()

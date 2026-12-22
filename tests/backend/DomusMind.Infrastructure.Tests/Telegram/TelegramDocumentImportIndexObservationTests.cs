@@ -118,6 +118,31 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
+    public async Task Interrupted_first_submission_without_a_receipt_never_promises_pending_progress()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        using var interrupted = new CancellationTokenSource();
+        var yaker = new PendingYaker { BeforePublication = interrupted.Cancel };
+        await using var harness = await CreatePendingHarnessAsync(yaker);
+
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú interrumpido", 72);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => harness.ProcessAsync(interrupted.Token));
+        Assert.Empty(harness.Fixture.Messages.Sent);
+        await harness.ProcessAsync();
+
+        await using var db = harness.Fixture.Open();
+        var import = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
+        Assert.Equal("unavailable", import.IndexState);
+        Assert.Equal("Delivered", import.State);
+        Assert.Equal(1, yaker.Publications);
+        Assert.Equal(0, yaker.Observations);
+        Assert.Null((await db.Set<DocumentContentIndex>().SingleAsync()).OperationId);
+        var receipt = Assert.Single(harness.Fixture.Messages.Sent);
+        Assert.Contains("PDF guardado", receipt.Text);
+        Assert.DoesNotContain("sigue pendiente", receipt.Text);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Pdf_without_extractable_text_remains_openable_and_identifies_the_search_limit()
     {
         if (!OperatingSystem.IsLinux()) return;
@@ -306,6 +331,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     {
         public bool Ready { get; set; }
         public bool FailPublication { get; init; }
+        public Action? BeforePublication { get; init; }
         public Func<Task>? BeforeObservationReturns { get; set; }
         public int Publications { get; private set; }
         public int Observations => ObservationCounts.Values.Sum();
@@ -316,6 +342,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         public Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication, CancellationToken cancellationToken = default)
         {
             Publications++;
+            BeforePublication?.Invoke();
+            cancellationToken.ThrowIfCancellationRequested();
             if (FailPublication) throw new YakerRequestException(HttpStatusCode.ServiceUnavailable, "embeddings_unavailable", true);
             var operation = new YakerOperation(Guid.NewGuid(), sourceKey, publication.Revision, "pending", null, null);
             Operations.Add(operation);

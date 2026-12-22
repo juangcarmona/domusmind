@@ -40,6 +40,20 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
             return;
         }
 
+        if (stored.DocumentId is { } indexedId && indexState is ("pending" or "ready"))
+        {
+            // The import's claim is not a Yaker receipt. Confirm an admitted, current revision
+            // before promising progress or search availability in the group.
+            var observed = await AdmittedIndexStateAsync(stored, indexedId, ct);
+            if (observed != indexState)
+            {
+                await db.Set<TelegramDocumentImportRecord>().Where(x => x.Id == stored.Id
+                    && x.State == "Stored" && x.IndexState == indexState)
+                    .ExecuteUpdateAsync(set => set.SetProperty(x => x.IndexState, observed), ct);
+                indexState = observed;
+            }
+        }
+
         // Persist the attempt before crossing the network. A claimed receipt can never be sent again.
         if (await UpdateStateAsync(stored.Id, stored.State, "Sending", ct) != 1) return;
         if (!await MaySendAsync(stored, stored.DocumentId, ct))
@@ -118,14 +132,29 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         {
             // A lookup can fail after the exact publish operation has been persisted.
             // Keep observing that receipt without submitting the document again.
-            var index = await db.Set<DocumentContentIndex>().AsNoTracking()
-                .SingleOrDefaultAsync(x => x.DocumentId == new DocumentId(documentId) && x.FamilyId == row.FamilyId, ct);
-            if (index is { State: "pending", OperationId: not null }) state = "pending";
+            state = await AdmittedIndexStateAsync(row, documentId, ct);
         }
         catch (Exception) { /* PDF custody is already durable and independent of the index. */ }
         await db.Set<TelegramDocumentImportRecord>().Where(x => x.Id == row.Id && x.IndexState == "pending")
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.IndexState, state), ct);
         return state;
+    }
+
+    private async Task<string> AdmittedIndexStateAsync(TelegramDocumentImportRecord row, Guid documentId, CancellationToken ct)
+    {
+        if (!configuration.GetValue<bool>("Telegram:DocumentGroupSearchEnabled")) return "unavailable";
+        var id = new DocumentId(documentId);
+        var family = new FamilyId(row.FamilyId);
+        var state = await (from document in db.Set<HouseholdDocument>().AsNoTracking()
+            join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
+            where document.Id == id && document.FamilyId == family && index.FamilyId == row.FamilyId
+                && document.TelegramPairingId == row.PairingId && document.TelegramPairingGeneration == row.PairingGeneration
+                && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
+                && document.Revisions.OrderByDescending(file => file.Number).Take(1).Any(file => file.Id == index.FileId)
+                && index.OperationId != null && (index.State == "pending" || index.State == "failed"
+                    || index.State == "ready" && index.ActiveSourceRevision == index.SourceRevision)
+            select index.State).SingleOrDefaultAsync(ct);
+        return state ?? "unavailable";
     }
 
     private async Task<bool> MaySendAsync(TelegramDocumentImportRecord intent, Guid? documentId, CancellationToken ct)
