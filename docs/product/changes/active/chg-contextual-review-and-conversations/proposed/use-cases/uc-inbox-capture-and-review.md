@@ -1,7 +1,7 @@
 ---
 id: UC-INBOX-CAPTURE-AND-REVIEW
 type: use-case
-title: Capture and review a household note
+title: Review retained household notes and proposals
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
@@ -15,41 +15,29 @@ uses-terms:
 
 ## Goal
 
-Record a household thought or assistant action request and, when useful, turn it into an explicitly approved action in an existing product area.
+Read stored household notes, proposal decisions and their results through an authenticated archive link.
 
 ## Trigger
 
-The member has unstructured household information they want to capture or act on, or chooses to hand a supported action request from a household Chat to Inbox.
+A member opens an existing link to the notes archive.
 
 ## Preconditions
 
-- The member is authenticated and belongs to the household.
-- For an assistant-generated item, the request came from a household thread and the member may access the context used.
+The member is authenticated and retains access to the household and record.
 
 ## Main Flow
 
-1. The member captures a text note or explicitly hands a supported household-thread action request to Inbox.
-2. DomusMind stores the item as an Inbox item.
-3. DomusMind may interpret it and show one or more Plan create/update, Task create, Reminder, Timeline Note, and List Item add/update proposals, including unresolved details.
-4. From the originating view or Review proposals, the member opens the same proposal, sees its source and intended target, and can correct missing details.
-5. The member explicitly approves or rejects each proposal.
-6. An approved proposal is handled through its owning product area and the member sees the result.
+1. Open the archived note and read its original text.
+2. Review the stored proposal, recorded decision and any unresolved details.
 
 ## Alternative Flows
 
-- The member may leave the item pending and return through its source, an authenticated link or Review proposals. This destination also provides note capture and access to authorized decisions and history.
-- The member may reject all proposals; no household record is created.
-- A private Chat action request is not copied; the member captures the information in Inbox themselves if they choose.
+Routine Telegram requests use the in-chat action flow. The archive offers no new note capture or approval. Retained API operations and prior decisions keep their original authorization and lifecycle rules.
 
 ## Failure Conditions
 
-- A person without household access cannot read or act on its Inbox items.
-- An incomplete or invalid proposal is not applied; the owning area reports the correction needed.
-- If an approved action fails without applying its household change, the proposal returns to Pending with its details and failure reason. The member can correct it and explicitly approve it again. It is not retried automatically.
-- A List Item proposal for a private or archived list the member cannot edit is not applied.
+An inaccessible record cannot be disclosed. A pending archived proposal does not execute from this view.
 
 ## Postconditions
 
-- The Inbox item and its proposal decisions remain available for household review. An applied proposal links to its result when that result is still accessible.
-- Only explicitly approved proposals that pass their owning area's rules can change household state.
-- An Applied proposal cannot execute its action again.
+Reading the record leaves the note, proposal, result and audit unchanged.

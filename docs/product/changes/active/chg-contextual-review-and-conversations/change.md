@@ -155,61 +155,30 @@ unaffected:
 
 ## Problem
 
-Juan does not see a reason to open Inbox or Chats in day-to-day use. The primary navigation presents both as general destinations. Inbox starts with a text box and a provider inventory. Chats starts with a second conversation list, an `@dm` instruction and another provider inventory. Both pages use hardcoded English in the surface. The product already gives each feature a more specific purpose.
-
-In the current family trial, a note saved into Inbox while interpretation was unavailable. The UI should keep the note and show its interpretation and retry status. Telegram members should resolve routine actionable requests in the originating chat under [the proposed family action flow](../chg-telegram-family-actions/change.md). Contextual web review should link to the pending decision or committed result where that information is authorized.
-
-| Surface | Accepted purpose | What the candidate shows |
-| --- | --- | --- |
-| Inbox | Capture household text and review one proposal at a time before an authorized domain action. Keep the note, decision, failure and applied result distinguishable. | Save and interpret, edit, approve and reject in a separate page. Provider names, models, hosting and protocols precede the work. [Model](../../../model/use-cases/uc-inbox-capture-and-review.md) · [Page](../../../../../src/web/app/src/features/inbox/pages/InboxPage.tsx) |
-| Chats | Persistent household and selected-participant conversations. An explicit `@dm` invocation can answer or stage a supported household-thread action for review. | Separate threads with participant rules, history and provider disclosure. The page mixes member messaging, assistant invocation and operating details. [Model](../../../model/use-cases/uc-chat-use-conversations.md) · [Page](../../../../../src/web/app/src/features/chats/pages/ChatsPage.tsx) |
-| Telegram and Herd | The household bot handles explicit requests in the verified group. The optional Herd specialist uses a separately permitted projection for Agenda or Lists. | One existing Telegram receiver. Telegram and web Chats have distinct audience and retention rules. [ADR-0014](../../../../architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) · [Specialist candidate](../../../../integrations/herd-family-specialist-candidate.md) |
+The web Inbox and Chats sections interrupted household work. Routine Telegram requests could send a member to Inbox to repeat work already started in the group.
 
 ## Intended Product Outcome
 
-Put each everyday job where the family expects to do it. The proposed mobile navigation has the following destinations.
-
-| Entry | Reason to open it |
-| --- | --- |
-| Agenda | See today, the week and upcoming plans, tasks and routines. |
-| Listas | Check what is left to buy or coordinate another shared list. |
-| Comidas | Plan meals and open recipes from that context. |
-| Documentos | Upload or find the paperwork you can access, then read the original. Questions about a document have their own proposal. |
-| Mis cosas | Find an item the household owns and its authorized paperwork. |
-| Más | Reach Áreas for responsibilities, Ajustes for access and integrations, Revisar propuestas for pending items and their history, and Conversaciones for household and private threads. |
-
-Use **Revisar propuesta** from the originating screen when a proposal exists. A plan or shopping-list proposal opens in that context or links to the same review with the source, target, missing details and next action visible. Keep a single **Revisar propuestas** destination that can find pending items, recover a failed action and view decisions. Keep deliberate note capture available there and through any existing authenticated link. Show plain-language data-use disclosure at the moment of interpretation or assistant invocation. Keep effective provider attribution on results. Put provider choices, models and protocols in manager settings or details. Localize labels, errors and recovery paths in the household UI.
-
-Use Telegram as the first conversational entry for the family when the verified integration is active. Keep **Conversaciones** reachable for existing threads, private participant conversations and households without Telegram. Existing `@dm` reads and supported proposals remain usable there. Provide a clear path from a staged item to its review. Herd remains a permitted processor behind DomusMind capabilities. A member can keep using the web without a Telegram account.
+On 22 December 2026 Juan explicitly retired Inbox and Chats from normal DomusMind navigation and directed routine Telegram writes to finish in the group. Existing authenticated links open read-only notes, proposal decisions and conversation history. Agenda, Lists and the existing Telegram receiver remain the everyday surfaces for this slice.
 
 ## Rationale
 
-The two surfaces serve concrete jobs even when they are secondary in navigation. Reviewing a draft from its intended destination reduces the work of finding it. Keeping the standalone history and capture route gives people a stable way back to older and unresolved work.
+Members can finish list and self Plan requests in the conversation where they started. Keeping read-only archive access protects existing history and the ability to review earlier decisions.
 
 ## Affected Product Areas
 
-Inbox, Chats, navigation, localization and links from Agenda, Lists and Telegram. The [accepted proposal lifecycle](../../../model/domain/lifecycles/lc-inbox-proposal.md) still owns the decide/apply distinction. The [private Shepherd proposal](../../../../architecture/09-architecture-decisions/ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md) remains separate. Current receiver ownership and the [Document questions proposal](../chg-document-questions/change.md) have their own decisions.
-
-## Transition and Recovery
-
-1. Keep the existing authenticated `/inbox` and `/chats` routes, sign-in return targets and stable item/thread identifiers. Contextual links open the existing authorized records. Show a safe message if the target has been removed or access has changed.
-2. Add the contextual entry and the secondary destinations before promoting the revised navigation. Try it with an existing pending item, rejected item, applied item, household thread and private thread. Keep note capture, all proposal decisions and original conversation history under their current ACLs and retention rules.
-3. Check that deep links in old Telegram messages and current disclosures still work. The Inbox capture URL also participates in the current Telegram disclosure and publication checks. Keep that URL stable in this cut. A future configuration rename needs a separately reviewed compatibility path.
-4. Roll back navigation without a database migration. Restore the routes to primary navigation through the previous configuration or build. No copying of private messages to Inbox or Telegram, and no move or deletion of stored history in this proposal.
+Desktop and mobile navigation, historical notes and threads, and [the family Telegram action flow](../chg-telegram-family-actions/change.md). Notes, proposal decisions, messages, provider attribution and existing audit records stay under their current access rules.
 
 ## Open Questions
 
-1. Choose the top-level mobile labels and test whether a member with no Telegram can find a pending proposal and a private thread. Recommend keeping Conversaciones in Más until actual use and access needs are reviewed.
-2. Decide whether pending work deserves a visible **Por revisar** shortcut on Agenda or whether contextual links and Más are enough. Review the empty-state path and avoid showing the content of inaccessible items in any count or preview.
-3. Decide later whether any legacy conversation or capture capability can be retired. A future proposal would need usage evidence, a retention and access plan, and a migration or export decision from the owner.
+Any later changes to archival retention or access beyond the existing authenticated deeplinks need a separate decision.
 
 ## Product Acceptance
 
-- A member reviews a staged Agenda or List action from its context and can return later from Revisar propuestas. Approval and domain result appear as separate states. A failed, unapplied action can be corrected and approved again. An applied action cannot run twice.
-- A member without Telegram finds an existing authorized web thread and can still use `@dm`. A member outside a private thread cannot see its history, and a private request stays out of Inbox.
-- Old authenticated links survive sign-in. A layout rollback restores discoverability with the same records, access and lifecycle.
-- The mobile screens read naturally in Spanish. Members can see where a request sends data and which processor answered. Provider setup details are available to the manager through settings.
+- Desktop and mobile navigation omit Inbox and Chats. The existing authenticated URLs still show authorized historical records without forms for new captures or messages.
+- Routine Telegram named-list and self Plan requests finish in the group. An unavailable action or blocked time explains its status there.
+- Existing records and audit remain accessible under the same authorization. Release requires the usual review and merge of this Product Change.
 
 ## Out of Scope
 
-Removing or purging Chats or Inbox, moving Telegram ingress, importing chat history, expanding mutation permissions, and implementing this navigation or a conversational document answer in the currently served pilot.
+Storage deletion, backend API retirement, migration of conversation history, and changes to the web Agenda.

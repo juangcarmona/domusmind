@@ -1,7 +1,7 @@
 ---
 id: UC-CHAT-ASK-ASSISTANT
 type: use-case
-title: A household member asks the Chats assistant
+title: Review retained Chats assistant responses
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 bounded-context: BC-CHATS
@@ -15,41 +15,32 @@ uses-terms:
   - TERM-INBOX-PROPOSAL
   - TERM-ASSISTANT-PROVIDER-TARGET
 ---
+
 ## Goal
 
-Get a concise household answer or prepare a supported change for review using information already available in DomusMind.
+Review a previous assistant response and its provider provenance.
 
 ## Trigger
 
-A member explicitly addresses `@dm` with a question or action request in a Chat thread.
+A member reads a retained conversation through its authenticated archive link.
 
 ## Preconditions
 
-- The member is authorized to use the thread.
-- The assistant can access relevant DomusMind query results under the member's existing permissions.
+The member has current access to the thread.
 
 ## Main Flow
 
-1. The member posts a message that explicitly invokes `@dm`.
-2. DomusMind determines whether the member asked a question or requested a supported action.
-3. For a question, DomusMind retrieves relevant information the member may access and answers in the same thread.
-4. For a supported Plan or List Item create/update request in a household thread, the assistant asks for missing required details and creates an unreviewed Inbox proposal when the request is complete.
-5. The member follows the proposal link from the conversation or opens Review proposals. They review or refine the same Inbox proposal and explicitly approve or reject it.
-6. The owning area applies an approved proposal through its normal authorization and validation rules.
+1. Open the archived conversation.
+2. Identify the assistant message and read its stored content and provider attribution.
 
 ## Alternative Flows
 
-- If the retrieved information does not answer a question, the assistant says it cannot answer from available household information.
-- If a request is unsupported, the assistant explains that and directs the member to the owning product surface.
-- If an action request comes from a private Chat thread, the assistant directs the member to capture it in Inbox; no private message is copied.
+New household requests can be made in Telegram. The archive has no web assistant invocation or link to start an Inbox workflow. Any retained internal API use keeps its prior authorization and proposal rules.
 
 ## Failure Conditions
 
-- If the assistant cannot answer reliably from authorized results, it states that it cannot answer rather than inventing household facts.
-- If the configured provider is unavailable, the member's original message remains in the conversation and no domain record changes.
+Current privacy and thread access rules block disclosure of restricted history.
 
 ## Postconditions
 
-- An assistant response is stored only for an explicit `@dm` invocation.
-- An action proposal remains unapplied until an authorized member approves it through Inbox review.
-- No assistant response directly changes a household record.
+Reading the response does not trigger inference, stage a proposal or change household state.

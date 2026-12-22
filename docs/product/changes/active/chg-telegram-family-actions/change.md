@@ -17,7 +17,7 @@ The family can read shared information in Telegram, but routine changes often se
 
 ## Intended Product Outcome
 
-The verified group is the everyday conversational entry. A real bot mention admits one request. The bot answers or asks for the missing detail in the same chat and links to the authenticated result when a change commits. A household manager should review one household-write policy describing supported actions. Membership, audience, private data and command permissions still apply to every request.
+The verified group is the everyday conversational entry. A real bot mention admits one request. The bot answers or asks for the missing detail in the same chat and links to the authenticated result when a change commits. A bound household manager sees the exact first action and one policy that allows linked members to create named shopping lists and Plans for themselves. Confirm both in the same chat with one expiring code. Membership, audience, private data and command permissions still apply to every request. On 22 December 2026 Juan directed that neither action requires Inbox or web setup.
 
 ## Rationale
 
@@ -49,7 +49,7 @@ Telegram, Agenda, shared lists, Mis cosas, document questions and contextual rev
 
 The local candidate qualifies named shopping-list creation and a self Plan at a specific time. A reply with an exact time continues the original clarification only for the same bound member and confirmed Telegram prompt. It then asks for confirmation in the same chat. A known interval assigned to that member can block the candidate action at preview or confirmation. The test uses PostgreSQL, a synthetic HTTPS Herd endpoint and simulated Telegram. Member-by-member presentation remains open.
 
-Both writes use one default-off manager approval through the existing authenticated shopping-action endpoint. The expanded disclosure requires fresh approval. This API activation is for qualification. The proposed Settings flow should present one household-write policy.
+First use by a bound manager starts with a local Herd preview of the explicit request. A single confirmation records the group policy, executes the displayed action and consumes the offer atomically. Incomplete time requests receive a clarification first. Only the original actor can confirm. Existing read and document approval cannot activate writes. Deployment remains default-off.
 
 ## Out of Scope
 

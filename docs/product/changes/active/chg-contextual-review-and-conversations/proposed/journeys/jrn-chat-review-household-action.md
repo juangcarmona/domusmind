@@ -1,7 +1,7 @@
 ---
 id: JRN-CHAT-REVIEW-HOUSEHOLD-ACTION
 type: journey
-title: Turn a household Chat request into a reviewed action
+title: Review a historical household Chat action
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 steps:
@@ -16,27 +16,22 @@ provenance:
 
 ## Intended Outcome
 
-A member turns a supported Plan creation request into a household commitment after reviewing its proposal.
+A member can recover the context for an earlier Plan proposal and see whether it was applied.
 
 ## Entry Conditions
 
-The member has access to a household Chat thread, Inbox and the Calendar action.
+The member has access to the retained conversation and note records.
 
 ## Journey Narrative
 
-1. The member explicitly asks @dm to prepare a Plan in a household thread.
-2. The assistant clarifies required details and stages an unreviewed Inbox proposal.
-3. The member follows the proposal from the conversation or opens Review proposals. They review the same Inbox item and explicitly approve its proposal.
-4. Inbox invokes Calendar, which checks its own authorization and validation rules before creating the Plan.
-5. The proposal records the successful result and links to it.
+1. Open an authenticated link to the archived conversation and review the original request.
+2. Open the notes archive to review the retained proposal and its decision.
+3. Check any resulting Plan in Agenda under its usual access rules.
 
 ## Variants and Branches
 
-- The member can refine, reject or leave the proposal pending.
-- Supported Plan updates and List Item additions or updates use their owning area's action at step 4.
-- A private Chat request is not copied. The member chooses what to enter in Inbox.
-- An invalid or unauthorized action is not applied. A failed, unapplied action returns the proposal to Pending with its reason. The member may correct and explicitly approve it again; an Applied proposal cannot execute again.
+An archived proposal may be pending, rejected or applied. Its recorded lifecycle and audit remain readable. The archives do not retry an action or accept a new confirmation.
 
 ## Completion Conditions
 
-The approved action has succeeded in its owning area and the proposal is Applied. Staging or approval alone does not satisfy this condition.
+The member can distinguish the recorded request, proposal decision and any resulting household commitment.

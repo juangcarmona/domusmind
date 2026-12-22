@@ -1,7 +1,7 @@
 ---
 id: UC-CHAT-USE-CONVERSATIONS
 type: use-case
-title: Household members use conversations
+title: Read retained household conversations
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 bounded-context: BC-CHATS
@@ -14,37 +14,29 @@ uses-terms:
 
 ## Goal
 
-Coordinate with household members through a persistent conversation.
+Read an existing household conversation and its history.
 
 ## Trigger
 
-A household member opens Conversations from the secondary navigation or an authenticated link, or starts a conversation with household members.
+A member opens an authenticated conversation archive link.
 
 ## Preconditions
 
-- The member is authenticated and has access to the household.
-- A conversation's participants belong to that household.
+The member retains household access and is eligible for the selected thread.
 
 ## Main Flow
 
-1. The member opens a conversation they participate in or creates a conversation with household members.
-2. The member reads the conversation history available to them.
-3. The member posts a text message.
-4. The message appears in the conversation for its participants.
+1. Open the conversation archive and select an authorized thread.
+2. Read the preserved messages and provider attribution.
 
 ## Alternative Flows
 
-- A household member can use Conversations when Telegram is absent. Existing web threads remain available only to their authorized audience.
-- A member may start a private conversation with selected household members instead of a household group conversation.
-- A member may address `@dm` in a message to ask a question; the assistant behavior is described by UC-CHAT-ASK-ASSISTANT.
+Routine family conversation takes place in Telegram. The web archive has no message composer or navigation entry.
 
 ## Failure Conditions
 
-- A member who is not a participant cannot read or post to a private conversation.
-- A member without access to the household cannot read or post in its conversations.
-- The product rejects a conversation that includes a person from another household.
+A member without current thread access cannot read its history.
 
 ## Postconditions
 
-- A posted message is retained in its conversation history.
-- Only authorized participants can access a private conversation and its messages.
+Reading a conversation does not modify its participants, messages or audit.
