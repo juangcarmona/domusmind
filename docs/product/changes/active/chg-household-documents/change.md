@@ -97,3 +97,11 @@ Other cross-context targets, image uploads, OCR, external-folder sync, general a
 ## Owner-directed family administration increment — proposed
 
 The 22 December owner decisions select automatic family indexing at upload, current-member family access, existing Adult-manager administration, immediate revocation/deletion for future answers and no document archive. Preserve all old private/explicit-grant rows as such. New family documents can be restricted; the uploader has no unrevocable private-owner bypass in that scope. A retained filesystem deletion/permission ledger intersects database access after recovery; positive grants are never issued by the ledger alone. Permanent source retirement uses a distinct Yaker receipt; unsupported servers keep retirement pending and the application keeps the document unavailable. The owner retains their recovery key; no independent custodian role is required. The optional server-local fallback remains undecided. This increment and its ADR remain proposals, not accepted model changes or permission to deploy.
+
+## Next ingestion increment
+
+DomusMind should own local PDF rendering, OCR, layout extraction and the citation map. Run the proposed experiment at the existing ingestion boundary with bounded page count, time and memory. Keep the original unchanged and publish only derived text under a new extraction profile and exact revision. Yaker owns indexing and revision retirement. Herd receives authorized excerpts for answers.
+
+Record coverage per original revision independently of retrieval readiness. Track pages with usable text and pages still unresolved. Keep legacy coverage unknown. Preserve typed failures with a safe stage, code and retryability. A ready Yaker operation establishes that its published passages are searchable. It cannot certify complete extraction or the layout of a table.
+
+Qualify a synthetic school calendar with native and scanned pages, neighboring days and two diets. Require an exact civil date, menu variant, dish and current page citation for an answer. Missing or ambiguous cells must report insufficient evidence or partial coverage. Include interrupted extraction, inaccessible originals and retirement of the previous revision. OCR is a proposed follow-up.

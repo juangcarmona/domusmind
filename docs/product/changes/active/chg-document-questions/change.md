@@ -43,7 +43,7 @@ Household Documents, the optional Telegram document reader and the disclosed loc
 1. Confirm the wording and placement of the web explanation. Confirm how the manager reviews the durable group capability and what happens when its disclosure or audience changes.
 2. Decide the semantics of a future **Compartir con el hogar** preset when a member joins or leaves. Today's web reader grants and the explicit Telegram roster share differ. Asset associations preserve the document's own access rules.
 3. Accept the evidence and response contract with Herd, including budgets, retention, failure semantics and the evidence required before a fact can be shown.
-4. Decide real-file custody in [#247](https://github.com/juangcarmona/domusmind/issues/247) and [#248](https://github.com/juangcarmona/domusmind/issues/248). OCR and its consent, indexing and error model need their own review.
+4. Decide real-file custody in [#247](https://github.com/juangcarmona/domusmind/issues/247) and [#248](https://github.com/juangcarmona/domusmind/issues/248). Review the [proposed ingestion increment](../chg-household-documents/change.md#next-ingestion-increment) for local OCR, layout and bounded processing. Document answers consume coverage and typed failure separately from retrieval readiness.
 
 ## Product Acceptance
 
@@ -57,7 +57,7 @@ Household Documents, the optional Telegram document reader and the disclosed loc
 | Revoke the reader, change the Telegram audience, withdraw the index or replace the PDF while a question is in progress. | Suppress the affected answer and citations. A previously delivered Telegram message is subject to Telegram's own retention and deletion behavior. |
 | The local answer processor is down or returns unsupported evidence. | Explain that a composed answer is unavailable. Show separately authorized current passages if search succeeded. If retrieval itself is unavailable, say so and keep Documents reachable. |
 | No current passages can answer while an eligible file is still indexing or its index has failed. | Disclose the indexing state for the authorized scope without naming unavailable files. Keep the original accessible under its current permissions. |
-| A document has both readable and image-only pages. | Cite supported facts from readable pages. An unanswered question does not establish that the omitted pages lack the fact. |
+| A school menu has both readable and image-only pages. | Cite the named diet, day and dish only when the current evidence establishes their relationship. Describe what was planned. If coverage is incomplete, report that gap when a fact cannot be grounded. |
 
 ## Out of Scope
 

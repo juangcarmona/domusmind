@@ -27,7 +27,8 @@ Use `shopping.create` with `name` and `agenda.create` with `title`, ISO civil `d
 
 ## Consequences
 
-- The first slice can qualify the existing receiver with a local planner substitute. A shared wire schema, workload identity and actual Herd integration require joint qualification.
+- The candidate consumes the shared planner envelope on the existing dedicated family mTLS runtime. Local tests use a synthetic HTTPS provider. Joint qualification with the authorized Herd build and local model remains open.
+- Only a confirmed prompt can admit a short clock reply from the same bound actor. DomusMind continues the original message with the chosen time and retains a separate command confirmation and receipt.
 - The result and delivery outcome remain distinct after an uncertain send. Consent changes can suppress a reply and do not undo a committed domain change.
 - A future receiver transfer needs an independently reviewed migration preserving the active cursor, binding and publication history with a single polling owner.
 

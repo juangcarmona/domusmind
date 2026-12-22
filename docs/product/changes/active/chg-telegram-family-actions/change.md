@@ -47,7 +47,9 @@ Telegram, Agenda, shared lists, Mis cosas, document questions and contextual rev
 | Temperature in a named living room | Resolve an authorized Home Assistant connection, site, room and sensor. Ask when ambiguous and report unavailable when there is no verified route. |
 | «Qué comieron ayer» | Use the household date and authorized document evidence. Indexing in progress, unavailable indexing and insufficient evidence have distinct replies. A quotation can establish a fact on a covered page. |
 
-The local candidate qualifies confirmed named-list creation with an in-process planner substitute and simulated Telegram. It uses a separate default-off manager approval through the existing authenticated shopping-action endpoint. That API seam does not choose the final Settings experience. Agenda time clarification and an advisory check for an explicitly timed commitment are exercised locally. The Plan write, continuation from a short clarification reply and member-by-member presentation still need implementation.
+The local candidate qualifies named shopping-list creation and a self Plan at a specific time. A reply with an exact time continues the original clarification only for the same bound member and confirmed Telegram prompt. It then asks for confirmation in the same chat. A known interval assigned to that member can block the candidate action at preview or confirmation. The test uses PostgreSQL, a synthetic HTTPS Herd endpoint and simulated Telegram. Member-by-member presentation remains open.
+
+Both writes use one default-off manager approval through the existing authenticated shopping-action endpoint. The expanded disclosure requires fresh approval. This API activation is for qualification. The proposed Settings flow should present one household-write policy.
 
 ## Out of Scope
 
