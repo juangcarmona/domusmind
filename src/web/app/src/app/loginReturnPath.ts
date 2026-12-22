@@ -7,7 +7,12 @@ const knownRoutes = new RegExp(
 );
 
 export function loginReturnPath(pathname: string, search: string, hash = ""): string {
-  if (!knownRoutes.test(pathname) || /[\u0000-\u0020\u007f]/.test(pathname + search + hash)) return "/";
+  if (!knownRoutes.test(pathname)) return "/";
+  const hasControlOrSpace = Array.from(pathname + search + hash).some(character => {
+    const code = character.charCodeAt(0);
+    return code <= 32 || code === 127;
+  });
+  if (hasControlOrSpace) return "/";
   if ((search && !search.startsWith("?")) || (hash && !hash.startsWith("#"))) return "/";
   return pathname + search + hash;
 }
