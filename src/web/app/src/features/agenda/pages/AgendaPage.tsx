@@ -48,6 +48,7 @@ export function AgendaPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation("agenda");
+  const { t: tMeals } = useTranslation("mealPlanning");
   const isMobile = useIsMobile();
 
   const isHousehold = memberId === undefined;
@@ -126,12 +127,16 @@ export function AgendaPage() {
             const dayOffset = days.indexOf(slot.dayOfWeek);
             if (dayOffset < 0) continue;
             const date = addDays(mealWeekStart, dayOffset);
-            const title = slot.label?.trim() || slot.notes?.trim() || slot.mealType;
+            const typeLabel = tMeals(`mealTypes.${slot.mealType}` as Parameters<typeof tMeals>[0], {
+              defaultValue: tMeals("title"),
+            });
+            const title = slot.label?.trim() || slot.notes?.trim();
             const meals = mealsByDate.get(date) ?? [];
             meals.push({
               id: `meal:${date}:${slot.mealType}`,
-              title: `${slot.mealType}: ${title}`,
+              title: title ? `${typeLabel}: ${title}` : typeLabel,
               mealType: slot.mealType,
+              mealTypeLabel: typeLabel,
               notes: slot.notes,
               isOptional: slot.isOptional,
             });
@@ -150,7 +155,7 @@ export function AgendaPage() {
         setGridLoading(false);
       }
     },
-    [familyId, mealPlanWeekStarts, t],
+    [familyId, mealPlanWeekStarts, t, tMeals],
   );
 
   useEffect(() => {

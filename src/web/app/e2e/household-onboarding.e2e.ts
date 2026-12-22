@@ -435,7 +435,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
 
     await test.step("plan a meal, request its shared shopping list, and see the meal in Agenda", async () => {
       const weekStart = getHouseholdWeekStart(family.firstDayOfWeek);
-      const recipeName = `E2E dinner ${runKey.slice(0, 8)}`;
+      const recipeName = `E2E snack ${runKey.slice(0, 8)}`;
       const recipeResponse = await page.request.post("/api/recipes", {
         headers: { Authorization: `Bearer ${accessToken}` },
         data: {
@@ -446,7 +446,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
           prepTimeMinutes: 10,
           cookTimeMinutes: 20,
           servings: 2,
-          allowedMealTypes: ["Dinner"],
+          allowedMealTypes: ["AfternoonSnack"],
           ingredients: [
             { name: `E2E pasta ${runKey.slice(0, 8)}`, quantity: 1, unit: "pack" },
             { name: `E2E tomato ${runKey.slice(0, 8)}`, quantity: 2, unit: "cans" },
@@ -464,7 +464,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
       ]);
       await page.setViewportSize({ width: 1280, height: 800 });
       const firstDayColumn = page.locator(".mp-week-grid-day-col").first();
-      await firstDayColumn.getByRole("button", { name: "Dinner" }).click();
+      await firstDayColumn.getByRole("button", { name: "Afternoon", exact: true }).click();
       await page.getByRole("button", { name: "Recipe", exact: true }).click();
       await page.getByRole("button", { name: recipeName }).click();
       await page.getByRole("button", { name: "Save" }).click();
@@ -485,8 +485,12 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await expect(page.getByText(`E2E pasta ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
       await expect(page.getByText(`E2E tomato ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
 
+      await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/agenda?date=${weekStart}`);
-      await expect(page.getByText(new RegExp(`Dinner: ${recipeName}`))).toBeVisible();
+      const meal = page.locator(".wg-item--meal").filter({ hasText: recipeName });
+      await expect(meal.getByText(`Afternoon: ${recipeName}`, { exact: true })).toBeVisible();
+      await expect(meal.locator(".wg-item-readonly-cue")).toHaveText("Afternoon");
+      await expect(meal).not.toContainText("AfternoonSnack");
     });
 
     await test.step("use household chat and explicitly invoke the read-only assistant", async () => {
