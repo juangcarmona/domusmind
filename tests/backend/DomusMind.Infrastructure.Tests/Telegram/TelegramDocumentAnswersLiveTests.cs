@@ -82,9 +82,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             while (!await IsReady(f, imported, indexTimeout.Token))
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(300), indexTimeout.Token);
+                f.Clock.Now = DateTimeOffset.UtcNow;
                 await harness.ObserveIndexAsync();
             }
 
+            f.Clock.Now = DateTimeOffset.UtcNow;
             var before = f.Messages.Sent.Count;
             var execution = await harness.Answers.Mention("@fixture_bot ¿Qué dice el comedor del lunes?", 231);
             Assert.True(await harness.Answers.Produce(execution));
