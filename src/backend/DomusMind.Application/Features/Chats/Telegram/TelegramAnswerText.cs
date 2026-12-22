@@ -23,7 +23,9 @@ public static class TelegramAnswerText
             result.AppendLine($"• {row.Kind}: {parent}{check}{SingleLine(row.Title)}" +
                 (row.Kind is "Lista" or "Elemento" or "Área" && row.Date is null ? "" : $" · {date}{time}{end}") + owner);
         }
-        if (projection.Truncated) result.AppendLine("Hay más resultados; acota la fecha o los recursos para verlos. Esta respuesta está limitada a 20 elementos.");
+        if (projection.Truncated) result.AppendLine(projection.Capability == "Lists"
+            ? "Vista parcial: abre Listas en DomusMind para consultar todos los elementos."
+            : "Hay más resultados; acota la fecha o los recursos para verlos. Esta respuesta está limitada a 20 elementos.");
         result.Append(projection.Coverage); return result.ToString();
     }
 
@@ -41,7 +43,7 @@ public static class TelegramAnswerText
             };
             result.AppendLine($"• {SingleLine(asset.Title)} · {category}");
         }
-        if (projection.Truncated) result.AppendLine("Abre Mis cosas en DomusMind para consultar el inventario completo.");
+        if (projection.Truncated) result.AppendLine("Vista parcial: abre Mis cosas en DomusMind para consultar el inventario completo.");
         return result.ToString();
     }
 
@@ -107,11 +109,12 @@ public static class TelegramAnswerText
         return context;
     }
 
-    public static IReadOnlyList<string> Parts(string attribution, string body, string? appReadUrl = null)
+    public static IReadOnlyList<string> Parts(string attribution, string body, string? appReadUrl = null,
+        string readLabel = "Consulta DomusMind")
     {
         attribution = SingleLine(attribution);
         if (attribution.Length > 512) throw new TelegramOperationException("attribution_invalid");
-        var readHint = appReadUrl is null ? "" : "\nConsulta DomusMind: " + appReadUrl;
+        var readHint = appReadUrl is null ? "" : $"\n{readLabel}: {appReadUrl}";
         var maximum = 3500 - attribution.Length - 20; var chunks = new List<string>(); var current = new StringBuilder();
         var elements = StringInfo.GetTextElementEnumerator(body);
         while (elements.MoveNext())

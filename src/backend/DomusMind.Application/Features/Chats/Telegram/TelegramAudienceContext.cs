@@ -16,18 +16,21 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
 public sealed class TelegramAudienceContext(IDomusMindDbContext db)
 {
-    private const int Limit = 20;
+    private const int ScopedReadLimit = 20;
+    private const int HouseholdDirectLimit = 64;
     public async Task<TelegramReadProjection> ReadAsync(AuthorizedTelegramRead authorization, TelegramQuestion question, CancellationToken ct)
     {
         var scope = authorization.Scope; var capability = question.Capability;
         if (capability is null || !scope.Allows(capability) || question.To < question.From
             || question.To.DayNumber - question.From.DayNumber > 30) throw new TelegramOperationException("read_scope_denied");
-        var householdDay = capability == "Agenda" && question.From == question.To
+        var directHouseholdRead = !question.NeedsInference && scope.AllSharedResources
             && authorization.Grant.ExpiresAtUtc is null
             && TelegramSharedAgenda.IsHouseholdReadScope(TelegramReadScope.Parse(authorization.Grant)?.Capabilities ?? []);
-        // The direct household day can use more of the existing four-part delivery budget.
-        // Legacy scheduled publications and specialist projections keep their established limits.
-        var limit = householdDay ? 64 : Limit;
+        var householdDay = directHouseholdRead && capability == "Agenda" && question.From == question.To;
+        // Full household reads can use more of the existing four-part delivery budget.
+        // Narrow grants and any model context keep the smaller bound.
+        var limit = householdDay || directHouseholdRead && capability is ("Lists" or "Assets")
+            ? HouseholdDirectLimit : ScopedReadLimit;
         var family = FamilyId.From(authorization.Pairing.FamilyId); var rows = new List<TelegramReadRow>();
         var all = scope.AllSharedResources; var sourceTruncated = false;
         if (capability == "Agenda")

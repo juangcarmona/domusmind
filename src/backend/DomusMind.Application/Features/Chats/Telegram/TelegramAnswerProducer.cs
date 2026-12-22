@@ -20,9 +20,11 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
     {
         var question = TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow());
         var requester = authorization.RequesterName ?? "Consulta de grupo";
-        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa", string? readUrl = null) =>
+        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa",
+            string? readUrl = null, string readLabel = "Abrir Agenda", bool appendLink = true) =>
             new(TelegramAnswerText.Parts(requester + " · " + producer,
-                readUrl is null ? text : text + "\nAbrir Agenda: " + readUrl, readUrl ?? AppReadUrl), producer);
+                readUrl is null || !appendLink ? text : text + $"\n{readLabel}: {readUrl}", readUrl ?? AppReadUrl,
+                readUrl is null ? "Consulta DomusMind" : readLabel), producer);
         if (question.IsAction) return Direct(CaptureInstruction());
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
@@ -30,9 +32,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         if (question.NeedsInference && !question.RequestsHerd && !authorization.Grant.AllowInference)
             return Direct("Este permiso sólo permite consultas directas. Pregunta por Agenda, Tareas, Listas compartidas o Áreas; la inferencia necesita autorización explícita.");
         var agendaDay = question.Capability == "Agenda" && question.From == question.To && (!question.NeedsInference || question.RequestsHerd);
-        var agendaUrl = agendaDay && AppReadUrl is { } url
-            ? new Uri(new Uri(url), FormattableString.Invariant($"agenda?date={question.From:yyyy-MM-dd}")).AbsoluteUri
-            : null;
+        var agendaUrl = agendaDay ? AppSectionUrl(FormattableString.Invariant($"agenda?date={question.From:yyyy-MM-dd}")) : null;
         TelegramReadProjection projection;
         try { projection = await context.ReadAsync(authorization, question, ct); }
         catch (Exception error) when (agendaDay && (error is TelegramOperationException or TimeoutException
@@ -56,9 +56,11 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         }
         if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
         if (question.Capability == "Assets" && !question.NeedsInference)
-            return Direct(TelegramAnswerText.RenderAssets(projection));
-        if (question.PendingShopping && !question.NeedsInference)
-            return Direct(TelegramAnswerText.RenderPendingShopping(projection));
+            return Direct(TelegramAnswerText.RenderAssets(projection),
+                readUrl: AppSectionUrl("assets"), readLabel: "Abrir Mis cosas", appendLink: projection.Truncated);
+        if (question.Capability == "Lists" && !question.NeedsInference)
+            return Direct(question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection) : TelegramAnswerText.Render(projection),
+                readUrl: AppSectionUrl("lists"), readLabel: "Abrir Listas", appendLink: projection.Truncated);
         if (!question.NeedsInference) return Direct(TelegramAnswerText.Render(projection));
         try
         {
@@ -78,6 +80,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         { return Direct("El contexto es demasiado extenso. Acota la consulta."); }
     }
     private string? AppReadUrl => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), ".").AbsoluteUri : null;
+    private string? AppSectionUrl(string path) => AppReadUrl is { } url ? new Uri(new Uri(url), path).AbsoluteUri : null;
     private string CaptureInstruction() => links.InboxCaptureUrl is { } url
         ? "Para realizar cambios, abre Inbox en DomusMind, captura allí la petición y revisa la propuesta antes de aprobarla: " + url
         : "Para realizar cambios, abre DomusMind → Inbox, captura allí la petición y revisa la propuesta antes de aprobarla.";
