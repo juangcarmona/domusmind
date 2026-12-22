@@ -3,6 +3,7 @@
 
 import { useTranslation } from "react-i18next";
 import { ContextChip } from "../../../components/ContextChip";
+import { ListKindField, type SelectableListKind } from "./ListKindField";
 import { IconTrash, IconChevronDown } from "./ListsIcons";
 import type { GetSharedListDetailResponse } from "../../../api/types/listTypes";
 
@@ -16,6 +17,7 @@ interface ListMetaInspectorContentProps {
   saving: boolean;
   deleting: boolean;
   error: string | null;
+  onKindChange: (kind: SelectableListKind) => void;
   onColorChange: (color: string) => void;
   onClearColor: () => void;
   onLinkedEventClick: () => void;
@@ -34,6 +36,7 @@ export function ListMetaInspectorContent({
   saving,
   deleting,
   error,
+  onKindChange,
   onColorChange,
   onClearColor,
   onLinkedEventClick,
@@ -56,8 +59,11 @@ export function ListMetaInspectorContent({
         />
         <div className="li-list-inspector__identity-text">
           <strong>{detail.name}</strong>
-          <span>{detail.kind}</span>
         </div>
+      </div>
+
+      <div className="li-list-inspector__section">
+        <ListKindField kind={detail.kind} saving={saving} onChange={onKindChange} />
       </div>
 
       <div className="li-list-inspector__section">

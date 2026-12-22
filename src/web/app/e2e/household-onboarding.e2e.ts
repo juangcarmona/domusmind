@@ -341,6 +341,34 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await page.goto(`/lists/${list.listId}`);
     await expect(page.getByRole("textbox", { name: "Add item" })).toBeVisible();
 
+    await test.step("classify existing and new shopping lists from mobile Lists", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const chooseList = page.locator(".lists-mobile-header__trigger");
+      await chooseList.click();
+      const kind = page.getByLabel("Kind", { exact: true });
+      const changing = page.waitForResponse(response => response.request().method() === "PATCH"
+        && response.url().endsWith(`/api/shared-lists/${list.listId}`));
+      await kind.selectOption("shopping");
+      const changed = await changing;
+      expect(changed.ok()).toBeTruthy();
+      expect(await changed.json()).toMatchObject({ kind: "shopping" });
+
+      await page.reload();
+      await chooseList.click();
+      await expect(kind).toHaveValue("shopping");
+      await page.getByRole("button", { name: /New list/ }).click();
+      await page.getByLabel("List name").fill("Groceries from mobile");
+      await page.getByLabel("Kind", { exact: true }).selectOption("shopping");
+      const creating = page.waitForResponse(response => response.request().method() === "POST"
+        && response.url().endsWith("/api/shared-lists"));
+      await page.getByRole("button", { name: "Create", exact: true }).click();
+      const created = await creating;
+      expect(created.status()).toBe(201);
+      expect(await created.json()).toMatchObject({ name: "Groceries from mobile", kind: "shopping" });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/lists/${list.listId}`);
+    });
+
     await test.step("propagate an added item to the other open browser without refresh", async () => {
       const addItem = page.getByRole("textbox", { name: "Add item" });
       await addItem.fill("Apples");

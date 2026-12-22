@@ -475,6 +475,7 @@ const listsSlice = createSlice({
     builder.addCase(updateSharedListMetadata.fulfilled, (state, action) => {
       if (state.detail?.listId === action.payload.listId) {
         state.detail.name = action.payload.name;
+        state.detail.kind = action.payload.kind;
         state.detail.areaId = action.payload.areaId;
         state.detail.color = action.payload.color;
       }

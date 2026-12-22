@@ -38,6 +38,7 @@ import { EditEntityModal } from "../../editors/components/EditEntityModal";
 import { ListsAddTemporalPanel } from "../components/ListsAddTemporalPanel";
 import { ListItemInspectorContent } from "../components/ListItemInspectorContent";
 import { ListMetaInspectorContent } from "../components/ListMetaInspectorContent";
+import { ListKindField, type SelectableListKind } from "../components/ListKindField";
 import { IconGrid, IconList, IconOptions, IconCalendar, IconBell, IconRepeat, IconTrash, IconChevronDown } from "../components/ListsIcons";
 import { toLocalInput, fromLocalInput, formatListItemUpdatedDate, parseRepeat, serializeRepeat, WEEK_DAYS } from "../utils";
 import { useListChangeStream } from "../useListChangeStream";
@@ -390,6 +391,17 @@ export function ListsPage() {
     setListMetaSaving(false);
   }
 
+  async function handleListKindChange(kind: SelectableListKind) {
+    if (!activeListId || detail?.listId !== activeListId || listMetaSaving) return;
+    setListMetaSaving(true);
+    setListMetaError(null);
+    const result = await dispatch(updateSharedListMetadata({ listId: activeListId, kind }));
+    if (!updateSharedListMetadata.fulfilled.match(result)) {
+      setListMetaError((result.payload as string) ?? t("listMetaUpdateError"));
+    }
+    setListMetaSaving(false);
+  }
+
   async function handleItemContextChange(field: "itemAreaId" | "targetMemberId", value: string) {
     if (!selectedItem || !activeListId) return;
     const { itemId } = selectedItem.item;
@@ -575,6 +587,7 @@ export function ListsPage() {
       saving={listMetaSaving}
       deleting={deleting}
       error={listMetaError}
+      onKindChange={(kind) => { void handleListKindChange(kind); }}
       onColorChange={(color) => { void handleListColorChange(color); }}
       onClearColor={() => { void handleListColorChange(""); }}
       onLinkedEventClick={openLinkedSource}
@@ -1468,6 +1481,11 @@ export function ListsPage() {
             >
               + {t("newList")}
             </button>
+            {detail?.listId === activeListId && detail && (
+              <ListKindField kind={detail.kind} saving={listMetaSaving}
+                onChange={(kind) => { void handleListKindChange(kind); }} />
+            )}
+            {listMetaError && <p className="error-msg" role="alert">{listMetaError}</p>}
           </div>
         </BottomSheetDetail>
       )}
