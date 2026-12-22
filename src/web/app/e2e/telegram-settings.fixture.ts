@@ -212,7 +212,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     shared = { ...shared, legacyPublication: legacy, legacyTransitionBlock: null, existingPublicationName: legacy.name };
     await page.getByRole("button", { name: "Refresh status" }).click();
     await expect(sharing.getByRole("heading", { name: "Current delivery" })).toBeVisible();
-    await expect(sharing.getByText(/Synthetic ugly sweater day · 09:00 · Europe\/Madrid/)).toBeVisible();
+    await expect(sharing.getByText("“Synthetic ugly sweater day” · 09:00 · Europe/Madrid", { exact: true })).toBeVisible();
     await expect(sharing.getByRole("radio", { name: "Keep the current delivery" })).toBeChecked();
     expect(replacements).toBe(0);
     await sharing.getByRole("radio", { name: "Replace it with the Agenda summary" }).check();
@@ -229,6 +229,8 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(replace).toBeDisabled();
     await sharing.getByLabel(/I confirm replacing “Synthetic ugly sweater day”/).check();
     await audit("legacy-transition-phone");
+    expect(await sharing.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    await info.attach("agenda-legacy-transition-phone.png", { body: await sharing.screenshot(), contentType: "image/png" });
     await replace.evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
     await expect(sharing.getByRole("button", { name: "Pause automatic summary" })).toBeVisible();
     await expect(sharing.getByRole("heading", { name: "Current delivery" })).toHaveCount(0);

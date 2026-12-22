@@ -84,7 +84,7 @@ export function TelegramSharedAgenda({ data, run }: { data: Snapshot; run: Run }
       {!zone && <p>{t("sharedAgenda.chooseZone")}</p>}
       {!available && <p>{t("sharedAgenda.needsGroup")}</p>}
       {legacy && (
-        <div className="telegram-operation">
+        <div>
           <h4>{t("sharedAgenda.currentDelivery")}</h4>
           <p>{t("sharedAgenda.legacySchedule", { name: legacy.name, at: legacy.atLocal, zone: legacy.timeZone })}</p>
           {legacyNext && <p>{t("nextRun", { date: legacyNext })}</p>}
