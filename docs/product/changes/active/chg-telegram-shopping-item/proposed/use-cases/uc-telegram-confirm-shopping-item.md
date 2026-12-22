@@ -20,14 +20,14 @@ A member mentions the verified group bot and explicitly requests one shopping it
 
 ## Preconditions
 
-A household manager has consented to this separate action for the verified group. The verified audience, proposing member, identity binding and eligible list are current.
+A household manager has consented to this separate action for the verified group. The proposing member has current authority to add to the active shared shopping list, and their proved identity and the complete audience are current. Group read consent is independent.
 
 ## Main Flow
 
-1. Show the proposed item, the exact list and the bot mention with the one-use confirmation and cancellation code. The code lasts ten minutes.
+1. Show the proposed item, the exact list and the bot mention with the one-use confirmation and cancellation code. The code is bound to this member, current binding, group and proposal for ten minutes.
 2. The proposing member sends the confirmation with a real bot mention in the same group. Revalidate the actor, proposal, group, list and current permission.
 3. Add the item through the normal list action and consume the proposal in the same transaction.
-4. Report the result and link to the authorized list.
+4. Report the committed result and link to the list through normal authenticated access.
 
 ## Alternative Flows
 

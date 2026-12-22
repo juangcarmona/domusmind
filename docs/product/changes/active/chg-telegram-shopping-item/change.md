@@ -27,17 +27,25 @@ Reuse the member's list authority and the existing add-item action. Treat the pr
 
 Telegram group interaction, shopping lists, and the existing authenticated list and Inbox paths.
 
+## Candidate interaction
+
+The member sends «@familia_bot añade leche a la compra». If more than one active shared shopping list qualifies, the bot shows available names and asks for an exact name, as in «@familia_bot añade leche a "Compra semanal"». Duplicate names can be distinguished in DomusMind.
+
+The proposal shows the item and exact list. The same member confirms in the same verified group with «@familia_bot confirma compra <código>» or cancels with «@familia_bot cancela compra <código>». The one-use code expires after ten minutes and is bound to the proposing member, their current Telegram binding, the verified group and that exact proposal.
+
+DomusMind commits the item with the consumed proposal. If delivery of the receipt is uncertain, the member can check the authenticated list through its normal access rules before making a new proposal.
+
+## Authority
+
+A household manager explicitly enables or revokes the shopping action in Telegram settings. When confirming, the proposing member still needs an active household account, the same proved Telegram identity and authority to add to that active shared shopping list. DomusMind rechecks those conditions, the current action consent and the verified audience before committing. Reading permission neither grants the action nor follows from granting it.
+
 ## Open Questions
 
-The candidate uses an explicit real bot mention and a one-use code that lasts ten minutes. For example, «@familia_bot añade leche» offers a proposal and «@familia_bot confirma compra <código>» confirms it. The bot also shows how to cancel. A person managing the household explicitly enables or revokes the action in Telegram settings. The action is independent of permission to read and only applies to the verified group and its current authority. The runtime flag defaults to off pending operational approval.
-
-If several active shared shopping lists qualify, the bot shows available names and the syntax «@familia_bot añade leche a "Compra semanal"». Duplicate names require clarification in DomusMind. A receipt may be uncertain after an item commits. The member checks the authenticated list before making a new proposal.
-
-The candidate has passed synthetic qualification with PostgreSQL and a local Bot API transport. Product acceptance and activation in a real group are separate decisions.
+Juan reviews this proposed Product Change. The same-chat candidate has been qualified with PostgreSQL and a synthetic Bot API. The runtime flag defaults to off. Operation with a real group requires separate authorization and acceptance.
 
 ## Product Acceptance
 
-From the same verified group, an explicit «Añade leche» presents one proposed item on the named list. An ambiguous request asks which list to use. Ordinary chat does not create an item. Duplicate confirmation and replay for one proposal converge on one item. An uncertain delivery results in no automatic repeat of the write or reply. Another member cannot approve on the sender's behalf. List archive, lost membership, changed group authority, cancellation or expiry prevent approval. A successful confirmation appears in the shared list and the next pending-shopping query.
+From the same verified group, an explicit «Añade leche» presents one proposed item on the named list. An ambiguous request asks which list to use. Ordinary chat does not create an item. Duplicate confirmation and replay for one proposal converge on one item. An uncertain delivery results in no automatic repeat of the write or reply. Another member cannot approve on the sender's behalf. List archive, lost membership, changed group authority, cancellation or expiry prevent approval. A successful confirmation appears in the shared list and in the next pending-shopping query when the group also has read access.
 
 ## Out of Scope
 
