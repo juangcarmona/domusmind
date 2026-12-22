@@ -121,6 +121,15 @@ An authenticated manager SHALL inspect and explicitly enable a job after reviewi
 - **THEN** a real mention can read the shared Agenda, current shared shopping and the asset overview
 - **AND** enabling or pausing Agenda publication preserves those direct reads
 
+#### Scenario: Replace an existing Agenda publication from shared settings
+
+- **GIVEN** a verified group with one enabled legacy Agenda publication
+- **WHEN** a manager enables household reads alone
+- **THEN** the existing publication remains enabled at its recorded time
+- **WHEN** the manager explicitly confirms its replacement
+- **THEN** the old delivery history is preserved and its handled civil occurrence stays consumed
+- **AND** an in-flight delivery blocks the replacement and leaves the existing job as configured
+
 #### Scenario: No timezone is inferred
 
 - **WHEN** a job has no explicitly selected IANA timezone
