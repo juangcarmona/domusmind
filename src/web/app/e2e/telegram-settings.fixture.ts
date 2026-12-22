@@ -238,6 +238,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
 
     integration.canManage = false; setup.resources = []; setup.suggestedChatId = null;
     await page.getByRole("button", { name: "Refresh status" }).click();
+    await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Shared read permission" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Revoke my identity" })).toBeVisible();
   } finally { await page.unroute(pattern); }

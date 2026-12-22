@@ -15,6 +15,12 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var originalPair = await PairingRow(f);
         var original = await Job(f, legacy);
         var reads = await Request(f, publish: false);
+        f.Bot.Count = 3;
+        var direct = await Assert.ThrowsAsync<TelegramOperationException>(() =>
+            f.Send(reads with { Request = reads.Request with { Publish = true } }));
+        Assert.Equal("agenda_publication_already_enabled", direct.Code);
+        Assert.Equal(originalPair.Revision, (await PairingRow(f)).Revision);
+        f.Bot.Count = 2;
         await Tick(f, "2026-12-22T08:00:00Z");
         var checkpoint = new AudienceCheckpoint(f);
         var scheduling = Schedule(f, legacy);
