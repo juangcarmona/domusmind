@@ -41,7 +41,9 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
         // After the final retained batch's membership invalidations, renew audience
         // evidence before admitting its fresh mentions. The first question after
         // reconnection must not be silently consumed while the group is dormant.
-        if (ordered.Length < 100 && recovery is not null)
+        if (ordered.Length < 100 && recovery is not null && ordered.Any(item =>
+            item.Message?.IsMention == true || item.Message?.ReplyToBotMessageId is not null
+                || item.Callback is not null || item.Pdf is not null))
             await recovery.RevalidateAsync(bot.Id, owner, epoch, ct);
         foreach (var item in ordered)
         {
