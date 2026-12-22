@@ -36,6 +36,7 @@ internal sealed class FakeTelegramAssistant : IChatAssistant
 }
 internal sealed class FakeTelegramMessages : ITelegramMessages
 {
+    private readonly HashSet<(long ChatId, long MessageId)> _sentIds = [];
     public List<(long ChatId, string Text, long? Reply)> Sent { get; } = [];
     public List<(long MessageId, IReadOnlyList<TelegramInlineButton> Buttons)> Keyboards { get; } = [];
     public List<string> AcknowledgedCallbacks { get; } = [];
@@ -54,12 +55,7 @@ internal sealed class FakeTelegramMessages : ITelegramMessages
     {
         var outcome = await SendPlainAsync(chatId, text, replyToMessageId, ct);
         if (outcome is { Outcome: "Confirmed", MessageId: { } id })
-        {
-            if (id == 7001) id += Sent.Count - 1;
-            while (Keyboards.Any(x => x.MessageId == id)) id++;
             Keyboards.Add((id, buttons));
-            return outcome with { MessageId = id };
-        }
         return outcome;
     }
     public TelegramSendResult Result { get; set; } = new("Confirmed", "telegram_accepted", 7001);
@@ -70,6 +66,10 @@ internal sealed class FakeTelegramMessages : ITelegramMessages
         Sent.Add((chatId, text, replyToMessageId));
         if (DuringSend is not null) await DuringSend();
         if (Crash) throw new InvalidOperationException("Synthetic process interruption.");
-        return Result;
+        var outcome = Result;
+        if (outcome is not { Outcome: "Confirmed", MessageId: { } id }) return outcome;
+        lock (_sentIds)
+            while (!_sentIds.Add((chatId, id))) id++;
+        return outcome with { MessageId = id };
     }
 }
