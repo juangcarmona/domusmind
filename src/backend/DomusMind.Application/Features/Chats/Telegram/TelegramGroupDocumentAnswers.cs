@@ -13,15 +13,17 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
-    SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage,
-    ITelegramDocumentAnswerConsent? consent = null, IHerdDocumentAnswersClient? herd = null)
+    SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
+    IHerdDocumentAnswersClient? herd = null)
 {
     internal const string Producer = "DomusMind · Documentos";
     public const string ComposedProducer = "Herd · Documentos";
     public bool Enabled => storage.IsEnabled;
+    public bool Available => Enabled && herd is not null;
 
-    internal bool IsAdmissibleQuestion(TelegramExecutionRecord execution, string message) =>
-        IsExplicitQuestion(message, AllowsComposition(execution));
+    internal static long ConsentRevision(TelegramPairingRecord pairing) =>
+        pairing.State == "Verified" && pairing.DocumentAnswerAuthorizerUserId.HasValue
+            && pairing.DocumentAnswerConsentGeneration == pairing.Generation ? pairing.DocumentAnswerConsentRevision : 0;
 
     public static bool IsExplicitQuestion(string message, bool includeAnswers = false)
     {
@@ -48,7 +50,8 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         var scope = await CurrentScopeAsync(execution, ct);
         if (scope is null) return null;
         var question = QuestionText(original);
-        var compose = AllowsComposition(execution);
+        var compose = execution.GrantRevision > 0;
+        if (compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
         if (!compose && !IsExplicitQuestion(original)) return null;
         if (compose && DocumentAnswerEvidence.RequiresConcreteDate(question))
             return Reply("Indica una fecha concreta en tu pregunta, en lugar de «hoy» u otra fecha relativa.", ComposedProducer);
@@ -105,9 +108,10 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         async Task<bool> CanComposeAsync()
         {
             var current = await CurrentScopeAsync(execution, ct);
-            return AllowsComposition(execution) && current is not null &&
+            return current is not null &&
                 current.Roster.ToHashSet().SetEquals(initial.Roster) &&
-                await search.IsGroupEvidenceCurrentAsync(current, revisions, ct);
+                await search.IsGroupEvidenceCurrentAsync(current, revisions, ct) &&
+                await ConsentIsCurrentAsync(execution, ct);
         }
     }
 
@@ -133,15 +137,28 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     private TelegramProducedAnswer AnswerUnavailable(IReadOnlyList<GroupDocumentEvidence>? evidence = null) =>
         Reply("La respuesta sobre documentos no está disponible. Puedes abrir Documentos en DomusMind.", ComposedProducer, evidence);
 
-    private bool AllowsComposition(TelegramExecutionRecord execution) =>
-        consent?.Allows(execution.FamilyId, execution.PairingId, execution.PairingGeneration) == true;
+    private async Task<bool> ConsentIsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)
+    {
+        if (execution.GrantRevision <= 0) return false;
+        var pairings = db.Set<TelegramPairingRecord>().AsNoTracking().Where(pairing =>
+            pairing.Id == execution.PairingId && pairing.FamilyId == execution.FamilyId && pairing.State == "Verified" &&
+            pairing.Generation == execution.PairingGeneration && pairing.EvidenceEpoch == execution.StreamEpoch &&
+            pairing.DocumentAnswerConsentGeneration == pairing.Generation &&
+            pairing.DocumentAnswerConsentRevision == execution.GrantRevision);
+        var authorizer = await pairings.Select(pairing => pairing.DocumentAnswerAuthorizerUserId).SingleOrDefaultAsync(ct);
+        if (authorizer is null) return false;
+        try { await access.RequireManagerAsync(execution.FamilyId, authorizer.Value, ct); }
+        catch (UnauthorizedAccessException) { return false; }
+        return await pairings.AnyAsync(pairing => pairing.DocumentAnswerAuthorizerUserId == authorizer, ct);
+    }
 
     public async Task<bool> IsCurrentAsync(TelegramExecutionRecord execution, IReadOnlyList<GroupDocumentEvidence>? evidence,
         CancellationToken ct, bool composed = false)
     {
         var scope = await CurrentScopeAsync(execution, ct);
-        return scope is not null && (!composed || AllowsComposition(execution)) && (evidence is null || evidence.Count == 0
-            || storage.IsAvailable && await search.IsGroupEvidenceCurrentAsync(scope, evidence, ct));
+        return scope is not null && (evidence is null || evidence.Count == 0
+            || storage.IsAvailable && await search.IsGroupEvidenceCurrentAsync(scope, evidence, ct))
+            && (!(composed || execution.GrantRevision > 0) || await ConsentIsCurrentAsync(execution, ct));
     }
 
     private async Task<GroupDocumentSearchScope?> CurrentScopeAsync(TelegramExecutionRecord execution, CancellationToken ct)
@@ -166,6 +183,17 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             || !bindings.Any(binding => binding.Id == execution.BindingId && binding.Revision == execution.BindingRevision))
             return null;
         var (reason, epoch) = await audience.EvaluateAsync(pairing, ids, ct);
+        if (ConsentRevision(pairing) > 0 && reason is
+            "audience_changed" or "membership_changed" or "identity_changed" or "roster_invalid" or "destination_changed")
+        {
+            // A confirmed change must require new consent even if the group later returns to its former roster.
+            await db.Set<TelegramPairingRecord>().Where(item => item.Id == pairing.Id && item.Revision == pairing.Revision)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(item => item.DocumentAnswerAuthorizerUserId, (Guid?)null)
+                    .SetProperty(item => item.DocumentAnswerConsentGeneration, (long?)null)
+                    .SetProperty(item => item.DocumentAnswerConsentRevision, item => item.DocumentAnswerConsentRevision + 1)
+                    .SetProperty(item => item.Revision, item => item.Revision + 1), ct);
+        }
         return reason is null && epoch == execution.StreamEpoch ? new(pairing.FamilyId, pairing.Id, pairing.Generation,
             bindings.Select(binding => MemberId.From(binding.PersonId)).ToArray()) : null;
     }

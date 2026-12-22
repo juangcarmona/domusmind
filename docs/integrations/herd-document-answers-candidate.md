@@ -20,16 +20,10 @@ Run the question and Herd client tests in `DomusMind.Infrastructure.Tests` with 
 
 ## Telegram group pilot
 
-Document answers can replace passage listings in one separately enrolled Telegram group. Default behavior is unchanged. The fixed UUIDs below are for synthetic qualification. Use the current verified pairing and generation, and enroll that pairing in Herd with the distinct `telegram-group` kind and `document-answer` purpose. The proposed family experience uses one settings card to explain and approve the capability for the verified household group. Personal document questions grant no group capability.
+In Settings → Telegram, a household manager can enable or disable **Document answers** for the verified group. The setting starts off. Approval is saved for the current pairing and audience. Re-pairing or a change to the verified audience requires new approval. Previously qualified pinned consent settings no longer confer group access. Personal document questions grant no group capability.
 
-```text
-Telegram__DocumentGroupSearchEnabled=true
-Telegram__DocumentGroupAnswers__Enabled=true
-Telegram__DocumentGroupAnswers__HouseholdId=<household UUID>
-Telegram__DocumentGroupAnswers__PairingId=<pairing UUID>
-Telegram__DocumentGroupAnswers__PairingGeneration=<verified generation>
-```
+The deployment still needs `Telegram__DocumentGroupSearchEnabled=true`, the local document processor settings above and the private workload credential. Herd independently admits the exact household and pairing with the `telegram-group` kind and `document-answer` purpose. The family setting does not configure this workload policy. An unenrolled pairing fails closed.
 
-The existing document sharing and reader grants still determine the searchable revisions. The producer uses the resolved pairing UUID, sends bounded excerpts and checks every supplied revision again after inference. The outbox checks that evidence, the current verified audience and the local group enrollment before each send. A relative date prompts for a concrete date before either provider. An unavailable processor yields a short availability message and a link to Documents.
+The existing document sharing and reader grants still determine the searchable revisions. The producer uses the resolved pairing UUID, sends bounded excerpts and checks every supplied revision again after inference. The outbox checks that evidence, the current verified audience and the saved approval's revision before each send. Disabling and enabling again cannot release a reply admitted under the previous approval. A relative date prompts for a concrete date before either provider. An unavailable processor yields a short availability message and a link to Documents.
 
 The [group wire fixture](https://github.com/juangcarmona/herd/blob/6497f3b4e20d807c8fdc4d1555fb9850781b6463/tests/fixtures/herd-document-answers-telegram-group-v1.json) retains `herd-documents/1` and the personal browser contract. The document-answer producer and delivery tests use disposable PostgreSQL and a fake Telegram transport.

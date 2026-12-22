@@ -1,5 +1,15 @@
 export default {
   herdSpecialist: { consent: "I allow local Shepherd to answer explicit specialist requests using the authorized Agenda or lists.", allowed: "Explicit Agenda or list requests to Shepherd are allowed." },
+  documentAnswers: {
+    title: "Document answers",
+    scope: "Herd processes questions and relevant excerpts locally. People in “{{group}}” can ask about indexed documents already shared with everyone in the verified group. File permissions still apply.",
+    needsGroup: "Verify the group before enabling document answers.",
+    unavailable: "Local document answers are currently unavailable.",
+    enabled: "Document answers are enabled for this group.",
+    disabled: "Document answers are disabled.",
+    enable: "Enable document answers",
+    disable: "Disable document answers",
+  },
   shopping: {
     title: "Add shopping items from Telegram",
     scope: "Let linked members propose and confirm one item on a shared shopping list from this group.",
@@ -174,6 +184,8 @@ export default {
     "Failed": "Failed"
   },
   "reasons": {
+    "document_answers_unavailable": "Local document answers are currently unavailable.",
+    "concurrent_or_conflicting_change": "These Telegram settings changed. Review the current settings and try again.",
     "bot_administrator_required": "Make the configured bot a minimum-rights administrator, then refresh and verify the full audience.",
     "stream_unavailable": "Receiver continuity is unavailable. The operator must restore reception, then the manager must verify the audience again.",
     "receiver_restarted": "The receiver restarted. Prove any missing identities, verify the complete audience and issue fresh permission before enabling jobs.",

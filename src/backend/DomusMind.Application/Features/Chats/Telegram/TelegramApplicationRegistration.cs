@@ -14,6 +14,7 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramHelp>();
         services.AddScoped<TelegramShoppingAuthority>();
         services.AddScoped<ICommandHandler<SetTelegramShoppingConsentCommand, TelegramMutationResult>, SetTelegramShoppingConsentHandler>();
+        services.AddScoped<ICommandHandler<SetTelegramDocumentAnswerConsentCommand, TelegramMutationResult>, SetTelegramDocumentAnswerConsentHandler>();
         services.AddScoped<TelegramIdentityObservationPolicy>();
         services.AddScoped<TelegramReadDisclosurePolicy>();
         services.AddScoped<TelegramReadResources>();

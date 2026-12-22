@@ -43,9 +43,13 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             }
         }
         if (TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)) return null;
-        if (documents is not null && !question.IsAction && documents.IsAdmissibleQuestion(execution, message.Text))
+        var documentConsent = TelegramGroupDocumentAnswers.ConsentRevision(pairing);
+        if (documents is not null && !question.IsAction
+            && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0))
         {
             execution.IsDocumentSearch = true;
+            // Document executions pin their own approval revision. They have no Agenda or Lists grant.
+            execution.GrantRevision = documentConsent;
             return await documents.IsCurrentAsync(execution, null, ct) ? execution : null;
         }
         var directHouseholdRead = !question.NeedsInference && question.Capability is "Agenda" or "Lists" or "Assets";

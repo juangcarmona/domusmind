@@ -540,6 +540,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("DocumentAnswerAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_answer_authorizer_user_id");
+
+                    b.Property<long?>("DocumentAnswerConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_answer_consent_generation");
+
+                    b.Property<long>("DocumentAnswerConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_answer_consent_revision");
+
                     b.Property<long>("EvidenceEpoch")
                         .HasColumnType("bigint")
                         .HasColumnName("evidence_epoch");

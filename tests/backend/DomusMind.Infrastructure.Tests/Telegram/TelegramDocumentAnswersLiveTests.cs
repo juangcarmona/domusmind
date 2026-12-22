@@ -1,7 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Herd;
-using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
@@ -45,8 +44,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using var harness = await ImportHarness.CreateAsync(MenuPdf(), configuration, services =>
         {
             services.AddYakerIntegration(configuration);
-            services.AddOptions<TelegramOptions>().Bind(configuration.GetSection("Telegram"));
-            services.AddSingleton<ITelegramDocumentAnswerConsent, TelegramDocumentAnswerConsent>();
             services.AddSingleton<IHerdDocumentAnswersClient>(observed);
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
@@ -63,15 +60,12 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         using var enrollmentTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(8));
         while (!File.Exists(registered)) await Task.Delay(TimeSpan.FromSeconds(1), enrollmentTimeout.Token);
 
-        const string enrollment = "Telegram:DocumentGroupAnswers";
-        configuration[$"{enrollment}:Enabled"] = "true";
-        configuration[$"{enrollment}:HouseholdId"] = f.FamilyId.ToString("D");
-        configuration[$"{enrollment}:PairingId"] = pairing.Id.ToString("D");
-        configuration[$"{enrollment}:PairingGeneration"] = pairing.Generation.ToString(System.Globalization.CultureInfo.InvariantCulture);
         f.Clock.Now = DateTimeOffset.UtcNow;
         await db.Set<TelegramStreamRecord>().ExecuteUpdateAsync(setters => setters
             .SetProperty(x => x.LeaseExpiresAtUtc, f.Clock.Now.UtcDateTime.AddMinutes(2))
             .SetProperty(x => x.LastPollAtUtc, f.Clock.Now.UtcDateTime));
+
+        Assert.Equal("Enabled", (await SetCurrentDocumentAnswerConsent(f, true)).State);
 
         await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú del colegio", 230);
         await harness.ProcessAsync();

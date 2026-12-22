@@ -64,6 +64,11 @@ public sealed class TelegramIntegrationsController(ICurrentUser user, ICommandDi
     public Task<IActionResult> SetShoppingConsent(Guid familyId, TelegramShoppingConsentRequest request, CancellationToken ct)
         => Respond(async () => await commands.Dispatch(new SetTelegramShoppingConsentCommand(familyId, UserId(), request), ct));
 
+    [HttpPut("document-answers")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> SetDocumentAnswerConsent(Guid familyId, TelegramDocumentAnswerConsentRequest request, CancellationToken ct)
+        => Respond(async () => await commands.Dispatch(new SetTelegramDocumentAnswerConsentCommand(familyId, UserId(), request), ct));
+
     [HttpGet("read-grant")]
     [ProducesResponseType<TelegramReadSettings>(200)]
     public Task<IActionResult> ReadSettings(Guid familyId, CancellationToken ct) => Respond(async () =>

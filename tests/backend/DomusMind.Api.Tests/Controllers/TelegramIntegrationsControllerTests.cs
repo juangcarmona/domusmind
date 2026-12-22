@@ -27,6 +27,7 @@ public sealed class TelegramIntegrationsControllerTests
     [InlineData("POST", "/pairing")]
     [InlineData("DELETE", "/pairing")]
     [InlineData("PUT", "/shopping-action")]
+    [InlineData("PUT", "/document-answers")]
     [InlineData("PUT", "/audience")]
     [InlineData("POST", "/identity/challenge")]
     [InlineData("POST", "/identity/confirm")]
@@ -139,6 +140,29 @@ public sealed class TelegramIntegrationsControllerTests
         Assert.Equal(user, command.UserId);
         Assert.Equal(host.FamilyId, command.FamilyId);
         Assert.Equal(new TelegramShoppingConsentRequest(pairing, 3, 8, true), command.Request);
+    }
+
+    [Fact]
+    public async Task DocumentAnswerConsentRequiresAnExplicitDecisionFromTheAuthenticatedActor()
+    {
+        await using var host = await TestHost.Start();
+        var user = Guid.NewGuid();
+        var pairing = Guid.NewGuid();
+        host.Client.DefaultRequestHeaders.Add("X-Telegram-Test-User", user.ToString());
+        using var malformed = await host.Client.PutAsJsonAsync(host.Path + "/document-answers",
+            new { pairingId = pairing, pairingGeneration = 3, expectedRevision = 8 });
+        Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        Assert.Equal(0, host.Dispatcher.Calls);
+        using var response = await host.Client.PutAsJsonAsync(host.Path + "/document-answers", new
+        {
+            pairingId = pairing, pairingGeneration = 3, expectedRevision = 8, enabled = false,
+            userId = Guid.NewGuid(), familyId = Guid.NewGuid(), isManager = true,
+        });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var command = Assert.IsType<SetTelegramDocumentAnswerConsentCommand>(host.Dispatcher.Last);
+        Assert.Equal(user, command.UserId);
+        Assert.Equal(host.FamilyId, command.FamilyId);
+        Assert.Equal(new TelegramDocumentAnswerConsentRequest(pairing, 3, 8, false), command.Request);
     }
 
     [Fact]

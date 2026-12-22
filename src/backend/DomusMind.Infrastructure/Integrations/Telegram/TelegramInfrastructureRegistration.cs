@@ -33,7 +33,6 @@ public static class TelegramInfrastructureRegistration
             services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
-        services.AddSingleton<ITelegramDocumentAnswerConsent, TelegramDocumentAnswerConsent>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
             services.AddScoped<TelegramGroupDocumentAnswers>();
         services.AddScoped<TelegramPublicationScheduler>();

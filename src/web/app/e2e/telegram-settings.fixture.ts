@@ -18,7 +18,9 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   const pairId = randomUUID(), bindingId = randomUUID(), challengeId = randomUUID(), grantId = randomUUID(), planId = randomUUID(), jobId = randomUUID();
   const integration = { enabled: true, canManage: true, pairing: null as null | { id: string; botId: string; botUsername: string; chatId: string; chatTitle: string; state: string; reason: string | null; generation: number }, bindings: [] as { id: string; personId: string; telegramUserId: string; isOwn: boolean }[], ownChallenge: null as null | { id: string; expiresAtUtc: string; observedTelegramUserId: string | null } };
   const shoppingAction = { available: true, enabled: false, revision: 0 };
+  const documentAnswers = { available: true, enabled: false, revision: 0 };
   let shoppingWrites = 0;
+  let documentAnswerWrites = 0;
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: groupId, receiverConnected: true, botAdministrator: true, problem: null,
     resources: [{ id: planId, label: "Synthetic shared Plan", capabilities: ["Agenda"] }], resourcesTruncated: false };
   const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [], inboxCaptureUrl: "http://fixture.invalid/inbox" };
@@ -51,7 +53,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     const answer = (value: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
     if (method === "GET") {
       if (suffix === "" && failStatus) { failStatus = false; return answer({ code: "telegram_unavailable" }, 503); }
-      if (suffix === "") return answer({ ...integration, shoppingAction });
+      if (suffix === "") return answer({ ...integration, shoppingAction, documentAnswers });
       if (suffix === "/setup") return answer(setup);
       if (suffix === "/read-grant") return answer({ canManage: integration.canManage, disclosures, grant });
       if (suffix === "/jobs") return answer({ canManage: integration.canManage, jobs });
@@ -85,6 +87,14 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
       shoppingAction.enabled = !shoppingAction.enabled;
       shoppingAction.revision++;
       return answer({ id: pairId, state: shoppingAction.enabled ? "Enabled" : "Revoked" });
+    }
+    if (suffix === "/document-answers" && method === "PUT") {
+      expect(body).toEqual({ pairingId: pairId, pairingGeneration: integration.pairing?.generation,
+        expectedRevision: documentAnswers.revision, enabled: !documentAnswers.enabled });
+      documentAnswerWrites++;
+      documentAnswers.enabled = !documentAnswers.enabled;
+      documentAnswers.revision++;
+      return answer({ id: pairId, state: documentAnswers.enabled ? "Enabled" : "Revoked" });
     }
     if (suffix === "/shared-agenda" && method === "PUT") {
       sharedWrites++;
@@ -192,6 +202,19 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await expect(page.getByText("@fixture_bot guarda en privado: Contrato", { exact: true })).toBeVisible();
     await expect(page.getByText("@fixture_bot guarda y permite buscar para la familia: Menú enero", { exact: true })).toBeVisible();
     await usage.click();
+    const documents = page.getByRole("region", { name: "Document answers" });
+    await expect(documents.getByText(/Herd processes questions and relevant excerpts locally/)).toBeVisible();
+    await expect(documents.getByText("Document answers are disabled.")).toBeVisible();
+    await documents.getByRole("button", { name: "Enable document answers" })
+      .evaluate((button: HTMLButtonElement) => { button.click(); button.click(); });
+    await expect(documents.getByText("Document answers are enabled for this group.")).toBeVisible();
+    expect(documentAnswerWrites).toBe(1);
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await expect(documents.getByRole("button", { name: "Disable document answers" })).toBeVisible();
+    await documents.getByRole("button", { name: "Disable document answers" }).click();
+    await expect(documents.getByText("Document answers are disabled.")).toBeVisible();
+    expect(documentAnswerWrites).toBe(2);
+    expect(sharedWrites).toBe(0);
     await sharing.getByLabel("Time in Europe/Madrid").fill("09:30");
     await sharing.getByLabel("Publish a daily Agenda summary").check();
     await expect(sharing.getByText(/Next scheduled time/)).toBeVisible();
@@ -311,6 +334,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     await page.getByText("Existing Telegram settings and jobs", { exact: true }).click();
     await expect(page.getByRole("heading", { name: "Shared read permission" })).toHaveCount(0);
     await expect(shopping).toHaveCount(0);
+    await expect(documents).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Revoke my identity" })).toBeVisible();
   } finally { await page.unroute(pattern); await page.unroute(zonePath); }
 }

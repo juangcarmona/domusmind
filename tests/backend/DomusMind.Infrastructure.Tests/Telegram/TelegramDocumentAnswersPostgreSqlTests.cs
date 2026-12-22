@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
+using DomusMind.Contracts.Chats.Telegram;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
@@ -22,7 +23,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Telegram_document_answers_use_the_current_pairing_and_cite_only_supported_quotes()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         var index = new GroupAnswerIndex();
         var herd = new GroupAnswerHerd(input =>
         {
@@ -30,9 +30,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             var excerpt = Assert.Single(input.Evidence);
             return Task.FromResult<HerdDocumentAnswer?>(ExtractiveAnswer(excerpt.Id, quote));
         });
-        await using var import = await CreateAnswerHarness(consent, index, herd);
+        await using var import = await CreateAnswerHarness(index, herd);
         var f = import.Fixture;
-        await EnrollCurrentGroup(f, consent);
+        await SetCurrentDocumentAnswerConsent(f, true);
         var shared = await ImportIndexedDocument(import, 180, "Horario y boda", shared: true);
         var privateDocument = await ImportIndexedDocument(import, 181, "PRIVADO", shared: false);
         var before = f.Messages.Sent.Count;
@@ -42,7 +42,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.Answers.Deliver(wedding);
         var input = Assert.Single(herd.Inputs);
         Assert.Equal(HerdDocumentAudienceKind.TelegramGroup, input.AudienceKind);
-        Assert.Equal(consent.PairingId, input.AudienceId);
+        Assert.Equal((await GetIntegration(f)).Pairing!.Id, input.AudienceId);
         Assert.NotEqual(f.ManagerPersonId, input.AudienceId);
         Assert.Equal(f.FamilyId, input.HouseholdId);
         Assert.Equal($"document-{shared:D}", Assert.Single(index.LastScope).SourceKey);
@@ -62,12 +62,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task Personal_document_client_and_a_mismatched_group_enrollment_keep_legacy_search()
+    public async Task Personal_document_client_and_disabled_group_keep_legacy_search()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException("No group composition is authorized"));
-        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
         await ImportIndexedDocument(import, 190, "Menu", shared: true);
 
         var search = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 191);
@@ -75,8 +74,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.Answers.Deliver(search);
         Assert.Contains("Encontré estos pasajes", import.Fixture.Messages.Sent.Last().Text);
 
-        await EnrollCurrentGroup(import.Fixture, consent);
-        consent.Generation++;
+        await SetCurrentDocumentAnswerConsent(import.Fixture, true);
+        await SetCurrentDocumentAnswerConsent(import.Fixture, false);
         var mismatched = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 192);
         Assert.True(await import.Answers.Produce(mismatched));
         await import.Answers.Deliver(mismatched);
@@ -88,12 +87,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Telegram_document_answers_distinguish_date_clarification_absence_and_provider_failure()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         var index = new GroupAnswerIndex();
         var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
             input.Question.Contains("cuenta") ? new("insufficient_evidence", [], "fixture", "fixture") : null));
-        await using var import = await CreateAnswerHarness(consent, index, herd);
-        await EnrollCurrentGroup(import.Fixture, consent);
+        await using var import = await CreateAnswerHarness(index, herd);
+        await SetCurrentDocumentAnswerConsent(import.Fixture, true);
         await ImportIndexedDocument(import, 200, "Horario escolar", shared: true);
         var searches = index.Searches;
 
@@ -122,7 +120,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Revoking_an_unquoted_source_during_composition_suppresses_the_whole_reply()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         TelegramDatabaseFixture f = null!;
         Guid withheld = default;
         var herd = new GroupAnswerHerd(async input =>
@@ -131,9 +128,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await f.Send(new RevokeDocumentTelegramSearchCommand(f.FamilyId, f.ManagerId, withheld));
             return ExtractiveAnswer(input.Evidence[0].Id, "Lunes: lentejas");
         });
-        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
         f = import.Fixture;
-        await EnrollCurrentGroup(f, consent);
+        await SetCurrentDocumentAnswerConsent(f, true);
         await ImportIndexedDocument(import, 210, "Menu de referencia", shared: true);
         withheld = await ImportIndexedDocument(import, 211, "Otra referencia", shared: true);
         var before = f.Messages.Sent.Count;
@@ -149,7 +146,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Deleting_a_document_during_composition_suppresses_the_reply_even_if_its_index_remains()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         TelegramDatabaseFixture f = null!;
         DocumentId deleted = default;
         var herd = new GroupAnswerHerd(async input =>
@@ -158,9 +154,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Equal(1, await db.Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
             return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
         });
-        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
         f = import.Fixture;
-        await EnrollCurrentGroup(f, consent);
+        await SetCurrentDocumentAnswerConsent(f, true);
         deleted = new(await ImportIndexedDocument(import, 216, "Menu que se retira", shared: true));
         var before = f.Messages.Sent.Count;
 
@@ -175,22 +171,21 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
     public async Task Lost_audience_or_group_scope_at_the_final_send_check_suppresses_document_delivery()
     {
         if (!OperatingSystem.IsLinux()) return;
-        var consent = new DocumentAnswerConsent();
         var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
             ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas")));
-        await using var import = await CreateAnswerHarness(consent, new GroupAnswerIndex(), herd);
+        await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
         var f = import.Fixture;
-        await EnrollCurrentGroup(f, consent);
+        await SetCurrentDocumentAnswerConsent(f, true);
         await ImportIndexedDocument(import, 220, "Menu de referencia", shared: true);
 
         var before = f.Messages.Sent.Count;
         var denied = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 221);
         Assert.True(await import.Answers.Produce(denied));
-        consent.Generation++;
+        await SetCurrentDocumentAnswerConsent(f, false);
+        await SetCurrentDocumentAnswerConsent(f, true);
         await import.Answers.Deliver(denied);
         Assert.Equal(before, f.Messages.Sent.Count);
 
-        consent.Generation--;
         var id = await import.Answers.Mention("@fixture_bot ¿Qué dice el menú del lunes?", 222);
         Assert.True(await import.Answers.Produce(id));
         var verifiedAfterClaim = false;
@@ -204,10 +199,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.Answers.Deliver(id);
         Assert.True(verifiedAfterClaim);
         Assert.Equal(before, f.Messages.Sent.Count);
+        f.Bot.DuringCount = null;
+        f.Bot.Count--;
+        Assert.False((await GetIntegration(f)).DocumentAnswers!.Enabled);
     }
 
     [SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreateAnswerHarness(DocumentAnswerConsent consent, GroupAnswerIndex index, GroupAnswerHerd herd)
+    private static Task<ImportHarness> CreateAnswerHarness(GroupAnswerIndex index, GroupAnswerHerd herd)
     {
         var builder = new PdfDocumentBuilder();
         var font = builder.AddStandard14Font(Standard14Font.Helvetica);
@@ -219,7 +217,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         {
             services.AddSingleton<IYakerClient>(index);
             services.AddSingleton<IHerdDocumentAnswersClient>(herd);
-            services.AddSingleton<ITelegramDocumentAnswerConsent>(consent);
             services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
             services.AddScoped<TelegramGroupDocumentAnswers>();
@@ -242,26 +239,19 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         return id.Value;
     }
 
-    private static async Task EnrollCurrentGroup(TelegramDatabaseFixture f, DocumentAnswerConsent consent)
+    private static Task<TelegramIntegrationStatus> GetIntegration(TelegramDatabaseFixture f) =>
+        f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
+
+    private static async Task<TelegramMutationResult> SetCurrentDocumentAnswerConsent(TelegramDatabaseFixture f, bool enabled)
     {
-        await using var db = f.Open();
-        var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
-        consent.PairingId = pairing.Id;
-        consent.HouseholdId = f.FamilyId;
-        consent.Generation = pairing.Generation;
+        var settings = await GetIntegration(f);
+        var pairing = settings.Pairing!;
+        return await f.Send(new SetTelegramDocumentAnswerConsentCommand(f.FamilyId, f.ManagerId,
+            new(pairing.Id, pairing.Generation, settings.DocumentAnswers!.Revision, enabled)));
     }
 
     private static HerdDocumentAnswer ExtractiveAnswer(string id, string quote) =>
         new("answered", [new(id, quote)], "fixture-model", "fixture-identifier");
-
-    private sealed class DocumentAnswerConsent : ITelegramDocumentAnswerConsent
-    {
-        public Guid PairingId { get; set; }
-        public Guid HouseholdId { get; set; }
-        public long Generation { get; set; }
-        public bool Allows(Guid householdId, Guid pairingId, long generation) =>
-            HouseholdId == householdId && PairingId == pairingId && Generation == generation;
-    }
 
     private sealed class GroupAnswerHerd(Func<HerdDocumentAnswerInput, Task<HerdDocumentAnswer?>> answer)
         : IHerdDocumentAnswersClient
