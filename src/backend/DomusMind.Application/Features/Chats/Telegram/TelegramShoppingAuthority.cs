@@ -9,9 +9,15 @@ public sealed record AuthorizedTelegramShopping(TelegramPairingRecord Pairing, T
 
 public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAccess access, TelegramAudiencePolicy audience)
 {
-    public static bool ConsentIsCurrent(TelegramPairingRecord pairing) =>
-        pairing.State == "Verified" && pairing.ShoppingAuthorizerUserId.HasValue
-        && pairing.ShoppingConsentGeneration == pairing.Generation;
+    public static Guid? Authorizer(TelegramPairingRecord pairing, bool familyAction) =>
+        familyAction ? pairing.FamilyActionAuthorizerUserId : pairing.ShoppingAuthorizerUserId;
+
+    public static long ConsentRevision(TelegramPairingRecord pairing, bool familyAction) =>
+        familyAction ? pairing.FamilyActionConsentRevision : pairing.ShoppingConsentRevision;
+
+    public static bool ConsentIsCurrent(TelegramPairingRecord pairing, bool familyAction = false) =>
+        pairing.State == "Verified" && Authorizer(pairing, familyAction).HasValue
+        && (familyAction ? pairing.FamilyActionConsentGeneration : pairing.ShoppingConsentGeneration) == pairing.Generation;
 
     public async Task<AuthorizedTelegramShopping?> CurrentAsync(TelegramExecutionRecord execution, bool checkLiveAudience,
         CancellationToken ct)
@@ -21,8 +27,9 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
             x.Id == execution.PairingId && x.Id == execution.GrantId && x.FamilyId == execution.FamilyId
             && x.BotId == execution.BotId && x.ChatId == execution.ChatId && x.State == "Verified"
             && x.Generation == execution.PairingGeneration && x.EvidenceEpoch == execution.StreamEpoch
-            && x.ShoppingConsentRevision == execution.GrantRevision && x.AttestedAtUtc != null, ct);
-        if (pairing is null || !ConsentIsCurrent(pairing)) return null;
+            && (execution.IsFamilyAction ? x.FamilyActionConsentRevision : x.ShoppingConsentRevision) == execution.GrantRevision
+            && x.AttestedAtUtc != null, ct);
+        if (pairing is null || !ConsentIsCurrent(pairing, execution.IsFamilyAction)) return null;
 
         Guid[]? ids;
         try { ids = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson); }
@@ -52,7 +59,7 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
                 }
             }
 
-            await access.RequireManagerAsync(pairing.FamilyId, pairing.ShoppingAuthorizerUserId!.Value, ct);
+            await access.RequireManagerAsync(pairing.FamilyId, Authorizer(pairing, execution.IsFamilyAction)!.Value, ct);
             if ((await access.RequireMemberAsync(pairing.FamilyId, actor.UserId, ct)).PersonId != actor.PersonId) return null;
             return await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == pairing.Id && x.Revision == pairing.Revision, ct)
                 ? new(pairing, actor, bindings) : null;

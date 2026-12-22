@@ -11,6 +11,38 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed class TelegramDirectReadBudgetsPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
+    public async Task Catalog_and_property_questions_keep_their_own_authorized_scope()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync();
+        var h = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
+        Assert.Contains("no está autorizada", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 110));
+        await EnableHouseholdReadAsync(f);
+        await using var db = f.Open();
+        var seeded = await db.Lists.SingleAsync(item => item.Id == ListId.From(h.SharedListId));
+        seeded.Archive(f.Clock.Now.UtcDateTime);
+        await db.SaveChangesAsync();
+        Assert.Contains("No hay listas compartidas activas", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 111));
+
+        var family = FamilyId.From(f.FamilyId);
+        db.Set<Asset>().AddRange(
+            Asset.Create(AssetId.New(), family, "Casa de prueba", "Property"),
+            Asset.Create(AssetId.New(), family, "Coche de prueba", "Vehicle"));
+        var archived = Asset.Create(AssetId.New(), family, "CASA ARCHIVADA", "Property");
+        archived.Archive();
+        db.Set<Asset>().Add(archived);
+        var foreign = await db.Families.SingleAsync(item => item.Id != family);
+        db.Set<Asset>().Add(Asset.Create(AssetId.New(), foreign.Id, "CASA AJENA", "Property"));
+        await db.SaveChangesAsync();
+
+        var reply = await AskAsync(h, "@fixture_bot ¿Qué casas tenemos?", 112);
+        Assert.Contains("Casa de prueba", reply);
+        Assert.DoesNotContain("Coche de prueba", reply);
+        Assert.DoesNotContain("CASA ARCHIVADA", reply);
+        Assert.DoesNotContain("CASA AJENA", reply);
+        Assert.Equal(0, f.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Household_shopping_shows_a_complete_weekly_list_and_its_own_link_when_partial()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();

@@ -271,9 +271,14 @@ public sealed class TelegramShoppingPostgreSqlTests
         public TelegramAnswerHarness Answers { get; } = answers;
         private TelegramDatabaseFixture Fixture => Answers.Fixture;
 
-        public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true)
+        public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true,
+            Action<IServiceCollection>? configure = null)
         {
-            var f = await TelegramDatabaseFixture.CreateAsync(configure: enableRuntime ? RegisterShopping : null,
+            var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+                {
+                    if (enableRuntime) RegisterShopping(services);
+                    configure?.Invoke(services);
+                },
                 recoverAfterRestart: true, interceptor: fault);
             try
             {
@@ -354,7 +359,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         public ValueTask DisposeAsync() => Fixture.DisposeAsync();
     }
 
-    private sealed class LoseCommittedShoppingAcknowledgement : DbTransactionInterceptor
+    internal sealed class LoseCommittedShoppingAcknowledgement : DbTransactionInterceptor
     {
         private int armed;
         public bool FaultOccurred { get; private set; }
@@ -363,7 +368,8 @@ public sealed class TelegramShoppingPostgreSqlTests
         public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken ct = default)
         {
             if (Volatile.Read(ref armed) == 1
-                && eventData.Context!.ChangeTracker.Entries<TelegramShoppingProposal>().Any(e => e.Entity.AddedItemId.HasValue)
+                && eventData.Context!.ChangeTracker.Entries<TelegramShoppingProposal>().Any(e => e.Entity.AddedItemId.HasValue
+                    || e.Entity.CreatesList && e.Entity.ListId != Guid.Empty)
                 && Interlocked.Exchange(ref armed, 0) == 1)
             {
                 FaultOccurred = true;

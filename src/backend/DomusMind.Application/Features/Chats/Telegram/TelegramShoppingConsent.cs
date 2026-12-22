@@ -10,7 +10,8 @@ public sealed record SetTelegramShoppingConsentCommand(Guid FamilyId, Guid UserI
     : ICommand<TelegramMutationResult>;
 
 public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, TelegramAccess access,
-    TelegramAudiencePolicy audience, TimeProvider clock, ITelegramShoppingActions? shopping = null)
+    TelegramAudiencePolicy audience, TimeProvider clock, ITelegramShoppingActions? shopping = null,
+    TelegramFamilyActionPlanning? familyActions = null)
     : ICommandHandler<SetTelegramShoppingConsentCommand, TelegramMutationResult>
 {
     public async Task<TelegramMutationResult> Handle(SetTelegramShoppingConsentCommand command, CancellationToken ct)
@@ -20,17 +21,29 @@ public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, Te
         var pairing = await db.Set<TelegramPairingRecord>().SingleOrDefaultAsync(x =>
             x.FamilyId == command.FamilyId && x.Id == request.PairingId && x.State != "Revoked", ct)
             ?? throw new TelegramOperationException("pairing_not_found");
-        if (pairing.Generation != request.PairingGeneration || pairing.ShoppingConsentRevision != request.ExpectedRevision)
+        if (pairing.Generation != request.PairingGeneration
+            || TelegramShoppingAuthority.ConsentRevision(pairing, request.FamilyActions) != request.ExpectedRevision)
             throw new TelegramOperationException("concurrent_or_conflicting_change");
-        if (request.Enabled && (shopping is null || pairing.State != "Verified" || !await HasCurrentAudienceAsync(pairing, ct)))
+        if (request.Enabled && (shopping is null || request.FamilyActions && familyActions?.Available != true
+            || pairing.State != "Verified" || !await HasCurrentAudienceAsync(pairing, ct)))
             throw new TelegramOperationException("audience_unverified");
         await access.RequireManagerAsync(command.FamilyId, command.UserId, ct);
-        pairing.ShoppingAuthorizerUserId = request.Enabled ? command.UserId : null;
-        pairing.ShoppingConsentGeneration = request.Enabled ? pairing.Generation : null;
-        pairing.ShoppingConsentRevision++;
+        if (request.FamilyActions)
+        {
+            pairing.FamilyActionAuthorizerUserId = request.Enabled ? command.UserId : null;
+            pairing.FamilyActionConsentGeneration = request.Enabled ? pairing.Generation : null;
+            pairing.FamilyActionConsentRevision++;
+        }
+        else
+        {
+            pairing.ShoppingAuthorizerUserId = request.Enabled ? command.UserId : null;
+            pairing.ShoppingConsentGeneration = request.Enabled ? pairing.Generation : null;
+            pairing.ShoppingConsentRevision++;
+        }
         pairing.Revision++;
+        var audit = request.FamilyActions ? "family_actions" : "shopping_action";
         TelegramAccess.Audit(db, pairing.Id, command.UserId,
-            request.Enabled ? "shopping_action_enabled" : "shopping_action_revoked", clock.GetUtcNow().UtcDateTime);
+            audit + (request.Enabled ? "_enabled" : "_revoked"), clock.GetUtcNow().UtcDateTime);
         await TelegramAccess.SaveAsync(db, ct);
         return new(pairing.Id, request.Enabled ? "Enabled" : "Revoked");
     }

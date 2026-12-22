@@ -22,6 +22,7 @@ public sealed record GroupDocumentEvidence(Guid DocumentId, string SourceRevisio
 
 public sealed record GroupDocumentPassage(DocumentContentPassageModel Passage, GroupDocumentEvidence Evidence);
 
+public enum GroupDocumentIndexStatus { NoKnownIssue, NoExtractableText, Unavailable, Pending }
 
 public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess access, IDocumentTextExtractor extractor,
     IYakerClient? yaker = null) : IQueryHandler<SearchDocumentContentQuery, DocumentContentSearchModel>
@@ -137,6 +138,33 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
         return evidence.All(current.Contains);
     }
 
+    public async Task<GroupDocumentIndexStatus> GetGroupIndexStatusAsync(GroupDocumentSearchScope scope, CancellationToken ct)
+    {
+        var files = GroupDocuments(scope).Select(document => new
+        {
+            document.Id,
+            FileId = document.Revisions.OrderByDescending(row => row.Number).Select(row => (Guid?)row.Id).FirstOrDefault(),
+        });
+        var currentIndexes =
+            from file in files
+            join index in db.Set<DocumentContentIndex>().AsNoTracking() on file.Id equals index.DocumentId
+            where index.FamilyId == scope.FamilyId && file.FileId == index.FileId && index.Profile == extractor.Profile
+                && (index.State == "pending" || index.State == "ready" || index.State == "failed")
+            select index;
+        var statuses =
+            (from file in files
+             join work in db.Set<DocumentIndexWork>().AsNoTracking() on file.Id equals work.DocumentId
+             where work.FamilyId == scope.FamilyId && file.FileId == work.FileId
+                 && !currentIndexes.Any(index => index.DocumentId == file.Id && index.FileId == work.FileId)
+                 && (work.State == "queued" || work.State == "pending" || work.State == "failed"
+                     || work.State == "unavailable" || work.State == "no_text" || work.State == "too_large")
+             select work.State == "queued" || work.State == "pending" ? GroupDocumentIndexStatus.Pending
+                 : work.State == "no_text" ? GroupDocumentIndexStatus.NoExtractableText : GroupDocumentIndexStatus.Unavailable)
+            .Concat(currentIndexes.Where(index => index.State != "ready").Select(index => index.State == "pending"
+                ? GroupDocumentIndexStatus.Pending : GroupDocumentIndexStatus.Unavailable));
+        return await statuses.OrderByDescending(value => value).FirstOrDefaultAsync(ct);
+    }
+
     private async Task<IReadOnlyList<GroupDocumentPassage>> SearchScopedAsync(string search, YakerSearchMode mode,
         IQueryable<EligibleDocument> initial, Func<CancellationToken, Task<IQueryable<EligibleDocument>?>> revalidate,
         CancellationToken ct, bool queryEmptyScope = true)
@@ -204,26 +232,33 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
               document.Revisions.OrderByDescending(x => x.Number).Select(x => (Guid?)x.Id).FirstOrDefault() == index.FileId
         select new EligibleDocument { Index = index, Title = document.Title };
 
-    private IQueryable<EligibleDocument> Eligible(GroupDocumentSearchScope scope)
+    private IQueryable<EligibleDocument> Eligible(GroupDocumentSearchScope scope) =>
+        from document in GroupDocuments(scope)
+        join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
+        where index.FamilyId == scope.FamilyId && index.State == "ready" && index.Profile == extractor.Profile
+            && index.SourceRevision == index.ActiveSourceRevision
+            && document.Revisions.OrderByDescending(row => row.Number).Select(row => (Guid?)row.Id).FirstOrDefault() == index.FileId
+        select new EligibleDocument { Index = index, Title = document.Title };
+
+    private IQueryable<HouseholdDocument> GroupDocuments(GroupDocumentSearchScope scope)
     {
         var roster = scope.Roster.ToArray();
         var family = FamilyId.From(scope.FamilyId);
         return from document in access.ApplyGroupRestrictions(access.Active(scope.FamilyId).AsNoTracking(), scope.FamilyId, roster)
-               join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
-               where document.FamilyId == family && index.FamilyId == scope.FamilyId
+               where document.FamilyId == family
                     && (document.IsFamilyDocument
                         ? scope.IncludeFamilyKnowledge && (document.ShareWithWholeFamily || db.Set<Domain.Family.Family>()
                             .Where(home => home.Id == family).SelectMany(home => home.Members)
                             .Count(member => roster.Contains(member.Id) && (member.IsManager && member.Role == MemberRole.Adult
                                 || document.Grants.Any(grant => grant.MemberId == member.Id))) == roster.Length)
                         : document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
-                            && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
+                            && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId != null
+                            && document.TelegramShareFileRevisionId == document.Revisions.OrderByDescending(row => row.Number)
+                                .Select(row => (Guid?)row.Id).FirstOrDefault()
                             && roster.Contains(document.OwnerId)
                             && document.Grants.Count(grant => roster.Contains(grant.MemberId)) == roster.Length - 1)
                     && document.ExternalUrl == null
-                    && index.State == "ready" && index.Profile == extractor.Profile && index.SourceRevision == index.ActiveSourceRevision
-                    && document.Revisions.OrderByDescending(row => row.Number).Select(row => (Guid?)row.Id).FirstOrDefault() == index.FileId
-               select new EligibleDocument { Index = index, Title = document.Title };
+               select document;
     }
 
     private sealed class EligibleDocument

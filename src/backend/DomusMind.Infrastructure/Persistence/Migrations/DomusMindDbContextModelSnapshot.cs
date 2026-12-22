@@ -333,6 +333,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_document_search");
 
+                    b.Property<bool>("IsFamilyAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_action");
+
                     b.Property<bool>("IsShoppingAction")
                         .HasColumnType("boolean")
                         .HasColumnName("is_shopping_action");
@@ -563,6 +567,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("EvidenceEpoch")
                         .HasColumnType("bigint")
                         .HasColumnName("evidence_epoch");
+
+                    b.Property<Guid?>("FamilyActionAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_action_authorizer_user_id");
+
+                    b.Property<long?>("FamilyActionConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_action_consent_generation");
+
+                    b.Property<long>("FamilyActionConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_action_consent_revision");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
@@ -2740,6 +2756,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("ConsentRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("consent_revision");
+
+                    b.Property<bool>("CreatesList")
+                        .HasColumnType("boolean")
+                        .HasColumnName("creates_list");
 
                     b.Property<Guid?>("DecisionExecutionId")
                         .HasColumnType("uuid")

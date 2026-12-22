@@ -21,6 +21,61 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramDocumentImportPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
+    public async Task Meal_questions_route_before_Agenda_and_distinguish_indexing_states()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var index = new GroupAnswerIndex();
+        var herd = new GroupAnswerHerd(input => Task.FromResult<HerdDocumentAnswer?>(
+            ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas")));
+        await using var import = await CreateAnswerHarness(index, herd);
+        var h = import.Answers;
+        var f = import.Fixture;
+        await using (var db = f.Open())
+        {
+            var home = await db.Families.SingleAsync();
+            home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
+                home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+            await db.SaveChangesAsync();
+        }
+        await SetCurrentDocumentAnswerConsent(f, true);
+        var privateId = new DocumentId(await ImportIndexedDocument(import, 152, "Menú privado", shared: false));
+        await SetIndexState(privateId, "failed");
+        Assert.Contains("No encontré información suficiente", await Ask("¿Qué comieron ayer?", 153));
+        Assert.Empty(herd.Inputs);
+        Assert.Equal(0, index.Searches);
+
+        var sharedId = new DocumentId(await ImportIndexedDocument(import, 154, "Menú compartido", shared: true));
+        await SetIndexState(sharedId, "pending");
+        Assert.Contains("aún está en preparación", await Ask("¿Qué comieron ayer?", 155));
+        await SetIndexState(sharedId, "failed");
+        Assert.Contains("no está disponible", await Ask("¿Qué comerán mañana?", 156));
+        Assert.Empty(herd.Inputs);
+        Assert.Equal(0, index.Searches);
+
+        await SetIndexState(sharedId, "ready");
+        Assert.Contains("Lunes: lentejas", await Ask("¿Qué comieron ayer?", 157));
+        Assert.Contains("domingo, 13 de diciembre", herd.Inputs[0].Question);
+        Assert.Contains("Lunes: lentejas", await Ask("¿Qué van a comer mañana?", 158));
+        Assert.Contains("martes, 15 de diciembre", herd.Inputs[1].Question);
+        Assert.Equal(2, index.Searches);
+
+        async Task<string> Ask(string question, long update)
+        {
+            var id = await h.Mention("@fixture_bot " + question, update);
+            Assert.True(await h.Produce(id));
+            await h.Deliver(id);
+            return f.Messages.Sent.Last().Text;
+        }
+
+        async Task SetIndexState(DocumentId id, string state)
+        {
+            await using var db = f.Open();
+            Assert.Equal(1, await db.Set<DocumentContentIndex>().Where(row => row.DocumentId == id)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.State, state)));
+        }
+    }
+
+    [TelegramPostgreSqlFact]
     public async Task Telegram_uses_the_household_date_when_personal_questions_are_disabled()
     {
         if (!OperatingSystem.IsLinux()) return;

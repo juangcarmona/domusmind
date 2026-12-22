@@ -7,7 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class GetTelegramIntegrationHandler(IDomusMindDbContext db, TelegramAccess access,
-    ITelegramBotApi bot, TimeProvider clock, ITelegramShoppingActions? shopping = null, TelegramGroupDocumentAnswers? documents = null)
+    ITelegramBotApi bot, TimeProvider clock, ITelegramShoppingActions? shopping = null,
+    TelegramGroupDocumentAnswers? documents = null, TelegramFamilyActionPlanning? familyActions = null)
     : IQueryHandler<GetTelegramIntegrationQuery, TelegramIntegrationStatus>
 {
     public async Task<TelegramIntegrationStatus> Handle(GetTelegramIntegrationQuery query, CancellationToken ct)
@@ -30,6 +31,8 @@ public sealed class GetTelegramIntegrationHandler(IDomusMindDbContext db, Telegr
         {
             ShoppingAction = person.IsManager ? new(bot.Enabled && shopping is not null,
                 TelegramShoppingAuthority.ConsentIsCurrent(pairing), pairing.ShoppingConsentRevision) : null,
+            FamilyActions = person.IsManager ? new(bot.Enabled && shopping is not null && familyActions?.Available == true,
+                TelegramShoppingAuthority.ConsentIsCurrent(pairing, familyAction: true), pairing.FamilyActionConsentRevision) : null,
             DocumentAnswers = person.IsManager ? new(bot.Enabled && documents?.Available == true,
                 TelegramDocumentAnswerConsent.CurrentRevision(pairing) > 0, pairing.DocumentAnswerConsentRevision,
                 TelegramDocumentAnswerConsent.CurrentDisclosureRevision, TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing)) : null,

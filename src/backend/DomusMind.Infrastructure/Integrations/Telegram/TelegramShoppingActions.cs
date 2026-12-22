@@ -7,17 +7,20 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Application.Features.Lists.AddItemToList;
+using DomusMind.Application.Features.Lists.CreateList;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
-    ICommandDispatcher commands, ITelegramPublicLinks links, TimeProvider clock) : ITelegramShoppingActions
+    ICommandDispatcher commands, ITelegramPublicLinks links, TimeProvider clock,
+    TelegramFamilyActionPlanning? familyActions = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
     private const string ItemPurpose = "shopping-proposal";
@@ -28,10 +31,41 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
     {
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
+        if (execution.IsFamilyAction)
+            return await ProduceFamilyActionAsync(execution, proof, original, ct);
         var request = TelegramShoppingRequest.Parse(original, proof.Pairing.BotUsername);
         if (request is null) return null;
         return request.Code is null ? await OfferAsync(execution, proof, request, ct)
-            : await DecideAsync(execution, proof, request, ct);
+            : await DecideAsync(execution, proof, request.Code, request.Cancel, ct);
+    }
+
+    private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,
+        AuthorizedTelegramShopping proof, string original, CancellationToken ct)
+    {
+        if (familyActions?.Available != true) return null;
+        if (TelegramFamilyActionPlanning.Decision(original, proof.Pairing.BotUsername) is { } decision)
+            return await DecideAsync(execution, proof, decision.Code, decision.Cancel, ct);
+
+        var question = TelegramQuestion.Parse(original, TimeZoneInfo.Utc, clock.GetUtcNow());
+        if (!TelegramFamilyActionPlanning.CanPlan(original, proof.Pairing.BotUsername, question)) return null;
+        var intent = await familyActions.PlanAsync(proof, execution.Id, original, execution.SourceSentAtUtc, ct);
+        var current = await authority.CurrentAsync(execution, true, ct);
+        if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
+        if (intent is not TelegramFamilyIntent.CreateShoppingList create)
+            return Reply(await familyActions.ExplainNonExecutableAsync(current, intent, ct));
+
+        var name = create.Name?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > ListName.MaxLength
+            || name.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029'))
+            return Reply("Indica un nombre válido para la lista de compra.");
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        current = await LockAndCheckAsync(execution, proof, ct);
+        if (current is null) return null;
+        var (code, expires) = await RecordOfferAsync(tx, execution, current, Guid.Empty, new(name, name), ct);
+        return Reply($"¿Creo la lista de compra «{SingleLine(name)}»?\n"
+            + $"Durante 10 minutos puedes responder: @{current.Pairing.BotUsername} confirma acción {code}\n"
+            + $"Para cancelarla: @{current.Pairing.BotUsername} cancela acción {code}", offerExpiresAtUtc: expires);
     }
 
     private async Task<TelegramProducedAnswer?> OfferAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping proof,
@@ -62,6 +96,18 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
                 evidence: options.Take(10).Select(option => new TelegramShoppingEvidence(option.Id.Value, option.Name)).ToArray());
         }
         var list = matches[0];
+        var item = request.Item!;
+        var (code, expires) = await RecordOfferAsync(tx, execution, current, list.Id.Value, new(item, list.Name), ct);
+
+        return Reply($"Propuesta: añadir «{item}» a «{SingleLine(list.Name)}».\n"
+            + $"Tu confirmación, válida durante 10 minutos: @{proof.Pairing.BotUsername} confirma compra {code}\n"
+            + $"Para cancelarla: @{proof.Pairing.BotUsername} cancela compra {code}",
+            evidence: [new(list.Id.Value, list.Name, expires)]);
+    }
+
+    private async Task<(string Code, DateTime Expires)> RecordOfferAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
+        AuthorizedTelegramShopping current, Guid listId, ProposalBody body, CancellationToken ct)
+    {
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
         var proposal = new TelegramShoppingProposal
         {
@@ -69,12 +115,12 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
             FamilyId = execution.FamilyId, BotId = execution.BotId, ChatId = execution.ChatId,
             PairingGeneration = execution.PairingGeneration, ConsentRevision = execution.GrantRevision,
             StreamEpoch = execution.StreamEpoch, BindingId = current.Binding.Id, BindingRevision = current.Binding.Revision,
-            UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = list.Id.Value,
+            UserId = current.Binding.UserId, PersonId = current.Binding.PersonId, ListId = listId,
+            CreatesList = execution.IsFamilyAction,
             CodeDigest = Digest(code), ExpiresAtUtc = clock.GetUtcNow().UtcDateTime.AddMinutes(10),
         };
-        var item = request.Item!;
         proposal.Ciphertext = bodies.Protect(proposal.Id, ItemPurpose,
-            JsonSerializer.Serialize(new ProposalBody(item, list.Name)), proposal.ExpiresAtUtc);
+            JsonSerializer.Serialize(body), proposal.ExpiresAtUtc);
         db.Set<TelegramShoppingProposal>().Add(proposal);
         try
         {
@@ -87,19 +133,16 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
             throw;
         }
 
-        return Reply($"Propuesta: añadir «{item}» a «{SingleLine(list.Name)}».\n"
-            + $"Tu confirmación, válida durante 10 minutos: @{proof.Pairing.BotUsername} confirma compra {code}\n"
-            + $"Para cancelarla: @{proof.Pairing.BotUsername} cancela compra {code}",
-            evidence: [new(list.Id.Value, list.Name, proposal.ExpiresAtUtc)]);
+        return (code, proposal.ExpiresAtUtc);
     }
 
     private async Task<TelegramProducedAnswer?> DecideAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping proof,
-        TelegramShoppingRequest request, CancellationToken ct)
+        string code, bool cancel, CancellationToken ct)
     {
-        var digest = Digest(request.Code!);
+        var digest = Digest(code);
         try
         {
-            return await CommitDecisionAsync(execution, proof, digest, request.Cancel, ct);
+            return await CommitDecisionAsync(execution, proof, digest, cancel, ct);
         }
         catch (Exception ex) when (ex is DbException or IOException or TimeoutException)
         {
@@ -110,10 +153,14 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
                 .SingleOrDefaultAsync(x => x.CodeDigest == digest, ct);
             if (proposal is null || !proposal.BelongsTo(execution, proof.Binding)) return null;
             if (proposal.DecisionExecutionId != execution.Id)
-                return Reply("No se pudo confirmar el resultado del alta. Revisa la lista antes de volver a proponer el artículo.",
+                return proposal.CreatesList ? Reply("No se pudo confirmar el alta. Revisa Listas antes de volver a solicitarla.")
+                    : Reply("No se pudo confirmar el resultado del alta. Revisa la lista antes de volver a proponer el artículo.",
                     ListUrl(proposal.ListId), [new(proposal.ListId, null)]);
 
             bodies.Forget(proposal.Id);
+            if (proposal.CreatesList)
+                return proposal.ListId == Guid.Empty ? Reply("La propuesta se canceló.")
+                    : Reply("La lista de compra quedó creada.", ListUrl(proposal.ListId), [new(proposal.ListId, null)]);
             return proposal.AddedItemId is not null
                 ? Reply("El artículo quedó añadido a la lista de compra.", ListUrl(proposal.ListId), [new(proposal.ListId, null)])
                 : Reply("La propuesta se canceló.");
@@ -132,10 +179,11 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
         if (current is null) return null;
         var proposal = await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(x => x.CodeDigest == digest, ct);
         if (proposal is null || !proposal.BelongsTo(execution, current.Binding)) return Reply(InvalidProposal);
-        if (proposal.DecisionExecutionId is not null) return Reply(AlreadyUsed);
+        if (proposal.DecisionExecutionId is not null) return proposal.CreatesList
+            ? Reply("Ese código ya se usó. Revisa Listas en DomusMind.") : Reply(AlreadyUsed);
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return Reply(InvalidProposal);
 
-        TelegramProducedAnswer answer;
+        TelegramProducedAnswer? answer;
         if (cancel)
         {
             answer = Reply("La propuesta se canceló.");
@@ -146,21 +194,17 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
             if (text is null) return Reply(InvalidProposal);
             var proposed = JsonSerializer.Deserialize<ProposalBody>(text);
             if (proposed is null) return Reply(InvalidProposal);
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT id FROM shared_lists WHERE id = {proposal.ListId} FOR UPDATE", ct);
-            var listId = ListId.From(proposal.ListId);
-            var list = await ShoppingLists(execution.FamilyId).Where(x => x.Id == listId)
-                .Select(x => x.Name.Value).SingleOrDefaultAsync(ct);
-            if (list != proposed.ListName)
-                return Reply("Esa lista de compra cambió o ya no está disponible. Pide una nueva propuesta.");
-            if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
-                || await authority.CurrentAsync(execution, false, ct) is null) return null;
-
-            var added = await commands.Dispatch(new AddItemToListCommand(proposal.ListId, proposed.Item, null, null,
-                current.Binding.PersonId, current.Binding.UserId, execution.FamilyId), ct);
-            proposal.AddedItemId = added.ItemId;
-            answer = Reply($"Añadí «{SingleLine(added.Name)}» a «{SingleLine(list)}».", ListUrl(proposal.ListId),
-                [new(proposal.ListId, list)]);
+            if (proposal.CreatesList)
+            {
+                var created = await commands.Dispatch(new CreateListCommand(execution.FamilyId, proposed.ListName,
+                    "shopping", null, null, current.Binding.UserId), ct);
+                proposal.ListId = created.ListId;
+                answer = Reply($"Creé la lista de compra «{SingleLine(created.Name)}».", ListUrl(proposal.ListId),
+                    [new(proposal.ListId, created.Name)]);
+            }
+            else
+                answer = await AddItemAsync(execution, current, proposal, proposed, ct);
+            if (answer is null || !proposal.CreatesList && proposal.AddedItemId is null) return answer;
         }
         proposal.DecisionExecutionId = execution.Id;
         proposal.Ciphertext = null;
@@ -174,6 +218,26 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
         return answer;
     }
 
+    private async Task<TelegramProducedAnswer?> AddItemAsync(TelegramExecutionRecord execution,
+        AuthorizedTelegramShopping current, TelegramShoppingProposal proposal, ProposalBody proposed, CancellationToken ct)
+    {
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT id FROM shared_lists WHERE id = {proposal.ListId} FOR UPDATE", ct);
+        var listId = ListId.From(proposal.ListId);
+        var list = await ShoppingLists(execution.FamilyId).Where(x => x.Id == listId)
+            .Select(x => x.Name.Value).SingleOrDefaultAsync(ct);
+        if (list != proposed.ListName)
+            return Reply("Esa lista de compra cambió o ya no está disponible. Pide una nueva propuesta.");
+        if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
+            || await authority.CurrentAsync(execution, false, ct) is null) return null;
+
+        var added = await commands.Dispatch(new AddItemToListCommand(proposal.ListId, proposed.Item, null, null,
+            current.Binding.PersonId, current.Binding.UserId, execution.FamilyId), ct);
+        proposal.AddedItemId = added.ItemId;
+        return Reply($"Añadí «{SingleLine(added.Name)}» a «{SingleLine(list)}».", ListUrl(proposal.ListId),
+            [new(proposal.ListId, list)]);
+    }
+
     private async Task<AuthorizedTelegramShopping?> LockAndCheckAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping proof, CancellationToken ct)
     {
@@ -185,7 +249,7 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM telegram_pairings WHERE id = {execution.PairingId} FOR UPDATE", ct);
         await TelegramAuthorityRows.LockAsync(db, execution.FamilyId, proof.Roster,
-            [proof.Pairing.ManagerUserId, proof.Pairing.ShoppingAuthorizerUserId!.Value], ct);
+            [proof.Pairing.ManagerUserId, TelegramShoppingAuthority.Authorizer(proof.Pairing, execution.IsFamilyAction)!.Value], ct);
         var current = await authority.CurrentAsync(execution, false, ct);
         if (current is null || current.Pairing.Revision != proof.Pairing.Revision) return null;
         return await db.Set<TelegramExecutionRecord>().AnyAsync(x => x.Id == execution.Id && x.State == "Producing"
@@ -214,9 +278,9 @@ internal sealed class TelegramShoppingActions(DomusMindDbContext db, TelegramSho
     private static string SingleLine(string value) => TelegramAnswerText.SingleLine(value).Replace('\u2028', ' ').Replace('\u2029', ' ');
     private string? ListUrl(Guid id) => links.InboxCaptureUrl is { } url ? new Uri(new Uri(url), $"lists/{id:D}").AbsoluteUri : null;
     private static TelegramProducedAnswer Reply(string text, string? url = null,
-        IReadOnlyList<TelegramShoppingEvidence>? evidence = null) =>
+        IReadOnlyList<TelegramShoppingEvidence>? evidence = null, DateTime? offerExpiresAtUtc = null) =>
         new(TelegramAnswerText.Parts(Producer, url is null ? text : text + "\nAbrir lista en DomusMind: " + url), Producer,
-            ShoppingEvidence: evidence);
+            ShoppingEvidence: evidence, OfferExpiresAtUtc: offerExpiresAtUtc);
 
     private sealed record ProposalBody(string Item, string ListName);
 }

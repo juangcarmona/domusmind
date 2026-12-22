@@ -11,7 +11,7 @@ public sealed record TelegramSpecialistProvenance(string Source, string Executio
 public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string Producer,
     Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
     TelegramSpecialistProvenance? Specialist = null,
-    IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null);
+    IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null, DateTime? OfferExpiresAtUtc = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null)
@@ -56,10 +56,11 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         }
         if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
         if (question.Capability == "Assets" && !question.NeedsInference)
-            return Direct(TelegramAnswerText.RenderAssets(projection),
+            return Direct(TelegramAnswerText.RenderAssets(projection, question.PropertiesOnly),
                 readUrl: AppSectionUrl("assets"), readLabel: "Abrir Mis cosas", appendLink: projection.Truncated);
         if (question.Capability == "Lists" && !question.NeedsInference)
-            return Direct(question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection) : TelegramAnswerText.Render(projection),
+            return Direct(question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection)
+                    : question.ListCatalog ? TelegramAnswerText.RenderListCatalog(projection) : TelegramAnswerText.Render(projection),
                 readUrl: AppSectionUrl("lists"), readLabel: "Abrir Listas", appendLink: projection.Truncated);
         if (!question.NeedsInference) return Direct(TelegramAnswerText.Render(projection));
         try

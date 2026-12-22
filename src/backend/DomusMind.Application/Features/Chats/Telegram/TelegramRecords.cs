@@ -17,6 +17,9 @@ public sealed class TelegramPairingRecord
     public Guid? ShoppingAuthorizerUserId { get; set; }
     public long? ShoppingConsentGeneration { get; set; }
     public long ShoppingConsentRevision { get; set; }
+    public Guid? FamilyActionAuthorizerUserId { get; set; }
+    public long? FamilyActionConsentGeneration { get; set; }
+    public long FamilyActionConsentRevision { get; set; }
     public Guid? DocumentAnswerAuthorizerUserId { get; set; }
     public long? DocumentAnswerConsentGeneration { get; set; }
     public long DocumentAnswerConsentRevision { get; set; }

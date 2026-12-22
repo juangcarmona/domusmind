@@ -6,7 +6,8 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 // No inference or household source queries here. Admission records authority for later re-evaluation.
 public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ITelegramShoppingActions? shopping = null,
-    TelegramShoppingAuthority? shoppingAuthority = null, TelegramHelp? help = null)
+    TelegramShoppingAuthority? shoppingAuthority = null, TelegramHelp? help = null,
+    TelegramFamilyActionPlanning? familyActions = null)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -27,25 +28,21 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             return help is not null && await help.CurrentAsync(execution, false, ct) is not null ? execution : null;
 
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
-        if (message.StartsWithBotMention)
-        {
-            var action = TelegramShoppingRequest.Parse(message.Text, pairing.BotUsername);
-            if (shopping is not null && action is not null && shoppingAuthority is not null
-                && message.SentAtUtc >= now.AddMinutes(-10))
-            {
-                execution.IsShoppingAction = true;
-                execution.GrantId = pairing.Id;
-                execution.GrantRevision = pairing.ShoppingConsentRevision;
-                if (await shoppingAuthority.CurrentAsync(execution, true, ct) is not null) return execution;
-                execution.IsShoppingAction = false;
-                execution.GrantId = Guid.Empty;
-                execution.GrantRevision = 0;
-            }
-        }
-        if (TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)) return null;
         var documentConsent = TelegramDocumentAnswerConsent.CurrentRevision(pairing);
-        if (documents is not null && !question.IsAction
-            && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0))
+        var documentQuestion = !question.IsAction
+            && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0);
+        var familyDecision = TelegramFamilyActionPlanning.Decision(message.Text, pairing.BotUsername);
+        var shoppingRequest = message.StartsWithBotMention ? TelegramShoppingRequest.Parse(message.Text, pairing.BotUsername) : null;
+        if (message.StartsWithBotMention && message.SentAtUtc >= now.AddMinutes(-10) && shopping is not null && shoppingAuthority is not null)
+        {
+            if (familyActions?.Available == true && (familyDecision is not null
+                || !documentQuestion && shoppingRequest?.Code is null && shoppingRequest?.List is null
+                    && TelegramFamilyActionPlanning.CanPlan(message.Text, pairing.BotUsername, question))
+                && await TryActionAsync(familyAction: true)) return execution;
+            if (shoppingRequest is not null && await TryActionAsync(familyAction: false)) return execution;
+        }
+        if (familyDecision is not null || TelegramShoppingRequest.IsDecision(message.Text, pairing.BotUsername)) return null;
+        if (documents is not null && documentQuestion)
         {
             execution.IsDocumentSearch = true;
             // Document executions pin their own approval revision. They have no Agenda or Lists grant.
@@ -69,6 +66,20 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         execution.GrantId = grant.Id;
         execution.GrantRevision = grant.Revision;
         return execution;
+
+        async Task<bool> TryActionAsync(bool familyAction)
+        {
+            execution.IsShoppingAction = true;
+            execution.IsFamilyAction = familyAction;
+            execution.GrantId = pairing.Id;
+            execution.GrantRevision = TelegramShoppingAuthority.ConsentRevision(pairing, familyAction);
+            if (await shoppingAuthority!.CurrentAsync(execution, true, ct) is not null) return true;
+            execution.IsShoppingAction = false;
+            execution.IsFamilyAction = false;
+            execution.GrantId = Guid.Empty;
+            execution.GrantRevision = 0;
+            return false;
+        }
     }
 
     public async Task<bool> IsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)
@@ -78,6 +89,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
 
         if (execution.IsShoppingAction)
             return shopping is not null && shoppingAuthority is not null
+                && (!execution.IsFamilyAction || familyActions?.Available == true)
                 && await shoppingAuthority.CurrentAsync(execution, false, ct) is not null;
 
         var now = clock.GetUtcNow().UtcDateTime;

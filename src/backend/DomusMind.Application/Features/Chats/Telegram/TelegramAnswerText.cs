@@ -29,10 +29,21 @@ public static class TelegramAnswerText
         result.Append(projection.Coverage); return result.ToString();
     }
 
-    public static string RenderAssets(TelegramReadProjection projection)
+    public static string RenderListCatalog(TelegramReadProjection projection)
+    {
+        var result = new StringBuilder("Listas compartidas activas\n");
+        if (projection.Rows.Count == 0) result.AppendLine("No hay listas compartidas activas en el alcance autorizado.");
+        foreach (var list in projection.Rows) result.AppendLine($"• {SingleLine(list.Title)}");
+        if (projection.Truncated) result.AppendLine("Vista parcial: abre Listas en DomusMind para consultar todas las listas.");
+        return result.ToString();
+    }
+
+    public static string RenderAssets(TelegramReadProjection projection, bool propertiesOnly = false)
     {
         var result = new StringBuilder("Mis cosas\n");
-        if (projection.Rows.Count == 0) result.AppendLine("No hay activos vigentes en este hogar.");
+        if (projection.Rows.Count == 0) result.AppendLine(propertiesOnly
+            ? "No hay viviendas vigentes en el alcance autorizado."
+            : "No hay activos vigentes en este hogar.");
         foreach (var asset in projection.Rows)
         {
             var category = asset.Category switch

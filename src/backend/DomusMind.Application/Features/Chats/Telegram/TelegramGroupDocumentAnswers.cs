@@ -33,7 +33,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
                 Regex.IsMatch(normalized, @"\b(boda|invitacion|ceremonia|comedor|almuerzo|wedding|invitation|ceremony|lunch|rsvp)\b")))
             return true;
 
-        return Regex.IsMatch(normalized, @"\b(que comen|que comemos|que hay de comer)\b")
+        return Regex.IsMatch(normalized, @"\bque (?:comen|comemos|comieron|comimos|comeran|comeremos|van a comer|vamos a comer|hay de comer)\b")
             || Regex.IsMatch(normalized, @"\b(que|cual|cuales|busca|buscar|consulta|dice)\b")
                 && Regex.IsMatch(normalized, @"\b(menu|documentos?|contratos?|facturas?)\b");
     }
@@ -60,7 +60,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             }
             catch (DocumentException error) when (error.Code == "document_question_date_required")
             {
-                return Reply("Indica una fecha concreta. Para usar «hoy» o «mañana», el hogar necesita una zona horaria configurada.", ComposedProducer);
+                return Reply("Indica una fecha concreta. Para usar fechas relativas como «ayer», «hoy» o «mañana», el hogar necesita una zona horaria configurada.", ComposedProducer);
             }
         }
         if (compose && herd is null) return AnswerUnavailable();
@@ -77,11 +77,26 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             return compose ? AnswerUnavailable() : Reply(
                 "La búsqueda de contenido no está disponible. Puedes abrir Documentos en DomusMind.", Producer);
         }
+        if (passages.Count == 0)
+        {
+            var current = await CurrentScopeAsync(execution, ct);
+            if (current is null || !current.Roster.ToHashSet().SetEquals(scope.Roster)
+                || current.IncludeFamilyKnowledge != scope.IncludeFamilyKnowledge
+                || compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
+            var status = await search.GetGroupIndexStatusAsync(current, ct);
+            var text = status switch
+            {
+                GroupDocumentIndexStatus.Pending => "Hay documentos compartidos cuya búsqueda de contenido aún está en preparación. Puedes abrirlos en DomusMind mientras tanto.",
+                GroupDocumentIndexStatus.Unavailable => "La búsqueda de contenido de algunos documentos compartidos no está disponible. Puedes abrirlos en DomusMind.",
+                GroupDocumentIndexStatus.NoExtractableText => "Hay documentos compartidos sin texto extraíble. Puedes abrir los originales en DomusMind.",
+                _ => compose ? AbsenceText(resolved.DateLabel)
+                    : "No encontré contenido en los documentos que se pueden consultar en este grupo.",
+            };
+            return Reply(text, compose ? ComposedProducer : Producer);
+        }
+
         if (compose)
             return await ComposeAsync(execution, scope, question, passages, resolved.DateLabel, ct);
-
-        if (passages.Count == 0)
-            return Reply("No encontré contenido en los documentos que se pueden consultar en este grupo.", Producer);
 
         return Reply(FormatCitations("Encontré estos pasajes en los documentos compartidos.", passages.Select(hit => hit.Passage)),
             Producer, passages.Select(hit => hit.Evidence).Distinct().ToArray());
@@ -92,9 +107,6 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     {
         var revisions = passages.Select(hit => hit.Evidence).Distinct().ToArray();
         if (!await CanComposeAsync()) return null;
-
-        if (passages.Count == 0)
-            return Reply(AbsenceText(dateLabel), ComposedProducer);
 
         try
         {

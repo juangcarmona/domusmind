@@ -64,15 +64,17 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
         }
         if (capability == "Assets")
         {
+            var ids = scope.ResourceIds.Select(AssetId.From).ToArray();
             rows.AddRange(await db.Set<Asset>().AsNoTracking()
-                .Where(asset => asset.FamilyId == family && !asset.IsArchived)
+                .Where(asset => asset.FamilyId == family && !asset.IsArchived && (all || ids.Contains(asset.Id))
+                    && (!question.PropertiesOnly || asset.Category == "Property"))
                 .OrderBy(asset => asset.Name).ThenBy(asset => asset.Id).Take(limit + 1)
                 .Select(asset => new TelegramReadRow(asset.Id.Value, "Activo", asset.Name,
                     null, null, null, null, null, null, null, null, null, asset.Category)).ToListAsync(ct));
         }
         if (householdDay)
             sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, family, question.From, rows, limit, ct);
-        var ordered = question.PendingShopping
+        var ordered = question.PendingShopping || question.ListCatalog
             ? rows.ToArray()
             : rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();
         var truncated = sourceTruncated || ordered.Length > limit; var selected = ordered.Take(limit).ToArray();
@@ -95,8 +97,11 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
         if (q.Capability == "Lists")
         {
             if (q.PendingShopping) lists = lists.OfShoppingKind();
-            var headers = await lists.OrderBy(x => x.Id).Take(limit + 1).Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
+            var orderedLists = q.ListCatalog ? lists.OrderBy(x => x.Name).ThenBy(x => x.Id) : lists.OrderBy(x => x.Id);
+            var headers = await orderedLists.Take(limit + 1)
+                .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
             rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id.Value, "Lista", x.Name)));
+            if (q.ListCatalog) return headers.Count > limit;
             var selected = headers.Take(limit).Select(x => x.Id).ToArray();
             rows.AddRange(await lists.Where(x => selected.Contains(x.Id)).SelectMany(l => l.Items, (l, i) => new { l, i })
                 .Where(x => !q.PendingShopping || !x.i.Checked)
