@@ -107,7 +107,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
             var operation = await yaker.GetOperationAsync(operationId, ct);
             if ((await CurrentOwnedFile(command.FamilyId, id, member, ct)).Id != pdf.Id)
                 return new("stale", pdf.Number);
-            return await ObserveAsync(index, operation, DocumentContentIndex.SourceKey(id), ct);
+            return await ObserveAsync(index, operation, ct);
         }
         catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
         {
@@ -135,7 +135,10 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         {
             var known = await yaker.GetOperationAsync(operationId, ct);
             if (known.State != "failed" || known.Failure?.Retryable != true)
-                return await ObserveAsync(index, known, sourceKey, ct);
+            {
+                if (command.TelegramConsent is null) index.AllowWebObservation();
+                return await ObserveAsync(index, known, ct);
+            }
         }
 
         using var pdf = storage.OpenPdf(command.FamilyId, fileId);
@@ -154,7 +157,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
 
         if (!sameFile || index.State == "disabled")
         {
-            index.Enroll(fileId, fileRevision, extractor.Profile, digest, extracted.LinePages);
+            index.Enroll(fileId, fileRevision, extractor.Profile, digest, extracted.LinePages, command.TelegramConsent is not null);
             await db.SaveChangesAsync(ct);
         }
         else if (index.TextDigest != digest || !index.LinePages.SequenceEqual(extracted.LinePages))
@@ -165,23 +168,21 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
 
         var operation = await yaker.PublishAsync(sourceKey,
             new(index.SourceRevision, "text/plain", extracted.Text, null, index.ActiveSourceRevision), ct);
-        var result = await ObserveAsync(index, operation, sourceKey, ct);
+        if (command.TelegramConsent is null) index.AllowWebObservation();
+        var result = await ObserveAsync(index, operation, ct);
         for (var poll = 0; poll < 6 && result.State == "pending"; poll++)
         {
             await Task.Delay(TimeSpan.FromMilliseconds(250), ct);
             operation = await yaker.GetOperationAsync(operation.Id, ct);
-            result = await ObserveAsync(index, operation, sourceKey, ct);
+            result = await ObserveAsync(index, operation, ct);
         }
         return result;
     }
 
     private async Task<DocumentContentIndexModel> ObserveAsync(DocumentContentIndex index, YakerOperation operation,
-        string sourceKey, CancellationToken ct)
+        CancellationToken ct)
     {
-        if (operation.Id == Guid.Empty || operation.SourceKey != sourceKey || operation.Revision != index.SourceRevision ||
-            operation.State is not ("pending" or "ready" or "failed") ||
-            operation.State == "ready" && operation.ActiveRevision != index.SourceRevision)
-            throw SearchDocumentContent.Unavailable();
+        if (!index.Matches(operation)) throw SearchDocumentContent.Unavailable();
 
         index.Observe(operation.Id, operation.State);
         await db.SaveChangesAsync(ct);

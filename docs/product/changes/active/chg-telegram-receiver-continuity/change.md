@@ -3,7 +3,7 @@ id: CHG-TELEGRAM-RECEIVER-CONTINUITY
 type: product-change
 title: 'Telegram receiver continuity'
 status: draft
-base-revision: 'fa7ecce8dc70f4dafbfda9f3e4f0b65c479f5f20'
+base-revision: '565f20695f26ee355fc11f32e4e16c354843f940'
 operations:
   add: []
   modify:
@@ -37,7 +37,7 @@ unaffected:
   - id: UC-TELEGRAM-CONFIGURE-JOB
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
     relationship: governed-by
-    digest: sha256:319b43ace4ed1c6a96d0fc5ec36d0cae62d43d75dcb638135b72d5489ad4f2e1
+    digest: sha256:d8fd6554b3a144ed9f073ce98a1d8b92309daaaaab789e29e6e7695bee610617
     cause-digest: sha256:96b965930fcd685fa5e9dbd8e49ce7e9cd0f92c34a43d0451760dec8033cf61f
     reason: "Human schedule activation and consent remain unchanged."
   - id: UC-TELEGRAM-PAIR-GROUP

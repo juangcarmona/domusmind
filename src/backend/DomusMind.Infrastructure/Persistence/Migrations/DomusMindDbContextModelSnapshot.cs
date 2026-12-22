@@ -190,10 +190,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<DateTime?>("IndexLastObservedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("index_last_observed_at_utc");
-
                     b.Property<string>("IndexState")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
@@ -922,6 +918,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("file_revision");
 
+                    b.Property<DateTime?>("LastObservedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_observed_at_utc");
+
                     b.PrimitiveCollection<int[]>("LinePages")
                         .IsRequired()
                         .HasColumnType("integer[]")
@@ -936,6 +936,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)")
                         .HasColumnName("profile");
+
+                    b.Property<bool>("RequiresTelegramSearchConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_telegram_search_consent");
 
                     b.Property<string>("SourceRevision")
                         .IsRequired()

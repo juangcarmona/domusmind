@@ -1,3 +1,4 @@
+using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Domain.Documents;
 
 namespace DomusMind.Application.Features.Documents;
@@ -26,6 +27,8 @@ public sealed class DocumentContentIndex
     public string SourceRevision { get; private set; } = null!;
     public string? ActiveSourceRevision { get; private set; }
     public Guid? OperationId { get; private set; }
+    public DateTime? LastObservedAtUtc { get; private set; }
+    public bool RequiresTelegramSearchConsent { get; private set; }
     public string State { get; private set; } = null!;
     public int[] LinePages { get; private set; } = [];
 
@@ -37,7 +40,8 @@ public sealed class DocumentContentIndex
         FamilyId = familyId;
     }
 
-    internal void Enroll(Guid fileId, int fileRevision, string profile, string textDigest, int[] linePages)
+    internal void Enroll(Guid fileId, int fileRevision, string profile, string textDigest, int[] linePages,
+        bool requiresTelegramSearchConsent = false)
     {
         FileId = fileId;
         FileRevision = fileRevision;
@@ -46,8 +50,19 @@ public sealed class DocumentContentIndex
         SourceRevision = Guid.NewGuid().ToString("N");
         OperationId = null;
         State = "pending";
+        LastObservedAtUtc = null;
+        RequiresTelegramSearchConsent = requiresTelegramSearchConsent;
         LinePages = linePages;
     }
+
+    internal bool Matches(YakerOperation operation) => operation.Id != Guid.Empty
+        && operation.SourceKey == SourceKey(DocumentId) && operation.Revision == SourceRevision
+        && operation.State is "pending" or "ready" or "failed"
+        && (operation.State != "ready" || operation.ActiveRevision == SourceRevision);
+
+    internal void AllowWebObservation() => RequiresTelegramSearchConsent = false;
+
+    internal void MarkObservationAttempt(DateTime now) => LastObservedAtUtc = now;
 
     internal void Observe(Guid operationId, string state)
     {

@@ -21,6 +21,8 @@ internal sealed class DocumentIndexPersistence : IEntityTypeConfiguration<Docume
         builder.Property(x => x.SourceRevision).HasColumnName("source_revision").HasMaxLength(128);
         builder.Property(x => x.ActiveSourceRevision).HasColumnName("active_source_revision").HasMaxLength(128);
         builder.Property(x => x.OperationId).HasColumnName("operation_id");
+        builder.Property(x => x.LastObservedAtUtc).HasColumnName("last_observed_at_utc");
+        builder.Property(x => x.RequiresTelegramSearchConsent).HasColumnName("requires_telegram_search_consent");
         builder.Property(x => x.State).HasColumnName("state").HasMaxLength(24);
         builder.Property(x => x.LinePages).HasColumnName("line_pages");
         builder.HasIndex(x => new { x.FamilyId, x.State });

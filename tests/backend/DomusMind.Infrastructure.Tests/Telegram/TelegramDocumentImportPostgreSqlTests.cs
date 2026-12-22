@@ -207,7 +207,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             while (!await IsReady(f, imported, timeout.Token))
             {
                 await Task.Delay(TimeSpan.FromMilliseconds(300), timeout.Token);
-                await harness.ProcessAsync();
+                await harness.ObserveIndexAsync();
             }
 
             var h = harness.Answers;
@@ -261,13 +261,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         [SupportedOSPlatform("linux")]
         public static async Task<ImportHarness> CreateAsync(byte[]? pdf = null, IConfiguration? configuration = null,
-            Action<IServiceCollection>? configure = null)
+            Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false)
         {
             var volume = Path.Combine(Path.GetTempPath(), $"dm-import-{Guid.NewGuid():N}");
             Directory.CreateDirectory(volume, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             var files = new FakeFiles { Bytes = pdf ?? FakeFiles.MakePdf() };
             var commit = new CommitControl();
-            var fixture = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+            var fixture = await TelegramDatabaseFixture.CreateAsync(recoverAfterRestart ? new FakeTelegramUpdates() : null, configure: services =>
             {
                 services.AddSingleton<IConfiguration>(configuration ?? new ConfigurationBuilder().Build());
                 services.AddSingleton<ITelegramDocumentFiles>(files);
@@ -276,17 +276,19 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                     new DocumentPilotOptions { SyntheticPilotEnabled = true, PilotRoot = volume })));
                 services.AddScoped<TelegramDocumentImports>();
                 services.AddScoped<TelegramDocumentImportDelivery>();
+                services.AddScoped<DocumentIndexObserver>();
                 services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
                 services.AddScoped<IDocumentWriteLock>(sp => new FaultableWriteLock(
                     new DocumentWriteLock(sp.GetRequiredService<DomusMindDbContext>()), commit));
                 services.AddScoped<IEventLogWriter, EventLogWriter>();
                 configure?.Invoke(services);
-            });
+            }, recoverAfterRestart: recoverAfterRestart);
 
             await fixture.Pair();
             await using var scope = fixture.Services.CreateAsyncScope();
             var lease = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
                 .AcquireAsync(TelegramDatabaseFixture.BotId, fixture.Process.Id, default))!;
+            if (recoverAfterRestart) await new TelegramAnswerHarness(fixture, lease).Process([]);
             var first = await fixture.Bind(fixture.ManagerId);
             var second = await fixture.Bind(fixture.MemberId, TelegramDatabaseFixture.HumanId + 1);
             fixture.Stream.Snapshot = new(true, lease.Epoch);
@@ -323,6 +325,12 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await scope.ServiceProvider.GetRequiredService<TelegramDocumentImportDelivery>().ProcessOneAsync(default);
         }
 
+        public async Task ObserveIndexAsync()
+        {
+            await using var scope = fixture.Services.CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<DocumentIndexObserver>().ObserveBatchAsync(default);
+        }
+
         public async ValueTask DisposeAsync()
         {
             await fixture.DisposeAsync();
@@ -354,7 +362,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
     private sealed class DocumentLinks : ITelegramPublicLinks
     {
-        public string? InboxCaptureUrl => null;
+        public string? InboxCaptureUrl => "https://application.example.invalid/inbox";
         public string? DocumentUrl(Guid documentId) => $"https://application.example.invalid/documents/{documentId:D}";
     }
 

@@ -2,7 +2,9 @@ using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
+using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.Documents;
+using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,14 +32,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         }
         Assert.Contains("sigue pendiente", Assert.Single(harness.Fixture.Messages.Sent).Text);
 
-        await harness.ProcessAsync();
+        await harness.ObserveIndexAsync();
         Assert.True(yaker.Observations > 6);
         yaker.Ready = true;
-        await harness.ProcessAsync();
-        await harness.ProcessAsync();
+        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(10);
+        await harness.ObserveIndexAsync();
+        await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        Assert.Equal("ready", (await db.Set<TelegramDocumentImportRecord>().SingleAsync()).IndexState);
         var index = await db.Set<DocumentContentIndex>().SingleAsync();
         Assert.Equal("ready", index.State);
         Assert.Equal(1, yaker.Publications);
@@ -83,10 +85,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             harness.Fixture.ManagerId, document));
         var observations = yaker.Observations;
         yaker.Ready = true;
-        await harness.ProcessAsync();
+        await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        Assert.Equal("stale", (await db.Set<TelegramDocumentImportRecord>().SingleAsync()).IndexState);
         Assert.Equal("pending", (await db.Set<DocumentContentIndex>().SingleAsync()).State);
         Assert.Equal(observations, yaker.Observations);
         Assert.Equal(1, yaker.Publications);
@@ -151,23 +152,144 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(4);
         }
 
-        var fourth = yaker.Operations.Last();
-        yaker.ReadyOperations.Add(fourth.Id);
-        await harness.ProcessAsync();
-        Assert.Equal(6, yaker.ObservationCounts[fourth.Id]);
-        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(1);
-        await harness.ProcessAsync();
+        // The order of never-observed documents is stable within a batch. Make every operation
+        // ready only after the first sweep, including the one left outside that sweep.
+        await harness.ObserveIndexAsync();
+        var remaining = Assert.Single(yaker.Operations, x => yaker.ObservationCounts[x.Id] == 6);
+        yaker.ReadyOperations.Add(remaining.Id);
+        harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddSeconds(10);
+        await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        var index = await db.Set<DocumentContentIndex>().SingleAsync(x => x.OperationId == fourth.Id);
+        var index = await db.Set<DocumentContentIndex>().SingleAsync(x => x.OperationId == remaining.Id);
         Assert.Equal("ready", index.State);
-        Assert.Equal(7, yaker.ObservationCounts[fourth.Id]);
+        Assert.Equal(7, yaker.ObservationCounts[remaining.Id]);
         Assert.Equal(4, yaker.Publications);
         Assert.Equal(4, harness.Fixture.Messages.Sent.Count);
     }
 
+    [TelegramPostgreSqlFact]
+    public async Task Admitted_index_survives_reverified_receiver_restart_and_import_expiry()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var yaker = new PendingYaker();
+        await using var harness = await CreatePendingHarnessAsync(yaker, recoverAfterRestart: true);
+        var f = harness.Fixture;
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú anterior al reinicio", 90);
+        await harness.ProcessAsync();
+
+        await using var db = f.Open();
+        var import = await db.Set<TelegramDocumentImportRecord>().AsNoTracking().SingleAsync();
+        var pair = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
+        var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
+            new(["Agenda"], true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
+        read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
+            new("Día del Jersey horrible (sintético)", read.Grant!.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
+        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, new(1, read.Disclosures.Revision, true)));
+        var fence = new DateOnly(2026, 12, 13);
+        await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.LocalDateFence, fence));
+        var originalJob = await db.Set<TelegramPublicationJobRecord>().AsNoTracking().SingleAsync();
+        var originalGrant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleAsync();
+
+        f.Clock.Now = f.Clock.Now.AddSeconds(61);
+        var replacement = new TelegramProcessIdentity();
+        TelegramStreamRecord lease;
+        await using (var scope = f.Services.CreateAsyncScope())
+            lease = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
+                .AcquireAsync(TelegramDatabaseFixture.BotId, replacement.Id, default))!;
+        Assert.Equal(pair.EvidenceEpoch + 1, lease.Epoch);
+        Assert.NotEqual(import.ProcessOwnerId, lease.OwnerId);
+        Assert.Equal("RecoveryPending", (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).State);
+        var group = new TelegramAnswerHarness(f, lease);
+        await group.Process([]);
+        await using (var scope = f.Services.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+                .RevalidateAsync(TelegramDatabaseFixture.BotId, replacement.Id, lease.Epoch, default);
+
+        var reverified = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
+        Assert.Equal("Verified", reverified.State);
+        Assert.Equal(pair.Generation, reverified.Generation);
+        Assert.Equal(pair.AttestedBindingIdsJson, reverified.AttestedBindingIdsJson);
+        Assert.Equal(lease.Epoch, reverified.EvidenceEpoch);
+
+        // Model normal polls and lease renewals until the import window has expired.
+        while (f.Clock.Now.UtcDateTime <= import.ExpiresAtUtc)
+        {
+            f.Clock.Now = f.Clock.Now.AddSeconds(45);
+            await using var scope = f.Services.CreateAsyncScope();
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
+                .RenewAsync(lease.BotId, lease.OwnerId, lease.Epoch, default));
+            await group.Process([]);
+        }
+
+        Assert.Equal("pending", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        yaker.Ready = true;
+        await harness.ObserveIndexAsync();
+        Assert.Equal("ready", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        Assert.Equal(1, yaker.Publications);
+        Assert.Equal(1, harness.Files.Calls);
+        Assert.Single(f.Messages.Sent);
+
+        var execution = await group.Mention("@fixture_bot ¿Qué comen el lunes en el menú?", 91);
+        await using (var produce = f.Services.CreateAsyncScope())
+            Assert.True(await ActivatorUtilities.CreateInstance<TelegramAnswerExecution>(produce.ServiceProvider, replacement)
+                .ProduceAsync(execution, default));
+        await using (var deliver = f.Services.CreateAsyncScope())
+            await ActivatorUtilities.CreateInstance<TelegramResultDelivery>(deliver.ServiceProvider, replacement)
+                .DeliverAsync(execution, default);
+        Assert.Contains($"/documents/{import.DocumentId:D}?revision=1&page=1", f.Messages.Sent.Last().Text);
+        var currentJob = await db.Set<TelegramPublicationJobRecord>().AsNoTracking().SingleAsync();
+        var currentGrant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleAsync();
+        Assert.Equal(originalJob.Id, currentJob.Id);
+        Assert.Equal(originalJob.Revision, currentJob.Revision);
+        Assert.Equal("Enabled", currentJob.State);
+        Assert.Equal(fence, currentJob.LocalDateFence);
+        Assert.Equal(originalGrant.Id, currentGrant.Id);
+        Assert.Equal(originalGrant.Revision, currentGrant.Revision);
+        Assert.Equal(originalGrant.ExpiresAtUtc, currentGrant.ExpiresAtUtc);
+        Assert.Null(currentGrant.RevokedAtUtc);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Withdrawal_while_observing_wins_and_future_sweeps_cannot_readmit_the_index()
+    {
+        if (!OperatingSystem.IsLinux()) return;
+        var yaker = new PendingYaker();
+        await using var harness = await CreatePendingHarnessAsync(yaker);
+        await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú para retirar", 92);
+        await harness.ProcessAsync();
+        await using var db = harness.Fixture.Open();
+        var index = await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync();
+
+        var awaiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        yaker.BeforeObservationReturns = async () =>
+        {
+            awaiting.TrySetResult();
+            await resume.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        };
+        yaker.Ready = true;
+        var observation = harness.ObserveIndexAsync();
+        await awaiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        var withdrawal = harness.Fixture.Send(new SetDocumentContentIndexCommand(
+            harness.Fixture.FamilyId, harness.Fixture.ManagerId, index.DocumentId.Value, false));
+        resume.TrySetResult();
+        await Task.WhenAll(observation, withdrawal);
+        var observations = yaker.Observations;
+        await harness.ObserveIndexAsync();
+
+        Assert.Equal("disabled", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        Assert.Equal(observations, yaker.Observations);
+        Assert.Equal(1, yaker.Publications);
+        Assert.Single(harness.Fixture.Messages.Sent);
+    }
+
     [System.Runtime.Versioning.SupportedOSPlatform("linux")]
-    private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null)
+    private static Task<ImportHarness> CreatePendingHarnessAsync(IYakerClient index, byte[]? pdf = null,
+        bool recoverAfterRestart = false)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["Telegram:DocumentGroupSearchEnabled"] = "true" }).Build();
@@ -177,13 +299,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<TelegramGroupDocumentAnswers>();
             services.AddScoped<IDocumentTextExtractor, PdfDocumentTextExtractor>();
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        });
+        }, recoverAfterRestart);
     }
 
     private sealed class PendingYaker : IYakerClient
     {
         public bool Ready { get; set; }
         public bool FailPublication { get; init; }
+        public Func<Task>? BeforeObservationReturns { get; set; }
         public int Publications { get; private set; }
         public int Observations => ObservationCounts.Values.Sum();
         public List<YakerOperation> Operations { get; } = [];
@@ -200,13 +323,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             return Task.FromResult(operation);
         }
 
-        public Task<YakerOperation> GetOperationAsync(Guid operationId, CancellationToken cancellationToken = default)
+        public async Task<YakerOperation> GetOperationAsync(Guid operationId, CancellationToken cancellationToken = default)
         {
             ObservationCounts[operationId]++;
+            if (BeforeObservationReturns is not null) await BeforeObservationReturns();
             var operation = Operations.Single(x => x.Id == operationId);
-            return Task.FromResult(Ready || ReadyOperations.Contains(operationId)
+            return Ready || ReadyOperations.Contains(operationId)
                 ? operation with { State = "ready", ActiveRevision = operation.Revision }
-                : operation);
+                : operation;
         }
 
         public Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode, int limit,
@@ -225,8 +349,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         public Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task WithdrawAsync(string sourceKey, string expectedRevision, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Task WithdrawAsync(string sourceKey, string expectedRevision, CancellationToken cancellationToken = default)
+        {
+            Assert.Contains(Operations, x => x.SourceKey == sourceKey && x.Revision == expectedRevision);
+            return Task.CompletedTask;
+        }
 
         public Task<bool> RetireExactRevisionAsync(string sourceKey, string expectedRevision,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
