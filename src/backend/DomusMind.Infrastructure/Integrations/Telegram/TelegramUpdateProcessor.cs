@@ -44,7 +44,7 @@ public sealed class TelegramUpdateProcessor(DomusMindDbContext db, TelegramStrea
             if (message is not null && (message.SentAtUtc < current.TimeFloorUtc
                 || message.SentAtUtc < now.AddMinutes(-30) || message.SentAtUtc > now.AddSeconds(30))) message = null;
             TelegramExecutionRecord? execution = null;
-            if (message is { Nonce: null, IsMention: true })
+            if (message is { Nonce: null } && (message.IsMention || message.ReplyToBotMessageId is not null))
                 execution = await admission.EvaluateAsync(message, bot.Id, item.Id, epoch, ct);
             var proof = message?.Nonce is not null ? await observations.PrepareAsync(new ObserveTelegramIdentityCommand(
                 bot.Id, message.ChatId, message.SenderId, item.Id, message.Nonce, true, false, false, false), ct) : null;

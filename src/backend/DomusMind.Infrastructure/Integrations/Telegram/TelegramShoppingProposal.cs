@@ -20,7 +20,8 @@ internal sealed class TelegramShoppingProposal
     public Guid UserId { get; set; }
     public Guid PersonId { get; set; }
     public Guid ListId { get; set; }
-    public bool CreatesList { get; set; }
+    public bool IsFamilyAction { get; set; }
+    public Guid? CreatedPlanId { get; set; }
     public string CodeDigest { get; set; } = "";
     public byte[]? Ciphertext { get; set; }
     public DateTime ExpiresAtUtc { get; set; }
@@ -31,7 +32,7 @@ internal sealed class TelegramShoppingProposal
         PairingId == execution.PairingId && FamilyId == execution.FamilyId && BotId == execution.BotId
         && ChatId == execution.ChatId && PairingGeneration == execution.PairingGeneration
         && ConsentRevision == execution.GrantRevision && StreamEpoch == execution.StreamEpoch
-        && CreatesList == execution.IsFamilyAction
+        && IsFamilyAction == execution.IsFamilyAction
         && BindingId == execution.BindingId && BindingRevision == execution.BindingRevision
         && UserId == actor.UserId && PersonId == actor.PersonId;
 }
@@ -56,7 +57,8 @@ internal sealed class TelegramShoppingProposalConfiguration : IEntityTypeConfigu
         builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.PersonId).HasColumnName("person_id");
         builder.Property(x => x.ListId).HasColumnName("list_id");
-        builder.Property(x => x.CreatesList).HasColumnName("creates_list");
+        builder.Property(x => x.IsFamilyAction).HasColumnName("is_family_action");
+        builder.Property(x => x.CreatedPlanId).HasColumnName("created_plan_id");
         builder.Property(x => x.CodeDigest).HasColumnName("code_digest").HasMaxLength(64).IsRequired();
         builder.Property(x => x.Ciphertext).HasColumnName("ciphertext");
         builder.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");

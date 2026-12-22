@@ -317,6 +317,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<Guid?>("FamilyTimePromptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_time_prompt_id");
+
                     b.Property<Guid>("GrantId")
                         .HasColumnType("uuid")
                         .HasColumnName("grant_id");
@@ -336,6 +340,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsFamilyAction")
                         .HasColumnType("boolean")
                         .HasColumnName("is_family_action");
+
+                    b.Property<bool>("IsFamilyTimePrompt")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_time_prompt");
 
                     b.Property<bool>("IsShoppingAction")
                         .HasColumnType("boolean")
@@ -579,6 +587,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("FamilyActionConsentRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("family_action_consent_revision");
+
+                    b.Property<int>("FamilyActionDisclosureRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("family_action_disclosure_revision");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
@@ -2757,9 +2769,9 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("consent_revision");
 
-                    b.Property<bool>("CreatesList")
-                        .HasColumnType("boolean")
-                        .HasColumnName("creates_list");
+                    b.Property<Guid?>("CreatedPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_plan_id");
 
                     b.Property<Guid?>("DecisionExecutionId")
                         .HasColumnType("uuid")
@@ -2772,6 +2784,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<bool>("IsFamilyAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_action");
 
                     b.Property<Guid>("ListId")
                         .HasColumnType("uuid")

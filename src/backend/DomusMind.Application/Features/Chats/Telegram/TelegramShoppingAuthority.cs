@@ -9,6 +9,7 @@ public sealed record AuthorizedTelegramShopping(TelegramPairingRecord Pairing, T
 
 public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAccess access, TelegramAudiencePolicy audience)
 {
+    public const int CurrentFamilyActionDisclosure = 2;
     public static Guid? Authorizer(TelegramPairingRecord pairing, bool familyAction) =>
         familyAction ? pairing.FamilyActionAuthorizerUserId : pairing.ShoppingAuthorizerUserId;
 
@@ -17,6 +18,7 @@ public sealed class TelegramShoppingAuthority(IDomusMindDbContext db, TelegramAc
 
     public static bool ConsentIsCurrent(TelegramPairingRecord pairing, bool familyAction = false) =>
         pairing.State == "Verified" && Authorizer(pairing, familyAction).HasValue
+        && (!familyAction || pairing.FamilyActionDisclosureRevision == CurrentFamilyActionDisclosure)
         && (familyAction ? pairing.FamilyActionConsentGeneration : pairing.ShoppingConsentGeneration) == pairing.Generation;
 
     public async Task<AuthorizedTelegramShopping?> CurrentAsync(TelegramExecutionRecord execution, bool checkLiveAudience,

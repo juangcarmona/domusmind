@@ -17,10 +17,10 @@ public sealed record TelegramIntegrationStatus(bool Enabled, bool CanManage, Tel
     public TelegramDocumentAnswerSettings? DocumentAnswers { get; init; }
 }
 
-public sealed record TelegramShoppingActionSettings(bool Available, bool Enabled, long Revision);
+public sealed record TelegramShoppingActionSettings(bool Available, bool Enabled, long Revision, int? DisclosureRevision = null);
 
 public sealed record TelegramShoppingConsentRequest(Guid PairingId, long PairingGeneration, long ExpectedRevision,
-    [property: System.Text.Json.Serialization.JsonRequired] bool Enabled, bool FamilyActions = false);
+    [property: System.Text.Json.Serialization.JsonRequired] bool Enabled, bool FamilyActions = false, int? DisclosureRevision = null);
 
 public sealed record TelegramDocumentAnswerSettings(bool Available, bool Enabled, long Revision,
     int DisclosureRevision, bool FamilyPdfIntakeApproved);

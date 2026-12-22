@@ -62,6 +62,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             return shoppingAuthority is not null && shopping is not null && await admission.IsCurrentAsync(row, ct)
                 && (result.OfferExpiresAtUtc is null || result.OfferExpiresAtUtc > clock.GetUtcNow().UtcDateTime)
                 && await shoppingAuthority.CurrentAsync(row, true, ct) is not null
+                && await shopping.IsAgendaEvidenceCurrentAsync(row, result.AgendaActionEvidence, ct)
                 && await shopping.IsEvidenceCurrentAsync(row.FamilyId, result.ShoppingEvidence, ct);
         if (row.IsDocumentSearch)
             return documents is not null && await admission.IsCurrentAsync(row, ct)

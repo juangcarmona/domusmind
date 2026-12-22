@@ -10,7 +10,7 @@ using static DomusMind.Infrastructure.Tests.Telegram.TelegramShoppingPostgreSqlT
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
-public sealed class TelegramFamilyActionsPostgreSqlTests
+public sealed partial class TelegramFamilyActionsPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
     public async Task Named_list_uses_separate_consent_and_executes_once_with_a_lost_commit_acknowledgement()
@@ -87,13 +87,15 @@ public sealed class TelegramFamilyActionsPostgreSqlTests
         Assert.Contains("08:00", clarification);
         Assert.Contains("20:00", clarification);
         const string explicitTime = "@fixture_bot añade ensayo hoy a las20:00 para mí";
-        Assert.Contains("aún no está disponible", await Reply(h, explicitTime, 121));
+        var offer = await Reply(h, explicitTime, 121);
+        Assert.Contains("¿Añado «Ensayo»", offer);
         await using (var db = f.Open())
         {
             db.CalendarEvents.Add(Event("Cita con intervalo real", EventTime.Range(h.Day, new(19, 45), h.Day, new(20, 15)), f));
             await db.SaveChangesAsync();
         }
-        Assert.Contains("Ya tienes un plan con horario", await Reply(h, explicitTime, 122));
+        Assert.Contains("Ya tienes un plan con horario", await Reply(h, Confirm(offer), 122));
+        Assert.Contains("Ya tienes un plan con horario", await Reply(h, explicitTime, 123));
         Assert.Equal(h.Day, planner.Inputs[^1].HouseholdDate);
         await using var after = f.Open();
         Assert.Equal(3, await after.CalendarEvents.CountAsync());
@@ -132,7 +134,8 @@ public sealed class TelegramFamilyActionsPostgreSqlTests
         var status = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
         var pairing = status.Pairing!;
         await f.Send(new SetTelegramShoppingConsentCommand(f.FamilyId, actor ?? f.ManagerId,
-            new(pairing.Id, pairing.Generation, status.FamilyActions!.Revision, enabled, FamilyActions: true)));
+            new(pairing.Id, pairing.Generation, status.FamilyActions!.Revision, enabled, FamilyActions: true,
+                DisclosureRevision: status.FamilyActions.DisclosureRevision)));
     }
 
     private static async Task<string> Reply(TelegramAnswerHarness h, string message, long update)

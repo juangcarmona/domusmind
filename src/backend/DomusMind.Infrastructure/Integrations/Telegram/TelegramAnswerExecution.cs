@@ -107,6 +107,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             row.SpecialistExecutionId = remoteId;
             row.SpecialistModel = provenance.Model;
         }
+        row.IsFamilyTimePrompt = row.IsFamilyAction && answer.IsFamilyTimePrompt;
         row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer), row.BodyExpiresAtUtc);
         row.InputCiphertext = null; row.State = "Produced"; row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         for (var index = 0; index < answer.Parts.Count; index++)

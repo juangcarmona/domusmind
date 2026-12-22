@@ -12,7 +12,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
     {
-        if (!message.IsMention || message.Nonce is not null) return null;
+        if ((!message.IsMention && message.ReplyToBotMessageId is null) || message.Nonce is not null) return null;
         var pairing = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(
             x => x.BotId == botId && x.ChatId == message.ChatId && x.State == "Verified", ct);
         if (pairing is null) return null;
@@ -26,6 +26,23 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             BindingRevision = binding.Revision, StreamEpoch = epoch, ReceivedAtUtc = now, BodyExpiresAtUtc = now.AddHours(24) };
         if (message.HelpTopic is not null)
             return help is not null && await help.CurrentAsync(execution, false, ct) is not null ? execution : null;
+
+        if (message.ReplyToBotMessageId is { } replyTo)
+        {
+            if (familyActions?.Available != true || shopping is null || shoppingAuthority is null
+                || message.SentAtUtc < now.AddMinutes(-10)) return null;
+            var prompt = await db.Set<TelegramExecutionRecord>().AsNoTracking()
+                .Where(row => row.PairingId == pairing.Id && row.ChatId == pairing.ChatId && row.BotId == botId
+                    && row.BindingId == binding.Id && row.BindingRevision == binding.Revision
+                    && row.PairingGeneration == pairing.Generation && row.StreamEpoch == epoch
+                    && row.GrantRevision == pairing.FamilyActionConsentRevision && row.IsFamilyAction
+                    && row.IsFamilyTimePrompt && row.ReceivedAtUtc >= now.AddMinutes(-10))
+                .Join(db.Set<TelegramDeliveryPartRecord>().Where(part => part.State == "Confirmed" && part.MessageId == replyTo),
+                    row => row.Id, part => part.ExecutionId, (row, part) => (Guid?)row.Id).SingleOrDefaultAsync(ct);
+            if (prompt is null) return null;
+            execution.FamilyTimePromptId = prompt;
+            return await TryActionAsync(familyAction: true) ? execution : null;
+        }
 
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
         var documentConsent = TelegramDocumentAnswerConsent.CurrentRevision(pairing);

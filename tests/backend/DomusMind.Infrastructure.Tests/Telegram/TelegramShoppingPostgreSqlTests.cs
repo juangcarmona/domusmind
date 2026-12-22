@@ -369,7 +369,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         {
             if (Volatile.Read(ref armed) == 1
                 && eventData.Context!.ChangeTracker.Entries<TelegramShoppingProposal>().Any(e => e.Entity.AddedItemId.HasValue
-                    || e.Entity.CreatesList && e.Entity.ListId != Guid.Empty)
+                    || e.Entity.IsFamilyAction && (e.Entity.ListId != Guid.Empty || e.Entity.CreatedPlanId is not null))
                 && Interlocked.Exchange(ref armed, 0) == 1)
             {
                 FaultOccurred = true;

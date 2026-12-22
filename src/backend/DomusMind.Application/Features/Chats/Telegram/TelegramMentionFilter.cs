@@ -5,7 +5,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record TelegramOriginalText(long ChatId, long SenderId, long MessageId,
     DateTime SentAtUtc, string Text, string? Nonce, bool IsMention, bool StartsWithBotMention = false,
-    TelegramHelpTopic? HelpTopic = null);
+    TelegramHelpTopic? HelpTopic = null, long? ReplyToBotMessageId = null);
 
 public sealed record TelegramOriginalPdf(long ChatId, long SenderId, long MessageId, DateTime SentAtUtc,
     string FileId, long Bytes, string ProposedTitle, bool ShareWithFamily, bool AllowGroupSearch);
@@ -49,7 +49,15 @@ public static class TelegramMentionFilter
         if (text.Length is < 1 or > 4096 || HasAttachment(m.Message)) return null;
         var nonce = LinkNonce(text, bot.Username);
         var mention = HasBotMention(m.Message, "entities", text, bot);
-        if (nonce is null && !mention) return null;
+        if (nonce is null && !mention)
+        {
+            if (!TelegramFamilyActionPlanning.TryClockReply(text, out _)
+                || !m.Message.TryGetProperty("reply_to_message", out var reply) || reply.ValueKind != JsonValueKind.Object
+                || !Number(reply, "message_id", out var replyId) || replyId <= 0
+                || !reply.TryGetProperty("from", out var sender) || sender.ValueKind != JsonValueKind.Object
+                || !Number(sender, "id", out var fromId) || fromId != bot.Id) return null;
+            return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, text, null, false, ReplyToBotMessageId: replyId);
+        }
         var explicitStart = mention && HasBotMention(m.Message, "entities", text, bot, startsCaption: true);
         var topic = explicitStart && TelegramHelp.IsCommand(text, bot.Username) ? TelegramHelpTopic.Commands : (TelegramHelpTopic?)null;
         return new(m.ChatId, m.SenderId, m.MessageId, m.SentAtUtc, topic is null ? text : "", nonce, mention, explicitStart, topic);

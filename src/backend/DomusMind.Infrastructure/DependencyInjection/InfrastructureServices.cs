@@ -79,6 +79,7 @@ public static class InfrastructureServices
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
         services.AddHerdDocumentAnswers(configuration);
+        services.AddHerdFamilyIntent(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()

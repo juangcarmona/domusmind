@@ -24,6 +24,8 @@ public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, Te
         if (pairing.Generation != request.PairingGeneration
             || TelegramShoppingAuthority.ConsentRevision(pairing, request.FamilyActions) != request.ExpectedRevision)
             throw new TelegramOperationException("concurrent_or_conflicting_change");
+        if (request.Enabled && request.FamilyActions && request.DisclosureRevision != TelegramShoppingAuthority.CurrentFamilyActionDisclosure)
+            throw new TelegramOperationException("concurrent_or_conflicting_change");
         if (request.Enabled && (shopping is null || request.FamilyActions && familyActions?.Available != true
             || pairing.State != "Verified" || !await HasCurrentAudienceAsync(pairing, ct)))
             throw new TelegramOperationException("audience_unverified");
@@ -33,6 +35,7 @@ public sealed class SetTelegramShoppingConsentHandler(IDomusMindDbContext db, Te
             pairing.FamilyActionAuthorizerUserId = request.Enabled ? command.UserId : null;
             pairing.FamilyActionConsentGeneration = request.Enabled ? pairing.Generation : null;
             pairing.FamilyActionConsentRevision++;
+            pairing.FamilyActionDisclosureRevision = request.Enabled ? TelegramShoppingAuthority.CurrentFamilyActionDisclosure : 0;
         }
         else
         {

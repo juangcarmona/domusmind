@@ -7,14 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed record TelegramFamilyActionInput(Guid TurnId, string Text, string Locale, DateOnly? HouseholdDate);
+public sealed record TelegramFamilyActionInput(Guid TurnId, Guid HouseholdId, Guid PairingId,
+    string Text, string Locale, DateOnly? HouseholdDate, IReadOnlyList<string> AllowedIntents);
 
 public abstract record TelegramFamilyIntent(string Kind)
 {
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
     public sealed record CreateSelfAgendaEvent(string Title, DateOnly Date, TimeOnly Time) : TelegramFamilyIntent("agenda.create");
     public sealed record ClarifyTime(TimeOnly First, TimeOnly Second) : TelegramFamilyIntent("clarify");
+    public sealed record Clarify(string Reason) : TelegramFamilyIntent("clarify");
     public sealed record Unsupported() : TelegramFamilyIntent("unsupported");
+    public sealed record Unavailable() : TelegramFamilyIntent("unavailable");
 }
 
 public interface ITelegramFamilyActionPlanner
@@ -25,6 +28,8 @@ public interface ITelegramFamilyActionPlanner
 public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegramFamilyActionPlanner? planner = null)
 {
     public bool Available => planner is not null;
+    private static readonly IReadOnlyList<string> WriteIntents = Array.AsReadOnly(new[] { "shopping.create", "agenda.create" });
+    private static readonly IReadOnlyList<string> AgendaIntent = Array.AsReadOnly(new[] { "agenda.create" });
 
     public static bool CanPlan(string text, string username, TelegramQuestion question) =>
         text.StartsWith("@" + username + " ", StringComparison.OrdinalIgnoreCase) && text.Length <= 420
@@ -39,28 +44,52 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
             match.Groups[1].Value.Equals("cancela", StringComparison.OrdinalIgnoreCase)) : null;
     }
 
+    public static bool TryClockReply(string text, out TimeOnly clock) =>
+        TimeOnly.TryParseExact(text, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out clock);
+
     public async Task<TelegramFamilyIntent> PlanAsync(AuthorizedTelegramShopping actor, Guid turnId,
-        string original, DateTime sentAtUtc, CancellationToken ct)
+        string text, DateTime sentAtUtc, CancellationToken ct, bool continuing = false)
     {
-        var text = original[(actor.Pairing.BotUsername.Length + 2)..].Trim();
         var family = FamilyId.From(actor.Pairing.FamilyId);
         var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking()
             .Where(item => item.Id == family).Select(item => item.TimeZoneId).SingleAsync(ct);
         DateOnly? date = null;
         if (zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone))
             date = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone));
-        return await planner!.PlanAsync(new(turnId, text, "es", date), ct);
+        var allowed = continuing ? AgendaIntent : WriteIntents;
+        var intent = await planner!.PlanAsync(new(turnId, family.Value, actor.Pairing.Id, text, "es", date, allowed), ct);
+        if (intent is TelegramFamilyIntent.CreateSelfAgendaEvent agenda && !IsGroundedAgendaTime(text, date, agenda))
+            return new TelegramFamilyIntent.Clarify("ambiguous_request");
+        return continuing && intent is TelegramFamilyIntent.CreateShoppingList
+            ? new TelegramFamilyIntent.Unavailable() : intent;
     }
 
-    public async Task<string> ExplainNonExecutableAsync(AuthorizedTelegramShopping actor, TelegramFamilyIntent intent,
+    public static string? ReplaceAmbiguousHour(string text, TimeOnly first, TimeOnly second, TimeOnly choice)
+    {
+        if (choice != first && choice != second) return null;
+        var matches = Regex.Matches(text, @"\ba\s+las?\s*(0?[1-9]|1[0-2])(?![\d:])\b",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        if (matches.Count != 1) return null;
+        var match = matches[0].Groups[1];
+        var hour = int.Parse(match.Value, CultureInfo.InvariantCulture) % 12;
+        if (first != new TimeOnly(hour, 0) || second != new TimeOnly(hour + 12, 0)) return null;
+        return text[..match.Index].TrimEnd() + " " + FormatClock(choice) + text[(match.Index + match.Length)..];
+    }
+
+    public static string Explain(TelegramFamilyIntent intent) => intent switch
+    {
+        TelegramFamilyIntent.Unavailable => "No pude interpretar la petición en este momento. Inténtalo más tarde.",
+        TelegramFamilyIntent.Clarify { Reason: "missing_day" } => "¿Para qué día? Indícame una fecha concreta.",
+        TelegramFamilyIntent.Clarify { Reason: "missing_subject" } => "¿Es para ti? Repite la petición con «para mí».",
+        TelegramFamilyIntent.Clarify { Reason: "ambiguous_time" } => "¿A qué hora? Indícame la hora en formato de 24 horas.",
+        TelegramFamilyIntent.Clarify => "Indica una sola acción con su fecha, hora y destinatario cuando corresponda.",
+        TelegramFamilyIntent.ClarifyTime choice => $"¿Te refieres a las {FormatClock(choice.First)} o a las {FormatClock(choice.Second)}?",
+        _ => "No entendí una acción que pueda realizar. Puedes pedir una lista de compra con nombre o añadir un plan para ti.",
+    };
+
+    public async Task<bool> OverlapsAsync(AuthorizedTelegramShopping actor, TelegramFamilyIntent.CreateSelfAgendaEvent agenda,
         CancellationToken ct)
     {
-        if (intent is TelegramFamilyIntent.ClarifyTime choice && choice.First != choice.Second)
-            return FormattableString.Invariant(
-                $"¿Te refieres a las {choice.First:HH:mm} o a las {choice.Second:HH:mm}? Repite la petición con la hora completa.");
-        if (intent is not TelegramFamilyIntent.CreateSelfAgendaEvent agenda)
-            return "No entendí una acción que pueda realizar. Puedes pedir una lista de compra con nombre.";
-
         var familyId = FamilyId.From(actor.Pairing.FamilyId);
         var memberId = MemberId.From(actor.Binding.PersonId);
         // A point falls inside a known interval. All-day and point events have no known duration.
@@ -69,10 +98,29 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
             && item.Time.Time != null && item.Time.EndTime != null && item.Time.EndDate != null
             && (item.Time.Date < agenda.Date || item.Time.Date == agenda.Date && item.Time.Time <= agenda.Time)
             && (item.Time.EndDate > agenda.Date || item.Time.EndDate == agenda.Date && item.Time.EndTime > agenda.Time)).ToListAsync(ct);
-        var overlap = candidates.Any(item => item.ParticipantIds.Contains(memberId));
-        var day = agenda.Date.ToString("d 'de' MMMM", CultureInfo.GetCultureInfo("es-ES"));
-        var when = FormattableString.Invariant($"el {day} a las {agenda.Time:HH:mm}");
-        return overlap ? $"Ya tienes un plan con horario {when}. No he creado otro."
-            : $"Entendí que quieres añadir un plan {when}. Crear planes desde aquí aún no está disponible.";
+        return candidates.Any(item => item.ParticipantIds.Contains(memberId));
+    }
+
+    public static string FormatClock(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static bool IsGroundedAgendaTime(string text, DateOnly? anchor, TelegramFamilyIntent.CreateSelfAgendaEvent agenda)
+    {
+        if (string.IsNullOrWhiteSpace(agenda.Title) || agenda.Title.Trim().Length > 200 || agenda.Title.Any(char.IsControl)
+            || !Regex.IsMatch(text, @"\b(?:para\s+m[ií]|tengo|a[nñ][aá]deme)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+            return false;
+        var clocks = Regex.Matches(text, @"(?<![\d:])[0-9]{2}:[0-9]{2}(?![\d:])")
+            .Select(match => match.Value).Distinct(StringComparer.Ordinal).ToArray();
+        if (clocks.Length != 1 || clocks[0] != FormatClock(agenda.Time)) return false;
+        var days = Regex.Matches(text, @"\b(?:\d{4}-\d{2}-\d{2}|hoy|manana|mañana|ayer)\b", RegexOptions.IgnoreCase)
+            .Select(match => match.Value.ToLowerInvariant()).Distinct(StringComparer.Ordinal).ToArray();
+        if (days.Length != 1) return false;
+        return days[0] switch
+        {
+            "hoy" => anchor == agenda.Date,
+            "ayer" => anchor > DateOnly.MinValue && anchor.Value.AddDays(-1) == agenda.Date,
+            "manana" or "mañana" => anchor < DateOnly.MaxValue && anchor.Value.AddDays(1) == agenda.Date,
+            _ => DateOnly.TryParseExact(days[0], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+                && day == agenda.Date,
+        };
     }
 }

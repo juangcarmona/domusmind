@@ -38,9 +38,11 @@ public sealed record TelegramShoppingRequest(string? Item, string? List, string?
 }
 
 public sealed record TelegramShoppingEvidence(Guid ListId, string? DisplayName, DateTime? OfferExpiresAtUtc = null);
+public sealed record TelegramAgendaActionEvidence(Guid PlanId, DateOnly Date, TimeOnly Time, string Title);
 
 public interface ITelegramShoppingActions
 {
     Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord execution, string original, CancellationToken ct);
     Task<bool> IsEvidenceCurrentAsync(Guid familyId, IReadOnlyList<TelegramShoppingEvidence>? evidence, CancellationToken ct);
+    Task<bool> IsAgendaEvidenceCurrentAsync(TelegramExecutionRecord execution, TelegramAgendaActionEvidence? evidence, CancellationToken ct);
 }
