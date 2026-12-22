@@ -20,9 +20,15 @@ At mobile width 393 px on `e7f70fb0`, the coordinator uploaded two synthetic PDF
 
 ## Intended Product Outcome
 
-In Documents, an authorized member chooses **Preguntar**, starting from the PDF they are viewing or the library of files they may read. For an answerable question, show the answer first, followed by a citation to the exact PDF revision and page for each fact. Keep **Buscar** for locating passages and **Descargar** for opening the original.
+In Documents, a member chooses **Preguntar** to ask across the authorized, indexed household library. They can narrow the question to the PDF they are viewing. Show a short answer first, followed by a citation to the exact PDF revision and page for each fact. Keep **Buscar** for locating passages and **Descargar** for opening the original.
 
-Start with authenticated mobile web and synthetic PDFs. A later Telegram entry would require a real bot mention and an explicit document request, such as **@bot documento: ¿A qué hora empieza la ceremonia de la invitación?** This makes document questions predictably available beyond the current nouns. The whole verified audience must be able to read the evidence. A private invitation can be consulted from the web by its readers. Forwarded or ordinary group conversation creates no invocation.
+Explain beside **Preguntar** which sources can be consulted and that the question and relevant excerpts are processed locally. When the local policy and current access allow the read, submitting the question from an authenticated session authorizes that attempt. The member can proceed directly, without choosing a provider, confirming again or granting document-by-document processing permissions. A question cannot extend a reader's scope. If local processing is unavailable, state that and offer authorized search where available. Processing stays local.
+
+A later Telegram entry would require a real bot mention and an explicit document request, such as **@bot documento: ¿A qué hora empieza la ceremonia de la invitación?** Review and enable the capability once for the verified group. Then search across the indexed documents explicitly shared with the current audience. A member can ask across that library without naming a file. Clarify only when the evidence is ambiguous. Follow the existing rules for changes to the audience, revision, share or disclosure. A privately shared invitation remains available to its authorized web readers. Forwarded or ordinary group conversation creates no invocation. Existing narrower grants keep their original capabilities.
+
+## First experiment
+
+Use authenticated web with synthetic PDFs. A selected PDF can bound the first evaluation. Test extraction of a date, time or place and render a short answer with a verifiable citation. The experiment also needs a case with no supporting fact. Ranked passages are search evidence. The answer must state the supported fact or report insufficient information. Before accepting library-wide questions, qualify retrieval, source ambiguity and permission changes across multiple documents. Group delivery has its own acceptance.
 
 ## Rationale
 
@@ -34,20 +40,20 @@ Household Documents, the optional Telegram document reader and the disclosed loc
 
 ## Open Questions
 
-1. Confirm the web-first entry in Documents and the separate Telegram opt-in. Confirm whether a later Telegram question must name a PDF first when the available evidence is ambiguous.
-2. Agree whose explicit consent authorizes sending excerpts to the approved local Herd profile. The recommendation is authorization for the document's current revision plus per-surface processing consent under the current disclosure. Search enrollment and a grant for the Agenda or Lists specialist are separate.
-3. Decide what a future **Compartir con el hogar** preset means when a member joins or leaves. Today's web reader grants and the explicit Telegram roster share differ. Avoid a default that silently gives future members access, and preserve the document's own ACL when it is associated with an Asset.
-4. Accept the exact evidence and response contract with Herd, including budgets, processor retention, failure semantics and the evidence quality required before a fact can be shown. The first experiment can be limited to times, dates and places.
-5. Decide real-file custody separately in [#247](https://github.com/juangcarmona/domusmind/issues/247) and [#248](https://github.com/juangcarmona/domusmind/issues/248). OCR and its consent, indexing and error model need their own review.
+1. Confirm the wording and placement of the web explanation. Confirm how the manager reviews the durable group capability and what happens when its disclosure or audience changes.
+2. Decide the semantics of a future **Compartir con el hogar** preset when a member joins or leaves. Today's web reader grants and the explicit Telegram roster share differ. Asset associations preserve the document's own access rules.
+3. Accept the evidence and response contract with Herd, including budgets, retention, failure semantics and the evidence required before a fact can be shown.
+4. Decide real-file custody in [#247](https://github.com/juangcarmona/domusmind/issues/247) and [#248](https://github.com/juangcarmona/domusmind/issues/248). OCR and its consent, indexing and error model need their own review.
 
 ## Product Acceptance
 
 | Synthetic input and question | Expected result |
 | --- | --- |
-| Ask what time primary school goes to lunch. | **A las 13:30.** Link to the timetable's exact revision and page. A time for another group must not supply the answer. |
+| From the authorized library, with no PDF selected, ask what time primary school goes to lunch. | **A las 13:30.** Link to the timetable's exact revision and page. A time for another group must not supply the answer. |
 | Ask when and where the wedding ceremony is and when to RSVP. | **15 de mayo de 2027, a las 18:00, en Toledo. Confirmación hasta el 30 de abril.** Cite the supporting page for each fact. A different wedding or the reception must not supply ceremony details. |
 | Ask for the gift bank account when the invitation contains none. Ask about a time that differs across two current, readable invitations. | Say which information could not be established. If evidence conflicts, point to the sources and ask which invitation applies. |
 | Upload an image-only version of the invitation. | Keep the original downloadable and findable by title. Explain that it has no extractable text and that OCR is unavailable. |
+| In web, submit one question after seeing the local processing explanation. Then ask in an enabled test group without naming a PDF. | Web starts one attempt without another confirmation. The group receives evidence only from indexed revisions shared with every current recipient. An Agenda-only or Lists-only grant cannot activate these document questions. |
 | Revoke the reader, change the Telegram audience, withdraw the index or replace the PDF while a question is in progress. | Suppress the affected answer and citations. A previously delivered Telegram message is subject to Telegram's own retention and deletion behavior. |
 | The local answer processor is down or returns unsupported evidence. | Explain that a composed answer is unavailable. Show separately authorized current passages if search succeeded. If retrieval itself is unavailable, say so and keep Documents reachable. |
 
