@@ -29,7 +29,7 @@ The home nodes lost power, it has returned and the server has started.
 
 - Identity does not start: signed-out members cannot enter the web app. The operator sees it named as down.
 - Specialist agents do not start: the Agenda and lists still answer, and the operator sees the agents named as down.
-- A daily summary was missed: it is skipped if it is more than 30 minutes overdue (BR-TELEGRAM-JOB-POLICY).
+- A daily summary was missed: if it is more than 30 minutes overdue it is not sent by itself. The manager responsible is told and can retry it (BR-TELEGRAM-JOB-POLICY).
 
 ## Completion Conditions
 

@@ -20,7 +20,8 @@ uses-terms:
 - Stopping all agents includes personal ones, without naming them. They cannot start until a manager starts the agents again. At other times a member can stop and start their own, and managers those of a child.
 - When Owl is stopped, no family agent answers. DomusMind still answers about the Agenda and lists.
 - The family group is told that the agents were stopped or started, and by whom. An open proposal cannot be accepted while they are stopped.
-- This rule covers family and personal agents. The operator controls research and machine agents.
+- When an adult stops all agents, Owl asks whether to stop the platform operator's own agents, which can change machines, as well. They stop only if the adult says yes. The operator starts them again.
+- This rule covers family and personal agents. The operator controls research agents.
 
 ## Rationale
 

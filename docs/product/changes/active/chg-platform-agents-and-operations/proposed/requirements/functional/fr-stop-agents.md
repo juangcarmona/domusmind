@@ -13,6 +13,7 @@ verification:
   - scenario: "A manager starts them; each conversation learns only about its own unfinished work, and none of it is done."
   - scenario: "All agents are stopped; a member cannot start a personal agent, and nobody learns that another member has one."
   - scenario: "A proposal is open when the agents stop; pressing Yes changes nothing."
+  - scenario: "An adult stops all agents and answers No when Owl asks about the operator's own agents; those keep working and the others stop."
 uses-terms:
   - TERM-FAMILY-AGENT
 ---

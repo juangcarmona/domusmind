@@ -29,7 +29,7 @@ The member is an adult of the household.
 ## Main Flow
 
 1. The adult asks to stop all agents or one.
-2. They stop at once, and DomusMind says what still works.
+2. They stop at once, and DomusMind says what still works. If the operator has agents of their own, Owl asks whether to stop them too.
 3. Later, a household manager starts them again.
 4. In each conversation, Owl says what was left unfinished there and waits.
 

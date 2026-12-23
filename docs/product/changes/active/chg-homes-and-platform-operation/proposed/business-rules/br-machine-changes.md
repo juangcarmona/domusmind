@@ -16,6 +16,7 @@ uses-terms:
 - When the operator asks them to change a machine or service, for example to restart a service, they MUST show the change first. The operator confirms it once. No change runs without the operator's request.
 - No other agent changes machines. A request from anyone else to change or inspect a machine is refused.
 - Running the platform gives these agents no access to family content. Like any personal agent, they read documents, memory and conversations only as far as the operator may read them as a member. Machine permissions and family permissions are separate and never come from one another.
+- When an adult stops all agents, Owl asks whether to stop these too.
 - The answer says what the machine reports after the change. If the change is not confirmed, the product says that the result is unknown and does not repeat it.
 
 ## Rationale

@@ -67,6 +67,7 @@ operations:
     - BR-FAMILY-ACTION-CONFIRMATION
     - BR-HOUSEHOLD-CONTENT-PROCESSING
     - BR-TELEGRAM-CONVERSATIONS
+    - BR-TELEGRAM-JOB-POLICY
     - CON-PRODUCT-CURRENT-SCOPE
     - CON-PRODUCT-NO-MAGIC-AUTOMATION
     - CON-PRODUCT-NON-GOALS
@@ -130,12 +131,6 @@ unaffected:
     cause: BC-CHATS
     relationship: applies-to
     digest: sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d
-    cause-digest: sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19
-    reason: "Chats adds Owl as the one voice of the family agents, remembered facts and standing permissions. This artifact stays in Chats and states nothing that those additions change."
-  - id: BR-TELEGRAM-JOB-POLICY
-    cause: BC-CHATS
-    relationship: applies-to
-    digest: sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be
     cause-digest: sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19
     reason: "Chats adds Owl as the one voice of the family agents, remembered facts and standing permissions. This artifact stays in Chats and states nothing that those additions change."
   - id: BC-CALENDAR
@@ -394,6 +389,12 @@ unaffected:
     digest: sha256:951711429dea5e19ae334836c24c0bace8a36a4e985f309a2d194e1dfc021f05
     cause-digest: sha256:964b4ff1137025924ec1df635264149428db2031b36ed06cd8fdf148ef19caff
     reason: "The rule adds remembered facts and personal agents' private messages. What was asked, answered or recently said still stays in its conversation, which is all this artifact relies on."
+  - id: FR-TELEGRAM-PUBLICATION
+    cause: BR-TELEGRAM-JOB-POLICY
+    relationship: derived-from
+    digest: sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353
+    cause-digest: sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4
+    reason: "An overdue occurrence is still skipped without backlog replay. The rule only adds that the manager is told and can retry it once, after every check again. This artifact stays true."
   - id: FR-TELEGRAM-RESUME-AFTER-OUTAGE
     cause: UC-TELEGRAM-ASK
     relationship: derived-from
@@ -454,6 +455,18 @@ unaffected:
     digest: sha256:0b25e16abbd9815b29eb0dc17951787f3158fab8284420872be13861cf9ef040
     cause-digest: sha256:964b4ff1137025924ec1df635264149428db2031b36ed06cd8fdf148ef19caff
     reason: "Members still choose which agents take part. Personal agents never join these conversations (D56)."
+  - id: UC-TELEGRAM-CONFIGURE-JOB
+    cause: BR-TELEGRAM-JOB-POLICY
+    relationship: governed-by
+    digest: sha256:ae7a7a6a0a869c234d6271513061d652bb01584304e5f3867727f864a6a36ef5
+    cause-digest: sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4
+    reason: "An overdue occurrence is still skipped without backlog replay. The rule only adds that the manager is told and can retry it once, after every check again. This artifact stays true."
+  - id: UC-TELEGRAM-PUBLISH
+    cause: BR-TELEGRAM-JOB-POLICY
+    relationship: governed-by
+    digest: sha256:8937347148a9c1316e58b96c86786597e2e40d17c59ee162b0ff4b0de86f1926
+    cause-digest: sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4
+    reason: "An overdue occurrence is still skipped without backlog replay. The rule only adds that the manager is told and can retry it once, after every check again. This artifact stays true."
   - id: SB-CHILD-CANNOT-CANCEL-PARENTS-PLAN
     cause: BR-CALENDAR-WHO-PLANS-FOR-WHOM
     relationship: illustrates
@@ -514,6 +527,12 @@ unaffected:
     digest: sha256:2a3c1cede449c53f7e60b83b1eb11d2423395fbb47c5daf627d8df772f45b0f1
     cause-digest: sha256:964b4ff1137025924ec1df635264149428db2031b36ed06cd8fdf148ef19caff
     reason: "The rule adds remembered facts and personal agents' private messages. What was asked, answered or recently said still stays in its conversation, which is all this artifact relies on."
+  - id: SB-TELEGRAM-DAILY-AGENDA
+    cause: BR-TELEGRAM-JOB-POLICY
+    relationship: illustrates
+    digest: sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c
+    cause-digest: sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4
+    reason: "An overdue occurrence is still skipped without backlog replay. The rule only adds that the manager is told and can retry it once, after every check again. This artifact stays true."
   - id: SB-AGENT-LOOKS-BACK
     cause: UC-TELEGRAM-ASK
     relationship: illustrates
@@ -654,7 +673,7 @@ The family talks to Owl and says things once. Owl passes the work to other anima
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D71 to D74, and then D75 to D77, were recommendations that the owner accepted together. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
+Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D71 to D74, and then D75 to D77, were recommendations that the owner accepted together. D86 and D87 answer findings of the review of 23 December 2026. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
@@ -689,6 +708,8 @@ Quoted answers are verbatim. Where the owner picked an offered option, the optio
 | D75 | What does Owl do when two members say different things? | It shows both and asks which one is right | UC-MANAGE-REMEMBERED-FACTS |
 | D76 | What happens to a fact that nobody has confirmed for a year? | Owl asks whether it is still true before using it | BR-REMEMBERED-FACTS |
 | D77 | Who changes contacts, and who sees them? | Adults change them. A contact is seen by whoever may read the paper it came from | BR-HOUSEHOLD-CONNECTIONS |
+| D86 | Does "stop everything" stop the operator's own agents, which can change machines? | "que pregunte si quieres parar los de admin" | BR-STOPPING-AGENTS, UC-STOP-AGENTS |
+| D87 | Is a family summary that is more than 30 minutes late skipped without a notice? | No: as in D14, the person responsible is told and offered a retry | BR-TELEGRAM-JOB-POLICY |
 
 ## Affected Product Areas
 
@@ -696,7 +717,7 @@ Two new areas: agents, and knowledge and memory. Accepted rules on the family co
 
 The accepted definitions of Herd and YAKER are **not** imported here. Each needs its own Product Change when its code is imported under [#446](https://github.com/juangcarmona/domusmind/issues/446). Still to resolve then: YAKER's CON-INDEPENDENCE, and which artifacts of BC-RETRIEVAL move to BC-KNOWLEDGE.
 
-The accepted artifacts that this change touches without changing are listed under `unaffected`, each with its reason. The independent review of 23 December 2026 added FR-CHAT-ASK-ASSISTANT and TERM-TELEGRAM-CONVERSATION to the modified artifacts, because D71 and D56 made them untrue.
+The accepted artifacts that this change touches without changing are listed under `unaffected`, each with its reason. The independent review of 23 December 2026 added FR-CHAT-ASK-ASSISTANT and TERM-TELEGRAM-CONVERSATION to the modified artifacts, because D71 and D56 made them untrue, and D87 added BR-TELEGRAM-JOB-POLICY.
 
 ## Open Questions
 
@@ -707,10 +728,11 @@ Nothing blocks the review. The draft assumes these details, which the owner has 
 - **Delicate facts told in private about somebody absent** are not remembered. Asking that person would reveal the conversation.
 - **Standing permissions** cover shopping, reminders and creating repeated Plans, never cancelling. Those about shared things are visible to every adult.
 - **A manager can turn off** the use of the internet.
-- **Schedules.** A changed one starts disabled. A late family summary is still skipped without a notice.
+- **Schedules.** A changed one starts disabled.
 - **Searches** may name a town. Without it, "when does the pool open?" has no answer.
 - **Skill changes about documents, permissions or children** always wait for a person, however small.
-- **Research and machine agents** keep working for whoever runs the platform. They are not family agents.
+- **Research agents** keep working for whoever runs the platform. They are not family agents.
+- **The operator's own agents,** once stopped with everything else, are started again only by the operator (D86).
 
 Not decided: how a remembered fact or agent memory learns that a household record changed ([#448](https://github.com/juangcarmona/domusmind/issues/448)), how the verifier is tested ([#449](https://github.com/juangcarmona/domusmind/issues/449)), and how connections are stored ([#445](https://github.com/juangcarmona/domusmind/issues/445)). A connection to another external system needs its own decision.
 
