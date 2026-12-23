@@ -7,7 +7,7 @@ status: active
 
 ## Responsibility
 
-Chats owns conversations with DomusMind and its agents. The family conversation takes place in the paired Telegram group. Private conversations take place in the web app. Both use the same rules for answers and changes. Chats also owns authorized publications to the group.
+Chats owns conversations with DomusMind and its agents. The family conversation takes place in the paired Telegram group. Private conversations take place in the web app. Both use the same rules for answers and changes, unless an accepted rule limits something to one of them. Chats also owns authorized publications to the group.
 
 ## Language
 

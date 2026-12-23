@@ -18,7 +18,7 @@ verification:
 
 ## Requirement
 
-After power returns, every service the family uses MUST start without manual work, and an alert from another machine MUST name any that does not. The operator's remote access MUST return as well. All authoritative data, including removal records and the keys needed to read it, MUST have a recent copy on another machine and a tested restore.
+When power returns, everything MUST start by itself: sign-in, Agenda, family group, Chats, documents, agents and what they depend on. Nobody has to do anything. An alert from another machine MUST name any that does not. The operator's remote access MUST return as well. All authoritative data, including removal records and the keys needed to read it, MUST have a recent copy on another machine and a tested restore.
 
 ## Measurement
 
@@ -26,4 +26,4 @@ Record the time until each service works after a full power-off, the age of the 
 
 Observed on 22 December 2026, in an unplanned power cut: supporting services were unavailable for between 1 h 45 min and almost 12 h, and three of four needed manual work. Current backups run once a day.
 
-**The owner has not agreed how long recovery may take or how much data may be lost.** CHG-PLATFORM-AGENTS-AND-OPERATIONS proposes values.
+The owner decided on 23 December 2026 that everything starts by itself when power returns. **How many minutes that may take and how much data may be lost are not agreed.** CHG-PLATFORM-AGENTS-AND-OPERATIONS proposes values.

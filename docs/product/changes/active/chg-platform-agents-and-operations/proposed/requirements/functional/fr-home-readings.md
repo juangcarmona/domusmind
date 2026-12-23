@@ -5,22 +5,25 @@ title: "Answer questions about the family's homes"
 status: draft
 derived-from:
   - UC-ASK-ABOUT-THE-HOME
-  - BR-CONFIGURED-IS-NOT-AUTHORIZED
+  - BR-HOME-ACCESS
 verification:
-  - scenario: "A question about the living room returns value, unit, home, room and time of the reading."
+  - scenario: "A question about the living room returns value, unit, home, room and time of the reading, in the group and in Chats."
   - scenario: "Two homes have a living room; the product asks which one."
   - scenario: "The sensor is unavailable; the answer says so and gives no outside temperature."
-  - scenario: "A manager has allowed Agenda and list answers but not home readings; a question about the living room discloses nothing."
-  - scenario: "One home is disconnected; the other still answers."
-  - scenario: "A coverage table lists, for each connected home, what can be read, what cannot and why."
+  - scenario: "A home cannot be reached; a question about who is there is answered as unknown, not as nobody."
+  - scenario: "A manager restricts one camera in Settings; it can no longer be seen in the group or in Chats, and the others can."
+  - scenario: "A member asks for a camera image in the group; it is delivered there and no model receives it."
+  - scenario: "A coverage table lists, for each connected home, what can be read, what can be used, what cannot and why."
 uses-terms:
   - TERM-INTEGRATION-CONNECTION
 ---
 
 ## Requirement
 
-The product MUST read permitted sensors from one or more Home Assistant installations and answer in the family group with their source, unit and age. A manager MUST allow this for each home, separately from any other consent, and can withdraw it. It MUST NOT control devices. It MUST keep a coverage table for each home, so that a missing capability is visible.
+The product MUST read sensors, device states, presence and, where the home supports it, camera images from one or more Home Assistant installations, and answer in the family group and in Chats with their source and age. Everything in a home that a manager has opened to the family MUST be readable by default. Settings MUST list what is known for each home and let a manager restrict it.
+
+The product MUST keep a coverage table for each home, so that a missing capability is visible.
 
 ## Rationale
 
-Home Assistant already runs the homes. DomusMind makes its readings easy to ask for.
+Home Assistant already runs the homes. Asking about them should need no setup beyond connecting them.

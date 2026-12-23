@@ -9,31 +9,32 @@ supporting-actors:
   - ACT-AGENT-WORKLOAD
 bounded-context: BC-AGENTS
 governed-by:
+  - BR-HOME-ACCESS
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
   - BR-KNOWLEDGE-CLASSIFICATION
-  - BR-AGENT-WORK-IS-GRANTED
   - BR-TELEGRAM-CLOSED-AUDIENCE
+  - BR-CHAT-MEMBER-ACCESS
 uses-terms:
   - TERM-INTEGRATION-CONNECTION
 ---
 
 ## Goal
 
-Know a reading from one of the family's homes without opening another app.
+Know what is happening in one of the family's homes without opening another app.
 
 ## Trigger
 
-A member asks in the family group, for example "¿qué temperatura hace en el salón?".
+A linked member asks in the family group or in Chats, for example "¿qué temperatura hace en el salón?" or "¿hay alguien en casa?".
 
 ## Preconditions
 
-The group audience is verified. The home has a verified connection. A manager has allowed readings from that home to be shared with the group; consent for the Agenda, lists or documents does not include them.
+A manager has opened the home to the family and has not restricted what is asked. In the group, the audience is verified.
 
 ## Main Flow
 
 1. The product works out the home, the room and what is being asked.
-2. It reads the matching sensor.
-3. It answers with the value, unit, home, room and when the sensor last reported.
+2. It reads the matching sensor, device or camera.
+3. It answers with the value or image, the home, the room and when it was last reported.
 
 ## Alternative Flows
 
@@ -42,8 +43,8 @@ The group audience is verified. The home has a verified connection. A manager ha
 ## Failure Conditions
 
 - The sensor is unavailable or its reading is old: the product says so. It never gives the outside temperature or a guess instead.
-- The connection is down or not allowed: the product says the home cannot be read.
-- The member asks to change something, such as the heating: the product says it cannot do that.
+- A manager restricted it: the product says that it is not available here.
+- The home cannot be reached: the product says so. Presence is then unknown, not "nobody".
 
 ## Postconditions
 

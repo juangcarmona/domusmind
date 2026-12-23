@@ -47,13 +47,13 @@ Checked on 23 December 2026 against package registries and official documentatio
 
 | ID | Question | Options | Evidence and constraints | Needs |
 | --- | --- | --- | --- | --- |
-| B1 | How many databases and servers? | One server with separate databases and roles; one server per subsystem | No subsystem shares a database. Family and research search are not fully separate deployments | Recovery targets (D13) |
+| B1 | How many databases and servers? | One server with separate databases and roles; one server per subsystem | No subsystem shares a database. Family and research search are not fully separate deployments | Recovery time and data limits |
 | B2 | Where do removal records live? | Keep two (DomusMind ledger, YAKER journal); one shared record | Both must outlive a database restore. The ledger does not record the first sharing decision. Backup coverage differs; see the private record | Documents change |
 | B3 | What replaces local JSON and SQLite in Herd? | Keep and back up; move to PostgreSQL | It must join the backup set in either case. It includes topic names from the household | Size of that state |
 | B4 | How does memory learn that household data changed? | Read the current record each time; events from DomusMind; periodic check | No source defines it. FR-AGENT-MEMORY forbids treating remembered facts as current until it is decided | Agents change, #448 |
 | B7 | How are originals protected at rest, and who holds the keys? | Host encryption; application encryption; both | CHG-HOUSEHOLD-DOCUMENTS-001 leaves it open. A restore needs the key outside the failed machine | Owner |
 | B5 | Which storage holds originals? | Keep the private volume; Nextcloud behind DomusMind; object storage | Identity, audience and lifecycle must not depend on it. The current volume works and is backed up | Documents change, #248 |
-| B6 | Who reads scanned pages? | DomusMind; Herd; YAKER | Proposals disagree. Work must be local, bounded and separate from answering. An unpublished YAKER branch holds related work | D5, documents change |
+| B6 | Who reads scanned pages? | DomusMind; Herd; YAKER | Proposals disagree. Work must be local, bounded and separate from answering. An unpublished YAKER branch holds related work | Documents change |
 
 ### Interaction
 
@@ -62,8 +62,9 @@ Checked on 23 December 2026 against package registries and official documentatio
 | C1 | Which steps wait and which run later? | Direct call; durable work in the owner's database; broker | Family answers need a direct reply. Processing, retirement and publication already use durable database work. **No current case needs a broker** | A measured need |
 | C2 | What are the delivery guarantees? | At-most-once effects with recorded uncertainty, as today; exactly-once claims | BR-TELEGRAM-DELIVERY and BR-FAMILY-ACTION-CONFIRMATION forbid blind repetition | Platform change |
 | C3 | How do services identify each other? | Keep mutual TLS to Herd and tokens to YAKER; use one mechanism | Two mechanisms work today. Family and research should follow the same rule | Nothing |
-| C4 | How do agents reach models? | Direct local calls; through LiteLLM | Herd calls directly. The gateway's local chat route fails, and three workloads share one model without coordination | D5 |
-| C5 | How are skills packaged, evaluated and rolled back? | Files in the repository with a pinned catalogue; a database catalogue | Herd pins a skill catalogue today. Runtime activation and release may need to differ | D12, #449 |
+| C4 | How do agents reach models? | Direct local calls; through LiteLLM | Herd calls directly. The gateway's local chat route fails, and three workloads share one model without coordination. D5 allows a hosted model except for documents | Platform change |
+| C5 | How are skills packaged, evaluated and rolled back? | Files in the repository with a pinned catalogue; a database catalogue | Herd pins a skill catalogue today. Runtime activation and release may need to differ. D12 adds an independent verifier that measures the reach of a change; nobody has defined how | Agents change, #449 |
+| C7 | How do actions reach a home? | Home Assistant's API; its MCP server; events | Every action is confirmed, sent once and checked against the reported state. Locks and alarms accept only a signed-in adult from the web app | Agents change |
 | C6 | How do operator pages authenticate people? | Household identity provider; another mechanism | The agents change needs a permission for each person. Herd's accepted definition has none | Agents change |
 
 ### Operation and migration
@@ -72,7 +73,7 @@ Checked on 23 December 2026 against package registries and official documentatio
 | --- | --- | --- | --- | --- |
 | E1 | How is production packaged? | Registry images; local images; Aspire-generated Compose | Production uses local images pinned by ID, not the documented registry flow. Aspire in development does not decide this | A3 |
 | E2 | How do versions stay compatible during an upgrade? | Release together; release separately with a compatibility table | An older YAKER refuses to start after a permanent retirement. Backup tooling pins exact versions | A4, E1 |
-| E3 | What starts after a power cut, and in what order? | Host services; container policies; one supervisor | Three of four supporting services needed manual work on 22 December | D13 |
+| E3 | What starts after a power cut, and in what order? | Host services; container policies; one supervisor | Three of four supporting services needed manual work on 22 December. The owner decided that everything starts by itself when power returns (D13) | Agents change |
 | E4 | How is telemetry correlated without content? | Shared resource names and trace context | Not every service sends traces yet. Alerts need a review; see the private record | Agents change |
 | E5 | In what order does production move? | Import only, then deploy unchanged; move one subsystem at a time | Data is small. Authority state is the risk: ledger, journal, Telegram position, consents, certificates | A1 to A4, E1 |
 | E6 | Must family journeys wait for the import? | Keep the order; deliver #438 and #440 on `main` first | #438 and #440 depend on #446 and #447 in the tracker, although much of their code is already on `main` | Owner |

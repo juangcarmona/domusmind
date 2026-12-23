@@ -28,7 +28,7 @@ The person is a current adult of the household, signed in to DomusMind.
 ## Main Flow
 
 1. The adult chooses the agent and sees what it does.
-2. They choose which children's agendas it may read and how long the access lasts.
+2. They choose the people and information it may read, from what they can read themselves, and how long the access lasts.
 3. DomusMind shows the exact access and they confirm.
 4. The agent reads only that. The adult can see when it was last used.
 5. The adult revokes it, or it ends on its date.

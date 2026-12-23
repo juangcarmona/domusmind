@@ -237,7 +237,7 @@ Applying the definition does not deliver it. Today a PDF sent to the group is sa
 - An older backup restores neither deleted nor restricted content.
 - A file sent to the group is not downloaded until its sender decides.
 - A question about a restricted document is answered in Chats to someone who may read it, and reveals nothing in the group.
-- Old private documents stay private. No migration publishes them.
+- Old private documents stay private. No migration publishes them. Household managers can read a child's private documents, as decided in the platform change (D15).
 
 ## Out of Scope
 

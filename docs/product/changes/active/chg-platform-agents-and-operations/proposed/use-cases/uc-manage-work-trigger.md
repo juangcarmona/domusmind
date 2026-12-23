@@ -37,6 +37,7 @@ The job exists and its sources and limits have been decided separately.
 
 ## Failure Conditions
 
+- The job could not run in time: the person responsible is told, with the cause if it is known, and can retry it.
 - The source is unavailable or not allowed: the occurrence says which. It is not recorded as "nothing new".
 - The service restarts during an occurrence: it is not run twice.
 - A delivery is uncertain: the operator sees that before anything is sent again.

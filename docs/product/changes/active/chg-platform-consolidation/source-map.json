@@ -102,8 +102,8 @@
       "disposition": "Changed, part deferred",
       "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
       "targetArtifacts": "TERM-NAMED-AGENT-GRANT, BR-AGENT-WORK-IS-GRANTED, UC-GRANT-AGENT-ACCESS, FR-AGENT-GRANTS",
-      "kept": "Named, limited and revocable grants, starting with selected children's agendas (D15).",
-      "notCarried": "Third-party assistants wait for D11. OAuth and transport go to #445."
+      "kept": "Named, limited and revocable grants, for anything the adult can read (D15). **Widened:** the source limited the first grant to selected children's agendas.",
+      "notCarried": "Third-party assistants stay outside the product (D11). OAuth and transport go to #445."
     },
     {
       "repo": "domusmind",
@@ -347,8 +347,8 @@
       ],
       "disposition": "Retained",
       "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
-      "targetArtifacts": "TERM-INTEGRATION-CONNECTION, BR-CONFIGURED-IS-NOT-AUTHORIZED, UC-MANAGE-INTEGRATION-CONNECTION, FR-INTEGRATION-CONNECTIONS, FR-HOME-READINGS",
-      "kept": "Four separate facts for each operation, and refusal of anything not reviewed.",
+      "targetArtifacts": "TERM-INTEGRATION-CONNECTION, BR-CONFIGURED-IS-NOT-AUTHORIZED, UC-MANAGE-INTEGRATION-CONNECTION, FR-INTEGRATION-CONNECTIONS, BR-HOME-ACCESS, FR-HOME-READINGS, FR-HOME-ACTIONS",
+      "kept": "Four separate facts for each operation, and refusal of anything not reviewed. The owner adds actions at home, each one confirmed (D11), and reading everything by default (D16).",
       "notCarried": "Nothing."
     },
     {
@@ -365,7 +365,7 @@
       "disposition": "Retained",
       "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
       "targetArtifacts": "TERM-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION, LC-WORK-TRIGGER, UC-MANAGE-WORK-TRIGGER, FR-WORK-TRIGGERS",
-      "kept": "Written out in full. The previous draft referred to current Cricket behaviour. Missed runs are an open question (D14), as in the source.",
+      "kept": "Written out in full. The previous draft referred to current Cricket behaviour. A job that cannot run says so and offers a retry (D14).",
       "notCarried": "Moving existing schedules is migration work. Family publications keep their own rule."
     },
     {

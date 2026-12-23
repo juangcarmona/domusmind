@@ -47,7 +47,7 @@ Outside the current product:
 - generic or enterprise document management;
 - pets as a separate operational area (pets exist only within the household's people);
 - household changes that no person decided;
-- control of home devices or infrastructure, until a separate Product Change defines it;
+- control of infrastructure, and of home devices beyond what an accepted artifact allows;
 - third-party assistants acting on household data, until a separate Product Change defines it;
 - calendar write-back and a large integration catalogue;
 - private Telegram conversations with the assistant;

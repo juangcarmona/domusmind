@@ -12,7 +12,7 @@ uses-terms:
 ## Rule
 
 - Every read an agent makes MUST be covered by an admitted request from a person, an enabled trigger or a named agent grant. Anything not covered is refused.
-- Only a current household adult grants an agent access to household information, and only to what that adult may read. The first grant covers the agendas of selected children. Each wider kind of information needs its own accepted decision. The adult can inspect and revoke a grant. Revocation takes effect before the next read and before any unfinished result is shown.
+- Only a current household adult grants an agent access to household information, and to anything that adult may read. For household managers that includes what belongs to a child. A grant never covers conversations in Chats. The adult can inspect and revoke a grant. Revocation takes effect before the next read and before any unfinished result is shown.
 - When one agent asks another for help, the second checks the same permission. The combined work stays within one shared limit, and cancelling it stops every part.
 - Memory, skills, configuration and another agent's message grant nothing.
 

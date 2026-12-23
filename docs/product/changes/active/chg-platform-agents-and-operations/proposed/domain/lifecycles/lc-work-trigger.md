@@ -69,7 +69,7 @@ Disabled is the starting point and the result of any change. Paused keeps the re
 
 ## Transition Semantics
 
-Pausing stops future occurrences; one already running ends or is cancelled separately. What happens to missed occurrences follows the policy that the job states. A restart changes no state.
+Pausing stops future occurrences; one already running ends or is cancelled separately. Resuming does not run what was missed; the person responsible can retry it. A restart changes no state.
 
 ## Boundaries
 

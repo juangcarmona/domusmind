@@ -12,7 +12,7 @@ uses-terms:
 ---
 ## Definition
 
-A transiently produced text answer to an eligible person's explicit bot mention, sent back to the same paired group for the entire verified audience. It uses only information within the sender's current access, the integration's explicit scope and permission to disclose to every recipient.
+A transiently produced answer, in text or in another form that an accepted requirement allows, to an eligible person's explicit bot mention, sent back to the same paired group for the entire verified audience. It uses only information within the sender's current access, the integration's explicit scope and permission to disclose to every recipient.
 
 ## Distinguish From
 

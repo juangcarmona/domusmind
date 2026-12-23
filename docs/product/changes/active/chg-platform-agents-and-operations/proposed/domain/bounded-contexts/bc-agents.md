@@ -24,4 +24,4 @@ An **agent** acts under a **named agent grant** or an admitted request. An **age
 
 - Chats admits requests and delivers results to the conversation that asked.
 - Knowledge and memory supplies permitted passages and memory.
-- Home Assistant keeps the state of homes and devices.
+- Home Assistant keeps homes, devices, their state and their automations. This context asks it to read or act only for a member's request.

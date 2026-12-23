@@ -6,8 +6,10 @@ status: draft
 primary-actor: ACT-PLATFORM-OPERATOR
 supporting-actors:
   - ACT-AGENT-WORKLOAD
+  - ACT-HOUSEHOLD-MANAGER
 bounded-context: BC-AGENTS
 governed-by:
+  - BR-SKILL-ACTIVATION
   - BR-NO-CIRCULAR-AUTOMATION
 uses-terms:
   - TERM-AGENT-SKILL
@@ -15,7 +17,7 @@ uses-terms:
 
 ## Goal
 
-Adopt a better instruction or skill with evidence, and be able to go back.
+Adopt better instructions or skills with evidence and little effort, and be able to go back.
 
 ## Trigger
 
@@ -27,20 +29,23 @@ The skill has named cases that show what good work looks like.
 
 ## Main Flow
 
-1. The proposal says what changes, why and who or what proposed it.
-2. The product validates it and runs the named cases with the active and proposed versions.
-3. The operator compares the results.
-4. The operator activates the exact version. Agents use it from their next job.
+1. The proposal says what changes, why, and who or what proposed it.
+2. An independent verifier validates it, runs the named cases with the active and proposed versions, and estimates its reach.
+3. A small improvement is activated, and the operator is told.
+4. Agents use the new version from their next job.
 
 ## Alternative Flows
 
-- The new version works worse in practice: the operator returns to the earlier one.
+- The reach is wider, or automatic activation is off: the operator sees the results and the reach and decides. If only the family is affected, a manager can be asked in the family group.
+- The new version works worse in practice: the product or the operator returns to the earlier one.
 
 ## Failure Conditions
 
-- The version is invalid, was changed after evaluation or has no evaluation: it cannot be activated.
+- The version is invalid, was changed after the check or fails a case: it cannot be activated.
+- Nobody answers: the version keeps waiting and the active one stays.
+- Someone who is not a manager answers in the group: nothing happens.
 - Text in a document or memory presents itself as an instruction: it is not treated as a proposal or used as a skill.
 
 ## Postconditions
 
-The active version, its evaluation and who activated it are known. No permission changed.
+The active version, its results, its reach and who or what activated it are known. No permission changed.

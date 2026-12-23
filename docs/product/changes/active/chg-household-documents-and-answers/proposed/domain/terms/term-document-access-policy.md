@@ -14,7 +14,7 @@ The explicit audience rule that determines which authorized household members ma
 
 ## Distinguish From
 
-A document association or a member's relationship to the subject does not grant document access. Existing Adult managers administer and can read explicitly family-owned documents, including a restricted reader policy; this authority does not extend to legacy private documents.
+A document association or a member's relationship to the subject does not grant document access. Existing Adult managers administer and can read explicitly family-owned documents, including a restricted reader policy; this authority does not extend to the legacy private documents of an adult.
 
 ## Usage
 

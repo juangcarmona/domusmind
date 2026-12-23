@@ -13,7 +13,7 @@ verification:
 ---
 ## Requirement
 
-Uploads are authenticated and authorized, restricted to agreed formats and sizes, validated using server-observed content rather than client claims, stored under application-generated identities outside the web root, and withheld until content checks pass. Only PDF files are accepted. They are not scanned for malware, and the product says so where a member saves a file. Accepting another format or files from outside the household needs a new decision about scanning. File content is protected in transit and at rest by an explicitly owned, verified control; the deployment/storage choice and responsibility boundary remain architecture decisions. Preview is limited to explicitly safe formats; unknown or active content cannot execute in the DomusMind origin.
+Uploads are authenticated and authorized, restricted to agreed formats and sizes, validated using server-observed content rather than client claims, stored under application-generated identities outside the web root, and withheld until content checks pass. Only PDF files are accepted. They are not scanned for malware, and the product says so where a member saves a file. Accepting another format, or files sent directly by people outside the household, needs a new decision about scanning. File content is protected in transit and at rest by an explicitly owned, verified control; the deployment/storage choice and responsibility boundary remain architecture decisions. Preview is limited to explicitly safe formats; unknown or active content cannot execute in the DomusMind origin.
 
 ## Measurement
 

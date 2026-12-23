@@ -7,9 +7,9 @@ This page records what the three platform changes mean for the accepted definiti
 Two changes cannot edit the same artifact while both are open. The Telegram rules therefore change only here, and they stay closed by default:
 
 - **Files.** Attachments remain excluded. The rules say that only an accepted Household Documents rule can allow a sender to save one. BR-DOCUMENT-SAVE-FROM-GROUP is that rule. The owner chose it (D8); it takes effect when the documents change is applied.
-- **Home readings.** The list of group reads does not include them. FR-HOME-READINGS adds them with separate consent, if the owner accepts D16.
+- **Home readings.** The list of group reads does not include them. BR-HOME-ACCESS adds them, and actions at home, as the owner decided (D11, D16). It takes effect when the agents change is applied.
 
-If the owner rejects the second, nothing in this change has to be undone.
+Until then, both stay excluded.
 
 ## Validator findings
 
@@ -21,7 +21,7 @@ If the owner rejects the second, nothing in this change has to be undone.
 | PRODUCT061, stale citation | 5 | 5 | Kept as history |
 | Errors | 0 | 0 | |
 
-**The 15 impacts.** Three needed new text: BC-CHATS and BC-LISTS here, and BC-HOUSEHOLD-ASSETS in the documents change. One came from a scope constraint that applies to the whole product; its real reach is the next section. The other 11 need no change, now that the explicit exclusions are back. The owner's answer to D1 keeps a person's request behind every change, so no automatic policy can change household records. Each `change.md` gives the reason beside the exact content that was checked, under `unaffected`. Rewriting more artifacts raised further impacts; those are explained in the same way, 100 entries in total.
+**The 15 impacts.** Three needed new text: BC-CHATS and BC-LISTS here, and BC-HOUSEHOLD-ASSETS in the documents change. One came from a scope constraint that applies to the whole product; its real reach is the next section. The other 11 need no change, now that the explicit exclusions are back. The owner's answer to D1 keeps a person's request behind every change, so no automatic policy can change household records. Each `change.md` gives the reason beside the exact content that was checked, under `unaffected`. Rewriting more artifacts raised further impacts; those are explained in the same way, 126 entries in total.
 
 **The four low-confidence artifacts.** CON-PRODUCT-PHASED-ROADMAP is deprecated here, as the owner decided (D6); its warning ends when this change is applied. QR-AREAS-GAPS-AT-A-GLANCE, QR-MEALS-LOW-EFFORT-PLANNING and UC-MEALS-UPDATE-TEMPLATE come from the original recovery and are unrelated to the platform. They stay drafts for a separate review.
 
@@ -45,6 +45,7 @@ Every accepted artifact that mentions Inbox, Chats, Telegram, documents, the ass
 | QR-TELEGRAM-PRIVACY | Does not mention open offers, Undo or the current list | Narrow addition. The ordinary-message rule is unchanged |
 | QR-CHAT-PRIVATE-CONTENT, QR-ASSISTANT-PROVIDER-PRIVACY, TERM-ASSISTANT-PROVIDER-TARGET | Refer to retired flows | Rewritten without weakening access |
 | CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES, TERM-ASSET-DOCUMENT | Presume that no document store exists | Rewritten in the documents change |
+| BR-LISTS-PRIVATE-LIST, FR-LISTS-PRIVATE-LIST, UC-LISTS-MAKE-LIST-PRIVATE, BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS, UC-AGENDA-VIEW-MEMBER-AGENDA | Nobody else can see private lists or external entries | Managers can read a child's (D15) |
 | BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY, UC-TELEGRAM-PUBLISH, UC-TELEGRAM-PAIR-GROUP, FR-TELEGRAM-PAIRING, FR-TELEGRAM-PUBLICATION, BR-ASSISTANT-PROVIDER-FALLBACK, FR-ASSETS-REFERENCE-DOCUMENTS | None | Kept |
 | Agenda artifacts | None. Household and member scopes with Day, Week and Month already describe the chosen views | Kept |
 
@@ -64,7 +65,7 @@ These need a correction in the text or in the code. The code was read at `120f77
 
 **A capability would be lost.** Inbox can create timeline notes and Plan reminders. The API for both exists, but no screen that creates them was found. Another way to create them is therefore a condition for [applying the change](change.md#before-applying).
 
-**One accepted note is out of date.** BR-LISTS-PRIVATE-LIST says that the code has no privacy field on lists. The code now stores visibility and leaves private lists out of group reads. Members still cannot make a list private. The rule itself is right, so this change does not edit it.
+**One accepted note was out of date.** BR-LISTS-PRIVATE-LIST said that the code has no privacy field on lists. The code now stores visibility and leaves private lists out of group reads, but members still cannot make a list private. The note is corrected here.
 
 ## What replaced the previous draft
 
@@ -80,7 +81,7 @@ The previous draft of this change added 19 artifacts. None had been accepted, so
 | FR-PLATFORM-LIVING-MEMORY | FR-AGENT-MEMORY, BR-MEMORY-IS-NOT-AUTHORITY, BR-REMOVAL-SURVIVES-RESTORE |
 | FR-PLATFORM-GOVERNED-SKILLS | FR-AGENT-SKILL-CHANGES, LC-AGENT-SKILL |
 | FR-PLATFORM-AGENT-COLLABORATION | FR-AGENT-COLLABORATION, BR-AGENT-WORK-IS-GRANTED |
-| FR-PLATFORM-MANAGED-INTEGRATIONS | FR-INTEGRATION-CONNECTIONS, FR-HOME-READINGS |
+| FR-PLATFORM-MANAGED-INTEGRATIONS | FR-INTEGRATION-CONNECTIONS, FR-HOME-READINGS, FR-HOME-ACTIONS |
 | FR-PLATFORM-TRIGGER-OWNERSHIP | FR-WORK-TRIGGERS, LC-WORK-TRIGGER |
 | FR-PLATFORM-NODE-AND-NETWORK-ACCESS | FR-NODE-OBSERVATIONS |
 | FR-PLATFORM-OPERATIONS-AND-QUALITY | QR-PLATFORM-RECOVERY, QR-PLATFORM-TELEMETRY-PRIVACY, QR-KNOWLEDGE-RELEVANCE, QR-FAMILY-REQUEST-RELIABILITY, QR-DOCUMENT-ANSWER-QUALITY |
@@ -91,9 +92,9 @@ The previous draft of this change added 19 artifacts. None had been accepted, so
 
 ## Work when the changes are applied
 
-The three changes were applied in order in a throwaway clone on 23 December 2026. Nothing was applied in this repository. The first and third applied cleanly. The second was refused, as it should be: it had checked BC-LISTS and CON-PRODUCT-HOUSEHOLD-FIRST before the first change edited them. **After applying the first change, review those two entries again and refresh them before applying the second.**
+The three changes were applied in order in a throwaway clone on 23 December 2026. Nothing was applied in this repository. The first applied cleanly. The second was refused, as it should be: it had checked BC-LISTS and CON-PRODUCT-HOUSEHOLD-FIRST before the first change edited them. **After applying the first change, review those two entries again and refresh them before applying the second.** With both refreshed, the second and third applied too, and the resulting model of 824 artifacts had no errors.
 
-Applying the first change makes 80 OpenSpec citations and 37 architecture citations stale. None becomes unresolved, because superseded artifacts are deprecated and not removed.
+Applying the first change makes 93 OpenSpec citations and 41 architecture citations stale. None becomes unresolved, because superseded artifacts are deprecated and not removed.
 
 - **OpenSpec:** `telegram`, `inbox`, `chats`, `lists`, `web-app`, `calendar` and `family` need updated requirements. There is no `documents`, agent, integration or memory spec yet.
 - **Architecture:** the sections that describe Inbox and the current Chats, and every citation of a changed artifact.

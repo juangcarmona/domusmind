@@ -6,6 +6,7 @@ status: draft
 base-revision: 120f779911d938e8dad292ef1e68b3168349ee78
 operations:
   add:
+    - BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     - BR-DIRECT-READS-WITHOUT-AGENTS
     - BR-FAMILY-ACTION-CONFIRMATION
     - BR-HOUSEHOLD-CONTENT-PROCESSING
@@ -37,9 +38,12 @@ operations:
     - BC-CHATS
     - BC-INBOX
     - BC-LISTS
+    - BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+    - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
     - BR-CHAT-ASSISTANT-READ-ONLY
     - BR-CHAT-MEMBER-ACCESS
     - BR-INBOX-REVIEW-AND-EXECUTION
+    - BR-LISTS-PRIVATE-LIST
     - BR-TELEGRAM-CLOSED-AUDIENCE
     - CON-PRODUCT-CURRENT-SCOPE
     - CON-PRODUCT-HOUSEHOLD-FIRST
@@ -51,6 +55,7 @@ operations:
     - FR-INBOX-CAPTURE
     - FR-INBOX-INTERPRET
     - FR-INBOX-REVIEW
+    - FR-LISTS-PRIVATE-LIST
     - FR-TELEGRAM-REPLY
     - JRN-CHAT-REVIEW-HOUSEHOLD-ACTION
     - LC-INBOX-PROPOSAL
@@ -79,9 +84,11 @@ operations:
     - TERM-INBOX-PROPOSAL
     - TERM-TELEGRAM-EXPLICIT-MENTION
     - TERM-TELEGRAM-GROUP-ANSWER
+    - UC-AGENDA-VIEW-MEMBER-AGENDA
     - UC-CHAT-ASK-ASSISTANT
     - UC-CHAT-USE-CONVERSATIONS
     - UC-INBOX-CAPTURE-AND-REVIEW
+    - UC-LISTS-MAKE-LIST-PRIVATE
     - UC-TELEGRAM-ASK
     - UC-TELEGRAM-CONFIGURE-JOB
   remove: []
@@ -89,7 +96,7 @@ unaffected:
   - scope: product
     cause: CON-PRODUCT-CURRENT-SCOPE
     relationship: applies-to
-    cause-digest: sha256:c38037802bf53f24f4c6aaf701bbdc135b60e432dbd721961037d06d8d846249
+    cause-digest: sha256:86b71111215cc3162c7edf7e655388197d920deb7cd5b1f814006d2e33e8de0a
     reason: "The constraint applies to the whole product. Every accepted artifact that mentions Inbox, Chats, Telegram, documents, the assistant or roadmap phases was read; impact-review.md lists the outcome."
   - scope: product
     cause: CON-PRODUCT-NON-GOALS
@@ -119,6 +126,12 @@ unaffected:
     digest: sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f
     cause-digest: sha256:03dc3452187f02e9a667de37bdeeccf35b2685f52418d40f7b02eca33be4b1ec
     reason: "A member may ask for a Plan for themselves in the group or in Chats and confirms it once. Calendar still validates and owns it, and imported entries never become Plans."
+  - id: BC-FAMILY
+    cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
+    relationship: applies-to
+    digest: sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f
+    cause-digest: sha256:f0966cb4ea16768d00328f63cb96e0b78ef004d1cc80f26e0cf2705d26299810
+    reason: "The context already defines managers and the Child role. The new rule uses both and changes neither."
   - id: BC-FAMILY
     cause: CON-PRODUCT-HOUSEHOLD-FIRST
     relationship: applies-to
@@ -197,12 +210,6 @@ unaffected:
     digest: sha256:3d1bef6b9be254d8683460f8e32fdc7e3dfe406720927975e5ec5dbc646f1faa
     cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
     reason: "List ownership, structure and projection do not depend on where the change was requested."
-  - id: BR-LISTS-PRIVATE-LIST
-    cause: BC-LISTS
-    relationship: applies-to
-    digest: sha256:27f8133a3b62fe78be068c439804784048af6cb561af6fc59443a1170b51b904
-    cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
-    reason: "Private lists stay outside the family group. The code stores the visibility of each list and already leaves private lists out of group reads, but members have no way to make a list private yet. That gap existed before this change."
   - id: BR-PRODUCT-HOUSEHOLD-LANGUAGE
     cause: BC-LISTS
     relationship: applies-to
@@ -213,13 +220,13 @@ unaffected:
     cause: BC-CHATS
     relationship: applies-to
     digest: sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The rule already separates delivery, publication and household actions. It stays valid when members change something from the group."
   - id: BR-TELEGRAM-JOB-POLICY
     cause: BC-CHATS
     relationship: applies-to
     digest: sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The rule already separates delivery, publication and household actions. It stays valid when members change something from the group."
   - id: CON-LISTS-ITEM-CAPABILITY-BOUNDARY
     cause: BC-LISTS
@@ -239,12 +246,72 @@ unaffected:
     digest: sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13
     cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
     reason: "List ownership, structure and projection do not depend on where the change was requested."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "What Member scope contains and how it looks are unchanged. A manager viewing a child now sees the same content as the child."
+  - id: FR-AGENDA-EXTERNAL-ENTRY-PRESENTATION
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:ba4ab90479187bd041f38b0cd6513153f5eaea9d0560f49cf127e125696370b0
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "What Member scope contains and how it looks are unchanged. A manager viewing a child now sees the same content as the child."
+  - id: FR-AGENDA-HOUSEHOLD-TIMELINE
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+    relationship: derived-from
+    digest: sha256:59ee527f3c3b47e2d6e747ad3374de5794d21c2b28897ff86548ccc936638df3
+    cause-digest: sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3
+    reason: "Household scope still excludes external entries, and Member scope still shows only those of the person viewed."
+  - id: FR-AGENDA-MEMBER-AGENDA
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+    relationship: derived-from
+    digest: sha256:328356fe526ea42592dbe73abaf794a0e32b7764d771baffe1ce7bfd2ac462db
+    cause-digest: sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3
+    reason: "Household scope still excludes external entries, and Member scope still shows only those of the person viewed."
+  - id: FR-AGENDA-MEMBER-AGENDA
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:328356fe526ea42592dbe73abaf794a0e32b7764d771baffe1ce7bfd2ac462db
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "What Member scope contains and how it looks are unchanged. A manager viewing a child now sees the same content as the child."
+  - id: FR-AGENDA-MEMBER-DAY-TIMELINE
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:dba2518b34ec42da83ed0197b47cb2db345d57c2ba76b32d86e58ebc3724f564
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "What Member scope contains and how it looks are unchanged. A manager viewing a child now sees the same content as the child."
+  - id: FR-AGENDA-WEEK-VIEW
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:dfda5d1785c059561d2d320f299c6a2d9643d9c243aaad224f7daad10ba9533c
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "What Member scope contains and how it looks are unchanged. A manager viewing a child now sees the same content as the child."
   - id: FR-ASSISTANT-CONFIGURE-PROVIDERS
     cause: TERM-ASSISTANT-PROVIDER-TARGET
     relationship: uses-terms
     digest: sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99
     cause-digest: sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd
     reason: "Only the purpose of a request was reworded. Selection, order, fallback and disclosure are unchanged."
+  - id: FR-CALENDAR-MANAGER-CONNECTION-SUMMARY
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: derived-from
+    digest: sha256:da1369b92a49ecee17a11e5adeb7c9ba3cc14b89d1e87e989cc3ef0c906263ba
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "The connection summary still shows status only. Managers see the entries of a child in the Agenda of that child, not here."
+  - id: FR-CALENDAR-SHOW-CONNECTION-STATUS
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: derived-from
+    digest: sha256:49e6cb0c06c0278bef22fced1c67a24cc388fdbe533f10582bc25acd308bf39e
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "The connection summary still shows status only. Managers see the entries of a child in the Agenda of that child, not here."
+  - id: FR-LISTS-PLAN-LIST-CUE
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:81912e77e4934b36cf350a287e610201ff95a73d7e1f8ae8ccb3e773e748e352
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The cue between a Plan and its list does not depend on who is viewing."
   - id: FR-TELEGRAM-PAIRING
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
     relationship: derived-from
@@ -257,12 +324,66 @@ unaffected:
     digest: sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f
     cause-digest: sha256:85980a18761e86e633903d8ddc2fc20f407ea4d316f94007f92742fd2490d7e5
     reason: "The requirement already needs an explicitly chosen IANA time zone. The use case now says how a manager confirms it."
+  - id: JRN-CALENDAR-BRING-OUTLOOK-INTO-AGENDA
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: steps[].use-case
+    digest: sha256:525b0a9415a662490181aa092811e0cad1f0c48fffd408f3d2505c8e70a4dc05
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The journey is the same for the person whose calendar it is."
+  - id: JRN-PRODUCT-WHAT-MATTERS-TODAY
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: steps[].use-case
+    digest: sha256:f362293fcb9ea9d94e0e798ad0d8bfbcc4fd315f5bb4e703996753fa297d53f1
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The journey is the same for the person whose calendar it is."
+  - id: LC-EXTERNAL-CALENDAR-CONNECTION
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: transitions[].governed-by
+    digest: sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Only the owner still connects and disconnects. No state or transition changes."
+  - id: QR-AGENDA-MOBILE-PARITY
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: applies-to
+    digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The views and their behaviour on a phone are unchanged."
   - id: QR-LISTS-REAL-TIME-SHARING
     cause: BC-LISTS
     relationship: applies-to
     digest: sha256:f6395989e6f67550ef00dca8128c89a18c06d7f918afd3c90d3300b5e2c64b9e
     cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
     reason: "A change made from the group or Chats must reach open lists like any other. The requirement and its existing gap are unchanged."
+  - id: SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+    relationship: illustrates
+    digest: sha256:7783dc44b8b6ab700b8fb8b48ee763fe3e9b904ff78b9b37b7169da7ebad11a5
+    cause-digest: sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3
+    reason: "External entries still never appear in Household scope, including those of a child."
+  - id: SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The example stays true for the person whose Agenda it shows."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The example stays true for the person whose Agenda it shows."
+  - id: SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The example stays true for the person whose Agenda it shows."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b
+    reason: "The example is about a person opening their own Agenda, which still triggers the catch-up. A manager opening the Agenda of a child does not."
   - id: SB-TELEGRAM-GROUP-READ
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
     relationship: illustrates
@@ -273,7 +394,7 @@ unaffected:
     cause: TERM-TELEGRAM-GROUP-ANSWER
     relationship: uses-terms
     digest: sha256:57cd6786f8c2f9470aa332db874ac601241c140df80264b4ac4a2758ee041d53
-    cause-digest: sha256:e430295eb1e98d0873beecb5eecc8ab1658cd56e0fd3776c4431435ab9181fee
+    cause-digest: sha256:ad2d748f39c23832f9cafe96bde9ee8f33d25e18703823b5de55a34c2adf57d9
     reason: "The Agenda example remains one of the supported reads."
   - id: SB-TELEGRAM-GROUP-READ
     cause: UC-TELEGRAM-ASK
@@ -357,7 +478,7 @@ unaffected:
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:5ca0df98e99444ab98782d464d2326dd1af1e627240f8b7a72a1cc8f4351ee5e
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "Answers and publications keep this attribution. The reply to a change goes to the member who asked, and only that member can confirm or undo it."
   - id: TERM-TELEGRAM-ATTRIBUTION
     cause: TERM-ASSISTANT-PROVIDER-TARGET
@@ -369,37 +490,43 @@ unaffected:
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:0b80907e3a229f1e38c1d87c59fc2ddb5be44922fe9ac7cce2c5189959e9dfdb
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The definition is unchanged and still belongs to the family conversation."
   - id: TERM-TELEGRAM-BOT-IDENTITY
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:04ec63cba2ff4a52b9856c217609d7196ef1a99758a64fc62bcd1ec466e7124f
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The definition is unchanged and still belongs to the family conversation."
   - id: TERM-TELEGRAM-DELIVERY-OUTCOME
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The definition is unchanged and still belongs to the family conversation."
   - id: TERM-TELEGRAM-FAMILY-GROUP
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:ef2d427deb7beebc69409a292cb9ae9181cf49ba4a4ad3668d45cdd460ba2c94
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The definition is unchanged and still belongs to the family conversation."
   - id: TERM-TELEGRAM-JOB-AUTHORIZATION
     cause: BC-CHATS
     relationship: defined-in
     digest: sha256:9925794b1be6696a5f5ac1cd2fe8c54182f1c4da36b0c5202bfa7e4b57d92611
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The definition is unchanged and still belongs to the family conversation."
+  - id: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+    relationship: governed-by
+    digest: sha256:06da1c10928a2e14a7b2ace4e421c5d68123aa381fe516d913f405bbf4a88893
+    cause-digest: sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3
+    reason: "Household scope still excludes external entries, including those of a child."
   - id: UC-ASSISTANT-CONFIGURE-PROVIDERS
     cause: BC-CHATS
     relationship: bounded-context
     digest: sha256:4368dc7f90d60dfc87ce6d3313e2865ec897854ece9e4cbc1f064356c53a4820
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "Managers still choose and order providers. BR-HOUSEHOLD-CONTENT-PROCESSING limits what may be sent to them."
   - id: UC-ASSISTANT-CONFIGURE-PROVIDERS
     cause: QR-ASSISTANT-PROVIDER-PRIVACY
@@ -413,6 +540,42 @@ unaffected:
     digest: sha256:4368dc7f90d60dfc87ce6d3313e2865ec897854ece9e4cbc1f064356c53a4820
     cause-digest: sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd
     reason: "Only the purpose of a request was reworded. Selection, order, fallback and disclosure are unchanged."
+  - id: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:eaf278bf6b3a77c0dc9ff934b444ab82b5aa23dac9c882f3c16ed698f1f410ff
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
+  - id: UC-CALENDAR-CONNECT-OUTLOOK
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:2b5979801bddd1324f3c23b0958b000afe550e98e17a11ce792c2ea54235c034
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
+  - id: UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
+  - id: UC-CALENDAR-REVIEW-HOUSEHOLD-CONNECTION-STATUS
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:9fc803df49ea02a3ea910621573a8b7758008afdb6a8f6b4ca54c63f8783f7ce
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
+  - id: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:20397f50049cb36f540d4e65b7989c0f38be858535349e86daf4790319b37fe4
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
+  - id: UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:09ca70bdc65ecc976066fc489d5ff484ddd1869db1a39787832ede655e23c13b
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
   - id: UC-LISTS-ADD-ITEM
     cause: BC-LISTS
     relationship: bounded-context
@@ -449,12 +612,6 @@ unaffected:
     digest: sha256:0c3a0dbbd19ff377fb4f71886f1ed876905cbf334a4906f34585c66da568ead0
     cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
     reason: "The web flow is unchanged, and neither the family group nor Chats can do this."
-  - id: UC-LISTS-MAKE-LIST-PRIVATE
-    cause: BC-LISTS
-    relationship: bounded-context
-    digest: sha256:37a0426696cc05e768edb656629640783715cd687b2d08b7024ebae426036ba9
-    cause-digest: sha256:34deb56491a68aeddc6f1103b6fa1be83c0e767e89f4f0d2661c7c09a5ad8caf
-    reason: "The group cannot read, change or make private lists."
   - id: UC-LISTS-OPEN-LIST
     cause: BC-LISTS
     relationship: bounded-context
@@ -525,7 +682,7 @@ unaffected:
     cause: BC-CHATS
     relationship: bounded-context
     digest: sha256:f29eb45573b5c0fd83c006284d482defe98ecb32a6ad6e1002155e441d7adced
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The use case stays in the family conversation context and its flow is unchanged."
   - id: UC-TELEGRAM-PAIR-GROUP
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
@@ -549,7 +706,7 @@ unaffected:
     cause: BC-CHATS
     relationship: bounded-context
     digest: sha256:8937347148a9c1316e58b96c86786597e2e40d17c59ee162b0ff4b0de86f1926
-    cause-digest: sha256:039c3b4964b47ae8c68faffe5a7653d30f9f99094a293d6dbb51339878c03d0f
+    cause-digest: sha256:dc340679e5542d405ae9b229798a62e18104319df346c6812b1becfdc3e1b531
     reason: "The use case stays in the family conversation context and its flow is unchanged."
   - id: UC-TELEGRAM-PUBLISH
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
@@ -563,6 +720,12 @@ unaffected:
     digest: sha256:8937347148a9c1316e58b96c86786597e2e40d17c59ee162b0ff4b0de86f1926
     cause-digest: sha256:50ab581496fc2835158e5cd8d20057290dc55c9d081d26684eb7a28e7675d5d4
     reason: "Pairing and publication keep the same data limits. The added text covers open offers, Undo and current-list hints only."
+  - id: UC-WEB-MANAGE-SETTINGS
+    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+    relationship: governed-by
+    digest: sha256:7e168c902564d7bc6f54495ca764cc3cb6e7976fb327cba962a3176fad2ce07a
+    cause-digest: sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5
+    reason: "Each person still manages only their own connections. Reading the entries of a child happens in the Agenda."
 ---
 
 ## Problem
@@ -591,6 +754,7 @@ The owner answered these questions one at a time. Quoted answers are verbatim; d
 | D6 | Keep the phased roadmap? | Retire it | CON-PRODUCT-PHASED-ROADMAP deprecated |
 | D7 | May a child with a linked account request changes? | Yes, the same ones they can make in the web app | UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION, FR-TELEGRAM-HOUSEHOLD-ACTIONS |
 | D17 | Who can read a child's private conversations with the agents? | Household managers, and the child knows from the start | BR-CHAT-MEMBER-ACCESS, SB-CHAT-MANAGER-READS-CHILD |
+| D15 | Can a child keep anything from the parents? | "Los menores están supeditados a los padres. Esto es de familia. Ninguno de mis hijos me va a ocultar nada, ni con quién tiene planes, ni lo que piensa hacer. (…) Tampoco sus conversaciones." Then confirmed: Plans, private lists, external calendar, documents and conversations, and the child knows | BR-CHILD-INFORMATION-OPEN-TO-MANAGERS; the rules on private lists and external calendars gain that exception |
 
 In the D2 answer the owner also gave a direction for architecture: "Head como tal ya no tiene sentido de forma aislada. Luego, head debería ser un módulo dentro de el backend de DomusMind. No sé si un microservicio aparte o otro módulo dentro del monolito." That is recorded for [#445](https://github.com/juangcarmona/domusmind/issues/445) as decision A3. It does not change this change's behaviour.
 
@@ -623,6 +787,7 @@ No question blocks the review of this change. These details are still open:
 
 - **Undo:** how long it stays available. Proposal: 10 minutes.
 - **Private conversations:** how long they are kept, whether a member can delete one, and whether managers keep access to earlier conversations when a child becomes an adult member. The accepted text keeps them without a limit and says nothing about deletion.
+- **An adult changed to the Child role:** the draft keeps private what they had kept private before.
 - **Confirmation needed:** earlier drafts attribute two more decisions to the owner on 22 December 2026: recovery after outages of any length without verifying the group again, and no web setup before the first change in the group.
 
 **Proposed thresholds.** These are candidates for the owner to accept, change or postpone until there is a measurement. None is agreed.
@@ -650,7 +815,8 @@ Applying the definition does not deliver it. Today the group asks for confirmati
 - Adding, removing or marking products from the group or Chats takes one message, changes the list once, and can be undone. Until Undo exists for a change, it is confirmed.
 - A Plan is created only after one confirmation, shows any overlap first, and appears in the household and member Agenda and in the Day, Week and Month views.
 - Nobody else can confirm or undo a member's request, and Undo never overwrites another person's change.
-- Another member, including a manager, cannot read an adult's private conversation, and nothing from any private conversation appears in the group. Managers can read a child's, and the child is told before writing.
+- Another member, including a manager, cannot read an adult's private conversation, and nothing from any private conversation appears in the group.
+- Managers can read a child's Plans, private lists, external calendar entries and conversations. The child is told, a brother or sister cannot read them, and they never appear in the group.
 - With agents and models stopped, the group still answers about today and about shared lists.
 - After a six-hour outage with the same members, the group works without setup. With a changed audience it stays paused.
 - Inbox accepts nothing on any interface.

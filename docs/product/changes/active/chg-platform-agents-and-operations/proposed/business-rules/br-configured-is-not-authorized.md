@@ -15,7 +15,7 @@ uses-terms:
 - An operation that was not reviewed, or whose behaviour changed since review, MUST be refused until it is reviewed again.
 - Disabling a connection or revoking its permission takes effect before the next operation and before any unfinished result is shown.
 - Addresses and credentials MUST NOT appear in prompts, agent inputs, results or logs.
-- Observing a home, device or node gives no permission to change it.
+- Observing a home, device or node gives no permission to change it. For homes, BR-HOME-ACCESS says what connecting one allows.
 
 ## Rationale
 

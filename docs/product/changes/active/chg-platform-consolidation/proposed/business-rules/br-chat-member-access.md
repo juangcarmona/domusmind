@@ -12,7 +12,7 @@ uses-terms:
 
 A Chat thread belongs to one member of one household. Only that member can write in it or continue it, and only while they have access to the household. Nobody can be added to it.
 
-Nobody else can read an adult's conversation, including household managers. Household managers can read the conversations of a member with the Child role. The product MUST tell the child so before their first message and keep it visible in Chats. A manager reads only; they cannot write, act or undo in the child's name.
+Nobody else can read an adult's conversation, including household managers. Household managers can read the conversations of a member with the Child role (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). The product MUST tell the child so before their first message and keep it visible in Chats. A manager reads only; they cannot write, act or undo in the child's name.
 
 Earlier shared threads and Inbox records MUST NOT be shown on any interface or used by any agent. They stay stored under their previous access rules until the owner decides on their deletion.
 

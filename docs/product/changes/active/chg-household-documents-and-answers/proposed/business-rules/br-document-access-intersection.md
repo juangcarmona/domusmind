@@ -29,4 +29,6 @@ Family knowledge should be usable without per-file setup while deliberate restri
 
 ## Exceptions
 
-Family administrators retain administration/read authority for family-owned documents. This exception does not transfer to legacy private files or another household, and never overrides deletion.
+Family administrators retain administration/read authority for family-owned documents. This exception does not transfer to an adult's legacy private files or another household, and never overrides deletion.
+
+Household managers can also read a document that is private to a member with the Child role, as the platform rule on children's information says. The document stays private to everyone else.
