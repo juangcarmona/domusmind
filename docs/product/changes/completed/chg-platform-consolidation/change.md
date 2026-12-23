@@ -1069,7 +1069,7 @@ No question blocks the review of this change. These details are still open:
 - **Reminders on list items** still reach nobody. D23 was about Plans.
 - **What a hosted model may receive:** recent messages can go to it with a request, as D5 allows for ordinary requests.
 - **An adult changed to the Child role:** the draft keeps private what they had kept private before.
-- **Confirmation needed:** earlier drafts attribute two more decisions to the owner on 22 December 2026: recovery after outages of any length without verifying the group again, and no web setup before the first change in the group.
+- **Confirmed on 23 December 2026:** recovery after outages of any length without verifying the group again, when the same people are in it; and no web setup before the first change in the group.
 
 **Proposed thresholds.** These are candidates for the owner to accept, change or postpone until there is a measurement. None is agreed.
 
@@ -1087,7 +1087,7 @@ No question blocks the review of this change. These details are still open:
 - A manager has checked what Inbox and the earlier Chats threads contain. Very little was found. The owner accepts a reset (D25), but this change deletes nothing by itself, and any deletion is confirmed when it is about to happen.
 - Members can create a dated timeline note without Inbox. The API supports it, but no screen that creates one was found. Plan reminders are covered by FR-TELEGRAM-REMINDERS.
 
-These are conditions for applying the change, so the accepted text stays in force until they are met.
+**Owner decision, 23 December 2026.** The owner approved the change and lifted both conditions, because applying the definition removes nothing from the running product. The content of Inbox and the earlier Chats threads was not checked first. Both points now apply before Inbox is removed in [#439](https://github.com/juangcarmona/domusmind/issues/439). The approval does not cover the open questions or the proposed thresholds above.
 
 Applying the definition does not deliver it. Today only the family group works. It asks for confirmation before every shopping change, has no Undo, cannot remove a product, creates Plans only for the person who asks, cannot change or cancel them, and refuses overlaps. Reminders reach nobody, agents do not speak first, quiet hours belong to each publication, and Chats uses its own assistant with `@dm` and stages Inbox proposals.
 

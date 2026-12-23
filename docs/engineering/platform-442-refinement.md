@@ -41,7 +41,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change applied; then [five slices](#next-increment). For #438, the first two changes applied |
+| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [five slices](#next-increment). For #438, the first two changes applied |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -61,7 +61,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 - Acceptance: in an isolated restore, a removed source stays removed.
 - Readiness: **ready to refine.** It needs an estimate, a plan and the owner's authorization for a production change.
 
-**3. Approve and apply the first Product Change.** The owner decided D1 to D7, D15 and D17 to D25 on 23 December 2026. The change is applied in its own pull request, with the documents that cite it. Merging that pull request is the owner's approval, and it waits for the change's two [conditions](../product/changes/completed/chg-platform-consolidation/change.md#before-applying).
+**3. Approve and apply the first Product Change.** Done on 23 December 2026 in [#463](https://github.com/juangcarmona/domusmind/pull/463). The owner moved its two [conditions](../product/changes/completed/chg-platform-consolidation/change.md#before-applying) to #439.
 
 - Result: the definition is ahead of the code. [Section 11](../architecture/11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) and the drift markers in `openspec/specs/` list what is not built.
 
