@@ -1,77 +1,61 @@
 ---
 id: ADR-0021
-title: Build knowledge on maintained .NET AI libraries
+title: Build knowledge on EF Core, pgvector and Agent Framework context providers
 status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
 
 <!-- markdownlint-disable-next-line MD025 -->
-# ADR-0021: Build knowledge on maintained .NET AI libraries
+# ADR-0021: Build knowledge on EF Core, pgvector and Agent Framework context providers
 
-The owner asked for this research on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445) and asked for this record. The owner accepted it on 23 December 2026. It details point 3 of [ADR-0016](ADR-0016-one-dotnet-platform.md).
+The owner decided this on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445), after a challenge of an earlier draft that stored passages through `Microsoft.Extensions.VectorData`. It details point 3 of [ADR-0016](ADR-0016-one-dotnet-platform.md). The [knowledge module components](../05-building-block-view/platform-knowledge-components.md) draw it.
 
 ## Context
 
-Knowledge becomes a module of the core ([ADR-0017](ADR-0017-platform-containers.md)). The module has to:
+Knowledge is a module of the core ([ADR-0017](ADR-0017-platform-containers.md)) with its own assembly and schema ([ADR-0023](ADR-0023-own-assembly-and-schema-per-new-module.md)). The product makes it own searchable passages, remembered facts, household contacts and connections, agent memory and handoffs. Search is fixed to the permitted sources before ranking. A removal stays in effect after an index rebuild or an older backup is restored. Household documents are always processed locally.
 
-- extract text from documents, including scans;
-- split it into passages and compute embeddings through the model gateway;
-- search text and vectors in PostgreSQL, returning only what the caller may read;
-- give agents memory;
-- keep removed content removed after an older backup is restored.
+Microsoft Agent Framework offers knowledge on the agent's side only:
 
-A desk review on 23 December 2026 of official documentation and package pages found the following. Versions and dates come from that review and must be checked again when the work starts.
+- `TextSearchProvider` (stable) runs a search function supplied by the application, before each model call or as a tool, and adds the results with their source.
+- `AIContextProvider` and `ChatHistoryProvider` are base classes for application-specific memory and history.
+- `ChatHistoryMemoryProvider` stores every conversation in a vector store of its own.
 
-| Library | State | Use |
-| --- | --- | --- |
-| Microsoft.Extensions.AI | Stable, MIT | Embeddings and chat through an OpenAI-compatible client pointed at LiteLLM |
-| Microsoft.Extensions.VectorData with CommunityToolkit.VectorData.PgVector | Stable, MIT | Passages and vectors in our own PostgreSQL tables; hybrid search; filters over columns |
-| Microsoft Agent Framework `TextSearchProvider` | Stable, MIT | Agents call a search function that DomusMind supplies |
-| MAF `ChatHistoryMemoryProvider` | Preview, MIT | Conversation memory over the same store |
-| Microsoft.Extensions.DataIngestion and DocumentExtraction | Preview, MIT, monthly releases | Reading, chunking and extraction; scans through a vision model or Tesseract |
-| PdfPig, TesseractOCR, DocumentFormat.OpenXml | Stable, open licences | PDFs with text, local OCR, Office files |
-| Kernel Memory | Archived | Not used |
-| Mem0 for .NET | Community only; keeps its own store | Not used |
+On the storage side, `Microsoft.Extensions.VectorData` exposes collections through its own connection and schema, and `Microsoft.Extensions.DataIngestion` is still a preview whose writer creates its own schema. DomusMind uses EF Core directly, without generic repositories ([ADR-0007](ADR-0007-use-ef-core-directly-without-generic-repositories.md)), and writes work in the same transaction as the change that causes it ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)).
 
 ## Decision
 
-1. **Use the stable libraries directly:** Microsoft.Extensions.AI, VectorData with the PostgreSQL connector, and MAF's `TextSearchProvider`.
-2. **Use the preview libraries behind a thin adapter of ours,** with pinned versions, so their changes stay contained: ingestion, extraction and chat-history memory.
-3. **Permissions are applied by DomusMind's search function.** It decides what the person may read, then queries with that filter. Each passage carries the permission data the filter needs.
-4. **Every passage and memory is a row in DomusMind's tables.** No library may keep content in a store that DomusMind cannot purge.
-5. **DomusMind writes what the libraries lack:**
-   - the purge driven by the removal ledger, run again after any restore;
-   - permission data on passages and the filter;
-   - a reader for Word, Excel and PowerPoint;
-   - remembered facts and their lifecycle;
-   - re-indexing a document, replacing and deleting its passages;
-   - Spanish full-text search, if the connector's ranking is not good enough.
+1. **Storage is EF Core.** Passages, embeddings, full-text vectors, remembered facts, agent memory and handoffs are entities of the knowledge module's DbContext, in its own schema, created by its migrations. Vectors use `Pgvector.EntityFrameworkCore`; full-text search uses PostgreSQL text search through Npgsql. Queries are projections with `AsNoTracking()`.
+2. **One transaction per change.** Re-indexing a document version replaces its passages in the transaction that records the new version. The knowledge DbContext shares the connection and transaction with the core's queue when a change also queues work.
+3. **Embeddings use `Microsoft.Extensions.AI`** (`IEmbeddingGenerator`) through the model gateway. Document text and questions about documents use a local model only.
+4. **Search applies the scope first.** The permitted sources and versions are fixed before matching. If meaning-based search cannot run, the result says so and does not fall back to text matches. Each passage names its source, version and place.
+5. **Agent memory and handoffs live in the core,** not in the agents database, so a removal reaches them and they follow the same restore rules.
+6. **The removal ledger lives outside the core database,** in a small database of its own with its own backup. After a start or a restore, knowledge reads stay closed until the latest removal record has been applied; if the ledger cannot be read, they stay closed.
+7. **Agents use Agent Framework's providers, backed by the core.** In the agents host, `TextSearchProvider` calls the core's search; memory, remembered facts and conversation history use our own `AIContextProvider` and `ChatHistoryProvider` that call the core ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). `ChatHistoryMemoryProvider` is not used.
+8. **Text extraction** uses PdfPig, the Open XML SDK and Tesseract inside the knowledge module, as background work, one document at a time, with a time limit. Chunking is ours; a chunker from `Microsoft.Extensions.DataIngestion` may be used behind our own interface once the library is stable.
 
 ## Alternatives considered
 
-- **Write the whole engine ourselves,** as the Rust engine did. It costs more and repeats what maintained libraries already do.
-- **Kernel Memory.** Archived by Microsoft.
-- **Mem0 or another service with its own store.** Its store could revive removed content after a restore, which the product forbids.
+- **`Microsoft.Extensions.VectorData` with the PostgreSQL connector.** A generic collection over its own connection and schema: it bypasses EF migrations and the shared transaction, and works as the generic repository that ADR-0007 rules out.
+- **`ChatHistoryMemoryProvider`.** It would copy conversations into a store outside the core, where a removal or a restore could not reach them.
+- **Write the whole engine ourselves,** as the Rust engine did. Extraction, embeddings and agent-side retrieval already exist as maintained .NET libraries.
+- **Kernel Memory, Mem0 or another memory service.** Kernel Memory is archived; a service with its own store could revive removed content after a restore.
 
 ## Consequences
 
-Two facts must be checked with a small trial before building:
-
-- whether EF Core migrations or the connector own the tables, so that they do not clash;
-- whether ingesting a document again replaces its old passages.
-
-The preview libraries can break between releases. Their adapter is the only code that changes when they do.
+- The two open questions of the earlier draft are settled: EF migrations own the tables, and re-indexing replaces passages in one transaction.
+- `Pgvector.EntityFrameworkCore` is a 0.x package; its version is pinned and its use stays inside the knowledge module.
+- A third small database, the removal ledger, is backed up apart from the core database.
+- OCR and native libraries run in the core process; extraction limits protect the web app and Telegram.
 
 ## References
 
-- [Microsoft.Extensions.AI](https://www.nuget.org/packages/Microsoft.Extensions.AI)
-- [PostgreSQL vector store connector](https://learn.microsoft.com/semantic-kernel/concepts/vector-store-connectors/out-of-the-box-connectors/postgres-connector)
-- [Data ingestion in .NET](https://learn.microsoft.com/dotnet/ai/conceptual/data-ingestion)
-- [Agent Framework context providers](https://learn.microsoft.com/agent-framework/agents/conversations/context-providers)
-- [Agent Framework RAG](https://learn.microsoft.com/agent-framework/agents/rag)
-- [Kernel Memory](https://github.com/microsoft/kernel-memory), archived
+- [Agent Framework RAG and `TextSearchProvider`](https://learn.microsoft.com/agent-framework/agents/rag), [context providers](https://learn.microsoft.com/agent-framework/agents/conversations/context-providers), [`ChatHistoryMemoryProvider`](https://learn.microsoft.com/agent-framework/concepts/agents/conversations/chat-history-memory-provider)
+- [Microsoft.Extensions.AI](https://www.nuget.org/packages/Microsoft.Extensions.AI), [Data ingestion in .NET](https://learn.microsoft.com/dotnet/ai/conceptual/data-ingestion)
+- [pgvector for .NET](https://github.com/pgvector/pgvector-dotnet)
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 <!-- pdac:cite id="BR-KNOWLEDGE-CLASSIFICATION" digest="sha256:2db6d4cc04c605d3a8e03bce9e17380bf184fd747df9a346f14c7e27e9617000" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->
+<!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
+<!-- pdac:cite id="BR-MEMORY-IS-NOT-AUTHORITY" digest="sha256:f806318dae3f3cedab9b4a630d7a6b1c97445592c91c97c74e55848c21af6873" -->

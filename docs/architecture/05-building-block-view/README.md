@@ -114,7 +114,8 @@ Slices do not call other handlers, and there is no shared service layer between 
 
 ## Accepted platform target — issue #445
 
-On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). It replaces archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md). The target is not built yet; the views above describe what runs today.
+On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md)). It replaces archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md). The target is not built yet; the views above describe what runs today.
 
 - [Target containers](platform-target-containers.md) (C4 level 2)
 - [Agents host components](platform-agents-host-components.md) (C4 level 3)
+- [Knowledge module components](platform-knowledge-components.md) (C4 level 3)

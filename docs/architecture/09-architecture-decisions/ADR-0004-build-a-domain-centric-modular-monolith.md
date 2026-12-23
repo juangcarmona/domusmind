@@ -13,6 +13,8 @@ tags: [architecture, backend, deployment]
 
 Renumbered on 23 December 2026; formerly ADR-0004 (`docs/adr/0004-build-a-domain-centric-modular-monolith.md`). Content unchanged.
 
+[ADR-0023](ADR-0023-own-assembly-and-schema-per-new-module.md) extends this decision on 23 December 2026: each module moves to its own assembly, schema and DbContext, knowledge first. The rest of this record stays in force.
+
 ## Context
 
 This record is written retroactively. The legacy architecture documents and `CLAUDE.md` state the rule as mandatory, but no decision record existed for it.

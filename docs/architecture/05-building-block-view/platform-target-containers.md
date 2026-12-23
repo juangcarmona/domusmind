@@ -26,6 +26,7 @@ flowchart TB
         agents["Agents host<br/>.NET, Microsoft Agent Framework<br/>Owl, Elephant, Squirrel, Beaver,<br/>personal and operator agents"]
         coredb[("Core database<br/>PostgreSQL with pgvector")]
         agentsdb[("Agents database<br/>PostgreSQL")]
+    ledgerdb[("Removal ledger<br/>PostgreSQL, backed up apart")]
         gateway["Model gateway<br/>LiteLLM"]
         node["Node program<br/>.NET Native AOT, one per machine"]
     end
@@ -38,6 +39,7 @@ flowchart TB
     agents -- "claims work, typed tools,<br/>service identity" --> core
     core --> coredb
     agents --> agentsdb
+    core --> ledgerdb
     core -- "provider chosen by the core" --> gateway
     agents -- "provider chosen by the core" --> gateway
     gateway --> providers
@@ -52,11 +54,12 @@ flowchart TB
 | Container | Owns | Does not |
 | --- | --- | --- |
 | Web app | Screens for members, managers and the operator | Hold data or call anything but the core |
-| Core | Every household record and permission; conversations; remembered facts; knowledge and search; durable work; sign-in; access to Home Assistant, Nextcloud and Outlook | Run agents |
-| Agents host | Agent reasoning, model calls, runs, working notes and skill versions | Read or change household data except through the core |
+| Core | Every household record and permission; conversations; remembered facts, agent memory and handoffs; knowledge and search; durable work; sign-in; access to Home Assistant, Nextcloud and Outlook | Run agents |
+| Agents host | Agent reasoning, model calls, runs and skill versions | Read or change household data except through the core, or keep household content |
 | Node program | Observations and listed actions on its own machine, under its local policy | Accept inbound connections or run anything outside its list |
 | Core database | Household data, queue, passages and vectors | Get read by another program |
 | Agents database | Agent operational state | Hold household records |
+| Removal ledger | Every removal record, kept apart so that it outlives a restore of the core database | Hold household content |
 | Model gateway | Transport to local and hosted models | Decide which provider a request may use |
 
 Durable work uses a queue in the core database ([ADR-0018](../09-architecture-decisions/ADR-0018-durable-work-in-postgresql.md)). Machines are reached only through the node program ([ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md)).

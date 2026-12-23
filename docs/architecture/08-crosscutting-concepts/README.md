@@ -74,6 +74,8 @@ All backend projects, with one test project for each under [`tests/backend`](../
 - **Infrastructure tests** cover authentication services and the calendar integration. **API tests** cover controllers.
 - The selected browser journey runs against the composed API, Vite app and disposable PostgreSQL service in CI. It covers first-run household onboarding, Agenda entry and Agenda-to-Lists navigation at desktop and phone widths; it does not exercise the published container image or all surface behaviors. See [`docs/engineering-e2e.md`](../../engineering-e2e.md).
 
+Accepted target: [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) adds Roslyn analyzers that fail the build when a module, entity or handler rule is broken, and an architecture test project for the rules an analyzer cannot see. Neither exists yet.
+
 ### Evidence
 
 [`tests/backend`](../../../tests/backend); domain and application tests assert on the raised `DomainEvents`.

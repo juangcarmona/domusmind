@@ -23,6 +23,7 @@ flowchart TB
         skills["Skill store"]
         verifier["Skill verifier"]
         runs["Run log"]
+        context["Context providers"]
     end
 
     intake -- "claims work, reports outcome" --> coreclient
@@ -33,6 +34,8 @@ flowchart TB
     coreclient -- "typed HTTP, service identity" --> core
     runner -- "provider chosen by the core" --> gateway
     runner --> runs
+    runner -- "search, memory, history" --> context
+    context --> coreclient
     runner -- "proposed version" --> skills
     verifier -- "runs named cases" --> runner
     verifier --> skills
@@ -50,7 +53,8 @@ flowchart TB
 | Core client | Calls the core's agent API with shared .NET types, the service identity and the work's reference. It holds no household data between runs. |
 | Skill store | Keeps every skill version unchanged, the active version of each skill, and who or what proposed, verified and activated it. It seeds the first versions from the repository. Going back makes an earlier version active. |
 | Skill verifier | Runs the named cases with the active and the proposed version, estimates the reach and records the results. The agent that proposed a version never verifies it. |
-| Run log | Keeps runs and working notes in the agents database. |
+| Context providers | Agent Framework's `TextSearchProvider` and our own `AIContextProvider` and `ChatHistoryProvider`. They fetch permitted passages, remembered facts, agent memory, handoffs and conversation history from the core, which keeps all of them ([ADR-0021](../09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)). |
+| Run log | Keeps each run's status, timing, model and token use in the agents database. It never keeps requests, documents, evidence or answers. |
 
 ## Skill changes
 

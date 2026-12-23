@@ -30,9 +30,9 @@ DomusMind has four programs of its own and two third-party services.
    - sign-in, through the configured OIDC provider;
    - **knowledge and search** as a module: text extraction, passages, full-text and vector search in PostgreSQL. Heavy extraction runs as background work.
    - Only the core changes household data, and only the core reads the family's files in Nextcloud.
-3. **Agents host (.NET).** One process hosts every agent: Owl, Elephant, Squirrel, Beaver, personal agents and the operator's agents. Agents reason, call models and propose. They have no access to household data except by asking the core, which checks the permission on every call. The host keeps its own operational state: runs, working notes and skill versions.
+3. **Agents host (.NET).** One process hosts every agent: Owl, Elephant, Squirrel, Beaver, personal agents and the operator's agents. Agents reason, call models and propose. They have no access to household data except by asking the core, which checks the permission on every call. The host keeps only its own operational state: runs without household content, and skill versions. Agent memory and handoffs live in the core ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)).
 4. **Node program (.NET, Native AOT).** One per machine. See [ADR-0019](ADR-0019-reach-machines-through-an-outbound-node-program.md).
-5. **PostgreSQL.** One server with one database per program: core (with pgvector) and agents. No program reads another's database.
+5. **PostgreSQL.** One server with one database per program: core (with pgvector) and agents, plus the removal ledger, kept apart from the core database so that it outlives a restore ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)). No program reads another's database.
 6. **Model gateway (LiteLLM).** It carries calls to local and hosted models. The core decides which provider a request may use; the gateway does not decide.
 
 Communication:
@@ -53,7 +53,7 @@ Communication:
 
 - The core grows: knowledge moves into it. Its modules keep their boundaries inside one process.
 - Agents cannot bypass permissions by design, because they hold no household data access.
-- Two databases to back up and restore instead of three, plus the core's ledger that outlives a restore.
+- Two program databases to back up and restore, plus the small removal ledger, backed up apart.
 - A failure of the agents host leaves the web app, Agenda, lists and reminders working, as the product requires when agents stop.
 - The contract between agents host and core is the main internal API. Its types are shared ([ADR-0016](ADR-0016-one-dotnet-platform.md)).
 
