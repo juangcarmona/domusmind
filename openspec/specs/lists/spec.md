@@ -14,7 +14,7 @@ Lists are scoped to the household (family). They may be optionally associated wi
 
 List state is shared in real time across household members — additions, toggles, and updates are visible to all without a manual refresh.
 
-<!-- pdac:cite id="BC-LISTS" digest="sha256:7a770f21b03b8d0f769f46552bc0ef53fd885d5ce0ab41d081d831d2aa74ae4c" -->
+<!-- pdac:cite id="BC-LISTS" digest="sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec" -->
 
 <!-- pdac:cite id="TERM-LIST" digest="sha256:3972250cf543d9e8e6ea53b2472fb03ba2328475f47ab3202b4e867781b0fd48" -->
 
@@ -244,8 +244,8 @@ A household SHALL be able to add a new item to an active list with only a name.
 
 A new item is always created in an unchecked state. Optional fields at creation: quantity and note. Items are appended in stable order — each new item receives the next position. Importance and temporal fields are not set at item creation; they are applied through dedicated operations after creation. An assistant may stage an addition as an Inbox proposal, but Lists changes only after an authorized member approves it.
 
-<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:8655bde49845f4278b7ad37baeab11421c4ae263138f278a4a902d6aef1fcee8" -->
-<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:4cefc25292234d58d9972915de22d8811ee3bb7b3989512d161482347dc0b267" -->
+<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:82e3480e880a825076b2d234aaebdb739c1556be602fffe760fc84fe66182621" -->
+<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
 
 <!-- pdac:cite id="FR-LISTS-ADD-ITEM" digest="sha256:31ca6047288c0e531133f611eda3ba2b8c142fc5d991cc0015103929474a2ff3" -->
 
@@ -264,6 +264,7 @@ A new item is always created in an unchecked state. Optional fields at creation:
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
 <!-- pdac:cite id="TERM-LIST-ITEM" digest="sha256:c6112cdc3c6f6573d978a595cec94145f47269189357e3e50257d39667ca56ee" -->
+<!-- pdac-drift ids="BC-LISTS, BR-FAMILY-ACTION-CONFIRMATION, FR-INBOX-INTERPRET, BR-INBOX-REVIEW-AND-EXECUTION" summary="Spec stages an assistant's addition as an Inbox proposal; in the model a member's request changes a shared list at once, with Undo (#461)" -->
 
 #### Scenario: Household adds an item to a list
 

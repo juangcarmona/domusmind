@@ -226,7 +226,7 @@ YAKER #10 (`9ad2bdb0555237bd1280eb677f72d96baa49f324`) was closed without mergin
 
 ## Destination of open work
 
-The [issue map](../product/changes/active/chg-platform-consolidation/issue-map.md) routes the 20 source issues chosen at consolidation. It missed the open issues below. These destinations are proposals; no issue was closed or moved.
+The [issue map](../product/changes/completed/chg-platform-consolidation/issue-map.md) routes the 20 source issues chosen at consolidation. It missed the open issues below. These destinations are proposals; no issue was closed or moved.
 
 | Source issue | Proposed destination |
 | --- | --- |

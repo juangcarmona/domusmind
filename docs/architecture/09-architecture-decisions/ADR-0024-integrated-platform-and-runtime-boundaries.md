@@ -28,7 +28,7 @@ The shared change can be reviewed and tested coherently, with explicit ownership
 
 ## Draft product references
 
-[CHG-PLATFORM-CONSOLIDATION](../../product/changes/active/chg-platform-consolidation/change.md), its [source map](../../product/changes/active/chg-platform-consolidation/source-map.md) and [refinement agreement](../../engineering/platform-442-refinement.md) define the proposal. Canonical digest citations must be emitted against the approved model after authorized apply; draft links are not forged accepted-model citations.
+[CHG-PLATFORM-CONSOLIDATION](../../product/changes/completed/chg-platform-consolidation/change.md), its [source map](../../product/changes/completed/chg-platform-consolidation/source-map.md) and [refinement agreement](../../engineering/platform-442-refinement.md) define the proposal. Canonical digest citations must be emitted against the approved model after authorized apply; draft links are not forged accepted-model citations.
 
 ## Intent-governed delivery proposal
 

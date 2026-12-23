@@ -5,6 +5,8 @@ description: Audience authorization, context minimization, credential custody an
 
 # Proposed Telegram safety and delivery concepts
 
+> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 This proposal realizes the [Telegram specification](../../../openspec/specs/telegram/spec.md). [Section 05](../05-building-block-view/telegram-components.md) owns records and slices; [section 06](../06-runtime-view/telegram-flows.md) owns sequences. Nothing here attests runtime acceptance.
 
 ## Audience assurance and revocation
@@ -22,7 +24,7 @@ An observed membership change always invalidates assurance; even a known person'
 
 Telegram has no complete roster endpoint and no atomic roster-check-plus-send transaction. The policy therefore combines manager attestation, numeric proofs, fresh checks and event continuity; it does not claim cryptographic completeness or eliminate a remote change between final verification and send. If evidence cannot establish the accepted bounded assurance, no household data is sent. The operator/manager must understand the remaining external-service race and inability to recall a disclosure; it is not permission to weaken failure closure.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:1896e22e47e89942cdc5b473b01deb9bce3d631d95ce3aacf02b887dcaecec4a" -->
 
 ## History-free, group-shareable context
 
@@ -50,9 +52,9 @@ The existing provider request must carry `Conversation = []`, `CanStageProposal 
 
 An answer footer identifies the bound requester and effective producer; publications identify job and producer, never an invented requester. For inference include the configured target label/model and whether fallback occurred, not credentials or endpoint query strings. Extend the existing provider result additively with effective target ID/model when implementing this boundary; its present name/hosting/fallback fields cannot identify a model after fallback by themselves. Never infer the effective target from the first configured route entry. Source labels and coverage (`Agenda`, `Tasks`, `Lists`, `Areas`, selected period and omitted categories) come from the typed projection, not model invention. Use fixed localized messages for unavailable provider, insufficient information, Inbox capture and paused integration. Do not send private roster details, denial-causing record names, exceptions, raw Bot API/provider errors or stack traces to the group. When the destination itself is unverifiable, send nothing and expose the reason only in authenticated manager status.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:27f8133a3b62fe78be068c439804784048af6cb561af6fc59443a1170b51b904" -->
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3" -->
 
 ## Delivery outcomes and retries
 
@@ -72,8 +74,8 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 
 Render plain text (`parse_mode` omitted), disable link previews and do not accept model-supplied Telegram entities. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
 
 ## Credentials, retention and stale-work fences
 
@@ -100,4 +102,4 @@ Exclude payload-bearing `telegram_executions` data and dependent delivery-part d
 
 Before pairing/use/enablement, disclose that the group sees the answer, what Telegram and every possible provider receive, their independent retention and how to delete sent messages using Telegram's own controls. State that revocation cannot recall copies or guarantee remote deletion. Route, fallback or disclosure changes invalidate old job enablement. Operational logs contain only category/count/opaque correlation; forbid bodies, context, names, credentials and raw URLs. Test redaction on all failure paths, not just success.
 
-<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->

@@ -6,11 +6,12 @@
 
 Inbox stores household notes and assistant action requests and presents optional Plan create/update, Task, Reminder, Timeline Note and List Item add/update proposals for an authorized member's decision. A Reminder adds an offset to an existing Plan; a Timeline Note is a standalone dated family note. The household member remains responsible for every change to shared product state.
 
-<!-- pdac:cite id="BC-INBOX" digest="sha256:dc000d44ca9852b67481248905e09f5116b84637d4cc725137ab80dc4524498e" -->
+<!-- pdac:cite id="BC-INBOX" digest="sha256:e75951cc8332038fea3c1b298c6f2fd4b888372df61cb4846307b6a9bdd6c716" -->
 
-<!-- pdac:cite id="TERM-INBOX-ITEM" digest="sha256:fe44f0370ce6c30eef712fd3c925705bef6e5c8d792b849ff0f6465e879d2fd3" -->
+<!-- pdac:cite id="TERM-INBOX-ITEM" digest="sha256:3703dc10e9944e9cd72a5bab91173cf0163282a2ecf845287bf280ca20657709" -->
 
-<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:4a818e728ca80288c87447e0c4138ccd67cae35e29ad219e40a0563fa72ee6de" -->
+<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->
+<!-- pdac-drift ids="BC-INBOX, TERM-INBOX-ITEM, TERM-INBOX-PROPOSAL, FR-INBOX-CAPTURE, FR-INBOX-INTERPRET, FR-INBOX-REVIEW, LC-INBOX-PROPOSAL, BR-INBOX-REVIEW-AND-EXECUTION, CON-PRODUCT-CURRENT-SCOPE" summary="This whole specification describes Inbox as it is delivered today; the model has retired Inbox, and #439 removes the behaviour and this specification" -->
 
 ---
 
@@ -20,7 +21,7 @@ Inbox stores household notes and assistant action requests and presents optional
 
 An authorized household member can capture a text note and retrieve the original text and its review status. Raw text is retained as household data and is visible only to authorized members of that household.
 
-<!-- pdac:cite id="FR-INBOX-CAPTURE" digest="sha256:522b9c28e76f8f2f7c113be168f53020be4cbd7abdbfaea52b28577d98a9e2db" -->
+<!-- pdac:cite id="FR-INBOX-CAPTURE" digest="sha256:4e01d043c82aa66791a344e3b1110a3ec2f023db742c446288041d6998dcd5f7" -->
 
 #### Scenario: Member captures a note
 
@@ -33,11 +34,11 @@ An authorized household member can capture a text note and retrieve the original
 
 Inbox SHALL support interpretation of captured notes and supported action requests from household Chats. It MAY suggest Plan create/update, Task, Reminder, Timeline Note and List Item add/update proposals. A private Chat request is not copied into Inbox. A Reminder proposal identifies an existing Plan and a positive offset. A Timeline Note proposal has a date and text. A List Item proposal identifies an active list the member may edit. Inbox distinguishes interpreted fields and unresolved details from the original note. Interpretation must not execute product behavior. The Inbox discloses which hosted or local target receives request text and authorized context, and identifies when fallback occurs.
 
-<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:8655bde49845f4278b7ad37baeab11421c4ae263138f278a4a902d6aef1fcee8" -->
+<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:82e3480e880a825076b2d234aaebdb739c1556be602fffe760fc84fe66182621" -->
 
-<!-- pdac:cite id="QR-INBOX-PRIVATE-HOUSEHOLD-DATA" digest="sha256:90b04c52585e12c8c0083b41322685067f69f32783fd280db0e895f7714debb3" -->
+<!-- pdac:cite id="QR-INBOX-PRIVATE-HOUSEHOLD-DATA" digest="sha256:c99869fcf965c6e4358a8b385e562ffe7a0e6e53eba33b6f2fe89c901c19f611" -->
 <!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:2c98370c1a0aaaff6a236833daf18682088f617825e15cc6f789cf8718597ba9" -->
-<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:3dae47c4e9e1adb8f0d1ec16d5de18e3261adb0c39874806472f318cda3fee4b" -->
+<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd" -->
 
 #### Scenario: Interpretation is unavailable
 
@@ -52,13 +53,13 @@ Each proposal is reviewed, refined, approved or rejected independently. Approval
 
 If an approved action fails without applying its household change, the proposal SHALL return to Pending with its details retained and its failure reason visible. The member SHALL be able to correct it and explicitly approve it again. The product SHALL NOT retry the action automatically or execute an Applied proposal again.
 
-<!-- pdac:cite id="FR-INBOX-REVIEW" digest="sha256:38d5e9eae4b9ca17bf8f545451fc58bea64d06318c9d65e4ff3dd7d1385e8147" -->
-<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:6a279f3f478b30f7097d5ad9356fe3cd391905b302d9a7b82e88e0c47e494599" -->
-<!-- pdac:cite id="SB-INBOX-RECOVER-UNAPPLIED-FAILURE" digest="sha256:d29471982db39e2242bcfa80ead88d8be75256147350babdd540779a4e25c537" -->
-<!-- pdac:cite id="SB-INBOX-REAPPROVE-CORRECTED-PROPOSAL" digest="sha256:006ae048f59dc44279436be42da03ccef19167c1e3172dd8cbde8641f9a50520" -->
-<!-- pdac:cite id="SB-INBOX-APPLIED-PROPOSAL-CANNOT-EXECUTE-AGAIN" digest="sha256:1648350c0aae8c7c8419cfe297fea3da7eea2f4197d46a1898d30c593974f704" -->
+<!-- pdac:cite id="FR-INBOX-REVIEW" digest="sha256:a6c92a4d2ea8b13eb21a9bbf7fd8e8abb07d250532d2fbc736ddd7c4c2757123" -->
+<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:f80facee31e7c368cfc880494c1775b6a204ad77750288ef32805b3163719d4e" -->
+<!-- pdac:cite id="SB-INBOX-RECOVER-UNAPPLIED-FAILURE" digest="sha256:cccf537ba20f99f2a0b58c2dff263b120b91de35651e9b6ad93d0555a1fcda04" -->
+<!-- pdac:cite id="SB-INBOX-REAPPROVE-CORRECTED-PROPOSAL" digest="sha256:26c006da57cf9d23514b3a06ebff08941746cdeec1d2ca9e80ff328a9986c6d4" -->
+<!-- pdac:cite id="SB-INBOX-APPLIED-PROPOSAL-CANNOT-EXECUTE-AGAIN" digest="sha256:e0e3703c7dc0753417138660db58cef6e641b8db44849542087351fbbe4e9afd" -->
 
-<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:4cefc25292234d58d9972915de22d8811ee3bb7b3989512d161482347dc0b267" -->
+<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
 
 #### Scenario: Member rejects a proposal
 

@@ -59,9 +59,9 @@ A household SHALL be able to schedule a Plan with a title and a start date as th
 
 Optional inputs include an end after the start, household member participants (of any role), reminders, an optional description and colour, and an Area reference for context. A new Plan starts scheduled and belongs to exactly one household.
 
-<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:7ea76dfa3ca8621928f91c69c1c1d37e876909d528926405ac053fecda627fa7" -->
+<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:f2557cbb2ec76cc2fadd3c2137e6d1b15012191700d1ac948bbbe229cc9eff0d" -->
 
-<!-- pdac:cite id="UC-CALENDAR-SCHEDULE-PLAN" digest="sha256:be241830302906c9a08258b12b322a738c73ca574a0f755e65063fe77defa743" -->
+<!-- pdac:cite id="UC-CALENDAR-SCHEDULE-PLAN" digest="sha256:49424b92fd90f39819f0a4cb4637214cb34741972c3990484a2ee8bede16ba17" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PLAN-REQUIRES-TITLE-AND-START" digest="sha256:285002bc7e1031cb3d8357f5d6c9a63ebf2a3d7aae3518884b46eecd846ab03f" -->
 
@@ -82,6 +82,7 @@ Optional inputs include an end after the start, household member participants (o
 <!-- pdac:cite id="SB-CALENDAR-SCHEDULE-PLAN-UNKNOWN-PARTICIPANT" digest="sha256:d0285426afc652cf64e1784ea223f40cf3a2e9144e4e0c1b05bbfba892d8fe0f" -->
 
 <!-- pdac:cite id="SB-CALENDAR-SCHEDULE-ALL-DAY-PLAN" digest="sha256:1cee6b7ebccd3f4ed7cc6470f0b8a33913bb19d62f0d0e2db427be66331d46b2" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-SCHEDULE-PLAN" summary="Spec lets any member create a Plan with any participants; the model lets a child create one only for themselves (#459)" -->
 
 #### Scenario: Household creates a Plan with minimum inputs
 
@@ -124,9 +125,9 @@ A household SHALL be able to update the schedule of a scheduled Plan.
 
 Rescheduling updates the start and optionally the end. A Plan's identity, participants, and reminders remain unchanged. A cancelled Plan cannot be changed.
 
-<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:eb8196f1f6a0539ffc24d27abfce3b939c96d6478f5389f866cc3feaea196abf" -->
+<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:db27dffdf3ee5cabd9ee52732f4ee2dc35d0c3d0c9a72a1e60b45f5d8d0b0273" -->
 
-<!-- pdac:cite id="UC-CALENDAR-RESCHEDULE-PLAN" digest="sha256:614a41bed3c42e2c3c77f34c2b7dea394d3cf0714d2e326cdb84405f4039217f" -->
+<!-- pdac:cite id="UC-CALENDAR-RESCHEDULE-PLAN" digest="sha256:777bf61d1c1cbaddb516b1ecd3d74db18e6f6b028017803cc4c25753624b1918" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PLAN-END-AFTER-START" digest="sha256:6d0419337b4972f996926be897f47ef476618d4c0625aeb2b329502d5b6371ad" -->
 
@@ -137,6 +138,7 @@ Rescheduling updates the start and optionally the end. A Plan's identity, partic
 <!-- pdac:cite id="SB-CALENDAR-RESCHEDULE-CANCELLED-PLAN" digest="sha256:c4da368bf019f8373db923f9f98330546b5dc28614732e33172f4b06113e7b77" -->
 
 <!-- pdac:cite id="SB-CALENDAR-RESCHEDULE-INVALID-TIMES" digest="sha256:ae47b032ef0620b656f3e32d49454eddc80e607650c017c97aee51fe1e5106c9" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-RESCHEDULE-PLAN" summary="Spec lets any member reschedule any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Event is rescheduled
 
@@ -165,9 +167,9 @@ A household SHALL be able to cancel a scheduled Plan.
 
 Cancellation preserves the Plan in history but removes it from active planning. Once cancelled, a Plan cannot be changed: it cannot be rescheduled or cancelled again; participants cannot be added or removed; reminders cannot be added or removed; and title, description, or colour cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:a2f690a66110025b8a6aebe5cfb527f521094a376a10e58ca64d77a0006be9ef" -->
+<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:cd9a03cb4d3a8afbcd563933d38bc12872e068f64c285075d6ec74815390c556" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CANCEL-PLAN" digest="sha256:16f41091b62c6a5c17afce8708424bb7f768ef8ec54c028dd47c0b10ca7c1a56" -->
+<!-- pdac:cite id="UC-CALENDAR-CANCEL-PLAN" digest="sha256:8a289622c9baf49e172796a21809e638e83d1772fb8bdd0090d2005dc33aca4c" -->
 
 <!-- pdac:cite id="BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED" digest="sha256:599c500bb2d7c2fe55ab003998aad87f2aa58f667553ba880045ed02a70120a9" -->
 
@@ -176,6 +178,7 @@ Cancellation preserves the Plan in history but removes it from active planning. 
 <!-- pdac:cite id="SB-CALENDAR-CANCEL-CANCELLED-PLAN" digest="sha256:cfff3ff5d8a8c573a7aac5c289fb4862225f35f4c6fafa2c848502b3102d843d" -->
 
 <!-- pdac:cite id="SB-CALENDAR-CHANGE-REMINDER-CANCELLED-PLAN" digest="sha256:3b9d7c2f3a373f14dd6da506e39a66eaec8d42465de25c38d8cfd13b0c7ea15d" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-CANCEL-PLAN" summary="Spec lets any member cancel any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Event is cancelled
 
@@ -203,11 +206,12 @@ Cancellation preserves the Plan in history but removes it from active planning. 
 
 A household member SHOULD be able to change a scheduled Plan's title, description, and colour without changing its identity or schedule. A cancelled Plan cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:05fb5aad0a232d2e82327ad16fd64f738035088cf8647b9d6da5b796d3f8d764" -->
+<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:3b9fe3aa0bb923aa8851e4b4cb9e65376851f80795ed115398df321ffe6c6a27" -->
 
-<!-- pdac:cite id="UC-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:ae9fa81ee1600c3d1ff76dc2462d6592571cc167c140fb1745dcb6e7e92757fd" -->
+<!-- pdac:cite id="UC-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:720ea4a65f794b9cc1b7700c96547f7ad8c88dbfa9dd90c61caa668b1fd619c4" -->
 
 <!-- pdac:cite id="BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED" digest="sha256:599c500bb2d7c2fe55ab003998aad87f2aa58f667553ba880045ed02a70120a9" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-EDIT-PLAN-DETAILS" summary="Spec lets any member edit any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Member edits a scheduled Plan's details
 
@@ -231,9 +235,9 @@ A household SHALL be able to add and remove participants from an event.
 
 Each participant must be a household member and may appear only once on a Plan. Participants cannot be added to or removed from a cancelled Plan.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:1e28b7ae34e7fea44abc0475780fbf89bbc3a19c192fdca5272ed07db498b66c" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:06d2a69221acac03db6597a15b0f4ba21cb139ad62d928323ac0795bb4135abc" -->
 
-<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:accc944b47bbe87b04554585e32df9a9bdf952538173877b7332752a8ee3e8bc" -->
+<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:c43784ff07de595c417768030d8d857dbaff95ca32aa2125626048e27d082e22" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PARTICIPANT-UNIQUE" digest="sha256:b690a242a9d3d0ef4a1db0a8bebc1aef35a991b1a0a27e10f84eebc3dca78282" -->
 
@@ -252,6 +256,7 @@ Each participant must be a household member and may appear only once on a Plan. 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-PARTICIPANT" digest="sha256:7a3168aefbee3875be165bdbb01625cc71bd2fd55366fe0053186eb9b50ebdfd" -->
 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-NON-PARTICIPANT" digest="sha256:da3e7d4e873e5e51abbdbfc4453a8a702c33826b63c3ed4502644796d5c9de55" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" summary="Spec lets any member change participants; the model limits a child to Plans they created only for themselves, with nobody else in them (#460)" -->
 
 #### Scenario: Participant is added to an event
 
@@ -300,15 +305,15 @@ A household SHALL be able to add and remove time-based reminders on a scheduled 
 
 Reminders are defined as offsets relative to the event's start time (e.g. 30 minutes before, 24 hours before). Each offset must be unique per event. Calendar defines reminder schedules; notification delivery belongs to infrastructure.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:134cc135b54a2d2972ffd16d3bc76930495e33a836558fd605d96849dd8b560c" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:dd871667f046f59446c323e0f1512944b5680459a6f38a1be9b479425a1ea568" -->
 
-<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:4d20b53488a2c974a97cdd0125d646c0f2b4d49a32ff4ac3cc010e8bb8affb9d" -->
+<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:a18c706609245afb9e80b31a9d7a4784cab0a0490daa724bdd4c9185328335b9" -->
 
 <!-- pdac:cite id="BR-CALENDAR-REMINDER-OFFSET-UNIQUE" digest="sha256:c01cb2c91642c63975eb58fc956c40913bfad385ffea1c0b69b97f8ddd118a1e" -->
 
 <!-- pdac:cite id="BR-CALENDAR-REMINDER-BEFORE-START" digest="sha256:f2d7b2ea5566604e52fc9639e3d7a31efe73cfe682fd21926e8fe19c4e0eed4b" -->
 
-<!-- pdac:cite id="TERM-REMINDER" digest="sha256:a5ca233e79dc46068bff49c2b45fc8468b5b0f64e1b6ff962e12f628734a4e3e" -->
+<!-- pdac:cite id="TERM-REMINDER" digest="sha256:b38b1c576bee0732b7aea54f6f1216c03fe33cc574b7b8919307fbd87b8972e1" -->
 
 <!-- pdac:cite id="SB-CALENDAR-ADD-REMINDER" digest="sha256:7187bfa5569469aa3d110d79fe757c79208bf6e767fd32ebf87f451e0049acec" -->
 
@@ -317,6 +322,7 @@ Reminders are defined as offsets relative to the event's start time (e.g. 30 min
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-REMINDER" digest="sha256:b0d2e277e6afe0aba8d16fe3fa1a3f1fd663735984ba36053d2c0e7f122d0bf1" -->
 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-MISSING-REMINDER" digest="sha256:a4861167aedb5073221e926ebf2b5460b002219d1f7cec4e44192724e3e5a056" -->
+<!-- pdac-drift ids="TERM-REMINDER, BR-REMINDER-DELIVERY, FR-TELEGRAM-REMINDERS, BR-CALENDAR-WHO-PLANS-FOR-WHOM" summary="Spec leaves reminder delivery to infrastructure and lets any member change reminders; the model publishes each reminder in the family group and limits what a child may change (#462)" -->
 
 #### Scenario: Reminder is added to an event
 
@@ -371,7 +377,7 @@ Connecting establishes a delegated external calendar connection. Connection requ
 
 <!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:7ebb4f852677a608d2037cf65b1910e49d3a2e4ee13cb70e59a83cf525777e94" -->
 
-<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:a3c89a729bbc1b61d0b8104ceacce71dc29a6e915ab2a90834c869b72c0a9da8" -->
+<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5" -->
 
 <!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:c575f89178139004976122190d8a13c8136f3992a7a9190d2fd419859c41f54a" -->
 
@@ -643,7 +649,7 @@ Projected entries follow this priority order within a day: overdue → tasks due
 
 <!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:4bb5b5f53d3f74ab929768074734785133a92a7ea30c940f17bb0e353e63f1ba" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3" -->
 
 <!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:043eef067ee7db97dd23b7dc3dc2e7c9b7c52b4c9f5aefc6e3d2066abd179350" -->
 
@@ -699,7 +705,7 @@ The projection includes Plans the member participates in and household Plans wit
 
 <!-- pdac:cite id="FR-AGENDA-MEMBER-AGENDA" digest="sha256:328356fe526ea42592dbe73abaf794a0e32b7764d771baffe1ce7bfd2ac462db" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:500f25f0376043d38af118a8e6824e8c032a27831f7aa01719c04fda98dc2c44" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b" -->
 
 <!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:7d64b169305cffdcfae55f7c66209f15ca27c3d00065ff7123253fc234d394e9" -->
 
@@ -711,7 +717,7 @@ The projection includes Plans the member participates in and household Plans wit
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:4be5f44527bd10fcc0f0888d0a6ef643f3287a3f0227b8e94caf12d9bd6609a3" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:0a46d8c63e8a5ca97a1757e7ed3e0528c2c10779a63621783793131b2bf55522" -->
 
@@ -722,6 +728,7 @@ The projection includes Plans the member participates in and household Plans wit
 <!-- pdac:cite id="SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY" digest="sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df" -->
 
 <!-- pdac:cite id="SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS" digest="sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53" -->
+<!-- pdac-drift ids="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, BR-CHILD-INFORMATION-OPEN-TO-MANAGERS, UC-AGENDA-VIEW-MEMBER-AGENDA" summary="Spec shows external entries only to their owner; the model also shows a child's entries to household managers, read-only" -->
 
 #### Scenario: Member agenda includes personal events and imported entries
 

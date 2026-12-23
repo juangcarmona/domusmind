@@ -329,6 +329,8 @@ Settings succeeds when:
 
 ## Telegram group configuration
 
+> Quiet hours belong to each publication today. The accepted definition makes them one household setting, and [#462](https://github.com/juangcarmona/domusmind/issues/462) moves them.
+
 The Telegram tab at `/settings?tab=telegram` implements the accepted closed-group channel inside this configuration surface. It does not show message history or edit household coordination data.
 
 After private group readiness and individual numeric identity proof, a manager verifies the complete audience. The verified group screen shows one unchecked consent for shared Agenda, lists and shopping, and current asset names and categories. It shows the destination, permits an Agenda publication time in the household zone and keeps publication optional. The same screen can edit or pause that schedule. A linked member can still ask explicit questions while it is paused.
@@ -337,5 +339,5 @@ Existing scoped grants and jobs remain available. The manager sees their scope, 
 
 The fixed Inbox and Settings entry points survive normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->

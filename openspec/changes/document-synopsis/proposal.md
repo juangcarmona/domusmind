@@ -2,7 +2,7 @@
 
 <!-- pdac-scope: cited -->
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ba305b5a01c70682b99bc20a2abbbf5d09d690412ba697cff33c7a17147e4f2f" -->
 
 Persist a short revision-bound description after original upload. Run approved local inference in a separate durable worker and allow current document administrators to correct its result. Preserve their edits, current document access and index evidence semantics. The implementation and connected synthetic qualification are reviewed together; no receiver, grant or deployment is changed by this source candidate.
 

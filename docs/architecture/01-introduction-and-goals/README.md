@@ -19,15 +19,15 @@ Planning, Inbox and Chats, alongside authentication and first-run setup. Inbox
 passes approved proposals to their owning area through domain events. Household
 Assets is accepted product intent and has no backend module at this revision.
 The product model describes intent; the implementation evidence determines which
-capabilities are delivered. The applied Telegram Product Change adds a closed family-group channel and scoped publications as intent; implementation and deployment remain tracked in epic #391.
+capabilities are delivered. The accepted definition now makes the family's Telegram conversations and private Chats the places to ask and decide, and it retires Inbox. [Section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) lists what is accepted and not built.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ba305b5a01c70682b99bc20a2abbbf5d09d690412ba697cff33c7a17147e4f2f" -->
 
 The household is the unit around which data and access are
 partitioned: every household-owned record carries its family identifier, and the API
 checks the caller's access to that family before acting.
 
-<!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:c8abe3f8c03538b49288c014a327aa3da0f2cf0d44ea2c091aee99d34f8f663a" -->
+<!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:40c8628e2f44fba175c52ed382f24022d58756b9784aeb6d53fc21b0348a2792" -->
 
 Each product axis is owned by exactly one module; read surfaces such as the Agenda
 combine data from several modules without owning it. This is the main reason the

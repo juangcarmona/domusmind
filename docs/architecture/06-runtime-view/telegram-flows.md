@@ -5,6 +5,8 @@ description: Authorized pairing, mention processing, publication and restart flo
 
 # Proposed Telegram runtime flows
 
+> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 These textual sequences map the [proposed components](../05-building-block-view/telegram-components.md) to runtime actions. They are implementation contracts for subsequent children, not live observations. [Section 08](../08-crosscutting-concepts/telegram-safety-and-delivery.md) owns reusable authorization and delivery policy.
 
 Implementation status after #396: pairing/identity handlers, fresh audience policy, revocation fences, persisted polling leases/cursors and original-text mention admission exist. The production stream seam now derives from actual last-poll/lease evidence. New ownership, webhook/consumer conflicts, membership changes and unavailable transport pause disclosure; no automatic recovery renews household authority. Grant management, direct/history-free inferred answer production and interactive delivery now exist. Explicit disabled-by-default DailyAgenda job APIs, local-slot claims, single production and bounded publication retries now exist. UI, operations and connected acceptance remain later slices. The full sequences below remain implementation contracts, rather than a live Telegram acceptance receipt.
@@ -57,10 +59,10 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 `migrate_to_chat_id` in a message or Bot API error is control evidence only: pause the old pairing, invalidate its generation and unsent parts, and retain no content in terminal work. Never follow it as an automatic redirect. The manager must explicitly pair the new private supergroup, reconcile the full roster and grants, then explicitly re-enable jobs; old results are not retargeted. A new bot token is accepted only if `getMe` proves the same numeric bot; a different bot requires a new pairing.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:1896e22e47e89942cdc5b473b01deb9bce3d631d95ce3aacf02b887dcaecec4a" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
 
 ## Power and network recovery
 
