@@ -114,3 +114,11 @@ The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
+
+## Proposal for owner review
+
+[Nextcloud and the family platform](nextcloud-family-platform-proposal.md) proposes
+one operational original per file, provider-backed document storage and the
+existing DomusMind authorization boundary. It is an unaccepted proposal, written
+in Spanish for the owner's review; it does not change current behavior or approve
+installation, migration or deployment.
