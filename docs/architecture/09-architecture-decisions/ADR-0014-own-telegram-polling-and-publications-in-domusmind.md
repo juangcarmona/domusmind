@@ -9,6 +9,8 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0014: Own Telegram polling and publications in DomusMind
 
+> **Note, 23 December 2026.** The product definition now allows conversation history and household changes in Telegram. This decision stays in force until a successor is accepted. See [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 ## Context
 
 The owner juangcarmona accepted this decision through the architecture supervision delegated in [#391, comment 7682902531](https://github.com/juangcarmona/domusmind/issues/391#issuecomment-7682902531), as recorded in [PR #404 review 6323647037](https://github.com/juangcarmona/domusmind/pull/404#pullrequestreview-6323647037). PR #403 accepted the Telegram product contract; neither PR implements Telegram runtime. This ADR supersedes no existing decision.
@@ -52,5 +54,5 @@ The [building blocks](../05-building-block-view/telegram-components.md), [flows]
 - Telegram [getUpdates](https://core.telegram.org/bots/api#getupdates), [getChatMember](https://core.telegram.org/bots/api#getchatmember), [message reception FAQ](https://core.telegram.org/bots/faq#what-messages-will-my-bot-get), [setMySettings](https://core.telegram.org/bots/api#setmysettings), [sendMessage](https://core.telegram.org/bots/api#sendmessage) and [rate limits FAQ](https://core.telegram.org/bots/faq#my-bot-is-hitting-limits-how-do-i-avoid-this).
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->

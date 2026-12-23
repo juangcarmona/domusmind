@@ -2,7 +2,7 @@
 id: SB-INBOX-REAPPROVE-CORRECTED-PROPOSAL
 type: structured-behaviour
 title: A member approves a corrected failed proposal
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -25,6 +25,8 @@ provenance:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Let the member start a new approved attempt after correcting the failure.
 

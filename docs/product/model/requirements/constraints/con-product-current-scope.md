@@ -1,7 +1,7 @@
 ---
 id: CON-PRODUCT-CURRENT-SCOPE
 type: constraint
-title: DomusMind coordinates household people, work, time and managed things
+title: "DomusMind is one family platform for people, time, work, things and paperwork"
 status: active
 uses-terms:
   - TERM-HOUSEHOLD
@@ -18,42 +18,51 @@ provenance:
 
 ## Constraint
 
-The current product covers:
+DomusMind is an intelligent family platform that reduces the mental load of running a household. Household modules, specialist agents and a knowledge engine work as one product.
+
+The product covers:
 
 - the household, its people and Areas of responsibility;
 - Plans, the Agenda, Phase 1 external calendars, read-only calendar subscriptions and dated family timeline notes;
 - Tasks, Routines and shared Lists;
 - meal planning and recipes;
-- Inbox notes and action proposals that members review;
-- household Chats and an assistant that members invoke explicitly;
-- one manager-paired closed Telegram family group per household for eligible text mentions and separately enabled read-only publications;
-- household-managed things and their obligations, documents, references and history.
+- household-managed things and their obligations, documents, references and history;
+- household documents: private originals, their audience, and answers that cite the page;
+- one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive reminders, notices and publications;
+- other private Telegram conversations between members of the household and the DomusMind bot, such as one for the parents;
+- Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
+- specialist agents that interpret requests and work with current, authorized household information;
+- agent memory, instructions and skills, each with an owner, a history and explicit limits;
+- integrations, home readings and platform nodes, observed within explicit permission.
 
- Chats answers read-only questions and may stage supported household action requests as Inbox proposals; supported initial actions create or update Calendar Plans and add or update List Items. Every household change still requires explicit Inbox approval. Households configure one to three ordered hosted or local assistant provider targets, with visible fallback and data-sharing disclosures (CHG-CONVERSATIONAL-ASSISTANT).
+This list sets boundaries and grants no behaviour. Household documents, agent memory, skills, integrations, home readings and nodes do only what their own accepted artifacts define.
 
-Household Assets covers documents, costs and responsibilities associated with a household-managed thing. Its scope excludes real-estate and property-management operations, stock inventory, finance and accounting, and standalone document management.
+Agenda keeps its household and member scopes and its Day, Week and Month views.
+
+Inbox is not part of the product, and its stored records are not shown or used. Chats is not messaging between people and not a place for personal notes.
 
 Outside the current product:
 
 - finance as a full finance platform, accounting, budgeting, banking or depreciation;
-- property-management workflows, real-estate operations and stock/inventory automation;
-- documents as a standalone area or generic document-management product;
+- property-management workflows, real-estate operations and stock or inventory automation;
+- generic or enterprise document management;
 - pets as a separate operational area (pets exist only within the household's people);
-- assistant-initiated or automatic execution of household changes without explicit Inbox approval;
-- external integrations beyond Phase 1 read-only Outlook import and read-only DomusMind calendar subscriptions, except the bounded Telegram family-group channel defined by CHG-TELEGRAM-FAMILY-GROUP; calendar write-back and a large integration catalogue remain excluded;
+- household changes that no person decided;
+- control of infrastructure, and of home devices beyond what an accepted artifact allows;
+- third-party assistants acting on household data, until a separate Product Change defines it;
+- calendar write-back and a large integration catalogue;
 - complex multi-tenant concerns as a primary driver.
+
+Research and software development may use the same platform. They have their own owners and permissions, and they are not household goals.
 
 ## Rationale
 
-The product supports shared household clarity. The conversational assistant can answer from authorized information and stage reviewed proposals without bypassing product-area ownership or household permissions. Asset records and persistent obligations connect managed household things to responsibility and history without duplicating the product areas that own time, execution, finance or file-storage infrastructure.
+One person should not have to remember everything or operate several tools to run a home. The owner selected one DomusMind platform in issue #442 to reduce that effort. What the product covers, how the source is organised and how it is deployed are separate decisions.
 
 ## Consequences
 
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
-- Chat threads stay inside one household and expose private history only to their participants (CHG-HOUSEHOLD-CHATS).
-- Assistant questions disclose the selected provider's data boundary; fallback identifies the target that handled the request (CHG-CONVERSATIONAL-ASSISTANT).
-- No assistant-generated proposal changes a household record before explicit approval in Inbox.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- The Telegram channel requires current closed-audience assurance, individual numeric identity bindings, separately issued integration/publication scope and minimized group-shareable reads. It neither expands a child-agenda grant nor discloses private Lists, web Chat history or owner-only calendar entries. Action requests go through authenticated Inbox capture and approval.
-- Current product messaging must stay grounded in what exists now; Household Assets and Telegram claims remain future intent until delivered.
+- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation.
+- Public claims describe only behaviour that is delivered and verified.

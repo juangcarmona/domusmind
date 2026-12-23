@@ -2,7 +2,7 @@
 id: LC-INBOX-PROPOSAL
 type: domain-lifecycle
 title: Inbox proposal lifecycle
-status: active
+status: deprecated
 subject: TERM-INBOX-PROPOSAL
 states:
   - id: PENDING
@@ -68,6 +68,8 @@ provenance:
 ---
 
 ## Purpose
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Keep the member's decision separate from the result of the approved action.
 

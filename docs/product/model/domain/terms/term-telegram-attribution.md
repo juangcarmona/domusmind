@@ -19,4 +19,4 @@ The producer is not a household Person. Bot delivery is not evidence that a pers
 
 ## Usage
 
-Interactive answers identify the requester and effective producer; publications identify the job and producer, not an invented human invocation. When inference is used, identify the effective provider target and fallback. A deterministic producer is labelled as such rather than attributed to a model. Managers can inspect the job's enabling actor in security metadata.
+There is one bot, DomusMind. Its answers start with the name of the agent that produced them, such as Owl or Shepherd, or with DomusMind when no agent took part. Interactive answers identify the requester and effective producer; publications identify the job and producer, not an invented human invocation. When inference is used, identify the effective provider target and fallback. A deterministic producer is labelled as such rather than attributed to a model. Managers can inspect the job's enabling actor in security metadata.

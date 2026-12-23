@@ -5,6 +5,8 @@ description: Product-derived scenario coverage, source evidence and the tests re
 
 # Telegram architecture verification and implementation seams
 
+> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 ## Scope and evidence meaning
 
 This matrix reviews the architecture against the accepted PDaC `v1alpha2` baseline and [Telegram specification](../../../openspec/specs/telegram/spec.md). ProductShape 0.26.0 owns model/citation validation; OpenSpec 1.16.0 and ArcShape 0.4.0 own their installed checks. PR #403/source revision `87b6bdf1f357fbfd9a4dff638bb56cca4bf0e288` are host-supplied provenance, not independently authenticated execution evidence.
@@ -22,12 +24,12 @@ This #394 delivery changes documentation only. Product runtime tests below are *
 | `SB-TELEGRAM-UNCERTAIN-DELIVERY`: possible acceptance → uncertain, no automatic resend/inference/action, bodies erased, redacted manager status | Delivery adapter/claims and expiry; `TG-SEND-UNCERTAIN` in future infrastructure/API Telegram tests | Fault injection after request write and before ack commit, including process restart; assert one producer and no subsequent send, key/body erasure, manager-visible uncertainty within 30 days |
 | `SB-TELEGRAM-ACTION-TO-INBOX`: explicit Plan request → authenticated Inbox instruction, zero automatic copy/staging/Plan change, normal review still required | History-free answer boundary; `TG-ACTION-TO-INBOX` in future application Telegram tests | Spy Chat/Inbox/event/domain writes and malicious provider proposal; all remain zero. Browser management/content review later verifies the instruction has no prefilled Telegram body |
 
-<!-- pdac:cite id="SB-TELEGRAM-GROUP-READ" digest="sha256:57cd6786f8c2f9470aa332db874ac601241c140df80264b4ac4a2758ee041d53" -->
-<!-- pdac:cite id="SB-TELEGRAM-ORDINARY-MESSAGE" digest="sha256:a00569eed0afb31a8a83905621c091e2a30dadc78572d838be9c685ffe26fec1" -->
+<!-- pdac:cite id="SB-TELEGRAM-GROUP-READ" digest="sha256:64dceacde1d8161b6f4f2baa9ef4f6216c0ead8f1d24858d467f09cef58fcc4f" -->
+<!-- pdac:cite id="SB-TELEGRAM-ORDINARY-MESSAGE" digest="sha256:9d1541cecda8115f30022ac911281e6b00b12c4cee8422fed4248dca937ad20c" -->
 <!-- pdac:cite id="SB-TELEGRAM-OUTSIDER-PAUSE" digest="sha256:eec2c3d5f5eb9f2d1ff06e37075d24128733fd55a73a7abbf21c0b01e53eaf17" -->
 <!-- pdac:cite id="SB-TELEGRAM-DAILY-AGENDA" digest="sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c" -->
 <!-- pdac:cite id="SB-TELEGRAM-UNCERTAIN-DELIVERY" digest="sha256:84c3ca12b313cfc67e23dd63e33d522081ed978912eddd554545bfa2fd8fb183" -->
-<!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:d6b45f3fa951893a04d64d90d76edfe7df6a19cee978ad7f25665893cd24f23e" -->
+<!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:0e597f4ff74f248446f30da58e00fedb23b5ee573c6b1ccf6e367b2464a148b8" -->
 
 The provider-generated citation digest, not a copied SB title, binds scenario meaning. Later implementation receipts must name actual test IDs/paths, run/source/model revisions, exact command and outcome; use ProductShape's supported `pdac-verification-evidence/v1alpha1` external-evidence format for those results. Architecture checks do not masquerade as executed SB behavior evidence.
 
@@ -48,9 +50,9 @@ The provider-generated citation digest, not a copied SB title, binds scenario me
 | Single polling handover, minimum admin reception, Herd sends survive, no public model exposure | Connected operator acceptance on intended runtime, separate from CI; retain redacted results without tokens, household content or live endpoint details |
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
-<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
 
 ## Lifecycle applicability and remaining gaps
 
@@ -58,7 +60,7 @@ There is no accepted Telegram domain lifecycle artifact. Proposed pairing/claim/
 
 `LC-INBOX-PROPOSAL` is an unchanged neighbour: `PENDING → EXECUTING` only through authorized `APPROVE`, then `APPLIED` through `APPLY`, `REJECTED` through `REJECT`, or `PENDING` through `RECOVER-UNAPPLIED-FAILURE`. Applied/rejected are terminal. Telegram creates no proposal and triggers none of these transitions. `TG-ACTION-TO-INBOX` must prove forbidden Telegram approval/execution and unchanged terminal proposals; accepted Inbox transition tests remain owned by Inbox. Tasks/Plans/Lists lifecycles are likewise not advanced by a read-only publication.
 
-<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:6a279f3f478b30f7097d5ad9356fe3cd391905b302d9a7b82e88e0c47e494599" -->
+<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:f80facee31e7c368cfc880494c1775b6a204ad77750288ef32805b3163719d4e" -->
 
 Known delivery prerequisites are explicit source List privacy enforcement, a reachable disclosed provider for inference, real per-person consent and operator-qualified polling/admin handover. They are not missing architecture decisions or permission to claim runtime delivery. Any later change to accepted audience/retention/scheduling intent requires a Product Change, not an implementation workaround.
 

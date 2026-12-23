@@ -28,6 +28,8 @@ provenance:
 
 The product MUST let a household member add household members as participants of a scheduled plan and remove them, keeping each participant unique within the plan, and MUST reject adding or removing participants on a cancelled plan (observed: calendar spec; decided: Q-0043).
 
+BR-CALENDAR-WHO-PLANS-FOR-WHOM limits what a child may change.
+
 ## Rationale
 
 Participants answer who needs to be where, and when, and drive each person's Agenda (observed: legacy calendar.md; calendar spec, Member Agenda Projection).

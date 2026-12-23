@@ -23,8 +23,10 @@ Provider accounts are personal and often work accounts (inferred).
 ## Examples
 
 - Ana cannot connect, configure or disconnect Leo's Outlook (observed: external-calendar-api.md, 403 cases).
-- Ana, a household manager, sees that Leo's Outlook connection needs attention, but not Leo's calendars or entries (decided: Q-0048).
+- Ana, a household manager, sees that Leo's Outlook connection needs attention, but, because Leo is an adult, not his calendars or entries (decided: Q-0048).
 
 ## Exceptions
+
+Household managers can see a child's imported entries (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). They still cannot connect, configure, sync or disconnect the child's calendar.
 
 The status summary a household manager sees of others' connections (decided: Q-0048). Which fields besides status the summary carries, and where it is shown, are not specified.

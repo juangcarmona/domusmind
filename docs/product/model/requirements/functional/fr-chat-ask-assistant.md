@@ -1,29 +1,31 @@
 ---
 id: FR-CHAT-ASK-ASSISTANT
 type: functional-requirement
-title: Answer questions and stage supported actions in Chats
+title: "Answer and act in private conversations with the agents"
 status: active
 derived-from:
   - UC-CHAT-ASK-ASSISTANT
-  - BR-CHAT-ASSISTANT-READ-ONLY
+  - BR-FAMILY-ACTION-CONFIRMATION
 verification:
-  - scenario: A member invokes `@dm` with a question answerable from household information they may access; the assistant replies in the same thread with an answer supported by that information.
-  - scenario: A member posts a message without invoking `@dm`; the assistant does not respond.
+  - scenario-ref: SB-CHAT-PRIVATE-STAYS-PRIVATE
+  - scenario: A member asks a question without any mention; the agents answer in the same conversation from information the member may access.
+  - scenario: A member asks to add milk in Chats and in the group; both are applied at once with Undo and leave the list in the same state.
+  - scenario: A member asks in Chats for a Plan; it is created only after one confirmation.
   - scenario: No authorized query result answers the question; the assistant says it cannot answer from available information.
-  - scenario-ref: SB-CHAT-STAGE-PLAN-PROPOSAL
-  - scenario-ref: SB-CHAT-PRIVATE-ACTION-STAYS-PRIVATE
-  - scenario: An authorized member requests a supported List Item create/update in a household thread; the assistant clarifies missing details and stages an unreviewed proposal without changing a household record.
+  - scenario: The agents are unavailable; the message is kept, nothing changes and the member is told.
 uses-terms:
   - TERM-CHAT-MESSAGE
   - TERM-ASSISTANT-RESPONSE
-  - TERM-INBOX-PROPOSAL
+  - TERM-FAMILY-ACTION-OFFER
   - TERM-ASSISTANT-PROVIDER-TARGET
 ---
 
 ## Requirement
 
-The product MUST respond only to messages that explicitly invoke `@dm`. Each answer MUST be grounded in DomusMind information available to the invoking member. The assistant MUST NOT invoke household domain commands. For a supported create or update request in a household thread, it MAY ask focused clarifying questions and stage an unreviewed Inbox proposal. No household record may change until an authorized member explicitly approves that proposal through Inbox and the owning area's normal rules. A private-thread action request MUST NOT be copied to the household Inbox. The response MUST identify the provider target that handled it and whether fallback occurred.
+A member MUST be able to ask the household's agents questions and request supported changes in a private conversation in the web app. The supported changes and their rules MUST be the same as in the family group (FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION), except where an accepted rule allows a change in only one of them. The family action policy and the group audience do not apply there.
+
+Answers MUST use only current information that this member may access, say where it comes from, and identify the agent and provider that handled them, including any fallback. The agents MUST NOT forward anything from the conversation to the group or another conversation, or show it to anyone whom BR-CHAT-MEMBER-ACCESS does not allow.
 
 ## Rationale
 
-Members can ask about household information and prepare a change for review. Existing permissions and Inbox approval govern each action.
+Some questions are not for the whole family. The owner wants the agents inside DomusMind, and one set of rules is easier to trust than two.

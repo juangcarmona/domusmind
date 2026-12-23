@@ -2,7 +2,7 @@
 
 This brief hands [#445](https://github.com/juangcarmona/domusmind/issues/445) the questions about **how** to build the platform, with the evidence each one needs. It chooses nothing. Decisions are recorded as ADRs in [section 09](../architecture/09-architecture-decisions/README.md), and [ADR-0024](../architecture/09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) stays Proposed until then.
 
-Inputs: the [#443 inventory](platform-443-baseline.md) for what exists, and the three draft Product Changes for what is wanted, starting with [scope and family conversation](../product/changes/active/chg-platform-consolidation/change.md). #445 can compare options now. It can accept a decision that depends on product text only after the owner accepts that text.
+Inputs: the [#443 inventory](platform-443-baseline.md) for what exists, and the three Product Changes for what is wanted, starting with [scope and family conversation](../product/changes/completed/chg-platform-consolidation/change.md). #445 can compare options now. It can accept a decision that depends on product text only after the owner accepts that text.
 
 ## Fixed inputs
 

@@ -6,11 +6,12 @@
 
 This specification covers web Chats; the separate [Telegram specification](../telegram/spec.md) governs external group invocations and publications. Web Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
-<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:361bf9e8d9655b2ea3e16b509ac34e375fad829671f85a32386f43bc77ffe73e" -->
-<!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:1eb172300547a4ce59bd91907c639652eb389cef9602670911bc5c27ddcf08d1" -->
-<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:0c0085ba615181c04dc5f487b86d3d03013b4180202ebca559b55a4e5cec9bec" -->
-<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:3dae47c4e9e1adb8f0d1ec16d5de18e3261adb0c39874806472f318cda3fee4b" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b" -->
+<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:2202944c0ede90363e4e2c091c408d3e0d8229e748bb56939d47579ac5f46318" -->
+<!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:38f6565f9927a43bcd3c6da52be95191a64d5421fdaecd8429c2e9eaacadda4c" -->
+<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:8db4bfbdfe4527ccf64f2b791163fd563787dac8d098766655eba3f8816d13a7" -->
+<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd" -->
+<!-- pdac-drift ids="BC-CHATS, TERM-CHAT-THREAD, TERM-CHAT-MESSAGE, TERM-ASSISTANT-RESPONSE" summary="Purpose describes shared conversations between members and an optional `@dm` assistant; the model makes each thread a private conversation between one member and the agents (#439)" -->
 
 ## Requirements
 
@@ -18,10 +19,11 @@ This specification covers web Chats; the separate [Telegram specification](../te
 
 An authorized household member SHALL be able to create a household conversation or a private group with selected household members. The creator SHALL be included as a participant. Members SHALL be able to list only their own threads, read their messages, and post messages. A member outside a private group SHALL receive no thread metadata or message content.
 
-<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:ca38e0324cedc282b3ad87f3f482eb85bf0772b6aeb509468f9b18a4559a7418" -->
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:4a477d90cec98082be4894fe5c77a009172de5cb9a127d4ab379c795c5c7bce6" -->
-<!-- pdac:cite id="UC-CHAT-USE-CONVERSATIONS" digest="sha256:0c31f7ee0c36782714b7ad98cc79e6d4a7a5458e2d5309141c7d10ea3c496f8c" -->
-<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:b58936e309e9fea5898eddefd2c44a8c6eebdb25d268add2f59a3d2c3667baca" -->
+<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:059bf489e279d4155fa67822e9b92b16d0fa2d975ce96f80b94c6822d430ba35" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="UC-CHAT-USE-CONVERSATIONS" digest="sha256:12e1a2b26668e20638db0d364e57ee0c210b5a26c23c99bab55fcbdd7e51f2c2" -->
+<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:5edf8e45690acc32381890ef05c78bb36a1b32441fec357922108dd477635c85" -->
+<!-- pdac-drift ids="FR-CHAT-MANAGE-THREADS, BR-CHAT-MEMBER-ACCESS, UC-CHAT-USE-CONVERSATIONS, QR-CHAT-PRIVATE-CONTENT" summary="Spec has household conversations and private groups; the model has only one member's own threads, which household managers can read when the member is a child (#439)" -->
 
 #### Scenario: A member creates a household conversation
 
@@ -40,10 +42,11 @@ An authorized household member SHALL be able to create a household conversation 
 
 Chats SHALL invoke the assistant only when a member message begins with an explicit `@dm` mention and answer from information available to the invoking member. A supported Plan or List Item create/update request in a household thread MAY produce an unreviewed Inbox proposal after required details are known. The assistant SHALL NOT invoke domain commands; each proposal needs explicit Inbox approval. Private-thread requests are not copied into Inbox. Responses identify the provider target and any fallback.
 
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:db3f154f813d074cac902e755f3af966bcf889ac6ddc7356927eeb79eedc3a11" -->
-<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:d8dd787f0b4bb9bbaaac8e897ecd777ad057866d3e8288a1d060bb1c0dc6321f" -->
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:0d58faa2d48485053d947a4c8b633b6aa4ab261d633894f5e4fa133f4715f9d6" -->
-<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:4a818e728ca80288c87447e0c4138ccd67cae35e29ad219e40a0563fa72ee6de" -->
+<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:c0a94014f048d978247e6d8b41231f4aab93eebb57ef772533ea342a637c1a27" -->
+<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->
+<!-- pdac-drift ids="FR-CHAT-ASK-ASSISTANT, UC-CHAT-ASK-ASSISTANT, BR-FAMILY-ACTION-CONFIRMATION, BR-CHAT-ASSISTANT-READ-ONLY, TERM-INBOX-PROPOSAL" summary="Spec needs `@dm`, stages Inbox proposals and never changes records; in the model every message is for the agents, small reversible changes apply at once with Undo and a Plan is confirmed once (#439)" -->
 
 #### Scenario: A member posts an ordinary message
 
@@ -95,7 +98,7 @@ The household manager SHALL be able to configure and order one to three hosted o
 <!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
 <!-- pdac:cite id="UC-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:4368dc7f90d60dfc87ce6d3313e2865ec897854ece9e4cbc1f064356c53a4820" -->
 <!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:2c98370c1a0aaaff6a236833daf18682088f617825e15cc6f789cf8718597ba9" -->
-<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:17c1d2b4e0e56c4edea6f365bf389d232ba0772e52dd327c8b9ae907b7e2d614" -->
+<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
 
 #### Scenario: The primary provider is unavailable
 

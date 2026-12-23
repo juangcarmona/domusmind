@@ -48,7 +48,7 @@ bound provider identity. The current implementation is listed below as a deliver
 
 | Risk or debt | Architectural impact | Evidence | Priority | Mitigation or decision |
 | --- | --- | --- | --- | --- |
-| Debt: OpenSpec specs lag the accepted product model; ProductShape reports 22 drift warnings across 4 specs (22 `pdac-drift` markers under `openspec/specs/`) | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
+| Debt: OpenSpec specs lag the accepted product model; 45 `pdac-drift` markers across 9 specs under `openspec/specs/` | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
 | Debt: the `recipe-management` OpenSpec change is still active although all 49 of its tasks are done and recipe management is delivered | OpenSpec's current specs do not include delivered behaviour | [`openspec/changes/recipe-management/tasks.md`](../../../openspec/changes/recipe-management/tasks.md), [`RecipesController.cs`](../../../src/backend/DomusMind.Api/Controllers/RecipesController.cs) | Medium | Archive the change into `openspec/specs/` |
 | Debt: required status checks on `main` are only `backend build`, `webapp build`, `Validate Astro site` and the two CodeQL analyses; `product model` (product-ci) and `architecture docs` (docs-ci) are not required | Product-model validity, OpenSpec citations and architecture citations can regress on `main` | `gh api repos/juangcarmona/domusmind/branches/main/protection/required_status_checks`, [`product-ci.yml`](../../../.github/workflows/product-ci.yml), [`docs-ci.yml`](../../../.github/workflows/docs-ci.yml) | Medium | Add both checks to branch protection |
 | Debt: list changes are not pushed to other open clients | A product quality requirement is unmet (see [10 Quality requirements](../10-quality-requirements/README.md#list-changes-reach-the-whole-household)) | [`package.json`](../../../src/web/app/package.json), [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) | Medium | Decide on a push or polling mechanism; record it as an ADR |
@@ -56,13 +56,37 @@ bound provider identity. The current implementation is listed below as a deliver
 | Risk: web behaviour, including mobile parity, has a small test baseline (two web unit test files and one browser journey covering onboarding, Agenda-to-Lists navigation, Inbox proposal approval and rejection, explicit Chat assistant use, meal planning, and shared list reuse; only selected flows run at phone width) | Regressions in the single client reach every device; most surface interactions and phone layouts remain uncovered | [`src/web/app/src`](../../../src/web/app/src/), [`household-onboarding.e2e.ts`](../../../src/web/app/e2e/household-onboarding.e2e.ts), [`docs/engineering-e2e.md`](../../engineering-e2e.md) | Medium | Expand model-linked browser journeys to the remaining primary surfaces and phone interactions |
 | Risk: local development orchestration exists only as the Aspire AppHost (Postgres, API, Vite app); the Compose stack under `deploy/` runs published images only | Contributors without the Aspire workload and a container runtime cannot run the system locally | [`AppHost.cs`](../../../src/backend/DomusMind.AppHost/AppHost.cs), [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml) | Low | Document the AppHost prerequisites, or add a source-build Compose profile |
 
+## Accepted behaviour that is not built
+
+`CHG-PLATFORM-CONSOLIDATION` changed the product definition ahead of the code. Until each slice is delivered, the running product keeps its earlier behaviour. The `pdac-drift` markers in `openspec/specs/` show each difference where it occurs.
+
+| Accepted | Running today | Delivered by |
+| --- | --- | --- |
+| Adults plan for anyone; a child only for themselves | The bot plans only for the member who asks and refuses overlaps; the web app checks household access only, so a child can change any Plan | #459, #460 |
+| Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
+| Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
+| Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
+| The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
+| Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |
+| Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | On screen, Chats and Inbox are read-only archives. The API still accepts shared threads, `@dm` questions and Inbox proposals | #439 |
+
+<!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:c753415f3267c9096703bf9adaeb63ea2d2850cb627bae757c56240fdab6a798" -->
+<!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:0c4c8393236e6bab9afe199664fd33ec94c3a679db3d1d0536b3460b423a3770" -->
+<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->
+<!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:d0aa17e3f518b521db1cbb6dd399f564b46c0aef59f6cebf9cccb9a083ca473a" -->
+<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:38700eac38ca1bc8453342c68757c4d09cb5529e56e27b2e1b0a69ebfb894642" -->
+<!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+
+[ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) is accepted and requires an empty conversation history and read-only publications. Keeping history or recent messages needs a successor decision first. [#445](https://github.com/juangcarmona/domusmind/issues/445) prepares it.
+
 ## Gaps against the product model
 
 Each gap below is a missing operation, invariant or client call. The product artifact owns the expected behaviour.
 
-Lists have no privacy state; every list is visible to the whole family ([`SharedList.cs`](../../../src/backend/DomusMind.Domain/Lists/SharedList.cs)).
+The code stores whether a list is private ([`ListVisibility.cs`](../../../src/backend/DomusMind.Domain/Lists/ListVisibility.cs)), but members have no way to make one private.
 
-<!-- pdac:cite id="FR-LISTS-PRIVATE-LIST" digest="sha256:e657bc7ca8eaf2f90ba10a7dfcf6535f2d8b9c07d9e0f3397e3dac1b053f72ff" -->
+<!-- pdac:cite id="FR-LISTS-PRIVATE-LIST" digest="sha256:03d03de22918babcba38f48e98c1b8ca196ef22173de5499802dae21cb6b9790" -->
 
 The routine kind still required by the create and update routine handlers has no counterpart in the product's routine definition.
 

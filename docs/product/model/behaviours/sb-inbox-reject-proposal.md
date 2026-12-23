@@ -2,7 +2,7 @@
 id: SB-INBOX-REJECT-PROPOSAL
 type: structured-behaviour
 title: A member rejects one pending proposal
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -23,6 +23,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Let the member decline one suggestion while retaining its review history.
 

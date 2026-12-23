@@ -31,7 +31,7 @@ Household Assets remains accepted product intent without an implementation modul
 <!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:031c9bd3da1ee33bb97c7f5b66f5d37827db17703653d1b00013680d61c55e58" -->
 <!-- pdac:cite id="BC-CALENDAR" digest="sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f" -->
 <!-- pdac:cite id="BC-TASKS" digest="sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3" -->
-<!-- pdac:cite id="BC-LISTS" digest="sha256:7a770f21b03b8d0f769f46552bc0ef53fd885d5ce0ab41d081d831d2aa74ae4c" -->
+<!-- pdac:cite id="BC-LISTS" digest="sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec" -->
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
 
 The Outlook adapter realises the pull-only, read-only integration constraint:
@@ -44,7 +44,8 @@ is described in [section 08](../08-crosscutting-concepts/README.md#identifiers).
 
 Inbox interpretation and the Chats assistant use configured provider adapters.
 They stage proposals for explicit review; the owning area's command performs the
-approved action. Additional capabilities follow the same module, slice and adapter
+approved action. The accepted definition replaces that review with a decision in the
+same conversation; [section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) records the gap. Additional capabilities follow the same module, slice and adapter
 structure when their Product Changes are accepted. The Telegram Product Change now defines a bounded channel. Its [accepted transport and ownership decision](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) keeps polling, audience policy and read-only publications inside the monolith while preserving Herd sends and MCP scope. The pairing/identity foundation and fenced continuous ingress are implemented; authorized answers and interactive delivery now exist; proactive publications, usable settings and installed-runtime acceptance remain delivery work under epic #391.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ba305b5a01c70682b99bc20a2abbbf5d09d690412ba697cff33c7a17147e4f2f" -->

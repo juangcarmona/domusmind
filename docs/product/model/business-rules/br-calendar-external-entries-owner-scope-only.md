@@ -27,4 +27,6 @@ A person's external calendar is personal; the household picture shows only house
 
 ## Exceptions
 
-None stated. Whether a later phase may widen this is not specified (inferred from "phase 1").
+When the owner has the Child role, household managers also see the entries in that child's Member scope, read-only (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). They still never appear in Household scope, in the household timeline or in the family group.
+
+ Whether a later phase may widen this is not specified (inferred from "phase 1").

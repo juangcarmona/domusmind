@@ -2,7 +2,7 @@
 id: SB-INBOX-APPLIED-PROPOSAL-CANNOT-EXECUTE-AGAIN
 type: structured-behaviour
 title: An Applied proposal cannot execute twice
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -21,6 +21,8 @@ provenance:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Keep a repeated approval attempt from duplicating the household action.
 

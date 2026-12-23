@@ -5,6 +5,8 @@ description: Ownership, application slices and control records for the closed-fa
 
 # Proposed Telegram building blocks
 
+> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable authenticated settings (#399) are implemented; installed-runtime acceptance remains pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
 
 ## Implemented foundation
@@ -76,10 +78,10 @@ An invocation's receipt metadata includes the original numeric requester binding
 
 See [runtime flows](../06-runtime-view/telegram-flows.md) for checkpoints and [delivery concepts](../08-crosscutting-concepts/telegram-safety-and-delivery.md) for retention, stale-work fences and exact failure outcomes.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b" -->
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
-<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
 
 ## Authenticated Settings implementation
 

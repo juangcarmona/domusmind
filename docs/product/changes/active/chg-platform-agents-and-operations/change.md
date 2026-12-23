@@ -68,7 +68,7 @@ Agents save the family work. Anyone in the family can ask what is happening at h
 
 ## Rationale
 
-- **Few artifacts, each with a source.** Every rule comes from a Herd, YAKER or infrastructure proposal, from #442, or from the decisions below. The [source map](../chg-platform-consolidation/source-map.md) gives its origin.
+- **Few artifacts, each with a source.** Every rule comes from a Herd, YAKER or infrastructure proposal, from #442, or from the decisions below. The [source map](../../completed/chg-platform-consolidation/source-map.md) gives its origin.
 - **One name for each person.** The proposals used five names for a household member and four for an operator. This change adds one operator and one agent.
 - **Connections have facts, not a sequence.** Configured, enabled, authorized and verified can each change alone, so there is no connection lifecycle.
 - **Homes can be used; machines are only observed.** Herd's accepted definition forbids general infrastructure changes, and this change keeps that.

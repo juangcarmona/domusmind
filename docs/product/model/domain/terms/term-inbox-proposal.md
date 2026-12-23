@@ -2,7 +2,7 @@
 id: TERM-INBOX-PROPOSAL
 type: domain-term
 title: Inbox proposal
-status: active
+status: deprecated
 defined-in: BC-INBOX
 provenance:
   source: "GitHub issue #17; proposed scope for CHG-INBOX-ASSISTED-CAPTURE"
@@ -11,6 +11,8 @@ provenance:
 ---
 
 ## Definition
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 A structured action suggested from an Inbox item. A proposal has no effect on household state until a member approves it.
 

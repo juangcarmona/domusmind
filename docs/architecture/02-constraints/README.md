@@ -25,19 +25,19 @@ The Graph constraint derives from:
 ## Product constraints
 
 These are owned by the product model; only their architectural consequence is stated
-here.
+here. They are accepted constraints, not delivered behaviour: see [what is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
 | Constraint | Architectural consequence | Negotiable |
 | --- | --- | --- |
-| Current product scope | Eight backend areas include Inbox and Chats. Approved Inbox proposals execute through the owning area. Household Assets remains accepted intent without a backend module; additional capabilities follow reviewed Product Changes. | Product decision |
+| Current product scope | Household modules, specialist agents and a knowledge engine work as one product. Inbox is not part of it, although its module still runs until #439 removes it. Documents, agent memory, integrations, home readings and nodes do only what their own accepted artifacts define. | Product decision |
 | Household-first | The family is the partition key of household data and the unit of authorization. | Product decision |
 | Separate axes | One module owns each axis; cross-module read surfaces project data and never write it back. | Product decision |
-| Explicit household decisions | Web assistant requests can stage Inbox proposals. Each action requires explicit approval and the owning area's authorization and validation. Telegram publication authority permits only scoped reads and sends; Telegram change requests direct people to authenticated Inbox capture. Scheduled calendar refresh imports read-only external data. | Product decision |
+| Explicit household decisions | A member decides in the conversation where they ask. A small reversible change applies at once with Undo, and any other change needs one confirmation by the member who asked. Agents, schedules and stored memory only propose. The owning area always authorizes and validates. Publications only read and send. Scheduled calendar refresh imports read-only external data. | Product decision |
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
-<!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:c8abe3f8c03538b49288c014a327aa3da0f2cf0d44ea2c091aee99d34f8f663a" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ba305b5a01c70682b99bc20a2abbbf5d09d690412ba697cff33c7a17147e4f2f" -->
+<!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:40c8628e2f44fba175c52ed382f24022d58756b9784aeb6d53fc21b0348a2792" -->
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
-<!-- pdac:cite id="CON-PRODUCT-NO-MAGIC-AUTOMATION" digest="sha256:c69d0e5492daa9dc1e547f30c488884f910fbfb0ebd6030c6abbbc8e5cba9c40" -->
+<!-- pdac:cite id="CON-PRODUCT-NO-MAGIC-AUTOMATION" digest="sha256:ae6f17510b023c14db4fdf042f1ada2d2e573ab398e85260e0b0d8f0f7728d5b" -->
 
 ## Organizational and process constraints
 

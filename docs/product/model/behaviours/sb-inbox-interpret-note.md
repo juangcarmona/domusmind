@@ -2,7 +2,7 @@
 id: SB-INBOX-INTERPRET-NOTE
 type: structured-behaviour
 title: Interpreting a note presents a reviewable suggestion
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -19,6 +19,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Show the successful interpretation path while keeping the original note and the member's review decision.
 

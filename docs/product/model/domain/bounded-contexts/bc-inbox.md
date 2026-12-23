@@ -2,13 +2,15 @@
 id: BC-INBOX
 type: bounded-context
 title: Inbox
-status: active
+status: deprecated
 provenance:
   source: "GitHub issue #17; proposed scope for CHG-INBOX-ASSISTED-CAPTURE"
   confidence: high
   recovered-from: documentation
 ---
 ## Responsibility
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Inbox owns captured household notes and the proposals produced from them. It gives members a place to capture unstructured information, review possible actions and choose whether any proposed action should proceed.
 

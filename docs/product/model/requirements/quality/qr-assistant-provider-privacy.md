@@ -6,6 +6,7 @@ status: active
 quality-attribute: security
 applies-to:
   - UC-CHAT-ASK-ASSISTANT
+  - UC-TELEGRAM-ASK
   - UC-ASSISTANT-CONFIGURE-PROVIDERS
 verification:
   - scenario: Assistant context contains no information unavailable to the invoking member.

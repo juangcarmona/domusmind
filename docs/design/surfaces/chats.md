@@ -9,10 +9,12 @@ scope: Household conversations and explicit read-only assistant questions
 
 ## Purpose
 
+> This page describes the earlier surface. The web app now shows Chats as a read-only archive, without a composer. The accepted definition makes each thread a private conversation between one member and the household's agents, with no `@dm` and no messages between people. Household managers can read a child's threads. [#439](https://github.com/juangcarmona/domusmind/issues/439) redesigns the surface.
+
 The web Chats surface gives household members one place to coordinate in household conversations and private groups, with an explicitly invoked, read-only `@dm` assistant.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:a25351cc6e43e98d99e98ff7546ea4ce0ff0bc6e8d05a65e77b0c23ac7596f03" -->
-<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:ca38e0324cedc282b3ad87f3f482eb85bf0772b6aeb509468f9b18a4559a7418" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b" -->
+<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:059bf489e279d4155fa67822e9b92b16d0fa2d975ce96f80b94c6822d430ba35" -->
 
 ## Layout
 
@@ -30,11 +32,11 @@ Messages show the author's name and local time. Assistant replies are visually d
 
 Chats shows an external-provider notice when the selected assistant sends questions and household context outside the deployment. Ordinary messages are not sent to the assistant.
 
-<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:d8dd787f0b4bb9bbaaac8e897ecd777ad057866d3e8288a1d060bb1c0dc6321f" -->
-<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:b58936e309e9fea5898eddefd2c44a8c6eebdb25d268add2f59a3d2c3667baca" -->
+<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
+<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:5edf8e45690acc32381890ef05c78bb36a1b32441fec357922108dd477635c85" -->
 
 ## Privacy and access
 
 Only participants can find, read or post to a private group. A rejected request does not reveal the title or message content. The page does not show member details for a thread the current member cannot access.
 
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:4a477d90cec98082be4894fe5c77a009172de5cb9a127d4ab379c795c5c7bce6" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->

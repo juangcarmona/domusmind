@@ -33,12 +33,12 @@ The household exists and the actor is a manager.
 ## Main Flow
 
 1. The actor opens the household settings.
-2. The actor changes the name, primary language, first day of week, date format or household timezone.
+2. The actor changes the name, primary language, first day of week, date format, household timezone or quiet hours.
 3. DomusMind saves the settings for the whole household.
 
 ## Alternative Flows
 
-None known.
+- A manager asks an agent to change the quiet hours, and confirms (BR-QUIET-HOURS).
 
 ## Failure Conditions
 
