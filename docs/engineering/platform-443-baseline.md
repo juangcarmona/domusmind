@@ -30,7 +30,7 @@ Code and configuration never count as proof of deployment.
 | Accepted product artifacts | 709 | 102 | 16 | None accepted |
 | Active draft Product Changes on `main` | 1 | 5 | 2 | See the source map |
 
-Herd and YAKER are public but unlicensed. The owner must choose their licence before their code enters an MIT repository. YAKER also carries artwork used by permission, recorded only in prose in its `docs/design/yaker.md`; that permission needs checking for the new location. Commit authors are the owner and automation; no outside human contributor appears.
+Herd and YAKER are public but unlicensed. On 23 December 2026 the owner decided that they become parts of DomusMind under its MIT licence. YAKER also carries artwork used by permission, recorded only in prose in its `docs/design/yaker.md`; that permission needs checking for the new location. Commit authors are the owner and automation; no outside human contributor appears.
 
 ## Implemented versus running
 
@@ -162,7 +162,7 @@ The retrieval set is English technical documentation and the owner has not revie
 
 ## Work that exists on one disk only
 
-Preserve these before any import, clean-up or archive. Each branch below was checked: no remote contains its tip.
+Each branch below had no copy on any remote. On 23 December 2026, after the owner agreed, the five in public repositories were pushed unchanged to their own repositories under the same name. None was merged. The private infra.homelab branch is still on one disk only.
 
 | Repository | Branch and tip | Content |
 | --- | --- | --- |
@@ -173,7 +173,12 @@ Preserve these before any import, clean-up or archive. Each branch below was che
 | DomusMind | `research/keycloak-security-impact-20261215` `995fcbd4` | Identity and isolation assessments |
 | infra.homelab | One operations branch | Listed privately |
 
-Uncommitted files with no other copy: the asset-paperwork and asset-document-discovery drafts, the [#371](https://github.com/juangcarmona/domusmind/issues/371) interface audit, a Herd telemetry plan, YAKER's development and production Compose files, and YAKER's evaluation corpus. Uncommitted edits in the `mcp-product-server` and recovered calendar-subscription worktrees differ from `main`; only the owner can say whether they are still wanted.
+Uncommitted files with no other copy: the asset-paperwork and asset-document-discovery drafts, the [#371](https://github.com/juangcarmona/domusmind/issues/371) interface audit, a Herd telemetry plan, YAKER's development and production Compose files, and YAKER's evaluation corpus. These files were not rechecked and still have no other copy.
+
+The two worktrees with uncommitted edits were checked on 23 December 2026. Apart from deleting retired agent-toolkit files:
+
+- **Calendar subscriptions:** one changed line in `docs/README.md`. Nothing worth keeping.
+- **`mcp-product-server`:** dynamic MCP client registration (`/oauth/register`), authorization-server metadata, deployment notes and tests, which `main` does not have. The rest builds on an old #233 branch and applies an MCP product change that `main` marks superseded. The owner chose to keep it: it is pushed unmerged as `archive/mcp-client-registration-wip`, and the worktree was left as it was.
 
 These remote branches hold the only published copy of cited or useful content, because their pull requests were closed without merging:
 
@@ -258,7 +263,7 @@ Open pull requests and DomusMind's own work:
 
 | Unknown | Needed by |
 | --- | --- |
-| Licence for Herd and YAKER; terms of YAKER's artwork | #446, before import |
+| Terms of YAKER's artwork in its new location; the licence is decided (MIT) | #446, before import |
 | Whether DomusMind's Aspire integrations and installation bundle work on Aspire 17, the only supported version | #445 |
 | Whether the memory candidate passes its tests | #448 |
 | Cause of the failing browser journey | #446 |
@@ -267,7 +272,6 @@ Open pull requests and DomusMind's own work:
 | Whether Herd's Agenda connection to DomusMind should be active; no authorization exists today | #451 |
 | Whether the hosted assistant provider works, and its data terms | #444, #454 |
 | Size of the Herd pack's state | #454, #455 |
-| Which uncommitted worktree edits are still wanted | Owner |
 
 ## Method
 
