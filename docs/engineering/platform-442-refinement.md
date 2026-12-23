@@ -41,7 +41,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | The first two changes applied, and the owner's answer on sequence (E6) |
+| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change applied; then [five slices](#next-increment). For #438, the first two changes applied |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -69,11 +69,22 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 
 - Readiness: **ready to refine.** Each needs an estimate and a short plan.
 
-**5. First things the family uses (D25).** The owner wants to start using many things soon and did not pick one. The proposal is the shortest path to daily use, all in the family group: what is on today, Plans for anyone with Yes and No, shopping with Undo, and reminders. Most of its base exists on `main`. Other conversations, notices, documents and the home follow in that order.
+**5. First things the family uses.** The owner confirmed this order on 23 December 2026, on the current repositories and without waiting for the import (E6). All of it is in the family group.
 
-- Dependencies: the first Product Change applied. It does not need the import (E6), if the owner agrees.
+| Order | Slice | Provisional estimate |
+| --- | --- | --- |
+| 1 | [#458](https://github.com/juangcarmona/domusmind/issues/458) What is on today and any day | 3 |
+| 2 | [#459](https://github.com/juangcarmona/domusmind/issues/459) Create Plans for anyone | 8 |
+| 3 | [#460](https://github.com/juangcarmona/domusmind/issues/460) Move and cancel Plans, after #459 | 5 |
+| 4 | [#461](https://github.com/juangcarmona/domusmind/issues/461) Shopping at once, with Undo | 8 |
+| 5 | [#462](https://github.com/juangcarmona/domusmind/issues/462) Reminders and quiet hours | 8 |
+
+Separate conversations, notices, documents and the home follow in that order.
+
+- Dependency of all five: the first Product Change approved and applied.
+- Changes in what Herd understands need paired pull requests in both repositories until the import.
 - Existing data: the only installation can be reset, and no way back is needed. The reset itself is confirmed when it is about to happen.
-- Readiness: **ready to refine** under #440, as four small slices.
+- Readiness: **ready to refine.** Each issue has its outcome, current behaviour, acceptance and rollback. The estimates are provisional, and a technical plan is missing.
 
 The documents change follows; its decisions (D8 to D10) are made. The agents change comes last; D11 to D16 are made too. Import, deployment and archival keep their own approvals.
 
@@ -87,7 +98,7 @@ The documents change follows; its decisions (D8 to D10) are made. The agents cha
 | 1 · foundation | [#446](https://github.com/juangcarmona/domusmind/issues/446) Import Herd and YAKER history with monorepo CI and artifact boundaries | [#445](https://github.com/juangcarmona/domusmind/issues/445), [#444](https://github.com/juangcarmona/domusmind/issues/444) |
 | 1 · foundation | [#447](https://github.com/juangcarmona/domusmind/issues/447) Run the polyglot platform through Aspire in development | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 | 2 · family journeys | [#438](https://github.com/juangcarmona/domusmind/issues/438) Complete cited menu and invitation answers in the platform | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447) |
-| 2 · family journeys | [#440](https://github.com/juangcarmona/domusmind/issues/440) Complete low-effort family journeys through Telegram and specialists | [#438](https://github.com/juangcarmona/domusmind/issues/438) |
+| 2 · family journeys | [#440](https://github.com/juangcarmona/domusmind/issues/440) Complete low-effort family journeys through Telegram and specialists | None from the import (E6); the first Product Change applied |
 | 2 · family journeys | [#439](https://github.com/juangcarmona/domusmind/issues/439) Retire Inbox and Chats as everyday product surfaces | [#440](https://github.com/juangcarmona/domusmind/issues/440) |
 | 2 · capabilities | [#448](https://github.com/juangcarmona/domusmind/issues/448) Implement living knowledge and restore-safe agent memory | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 | 2 · capabilities | [#449](https://github.com/juangcarmona/domusmind/issues/449) Govern evolving agent instructions and skills | [#448](https://github.com/juangcarmona/domusmind/issues/448), [#450](https://github.com/juangcarmona/domusmind/issues/450) |

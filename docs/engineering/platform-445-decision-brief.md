@@ -77,9 +77,9 @@ Checked on 23 December 2026 against package registries and official documentatio
 | E3 | What starts after a power cut, and in what order? | Host services; container policies; one supervisor | Three of four supporting services needed manual work on 22 December. The owner decided that everything starts by itself when power returns (D13) | Agents change |
 | E4 | How is telemetry correlated without content? | Shared resource names and trace context | Not every service sends traces yet. Alerts need a review; see the private record | Agents change |
 | E5 | In what order does production move? | Import only, then deploy unchanged; move one subsystem at a time | D25 accepts a reset and needs no rollback, so a clean installation is a real option. Compare it with moving the little data there is. Identity, certificates and linked Telegram accounts would have to be set up again | A1 to A4, E1 |
-| E6 | Must family journeys wait for the import? | Keep the order; deliver #438 and #440 on `main` first | #438 and #440 depend on #446 and #447 in the tracker, although much of their code is already on `main` | Owner |
+| E6 | Must family journeys wait for the import? | Keep the order; deliver #438 and #440 on `main` first | #438 and #440 depend on #446 and #447 in the tracker, although much of their code is already on `main` | **Decided** for #440 |
 
-**Recommendation on E6:** remove that dependency. Finishing cited answers and family requests on `main` gives value sooner and gives the import a tested baseline. Only the owner can change the sequence.
+**E6 is decided.** On 23 December 2026 the owner chose to deliver the first family journeys (#440) on the current repositories, before the import. The import then has a tested baseline to preserve. Documents (#438) come after them, and their dependency on the import has not been discussed.
 
 **Recommendation on A3, to be tested in #445:** one Herd module in the DomusMind solution, with its contracts and rules there, running in its own process at first. That gives one codebase and one definition, and an agent failure still cannot take the Agenda down. Moving it inside the monolith later would not change its contracts.
 
