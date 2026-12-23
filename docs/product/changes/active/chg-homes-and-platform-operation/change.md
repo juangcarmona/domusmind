@@ -60,7 +60,8 @@ Quoted answers are verbatim, with their dictation errors; a word in brackets rep
 | D79 | How long may recovery take? | "Después de un corte de luz, puedo esperar lo que haya que esperar. La idea es que se levante todo. (…) Esto no es parte de nuestro control. Es parte del setup, de la infraestructura donde va el despliegue." Then: DomusMind starts by itself when the server starts, and removed content stays removed after a restore. **This narrows D13** | QR-PLATFORM-RECOVERY, UC-RECOVER-PLATFORM, JRN-RECOVER-AFTER-POWER-CUT |
 | D80 | How is a new device that nobody has classified treated? | "habrá que clasificarlo. Si aparece una cámara o no sé, podríamos intentar averiguar qué es, pero habrá que clasificarlo." Then: it appears in the list, and nobody can use it until it is classified | BR-HOME-ACCESS, TERM-SECURITY-DEVICE |
 | D81 | Who opens a home to the family? | Yes to the offered option: the operator connects it, and a household manager opens it to the family once, after seeing what can be read and done | BR-HOME-ACCESS |
-| D82 | What happens to camera images? | Yes to the offered option: they are not sent to a model and DomusMind does not keep them. Telegram keeps those sent to the group. Then: "Me mola que se mande. Clips de las cámaras a Telegram... Habrá que configurarlo..." How clips are sent is still open | BR-HOME-ACCESS |
+| D82 | What happens to camera images? | Yes to the offered option: they are not sent to a model and DomusMind does not keep them. Telegram keeps those sent to the group. Then: "Me mola que se mande. Clips de las cámaras a Telegram... Habrá que configurarlo..." | BR-HOME-ACCESS |
+| D83 | When and where are camera clips sent by themselves? | "eso será responsabilidad de Home Assistant. Automatizaciones. No le corresponde a Domus Mind, ya estudiaremos cómo hacer esto." The same for where they go | Out of Scope. DomusMind still shows an image when someone asks |
 
 ## Affected Product Areas
 
@@ -80,10 +81,9 @@ Known conflicts for the import under [#446](https://github.com/juangcarmona/domu
 
 ## Open Questions
 
-The owner answered D78 to D82 on 23 December 2026. The draft still assumes:
+The owner answered D78 to D83 on 23 December 2026. The draft still assumes:
 
 - **Classifying.** A household manager classifies a new device. DomusMind may suggest what it is. Until then its readings are not shown either.
-- **Camera clips.** The owner wants clips sent to Telegram and said that this needs configuring (D82). Who configures it, and whether a clip can be sent without someone asking, is not decided.
 
 **Proposed thresholds.** None is agreed.
 
@@ -110,5 +110,6 @@ Applying the definition does not deliver it. Today agents only read a few home s
 - Agents, memory, skills and schedules.
 - Changes to machines by anyone except the operator's own agents, and changes to Home Assistant automations.
 - How long the server takes to return and how it is backed up. They belong to the deployment (D79).
+- Camera clips sent without someone asking. They are Home Assistant automations (D83). How they reach the family's Telegram is to be studied under [#451](https://github.com/juangcarmona/domusmind/issues/451).
 - Agents or schedules that act at home without a person's request.
 - Approving or applying this change.
