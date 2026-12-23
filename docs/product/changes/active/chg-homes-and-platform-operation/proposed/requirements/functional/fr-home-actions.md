@@ -12,7 +12,7 @@ verification:
   - scenario-ref: SB-HOME-RESULT-UNKNOWN
   - scenario: "An adult opens a lock from Chats after one confirmation; a child making the same request there is refused."
   - scenario: "Two adults ask to open the garage in their own Telegram conversation; the bot refuses and points to Chats."
-  - scenario: "A device of unknown kind is requested in the group; it is treated as a security device."
+  - scenario: "An adult asks in Chats to use a device that nobody has classified; it is refused until a manager classifies it."
   - scenario: "A scene that also unlocks the front door is requested in the group; it is refused as a security device."
   - scenario: "The operator has configured a home but no manager has opened it; the family can neither read nor use it."
   - scenario: "A scheduled agent job tries to turn on a device; nothing happens."

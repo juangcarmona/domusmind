@@ -23,6 +23,4 @@ How long the server takes to return, remote access to it, backups and their sche
 
 Record whether each service worked after a full power-off without manual work, and whether removed content stayed unavailable after a restore.
 
-Observed on 22 December 2026, in an unplanned power cut: supporting services were unavailable for between 1 h 45 min and almost 12 h, and three of four needed manual work. Current backups run once a day.
-
 The owner decided on 23 December 2026 that everything starts by itself (D13), and that the time it takes is a matter of the deployment (D79).

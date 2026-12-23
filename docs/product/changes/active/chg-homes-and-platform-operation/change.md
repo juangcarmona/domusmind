@@ -45,7 +45,7 @@ Anyone in the family can ask what is happening at home and use its devices after
 - **Moved, not reviewed again.** The owner decided on 23 December 2026 to separate this part from [agents, memory and skills](../chg-platform-agents-and-operations/change.md) (D70). The artifacts moved with the same text. Their area is now Homes and platform operation, and some links wait, as listed under Affected Product Areas. One acceptance line now mentions standing permissions.
 - **Connections have facts, not a sequence.** Configured, enabled, authorized and verified can each change alone.
 - **Homes can be used; machines are changed only by the operator's own agents** (D78). Herd's accepted definition forbids infrastructure changes. This change replaces that rule for those agents only.
-- **Recovery belongs to the deployment** (D79). How fast the server returns and how often it is copied are not product rules. What stays here is that DomusMind starts by itself and that removed content stays removed.
+- **Recovery belongs to the deployment** (D79). How fast the server returns and how often it is copied are not product rules. What stays here is that DomusMind starts by itself and that removed content stays removed. D79 covers the DomusMind service; the accepted QR-DOCUMENTS-RECOVERY is not changed.
 
 ### Owner decisions, 23 December 2026
 
@@ -85,7 +85,8 @@ Known conflicts for the import under [#446](https://github.com/juangcarmona/domu
 
 The owner answered D78 to D85 on 23 December 2026. The draft still assumes:
 
-- **Classifying.** A household manager classifies a new device. DomusMind may suggest what it is. Until then its readings are not shown either.
+- **Classifying and restricting.** A household manager classifies a new device and restricts devices. DomusMind may suggest what a device is. Until it is classified, its readings are not shown either.
+- **Scenes and scripts** that can affect a security device, or whose effects are not known, count as security devices.
 
 **Thresholds.** None remains. Recovery times, alerts and the retention of operating records belong to the deployment (D79, D84). A home reading has no age limit and always gives its time (D85).
 
@@ -94,7 +95,7 @@ Applying the definition does not deliver it. Today agents only read a few home s
 ## Product Acceptance
 
 - An unavailable sensor is reported as unavailable, and an unreachable home never as empty.
-- Every action at home needs one confirmation, also when a standing permission exists for something else. The group cannot use a lock, door, alarm or gas, and a child cannot use them anywhere.
+- Every action at home needs one confirmation, also when a standing permission exists for something else. No Telegram conversation can use a lock, door, alarm or gas, and a child cannot use them anywhere.
 - A restricted sensor or camera disappears from the group and from Chats.
 - When the server starts after a full power-off, DomusMind starts without anyone acting or setting anything up again.
 - The operator's agent restarts a service only after the operator confirms it. Any other agent, and any other person, is refused.

@@ -14,8 +14,8 @@ verification:
 
 ## Requirement
 
-Logs, metrics, traces and agent history MUST identify the service, node, release and piece of work, and MUST NOT contain messages, prompts, document text, answers, memory or credentials.
+Logs, metrics, traces and agent operating history (the technical record of what an agent did, which is not its memory) MUST identify the service, node, release and piece of work, and MUST NOT contain messages, prompts, document text, answers, memory or credentials.
 
 ## Measurement
 
-Zero occurrences of marked text in every operating record after the scenarios above. Retention observed on 23 December 2026 is 30 days for metrics, 7 for logs and 3 for traces. The owner may confirm or change it.
+Zero occurrences of marked text in every operating record after the scenarios above. How long operating records are kept belongs to the deployment (D84).
