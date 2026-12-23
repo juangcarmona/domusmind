@@ -13,6 +13,7 @@ namespace DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection
 public sealed class SyncExternalCalendarConnectionCommandHandler
     : ICommandHandler<SyncExternalCalendarConnectionCommand, SyncExternalCalendarConnectionResponse>
 {
+    private static readonly TimeSpan WindowRenewal = TimeSpan.FromDays(1);
     private readonly IDomusMindDbContext _dbContext;
     private readonly IEventLogWriter _eventLogWriter;
     private readonly IFamilyAuthorizationService _authorizationService;
@@ -241,10 +242,10 @@ public sealed class SyncExternalCalendarConnectionCommandHandler
     {
         var windowStart = connection.Horizon.ComputeWindowStart(now);
         var windowEnd = connection.Horizon.ComputeWindowEnd(now);
-        feed.RecordSyncWindow(windowStart, windowEnd, now);
 
         int imported = 0, updated = 0, deleted = 0;
-        bool useInitialSync = feed.LastDeltaToken is null;
+        // A Graph delta token keeps the dates of its first request. Without a new full read, days beyond them never arrive.
+        bool useInitialSync = feed.LastDeltaToken is null || feed.WindowEndUtc is not { } known || windowEnd - known > WindowRenewal;
         string syncMode = useInitialSync ? "initial" : "delta";
 
         _logger.LogInformation(
@@ -278,6 +279,20 @@ public sealed class SyncExternalCalendarConnectionCommandHandler
                 lastDeltaToken = page.NextDeltaToken;
         }
 
+        if (useInitialSync)
+        {
+            // A full read does not report deletions, so what it did not return in its window is gone.
+            var seen = _dbContext.Set<ExternalCalendarEntry>().Local.Where(e => e.FeedId == feed.Id && e.LastSeenAtUtc == now)
+                .Select(e => e.Id).ToHashSet();
+            var stored = await _dbContext.Set<ExternalCalendarEntry>().Where(e => e.FeedId == feed.Id && !e.IsDeleted
+                && e.StartsAtUtc < windowEnd && (e.EndsAtUtc ?? e.StartsAtUtc) > windowStart).ToListAsync(cancellationToken);
+            foreach (var entry in stored.Where(e => !seen.Contains(e.Id)))
+            {
+                entry.IsDeleted = true; entry.UpdatedAtUtc = now; deleted++;
+            }
+            if (lastDeltaToken is null) feed.InvalidateDeltaState(now);
+            feed.RecordSyncWindow(windowStart, windowEnd, now);
+        }
         if (lastDeltaToken is not null)
             feed.RecordDeltaToken(lastDeltaToken, now);
 

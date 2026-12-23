@@ -42,7 +42,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             }
             await h.Deliver(id);
             var text = string.Join("\n", f.Messages.Sent.Select(x => x.Text));
-            Assert.Contains(expected, text); Assert.Contains("Manager · DomusMind · consulta directa", text);
+            Assert.Contains(expected, text); Assert.Contains("DomusMind: respuesta para Manager · consulta directa", text);
             Assert.DoesNotContain("PRIVATE-", text); Assert.DoesNotContain("UNKNOWN-", text);
             Assert.DoesNotContain("OWNER-ONLY-", text); Assert.DoesNotContain("CROSS-HOUSEHOLD-", text);
             Assert.All(f.Sql.Readers, sql => Assert.DoesNotContain("external_calendar_entries", sql, StringComparison.OrdinalIgnoreCase));
@@ -102,7 +102,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var reply = Assert.Single(f.Messages.Sent);
         Assert.Equal(TelegramDatabaseFixture.ChatId, reply.ChatId);
         Assert.Equal(20, reply.Reply);
-        Assert.Contains("DomusMind · consulta directa", reply.Text);
+        Assert.StartsWith("DomusMind: ", reply.Text);
         Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", reply.Text);
         Assert.Contains("Ensayo compartido", reply.Text);
         Assert.DoesNotContain("OUTSIDE-AGENDA-GRANT", reply.Text);
@@ -177,7 +177,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var text = Assert.Single(f.Messages.Sent).Text;
         Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", text);
         Assert.Contains("Todo el día\n• Control de todo el día (Plan)", text);
-        Assert.Contains("Por hora\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
+        Assert.Contains("Por hora\n• 00:10–01:10 · Ocupado (Calendario personal) · Manager\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
         Assert.Contains("/agenda?date=2026-12-22", text);
         Assert.Contains("18:30 · Recoger el reciclaje (Rutina)", text);
         Assert.Contains("Almuerzo · Sopa compartida (Plan de comidas)", text);

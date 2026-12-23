@@ -1,6 +1,6 @@
 # What is on today and any day
 
-Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) and [#466](https://github.com/juangcarmona/domusmind/issues/466). Nothing here is implemented. It follows the approved change [Complete and helpful answers about the Agenda](../../product/changes/completed/chg-agenda-answers/change.md).
+Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) and [#466](https://github.com/juangcarmona/domusmind/issues/466). Delivery 1 is implemented and not deployed. It follows the approved change [Complete and helpful answers about the Agenda](../../product/changes/completed/chg-agenda-answers/change.md).
 
 ## What the member gets
 
@@ -45,8 +45,9 @@ Estimate: **8**, medium confidence. One pull request.
 2. Understand weekdays, "pasado mañana", "14 de enero", "14/1" and "por la mañana". A weekday is its next date, counting today. A question without a day is about today.
 3. Ask about oneself or another person, by preferred or full name. If no name or two names match, the bot asks.
 4. Show who takes part, and the missing repeats.
-5. Include personal calendars, one or many: titles when the owner asks about their own day, busy time in every other case. Name any calendar that has stopped updating or does not cover the day.
-6. Start the answer with "DomusMind:".
+5. Read Outlook again when its window falls behind. A delta token keeps the dates of the first read, so days beyond them never arrived.
+6. Include personal calendars, one or many: titles when the owner asks about their own day, busy time in every other case. Name any calendar that has stopped updating or does not cover the day.
+7. Start the answer with "DomusMind:".
 
 The accepted differences from the web Agenda are finished, archived and private items, and personal calendars as busy time.
 
@@ -70,4 +71,4 @@ Proposed limits, **not agreed**: 5 s for the plain list and 15 s when an agent w
 
 ## Rollback
 
-Delivery 2 has a switch back to the plain list. Delivery 1 goes back to the previous image. It has no migration. Deployment is a separate decision by the owner.
+Delivery 2 has a switch back to the plain list. Delivery 1 goes back to the previous image. It has no migration, and a calendar read again stays valid. Deployment is a separate decision by the owner.

@@ -64,7 +64,6 @@ bound provider identity. The current implementation is listed below as a deliver
 | --- | --- | --- |
 | Adults plan for anyone; a child only for themselves | The bot plans only for the member who asks and refuses overlaps; the web app checks household access only, so a child can change any Plan | #459, #460 |
 | Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
-| The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | Few dates understood, no people, no personal calendars, and it fails when configured agents are stopped | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |

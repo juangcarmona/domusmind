@@ -15,49 +15,20 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramOwlContextPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task Household_agenda_requires_a_valid_Rooster_proposal_for_the_admitted_day()
+    public async Task Household_agenda_answers_without_the_agents()
     {
-        var golden = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Integrations", "Herd",
-            "Fixtures", "herd-owl-context-v1.json")))!["examples"]!["shortSharedAgenda"]!["response"]!;
-        var scope = "self";
-        var proposedDate = "2026-12-14";
-        var turnCount = 0;
+        var calls = 0;
         await using var server = await HerdFamilyIntentLoopback.StartAsync(_ => throw new InvalidOperationException(),
-            (operation, request) =>
-            {
-                Assert.Equal("turn", operation);
-                Assert.Equal("¿Qué toca hoy?", request["text"]!.GetValue<string>());
-                Assert.Equal("2026-12-14", request["householdDate"]!.GetValue<string>());
-                Assert.Equal("agenda.read", Assert.Single(request["allowedIntents"]!.AsArray())!.GetValue<string>());
-                turnCount++;
-                var reply = golden.DeepClone();
-                reply["turnId"] = request["requestId"]!.DeepClone();
-                reply["proposal"]!["arguments"]!["date"] = proposedDate;
-                reply["proposal"]!["arguments"]!["scope"] = scope;
-                return Task.FromResult(reply);
-            });
+            (_, _) => { calls++; throw new InvalidOperationException("The agents are stopped."); });
         var services = new ServiceCollection();
         server.Register(services, enableOwl: true);
         await using var provider = services.BuildServiceProvider();
         await using var scenario = await TelegramOwlTranscript.OpenAsync(provider.GetRequiredService<ITelegramOwlCoordinator>());
-        var h = scenario.Answers;
-        await using var db = h.Fixture.Open();
+        await using var db = scenario.Answers.Fixture.Open();
 
-        Assert.Contains("No he podido consultar la Agenda", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410));
+        Assert.Contains("Cena familiar", await Reply(scenario.Answers, "@fixture_bot ¿Qué toca hoy?", 410));
         Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
-        scope = "household";
-        proposedDate = "2026-12-22";
-        Assert.Contains("No he podido consultar la Agenda", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 411));
-        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
-
-        proposedDate = "2026-12-14";
-        Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 412));
-        var receipt = await db.Set<TelegramOwlReceipt>().SingleAsync();
-        var execution = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.UpdateId == 412);
-        Assert.Equal(execution.Id, receipt.ExecutionId);
-        Assert.Equal(execution.Id, receipt.TurnId);
-        Assert.Equal("read", receipt.Outcome);
-        Assert.Equal(3, turnCount);
+        Assert.Equal(0, calls);
     }
 
     [TelegramPostgreSqlFact]

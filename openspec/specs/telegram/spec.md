@@ -75,13 +75,12 @@ Only an original text message from a currently authorized bound human in the pai
 
 ### Requirement: Restrict context and answers to group-shareable information
 
-Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and owner-only external calendar entries SHALL be excluded before provider context is built. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
+Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and personal calendar entries SHALL be excluded before provider context is built. Direct Agenda answers treat personal calendars as the next requirement says. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
-<!-- pdac-drift ids="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, BR-AGENDA-ANSWER, FR-TELEGRAM-REPLY" summary="Spec always leaves personal calendar entries out; the model shows them complete when their owner asks about their own day and as busy time in every other answer (#458)" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY, BR-RECENT-MESSAGES, BR-CHAT-MEMBER-ACCESS" summary="Spec never supplies earlier Telegram conversation; the model lets an agent use the history and recent messages of that same conversation" -->
 
 #### Scenario: A direct shared read works without inference
@@ -94,7 +93,7 @@ Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, inte
 
 #### Scenario: Requester access does not imply group disclosure
 
-- **GIVEN** the requester can read a personal List or owner-only calendar entry
+- **GIVEN** the requester can read a personal List
 - **WHEN** a group question is answered
 - **THEN** neither its content nor revealing private metadata enters the model context or reply
 
@@ -103,6 +102,38 @@ Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, inte
 - **GIVEN** an integration can read only selected children's agenda
 - **WHEN** it is asked about household Tasks or Lists
 - **THEN** it refuses the broader operation until separately accepted scope and explicitly issued authority permit it
+
+### Requirement: Answer the complete day without agents
+
+Under the household read consent, a question about the Agenda SHALL be answered from the household's records without waiting for an agent or model. The answer SHALL contain every scheduled Plan with who takes part, pending dated Task, Routine, dated item of a shared List, meal and Agenda note of the days asked about. A question without a day SHALL be about today, on the day when the member asked. Weekdays, relative days, dates with or without a year, weekends, weeks, months and intervals of up to 31 days SHALL be understood; "por la mañana" SHALL NOT mean tomorrow. A day or name that is not understood SHALL be asked about.
+
+A question about members SHALL return their entries and the household Plans without participants. Personal calendars SHALL show titles only when their owner asks about their own day, and only busy time in every other answer. Titles that are not shown SHALL NOT be read from the database. A calendar that is not up to date or does not cover the days SHALL be named. Nobody SHALL be called free when that is not known or when the household has a Plan without participants. An answer that does not fit SHALL say that it is partial. The scheduled summary SHALL NOT read personal calendars.
+
+<!-- pdac:cite id="BR-AGENDA-ANSWER" digest="sha256:7e9128888cbcd196f7d50716110d78ab7e083d38a2afa12d97f73ea88ecb8afb" -->
+<!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:a124370a89f73ff092d68fceb5482c7b289b968b47470dbaf138b7062122e726" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
+<!-- pdac:cite id="SB-AGENDA-EXTERNAL-SHOWN-AS-BUSY" digest="sha256:2016b15731906186b35b88fee0ae9bf4fa4a1fb82c9aec03f7265ba79d6dbb79" -->
+<!-- pdac-drift ids="BR-AGENDA-ANSWER, SB-AGENDA-ANSWER-LOOKS-AHEAD" summary="Spec gives one plain list; in the model an agent also tells the day in its own words and looks ahead (#466)" -->
+
+#### Scenario: The agents are stopped
+
+- **GIVEN** the agents are configured and do not answer
+- **WHEN** a member asks what is on today
+- **THEN** the complete day arrives as a list in time order
+
+#### Scenario: Only the owner sees titles, and only about their own day
+
+- **GIVEN** a member has two connected calendars with one meeting each today
+- **WHEN** that member asks what they have today
+- **THEN** both meetings appear with their titles
+- **WHEN** anyone, the owner included, asks what is on for the household, or somebody else asks about that member
+- **THEN** both appear only as busy time
+
+#### Scenario: A calendar stopped updating
+
+- **GIVEN** the sign-in of a member's calendar has expired
+- **WHEN** a member asks who is free today
+- **THEN** the answer names that calendar and does not call its owner free
 
 ### Requirement: Preserve authenticated Inbox decisions
 
@@ -208,13 +239,13 @@ Before use and job enablement, the product SHALL disclose group visibility, Tele
 
 ### Requirement: Attribute results and report honest outcomes
 
-Interactive answers SHALL identify requester and effective producer; publications SHALL identify job and producer without inventing a human invocation. Inference SHALL identify the effective provider target and fallback. Managers SHALL inspect pending, confirmed, skipped, failed and uncertain states with redacted reasons. Confirmed SHALL mean accepted by Telegram, not read by every person; no exactly-once transport guarantee SHALL be claimed.
+Direct and model answers SHALL start with `DomusMind:`, and Shepherd's with `Shepherd:`. Interactive answers SHALL identify requester and effective producer; publications SHALL identify job and producer without inventing a human invocation. Inference SHALL identify the effective provider target and fallback. Managers SHALL inspect pending, confirmed, skipped, failed and uncertain states with redacted reasons. Confirmed SHALL mean accepted by Telegram, not read by every person; no exactly-once transport guarantee SHALL be claimed.
 
 <!-- pdac:cite id="TERM-TELEGRAM-ATTRIBUTION" digest="sha256:68311e562d5ea751724bc467917837778d94cee298372a2320c9d635b742e21a" -->
 <!-- pdac:cite id="TERM-TELEGRAM-DELIVERY-OUTCOME" digest="sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
-<!-- pdac-drift ids="TERM-TELEGRAM-ATTRIBUTION, FR-TELEGRAM-REPLY" summary="Spec identifies the producer without fixing where; the model starts every answer with the name of the agent that produced it (#458)" -->
+<!-- pdac-drift ids="TERM-TELEGRAM-ATTRIBUTION, FR-TELEGRAM-REPLY" summary="Document answers written by an agent start with Herd; the model starts every answer with the name of the agent that produced it" -->
 
 #### Scenario: Production is distinct from delivery
 

@@ -30,7 +30,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 
 | Source | Limit before anything is read into an answer |
 | --- | --- |
-| Agenda and Plans | Granted people and dates only. Personal external calendar entries are excluded today. **Not built** (#458): complete when their owner asks about their own day, busy time in every other answer, and never in the daily summary |
+| Agenda and Plans | Granted people and dates only. Personal calendars: titles only when their owner asks about their own day, busy time in every other direct answer, never in a model context or the daily summary. The query itself leaves other titles in the database |
 | Tasks and Areas | Only fields that everyone in the conversation may see |
 | Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
 | History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |

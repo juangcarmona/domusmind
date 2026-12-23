@@ -69,7 +69,7 @@ public sealed class TelegramHerdSpecialistLiveTests
         var denied = await h.Mention(question);
         Assert.True(await h.Produce(denied));
         await h.Deliver(denied);
-        Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[0].Text);
+        Assert.StartsWith("DomusMind: ", f.Messages.Sent[0].Text);
         Assert.DoesNotContain("Herd · Shepherd", f.Messages.Sent[0].Text);
         Assert.Equal(0, captured.Calls);
 
@@ -80,7 +80,7 @@ public sealed class TelegramHerdSpecialistLiveTests
         var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?", 101);
         Assert.True(await h.Produce(direct));
         await h.Deliver(direct);
-        Assert.Contains("DomusMind · consulta directa", f.Messages.Sent[1].Text);
+        Assert.StartsWith("DomusMind: ", f.Messages.Sent[1].Text);
         Assert.Contains("Videollamada remota desde casa", f.Messages.Sent[1].Text);
         Assert.Equal(0, captured.Calls);
 

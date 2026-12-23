@@ -317,6 +317,59 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         }
     }
 
+    // Graph keeps the dates of the first request inside the delta token, so only a new full read moves the window.
+    [Fact]
+    public async Task Handle_WhenTheReadWindowFallsBehind_ReadsItAgainAndDropsWhatIsGone()
+    {
+        var (db, connection, familyId, memberId) = await SeedConnectionWithFeedsAsync(feeds: [("cal-1", "Work", true, true)]);
+        var provider = new WindowProviderClient();
+        async Task SyncAsync() => await BuildHandler(db, providerClient: provider).Handle(
+            BuildCommand(familyId, memberId, connection.Id.Value), CancellationToken.None);
+        async Task<ExternalCalendarFeed> FeedAsync() => await db.Set<ExternalCalendarFeed>().SingleAsync();
+
+        provider.Titles = ["Kept", "Removed at the provider"];
+        await SyncAsync();
+        var window = (await FeedAsync()).WindowEndUtc;
+        await SyncAsync();
+        provider.Calls.Should().Equal("initial", "delta");
+        (await FeedAsync()).WindowEndUtc.Should().Be(window, "a delta read does not cover more days than the first one");
+
+        // Two days later the window no longer reaches the horizon.
+        var feed = await FeedAsync();
+        feed.RecordSyncWindow(feed.WindowStartUtc!.Value.AddDays(-2), window!.Value.AddDays(-2), DateTime.UtcNow);
+        await db.SaveChangesAsync();
+        provider.Titles = ["Kept", "New"];
+        await SyncAsync();
+
+        provider.Calls.Should().Equal("initial", "delta", "initial");
+        (await FeedAsync()).WindowEndUtc.Should().BeOnOrAfter(window.Value);
+        var entries = await db.Set<ExternalCalendarEntry>().ToListAsync();
+        entries.Where(entry => !entry.IsDeleted).Select(entry => entry.Title).Should().BeEquivalentTo("Kept", "New");
+        entries.Single(entry => entry.IsDeleted).Title.Should().Be("Removed at the provider");
+    }
+
+    private sealed class WindowProviderClient : IExternalCalendarProviderClient
+    {
+        public List<string> Calls { get; } = [];
+        public string[] Titles { get; set; } = [];
+        public Task<IReadOnlyCollection<ExternalCalendarProviderCalendar>> GetCalendarsAsync(string accessToken, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyCollection<ExternalCalendarProviderCalendar>>([]);
+        public async IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetInitialEventsAsync(string accessToken, string calendarId,
+            DateTime windowStartUtc, DateTime windowEndUtc, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Calls.Add("initial"); await Task.CompletedTask;
+            var start = DateTime.UtcNow.AddDays(1);
+            yield return new([.. Titles.Select(title => new ExternalCalendarProviderEvent(title, null, null, title, start, start.AddHours(1),
+                false, null, null, "confirmed", null, null, false, null))], "delta-token", true);
+        }
+        public async IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetDeltaEventsAsync(string accessToken, string calendarId, string deltaToken,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            Calls.Add("delta"); await Task.CompletedTask;
+            yield return new([], deltaToken, true);
+        }
+    }
+
     private sealed class StubSyncLeaseService : IExternalCalendarSyncLeaseService
     {
         public Task<Guid?> TryAcquireAsync(Guid connectionId, CancellationToken cancellationToken = default)

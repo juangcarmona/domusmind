@@ -14,9 +14,11 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 internal static class SharedHouseholdAgendaProjection
 {
     internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, FamilyId family, DateOnly day,
-        ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
+        IReadOnlyList<Guid> people, ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
-        var routinesTruncated = await AddRoutinesAsync(db, family, day, rows, limit, ct);
+        var routinesTruncated = await AddRoutinesAsync(db, family, day, people, rows, limit, ct);
+        // Notes and meals belong to the household, not to one person's day.
+        if (people.Count > 0) return routinesTruncated;
 
         var notes = await db.Set<TimelineNote>().AsNoTracking().Where(note => note.FamilyId == family && note.Date == day)
             .OrderBy(note => note.CreatedAtUtc).ThenBy(note => note.Id).Take(limit + 1)
@@ -55,34 +57,24 @@ internal static class SharedHouseholdAgendaProjection
     }
 
     private static async Task<bool> AddRoutinesAsync(IDomusMindDbContext db, FamilyId family, DateOnly day,
-        ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
+        IReadOnlyList<Guid> people, ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
         var routines = await db.Set<Routine>().AsNoTracking().Include("_targetMembers")
             .Where(item => item.FamilyId == family && item.Status == RoutineStatus.Active)
             .OrderBy(item => item.Id).Take(limit + 1).ToListAsync(ct);
         var due = routines.Where(item => item.Schedule.OccursOn(day)).ToArray();
-        var targets = due.Where(item => item.Scope == RoutineScope.Members)
-            .SelectMany(item => item.TargetMemberIds).Distinct().ToArray();
-        var names = targets.Length == 0 ? new Dictionary<MemberId, string>() :
-            await db.Set<Domain.Family.Family>().AsNoTracking().Where(item => item.Id == family)
-                .SelectMany(item => item.Members).Where(member => targets.Contains(member.Id))
-                .Select(member => new { member.Id, Name = member.PreferredName ?? member.Name.Value })
-                .ToDictionaryAsync(member => member.Id, member => member.Name, ct);
-
+        var current = await db.Set<Domain.Family.Family>().AsNoTracking().Where(item => item.Id == family)
+            .SelectMany(item => item.Members).Select(member => member.Id).ToListAsync(ct);
         foreach (var routine in due)
         {
-            string? people = null;
+            Guid[]? targets = null;
             if (routine.Scope == RoutineScope.Members)
             {
-                var currentNames = routine.TargetMemberIds.Where(names.ContainsKey).Select(id => names[id])
-                    .OrderBy(name => name, StringComparer.Ordinal).ToArray();
-                if (currentNames.Length == 0)
-                    continue;
-                people = string.Join(", ", currentNames);
+                targets = routine.TargetMemberIds.Where(current.Contains).Select(id => id.Value).ToArray();
+                if (targets.Length == 0 || people.Count > 0 && !targets.Any(people.Contains)) continue;
             }
-
             rows.Add(new(routine.Id.Value, "Rutina", routine.Name.Value, day, routine.Schedule.Time,
-                EndTime: routine.Schedule.EndTime, PersonName: people));
+                EndTime: routine.Schedule.EndTime, People: targets));
         }
 
         return routines.Count > limit;
