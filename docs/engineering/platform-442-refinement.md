@@ -43,7 +43,7 @@ This is an ordered proposal for the next days, not a fabricated duration estimat
 
 | Phase | Issue | Implementation prerequisites |
 | --- | --- | --- |
-| 0 · refinement | [#443](https://github.com/juangcarmona/domusmind/issues/443) Inventory the platform baseline and migration inputs | None: bounded discovery/refinement can start |
+| 0 · refinement | [#443](https://github.com/juangcarmona/domusmind/issues/443) Inventory the platform baseline and migration inputs | None: bounded discovery/refinement |
 | 0 · refinement | [#444](https://github.com/juangcarmona/domusmind/issues/444) Reconcile the integrated platform product definition and the 27 proposals | [#443](https://github.com/juangcarmona/domusmind/issues/443) |
 | 0 · refinement | [#445](https://github.com/juangcarmona/domusmind/issues/445) Design platform boundaries, Aspire composition and migration decisions | [#444](https://github.com/juangcarmona/domusmind/issues/444), [#443](https://github.com/juangcarmona/domusmind/issues/443) |
 | 1 · foundation | [#446](https://github.com/juangcarmona/domusmind/issues/446) Import Herd and YAKER history with monorepo CI and artifact boundaries | [#445](https://github.com/juangcarmona/domusmind/issues/445), [#444](https://github.com/juangcarmona/domusmind/issues/444) |
@@ -60,7 +60,21 @@ This is an ordered proposal for the next days, not a fabricated duration estimat
 | 2 · operations | [#453](https://github.com/juangcarmona/domusmind/issues/453) Map real nodes and govern network and node capabilities | [#443](https://github.com/juangcarmona/domusmind/issues/443), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 | 2 · operations | [#454](https://github.com/juangcarmona/domusmind/issues/454) Qualify platform observability, local inference and recovery | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447) |
 | 3 · promotion | [#455](https://github.com/juangcarmona/domusmind/issues/455) Verify migration cutover, rollback and retirement of source repositories | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447), [#454](https://github.com/juangcarmona/domusmind/issues/454) |
+| 3 · delivery qualification | [#456](https://github.com/juangcarmona/domusmind/issues/456) Qualify intent-governed unattended delivery and incremental local deployments | [#444](https://github.com/juangcarmona/domusmind/issues/444), [#445](https://github.com/juangcarmona/domusmind/issues/445), [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447), [#454](https://github.com/juangcarmona/domusmind/issues/454) |
 
 ## Authority and reuse
 
 Start a new conversation from #442 and this agreement, then select one ready bounded item. ProductShape owns the integrated definition; ArcShape owns architecture; infra.homelab owns private host/deployment inventory and secrets. The old Herd/Yaker code and proposal commits remain available until import. Research and Lighthouse/Lighthouse Control Center retain separate powers; a shared product does not inherit their credentials or activate workers.
+
+
+## Product intent and architecture as execution sources
+
+#444 owns the what through ProductShape: actors, journeys/capabilities, domain semantics, data/lifecycles, rules/authorization and observable quality intent. #445 owns the how through ArcShape: context/containers/sequences, logical versus physical boundaries, contracts, alternatives/ADRs, persistence, integrations and operating consequences. Both require semantic review and traceability; structural validators alone do not define a correct product or architecture.
+
+The accepted baseline requires the applicable human product review, explicitly authorized apply/materialization, checked merge and architecture decisions. Generated views/citations use their owning CLIs. Resolve conflicts between current code, earlier definitions and new owner intent before unattended admission; code is evidence of current behavior, not automatic normative intent.
+
+#456 qualifies the later delivery loop. Every admitted run binds current product IDs/digests, applicable accepted decisions, issue scope, source/base, permissions and operating bounds. Derived OpenSpec delivery plans, code and tests consume these sources. A change to intent goes back through Product Change review; significant design evolution goes through its ADR/architecture path. Changed inputs invalidate the old admission rather than silently widening it.
+
+Under an explicitly accepted standing policy, supported eligible implementation/review/integration/local-promotion steps can be automatic. Current Lighthouse and hosting gates remain until that qualification exists. Each small local increment must retain artifact identity, actual checks, health/journey evidence and its admitted rollback/recovery. Failed checks, ambiguous external effects, denial or stale context cannot be bypassed to manufacture a deployment. Automatic local promotion, production promotion and source-repository archival remain distinct effects.
+
+Demonstrate one low-risk path and its negative/recovery cases before calling it unattended. Configuration, a green schema check or an agent saying it finished is not evidence that the actual effect occurred.

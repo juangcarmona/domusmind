@@ -24,6 +24,7 @@ operations:
   - FR-PLATFORM-NODE-AND-NETWORK-ACCESS
   - FR-PLATFORM-OPERATIONS-AND-QUALITY
   - FR-PLATFORM-MIGRATION-AND-ARCHIVAL
+  - FR-PLATFORM-INTENT-GOVERNED-DELIVERY
   modify:
   - CON-PRODUCT-CURRENT-SCOPE
   - CON-PRODUCT-NO-MAGIC-AUTOMATION
@@ -72,3 +73,7 @@ Product apply/approval, enabling workers or factory admission, code/data import,
 ## Apply readiness
 
 The [impact register](impact-review.md) is open. The proposal is reviewable but is not ready for product apply or implementation admission until #444 reconciles semantic impacts and the applicable decisions are accepted.
+
+## Accepted intent as execution authority
+
+The owner explicitly requires ProductShape product intent (what) and ArcShape architecture (how) to be defined and reconciled before they govern unattended engineering and incremental local deployments. [#444](https://github.com/juangcarmona/domusmind/issues/444), [#445](https://github.com/juangcarmona/domusmind/issues/445) and [#456](https://github.com/juangcarmona/domusmind/issues/456) record that sequence. Accepted baselines, not proposal text or model output, bind execution.
