@@ -54,7 +54,6 @@ Imported external calendar entries are stored as read-only `ExternalCalendarEntr
 
 <!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:a544452b97f1df5874ba287953f6e9ad857c23c3dd1902fc5f3d22bca412ca6b" -->
 
-
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

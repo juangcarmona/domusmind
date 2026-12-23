@@ -186,7 +186,6 @@ Provider failures produce a retryable sign-in page. Invalid callback state creat
 
 [ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
 
-
 ## Background document synopsis
 
 PDF ingestion and replacement commit revision-bound synopsis work in the existing original/metadata transaction. A separate worker leases at most two due items per sweep; unavailable inference retries with bounded backoff and an expired lease can be reclaimed after restart. Generation has a 75-second cancellation budget. This is separate from index observation and never extends its existing timeout or changes the page map.
@@ -196,7 +195,6 @@ Infrastructure reads at most eight complete pages and 64 KiB of native text. A m
 The worker sends bounded text or PNG pages through the separately configured Herd synopsis mTLS client. Herd admits the exact machine certificate, household and document-worker purpose, performs shared local inference, and echoes the admitted document/file identities. DomusMind validates the typed reply. Before sending and before publication it checks the current file, document version and independent policy snapshot. Publication and manual editing share the household write lock; a compare-and-set on the synopsis version/source prevents late work overwriting a human correction. Deleted originals are fenced by the independent ledger and their derived descriptions are purged.
 
 Library/detail/synopsis reads use current DocumentAccess authorization. Edits require current document administration plus the expected document, file and synopsis versions. A new file has a new description; descriptions do not authorize group delivery or become source quotations. The Product Change remains the authority for [document metadata and access](../../product/changes/superseded/chg-household-documents/proposed/requirements/functional/fr-documents-metadata-and-access.md).
-
 
 ## Integrated platform proposal — issue #442
 

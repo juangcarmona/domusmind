@@ -30,7 +30,6 @@ The shared change can be reviewed and tested coherently, with explicit ownership
 
 [CHG-PLATFORM-CONSOLIDATION](../../product/changes/active/chg-platform-consolidation/change.md), its [source map](../../product/changes/active/chg-platform-consolidation/source-map.md) and [refinement agreement](../../engineering/platform-442-refinement.md) define the proposal. Canonical digest citations must be emitted against the approved model after authorized apply; draft links are not forged accepted-model citations.
 
-
 ## Intent-governed delivery proposal
 
 The owner requires ProductShape what and ArcShape how to form a reviewed, versioned baseline before unattended execution. [#456](https://github.com/juangcarmona/domusmind/issues/456) qualifies bounded agents and incremental local promotion against that baseline, derived specs, current policy and actual evidence. Stale inputs stop the run; Product Changes/ADRs evolve the sources before work resumes. No new automatic merge/deployment authority is activated by this proposed ADR.

@@ -51,7 +51,6 @@ PdfPig parses synchronously in the web process. Internal isolation, malware scan
 <!-- pdac:cite id="FR-ASSETS-REFERENCE-DOCUMENTS" digest="sha256:bee3f5f7f6e8648f1b8c0af6290a76a57668e720b9ccdb346332cbfcb17bb877" -->
 <!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES" digest="sha256:cdc3766e60717f042d2a1c5b99f93b4e62ec710bfaa9fa7c4b7fe798d661a659" -->
 
-
 ## Proposed family-administration implementation, 22 December
 
 New family-document scope is explicit and additive; old rows default to their existing private/explicit-grant policy. Family scope follows current membership until an existing Adult manager restricts readers. Upload commits per-revision indexing intent beside metadata; a bounded worker reuses exact Yaker enrollment, retries admission and observes operations without impersonating the uploader. The separate Telegram group approval and final evidence/audience fences remain mandatory.

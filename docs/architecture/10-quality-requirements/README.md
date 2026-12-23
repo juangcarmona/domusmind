@@ -81,7 +81,6 @@ These scenarios evaluate the architecture against the requirements above; their 
 | Week from last week | A member copies the previous week and requests a shopping list | Two commands, each completing server-side in one request | Met; shopping-list command crosses a module boundary |
 | Spot unowned areas | A member opens Areas | One projection query returns all areas with owners | Met |
 
-
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
