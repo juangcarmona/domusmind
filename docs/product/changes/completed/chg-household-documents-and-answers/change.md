@@ -2,7 +2,7 @@
 id: CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS
 type: product-change
 title: "Keep the files in Nextcloud and let DomusMind understand them"
-status: draft
+status: applied
 base-revision: cc150a55822fed616c489a789476c6954dd7c024
 operations:
   add:
@@ -158,7 +158,7 @@ This draft replaces the earlier 40 artifacts with 32 shorter ones. It drops the 
 
 ### Before Applying
 
-This is only the definition. Nextcloud is not installed yet, and nothing here is built. Today DomusMind stores its own PDF files, has its own upload screen and permissions, and saves a PDF from the group without asking once a manager enables it. How Nextcloud and DomusMind talk to each other belongs to [#445](https://github.com/juangcarmona/domusmind/issues/445).
+The owner approved this definition on 23 December 2026, with its open questions as they are and without agreeing the proposed thresholds. Nextcloud is not installed yet, and nothing here is built. Today DomusMind stores its own PDF files, has its own upload screen and permissions, and saves a PDF from the group without asking once a manager enables it. How Nextcloud and DomusMind talk to each other belongs to [#445](https://github.com/juangcarmona/domusmind/issues/445).
 
 ## Product Acceptance
 

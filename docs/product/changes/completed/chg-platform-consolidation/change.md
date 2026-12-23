@@ -1045,7 +1045,7 @@ The platform definition is split so that each part can be reviewed on its own. T
 | Order | Product Change | Covers |
 | --- | --- | --- |
 | 1 | This change | Platform scope, conversations and changes, end of Inbox, outage recovery |
-| 2 | [Household documents and answers](../../active/chg-household-documents-and-answers/change.md) | Originals, audience, processing, cited answers, saving from the group |
+| 2 | [Household documents and answers](../chg-household-documents-and-answers/change.md) | Originals, audience, processing, cited answers, saving from the group |
 | 3 | [Agents and operations](../../active/chg-platform-agents-and-operations/change.md) | Grants, memory, skills, integrations, schedules, nodes, recovery |
 
 CON-PRODUCT-CURRENT-SCOPE names areas that changes 2 and 3 define. The constraint itself says that it grants them no behaviour. Until change 2 is accepted, files sent to the group stay outside the product, as today.

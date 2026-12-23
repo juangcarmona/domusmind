@@ -9,6 +9,8 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0017: Own household documents and project only permitted search evidence
 
+> **Note, 23 December 2026.** The approved definition makes Nextcloud the owner of the family's files and of who can open them. This proposal gives that role to DomusMind, so [#445](https://github.com/juangcarmona/domusmind/issues/445) must replace or withdraw it.
+
 ## Context
 
 The accepted Assets definition supports authorized document references. The owner wants both uploaded originals and external references, with a January school menu and contracts as distinct examples. DomusMind's Yaker client currently has split service grants and a synthetic development receipt. Yaker's current reader grant applies to a whole consumer and domain and does not encode household document permissions.
@@ -48,7 +50,7 @@ PdfPig parses synchronously in the web process. Internal isolation, malware scan
 - [Yaker candidate contract](../../integrations/yaker-household-document-candidate.md)
 - [Accepted modular monolith](../../adr/0004-build-a-domain-centric-modular-monolith.md)
 
-<!-- pdac:cite id="FR-ASSETS-REFERENCE-DOCUMENTS" digest="sha256:bee3f5f7f6e8648f1b8c0af6290a76a57668e720b9ccdb346332cbfcb17bb877" -->
+<!-- pdac:cite id="FR-ASSETS-REFERENCE-DOCUMENTS" digest="sha256:2ef95bbcdf775970e41a84f2a8cee5356528aaea24d7dea1a111c9497c5af759" -->
 <!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES" digest="sha256:cdc3766e60717f042d2a1c5b99f93b4e62ec710bfaa9fa7c4b7fe798d661a659" -->
 
 ## Proposed family-administration implementation, 22 December
