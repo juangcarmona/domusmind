@@ -49,3 +49,13 @@ New records are listed alphabetically by title, including Proposed records. Thei
 ## Proposed integrated platform direction
 
 [ADR-0024](ADR-0024-integrated-platform-and-runtime-boundaries.md) records the owner-selected product/monorepo direction and proposes replacement of ADR-0019's independent-product recommendation. Runtime choices and migration remain subject to #445 review.
+
+On 23 December 2026 the owner asked for the architecture to be designed as if for the first time, from the accepted product model, and selected the direction below. These records are Proposed until the owner accepts them. Once accepted, ADR-0026 and ADR-0027 supersede ADR-0019 and ADR-0024. The [target context](../03-context-and-scope/platform-target-context.md) and [target containers](../05-building-block-view/platform-target-containers.md) draw it.
+
+| Decision | ADR | Status | Date | Affected architecture |
+| --- | --- | --- | --- | --- |
+| Build DomusMind as one platform in .NET | [ADR-0026](ADR-0026-one-dotnet-platform.md) | Proposed | 2026-12-23 | [04 Strategy](../04-solution-strategy/README.md), [05 Blocks](../05-building-block-view/platform-target-containers.md) |
+| Run DomusMind as a core, an agents host and a node program | [ADR-0027](ADR-0027-platform-containers.md) | Proposed | 2026-12-23 | [03 Context](../03-context-and-scope/platform-target-context.md), [05 Blocks](../05-building-block-view/platform-target-containers.md) |
+| Keep durable work in PostgreSQL, without a message broker | [ADR-0028](ADR-0028-durable-work-in-postgresql.md) | Proposed | 2026-12-23 | [05 Blocks](../05-building-block-view/platform-target-containers.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
+| Reach machines through an outbound node program, not SSH | [ADR-0029](ADR-0029-reach-machines-through-an-outbound-node-program.md) | Proposed | 2026-12-23 | [03 Context](../03-context-and-scope/platform-target-context.md), [07 Deployment](../07-deployment-view/README.md) |
+| Reach the target incrementally, replacing one running part at a time | [ADR-0030](ADR-0030-migrate-incrementally.md) | Proposed | 2026-12-23 | [07 Deployment](../07-deployment-view/README.md), [11 Risks](../11-risks-and-technical-debt/README.md) |
