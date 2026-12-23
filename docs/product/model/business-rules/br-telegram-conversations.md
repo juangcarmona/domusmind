@@ -14,11 +14,11 @@ uses-terms:
 
 - Any linked member may open a Telegram conversation with the bot or add it to a private group. The bot does nothing there until every person has shown that they are a linked member of that same household and the number of people matches. It explains this without giving household information.
 - When it joins, the bot MUST say what DomusMind keeps, who can read it and that Telegram keeps its own copy. If a child takes part, it MUST also say that household managers can read the history.
-- An answer may use only what every person in the conversation may read. That includes a member's own personal calendars when that member asks there about their own day (BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY). What was asked, answered or recently said in one conversation MUST NOT be used or mentioned in another.
+- An answer may use only what every person in the conversation may read. That includes a member's own personal calendars when that member asks there about their own day (BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY). What was asked, answered or recently said in one conversation MUST NOT be used or mentioned in another. Facts that the family group told an agent to remember are for the whole family and may be used in any of them. What a member said alone follows them only to their other conversations alone with DomusMind (BR-REMEMBERED-FACTS).
 - Changes follow the same rules as in the family group. A Plan or list changed from a private conversation is still visible where it always is, and the bot says so when it creates a Plan from one.
-- The members choose which agents take part. All of them do unless they choose otherwise.
+- The members choose which family agents take part. All of them do unless they choose otherwise.
 - If anyone joins or leaves, or an unknown person or another bot appears, the bot stops until it has checked everyone again.
-- Reminders, notices and publications go to the family group, not to other conversations.
+- Reminders, notices and publications go to the family group, not to other conversations. A personal agent writes only to its owner, in private.
 - A security device can be used only from the web app, whatever the conversation.
 
 ## Rationale

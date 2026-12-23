@@ -83,7 +83,7 @@ Arrows are domain-level references and point at the module whose identifier type
 | MealPlanning | Weekly meal plans and slots, the recipe library and weekly templates; requests shopping lists that then belong to Lists | `MealPlan`, `Recipe`, `WeeklyTemplate` | [`Domain/MealPlanning`](../../../src/backend/DomusMind.Domain/MealPlanning), [`Features/MealPlanning`](../../../src/backend/DomusMind.Application/Features/MealPlanning) |
 | Chats | Household and participant-scoped conversations, persistent messages, authorized assistant answers and review-first action proposals | `ChatThread`, `ChatMessage` | [`Domain/Chats`](../../../src/backend/DomusMind.Domain/Chats), [`Features/Chats`](../../../src/backend/DomusMind.Application/Features/Chats) |
 
-Chats emits an assistant-proposal event for complete household-thread actions; the Inbox reaction owns creation of the review item, so approval still reaches Calendar or Lists through their normal commands ([ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md)). <!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:c0a94014f048d978247e6d8b41231f4aab93eebb57ef772533ea342a637c1a27" -->
+Chats emits an assistant-proposal event for complete household-thread actions; the Inbox reaction owns creation of the review item, so approval still reaches Calendar or Lists through their normal commands ([ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md)). <!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
 
 The product responsibility of each module is owned by its bounded-context artifact; the table above only states how the code realizes it.
 
@@ -93,7 +93,7 @@ The product responsibility of each module is owned by its bounded-context artifa
 <!-- pdac:cite id="BC-TASKS" digest="sha256:30abcef1a1eaa3f38dfcb0ada4d54bb3a4f83b4b9c50f1ae3d68b0faa4f835d3" -->
 <!-- pdac:cite id="BC-LISTS" digest="sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec" -->
 <!-- pdac:cite id="BC-MEAL-PLANNING" digest="sha256:bb3de4faf9d7ae3434d0db4180f005236ef81bc3ab84875aaa364e97ac3e66bd" -->
-<!-- pdac:cite id="BC-CHATS" digest="sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
 
 The applied Telegram definition extends Chats product intent with transient group invocations and scoped publications. The pairing and identity foundation is implemented: authenticated management, individual proofs, an audience policy, protected Bot API reads and PostgreSQL control records. Continuous ingress, read grants, answers and publications remain pending. The [accepted Telegram architecture](telegram-components.md) assigns application slices, transport, scheduling, audience-verification and persistence ownership without adding a deployable service or changing the framework-free domain.
 

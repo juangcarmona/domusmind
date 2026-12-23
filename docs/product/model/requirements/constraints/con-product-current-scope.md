@@ -33,7 +33,7 @@ The product covers:
 - Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
 - specialist agents that interpret requests and work with current, authorized household information;
 - agent memory, instructions and skills, each with an owner, a history and explicit limits;
-- integrations, home readings and platform nodes, observed within explicit permission.
+- integrations, homes and platform nodes, observed within explicit permission and changed only as an accepted artifact allows.
 
 This list sets boundaries and grants no behaviour. Household documents, agent memory, skills, integrations, home readings and nodes do only what their own accepted artifacts define.
 
@@ -48,7 +48,7 @@ Outside the current product:
 - generic or enterprise document management;
 - pets as a separate operational area (pets exist only within the household's people);
 - household changes that no person decided;
-- control of infrastructure, and of home devices beyond what an accepted artifact allows;
+- control of infrastructure and of home devices beyond what an accepted artifact allows;
 - third-party assistants acting on household data, until a separate Product Change defines it;
 - calendar write-back and a large integration catalogue;
 - complex multi-tenant concerns as a primary driver.
@@ -64,5 +64,5 @@ One person should not have to remember everything or operate several tools to ru
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation.
+- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation, except remembered facts, as BR-REMEMBERED-FACTS allows.
 - Public claims describe only behaviour that is delivered and verified.

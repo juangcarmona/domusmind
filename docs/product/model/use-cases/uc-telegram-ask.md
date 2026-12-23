@@ -13,6 +13,7 @@ governed-by:
   - BR-DIRECT-READS-WITHOUT-AGENTS
   - BR-AGENDA-ANSWER
   - BR-HOUSEHOLD-CONTENT-PROCESSING
+  - BR-OWL-SPEAKS
 uses-terms:
   - TERM-TELEGRAM-EXPLICIT-MENTION
   - TERM-TELEGRAM-GROUP-ANSWER
@@ -36,7 +37,7 @@ Every person in the conversation is a known, linked member. The member may read 
 1. DomusMind checks the member and the people in the conversation before any model is used.
 2. It works out what is asked and which agent should answer.
 3. It reads only what everyone in the conversation may see.
-4. It answers there, starting with the agent's name, for example "Shepherd:".
+4. It answers there, as Owl. If someone asks who worked on it, Owl names the other agents.
 5. The question and the answer are added to the history of that conversation.
 
 ## Alternative Flows
@@ -57,4 +58,4 @@ Every person in the conversation is a known, linked member. The member may read 
 
 ## Postconditions
 
-No household record changed. Nothing from this conversation can appear in another.
+No household record changed. Nothing from this conversation can appear in another, except a remembered fact, as BR-REMEMBERED-FACTS allows.

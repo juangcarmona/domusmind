@@ -32,7 +32,7 @@ A manager has seen what notices are and has not stopped them. The kind of notice
 ## Main Flow
 
 1. The agent checks that the whole group may know it, that it was not said before and that it is not quiet hours.
-2. The bot publishes a short notice with the agent's name and where the information comes from.
+2. The bot publishes a short notice as Owl, and says where the information comes from.
 3. If it proposes a change, the notice has Yes and No.
 4. An adult, or the member it concerns, presses Yes. The change is applied under the normal rules.
 

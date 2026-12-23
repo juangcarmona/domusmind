@@ -24,7 +24,7 @@ The system SHALL obtain the actual household and selected-child grant through
 current adult authorization without a browser JSON export or human credential
 in Herd. The bearer metadata endpoint SHALL admit only the registered agenda-only
 Herd grant, with current adult and selected-child membership.
-<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:7ef8f288d6a2e0b72196fea88cc74154ba22b0f0566d861f107b2035ebd3e914" -->
+<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:c9b0e44ce26c39fac45aeb6e2cc6679eb1c4e762e20baa7de253c84c438350ff" -->
 
 #### Scenario: Consent without pre-shared family identifiers
 - GIVEN the adult authenticates directly with DomusMind

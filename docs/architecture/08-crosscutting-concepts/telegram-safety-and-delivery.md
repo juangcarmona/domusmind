@@ -44,9 +44,10 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 - **Attribution.** An answer names the requester and its real producer. A publication names its job and producer. Coverage comes from the typed read, not from the model.
 - **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
+<!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
 ## Delivery outcomes and retries
 
@@ -67,7 +68,8 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 Render plain text (`parse_mode` omitted), disable link previews and do not accept model-supplied Telegram entities. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
+<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Work past due plus 30 minutes closes as skipped and is never retried; the model also tells the responsible manager that the job did not run and lets them retry it once (#442)" -->
 
 ## Credentials, retention and stale-work fences
 
@@ -97,4 +99,4 @@ Exclude payload-bearing `telegram_executions` data and dependent delivery-part d
 
 Before pairing/use/enablement, disclose that the group sees the answer, what Telegram and every possible provider receive, their independent retention and how to delete sent messages using Telegram's own controls. State that revocation cannot recall copies or guarantee remote deletion. Route, fallback or disclosure changes invalidate old job enablement. Operational logs contain only category/count/opaque correlation; forbid bodies, context, names, credentials and raw URLs. Test redaction on all failure paths, not just success.
 
-<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->

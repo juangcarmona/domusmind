@@ -14,7 +14,7 @@ uses-terms:
 - A request from any conversation, with the context it needs, may be sent to a hosted model only when a manager selected that provider and members can see that choice. Otherwise it is processed locally.
 - Household documents, their text and questions about them are always processed locally. When a request needs both a document and other information, all of it is processed locally. Earlier messages in a conversation that contain document content are left out of a hosted request, or the request is processed locally.
 - The product MUST NOT switch to another provider outside the order the manager configured. If no allowed provider can answer, the request is unavailable.
-- Requests, documents, evidence and answers MUST NOT enter agent operating history, telemetry or logs. Conversation history and recent messages are the only places where DomusMind keeps the text of a conversation.
+- Requests, documents, evidence and answers MUST NOT enter agent operating history, telemetry or logs. Conversation history and recent messages are the only places where DomusMind keeps the text of a conversation. A remembered fact is a short statement that members can see and remove (BR-REMEMBERED-FACTS).
 
 ## Rationale
 

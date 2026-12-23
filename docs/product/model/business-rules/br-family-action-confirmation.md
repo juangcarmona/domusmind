@@ -50,4 +50,4 @@ On 23 December 2026 the owner decided that not everything needs confirmation and
 
 ## Exceptions
 
-None.
+A standing permission replaces the confirmation for the exact changes that an adult allowed (BR-STANDING-PERMISSION). Any adult can undo those.

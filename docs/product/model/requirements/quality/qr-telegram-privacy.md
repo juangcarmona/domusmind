@@ -31,7 +31,7 @@ uses-terms:
 
 ## Requirement
 
-DomusMind MUST keep only two kinds of text from Telegram: conversation history, which is what members asked the bot and what it answered, and the last 100 messages of each conversation. BR-CHAT-MEMBER-ACCESS and BR-RECENT-MESSAGES say who can read or use them and when they are deleted. Any other message content MUST be erased when the work that needed it ends, and always within 24 hours. That includes the text of reminders, notices and publications.
+DomusMind MUST keep only two kinds of text from Telegram: conversation history, which is what members asked the bot and what it answered, and the last 100 messages of each conversation. BR-CHAT-MEMBER-ACCESS and BR-RECENT-MESSAGES say who can read or use them and when they are deleted. A remembered fact is a short statement and not a message; BR-REMEMBERED-FACTS governs it. Any other message content MUST be erased when the work that needed it ends, and always within 24 hours. That includes the text of reminders, notices and publications.
 
 A message that is not addressed to the bot MUST NOT start a model, read household data or produce an answer. Operational records MUST NOT contain message content, embeddings, model transcripts, provider context or credentials.
 

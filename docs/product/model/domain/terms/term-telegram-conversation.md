@@ -15,7 +15,7 @@ A private Telegram chat in which one or more linked members of one household tal
 
 ## Distinguish From
 
-- **Telegram family group**: the one conversation that a manager pairs for the whole family. Reminders, notices and publications go there.
+- **Telegram family group**: the one conversation that a manager pairs for the whole family. Reminders, notices and publications go there. A personal agent writes only to its owner, in private.
 - **Chat thread**: a conversation in the web app between one member and the agents.
 
 ## Usage

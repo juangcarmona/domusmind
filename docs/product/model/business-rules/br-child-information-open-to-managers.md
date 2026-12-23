@@ -12,7 +12,7 @@ uses-terms:
 
 ## Rule
 
-Household managers can read everything that belongs to a member with the Child role: Plans, private lists, external calendar entries, documents and conversations with the agents. No setting of the child can prevent it. The product MUST tell the child, in words a child understands, before their first use, and keep it visible.
+Household managers can read everything that belongs to a member with the Child role: Plans, private lists, external calendar entries, documents, conversations with the agents, personal agents and what those agents remember. No setting of the child can prevent it. The product MUST tell the child, in words a child understands, before their first use, and keep it visible.
 
 This is permission to read. A manager does not write, confirm or undo in the child's name through it, and it does not publish anything: what is private to a child still stays out of the family group and away from other members who are not managers. Their external calendar follows the same rule as everybody's: others see only busy time there. A conversation between adults only is never covered.
 
