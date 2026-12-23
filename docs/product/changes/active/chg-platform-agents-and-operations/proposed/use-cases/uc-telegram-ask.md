@@ -58,4 +58,4 @@ Every person in the conversation is a known, linked member. The member may read 
 
 ## Postconditions
 
-No household record changed. Nothing from this conversation can appear in another, except a remembered fact that is for the whole family.
+No household record changed. Nothing from this conversation can appear in another, except a remembered fact, as BR-REMEMBERED-FACTS allows.

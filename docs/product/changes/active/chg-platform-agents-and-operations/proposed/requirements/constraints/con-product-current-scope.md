@@ -64,5 +64,5 @@ One person should not have to remember everything or operate several tools to ru
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation, except facts that a member told an agent in the family group to remember.
+- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation, except remembered facts, as BR-REMEMBERED-FACTS allows.
 - Public claims describe only behaviour that is delivered and verified.

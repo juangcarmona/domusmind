@@ -17,7 +17,7 @@ verification:
 
 After one month of normal use at home:
 
-- nobody had to repeat something they had already told DomusMind in the same conversation or in the family group;
+- nobody had to repeat something they had already told DomusMind in the family group, alone, or in the same conversation;
 - nothing that was in the Agenda or a known paper was missed, and nobody silenced the notices because they annoyed;
 - every linked member used it every week without being shown how or reminded;
 - questions about the home were almost always answered correctly, or with "I do not know".

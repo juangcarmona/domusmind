@@ -101,7 +101,7 @@ The family talks to Owl and says things once. Owl passes the work to other anima
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
+Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D71 to D74 were recommendations that the owner accepted together. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
@@ -129,6 +129,10 @@ Quoted answers are verbatim. Where the owner picked an offered option, the optio
 | D68 | May agents use the internet? | Yes, public pages, without sending the family's data. No buying, booking or forms | BR-WEB-LOOKUP |
 | D69 | When does this work at home? | All four offered: nobody repeats things, warnings arrive in time, the whole family uses it, and it answers about the home | QR-AGENTS-HELP-AT-HOME |
 | D70 | One draft or two? | Two: agents and memory here, homes and machines apart | The [other draft](../chg-homes-and-platform-operation/change.md) |
+| D71 | Does what a member tells Owl alone follow them? | Yes, to their other conversations alone with DomusMind, in Telegram and the web app. Never where somebody else is present | BR-REMEMBERED-FACTS |
+| D72 | Who agrees to remember something delicate about somebody else? | The person it is about. For a child, a household manager | BR-REMEMBERED-FACTS |
+| D73 | Who adds or changes the family's agents? | A household manager, after seeing what they may read and do | BR-AGENT-WORK-IS-GRANTED |
+| D74 | Does "stop everything" include personal agents? | Yes, all of them, until a manager starts the agents again | BR-STOPPING-AGENTS |
 
 ## Affected Product Areas
 
@@ -142,12 +146,10 @@ Before this change is approved, the accepted artifacts that it touches without c
 
 Nothing blocks the review. The draft assumes these details, which the owner has not been asked:
 
-- **Private facts and one person's own conversations.** What Juan tells Owl alone stays in that conversation. Using it in his other private conversations would save repeating, but it is not decided.
 - **Contradictions.** When two members say different things, Owl shows both and asks.
 - **Things with a place of their own.** An appointment is proposed for the Agenda and not kept as a remembered fact.
-- **Family agents.** Whoever runs the platform adds or changes them. Members create only personal ones.
-- **Stopping everything** includes personal agents. An open proposal cannot be accepted meanwhile, and the family group learns who stopped them.
-- **Delicate facts about somebody else.** The yes of the person who says it is enough, and it follows the conversation: said in the family group, it is for everyone.
+- **While agents are stopped,** an open proposal cannot be accepted. The family group learns who stopped them.
+- **Delicate facts told in private about somebody absent** are not remembered. Asking that person would reveal the conversation.
 - **Old facts.** Owl asks again after a year without confirmation.
 - **Contacts and connections** are changed by adults. A contact is seen by whoever may read the paper it came from.
 - **Standing permissions** cover shopping, reminders and creating repeated Plans, never cancelling. Those about shared things are visible to every adult.

@@ -11,6 +11,7 @@ verification:
   - scenario: "A manager grants access to a child's private list; the agent can read it. An adult who is not a manager cannot make that grant."
   - scenario: "An agent with the widest grant looks for a conversation in Chats; it is refused."
   - scenario: "An adult revokes the grant while an answer is being prepared; the answer is not shown and the next read is refused."
+  - scenario: "An adult who is not a manager asks to change what Squirrel does; nothing changes until a manager agrees."
   - scenario: "An agent uses a memory or another agent's message as proof of permission; it is refused."
 uses-terms:
   - TERM-NAMED-AGENT-GRANT

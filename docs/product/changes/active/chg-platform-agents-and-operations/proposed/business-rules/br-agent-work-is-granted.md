@@ -15,6 +15,7 @@ uses-terms:
 - A personal agent may read what its owner can read, only for its owner (BR-PERSONAL-AGENT-LIMITS).
 - For any other agent, only a current household adult grants an agent access to household information, and to anything that adult may read. For household managers that includes what belongs to a child. A grant never covers conversations. The adult can inspect and revoke a grant. Revocation takes effect before the next read and before any unfinished result is shown.
 - When one agent asks another for help, the second checks the same permission. The combined work stays within one shared limit, and cancelling it stops every part.
+- Only a household manager adds, changes or removes a family agent. They first see what it may read and do. That decision alone gives the agent no access.
 - Memory, skills, configuration and another agent's message grant nothing.
 
 ## Rationale

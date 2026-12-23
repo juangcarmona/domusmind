@@ -20,7 +20,7 @@ A **request** starts with a real mention of the bot, or with any message when on
 ## Boundaries
 
 - Chats owns the request, the offer and the member's decision. The area that owns the record validates, applies and keeps the change.
-- Each conversation is separate. An answer uses only what everyone in it may read, and nothing from one conversation reaches another, except remembered facts that are for the whole family.
+- Each conversation is separate. An answer uses only what everyone in it may read, and nothing from one conversation reaches another, except remembered facts, as BR-REMEMBERED-FACTS allows.
 - Every person in a Telegram conversation must be a known, linked member of the household. The bot is a separate integration identity, never an invented Member. An unknown person or changed destination pauses answers, changes and messages.
 - A person decides only their own request, or a proposal that an agent made to them. An adult may also give a standing permission. Reminders, notices and publications never change household records.
 - Quiet hours apply to whatever DomusMind starts, not to its answers.

@@ -37,7 +37,7 @@ The member is linked, and the conversation works.
 
 ## Alternative Flows
 
-- It is delicate: Owl asks first and remembers it only after a yes.
+- It is delicate: Owl remembers it only after a yes from the adult it is about, or from a household manager for a child.
 - It is temporary: it ends on its date.
 - It contradicts something remembered: Owl shows both and asks which one is right.
 - It belongs in the Agenda or a list: Owl proposes that change instead.
