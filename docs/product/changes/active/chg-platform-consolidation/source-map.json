@@ -34,7 +34,7 @@
       "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
       "targetArtifacts": "UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, BR-DOCUMENT-ANSWER-EVIDENCE, LC-DOCUMENT-READINESS",
       "kept": "Page citations, household dates, \"planned is not eaten\", and missing evidence never reported as absence.",
-      "notCarried": "\"No web question interface\": private questions would go through Chats (D9)."
+      "notCarried": "\"No web question interface\": private questions go to the agents in Chats, not to a box in Documents (D9)."
     },
     {
       "repo": "domusmind",
@@ -86,7 +86,7 @@
       "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
       "targetArtifacts": "All 25 added artifacts, with corrections listed in the change",
       "kept": "Family access including later members, Adult manager administration, immediate deletion, no work from expiry, and protected old private files.",
-      "notCarried": "Malware scanning is an open question (D10), not a claim. Protection at rest and key custody stay open in the change."
+      "notCarried": "Malware scanning is not required for now, and the product does not claim it (D10). Protection at rest and key custody stay open in the change."
     },
     {
       "repo": "domusmind",

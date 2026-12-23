@@ -30,4 +30,4 @@ People also share files in the group that the household does not need to keep. O
 
 ## Exceptions
 
-None. The owner has not yet confirmed this rule. The current code saves every eligible PDF once a manager enables automatic intake.
+None. The owner chose this on 23 December 2026. The current code saves every eligible PDF once a manager enables automatic intake.

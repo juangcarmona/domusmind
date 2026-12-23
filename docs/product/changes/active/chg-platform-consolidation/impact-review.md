@@ -6,10 +6,10 @@ This page records what the three platform changes mean for the accepted definiti
 
 Two changes cannot edit the same artifact while both are open. The Telegram rules therefore change only here, and they stay closed by default:
 
-- **Files.** Attachments remain excluded. The rules say that only an accepted Household Documents rule can allow a sender to save one. BR-DOCUMENT-SAVE-FROM-GROUP is that rule, if the owner accepts D8.
+- **Files.** Attachments remain excluded. The rules say that only an accepted Household Documents rule can allow a sender to save one. BR-DOCUMENT-SAVE-FROM-GROUP is that rule. The owner chose it (D8); it takes effect when the documents change is applied.
 - **Home readings.** The list of group reads does not include them. FR-HOME-READINGS adds them with separate consent, if the owner accepts D16.
 
-If the owner rejects either, nothing in this change has to be undone.
+If the owner rejects the second, nothing in this change has to be undone.
 
 ## Validator findings
 

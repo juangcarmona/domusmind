@@ -186,10 +186,18 @@ A member saves a document once. The family finds it, controls who may read it, a
 
 This change restores the 25 artifacts that CHG-HOUSEHOLD-DOCUMENTS-001 proposed to add. Its edit to CON-PRODUCT-CURRENT-SCOPE is now part of [the platform change](../chg-platform-consolidation/change.md). It also covers the other document proposals; the [source map](../chg-platform-consolidation/source-map.md) lists them. Corrections made while restoring:
 
-- **Malware scanning is no longer claimed.** The proposal required it in one artifact and said in another that it did not exist.
+- **Malware scanning is no longer claimed (D10).** The proposal required it in one artifact and said in another that it did not exist.
 - **Replacement is stated plainly.** Earlier bytes may be retained, but members have no history browser.
 - **The initial sharing decision must survive a restore.** The [#443 inventory](../../../../engineering/platform-443-baseline.md#data-ownership-and-recovery) found that the current ledger records later restrictions and deletions, but not the decision made when a document arrives.
 - **Storage is replaceable.** The rule says nothing about Nextcloud or any other provider. That comparison belongs to [#248](https://github.com/juangcarmona/domusmind/issues/248) and [#445](https://github.com/juangcarmona/domusmind/issues/445).
+
+### Owner decisions, 23 December 2026
+
+| ID | Question | Answer | What it changed |
+| --- | --- | --- | --- |
+| D8 | What happens to a PDF sent to the group without an instruction? | The bot asks whether to save it. Without an answer, nothing is downloaded or saved | BR-DOCUMENT-SAVE-FROM-GROUP. The current code saves it without asking, and the original proposal ignored forwarded files |
+| D9 | Where can a member ask about a document in private? | "En chats, y esto incluye también telegrtam..." Then clarified: the family group answers about documents that the whole family may read, and restricted ones are asked about only in Chats in the web app | UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE. The question box in Documents is retired. D4 does not change |
+| D10 | Is malware scanning required before real documents are used? | Not for now, and the product says so. Only PDF files are accepted, with checks on type, size and structure | QR-DOCUMENTS-UPLOAD-SAFETY, FR-DOCUMENTS-UPLOAD-AND-RETRIEVE |
 
 ## Affected Product Areas
 
@@ -199,11 +207,7 @@ This change relies on the platform change for BR-INTERPRETATION-HAS-NO-AUTHORITY
 
 ## Open Questions
 
-| ID | Question | Options | Draft assumes | Blocks |
-| --- | --- | --- | --- | --- |
-| D8 | What happens to a PDF sent to the group without an instruction? | (a) Saved and searchable for the family once a manager enables it. (b) Saved only with an instruction in the caption. (c) The bot asks its sender | (c). Current code does (a), including forwarded files, which contradicts the accepted privacy rule. The original proposal chose (b) and excluded forwarded files, so (c) is wider than it | BR-DOCUMENT-SAVE-FROM-GROUP |
-| D9 | Where can a member ask about a document in private? | (a) In Chats, with the agents. (b) In a question box inside Documents. (c) Nowhere; only in the group | (a). It follows from D2, where the owner chose private conversations with the agents in the web app. The question box that exists in Documents would then be redundant | UC-DOCUMENTS-ASK-QUESTION |
-| D10 | Is malware scanning required before release? | (a) Yes. (b) No; keep type, size and structure checks and say so | None. The artifacts claim no scanning | QR-DOCUMENTS-UPLOAD-SAFETY |
+No question blocks the review of this change. The details below are still open.
 
 **Proposed thresholds.** These are candidates for the owner to accept, change or postpone until there is a measurement. None is agreed.
 
@@ -223,6 +227,8 @@ Still undecided: whether an answer kept in a private conversation is hidden when
 
 Also undecided, and needed before real documents are moved: how long replaced files and backups are kept, how originals are protected at rest, and who keeps the recovery key. An earlier draft says that the owner keeps it.
 
+Applying the definition does not deliver it. Today a PDF sent to the group is saved without asking once a manager enables it, Documents has its own question box, and Chats does not answer about documents.
+
 ## Product Acceptance
 
 - A menu question resolves today, yesterday and an explicit date, across month and year boundaries, and cites the right page.
@@ -230,6 +236,7 @@ Also undecided, and needed before real documents are moved: how long replaced fi
 - Restricting, replacing or deleting a document during an answer stops that answer.
 - An older backup restores neither deleted nor restricted content.
 - A file sent to the group is not downloaded until its sender decides.
+- A question about a restricted document is answered in Chats to someone who may read it, and reveals nothing in the group.
 - Old private documents stay private. No migration publishes them.
 
 ## Out of Scope

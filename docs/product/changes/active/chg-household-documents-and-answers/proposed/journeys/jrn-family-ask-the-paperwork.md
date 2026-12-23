@@ -30,6 +30,7 @@ A manager has allowed saving documents and answering about them in the group.
 - A scanned wedding invitation: the bot gives date, time and place with their page and says that no gift account appears.
 - He asks what they ate yesterday: the bot gives the planned dishes and says that it is the plan.
 - Someone replaces the menu: the next answer uses only the new one.
+- A contract that only two people may read: the group learns nothing about it. Either of them asks in Chats.
 - The question comes before processing ends: the bot says so, and the original can be opened.
 
 ## Completion Conditions

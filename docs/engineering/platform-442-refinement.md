@@ -37,11 +37,11 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | Issue | State | What is missing |
 | --- | --- | --- |
 | #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
-| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | D1 to D7 and D17 are decided and written into the first change. D8 to D16 are open. Each change still needs review and an explicit apply |
+| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | D1 to D10 and D17 are decided and written into the first two changes. D11 to D16 are open. Each change still needs review and an explicit apply |
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | The first change applied, D8, and the owner's answer on sequence (E6) |
+| #438, #440 | Partly implemented on `main`; not ready to continue | The first two changes applied, and the owner's answer on sequence (E6) |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -69,7 +69,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 
 - Readiness: **ready to refine.** Each needs an estimate and a short plan.
 
-The documents change (D8 to D10) and the agents change (D11 to D16) follow. Import, deployment and archival keep their own approvals.
+The documents change follows; its decisions (D8 to D10) are made. The agents change still needs D11 to D16. Import, deployment and archival keep their own approvals.
 
 ## Workstream and dependency map
 

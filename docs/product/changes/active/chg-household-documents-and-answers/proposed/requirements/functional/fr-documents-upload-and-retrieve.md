@@ -15,7 +15,7 @@ uses-terms:
 ---
 ## Requirement
 
-An authorized household member can upload and later preview or download a supported document through authorization-checked application routes. The system validates allowed format, detected content and size server-side, uses an application-generated storage identity, and does not serve a file until those checks succeed. Malware scanning is not claimed until it is decided, implemented and verified. Stored content is not publicly addressable or executable.
+An authorized household member can upload and later preview or download a supported document through authorization-checked application routes. The system validates allowed format, detected content and size server-side, uses an application-generated storage identity, and does not serve a file until those checks succeed. The product accepts only PDF files and does not scan them for malware. It MUST NOT claim that it does. Stored content is not publicly addressable or executable.
 
 ## Rationale
 
