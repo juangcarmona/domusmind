@@ -24,11 +24,11 @@ Know what is happening in one of the family's homes without opening another app.
 
 ## Trigger
 
-A linked member asks in the family group or in Chats, for example "¿qué temperatura hace en el salón?" or "¿hay alguien en casa?".
+A linked member asks in a Telegram conversation or in Chats, for example "¿qué temperatura hace en el salón?" or "¿hay alguien en casa?".
 
 ## Preconditions
 
-A manager has opened the home to the family and has not restricted what is asked. In the group, the audience is verified.
+A manager has opened the home to the family and has not restricted what is asked. In Telegram, everyone in the conversation is a known, linked member.
 
 ## Main Flow
 

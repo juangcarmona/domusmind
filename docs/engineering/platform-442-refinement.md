@@ -37,7 +37,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | Issue | State | What is missing |
 | --- | --- | --- |
 | #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
-| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | D1 to D17 are decided and written into the changes. Each change still needs review and an explicit apply |
+| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | D1 to D25 are decided and written into the changes. Each change still needs review and an explicit apply |
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
@@ -61,13 +61,19 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 - Acceptance: in an isolated restore, a removed source stays removed.
 - Readiness: **ready to refine.** It needs an estimate, a plan and the owner's authorization for a production change.
 
-**3. Approve and apply the first Product Change.** The owner decided D1 to D7, D15 and D17 on 23 December 2026. The change is applied in its own pull request, once its [conditions](../product/changes/active/chg-platform-consolidation/change.md#before-applying) are met, with the documents that cite it.
+**3. Approve and apply the first Product Change.** The owner decided D1 to D7, D15 and D17 to D25 on 23 December 2026. The change is applied in its own pull request, once its [conditions](../product/changes/active/chg-platform-consolidation/change.md#before-applying) are met, with the documents that cite it.
 
 - Readiness: **waiting for the owner's review and the two conditions.**
 
 **4. Run the four #445 experiments** in throwaway copies and record the results as ADR evidence.
 
 - Readiness: **ready to refine.** Each needs an estimate and a short plan.
+
+**5. First things the family uses (D25).** The owner wants to start using many things soon and did not pick one. The proposal is the shortest path to daily use, all in the family group: what is on today, Plans for anyone with Yes and No, shopping with Undo, and reminders. Most of its base exists on `main`. Other conversations, notices, documents and the home follow in that order.
+
+- Dependencies: the first Product Change applied. It does not need the import (E6), if the owner agrees.
+- Existing data: the only installation can be reset, and no way back is needed. The reset itself is confirmed when it is about to happen.
+- Readiness: **ready to refine** under #440, as four small slices.
 
 The documents change follows; its decisions (D8 to D10) are made. The agents change comes last; D11 to D16 are made too. Import, deployment and archival keep their own approvals.
 

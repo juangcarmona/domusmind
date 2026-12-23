@@ -19,19 +19,19 @@ uses-terms:
 
 ## Goal
 
-Keep a document that arrived in the family group without downloading and uploading it.
+Keep a document that arrived in a Telegram conversation without downloading and uploading it.
 
 ## Trigger
 
-A linked member sends or forwards a PDF to the verified group.
+A linked member sends or forwards a PDF to one of the household's Telegram conversations.
 
 ## Preconditions
 
-The audience is verified and a manager has allowed saving documents from the group.
+Everyone in the conversation is a known, linked member, and a manager has allowed saving documents from Telegram.
 
 ## Main Flow
 
-1. The bot asks the sender whether to keep the PDF for the family. A caption that mentions the bot and says to save it skips this question.
+1. The bot asks the sender whether to keep the PDF, and for whom: the family in the family group, or the people in another conversation. A caption that mentions the bot and says to save it skips this question.
 2. The sender taps to save. They may give a title or ask to keep it private.
 3. The product checks the sender and the file, saves the original and starts processing it.
 4. The bot replies with a receipt and a link.

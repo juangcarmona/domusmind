@@ -16,15 +16,17 @@ uses-terms:
 **Which changes are immediate**
 
 - These changes are applied at once: creating a shared shopping list, and adding, removing, marking or unmarking products on one. The reply says exactly what changed and offers Undo.
-- Every other change is shown first and applied after one confirmation. That includes creating a Plan and, if they are supported later, cancelling a Plan or changing people, access or settings.
+- Every other change is shown first and applied after one confirmation. That includes creating, changing or cancelling a Plan or its reminders, changing quiet hours and, if they are supported later, changing people, access or other settings.
 - A new kind of change needs confirmation unless an accepted Product Change says that it is small and can be undone completely.
+- A confirmation is one button. For a cancellation, the product asks whether the member is sure, with Yes and No.
+- A change whose details come from recent messages is always shown first, also a small one.
 - An immediate change MUST offer Undo. While Undo is not available for it, it MUST be confirmed instead.
 - The product MUST NOT ask twice for the same decision.
 
 **Asking and deciding**
 
 - Missing or ambiguous details, such as the list, the hour or two products with the same name, MUST be asked in the same conversation. The product MUST NOT guess them or apply an immediate change while one is open. A quantity or duration that nobody stated stays unstated.
-- Only the member who asked may confirm, correct, cancel or undo.
+- Only the member who asked may confirm, correct, cancel or undo. A proposal that an agent made on its own may be accepted by any adult, or by the member it concerns if that member may make the change. Whoever accepted it can undo it.
 - The product checks the member, their access and the target when it applies a change. In the group it also checks the audience and the family action policy. A confirmation applies to one offer, once, before it expires.
 - Several items in one request are applied completely or not at all, and undone together.
 - In the group, the first use in a household needs a manager's consent to the family action policy. A manager who asks may accept the policy and their own change together. Consent to read or publish does not count.

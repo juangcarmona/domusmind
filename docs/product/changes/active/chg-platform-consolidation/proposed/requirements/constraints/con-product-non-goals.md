@@ -27,7 +27,7 @@ DomusMind is not, and must not drift into (observed: docs/_legacy/00_product/str
 - a dashboard full of abstract metrics;
 - an admin-heavy household manager.
 
-Its promise is shared clarity, visible responsibility and a better operating model for the household (observed: docs/_legacy/00_product/strategy.md, Non-Goals). The Telegram family group supports that promise: the family already talks there, so requests and decisions happen where the conversation is. Chats in the web app is for talking to the household's agents in private. It does not replace messaging between people or personal note-taking.
+Its promise is shared clarity, visible responsibility and a better operating model for the household (observed: docs/_legacy/00_product/strategy.md, Non-Goals). Telegram supports that promise: the family already talks there, so requests and decisions happen where the conversation is. Chats in the web app is for talking to the household's agents in private. It does not replace messaging between people or personal note-taking.
 
 ## Rationale
 
@@ -36,6 +36,6 @@ The primary audience is couples and families where one person carries the househ
 ## Consequences
 
 - Features whose value is only personal productivity, finance or general-purpose messaging fall outside the product (inferred).
-- The sole external messaging channel is one explicitly paired closed Telegram family group per household, for requests that mention the bot, their confirmations, their Undo and separately authorized read-only publications. Other messaging integrations, outsiders, private Telegram assistance, conversation mirroring, passive model listening, voice, attachments and autonomous household changes remain outside scope. Only an accepted Household Documents rule may allow a member to save a file from the group.
+- The sole external messaging channel is Telegram: one paired family group per household and other private conversations among its members, all with the DomusMind bot. Other messaging integrations, outsiders, conversation mirroring beyond the last 100 messages, models that listen without a request, voice, attachments and autonomous household changes remain outside scope. Only an accepted Household Documents rule may allow a member to save a file from the group.
 - Surfaces stay operational: no separate routine manager, no hidden work, no metric dashboards as default composition (observed: docs/_legacy/00_product/experience.md, Scope Guardrails).
 - Lists stay reusable grouped memory rather than task tracking (observed: docs/_legacy/00_product/strategy.md, Differentiators); the Lists area enforces this with its own rules.

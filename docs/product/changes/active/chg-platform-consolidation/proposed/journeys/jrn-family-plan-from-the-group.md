@@ -1,7 +1,7 @@
 ---
 id: JRN-FAMILY-PLAN-FROM-THE-GROUP
 type: journey
-title: "Put a commitment on the Agenda from the group chat"
+title: "Plan something for the family from the chat"
 status: draft
 primary-actor: ACT-HOUSEHOLD-MEMBER
 steps:
@@ -12,25 +12,27 @@ steps:
 
 ## Intended Outcome
 
-A member's new commitment appears in the household Agenda without opening another app or repeating the request.
+One parent organises something for another member, and nobody has to remember it afterwards.
 
 ## Entry Conditions
 
-The group is verified, a manager has allowed this change and the household time zone is confirmed.
+The group is verified, a manager has allowed changes and the household time zone is confirmed.
 
 ## Journey Narrative
 
-1. Marcos writes "@bot añade que hoy tengo ensayo a las 8".
-2. The bot offers 08:00 and 20:00. He taps 20:00.
-3. It shows the Plan and any commitment of his that overlaps. He confirms once.
-4. The Plan appears in the household and member Agenda, in the Day, Week and Month views.
+1. Juan writes "@bot Gema tiene que llevar a Vera al dentista el jueves a las 5".
+2. Owl shows the Plan for Thursday at 17:00 with Gema and Vera, and that Gema has a meeting until 17:30. It asks Yes or No.
+3. He presses Yes. The Plan appears in the household Agenda and in Gema's and Vera's, in the Day, Week and Month views, and the group tells Gema.
+4. He adds "avísanos dos horas antes". He confirms.
+5. On Wednesday the dentist calls. Gema writes "@bot pasa el dentista al viernes a la misma hora" and confirms. The reminder moves with it.
+6. On Friday at 15:00 the bot publishes the reminder in the family group.
 
 ## Variants and Branches
 
-- He gives no duration: the Plan has none, and the product does not invent one.
-- He decides against it after seeing the overlap: he cancels and nothing changes.
-- The Plan is for someone else: the bot says it cannot do that and links to the web app.
+- "A las 8" could be morning or evening: the bot offers both.
+- It will not happen: Gema asks to cancel it. The bot asks whether she is sure, and she presses Yes.
+- Vera asks to cancel it: the bot says that an adult can do it.
 
 ## Completion Conditions
 
-The Agenda shows exactly one Plan with the time he chose.
+The Agenda shows one Plan with the right people and time, and the family was reminded once.

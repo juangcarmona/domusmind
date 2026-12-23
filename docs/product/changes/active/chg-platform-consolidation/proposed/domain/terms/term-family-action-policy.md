@@ -11,7 +11,7 @@ uses-terms:
 
 ## Definition
 
-A household manager's recorded consent that linked members may decide named kinds of household change in the verified family group.
+A household manager's recorded consent that linked members may decide named kinds of household change in the household's Telegram conversations.
 
 ## Distinguish From
 
@@ -20,4 +20,4 @@ A household manager's recorded consent that linked members may decide named kind
 
 ## Usage
 
-The first policy covers creating named shopping lists, adding, removing and marking products, and creating a Plan for oneself. Private conversations in Chats need no policy, because the family does not see them. Adding a kind of change needs new consent.
+The first policy covers creating named shopping lists, adding, removing and marking products, and creating, changing and cancelling Plans and their reminders. One consent covers the family group and the household's other Telegram conversations. Chats in the web app needs none, because the member has already signed in there. Adding a kind of change needs new consent.

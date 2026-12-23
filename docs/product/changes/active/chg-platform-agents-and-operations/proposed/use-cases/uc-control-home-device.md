@@ -24,7 +24,7 @@ Change something at home by asking for it.
 
 ## Trigger
 
-A linked member asks in the family group or in Chats, for example "apaga las luces del salón" or "pon la calefacción a 21".
+A linked member asks in a Telegram conversation or in Chats, for example "apaga las luces del salón" or "pon la calefacción a 21".
 
 ## Preconditions
 
@@ -45,7 +45,7 @@ A manager has opened the home to the family and has not restricted the device. F
 
 ## Failure Conditions
 
-- A security device is requested in the group: the product refuses and says that an adult can do it from Chats.
+- A security device is requested in Telegram: the product refuses and says that an adult can do it from Chats.
 - A child asks for a security device in Chats: the product refuses.
 - Someone else presses Confirm: nothing happens.
 - The device does not answer or does not report the new state: the product says that the result is unknown and does not send the action again.

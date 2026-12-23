@@ -1,7 +1,7 @@
 ---
 id: FR-TELEGRAM-REPLY
 type: functional-requirement
-title: "Answer actual bot mentions with audience-safe household information"
+title: "Answer requests in Telegram with information suitable for everyone there"
 status: active
 derived-from:
   - UC-TELEGRAM-ASK
@@ -20,7 +20,7 @@ verification:
   - scenario: A forwarded message mentions the bot; no household capability or model invocation occurs.
   - scenario: An unbound sender mentions the bot; no household capability or model invocation occurs.
   - scenario: Another bot mentions the paired bot; no household capability or model invocation occurs.
-  - scenario: Mentioning a different bot does not invoke this bot. Neither does a reply without a mention, unless it answers a question, offer or earlier shopping result that the bot addressed to that member.
+  - scenario: Mentioning a different bot does not invoke this bot. Neither does a reply without a mention in a conversation with several people, unless it answers a question, offer or earlier shopping result that the bot addressed to that member.
   - scenario: Duplicate delivery of an update does not repeat inference or produce another answer.
 uses-terms:
   - TERM-TELEGRAM-GROUP-ANSWER
@@ -30,10 +30,12 @@ uses-terms:
 
 ## Requirement
 
-The product MUST answer eligible original text invocations containing an actual mention of the paired bot anywhere in the message, not only at its start. It MUST reply to the same verified group using only the intersection of sender access, integration scope and whole-audience disclosure permission. Supported reads cover the group-shareable household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. No conversation from Chats, private List or owner-only external calendar entry may be disclosed. Ordinary conversation MUST NOT invoke models, query household data or enter history. Unknown, anonymous, forwarded and other-bot senders MUST NOT invoke household capabilities. Another accepted requirement may add a read to this list, with its own consent. No private-chat-first path, voice or attachment is supported by this requirement.
+The product MUST answer a linked member's request in any of the household's Telegram conversations, when the message contains an actual mention of the bot anywhere in it, or when that member is the only person in the conversation. It MUST answer in that same conversation, using only information that the member and everyone else in it may read. Supported reads cover the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. Another accepted requirement may add a read, with its own consent. Nothing from another conversation may be disclosed.
 
-The result MUST identify the requester and effective producer, including provider target and fallback when inference is used. Missing or unsupported information MUST be reported honestly rather than invented. A request to change a household record MUST follow FR-TELEGRAM-HOUSEHOLD-ACTIONS.
+A message that is not a request MUST NOT start a model or query household data. An agent that lacks context may open the recent messages of that conversation, under BR-RECENT-MESSAGES. Unknown, anonymous, forwarded and other-bot senders MUST NOT invoke household capabilities. Voice and attachments are not supported by this requirement.
+
+Every answer MUST start with the name of the agent that produced it. The answer MUST identify the requester, the provider that handled it when a model was used, and any fallback. Missing or unsupported information MUST be reported honestly rather than invented. A request to change a household record MUST follow FR-TELEGRAM-HOUSEHOLD-ACTIONS.
 
 ## Rationale
 
-A mention permits bounded assistance. It does not permit passive listening, broader disclosure or a change nobody confirmed.
+A request permits bounded help to the people in that conversation. It does not permit wider disclosure or a change nobody confirmed.

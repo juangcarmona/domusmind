@@ -25,7 +25,7 @@ transitions:
     title: Confirm and apply the change
     from: [OFFERED]
     to: APPLIED
-    trigger: The member who asked confirms and every current check passes
+    trigger: The member who asked, or a person who may accept an agent's proposal, confirms and every current check passes
     initiated-by: [ACT-HOUSEHOLD-MEMBER]
     governed-by: [BR-FAMILY-ACTION-CONFIRMATION]
     realized-by: [UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION]
@@ -33,7 +33,7 @@ transitions:
     title: Cancel the offer
     from: [OFFERED]
     to: CANCELLED
-    trigger: The member who asked cancels
+    trigger: The member who asked, or a person who may accept an agent's proposal, declines
     initiated-by: [ACT-HOUSEHOLD-MEMBER]
     governed-by: [BR-FAMILY-ACTION-CONFIRMATION]
     realized-by: [UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION]
@@ -62,7 +62,7 @@ Only Applied corresponds to a household change, and it corresponds to exactly on
 
 ## State Semantics
 
-Offered means the product is waiting for one member and nothing has changed. Applied means the owning area completed the whole change. Not applied means the member decided, but the change was no longer valid and nothing changed.
+Offered means the product is waiting for the member who asked, or for a person who may accept an agent's proposal, and nothing has changed. Applied means the owning area completed the whole change. Not applied means the member decided, but the change was no longer valid and nothing changed.
 
 ## Transition Semantics
 

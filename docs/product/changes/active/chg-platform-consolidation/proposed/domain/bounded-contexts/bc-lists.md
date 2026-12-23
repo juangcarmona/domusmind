@@ -24,7 +24,7 @@ Household-facing language speaks of a **List** and its **List Items**; legacy do
 - Lists do not own time: they reference it through item temporal fields, and the Agenda projects those items read-only. A list item's repeat is a lightweight recurrence hint, not a plan's recurrence (observed: docs/_legacy/04_contexts/shared-lists-item-model.md, Key ownership boundary).
 - Lists do not own accountability: an Area association is contextual and does not affect ownership (observed: openspec/specs/lists/spec.md, Purpose; docs/_legacy/00_product/surfaces/lists.md, Relationship with Areas).
 - Assignment to a person and status lifecycles beyond checked/unchecked are outside this context (observed: docs/_legacy/04_contexts/shared-lists-item-model.md, What This Model Does NOT Include). Item target person, item Area and list colour are also outside the baseline (decided: Q-0028).
-- A member may ask in the family group or in Chats to create a shared shopping list, or to add, remove or mark items on one. The change is applied at once and can be undone. Private lists are never read or changed from the family group.
+- A member may ask in a Telegram conversation or in Chats to create a shared shopping list, or to add, remove or mark items on one. The change is applied at once and can be undone. Private lists are never read or changed from the family group.
 
 ## External Relationships
 

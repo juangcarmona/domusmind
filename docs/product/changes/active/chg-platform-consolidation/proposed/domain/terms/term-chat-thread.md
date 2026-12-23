@@ -14,7 +14,7 @@ A private conversation in the web app between one household member and the house
 
 ## Distinguish From
 
-- The family conversation in Telegram is visible to the whole group and DomusMind keeps no history of it.
+- A Telegram conversation has the people in it as its audience. Its history can also be read in Chats by those people.
 - A thread is not a place for messages between people. Nobody else can read it, except that household managers can read a child's threads.
 - A household timeline is a projection of dated household records, not a message thread.
 

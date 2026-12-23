@@ -11,6 +11,7 @@ verification:
   - scenario-ref: SB-HOME-GARAGE-REFUSED-IN-GROUP
   - scenario-ref: SB-HOME-RESULT-UNKNOWN
   - scenario: "An adult opens a lock from Chats after one confirmation; a child making the same request there is refused."
+  - scenario: "Two adults ask to open the garage in their own Telegram conversation; the bot refuses and points to Chats."
   - scenario: "A device of unknown kind is requested in the group; it is treated as a security device."
   - scenario: "A scene that also unlocks the front door is requested in the group; it is refused as a security device."
   - scenario: "The operator has configured a home but no manager has opened it; the family can neither read nor use it."
@@ -22,7 +23,7 @@ uses-terms:
 
 ## Requirement
 
-A linked member MUST be able to use home devices from the family group and Chats, under BR-HOME-ACCESS: one confirmation for every action, and security devices only for adults in Chats. The product MUST check permission again when it acts, send each confirmed action at most once and report the state that the device gives afterwards.
+A linked member MUST be able to use home devices from Telegram and Chats, under BR-HOME-ACCESS: one confirmation for every action, and security devices only for adults in Chats. The product MUST check permission again when it acts, send each confirmed action at most once and report the state that the device gives afterwards.
 
 It MUST NOT edit Home Assistant automations or configuration.
 

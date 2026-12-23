@@ -196,7 +196,7 @@ This change restores the 25 artifacts that CHG-HOUSEHOLD-DOCUMENTS-001 proposed 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
 | D8 | What happens to a PDF sent to the group without an instruction? | The bot asks whether to save it. Without an answer, nothing is downloaded or saved | BR-DOCUMENT-SAVE-FROM-GROUP. The current code saves it without asking, and the original proposal ignored forwarded files |
-| D9 | Where can a member ask about a document in private? | "En chats, y esto incluye también telegrtam..." Then clarified: the family group answers about documents that the whole family may read, and restricted ones are asked about only in Chats in the web app | UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE. The question box in Documents is retired. D4 does not change |
+| D9 | Where can a member ask about a document in private? | "En chats, y esto incluye también telegrtam..." Then clarified: the family group answers about documents that the whole family may read, and restricted ones are asked about only in Chats in the web app | UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE. The question box in Documents is retired. **Widened by D18:** a conversation with only the people who may read a document can also ask about it |
 | D10 | Is malware scanning required before real documents are used? | Not for now, and the product says so. Only PDF files are accepted, with checks on type, size and structure | QR-DOCUMENTS-UPLOAD-SAFETY, FR-DOCUMENTS-UPLOAD-AND-RETRIEVE |
 
 ## Affected Product Areas

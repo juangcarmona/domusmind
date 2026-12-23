@@ -26,11 +26,13 @@ provenance:
 
 Household records (Plans, Tasks, Routines, List Items and Area ownership) come into existence or change through an explicit decision by a person who may make that change.
 
-A member may make that decision by asking in the family Telegram group or in Chats. A clear request for a small change that can be undone is itself the decision, and the product applies it at once with Undo. Anything else is shown first, and the member who asked confirms once. No second surface is required.
+A member may make that decision by asking in a Telegram conversation or in Chats. A clear request for a small change that can be undone is itself the decision, and the product applies it at once with Undo. Anything else is shown first, and the member who asked confirms once. No second surface is required.
 
 An assistant, agent, schedule, stored memory, instruction or skill may propose. None of them decides, and none of them can widen what the person is allowed to do.
 
-Ordinary family conversation MUST NOT be stored, used to read household data or sent to a model. A real mention of the paired bot starts a request. Files sent to the group are ordinary conversation, unless an accepted Household Documents rule defines how their sender decides to save one.
+Agents may post notices and proposals on their own initiative (BR-AGENT-INITIATIVE). A proposal changes nothing until a person who may make that change accepts it.
+
+What people say to each other in a Telegram conversation starts nothing. DomusMind keeps only its last 100 text messages, and an agent may open them only to answer a request made there (BR-RECENT-MESSAGES). A request starts with a real mention of the bot, or with any message when only one person is in the conversation. Files sent to a conversation are treated the same way, unless an accepted Household Documents rule defines how their sender decides to save one.
 
 A separately enabled publication may read and send an approved result. It never changes household records.
 

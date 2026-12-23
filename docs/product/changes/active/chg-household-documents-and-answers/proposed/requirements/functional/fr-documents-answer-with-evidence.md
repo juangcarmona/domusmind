@@ -22,9 +22,9 @@ uses-terms:
 
 ## Requirement
 
-DomusMind MUST answer questions about household documents in the family group from current evidence that the whole audience may read, under BR-DOCUMENT-ANSWER-EVIDENCE. It MUST resolve dates in the household's time zone and keep the relation between a date and its row on the page.
+DomusMind MUST answer questions about household documents in any Telegram conversation and in Chats, from current evidence that everyone in that conversation may read, under BR-DOCUMENT-ANSWER-EVIDENCE. It MUST resolve dates in the household's time zone and keep the relation between a date and its row on the page.
 
-In a private conversation in Chats, a member MUST be able to ask about any document they may read, including one that the group may not see. That answer stays in that conversation, under BR-CHAT-MEMBER-ACCESS. Chats is the only place for private questions about documents: the Documents area has no question box. The family group answers only from documents that the whole group may read, and there is no private Telegram chat.
+A document restricted to some members can therefore be asked about where only those members are: in their own Telegram conversation or in Chats. The answer stays there, under BR-CHAT-MEMBER-ACCESS. The Documents area has no question box.
 
 Saving a document MUST be enough. No one chooses files, starts indexing or configures a question.
 

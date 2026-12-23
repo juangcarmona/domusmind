@@ -11,7 +11,7 @@ applies-to:
 
 ## Rule
 
-A member MUST be able to read the household Agenda and shared lists, in the web app and in the family group, while agents, search or models are unavailable. The product MUST say that a request needing interpretation is unavailable. It MUST NOT present that as an empty answer.
+A member MUST be able to read the household Agenda and shared lists, in the web app and in Telegram, while agents, search or models are unavailable. The product MUST say that a request needing interpretation is unavailable. It MUST NOT present that as an empty answer.
 
 ## Rationale
 

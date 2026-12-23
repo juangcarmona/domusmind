@@ -7,7 +7,7 @@ actor-kind: external-system
 ---
 ## Purpose
 
-Carry eligible requests, members' decisions and authorized results between one paired family group and DomusMind.
+Carry eligible requests, members' decisions and authorized results between the household's Telegram conversations and DomusMind, and publish reminders and notices in the family group.
 
 ## Goals
 

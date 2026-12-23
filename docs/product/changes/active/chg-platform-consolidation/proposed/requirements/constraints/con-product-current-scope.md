@@ -28,7 +28,8 @@ The product covers:
 - meal planning and recipes;
 - household-managed things and their obligations, documents, references and history;
 - household documents: private originals, their audience, and answers that cite the page;
-- one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive separately enabled read-only publications;
+- one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive reminders, notices and publications;
+- other private Telegram conversations between members of the household and the DomusMind bot, such as one for the parents;
 - Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
 - specialist agents that interpret requests and work with current, authorized household information;
 - agent memory, instructions and skills, each with an owner, a history and explicit limits;
@@ -50,7 +51,6 @@ Outside the current product:
 - control of infrastructure, and of home devices beyond what an accepted artifact allows;
 - third-party assistants acting on household data, until a separate Product Change defines it;
 - calendar write-back and a large integration catalogue;
-- private Telegram conversations with the assistant;
 - complex multi-tenant concerns as a primary driver.
 
 Research and software development may use the same platform. They have their own owners and permissions, and they are not household goals.
@@ -64,5 +64,5 @@ One person should not have to remember everything or operate several tools to ru
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- The Telegram group requires current closed-audience assurance and individual identity bindings. It never discloses private Lists, conversations from Chats or personal calendar entries.
+- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation.
 - Public claims describe only behaviour that is delivered and verified.

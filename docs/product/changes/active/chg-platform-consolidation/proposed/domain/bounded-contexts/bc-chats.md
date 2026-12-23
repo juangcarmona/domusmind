@@ -7,28 +7,31 @@ status: active
 
 ## Responsibility
 
-Chats owns conversations with DomusMind and its agents. The family conversation takes place in the paired Telegram group. Private conversations take place in the web app. Both use the same rules for answers and changes, unless an accepted rule limits something to one of them. Chats also owns authorized publications to the group.
+Chats owns conversations with DomusMind and its agents, in Telegram and in the web app, and what the bot says first: reminders, notices and publications. All conversations use the same rules for answers and changes, unless an accepted rule limits something to one place.
 
 ## Language
 
-In the group, a **request** starts with a real mention of the paired bot. In a private conversation, every message is addressed to the agents. A small reversible change is applied at once with **Undo**; any other change becomes a **family action offer** that the member confirms. The **family action policy** is a manager's consent to named kinds of change in the group. The **current list** is the shopping list a member last used; it is a hint and grants nothing.
+The **family group** is the one Telegram conversation that a manager pairs for the whole family. Members can have other **Telegram conversations** with the bot. A **thread** is a member's private conversation in the web app. There is one bot, DomusMind, and each answer names the agent that produced it.
 
-Telegram has its own integration identity, explicit bot mention, group-visible answer, job authorization and delivery outcome.
+A **request** starts with a real mention of the bot, or with any message when only one person is in the conversation. A small reversible change is applied at once with **Undo**; any other change becomes a **family action offer** that the member confirms with one button. The **family action policy** is a manager's consent to named kinds of change. The **current list** is the shopping list a member last used in that conversation.
+
+**History** is what members asked and what DomusMind answered. **Recent messages** are the last 100 messages of a Telegram conversation, which an agent may open when it lacks context.
 
 ## Boundaries
 
 - Chats owns the request, the offer and the member's decision. The area that owns the record validates, applies and keeps the change.
-- A private conversation belongs to one member. The agents use only what that member may access. Its content never reaches the group or another conversation. Nobody else can read it, except that household managers can read a child's conversations and the child is told.
-- The only external conversation is one manager-paired private Telegram family group per household. Ordinary conversation there is discarded before storage, household reads or inference.
-- Every human recipient in the group must be individually bound through authenticated household access and currently authorized in that household. The bot is a separate integration identity, never an invented Member. Sender access, integration read scope and whole-audience disclosure are checked separately. An uncertain roster or changed destination pauses replies, actions and publications.
-- A person decides only their own request. Publications never change household records.
-- Telegram retains no DomusMind conversation history. Transient content, offers, current-list hints, delivery metadata and security audits follow QR-TELEGRAM-PRIVACY; timing and delivery follow BR-TELEGRAM-JOB-POLICY and BR-TELEGRAM-DELIVERY.
+- Each conversation is separate. An answer uses only what everyone in it may read, and nothing from one conversation reaches another.
+- Every person in a Telegram conversation must be a known, linked member of the household. The bot is a separate integration identity, never an invented Member. An unknown person or changed destination pauses answers, changes and messages.
+- A person decides only their own request, or a proposal that an agent made to them. Reminders, notices and publications never change household records.
+- Quiet hours apply to whatever DomusMind starts, not to its answers.
+- Retention follows BR-CHAT-MEMBER-ACCESS, BR-RECENT-MESSAGES and QR-TELEGRAM-PRIVACY; delivery follows BR-TELEGRAM-DELIVERY.
 - Chats is not messaging between people or personal note-taking.
 
 ## External Relationships
 
-- Household and Members supplies household membership and identity.
+- Household and Members supplies household membership, identity and quiet hours.
+- Calendar says when reminders are due. Chats publishes them.
 - Lists and Calendar apply the changes members ask for, under their own rules.
-- Other household contexts provide information, subject to the member's access and, in the group, to the whole audience.
-- Specialist agents interpret requests and compose answers from the information Chats admits. They hold no household authority.
+- Other household contexts provide information, subject to what everyone in the conversation may read.
+- Specialist agents interpret requests, compose answers and propose. They hold no household authority.
 - The configured Assistant Provider Target route supplies language capabilities and receives only authorized context.

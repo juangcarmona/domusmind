@@ -13,7 +13,7 @@ Text an agent keeps to continue its work later, with an owner, a type, a source,
 ## Distinguish From
 
 - **Household record**: the area's own data is always the current truth.
-- **Conversation history**: group messages are not kept at all, and a member's thread in Chats is private history, not memory for agents.
+- **Conversation history and recent messages**: they belong to their conversation. They are not memory for agents and are not used elsewhere.
 - **Accepted decision**: a memory that mentions a decision does not make it one.
 
 ## Usage

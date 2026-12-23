@@ -13,6 +13,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - The household core stays a modular monolith with its own rules (ADR-0001 to ADR-0008).
 - DomusMind owns the only interactive Telegram receiver ([ADR-0014](../architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)).
 - Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
+- The local installation is the only known one. It can be reset, and no way back to the old version is needed (D25). Keeping its data is preferred, not required.
 - A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ and Nextcloud are candidates only.
 
 ## Verified versions
@@ -72,15 +73,17 @@ Checked on 23 December 2026 against package registries and official documentatio
 | ID | Question | Options | Evidence and constraints | Needs |
 | --- | --- | --- | --- | --- |
 | E1 | How is production packaged? | Registry images; local images; Aspire-generated Compose | Production uses local images pinned by ID, not the documented registry flow. Aspire in development does not decide this | A3 |
-| E2 | How do versions stay compatible during an upgrade? | Release together; release separately with a compatibility table | An older YAKER refuses to start after a permanent retirement. Backup tooling pins exact versions | A4, E1 |
+| E2 | How do versions stay compatible during an upgrade? | Release together; release separately with a compatibility table | One installation and no rollback needed (D25), so releasing everything together is enough for now. Backup tooling pins exact versions | A4, E1 |
 | E3 | What starts after a power cut, and in what order? | Host services; container policies; one supervisor | Three of four supporting services needed manual work on 22 December. The owner decided that everything starts by itself when power returns (D13) | Agents change |
 | E4 | How is telemetry correlated without content? | Shared resource names and trace context | Not every service sends traces yet. Alerts need a review; see the private record | Agents change |
-| E5 | In what order does production move? | Import only, then deploy unchanged; move one subsystem at a time | Data is small. Authority state is the risk: ledger, journal, Telegram position, consents, certificates | A1 to A4, E1 |
+| E5 | In what order does production move? | Import only, then deploy unchanged; move one subsystem at a time | D25 accepts a reset and needs no rollback, so a clean installation is a real option. Compare it with moving the little data there is. Identity, certificates and linked Telegram accounts would have to be set up again | A1 to A4, E1 |
 | E6 | Must family journeys wait for the import? | Keep the order; deliver #438 and #440 on `main` first | #438 and #440 depend on #446 and #447 in the tracker, although much of their code is already on `main` | Owner |
 
 **Recommendation on E6:** remove that dependency. Finishing cited answers and family requests on `main` gives value sooner and gives the import a tested baseline. Only the owner can change the sequence.
 
 **Recommendation on A3, to be tested in #445:** one Herd module in the DomusMind solution, with its contracts and rules there, running in its own process at first. That gives one codebase and one definition, and an agent failure still cannot take the Agenda down. Moving it inside the monolith later would not change its contracts.
+
+**New needs from D18 to D24.** The Telegram receiver must handle several conversations and see every message in them. Telegram offers bots no method to read earlier messages, checked on 23 December 2026 in its [Bot API](https://core.telegram.org/bots/api), so the last 100 have to be stored as they arrive. Bots receive all messages of a group only as administrators or with privacy mode off. Telegram also gives no full member list, only a count and single lookups, so each person has to identify themselves. Notices need something that decides when an agent looks at the household's information.
 
 ## Views #445 has to produce
 

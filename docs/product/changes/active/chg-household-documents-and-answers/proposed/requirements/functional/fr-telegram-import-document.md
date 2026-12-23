@@ -18,7 +18,7 @@ uses-terms:
 
 ## Requirement
 
-A linked member MUST be able to save a PDF they send or forward to the verified group with one decision, as a family or private document. The product MUST follow BR-DOCUMENT-SAVE-FROM-GROUP. A saved document has the same access policy, processing and deletion as one uploaded on the web.
+A linked member MUST be able to save a PDF they send or forward to a Telegram conversation with one decision, for the people in that conversation or as a private document. The product MUST follow BR-DOCUMENT-SAVE-FROM-GROUP. A saved document has the same access policy, processing and deletion as one uploaded on the web.
 
 ## Rationale
 

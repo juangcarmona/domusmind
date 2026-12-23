@@ -20,7 +20,7 @@ uses-terms:
 
 ## Requirement
 
-The product MUST read sensors, device states, presence and, where the home supports it, camera images from one or more Home Assistant installations, and answer in the family group and in Chats with their source and age. Everything in a home that a manager has opened to the family MUST be readable by default. Settings MUST list what is known for each home and let a manager restrict it.
+The product MUST read sensors, device states, presence and, where the home supports it, camera images from one or more Home Assistant installations, and answer in Telegram and in Chats with their source and age. Everything in a home that a manager has opened to the family MUST be readable by default. Settings MUST list what is known for each home and let a manager restrict it.
 
 The product MUST keep a coverage table for each home, so that a missing capability is visible.
 

@@ -121,7 +121,7 @@
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
       "targetArtifacts": "CON-PRODUCT-PHASED-ROADMAP is deprecated",
       "kept": "Its messaging, interpretation and document ideas are superseded by the new definition.",
-      "notCarried": "The rest of its 49 artifacts stay unapproved: member removal and relationships (Q-0011, Q-0018), recurring Plans, Areas and Lists extras, administration, inventory, insights and reminder delivery (Q-0046). Member removal should come first, because it must also end agent, group and document access."
+      "notCarried": "The rest of its 49 artifacts stay unapproved: member removal and relationships (Q-0011, Q-0018), recurring Plans, Areas and Lists extras, administration, inventory and insights. Reminder delivery (Q-0046) is now defined (D23). Member removal should come first, because it must also end agent, group and document access."
     },
     {
       "repo": "domusmind",
@@ -188,11 +188,11 @@
       "destinations": [
         451
       ],
-      "disposition": "Deferred",
+      "disposition": "Changed",
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
-      "targetArtifacts": "None",
-      "kept": "Its need, asking in private, is met by Chats in the web app (D2, D4).",
-      "notCarried": "The private Telegram chat stays outside the product. Its instruction to capture changes in DomusMind is superseded."
+      "targetArtifacts": "BR-TELEGRAM-CONVERSATIONS, UC-TELEGRAM-START-CONVERSATION, FR-TELEGRAM-CONVERSATIONS",
+      "kept": "Private Telegram conversations with the bot, for one or several members (D18).",
+      "notCarried": "A manager's binding for each chat; every person identifies themselves instead. Its instruction to capture changes in DomusMind is superseded."
     },
     {
       "repo": "domusmind",

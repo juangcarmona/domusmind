@@ -24,11 +24,11 @@ Get a fact from the household's paperwork without searching for the file, and ch
 
 ## Trigger
 
-A linked member mentions the bot in the family group with a question, or a member asks the agents in a private conversation in Chats.
+A linked member asks in one of the household's Telegram conversations or in Chats.
 
 ## Preconditions
 
-In the group, the audience is verified and a manager has allowed document answers there. In Chats, the member may read the document.
+Everyone in the conversation may read the document. For the family group, a manager has allowed document answers there.
 
 ## Main Flow
 
@@ -48,7 +48,7 @@ In the group, the audience is verified and a manager has allowed document answer
 - The document is still being processed, could not be read, failed to process, or the service is unavailable: the product says which, and the original can still be opened.
 - Nothing matches: the product says it found nothing in the pages it can read.
 - The document changed, was restricted or deleted, or the audience changed before delivery: no answer is sent.
-- The matching document is restricted: the group is not told that it exists.
+- Someone in the conversation may not read the matching document: the conversation is not told that it exists.
 
 ## Postconditions
 

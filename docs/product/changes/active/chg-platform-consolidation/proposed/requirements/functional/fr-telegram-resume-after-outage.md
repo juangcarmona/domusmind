@@ -15,11 +15,12 @@ verification:
   - scenario: "An offer was open when the power failed; confirming it after recovery changes nothing."
 uses-terms:
   - TERM-TELEGRAM-FAMILY-GROUP
+  - TERM-TELEGRAM-CONVERSATION
 ---
 
 ## Requirement
 
-After a restart, power cut or network outage of any duration, the product MUST check the current audience by itself and resume answers, household changes and enabled publications when the audience is the same. It MUST NOT ask a manager to verify the group again. If the audience changed or cannot be confirmed, it MUST stay paused and show a manager the reason.
+After a restart, power cut or network outage of any duration, the product MUST check the current audience by itself and resume answers, household changes, reminders, notices and enabled publications in each conversation whose people are the same. It MUST NOT ask a manager to verify the group again. If the audience changed or cannot be confirmed, it MUST stay paused. It tells a manager the reason for the family group, and only the people in it for any other conversation.
 
 ## Rationale
 
