@@ -2,7 +2,7 @@
 
 - Work item: [#229](https://github.com/juangcarmona/domusmind/issues/229)
 - Parent Epic: [#224](https://github.com/juangcarmona/domusmind/issues/224)
-- Product Change: [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/active/chg-mcp-household-integration/change.md)
+- Product Change: [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/superseded/chg-mcp-household-integration/change.md)
 - Definition PR: [#225](https://github.com/juangcarmona/domusmind/pull/225)
 - Depends on: [#226](https://github.com/juangcarmona/domusmind/issues/226), [#227](https://github.com/juangcarmona/domusmind/issues/227), [#228](https://github.com/juangcarmona/domusmind/issues/228)
 

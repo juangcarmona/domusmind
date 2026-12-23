@@ -23,7 +23,7 @@ Index only expressly enrolled text as a private derivative under a separate cons
 
 ## Candidate implementation
 
-The synthetic pilot stages structurally valid PDFs into a private volume and keeps ownership, grants and revisions in PostgreSQL. It preserves superseded bytes and authorizes downloads of the current revision. Typed Asset links and exact-revision restricted Yaker search have synthetic evidence under their own eligibility checks. See [candidate readiness](../../product/changes/active/chg-household-documents/change.md#candidate-readiness).
+The synthetic pilot stages structurally valid PDFs into a private volume and keeps ownership, grants and revisions in PostgreSQL. It preserves superseded bytes and authorizes downloads of the current revision. Typed Asset links and exact-revision restricted Yaker search have synthetic evidence under their own eligibility checks. See [candidate readiness](../../product/changes/superseded/chg-household-documents/change.md#candidate-readiness).
 
 PdfPig parses synchronously in the web process. Internal isolation, malware scanning and the policy for protecting real originals and derived text at rest remain decisions before real custody. The encrypted backup and isolated restore of the synthetic pilot qualify its recovery procedure.
 
@@ -43,7 +43,7 @@ PdfPig parses synchronously in the web process. Internal isolation, malware scan
 
 ## References
 
-- [Household Documents Product Change](../../product/changes/active/chg-household-documents/change.md)
+- [Household Documents Product Change](../../product/changes/superseded/chg-household-documents/change.md)
 - [DomusMind Yaker development integration](../../integrations/yaker-development.md)
 - [Yaker candidate contract](../../integrations/yaker-household-document-candidate.md)
 - [Accepted modular monolith](../../adr/0004-build-a-domain-centric-modular-monolith.md)

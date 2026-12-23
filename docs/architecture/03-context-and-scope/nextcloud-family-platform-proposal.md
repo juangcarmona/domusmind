@@ -5,7 +5,7 @@ description: One operational original, household authorization in DomusMind and 
 
 # Proposed Nextcloud role
 
-Proposal for owner review. No installation, migration, original deletion or architecture acceptance is implied. Tracking: [DomusMind #248](https://github.com/juangcarmona/domusmind/issues/248), [Product Change](../../product/changes/active/chg-document-storage-provider/change.md) and [infra #29](https://github.com/juangcarmona/infra.homelab/issues/29).
+Proposal for owner review. No installation, migration, original deletion or architecture acceptance is implied. Tracking: [DomusMind #248](https://github.com/juangcarmona/domusmind/issues/248), [Product Change](../../product/changes/superseded/chg-document-storage-provider/change.md) and [infra #29](https://github.com/juangcarmona/infra.homelab/issues/29).
 
 ## Proposed ownership
 

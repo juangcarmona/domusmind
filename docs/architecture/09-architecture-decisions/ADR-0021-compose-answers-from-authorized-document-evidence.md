@@ -44,7 +44,7 @@ Apply short-lived request data handling in both services. Keep only allowlisted 
 
 ## References
 
-- [Document questions Product Change](../../product/changes/active/chg-document-questions/change.md)
+- [Document questions Product Change](../../product/changes/superseded/chg-document-questions/change.md)
 - [Documents custody and restricted search](ADR-0017-own-documents-and-project-search.md)
 - [Existing receiver ownership](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)
 - [Private Shepherd experiment](ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md)

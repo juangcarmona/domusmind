@@ -43,7 +43,7 @@ Start with the selected-child authorization in #387 for one invited adult and on
 ## References
 
 - [Existing family bot decision](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)
-- [Private Shepherd Product Change](../../product/changes/active/chg-telegram-private-shepherd/change.md)
+- [Private Shepherd Product Change](../../product/changes/superseded/chg-telegram-private-shepherd/change.md)
 - [Herd candidate contract](../../integrations/herd-private-agenda-candidate.md)
 - [Telegram Bot API](https://core.telegram.org/bots/api)
 

@@ -1,0 +1,370 @@
+{
+  "format": "domusmind-proposal-map/v1",
+  "parentIssue": 442,
+  "sources": [
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-contextual-review-and-conversations/change.md",
+      "id": "CHG-CONTEXTUAL-REVIEW-AND-CONVERSATIONS",
+      "title": "Review household proposals in context and simplify conversation access",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-contextual-review-and-conversations/change.md",
+      "destinations": [
+        439
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-document-questions/change.md",
+      "id": "CHG-DOCUMENT-QUESTIONS",
+      "title": "Answer questions about household documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-document-questions/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-document-storage-provider/change.md",
+      "id": "CHG-DOCUMENT-STORAGE-PROVIDER",
+      "title": "Review managed document storage and the Nextcloud migration",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-document-storage-provider/change.md",
+      "destinations": [
+        248
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-family-capability-journeys/change.md",
+      "id": "CHG-FAMILY-CAPABILITY-JOURNEYS",
+      "title": "Complete Telegram journeys for household capabilities",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-family-capability-journeys/change.md",
+      "destinations": [
+        440
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-household-documents/change.md",
+      "id": "CHG-HOUSEHOLD-DOCUMENTS-001",
+      "title": "Store, find and safely share household documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-household-documents/change.md",
+      "destinations": [
+        248,
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-mcp-household-integration/change.md",
+      "id": "CHG-MCP-HOUSEHOLD-INTEGRATION-001",
+      "title": "Connect external AI assistants to household capabilities through MCP",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-mcp-household-integration/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-roadmap/change.md",
+      "id": "CHG-ROADMAP",
+      "title": "Propose the phased DomusMind roadmap as future product",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-roadmap/change.md",
+      "destinations": [
+        444,
+        440
+      ],
+      "disposition": "Review/defer historical future ideas; consolidation does not accept finance/property-management or all roadmap scope."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-document-import/change.md",
+      "id": "CHG-TELEGRAM-DOCUMENT-IMPORT",
+      "title": "Import a selected Telegram attachment into Household Documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-document-import/change.md",
+      "destinations": [
+        438,
+        248
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-family-actions/change.md",
+      "id": "CHG-TELEGRAM-FAMILY-ACTIONS",
+      "title": "Handle household requests in the family Telegram group",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-family-actions/change.md",
+      "destinations": [
+        440,
+        450
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-household-time-zone-setup/change.md",
+      "id": "CHG-TELEGRAM-HOUSEHOLD-TIME-ZONE-SETUP",
+      "title": "Confirm a missing household time zone in Telegram Settings",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-household-time-zone-setup/change.md",
+      "destinations": [
+        440,
+        452
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-private-shepherd/change.md",
+      "id": "CHG-TELEGRAM-PRIVATE-SHEPHERD",
+      "title": "Ask Shepherd privately after linking household access",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-private-shepherd/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-receiver-continuity/change.md",
+      "id": "CHG-TELEGRAM-RECEIVER-CONTINUITY",
+      "title": "Telegram receiver continuity",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-receiver-continuity/change.md",
+      "destinations": [
+        454,
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-shopping-item/change.md",
+      "id": "CHG-TELEGRAM-SHOPPING-ITEM",
+      "title": "Confirm one shopping item proposed in Telegram",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-shopping-item/change.md",
+      "destinations": [
+        440
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-agent-memory-continuity/change.md",
+      "id": "CHG-AGENT-MEMORY-CONTINUITY",
+      "title": "Continue agent work through scoped Yaker memory and exact handoffs",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-agent-memory-continuity/change.md",
+      "destinations": [
+        448
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-collaborative-herd/change.md",
+      "id": "CHG-COLLABORATIVE-HERD",
+      "title": "A society of specialized agents under shared governance",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-collaborative-herd/change.md",
+      "destinations": [
+        450,
+        449
+      ],
+      "disposition": "Retain governed specialist intent; broader Council/factory evolution requires its own refined slices."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-document-evidence-answers/change.md",
+      "id": "CHG-DOCUMENT-EVIDENCE-ANSWERS",
+      "title": "Ask about authorized household documents",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-document-evidence-answers/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-document-page-evidence/change.md",
+      "id": "CHG-DOCUMENT-PAGE-EVIDENCE",
+      "title": "Extract page evidence for menus and scanned invitations",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-document-page-evidence/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-family-intent-coordination/change.md",
+      "id": "CHG-FAMILY-INTENT-COORDINATION",
+      "title": "Interpret and coordinate family chat requests",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-family-intent-coordination/change.md",
+      "destinations": [
+        450,
+        440
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-family-specialist-evidence/change.md",
+      "id": "CHG-FAMILY-SPECIALIST-EVIDENCE",
+      "title": "Ask Shepherd about evidence authorized for a family chat",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-family-specialist-evidence/change.md",
+      "destinations": [
+        450,
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-managed-integrations/change.md",
+      "id": "CHG-MANAGED-INTEGRATIONS",
+      "title": "Manage scoped integration connections and capabilities",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-managed-integrations/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-managed-triggers/change.md",
+      "id": "CHG-MANAGED-TRIGGERS",
+      "title": "Manage triggers for bounded Herd work",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-managed-triggers/change.md",
+      "destinations": [
+        452
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-telegram-agent-requests/change.md",
+      "id": "CHG-TELEGRAM-AGENT-REQUESTS",
+      "title": "Request bounded Herd work through Telegram",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-telegram-agent-requests/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-memory-production-readiness/change.md",
+      "id": "CHG-MEMORY-PRODUCTION-READINESS",
+      "title": "Integrate and qualify memory spaces for production continuity",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-memory-production-readiness/change.md",
+      "destinations": [
+        448
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-permanent-source-retirement/change.md",
+      "id": "CHG-PERMANENT-SOURCE-RETIREMENT",
+      "title": "Permanently retire a published source identity",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-permanent-source-retirement/change.md",
+      "destinations": [
+        448,
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-restricted-source-search/change.md",
+      "id": "CHG-RESTRICTED-SOURCE-SEARCH",
+      "title": "Search an explicitly authorized set of source revisions",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-restricted-source-search/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-retrieval-readiness/change.md",
+      "id": "CHG-RETRIEVAL-READINESS",
+      "title": "Expose source readiness and retrieval coverage without weakening scope",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-retrieval-readiness/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+    },
+    {
+      "repo": "infra.homelab",
+      "path": "docs/product/changes/active/chg-initial/change.md",
+      "id": "CHG-INITIAL",
+      "title": "Operate and recover the family platform coherently",
+      "status": "draft",
+      "sourceSha": "066ed8ab9a61bed5abfc8fd90757e1bfc392e97f",
+      "url": "https://github.com/juangcarmona/infra.homelab/blob/066ed8ab9a61bed5abfc8fd90757e1bfc392e97f/docs/product/changes/active/chg-initial/change.md",
+      "destinations": [
+        454,
+        248,
+        453,
+        445
+      ],
+      "disposition": "Retain operating requirements and private infra authority; supersede the separate-product/repository recommendation."
+    }
+  ]
+}

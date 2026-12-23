@@ -117,4 +117,9 @@ The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives
 
 ## Proposed storage-provider review
 
-[Nextcloud and the family platform](./nextcloud-family-platform-proposal.md) describes the proposed logical boundaries and physical placement. [CHG-DOCUMENT-STORAGE-PROVIDER](../../product/changes/active/chg-document-storage-provider/change.md) and [#248](https://github.com/juangcarmona/domusmind/issues/248) own the product review. Current local originals and receiver ownership remain as deployed.
+[Nextcloud and the family platform](./nextcloud-family-platform-proposal.md) describes the proposed logical boundaries and physical placement. [CHG-DOCUMENT-STORAGE-PROVIDER](../../product/changes/superseded/chg-document-storage-provider/change.md) and [#248](https://github.com/juangcarmona/domusmind/issues/248) own the product review. Current local originals and receiver ownership remain as deployed.
+
+
+## Integrated platform proposal — issue #442
+
+The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

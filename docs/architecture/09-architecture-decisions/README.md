@@ -44,3 +44,8 @@ New records are listed alphabetically by title, including Proposed records. Thei
 [ADR-0009](../../adr/0009-use-ulid-based-strongly-typed-identifiers.md) (ULID identifiers) is superseded by ADR-0010 and shapes no view; it was never implemented.
 
 [ADR-0013](../../adr/0013-protect-mcp-with-in-process-openiddict.md) remains Proposed, dated 2026-10-20; its MCP authorization design is described in [section 06](../06-runtime-view/README.md). No status change is inferred from implementation.
+
+
+## Proposed integrated platform direction
+
+[ADR-0024](ADR-0024-integrated-platform-and-runtime-boundaries.md) records the owner-selected product/monorepo direction and proposes replacement of ADR-0019's independent-product recommendation. Runtime choices and migration remain subject to #445 review.
