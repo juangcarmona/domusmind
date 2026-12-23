@@ -14,7 +14,7 @@ uses-terms:
 ## Rule
 
 - Agents may post a notice in the family group without being asked, when something in the household's information is useful to the family now.
-- A notice uses only what the whole group may read. It MUST NOT come from recent messages, from another conversation or from what is private to one member.
+- A notice uses only what the whole group may read, except the date and subject of a paper in a family folder (BR-DOCUMENT-DATES-PROPOSED). It MUST NOT come from recent messages, from another conversation or from what is private to one member.
 - A notice may propose a change. Nothing changes until an adult, or the member whom the proposal concerns if that member may make the change, presses the button. That applies to small shopping changes too.
 - An agent MUST NOT repeat a notice that was already given, ignored or answered.
 - Notices respect quiet hours and a daily limit.

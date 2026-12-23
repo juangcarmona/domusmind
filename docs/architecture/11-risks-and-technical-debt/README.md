@@ -58,7 +58,7 @@ bound provider identity. The current implementation is listed below as a deliver
 
 ## Accepted behaviour that is not built
 
-`CHG-PLATFORM-CONSOLIDATION` changed the product definition ahead of the code. Until each slice is delivered, the running product keeps its earlier behaviour. The `pdac-drift` markers in `openspec/specs/` show each difference where it occurs.
+The product changes approved on 23 December 2026 put the definition ahead of the code. Until each slice is delivered, the running product keeps its earlier behaviour. The `pdac-drift` markers in `openspec/specs/` show each difference where it occurs.
 
 | Accepted | Running today | Delivered by |
 | --- | --- | --- |
@@ -67,11 +67,14 @@ bound provider identity. The current implementation is listed below as a deliver
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | Few dates understood, no people, no personal calendars, and it fails when configured agents are stopped | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
+| The family's files live in Nextcloud, and DomusMind understands the chosen folders, finds papers by what they are about and answers with the page | DomusMind stores its own PDF files, with its own upload, permissions and question box. Nextcloud is not installed | To be refined after #445 |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
 | The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
 | Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |
 | Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | On screen, Chats and Inbox are read-only archives. The API still accepts shared threads, `@dm` questions and Inbox proposals | #439 |
 
+<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:8ec0e67e13db0a321701c8415e5a6b5fa41366fd7c8aef317c38f7a0b80d7ea3" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:5a4a20175fb3c0429096db5e5f1571449c78ee3a235ee9bc48cebde8aa807d7a" -->
 <!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:c753415f3267c9096703bf9adaeb63ea2d2850cb627bae757c56240fdab6a798" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:0c4c8393236e6bab9afe199664fd33ec94c3a679db3d1d0536b3460b423a3770" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->

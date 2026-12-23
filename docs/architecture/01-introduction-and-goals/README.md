@@ -21,7 +21,7 @@ Assets is accepted product intent and has no backend module at this revision.
 The product model describes intent; the implementation evidence determines which
 capabilities are delivered. The accepted definition now makes the family's Telegram conversations and private Chats the places to ask and decide, and it retires Inbox. [Section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) lists what is accepted and not built.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ba305b5a01c70682b99bc20a2abbbf5d09d690412ba697cff33c7a17147e4f2f" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:df23ed5a94e78cb1a8e47fe970fdd768746efb4dc05a46cb4bf00c33533574be" -->
 
 The household is the unit around which data and access are
 partitioned: every household-owned record carries its family identifier, and the API

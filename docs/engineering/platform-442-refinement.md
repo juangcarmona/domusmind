@@ -37,11 +37,11 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | Issue | State | What is missing |
 | --- | --- | --- |
 | #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
-| #444 | The first of three Product Changes applied, the other two drafted, with [their impact explained](../product/changes/completed/chg-platform-consolidation/impact-review.md) | D1 to D25 are decided and written into the changes. The two drafts still need review and an explicit apply |
+| #444 | Two of three Product Changes applied, the third drafted, with [their impact explained](../product/changes/completed/chg-platform-consolidation/impact-review.md) | D1 to D25 are decided and written into the changes. The third, on agents and operations, is being refined with the owner |
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [slices](#next-increment). For #438, the first two changes applied |
+| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [slices](#next-increment). #438 needs a new outcome after the Nextcloud decisions |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -70,6 +70,8 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 - Readiness: **ready to refine.** Each needs an estimate and a short plan.
 
 **5. First things the family uses.** The owner confirmed this order on 23 December 2026, on the current repositories and without waiting for the import (E6). All of it is in the family group.
+
+**Paused.** On 23 December 2026 the owner asked to finish the whole definition, then the architecture, then the import, before any feature is programmed. The order below applies after that.
 
 | Order | Slice | Provisional estimate |
 | --- | --- | --- |

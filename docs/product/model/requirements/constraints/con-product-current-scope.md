@@ -27,7 +27,7 @@ The product covers:
 - Tasks, Routines and shared Lists;
 - meal planning and recipes;
 - household-managed things and their obligations, documents, references and history;
-- household documents: private originals, their audience, and answers that cite the page;
+- household documents: answers that cite the page, from the files that the family keeps and shares in Nextcloud;
 - one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive reminders, notices and publications;
 - other private Telegram conversations between members of the household and the DomusMind bot, such as one for the parents;
 - Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
