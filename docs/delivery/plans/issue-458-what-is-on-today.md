@@ -1,55 +1,73 @@
 # What is on today and any day
 
-Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458). It is not implemented. Governing definition: BR-DIRECT-READS-WITHOUT-AGENTS, FR-TELEGRAM-REPLY, UC-TELEGRAM-ASK, TERM-TELEGRAM-ATTRIBUTION, BR-AGENDA-MEMBER-SCOPE-PLANS and [ADR-0025](../../architecture/09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md).
+Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) and [#466](https://github.com/juangcarmona/domusmind/issues/466). Nothing here is implemented. It needs the draft change [Complete and helpful answers about the Agenda](../../product/changes/active/chg-agenda-answers/change.md), except where noted.
 
-**Estimate: 5**, medium confidence. All the work is in DomusMind; Herd does not change.
+## What the member gets
 
-## What happens today
+- "Qué toca hoy": everything that is on, with times and people, told by time, by person or as a short account of the day. The agent chooses.
+- A reminder of what matters next: early tomorrow, something urgent in the next three days, or the weekend.
+- "Qué hay en la agenda", without a day: today.
+- "Qué tengo hoy": also all my Outlook calendars. Others see only when I am busy.
+- If the agents are stopped, the same complete day as a plain list.
 
-Checked in the code on 23 December 2026.
+## What the bot does today
 
-| Question or need | Result |
-| --- | --- |
-| "Qué toca hoy", with the agents running | DomusMind works out the day itself, then asks Herd for the same day and discards Herd's answer except to compare it ([`TelegramOwlAgenda.cs`](../../../src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramOwlAgenda.cs)) |
-| The same question, when Owl is configured but stopped | "No he podido consultar la Agenda". The accepted rule requires an answer |
-| "Qué hay en la agenda el jueves" | The next seven days, not Thursday |
-| "Qué toca el 14 de enero" | Not recognised. It goes to the change flow or asks for a clearer question |
-| "Qué hay hoy por la mañana" | Tomorrow, because "mañana" is read as a day |
-| "Qué tiene Vera el jueves" | Not recognised. There is no filter by person |
-| Who takes part in a Plan | Not shown |
-| A list item with a due date that also repeats | Its repeats are missing. The lists specification includes them |
-| First words of the answer | The person who asked, then the producer. The definition puts the agent, or DomusMind, first |
+Read in the code on 23 December 2026, not tried in the family group.
 
-**Baseline.** 13 questions were answered in the family group from 21 to 23 December, all confirmed. From the message to the first send attempt: median 2.8 s, maximum 4.5 s. This covers every kind of read, because the kind is not stored, and Telegram times have one-second precision.
+| The member asks | Expected | Today |
+| --- | --- | --- |
+| Qué hay en la agenda el jueves | Thursday | The next seven days. It does not know weekdays |
+| Qué hay hoy por la mañana | Today | Tomorrow. It reads "mañana" as a day |
+| Qué toca el 14 de enero | That day | Not understood |
+| Qué tiene Vera el jueves | Vera's Thursday | Not understood. It cannot search by person |
+| Qué toca hoy, with the agents configured but stopped | The day | "No he podido consultar la Agenda" |
 
-## Changes
+It also leaves out who takes part in a Plan and some repeats of list items that have a due date.
 
-1. **Answer without agents.** Remove `TelegramOwlAgenda` and its registration, so every plain Agenda question goes to the direct read. Shopping topics in Herd are not affected: an Agenda read never changes the current list. Replace the test `Household_agenda_requires_a_valid_Rooster_proposal_for_the_admitted_day` with one that stops Herd and still gets the day.
-2. **Understand days.** In [`TelegramQuestion.cs`](../../../src/backend/DomusMind.Application/Features/Chats/Telegram/TelegramQuestion.cs), move day reading to its own small type, which #459 can reuse:
-   - weekdays, "pasado mañana", "ayer", "14 de enero" and "14/1";
-   - "por la mañana" and "de la mañana" never mean tomorrow;
-   - a weekday is its next date, counting today; a date without a year is its next occurrence;
-   - an impossible date is asked about. The answer always shows the full date, so a wrong guess is visible.
-3. **Ask about a person.** "Qué tiene Vera el jueves" and "qué tengo hoy" show that person's Plans, tasks and routines, plus household Plans without participants. Names match the preferred or full name of current members. No match or two matches: the bot asks.
-4. **Show who.** Add participants to Plans in the shared projection, using preferred names everywhere. "Miembro a miembro" groups the day by person, shows each person once and says who is free. Household entries appear once, apart.
-5. **Same content as the web.** Add the missing repeats. A test builds one household and compares the bot's day with the weekly grid.
-6. **Name first.** Direct answers start with "DomusMind:".
+**Baseline.** 13 questions of any kind were answered in the family group from 21 to 23 December. From the message to the first send attempt: median 2.8 s, maximum 4.5 s.
 
-The scheduled summary uses the same day view, so it also gains participants. Personal external calendars stay out, and the answer says so.
+## How it works
 
-## Accepted differences from the web
+DomusMind collects the facts and an agent tells them. The agent never looks for data by itself, so it cannot show what it should not.
 
-The bot omits what is finished, archived, private or from a personal external calendar. It reads list reminders in the household's time zone; the weekly grid uses UTC, so a reminder near midnight can fall on another day there. That web defect is outside this slice.
+1. DomusMind works out the day and the person, checks who is present, and reads that day and the days ahead.
+2. It replaces other people's personal calendar entries with busy times **before** anything reaches an agent.
+3. The agent writes the answer from those facts, marked as "asked" or "ahead", and returns which facts it used.
+4. DomusMind checks the text: every asked entry is there, with its time and people, and no other time or name appears. If the check fails, the agent is late or it is stopped, the member gets the plain list.
+
+This is product behaviour and a contract between two parts of DomusMind. Whether the agents run inside the backend or as their own service stays in #445 (A3) and does not change this plan.
+
+## Delivery 1: the complete day (#458)
+
+Estimate: **8**, medium confidence. One pull request.
+
+1. Answer plain Agenda questions without waiting for the agents. *Already required by the accepted definition.*
+2. Understand weekdays, "pasado mañana", "14 de enero", "14/1" and "por la mañana". A weekday is its next date, counting today. A question without a day is about today.
+3. Ask about oneself or another person, by preferred or full name. If no name or two names match, the bot asks.
+4. Show who takes part, and the missing repeats.
+5. Include personal calendars: complete for their owner, busy time for others. Outlook entries do not yet record whether they are marked as free, so the import must keep it. That needs a migration and a new sync.
+6. Start the answer with "DomusMind:".
+
+The accepted differences from the web Agenda are finished, archived and private items, and personal calendars as busy time.
+
+## Delivery 2: told by an agent (#466)
+
+Estimate: **8**, low confidence until the first try with the local model. It needs delivery 1.
+
+1. Read the days ahead and mark which facts were asked for.
+2. Extend the existing agent route for Agenda answers with people, days ahead and the list of facts used. One shared contract fixture for both sides.
+3. Check the text and fall back to the plain list.
+4. Test with twenty questions over prepared days, with the model that is really used.
 
 ## Evidence
 
-- Unit tests for each phrase above, on fixed dates that include a year change and both clock changes.
-- PostgreSQL tests: Herd stopped, person filter, repeated name, free member, repeats, private list excluded, and parity with the weekly grid.
-- Regression: shopping, document and change requests still take their own path.
-- Real group, after deployment: ten questions by the family, compared with the web, and the same timing query. Target, **not yet agreed**: 5 s for 95 of 100 answers.
+- Phrases above on fixed dates, including a year change and both clock changes.
+- PostgreSQL: agents stopped, two calendars, busy times without titles in the answer **and in what the agent receives**, a private list excluded, repeated names, and the same day as the web.
+- Agent text with an entry removed, a wrong time or an invented name: each one is replaced by the plain list.
+- Real group, after deployment: ten questions by the family, compared with the web, and the same timing query.
 
-## Delivery
+Proposed limits, **not agreed**: 5 s for the plain list and 15 s when an agent writes it, for 95 of 100 answers. An answer told by an agent will be slower than today's.
 
-One pull request, with an OpenSpec change that updates the Telegram specification and removes its attribution drift marker. No migration and no new setting. Rollback is the previous image. Deployment is a separate decision by the owner.
+## Rollback
 
-**Order:** changes 1 and 2 already improve daily use and can be reviewed first in the same pull request; 3 to 6 follow.
+Delivery 2 has a switch back to the plain list. Delivery 1 goes back to the previous image; the added column can stay. Deployment is a separate decision by the owner.

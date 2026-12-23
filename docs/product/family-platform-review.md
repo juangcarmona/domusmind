@@ -3,6 +3,7 @@
 [DomusMind #442](https://github.com/juangcarmona/domusmind/issues/442) is the authoritative planning epic. The owner selected one product and monorepo; process/database/broker/packaging decisions remain open.
 
 - Three Product Changes, in order: [scope and family conversation](changes/completed/chg-platform-consolidation/change.md), [household documents and answers](changes/active/chg-household-documents-and-answers/change.md), and [agents and operations](changes/active/chg-platform-agents-and-operations/change.md). The first is approved and applied; the other two are drafts.
+- A fourth, smaller draft: [complete and helpful answers about the Agenda](changes/active/chg-agenda-answers/change.md).
 - [Impact on the accepted definition](changes/completed/chg-platform-consolidation/impact-review.md).
 - [All 27 source proposals and destinations](changes/completed/chg-platform-consolidation/source-map.md).
 - [Baseline inventory](../engineering/platform-443-baseline.md) of code, running services, data and open work.
