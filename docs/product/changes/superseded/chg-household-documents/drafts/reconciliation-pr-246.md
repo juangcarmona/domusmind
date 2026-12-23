@@ -26,4 +26,4 @@ Las cifras son propuestas para el ensayo sintético. Requieren decisión antes d
 
 La [matriz móvil y menú de pruebas](design/surfaces/documents.md) definen el ensayo de A y B. La lectura del PDF se puede repetir localmente con un extractor estricto y el texto del martes como control. El [piloto sintético](synthetic-pilot.md) registra el recorrido implementado, los límites del ensayo y la recuperación para revisión. La aprobación de producto y la aceptación operativa siguen pendientes.
 
-[ADR-0017 propuesto](../../../../../architecture/09-architecture-decisions/ADR-0017-own-documents-and-project-search.md)
+[ADR-0017 propuesto](../../../../../architecture/09-architecture-decisions/archive/ADR-0017-own-documents-and-project-search.md)

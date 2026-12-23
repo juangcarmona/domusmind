@@ -16,7 +16,7 @@ that belongs to the product model.
 | Product intent: actors, requirements, rules, constraints, quality requirements, domain terms | [`docs/product/model/`](../product/model/) (ProductShape) |
 | How the surfaces look and behave on screen | [`docs/design/`](../design/README.md) |
 | How the system realises that intent | `docs/architecture/` (this directory) |
-| Rationale and consequences of significant decisions | [Section 09 ADR index](09-architecture-decisions/README.md); legacy accepted records remain in [`docs/adr/`](../adr/README.md) |
+| Rationale and consequences of significant decisions | [Section 09 ADR index](09-architecture-decisions/README.md): one collection, renumbered from ADR-0001 on 23 December 2026, with superseded and never-accepted records in its `archive/` |
 | Behaviour specifications per capability | [`openspec/specs/`](../../openspec/specs/) |
 | Implementation reality | [`src/`](../../src/), [`tests/`](../../tests/), [`deploy/`](../../deploy/), [`.github/workflows/`](../../.github/workflows/) |
 

@@ -83,7 +83,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 
-[ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) lets DomusMind store conversations. No code stores them yet, and other conversations need a migration.
+[ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md) lets DomusMind store conversations. No code stores them yet, and other conversations need a migration.
 
 ## Gaps against the product model
 
@@ -111,4 +111,4 @@ External calendars refresh only through the background worker and manual sync; t
 
 ## Integrated platform proposal — issue #442
 
-The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

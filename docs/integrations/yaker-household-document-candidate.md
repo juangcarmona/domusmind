@@ -49,7 +49,7 @@ DomusMind first checks that the exact returned pair was in the authorized reques
 
 Agree the version negotiation, member-scope size and latency budget, expiry and operation conflict semantics, and line-to-page contract. Prove an allowed Spanish near match survives an excluded exact match in both search modes, empty and missing scope differ, and a same key in another domain never appears. Replace the menu and verify a stale pair returns no text. Revoke a read while a result is in flight and show that DomusMind drops it. Restore Yaker from before a withdrawal and verify reconciliation before any reader resumes.
 
-Candidate authority references are [Yaker’s current isolation rule](https://github.com/juangcarmona/yaker/blob/b64b7c78aeaf868ea4b87c2a16414c796b27b6e0/docs/product/model/business-rules/br-isolation.md) and [DomusMind ADR-0017](../architecture/09-architecture-decisions/ADR-0017-own-documents-and-project-search.md). No wire field or activation is approved by this proposal.
+Candidate authority references are [Yaker’s current isolation rule](https://github.com/juangcarmona/yaker/blob/b64b7c78aeaf868ea4b87c2a16414c796b27b6e0/docs/product/model/business-rules/br-isolation.md) and archived [DomusMind ADR-0017](../architecture/09-architecture-decisions/archive/ADR-0017-own-documents-and-project-search.md). No wire field or activation is approved by this proposal.
 
 ## Local conformance example
 

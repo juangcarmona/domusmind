@@ -16,7 +16,7 @@ HerdDocumentAnswers__ClientPrivateKeyFile=/run/herd-documents/domusmind.key
 
 Keep the Documents pilot and Yaker restricted reader configured for the same synthetic household. Mount the dedicated trust and client files read-only, with private file permissions. Herd must enroll the exact leaf, household and member with the document-answer purpose. The Agenda and Lists specialist uses separate configuration and grants.
 
-Run the question and Herd client tests in `DomusMind.Infrastructure.Tests` with a disposable Linux PostgreSQL database. The mobile browser fixture in `household-onboarding.e2e.ts` exercises the answer, insufficient evidence, outage and scope changes with controlled responses. A connected pilot check needs the separately admitted Herd listener and the restricted Yaker runtime. See [ADR-0021](../architecture/09-architecture-decisions/ADR-0021-compose-answers-from-authorized-document-evidence.md).
+Run the question and Herd client tests in `DomusMind.Infrastructure.Tests` with a disposable Linux PostgreSQL database. The mobile browser fixture in `household-onboarding.e2e.ts` exercises the answer, insufficient evidence, outage and scope changes with controlled responses. A connected pilot check needs the separately admitted Herd listener and the restricted Yaker runtime. See archived [ADR-0021](../architecture/09-architecture-decisions/archive/ADR-0021-compose-answers-from-authorized-document-evidence.md).
 
 ## Telegram group pilot
 

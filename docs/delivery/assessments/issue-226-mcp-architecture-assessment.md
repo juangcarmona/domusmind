@@ -29,7 +29,7 @@ Repository findings were checked against source, tests, accepted ADRs, deploymen
 
 Relevant repository evidence:
 
-- [ADR-0002: Keep authentication local and separate from member identity](../../adr/0002-keep-authentication-local-and-separate-from-member-identity.md) and [ADR-0004: modular monolith](../../adr/0004-build-a-domain-centric-modular-monolith.md).
+- [ADR-0002: Keep authentication local and separate from member identity](../../architecture/09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md) and [ADR-0004: modular monolith](../../architecture/09-architecture-decisions/ADR-0004-build-a-domain-centric-modular-monolith.md).
 - [Building block view](../../architecture/05-building-block-view.md), [crosscutting concepts](../../architecture/08-crosscutting-concepts.md), and [deployment view](../../architecture/07-deployment-view.md).
 - API composition and middleware in `src/backend/DomusMind.Api/Program.cs`; JWT setup in `src/backend/DomusMind.Infrastructure/Auth/AuthInfrastructureExtensions.cs`; token issue/refresh in `AccessTokenGenerator.cs` and `RefreshTokenStore.cs`.
 - Family grants in `FamilyAuthorizationService.cs`, `FamilyAccessGranter.cs`, `UserFamilyAccessReader.cs`, `UserFamilyAccess.cs`, and `UserFamilyAccessConfiguration.cs`; user/member linkage in `AuthUser.cs`, `FamilyMember.cs`, and their persistence configurations.

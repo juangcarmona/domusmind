@@ -15,17 +15,17 @@ This glossary defines architecture terms only. Household and business terms (hou
 | Command | Explicit request to change state, implementing `ICommand<TResponse>`; one command modifies one aggregate. |
 | Command handler | `ICommandHandler<TCommand, TResponse>` implementation in a slice; loads one aggregate through EF Core, calls it, writes its events to the event log and saves. Handlers never call other handlers. |
 | Context exception | Per-module exception carrying an error code (for example `ListException`) that a controller maps to an HTTP status. |
-| Dispatcher | Internal mediator (`ICommandDispatcher`, `IQueryDispatcher`, `IDomainEventDispatcher`) that resolves the handler for a message from dependency injection; see [ADR-0001](../../adr/0001-use-an-internal-application-mediator.md). |
-| Domain event | Immutable record of a fact that has happened in an aggregate, implementing `IDomainEvent`; see [ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md). |
+| Dispatcher | Internal mediator (`ICommandDispatcher`, `IQueryDispatcher`, `IDomainEventDispatcher`) that resolves the handler for a message from dependency injection; see [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md). |
+| Domain event | Immutable record of a fact that has happened in an aggregate, implementing `IDomainEvent`; see [ADR-0008](../09-architecture-decisions/ADR-0008-collaborate-across-modules-through-persisted-domain-events.md). |
 | Domain event handler | `IDomainEventHandler<TEvent>` implementation through which one module reacts to another module's event; none exist yet (see [11](../11-risks-and-technical-debt/README.md)). |
 | Event log | Append-only `event_log` table holding every persisted domain event with its type, module, time and JSON payload. |
-| Member identity | The domain member inside a family, distinct from the authentication user that signs in; see [ADR-0002](../../adr/0002-keep-authentication-local-and-separate-from-member-identity.md). |
+| Member identity | The domain member inside a family, distinct from the authentication user that signs in; see [ADR-0002](../09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md). |
 | Module | A bounded context realised as a folder per context in each backend project (`Features/<Context>` in Application, `<Context>` in Domain), not as a separate deployable. |
 | Projection | Query-time composition of rows from one or more modules into a read model; nothing about it is persisted. |
 | Query | Explicit read request implementing `IQuery<TResponse>`, handled by an `IQueryHandler` that projects with `AsNoTracking()` and never changes state. |
 | Read model | Response shape built by a projection for one surface, such as the weekly grid or the enriched timeline. Read models are not aggregates. |
 | Slice | Vertical capability folder under `Features/<Context>/<Capability>` holding the command or query, its handler and its response mapping. |
-| Strongly typed identifier | Per-aggregate `readonly record struct` wrapping a `Guid` (for example `TaskId`), so identifiers of different aggregates cannot be mixed; see [ADR-0010](../../adr/0010-use-guid-backed-strongly-typed-identifiers.md). |
+| Strongly typed identifier | Per-aggregate `readonly record struct` wrapping a `Guid` (for example `TaskId`), so identifiers of different aggregates cannot be mixed; see [ADR-0009](../09-architecture-decisions/ADR-0009-use-guid-backed-strongly-typed-identifiers.md). |
 | Temporal projection | The read-side inclusion of list items with timing in the Agenda read models, without transferring ownership from the Lists module. |
 
 ## Architecture terms that realise product terms
@@ -56,4 +56,4 @@ Imported external calendar entries are stored as read-only `ExternalCalendarEntr
 
 ## Integrated platform proposal — issue #442
 
-The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

@@ -2,7 +2,7 @@
 
 For review by **juangcarmona/herd**, GitHub ID **1491140602**, at `44a9cdccf2726ace0ff37a26ab63a0e391f5e5f1`. DomusMind is **juangcarmona/domusmind**, GitHub ID **1176806574**, at `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. First qualify the existing named Shepherd grant under [DomusMind #387](https://github.com/juangcarmona/domusmind/issues/387) and the existing family Agenda under [#401](https://github.com/juangcarmona/domusmind/issues/401). The channel flow here is a separate proposed Product Change, aligned with [Herd #66](https://github.com/juangcarmona/herd/issues/66).
 
-This is the separate proposed private Shepherd channel in ADR-0018. For explicit requests to the existing family bot, see the [optional group specialist contract](herd-family-specialist-candidate.md). The group stays on the DomusMind receiver.
+This is the separate proposed private Shepherd channel in archived ADR-0018. For explicit requests to the existing family bot, see the [optional group specialist contract](herd-family-specialist-candidate.md). The group stays on the DomusMind receiver.
 
 ## One adult, one read and one destination
 
@@ -22,7 +22,7 @@ Keep payload and answer out of durable Pack/operator history and telemetry. Reco
 
 Use an invited adult, explicit selected-child grant, private test bot and synthetic items for an included and excluded subject. Observe a one-day successful read and phone receipt. Deny a different adult, unlinked or forwarded request, another bot or chat, out-of-scope subject and duplicate update. Revoke once after read and before delivery and verify zero content sends. Exercise unknown time zone, unavailable source, restart and uncertain send. Verify that neither prompts nor answers appear in Pack, logs or traces. Qualify revocation of the base Shepherd grant independently in #387.
 
-See the [proposed channel decision](../architecture/09-architecture-decisions/ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md) and [Herd’s existing runbook](https://github.com/juangcarmona/herd/blob/44a9cdccf2726ace0ff37a26ab63a0e391f5e5f1/docs/operations/shepherd-domusmind.md).
+See the archived [proposed channel decision](../architecture/09-architecture-decisions/archive/ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md) and [Herd’s existing runbook](https://github.com/juangcarmona/herd/blob/44a9cdccf2726ace0ff37a26ab63a0e391f5e5f1/docs/operations/shepherd-domusmind.md).
 
 ## DomusMind provider fixture v1
 

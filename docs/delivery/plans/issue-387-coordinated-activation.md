@@ -183,7 +183,7 @@ Observed on 2026-12-13:
 The owner approved and authorized native application of the narrow
 [Product Change](../../product/changes/completed/chg-shepherd-agenda-activation/change.md)
 on 2026-12-13, including its six unaffected-impact judgments and Europe/Madrid.
-[ADR-0014](../../adr/0014-supervise-selected-child-shepherd-activation.md) records
+[ADR-0014](../../architecture/09-architecture-decisions/ADR-0012-supervise-selected-child-shepherd-activation.md) records
 the accepted limited in-process OAuth pilot. This decision supplies no adult
 consent, selected children, deployed revision or live acceptance.
 
