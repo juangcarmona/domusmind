@@ -1,9 +1,9 @@
 ---
 id: CHG-PLATFORM-AGENTS-AND-OPERATIONS
 type: product-change
-title: "Govern agents, memory, integrations and recovery on the platform"
+title: "Agents that remember, help and stay under the family's control"
 status: draft
-base-revision: 120f779911d938e8dad292ef1e68b3168349ee78
+base-revision: 463e228b5559766dfca06d2ec62eee2a14a97c54
 operations:
   add:
     - ACT-AGENT-WORKLOAD
@@ -11,137 +11,191 @@ operations:
     - BC-AGENTS
     - BC-KNOWLEDGE
     - BR-AGENT-WORK-IS-GRANTED
-    - BR-CONFIGURED-IS-NOT-AUTHORIZED
-    - BR-HOME-ACCESS
+    - BR-HOUSEHOLD-CONNECTIONS
     - BR-KNOWLEDGE-CLASSIFICATION
     - BR-MEMORY-IS-NOT-AUTHORITY
     - BR-NO-CIRCULAR-AUTOMATION
+    - BR-OWL-SPEAKS
+    - BR-PERSONAL-AGENT-LIMITS
+    - BR-REMEMBERED-FACTS
     - BR-REMOVAL-SURVIVES-RESTORE
     - BR-SEARCH-ONLY-WITHIN-SCOPE
     - BR-SKILL-ACTIVATION
+    - BR-STANDING-PERMISSION
+    - BR-STOPPING-AGENTS
     - BR-TRIGGER-IS-NOT-PUBLICATION
+    - BR-WEB-LOOKUP
     - FR-AGENT-COLLABORATION
     - FR-AGENT-GRANTS
     - FR-AGENT-MEMORY
     - FR-AGENT-SKILL-CHANGES
-    - FR-HOME-ACTIONS
-    - FR-HOME-READINGS
-    - FR-INTEGRATION-CONNECTIONS
-    - FR-NODE-OBSERVATIONS
+    - FR-HOUSEHOLD-KNOWLEDGE
+    - FR-PERSONAL-AGENTS
+    - FR-REMEMBERED-FACTS
     - FR-RETRIEVAL-READINESS
+    - FR-STANDING-PERMISSIONS
+    - FR-STOP-AGENTS
+    - FR-WEB-LOOKUP
     - FR-WORK-TRIGGERS
-    - JRN-RECOVER-AFTER-POWER-CUT
     - LC-AGENT-SKILL
     - LC-WORK-TRIGGER
+    - QR-AGENTS-HELP-AT-HOME
     - QR-KNOWLEDGE-RELEVANCE
-    - QR-PLATFORM-RECOVERY
-    - QR-PLATFORM-TELEMETRY-PRIVACY
-    - SB-HOME-GARAGE-REFUSED-IN-GROUP
-    - SB-HOME-LIGHTS-CONFIRMED
-    - SB-HOME-RESULT-UNKNOWN
     - TERM-AGENT-MEMORY
     - TERM-AGENT-SKILL
-    - TERM-INTEGRATION-CONNECTION
+    - TERM-FAMILY-AGENT
+    - TERM-HOUSEHOLD-CONTACT
     - TERM-NAMED-AGENT-GRANT
-    - TERM-SECURITY-DEVICE
+    - TERM-PERSONAL-AGENT
+    - TERM-REMEMBERED-FACT
+    - TERM-STANDING-PERMISSION
     - TERM-WORK-TRIGGER
-    - UC-ASK-ABOUT-THE-HOME
+    - UC-ASK-WHAT-THE-FAMILY-KNOWS
     - UC-CHANGE-AGENT-SKILL
     - UC-CONTINUE-AGENT-WORK
-    - UC-CONTROL-HOME-DEVICE
+    - UC-CREATE-PERSONAL-AGENT
+    - UC-GIVE-STANDING-PERMISSION
     - UC-GRANT-AGENT-ACCESS
-    - UC-INSPECT-PLATFORM-NODES
-    - UC-MANAGE-INTEGRATION-CONNECTION
+    - UC-MANAGE-REMEMBERED-FACTS
     - UC-MANAGE-WORK-TRIGGER
-    - UC-RECOVER-PLATFORM
-  modify: []
+    - UC-STOP-AGENTS
+  modify:
+    - BC-CHATS
+    - BR-AGENT-INITIATIVE
+    - BR-CALENDAR-WHO-PLANS-FOR-WHOM
+    - BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
+    - BR-FAMILY-ACTION-CONFIRMATION
+    - BR-HOUSEHOLD-CONTENT-PROCESSING
+    - BR-TELEGRAM-CONVERSATIONS
+    - CON-PRODUCT-CURRENT-SCOPE
+    - CON-PRODUCT-NO-MAGIC-AUTOMATION
+    - CON-PRODUCT-NON-GOALS
+    - FR-SHEPHERD-CHILD-AGENDA
+    - FR-TELEGRAM-NOTICES
+    - FR-TELEGRAM-REPLY
+    - QR-TELEGRAM-PRIVACY
+    - SB-NOTICE-PROPOSES
+    - TERM-TELEGRAM-ATTRIBUTION
+    - TERM-TELEGRAM-GROUP-ANSWER
+    - UC-AUTHORIZE-SHEPHERD-CHILD-AGENDA
+    - UC-TELEGRAM-ASK
+    - UC-TELEGRAM-GIVE-NOTICE
   remove: []
 ---
 
 ## Problem
 
-The platform will include specialist agents, their memory and skills, connections to the family's homes, schedules and several machines. The previous draft described them with three use cases that shared the same text and with requirements that referred to "current" behaviour in other repositories. It lost rules that already existed there, such as what makes a handoff complete, or that an agent cannot approve its own permissions.
+One person still has to remember everything and tell each tool again. Agents can help only if the family knows what they remember, what they may do alone and how to stop them. The earlier draft covered permissions and schedules for whoever runs the platform. It did not say which agents the family has, what they learn about it, or what the family gets.
 
 ## Intended Product Outcome
 
-Agents save the family work. Anyone in the family can ask what is happening at home and use its devices after one confirmation. An adult can see and stop what an agent may read. Small improvements activate themselves after an independent check, and can be undone. When the power returns, everything starts by itself.
+The family talks to Owl and says things once. Owl passes the work to other animals, each with its own character. They remember what they are told, connect papers, things and people, warn in time, and change nothing that nobody decided. Anyone can see and correct what is remembered, and any adult can stop them.
 
 ## Rationale
 
-- **Few artifacts, each with a source.** Every rule comes from a Herd, YAKER or infrastructure proposal, from #442, or from the decisions below. The [source map](../../completed/chg-platform-consolidation/source-map.md) gives its origin.
-- **One name for each person.** The proposals used five names for a household member and four for an operator. This change adds one operator and one agent.
-- **Connections have facts, not a sequence.** Configured, enabled, authorized and verified can each change alone, so there is no connection lifecycle.
-- **Homes can be used; machines are only observed.** Herd's accepted definition forbids general infrastructure changes, and this change keeps that.
+- **One voice.** The family should not have to know which agent to ask.
+- **Say it once, and stay in control.** Remembering without asking saves work. Saying what was remembered, for whom, and how to undo it keeps trust.
+- **Private stays private.** Only what is said in the family group belongs to everyone.
+- **A yes can last.** An adult can allow a small change for good. Anything that cannot be undone is always asked.
+- **Operator rules stay.** Rules on grants, schedules, search and removal come from the Herd and YAKER proposals. The [source map](../../completed/chg-platform-consolidation/source-map.md) gives their origin.
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim, with their dictation errors.
+Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
-| D11 | What may agents do with homes and machines? | Read and act at home; machines are read-only. Any device can be used, always after a confirmation, by every linked member. After hearing that a child or an unlocked phone could open the door: locks, doors, alarm, cameras' controls and gas are for adults only, and only from Chats | BR-HOME-ACCESS, UC-CONTROL-HOME-DEVICE, FR-HOME-ACTIONS |
-| D12 | Who activates an improvement that an agent proposes? | "Pues realmente no lo sé, o sea, idealmente me gustaría que fuera algo automático. Es decir, la C. Igual podríamos tener algún tipo de verificador con un score de blast radius de cierta skill y en algún caso concreto pedirle a un operador o en el grupo de familia si eso se aprueba o no." | BR-SKILL-ACTIVATION, LC-AGENT-SKILL. The rule that an agent never judges its own work stays |
-| D13 | What recovery do you want after a power cut? | "pues en cuanto vuelva la luz (…) que se arranque todo." | QR-PLATFORM-RECOVERY, UC-RECOVER-PLATFORM. No time or data limit was given |
+| D12 | Who activates an improvement that an agent proposes? | "Pues realmente no lo sé, o sea, idealmente me gustaría que fuera algo automático. Es decir, la C. Igual podríamos tener algún tipo de verificador con un score de blast radius de cierta skill y en algún caso concreto pedirle a un operador o en el grupo de familia si eso se aprueba o no." D66 completes it | BR-SKILL-ACTIVATION, LC-AGENT-SKILL |
 | D14 | What happens when a scheduled job cannot run? | "si no se puede ejecutar, en el timeout, avisar y decir, oye, no me he podido ejecutar. No me he podido ejecutar por esto. Y podría saber la causa o podría no saber la causa, ¿vale? Y debería ofrecer al usuario la posibilidad de reintentar" | BR-TRIGGER-IS-NOT-PUBLICATION, FR-WORK-TRIGGERS |
-| D15 | How far can an adult's grant to an agent go? | "Los menores están supeditados a los padres. Esto es de familia. Ninguno de mis hijos me va a ocultar nada (…) Tampoco sus conversaciones. (…) No le pongas puertas al campo." Then confirmed: managers can read everything that belongs to a child, and the child knows | BR-AGENT-WORK-IS-GRANTED here, and BR-CHILD-INFORMATION-OPEN-TO-MANAGERS in the platform change |
-| D16 | Who decides what can be asked about a home? | "Por defecto, todo, pero que en algún sitio podamos tener un lugar para listar sensores conocidos y restringir, vale." Then, for camera images: also in the group, knowing that Telegram keeps them | BR-HOME-ACCESS, FR-HOME-READINGS |
+| D15 | How far can an adult's grant to an agent go? | Managers can read everything that belongs to a child, and the child knows. Quoted in the platform change | BR-AGENT-WORK-IS-GRANTED |
+| D50 | Which agents should the family know? | "A mí siempre me gustó la noción de que son animales. Creo que OWL es el único que debería estar a la vista. Al menos en Telegram. (…) Es un juego bonito, pero lo que no veo es el pastor, el shepherd. O todos animales o ninguno. (…) cada animal tiene cierto tipo de personalidad y eso le caracteriza para hacer cierto tipo de acción." Professions or another idea would also do | TERM-FAMILY-AGENT |
+| D51 | Which animal replaces Shepherd? | "me quedo con el elephante, porque nunca olvida" | TERM-FAMILY-AGENT |
+| D52 | Where are the other animals seen? | Owl signs everything in Telegram and says who helped when asked. The web app shows them. **This replaces the part of D20 that named the answering agent** | BR-OWL-SPEAKS |
+| D53 | How is the family's work shared out? | Two more: Squirrel for meals and shopping, Beaver for things, papers and contacts | TERM-FAMILY-AGENT |
+| D54 | And agents that help one person, such as Cricket and Dolphin? | Each adult can have their own, in private | TERM-PERSONAL-AGENT |
+| D55 | Who can create an agent? | "en principio cualquiera podría crear su bot". Then: children too, with the same limits as their owner, and parents can see a child's | BR-PERSONAL-AGENT-LIMITS |
+| D56 | How does a member talk to a personal agent? | In their private conversation and the web app, where it signs with its own name. Never in the family group | BR-OWL-SPEAKS |
+| D57 | Which help without asking matters first? | All four offered: tomorrow, in the afternoon; the week, on Sunday; meals and shopping; papers and due dates. And: "En algún momento tendremos integraciones con sistemas externos, con MCPs, con APIs, búsqueda, navegación web, etc." | BR-AGENT-INITIATIVE |
+| D58 | How do agents learn about the family? | They remember and say so, with Undo, and only from what is said to them | BR-REMEMBERED-FACTS |
+| D59 | Who can use what they remember? | First, that everything belongs to the family. After hearing that a present mentioned in private could come out in the group: what is private stays private, and only what is said in the family group is for everyone | BR-REMEMBERED-FACTS |
+| D60 | How long does it last? | Until it changes or is removed. Temporary things end by themselves, and Owl asks about old ones | BR-REMEMBERED-FACTS |
+| D61 | Who can see and change it? | Everyone sees what is the family's. Adults change it, and each member what is about them | BR-REMEMBERED-FACTS |
+| D62 | Is there anything it should not keep without asking? | It asks first about health, money, personal problems and arguments. Never passwords | BR-REMEMBERED-FACTS |
+| D63 | What should the family be able to ask about its home? | All four offered: everything about a thing, everything about a person, whom we deal with, and what happened and when | FR-HOUSEHOLD-KNOWLEDGE |
+| D64 | What does an agent do when it finds a connection? | It connects by itself and can be corrected. It creates something new only after a yes | BR-HOUSEHOLD-CONNECTIONS |
+| D65 | What may agents do alone? | Read, organise and prepare, and also what an adult allows for good. Only for what one button can undo. Never doors, money, deleting files or writing to outsiders | BR-STANDING-PERMISSION |
+| D66 | What is a small improvement? | One that changes only how an agent understands or explains something, when all it does with it can be undone | BR-SKILL-ACTIVATION |
+| D67 | Who can stop the agents? | Any adult stops them, all or one. A manager starts them again. Memory stays, and unfinished work waits for someone | BR-STOPPING-AGENTS |
+| D68 | May agents use the internet? | Yes, public pages, without sending the family's data. No buying, booking or forms | BR-WEB-LOOKUP |
+| D69 | When does this work at home? | All four offered: nobody repeats things, warnings arrive in time, the whole family uses it, and it answers about the home | QR-AGENTS-HELP-AT-HOME |
+| D70 | One draft or two? | Two: agents and memory here, homes and machines apart | The [other draft](../chg-homes-and-platform-operation/change.md) |
 
 ## Affected Product Areas
 
-Two new areas: agents and platform operation, and knowledge and memory. No accepted artifact changes. Tracking: [#448](https://github.com/juangcarmona/domusmind/issues/448) to [#454](https://github.com/juangcarmona/domusmind/issues/454).
+Two new areas: agents, and knowledge and memory. Accepted rules on the family conversation change where Owl speaks, where a standing permission replaces a confirmation, and where a family fact can be used outside the group. A child still gains no power that the child did not have. Tracking: [#448](https://github.com/juangcarmona/domusmind/issues/448), [#449](https://github.com/juangcarmona/domusmind/issues/449), [#450](https://github.com/juangcarmona/domusmind/issues/450) and [#452](https://github.com/juangcarmona/domusmind/issues/452).
 
-Herd's 102 accepted artifacts and YAKER's 16, as well as the memory model in YAKER #10, are **not** imported here. When their code is imported under [#446](https://github.com/juangcarmona/domusmind/issues/446), each model needs its own Product Change that maps it to these areas. Known conflicts to resolve then: Herd's CON-NO-REAL-MUTATION, which allows no action on devices, and its code, which leaves cameras out; YAKER's CON-INDEPENDENCE, Herd's CON-TRUSTED-LAN-BASELINE, and which artifacts of BC-RETRIEVAL move to BC-KNOWLEDGE.
+The accepted definitions of Herd and YAKER are **not** imported here. Each needs its own Product Change when its code is imported under [#446](https://github.com/juangcarmona/domusmind/issues/446). Still to resolve then: YAKER's CON-INDEPENDENCE, and which artifacts of BC-RETRIEVAL move to BC-KNOWLEDGE.
+
+Before this change is approved, the accepted artifacts that it touches without changing must be listed as unaffected. The validator names them.
 
 ## Open Questions
 
-No question blocks the review of this change. These details are still open, and the draft states what it assumes:
+Nothing blocks the review. The draft assumes these details, which the owner has not been asked:
 
-- **Reach of a skill change (D12).** Nobody has defined how it is measured. Automatic activation stays off until the owner accepts a method under [#449](https://github.com/juangcarmona/domusmind/issues/449). The draft lists what is never small.
-- **Unknown devices, scenes and scripts.** They count as security devices until a manager classifies them.
-- **Opening a home.** The operator connects it; a manager opens it to the family once.
-- **Camera images.** They are not sent to a model, and DomusMind does not keep them. Telegram keeps those sent to the group.
-- **A changed schedule** starts disabled, and clock changes work as in the accepted rule for family publications.
-- **Family summaries.** The accepted rule skips a late summary without a notice. The draft leaves it so; D14 could also apply there.
-- **Third-party assistants** stay outside the product.
+- **Private facts and one person's own conversations.** What Juan tells Owl alone stays in that conversation. Using it in his other private conversations would save repeating, but it is not decided.
+- **Contradictions.** When two members say different things, Owl shows both and asks.
+- **Things with a place of their own.** An appointment is proposed for the Agenda and not kept as a remembered fact.
+- **Family agents.** Whoever runs the platform adds or changes them. Members create only personal ones.
+- **Stopping everything** includes personal agents. An open proposal cannot be accepted meanwhile, and the family group learns who stopped them.
+- **Delicate facts about somebody else.** The yes of the person who says it is enough, and it follows the conversation: said in the family group, it is for everyone.
+- **Old facts.** Owl asks again after a year without confirmation.
+- **Contacts and connections** are changed by adults. A contact is seen by whoever may read the paper it came from.
+- **Standing permissions** cover shopping, reminders and creating repeated Plans, never cancelling. Those about shared things are visible to every adult.
+- **A manager can turn off** the use of the internet.
+- **Schedules.** A changed one starts disabled. A late family summary is still skipped without a notice.
+- **Searches** may name a town. Without it, "when does the pool open?" has no answer.
+- **Skill changes about documents, permissions or children** always wait for a person, however small.
+- **Research and machine agents** keep working for whoever runs the platform. They are not family agents.
 
-Not decided and without a source: how memory learns that household information changed. FR-AGENT-MEMORY forbids treating remembered household facts as current until [#448](https://github.com/juangcarmona/domusmind/issues/448) defines it.
+Not decided: how a remembered fact or agent memory learns that a household record changed ([#448](https://github.com/juangcarmona/domusmind/issues/448)), how the verifier is tested ([#449](https://github.com/juangcarmona/domusmind/issues/449)), and how connections are stored ([#445](https://github.com/juangcarmona/domusmind/issues/445)). A connection to another external system needs its own decision.
 
-**Proposed thresholds.** These are candidates for the owner to accept, change or postpone until there is a measurement. None is agreed.
+**Proposed thresholds.** None is agreed.
 
-| Measure | Baseline | Proposal | Basis |
-| --- | --- | --- | --- |
-| Everything back after power returns | Up to almost 12 h | 30 minutes, without manual work | D13 asks for an automatic start; the time is a judgement |
-| Data that may be lost | Daily backups | 24 hours; none for removal records | Current schedule. Losing a removal could reveal deleted content |
-| Alert after a service fails | Not measured | 10 minutes | Judgement |
-| Time before a job that cannot run gives notice | Not measured | 30 minutes | The accepted limit for family publications |
-| Age at which a home reading counts as old | Not measured | 60 minutes | Judgement; many sensors report only on change |
-| Private notes and session memory | Trial limit of 30 days | 30 days | YAKER's trial |
-| Operating records | 30 days metrics, 7 logs, 3 traces | Keep | Current values |
-| Right passage in the first five results, Spanish | Not measured | 9 of 10 identifiers, 8 of 10 paraphrases | The same targets approved for the English trial |
+| Measure | Baseline | Proposal |
+| --- | --- | --- |
+| Questions about the home answered correctly, or with "I do not know" | Not measured | 45 of 50 |
+| Wrong facts in those 50 | Not measured | At most 1, as for documents |
+| Time to stop the agents | Not measured | 5 seconds |
+| Time before a job that cannot run gives notice | Not measured | 30 minutes, the limit for family publications |
+| Working notes of agents | Trial limit of 30 days | 30 days |
+| Right passage in the first five results, Spanish | Not measured | 9 of 10 identifiers, 8 of 10 paraphrases |
 
-Applying the definition does not deliver it. Today agents only read a few home sensors for the operator, no action on devices exists, skill versions are changed by hand, and some services do not start by themselves.
+Applying the definition builds nothing. Today Shepherd reads a few sensors and the children's agendas, nothing is remembered between conversations, and skills are changed by hand.
 
 ## Product Acceptance
 
-- Revoking a grant stops the next read and any unfinished answer.
-- No memory, skill, document, message or configuration grants access.
-- Two sessions with different models exchange a complete handoff. An incomplete one is refused.
+- Juan says once in the family group that Juanito does not like fish. A month later, a menu that Ana asks for has none.
+- Juan tells Owl in private about a present. The family group never learns it.
+- "What do we know about the boiler?" returns the invoice, the guarantee, the last service and the plumber, each with its source.
+- Juanito asks the same and is not told about a paper that he cannot open.
+- On the afternoon before an excursion, Owl says what is missing and proposes it once.
+- Milk is added without asking after an adult allowed it. Coffee is not.
+- An adult writes "Owl, stop everything". Nothing more is done, and the dentist reminder still arrives.
+- Juanito creates an agent. It cannot do anything that he cannot, and he knows that his parents can see it.
+- A search on the internet contains only the public subject that somebody wrote and, if needed, a town.
+- Stopping or starting the agents reveals nothing about another member's private work.
+- Revoking a grant stops the next read and any unfinished answer. An incomplete handoff is refused.
+- A new schedule starts disabled and runs each occurrence at most once. A job that could not run says so and waits for a retry.
+- A skill change that widens what an agent reads waits for a person, whatever its results are.
 - Content removed after a backup stays unavailable when that backup is restored.
-- A new schedule starts disabled, runs each occurrence at most once across restarts, and tells "nothing new" apart from "unavailable".
-- An unavailable sensor is reported as unavailable, and an unreachable home never as empty.
-- Every action at home needs one confirmation. The group cannot use a lock, door, alarm or gas, and a child cannot use them anywhere.
-- A restricted sensor or camera disappears from the group and from Chats.
-- A skill change that reaches documents, permissions or children's information always waits for a person.
-- A job that could not run says so, gives the cause if it is known, and runs only when someone chooses to retry.
-- After a full power-off, everything starts without anyone acting. It is timed, and an alert from another machine names each service that did not return.
+- After a month, the family says that the four results of QR-AGENTS-HELP-AT-HOME are true.
 
 ## Out of Scope
 
+- Home devices, cameras, machines, connections and recovery, which are in the [other draft](../chg-homes-and-platform-operation/change.md).
+- Buying, booking, forms and messages to people outside the family.
+- Learning from what people say to each other.
 - Agent councils, missions, incident management and autonomous repair.
-- General scheduled commands, arbitrary webhooks and automatically enabled jobs.
-- Control of nodes or infrastructure, and changes to Home Assistant automations.
-- Agents or schedules that act at home without a person's request.
-- Third-party assistants.
-- Processes, databases, messaging, authentication protocols and telemetry products, which belong to [#445](https://github.com/juangcarmona/domusmind/issues/445).
-- Automatic software delivery ([#456](https://github.com/juangcarmona/domusmind/issues/456)).
-- Approving or applying this change.
+- Third-party assistants, and automatic software delivery ([#456](https://github.com/juangcarmona/domusmind/issues/456)).
+- Processes, databases and the form of the connections, which belong to [#445](https://github.com/juangcarmona/domusmind/issues/445).
+- Approving or applying this change, and building it. Each is a separate decision.

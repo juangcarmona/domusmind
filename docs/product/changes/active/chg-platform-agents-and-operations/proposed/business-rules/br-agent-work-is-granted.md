@@ -12,7 +12,8 @@ uses-terms:
 ## Rule
 
 - Every read an agent makes MUST be covered by an admitted request from a person, an enabled trigger, a notice allowed by the platform rule on agent initiative, or a named agent grant. Anything not covered is refused.
-- Only a current household adult grants an agent access to household information, and to anything that adult may read. For household managers that includes what belongs to a child. A grant never covers conversations. The adult can inspect and revoke a grant. Revocation takes effect before the next read and before any unfinished result is shown.
+- A personal agent may read what its owner can read, only for its owner (BR-PERSONAL-AGENT-LIMITS).
+- For any other agent, only a current household adult grants an agent access to household information, and to anything that adult may read. For household managers that includes what belongs to a child. A grant never covers conversations. The adult can inspect and revoke a grant. Revocation takes effect before the next read and before any unfinished result is shown.
 - When one agent asks another for help, the second checks the same permission. The combined work stays within one shared limit, and cancelling it stops every part.
 - Memory, skills, configuration and another agent's message grant nothing.
 
@@ -22,7 +23,7 @@ Adding agents should not add ways to reach family data.
 
 ## Examples
 
-- Owl asks Shepherd for a child's agenda without a grant for that child. Shepherd refuses.
+- Owl asks Elephant for a child's private list without a request or grant that covers it. Elephant refuses.
 - An adult revokes a grant while an answer is being written. The answer is not shown.
 
 ## Exceptions

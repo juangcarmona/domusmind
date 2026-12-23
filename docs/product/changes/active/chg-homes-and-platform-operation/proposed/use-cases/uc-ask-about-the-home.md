@@ -6,12 +6,10 @@ status: draft
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors:
   - ACT-TELEGRAM-BOT
-  - ACT-AGENT-WORKLOAD
-bounded-context: BC-AGENTS
+bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
   - BR-HOME-ACCESS
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
-  - BR-KNOWLEDGE-CLASSIFICATION
   - BR-TELEGRAM-CLOSED-AUDIENCE
   - BR-CHAT-MEMBER-ACCESS
 uses-terms:

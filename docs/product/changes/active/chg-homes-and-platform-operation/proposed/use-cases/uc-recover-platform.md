@@ -4,9 +4,8 @@ type: use-case
 title: "Recover the family service after a failure"
 status: draft
 primary-actor: ACT-PLATFORM-OPERATOR
-bounded-context: BC-AGENTS
+bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
-  - BR-REMOVAL-SURVIVES-RESTORE
   - BR-TELEGRAM-CLOSED-AUDIENCE
 ---
 

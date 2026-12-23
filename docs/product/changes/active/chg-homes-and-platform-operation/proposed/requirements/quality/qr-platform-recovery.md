@@ -26,4 +26,4 @@ Record the time until each service works after a full power-off, the age of the 
 
 Observed on 22 December 2026, in an unplanned power cut: supporting services were unavailable for between 1 h 45 min and almost 12 h, and three of four needed manual work. Current backups run once a day.
 
-The owner decided on 23 December 2026 that everything starts by itself when power returns. **How many minutes that may take and how much data may be lost are not agreed.** CHG-PLATFORM-AGENTS-AND-OPERATIONS proposes values.
+The owner decided on 23 December 2026 that everything starts by itself when power returns. **How many minutes that may take and how much data may be lost are not agreed.** CHG-HOMES-AND-PLATFORM-OPERATION proposes values.

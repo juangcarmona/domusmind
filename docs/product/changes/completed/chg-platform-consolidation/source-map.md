@@ -4,7 +4,7 @@ All 27 proposals were drafts when they were collected. None is approved by appea
 
 **Outcomes.** *Retained*: the behaviour is kept, sometimes under a clearer name. *Changed*: the outcome is kept and its rules or structure differ. *Deferred*: not defined now; the reason is given. *Superseded*: replaced by the artifact or proposal named.
 
-**Target changes.** Platform is [CHG-PLATFORM-CONSOLIDATION](change.md), Documents is [CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS](../chg-household-documents-and-answers/change.md) and Agents is [CHG-PLATFORM-AGENTS-AND-OPERATIONS](../../active/chg-platform-agents-and-operations/change.md). The owner decided D1 to D25 on 23 December 2026. Each change records its answers.
+**Target changes.** Platform is [CHG-PLATFORM-CONSOLIDATION](change.md), Documents is [CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS](../chg-household-documents-and-answers/change.md) and Agents is [CHG-PLATFORM-AGENTS-AND-OPERATIONS](../../active/chg-platform-agents-and-operations/change.md). Its artifacts about homes, connections, machines and recovery are now in [CHG-HOMES-AND-PLATFORM-OPERATION](../../active/chg-homes-and-platform-operation/change.md). The owner decided D1 to D25 on 23 December 2026. Each change records its answers.
 
 ## DomusMind
 

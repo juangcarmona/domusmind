@@ -18,4 +18,4 @@ The family group's shared read consent, which covers answers to the group, and a
 
 ## Usage
 
-A grant names the agent, the people and information covered, what it may do and when it ends. The adult can see it and revoke it at any time. Reading a child's agenda through Shepherd is the first example (UC-AUTHORIZE-SHEPHERD-CHILD-AGENDA).
+A grant names the agent, the people and information covered, and when it ends. The adult can see it and revoke it at any time. Reading a child's agenda through Elephant is the first example (UC-AUTHORIZE-SHEPHERD-CHILD-AGENDA).

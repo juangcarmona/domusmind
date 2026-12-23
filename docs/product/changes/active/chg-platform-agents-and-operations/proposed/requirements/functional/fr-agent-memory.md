@@ -21,7 +21,7 @@ uses-terms:
 
 The product MUST store agent memory by type, with owner, source, audience and end date, and apply BR-MEMORY-IS-NOT-AUTHORITY on every read. Listing and direct reading of memory MUST work without a model. A handoff MUST be delivered complete, not as a selection of similar passages.
 
-How memory learns that household information changed is not decided. Until it is, memory MUST NOT hold household facts as current truth.
+How memory learns that household information changed is not decided. Until it is, agent memory MUST NOT hold household facts as current truth.
 
 ## Rationale
 

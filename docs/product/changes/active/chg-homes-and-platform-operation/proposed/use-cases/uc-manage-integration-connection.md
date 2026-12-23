@@ -4,7 +4,7 @@ type: use-case
 title: "Connect an external system and control its use"
 status: draft
 primary-actor: ACT-PLATFORM-OPERATOR
-bounded-context: BC-AGENTS
+bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
 uses-terms:

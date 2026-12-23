@@ -6,8 +6,6 @@ status: draft
 quality-attribute: confidentiality
 applies-to:
   - UC-INSPECT-PLATFORM-NODES
-  - UC-CONTINUE-AGENT-WORK
-  - UC-MANAGE-WORK-TRIGGER
 verification:
   - scenario: "A family request, a document question and a memory handoff are run with marked synthetic text; no log, metric, trace or agent history contains it."
   - scenario: "One request can be followed across DomusMind, agents and search by its technical identifier."

@@ -5,7 +5,6 @@ title: "Observe platform nodes without controlling them"
 status: draft
 derived-from:
   - UC-INSPECT-PLATFORM-NODES
-  - BR-KNOWLEDGE-CLASSIFICATION
 verification:
   - scenario: "A node stops reporting; its state becomes unknown and keeps the time of the last observation."
   - scenario: "A configured machine was never observed; it is shown as configured, not as running."

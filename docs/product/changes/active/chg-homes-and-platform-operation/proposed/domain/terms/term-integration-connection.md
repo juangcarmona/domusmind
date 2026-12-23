@@ -3,7 +3,7 @@ id: TERM-INTEGRATION-CONNECTION
 type: domain-term
 title: "Integration connection"
 status: draft
-defined-in: BC-AGENTS
+defined-in: BC-HOMES-AND-OPERATION
 ---
 
 ## Definition

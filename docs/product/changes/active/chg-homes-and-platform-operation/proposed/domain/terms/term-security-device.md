@@ -3,7 +3,7 @@ id: TERM-SECURITY-DEVICE
 type: domain-term
 title: "Security device"
 status: draft
-defined-in: BC-AGENTS
+defined-in: BC-HOMES-AND-OPERATION
 uses-terms:
   - TERM-INTEGRATION-CONNECTION
 ---

@@ -4,7 +4,7 @@ type: business-rule
 title: "The family can ask about everything at home, and every action is confirmed"
 status: draft
 applies-to:
-  - BC-AGENTS
+  - BC-HOMES-AND-OPERATION
 uses-terms:
   - TERM-INTEGRATION-CONNECTION
   - TERM-SECURITY-DEVICE

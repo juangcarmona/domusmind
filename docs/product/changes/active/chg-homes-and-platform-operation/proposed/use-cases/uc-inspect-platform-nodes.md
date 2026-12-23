@@ -4,11 +4,8 @@ type: use-case
 title: "See the real state of the platform"
 status: draft
 primary-actor: ACT-PLATFORM-OPERATOR
-supporting-actors:
-  - ACT-AGENT-WORKLOAD
-bounded-context: BC-AGENTS
+bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
-  - BR-KNOWLEDGE-CLASSIFICATION
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
 ---
 

@@ -9,7 +9,7 @@ applies-to:
 
 ## Rule
 
-An agent MUST NOT approve a product, architecture or security change, activate its own instructions or skills, widen a permission or limit, or start unlimited development work. It may propose any of these. A person with that authority decides, except for small skill changes that BR-SKILL-ACTIVATION lets an independent check activate.
+An agent MUST NOT approve a product, architecture or security change, activate its own instructions or skills, give itself a standing permission, widen a permission or limit, start again after being stopped, or start unlimited development work. It may propose any of these. A person with that authority decides, except for small skill changes that BR-SKILL-ACTIVATION lets an independent check activate.
 
 Agents that work for the family or on infrastructure MUST NOT hold software-development credentials.
 

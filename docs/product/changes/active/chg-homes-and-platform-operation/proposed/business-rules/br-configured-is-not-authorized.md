@@ -4,7 +4,7 @@ type: business-rule
 title: "A configured connection is not permission to use it"
 status: draft
 applies-to:
-  - BC-AGENTS
+  - BC-HOMES-AND-OPERATION
 uses-terms:
   - TERM-INTEGRATION-CONNECTION
 ---

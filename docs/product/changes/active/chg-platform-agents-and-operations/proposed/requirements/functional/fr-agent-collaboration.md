@@ -7,7 +7,7 @@ derived-from:
   - BR-AGENT-WORK-IS-GRANTED
   - BR-KNOWLEDGE-CLASSIFICATION
 verification:
-  - scenario: "A family request that needs two specialists returns one answer that names each contribution."
+  - scenario: "A family request that needs two specialists returns one answer from Owl; asked who worked on it, Owl names each contribution."
   - scenario: "The person cancels; no specialist starts new work and no partial result is shown as complete."
   - scenario: "One specialist fails; the answer says which part is missing."
   - scenario: "The same request arrives twice; the specialists' work and any household change happen once."
@@ -17,7 +17,7 @@ uses-terms:
 
 ## Requirement
 
-Specialist agents MUST be able to work together on one admitted request while keeping its person, audience, permission and shared limit. The result MUST attribute each part and MUST name any part that failed or was refused.
+Specialist agents MUST be able to work together on one admitted request while keeping its person, audience, permission and shared limit. The result MUST record who did each part, shown as BR-OWL-SPEAKS says. It MUST say which part failed. It mentions a refusal only when that does not reveal that something exists.
 
 A coordinating answer MUST NOT hide a specialist's failure.
 

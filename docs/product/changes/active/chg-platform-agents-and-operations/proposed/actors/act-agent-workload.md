@@ -8,7 +8,7 @@ actor-kind: external-system
 
 ## Purpose
 
-A specialist, such as Owl or Shepherd, that performs bounded work for a person or an enabled trigger.
+A specialist, such as Owl or Elephant, that performs bounded work for a person or an enabled trigger.
 
 ## Goals
 

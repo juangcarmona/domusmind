@@ -37,7 +37,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | Issue | State | What is missing |
 | --- | --- | --- |
 | #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
-| #444 | Two of three Product Changes applied, the third drafted, with [their impact explained](../product/changes/completed/chg-platform-consolidation/impact-review.md) | D1 to D25 are decided and written into the changes. The third, on agents and operations, is being refined with the owner |
+| #444 | Two of four Product Changes applied, two drafted, with [their impact explained](../product/changes/completed/chg-platform-consolidation/impact-review.md) | D1 to D25 are decided and written into the changes. The [agents, memory and skills draft](../product/changes/active/chg-platform-agents-and-operations/change.md) records D50 to D70 and waits for the owner's review. [Homes and platform operation](../product/changes/active/chg-homes-and-platform-operation/change.md) is a separate draft and still needs its conversation |
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
@@ -89,7 +89,7 @@ Separate conversations, notices, documents and the home follow in that order.
 - Existing data: the only installation can be reset, and no way back is needed. The reset itself is confirmed when it is about to happen.
 - Readiness: **ready to refine.** Each issue has its outcome, current behaviour, acceptance and rollback. The estimates are provisional, and a technical plan is missing.
 
-The documents change follows; its decisions (D8 to D10) are made. The agents change comes last; D11 to D16 are made too. Import, deployment and archival keep their own approvals.
+The documents change follows; its decisions (D8 to D10) are made. The agents change comes next, with D12, D14, D15 and D50 to D70 made. The homes and operation change comes last, with D11, D13 and D16 made. Import, deployment and archival keep their own approvals.
 
 ## Workstream and dependency map
 
