@@ -41,7 +41,6 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
         services.AddScoped<TelegramOwlReceipts>();
-        services.AddScoped<TelegramOwlAgenda>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();

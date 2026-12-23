@@ -20,7 +20,6 @@ internal static class TelegramOwlTranscript
             services.AddSingleton(coordinator);
             services.AddScoped<TelegramFamilyActionPlanning>();
             services.AddScoped<TelegramOwlReceipts>();
-            services.AddScoped<TelegramOwlAgenda>();
         }, enableLegacyApproval: false, readCapabilities: ["Agenda", "Lists"]);
         var f = scenario.Answers.Fixture;
         await EnableAgendaActionsAsync(f, approve: false);
@@ -74,9 +73,10 @@ internal static class TelegramOwlTranscript
         Assert.Contains("semanal", weekly.Name.Value, StringComparison.OrdinalIgnoreCase);
 
         Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410), StringComparison.OrdinalIgnoreCase);
-        Assert.True(await (from receipt in db.Set<TelegramOwlReceipt>()
+        // The Agenda answers without the agents, and the shopping topics below stay as they were.
+        Assert.False(await (from receipt in db.Set<TelegramOwlReceipt>()
             join source in db.Set<TelegramExecutionRecord>() on receipt.ExecutionId equals source.Id
-            where source.UpdateId == 410 && !source.IsShoppingAction && receipt.Outcome == "read"
+            where source.UpdateId == 410
             select receipt).AnyAsync());
         var agendaOffer = await Reply(h, "@fixture_bot Añade un ensayo para mí mañana a las 20:00", 411);
         Assert.Contains("20:00", agendaOffer);

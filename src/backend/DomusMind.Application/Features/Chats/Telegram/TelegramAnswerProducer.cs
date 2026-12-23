@@ -24,11 +24,11 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         TelegramQuestion question, CancellationToken ct)
     {
         var requester = authorization.RequesterName ?? "Consulta de grupo";
-        TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa",
+        TelegramProducedAnswer Direct(string text, string producer = "consulta directa",
             string? readUrl = null, string readLabel = "Abrir Agenda", bool appendLink = true) =>
-            new(TelegramAnswerText.Parts(requester + " · " + producer,
+            new(TelegramAnswerText.Parts("DomusMind: respuesta para " + requester + " · " + producer,
                 readUrl is null || !appendLink ? text : text + $"\n{readLabel}: {readUrl}", readUrl ?? AppReadUrl,
-                readUrl is null ? "Consulta DomusMind" : readLabel), producer);
+                readUrl is null ? "Consulta DomusMind" : readLabel), "DomusMind · " + producer);
         if (question.IsAction) return Direct(ActionUnavailable);
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
@@ -38,7 +38,7 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
         var agendaDay = question.Capability == "Agenda" && question.From == question.To && (!question.NeedsInference || question.RequestsHerd);
         var agendaUrl = agendaDay ? AppSectionUrl(FormattableString.Invariant($"agenda?date={question.From:yyyy-MM-dd}")) : null;
         TelegramReadProjection projection;
-        try { projection = await context.ReadAsync(authorization, question, ct); }
+        try { projection = await context.ReadAsync(authorization, question with { IncludesPersonalCalendars = !question.NeedsInference }, ct); }
         catch (Exception error) when (agendaDay && (error is TelegramOperationException or TimeoutException
             || error is DbException { IsTransient: true }
             || error is InvalidOperationException { InnerException: TimeoutException or DbException { IsTransient: true } }))
@@ -46,19 +46,21 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             return Direct("La Agenda no está disponible en este momento.", readUrl: agendaUrl);
         }
         catch (TelegramOperationException) { return Direct("Acota los recursos y un intervalo válido de hasta 31 días para esta zona horaria."); }
+        if (projection.Clarification is not null) return Direct(projection.Clarification);
         if (question.RequestsHerd)
         {
             var selected = herd is null ? null : await herd.SelectAsync(authorization, question, projection, original, ct);
             if (selected is not null)
-                return new(TelegramAnswerText.Parts(requester + " · " + selected.Producer + " · " + selected.Model,
+                return new(TelegramAnswerText.Parts("Shepherd: respuesta para " + requester + " · " + selected.Producer + " · " + selected.Model,
                     selected.Text, agendaUrl ?? AppReadUrl), TelegramHerdSpecialist.Producer, Model: selected.Model,
                     Specialist: new(selected.Source, selected.ExecutionId, selected.Model));
-            var direct = agendaDay ? TelegramAnswerText.RenderAgendaDay(projection)
+            var direct = question.Capability == "Agenda" ? TelegramAgendaText.Render(projection, question.ByMember)
                 : question.PendingShopping ? TelegramAnswerText.RenderPendingShopping(projection) : TelegramAnswerText.Render(projection);
             return Direct("Vista directa de DomusMind. La consulta a Shepherd no está disponible.\n" + direct,
                 readUrl: agendaUrl);
         }
-        if (agendaDay) return Direct(TelegramAnswerText.RenderAgendaDay(projection), readUrl: agendaUrl);
+        if (question.Capability == "Agenda" && !question.NeedsInference)
+            return Direct(TelegramAgendaText.Render(projection, question.ByMember), readUrl: agendaUrl);
         if (question.Capability == "Assets" && !question.NeedsInference)
             return Direct(TelegramAnswerText.RenderAssets(projection, question.PropertiesOnly),
                 readUrl: AppSectionUrl("assets"), readLabel: "Abrir Mis cosas", appendLink: projection.Truncated);
@@ -77,10 +79,10 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
             if (result.Completion.Proposal is not null || ClaimsChange(result.Completion.Answer)) return Direct(ActionUnavailable);
             var producer = $"DomusMind · {target.Name} · {target.Model}" + (result.FallbackOccurred ? " · proveedor alternativo" : "");
             var text = result.Completion.Answer + (projection.Truncated ? "\nEl contexto está limitado; acota la consulta para más resultados." : "");
-            return new(TelegramAnswerText.Parts(requester + " · " + producer, text, AppReadUrl), producer, target.Id, target.Model, result.FallbackOccurred);
+            return new(TelegramAnswerText.Parts("DomusMind: respuesta para " + requester + " · " + producer, text, AppReadUrl), producer, target.Id, target.Model, result.FallbackOccurred);
         }
         catch (ChatAssistantUnavailableException)
-        { return Direct("El proveedor configurado no está disponible. Prueba una consulta directa de Agenda, Tareas, Listas compartidas o Áreas.", "DomusMind · proveedor no disponible"); }
+        { return Direct("El proveedor configurado no está disponible. Prueba una consulta directa de Agenda, Tareas, Listas compartidas o Áreas.", "proveedor no disponible"); }
         catch (TelegramOperationException)
         { return Direct("El contexto es demasiado extenso. Acota la consulta."); }
     }

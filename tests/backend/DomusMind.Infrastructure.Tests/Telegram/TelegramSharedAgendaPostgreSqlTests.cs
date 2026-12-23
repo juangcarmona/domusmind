@@ -83,6 +83,9 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await h.Deliver(scheduled);
 
         Assert.Equal(2, f.Messages.Sent.Count);
+        // Only answers to a member may show that somebody is busy. The scheduled summary never reads personal calendars.
+        Assert.DoesNotContain("Ocupado", f.Messages.Sent[1].Text);
+        Assert.Contains("Los calendarios personales quedan fuera de este resumen", f.Messages.Sent[1].Text);
         Assert.All(f.Messages.Sent, message =>
         {
             Assert.All(slots, slot => Assert.Contains($"• {slot.Label} · {slot.Title} (Plan de comidas)", message.Text));

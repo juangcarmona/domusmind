@@ -22,7 +22,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         var result = await TelegramOwlTranscript.CompleteAsync(scenario, waitBeforeConfirmation: true, fault);
         Assert.NotEqual(result.NavidadListId, result.WeeklyListId);
         Assert.Equal(2, herd.Attempts.Count(a => a == wire.RetriedReceiptId));
-        Assert.Contains(herd.Turns, turn => turn.Text.Contains("hoy", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(herd.Turns, turn => turn.Text.Contains("hoy", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(herd.Turns, turn => turn.Reply is not null && turn.Text.Contains("huevos", StringComparison.OrdinalIgnoreCase));
     }
 

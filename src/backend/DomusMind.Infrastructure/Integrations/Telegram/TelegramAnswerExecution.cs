@@ -11,7 +11,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null, TelegramOwlAgenda? owlAgenda = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -79,8 +79,9 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         var access = await AuthorizeAsync(row, job, ct);
         if (access is null || !await admission.IsCurrentAsync(row, ct)) return null;
         var answer = job is null
-            ? (owlAgenda is not null ? await owlAgenda.TryReadAsync(row, access, input!, ct) : null)
-                ?? await producer.ProduceAsync(access, input!, ct)
+            // The day is the one when the member asked, even if the answer is produced after midnight.
+            ? await producer.ProduceAsync(access, input!, TelegramQuestion.Parse(input!, access.Scope.TimeZone,
+                new DateTimeOffset(DateTime.SpecifyKind(row.SourceSentAtUtc, DateTimeKind.Utc))), ct)
             : await daily.ProduceAsync(job, row, access, ct);
         access = await AuthorizeAsync(row, job, ct);
         return access is not null && await admission.IsCurrentAsync(row, ct) ? answer : null;
