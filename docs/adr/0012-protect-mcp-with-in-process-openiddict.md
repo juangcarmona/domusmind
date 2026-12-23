@@ -23,7 +23,7 @@ The first implementation must remain self-hostable and avoid introducing an exte
 
 We will host the MCP OAuth/OIDC authorization server and resource validation in the existing `DomusMind.Api` deployment using OpenIddict 7.7.2 and its Entity Framework Core stores. OpenIddict authorization, consent, and token records are infrastructure records; they do not replace `AuthUser`, household membership, or application authorization.
 
-The remote resource will require the exact configured MCP resource URI and the `mcp.read` scope for this slice. Access tokens will be short-lived, resource-bound, validated against stored token state, and mapped to an existing `AuthUser`; every capability will still perform current household and member authorization. The existing local API JWT scheme will remain separate and will not be accepted as an MCP bearer token.
+The remote resource will require the exact configured MCP resource URI and the `mcp.read` scope for read capabilities; the separately enabled `mcp.write` scope is required for confirmed-write capabilities. Access tokens will be short-lived, resource-bound, validated against stored token state, and mapped to an existing `AuthUser`; every capability will still perform current household and member authorization. The existing local API JWT scheme will remain separate and will not be accepted as an MCP bearer token. Authorization-server discovery and restricted public-client registration are exposed so compatible remote clients do not need a private pre-registration contract.
 
 This record is Proposed until production key management, consent UX, client interoperability, and the security review are accepted for release.
 
@@ -31,7 +31,7 @@ This record is Proposed until production key management, consent UX, client inte
 
 - **Positive:** The first remote integration remains self-hostable, reuses the current user and application authorization boundary, and uses a maintained OAuth/OIDC implementation rather than custom protocol code.
 - **Negative:** DomusMind owns authorization-server operations, key rotation, token persistence, consent behavior, abuse controls, and the security consequences of sharing the API process.
-- **Neutral:** An external provider or separate authorization service can be evaluated later without making it the MCP domain boundary. The current implementation must not expose household tools until its resource and domain authorization gates pass.
+- **Neutral:** An external provider or separate authorization service can be evaluated later without making it the MCP domain boundary. Capability flags remain off unless the operator has configured the resource, OAuth protection and current domain authorization gates.
 
 ## Alternatives considered
 

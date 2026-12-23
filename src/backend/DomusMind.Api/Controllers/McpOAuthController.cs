@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using System.Text.Json.Serialization;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using OpenIddict.Abstractions;
 using OpenIddict.Server.AspNetCore;
@@ -58,6 +60,102 @@ public sealed class McpOAuthController : ControllerBase
                 ? new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.WriteScope }
                 : new[] { McpOAuthConstants.ReadScope },
             bearer_methods_supported = new[] { "header" },
+        });
+    }
+
+    [HttpGet("/.well-known/oauth-authorization-server")]
+    [HttpGet("/.well-known/openid-configuration")]
+    [AllowAnonymous]
+    public IActionResult AuthorizationServerMetadata()
+    {
+        if (!_options.Value.Enabled)
+            return NotFound();
+
+        var issuer = _options.Value.Issuer.TrimEnd('/');
+        return Ok(new
+        {
+            issuer,
+            authorization_endpoint = $"{issuer}/oauth/authorize",
+            token_endpoint = $"{issuer}/oauth/token",
+            registration_endpoint = $"{issuer}/oauth/register",
+            response_types_supported = new[] { "code" },
+            grant_types_supported = new[] { "authorization_code", "refresh_token" },
+            code_challenge_methods_supported = new[] { "S256" },
+            token_endpoint_auth_methods_supported = new[] { "none" },
+            scopes_supported = _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
+                ? new[] { OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Profile, OpenIddictConstants.Scopes.OfflineAccess, McpOAuthConstants.ReadScope, McpOAuthConstants.WriteScope }
+                : new[] { OpenIddictConstants.Scopes.OpenId, OpenIddictConstants.Scopes.Profile, OpenIddictConstants.Scopes.OfflineAccess, McpOAuthConstants.ReadScope },
+            service_documentation = "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+        });
+    }
+
+    [HttpPost("/oauth/register")]
+    [AllowAnonymous]
+    [EnableRateLimiting("mcp")]
+    public async Task<IActionResult> RegisterClient(
+        [FromBody] McpClientRegistrationRequest registration,
+        CancellationToken cancellationToken)
+    {
+        if (!_options.Value.Enabled)
+            return NotFound();
+
+        if (registration.RedirectUris is not { Length: > 0 and <= 10 } ||
+            registration.RedirectUris.Any(uri => !IsAllowedRedirectUri(uri)))
+        {
+            return BadRequest(new { error = "invalid_redirect_uris" });
+        }
+
+        if (registration.ClientName is { Length: > 100 })
+            return BadRequest(new { error = "invalid_client_name" });
+
+        var writesEnabled = _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites");
+        var clientId = $"dm-mcp-{Guid.NewGuid():N}";
+        var descriptor = new OpenIddictApplicationDescriptor
+        {
+            ClientId = clientId,
+            DisplayName = string.IsNullOrWhiteSpace(registration.ClientName)
+                ? "DomusMind MCP client"
+                : registration.ClientName.Trim(),
+            ClientType = OpenIddictConstants.ClientTypes.Public,
+            ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
+        };
+
+        foreach (var redirectUri in registration.RedirectUris)
+            descriptor.RedirectUris.Add(new Uri(redirectUri, UriKind.Absolute));
+
+        descriptor.Permissions.UnionWith(
+        [
+            OpenIddictConstants.Permissions.Endpoints.Authorization,
+            OpenIddictConstants.Permissions.Endpoints.Token,
+            OpenIddictConstants.Permissions.GrantTypes.AuthorizationCode,
+            OpenIddictConstants.Permissions.GrantTypes.RefreshToken,
+            OpenIddictConstants.Permissions.ResponseTypes.Code,
+            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OpenId,
+            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.Profile,
+            OpenIddictConstants.Permissions.Prefixes.Scope + OpenIddictConstants.Scopes.OfflineAccess,
+            OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.ReadScope,
+        ]);
+        if (writesEnabled)
+            descriptor.Permissions.Add(OpenIddictConstants.Permissions.Prefixes.Scope + McpOAuthConstants.WriteScope);
+        descriptor.AddResourcePermissions(_options.Value.Resource);
+        descriptor.Requirements.Add(OpenIddictConstants.Requirements.Features.ProofKeyForCodeExchange);
+
+        await _applications.CreateAsync(descriptor, cancellationToken);
+
+        return Created($"{_options.Value.Issuer.TrimEnd('/')}/oauth/register/{clientId}", new
+        {
+            client_id = clientId,
+            client_id_issued_at = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+            client_name = descriptor.DisplayName,
+            client_type = "public",
+            application_type = registration.ApplicationType ?? "native",
+            redirect_uris = registration.RedirectUris,
+            grant_types = new[] { "authorization_code", "refresh_token" },
+            response_types = new[] { "code" },
+            token_endpoint_auth_method = "none",
+            scope = writesEnabled
+                ? $"{OpenIddictConstants.Scopes.OpenId} {OpenIddictConstants.Scopes.Profile} {OpenIddictConstants.Scopes.OfflineAccess} {McpOAuthConstants.ReadScope} {McpOAuthConstants.WriteScope}"
+                : $"{OpenIddictConstants.Scopes.OpenId} {OpenIddictConstants.Scopes.Profile} {OpenIddictConstants.Scopes.OfflineAccess} {McpOAuthConstants.ReadScope}",
         });
     }
 
@@ -365,6 +463,24 @@ public sealed class McpOAuthController : ControllerBase
         request.GetResources().Count() == 1 &&
         string.Equals(request.GetResources().Single(), _options.Value.Resource, StringComparison.Ordinal);
 
+    private static bool IsAllowedRedirectUri(string redirectUri)
+    {
+        if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri) ||
+            !string.IsNullOrEmpty(uri.Fragment) ||
+            !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return false;
+        }
+
+        if (uri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (!uri.Scheme.Equals(Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        return uri.IsLoopback;
+    }
+
     private static string? HiddenInput(string name, OpenIddictParameter? value)
     {
         var text = value?.ToString();
@@ -372,4 +488,12 @@ public sealed class McpOAuthController : ControllerBase
             ? null
             : $"<input type=\"hidden\" name=\"{name}\" value=\"{System.Net.WebUtility.HtmlEncode(text)}\">";
     }
+
+    public sealed record McpClientRegistrationRequest(
+        [property: JsonPropertyName("redirect_uris")]
+        string[]? RedirectUris,
+        [property: JsonPropertyName("client_name")]
+        string? ClientName = null,
+        [property: JsonPropertyName("application_type")]
+        string? ApplicationType = null);
 }

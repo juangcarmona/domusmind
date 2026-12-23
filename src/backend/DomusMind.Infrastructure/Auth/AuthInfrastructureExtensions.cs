@@ -118,9 +118,12 @@ public static class AuthInfrastructureExtensions
             .Validate(
                 options => !options.Enabled || Uri.TryCreate(options.Resource, UriKind.Absolute, out _),
                 "Mcp:OAuth:Resource must be an absolute URI when MCP OAuth is enabled.")
-            .Validate(
-                options => !options.Enabled || options.RedirectUris.Length > 0,
-                "Mcp:OAuth:RedirectUris must contain at least one URI when MCP OAuth is enabled.")
+            .PostConfigure(options =>
+            {
+                options.RedirectUris = options.RedirectUris
+                    .Where(uri => !string.IsNullOrWhiteSpace(uri))
+                    .ToArray();
+            })
             .Validate(
                 options => options.AccessTokenLifetimeSeconds is >= 60 and <= 900,
                 "Mcp:OAuth:AccessTokenLifetimeSeconds must be between 60 and 900 seconds.")

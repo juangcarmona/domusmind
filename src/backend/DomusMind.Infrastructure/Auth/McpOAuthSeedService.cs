@@ -13,6 +13,9 @@ public static class McpOAuthSeedService
         var options = services.GetRequiredService<IOptions<McpOAuthOptions>>().Value;
         var writesEnabled = services.GetRequiredService<IConfiguration>()
             .GetValue<bool>("Mcp:Capabilities:HouseholdWrites");
+        var redirectUris = options.RedirectUris
+            .Where(uri => !string.IsNullOrWhiteSpace(uri))
+            .ToArray();
         if (!options.Enabled)
             return;
 
@@ -39,6 +42,12 @@ public static class McpOAuthSeedService
             };
             scopeDescriptor.Resources.Add(options.Resource);
             await scopeManager.CreateAsync(scopeDescriptor, cancellationToken);
+        }
+
+        if (redirectUris.Length == 0)
+        {
+            await services.GetRequiredService<DomusMindDbContext>().SaveChangesAsync(cancellationToken);
+            return;
         }
 
         var existingApplication = await manager.FindByClientIdAsync(options.ClientId, cancellationToken);
@@ -69,7 +78,7 @@ public static class McpOAuthSeedService
             ConsentType = OpenIddictConstants.ConsentTypes.Explicit,
         };
 
-        foreach (var redirectUri in options.RedirectUris)
+        foreach (var redirectUri in redirectUris)
         {
             if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var uri))
                 throw new InvalidOperationException($"Mcp:OAuth:RedirectUris contains an invalid URI: '{redirectUri}'.");

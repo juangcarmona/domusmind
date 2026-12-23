@@ -182,6 +182,43 @@ public sealed class McpOAuthControllerTests
     }
 
     [Fact]
+    public async Task Dynamic_client_registration_accepts_public_pkce_clients_with_loopback_redirects()
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true);
+        using var client = host.CreateClient();
+
+        using var response = await client.PostAsync(
+            "/oauth/register",
+            new StringContent(
+                "{\"redirect_uris\":[\"http://127.0.0.1:43123/callback\"],\"client_name\":\"Codex\",\"application_type\":\"native\"}",
+                Encoding.UTF8,
+                "application/json"));
+
+        var body = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        Assert.Contains("\"client_id\":\"dm-mcp-", body, StringComparison.Ordinal);
+        Assert.Contains("\"token_endpoint_auth_method\":\"none\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"grant_types\":[\"authorization_code\",\"refresh_token\"]", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Dynamic_client_registration_rejects_non_loopback_http_redirects()
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true);
+        using var client = host.CreateClient();
+
+        using var response = await client.PostAsync(
+            "/oauth/register",
+            new StringContent(
+                "{\"redirect_uris\":[\"http://10.0.0.8/callback\"]}",
+                Encoding.UTF8,
+                "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Mcp_resource_requires_a_bearer_token_when_oauth_is_enabled()
     {
         await using var host = await TestHost.CreateAsync(enabled: true);
@@ -685,6 +722,7 @@ public sealed class McpOAuthControllerTests
                 ["Mcp:OAuth:RedirectUris:0"] = "https://client.test/callback",
                 ["Mcp:RequireOAuth"] = enabled.ToString(),
                 ["Mcp:Capabilities:HouseholdReadOnly"] = householdReadOnlyEnabled.ToString(),
+                ["Mcp:Capabilities:HouseholdWrites"] = "false",
                 ["Mcp:RequestsPerMinute"] = requestsPerMinute.ToString(),
             });
             if (expectedAudience is not null)

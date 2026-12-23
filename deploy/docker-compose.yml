@@ -54,6 +54,18 @@ services:
       Jwt__SigningKey: ${JWT_SECRET}
       Jwt__Issuer:    ${JWT_ISSUER:-domusmind}
       Jwt__Audience:  ${JWT_AUDIENCE:-${JWT_ISSUER:-domusmind}}
+      Mcp__OAuth__Enabled: ${MCP_OAUTH_ENABLED:-false}
+      Mcp__OAuth__Issuer: ${MCP_OAUTH_ISSUER:-https://localhost:24365}
+      Mcp__OAuth__Resource: ${MCP_OAUTH_RESOURCE:-https://localhost:24365/mcp}
+      Mcp__OAuth__ClientId: ${MCP_OAUTH_CLIENT_ID:-domusmind-mcp-client}
+      Mcp__OAuth__RedirectUris__0: ${MCP_OAUTH_REDIRECT_URI:-https://localhost:24365/mcp/callback}
+      Mcp__OAuth__SigningCertificatePath: ${MCP_OAUTH_SIGNING_CERTIFICATE_PATH:-}
+      Mcp__OAuth__SigningCertificatePassword: ${MCP_OAUTH_SIGNING_CERTIFICATE_PASSWORD:-}
+      Mcp__OAuth__EncryptionCertificatePath: ${MCP_OAUTH_ENCRYPTION_CERTIFICATE_PATH:-}
+      Mcp__OAuth__EncryptionCertificatePassword: ${MCP_OAUTH_ENCRYPTION_CERTIFICATE_PASSWORD:-}
+      Mcp__RequireOAuth: ${MCP_REQUIRE_OAUTH:-false}
+      Mcp__Capabilities__HouseholdReadOnly: ${MCP_HOUSEHOLD_READ_ONLY:-false}
+      Mcp__Capabilities__HouseholdWrites: ${MCP_HOUSEHOLD_WRITES:-false}
       Swagger__Enabled: ${SWAGGER_ENABLED:-false}
       ReverseProxy__KnownProxies: ${REVERSE_PROXY_KNOWN_PROXIES:-}
       ReverseProxy__KnownIPNetworks: ${REVERSE_PROXY_KNOWN_IP_NETWORKS:-}

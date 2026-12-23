@@ -56,12 +56,16 @@ The public site visitor has no product-model actor; the site's content is govern
 [`docs/design/public-site.md`](../design/public-site.md).
 
 The currently accepted product scope includes no email, push notification, voice,
-home-automation or additional calendar-provider integration. The API now contains
-an MCP transport endpoint, but it has no production tools, resources or prompts and
-does not expose household information; its transport presence does not expand the
-accepted product capability baseline.
+home-automation or additional calendar-provider integration. The applied MCP Product
+Change now adds a remote assistant boundary for a deliberately selected set of
+semantic household capabilities. The implementation provides the in-process
+transport, authorization boundary, and the first configuration-gated catalog
+described below; catalog growth and client interoperability remain separate gates.
 
 <!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:dd3281f32dbc5b36618fc57d7cfb31e7fc36d89963250aabb97446a39e4b3a66" -->
+<!-- pdac:cite id="UC-MCP-USE-HOUSEHOLD-CAPABILITIES" digest="sha256:983919d8a73292e6157665b53b4c61b75fd22a252c3de969f85cf4f8f14ffccb" -->
+<!-- pdac:cite id="FR-MCP-EXPOSE-HOUSEHOLD-CAPABILITIES" digest="sha256:4144d2db3a380895c326cfe48c4c564e3c0907f54b55b54a9662851e6f781419" -->
+<!-- pdac:cite id="QR-MCP-AUTHORIZATION-AND-PRIVACY" digest="sha256:e501a4b762adffa8e9f433e0985699fb4be337682aa503ba15ea2667ba8bfd54" -->
 
 ## Technical Context
 
@@ -100,19 +104,20 @@ flowchart LR
     browser -- "HTTPS: static pages" --> swa
 ```
 
-The browser is the client of the household-facing SPA. The same API process now
-also maps the SDK-owned MCP protocol endpoint for external clients; it currently
-exposes no household capabilities. The SPA and API share an origin, so the web app
+The browser is the client of the household-facing SPA. The same API process also
+maps the SDK-owned MCP protocol endpoint for external clients; the first catalog is
+configuration-gated and uses existing application queries and commands. The SPA and API share an origin, so the web app
 calls the API with relative `/api` paths. PostgreSQL is part of the deployment
 rather than an external partner; its topology belongs to the
 [deployment view](07-deployment-view.md). The MCP boundary is recorded in
 [ADR-0011](../adr/0011-expose-mcp-through-an-in-process-sdk-endpoint.md).
+<!-- pdac:cite id="FR-MCP-EXPOSE-HOUSEHOLD-CAPABILITIES" digest="sha256:4144d2db3a380895c326cfe48c4c564e3c0907f54b55b54a9662851e6f781419" -->
 
 | Interface | Partner | Channel and protocol | Direction | Evidence |
 | --- | --- | --- | --- | --- |
 | Web app delivery | Browser | HTTP(S), static files with SPA fallback | Out | [`Program.cs`](../../src/backend/DomusMind.Api/Program.cs) |
 | Household API | Browser (web app) | REST over HTTP(S), JSON, JWT bearer access token with refresh token; OpenAPI at `/swagger` | In / out | [`Controllers/`](../../src/backend/DomusMind.Api/Controllers/), [conventions](08-crosscutting-concepts.md) |
-| MCP protocol | External MCP client | Streamable HTTP at `/mcp`; present Origin must be allowlisted; no household tools/resources/prompts in this foundation | In / out | [MCP endpoint mapping](../../src/backend/DomusMind.Mcp/DependencyInjection/DomusMindMcpEndpointRouteBuilderExtensions.cs), [Origin guard](../../src/backend/DomusMind.Mcp/DependencyInjection/McpOriginValidationMiddleware.cs), [ADR-0011](../adr/0011-expose-mcp-through-an-in-process-sdk-endpoint.md) |
+| MCP protocol | External MCP client, coding agent, or IDE integration | Remote Streamable HTTP at `/mcp`; protected-resource and authorization-server discovery; present Origin must be allowlisted; capability tools are enabled only with MCP OAuth and explicit capability flags | In / out | [MCP endpoint mapping](../../src/backend/DomusMind.Mcp/DependencyInjection/DomusMindMcpEndpointRouteBuilderExtensions.cs), [MCP tools](../../src/backend/DomusMind.Mcp/Tools), [OAuth controller](../../src/backend/DomusMind.Api/Controllers/McpOAuthController.cs), [ADR-0011](../adr/0011-expose-mcp-through-an-in-process-sdk-endpoint.md), [ADR-0012](../adr/0012-protect-mcp-with-in-process-openiddict.md) |
 | First-run setup | Operator via browser | Setup endpoints used by the setup wizard; optional bootstrap admin from environment for headless installs | In | [`deploy/.env.example`](../../deploy/.env.example) |
 | Configuration | Operator | Environment variables: database connection, JWT signing settings, Microsoft app registration, bootstrap admin | In | [`deploy/docker-compose.yml`](../../deploy/docker-compose.yml) |
 | Outlook authorization | Microsoft identity platform | OAuth 2.0 authorization code flow; the API builds the authorize URL, the browser is redirected, the API redeems the code through MSAL and keeps the token cache server-side (encryption depends on configuration, see [section 11](11-risks-and-technical-debt.md)) | Out | [`Integrations/Calendar/Microsoft/`](../../src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/) |

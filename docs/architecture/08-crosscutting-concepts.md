@@ -144,6 +144,36 @@ All aggregate and entity identities. Recorded in [ADR-0010](../adr/0010-use-guid
 
 [`FamilyId.cs`](../../src/backend/DomusMind.Domain/Family/FamilyId.cs), [`FamilyConfiguration.cs`](../../src/backend/DomusMind.Infrastructure/Persistence/Configurations/Family/FamilyConfiguration.cs).
 
+## MCP Capability Boundary
+
+### Scope
+
+The remote MCP endpoint, its OAuth boundary, and every MCP tool exposed by the
+application.
+
+### Mechanism
+
+- `DomusMind.Mcp` is a protocol adapter hosted by `DomusMind.Api`; it does not
+  access EF Core, domain entities, or authentication persistence directly.
+- Tools call the existing internal query/command dispatcher and return explicit
+  MCP output records. A capability is registered only when its configuration flag,
+  MCP OAuth, and resource authorization are enabled.
+- The OAuth server issues resource-bound tokens with separate read/write scopes.
+  Each request resolves the trusted `AuthUser`, selected household claim and
+  current `FamilyAuthorizationService` decision again; a grant does not freeze
+  household membership or permissions.
+- Origin validation, rate limiting, token validation, current domain authorization,
+  write confirmation and audit events are separate controls. The endpoint can be
+  exposed over a LAN or reverse proxy without making the network itself a trust
+  boundary.
+
+### Evidence
+
+[`DomusMindMcpServiceCollectionExtensions.cs`](../../src/backend/DomusMind.Mcp/DependencyInjection/DomusMindMcpServiceCollectionExtensions.cs), [`McpOAuthController.cs`](../../src/backend/DomusMind.Api/Controllers/McpOAuthController.cs), [`McpOAuthResourceAuthorizationMiddleware.cs`](../../src/backend/DomusMind.Mcp/DependencyInjection/McpOAuthResourceAuthorizationMiddleware.cs), [`DomusMindReadOnlyTools.cs`](../../src/backend/DomusMind.Mcp/Tools/DomusMindReadOnlyTools.cs), [`DomusMindConfirmedWriteTools.cs`](../../src/backend/DomusMind.Mcp/Tools/DomusMindConfirmedWriteTools.cs).
+<!-- pdac:cite id="FR-MCP-EXPOSE-HOUSEHOLD-CAPABILITIES" digest="sha256:4144d2db3a380895c326cfe48c4c564e3c0907f54b55b54a9662851e6f781419" -->
+<!-- pdac:cite id="QR-MCP-AUTHORIZATION-AND-PRIVACY" digest="sha256:e501a4b762adffa8e9f433e0985699fb4be337682aa503ba15ea2667ba8bfd54" -->
+<!-- pdac:cite id="QR-MCP-SAFE-AI-OPERATIONS" digest="sha256:e71232709179f2a5f8e064181ef34a551779a1386d1b4410e703b18ac01b67f3" -->
+
 ## Authentication, Authorization and Identity Separation
 
 ### Scope

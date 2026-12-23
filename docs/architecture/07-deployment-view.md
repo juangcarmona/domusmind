@@ -51,6 +51,16 @@ flowchart LR
 - **Application diagnostics** use the image health check against `/api/system/ping`; Compose exposes its health status. The API logs the image version and commit at startup. Swagger is enabled in Development and disabled by default in Production, where an operator can enable it through configuration.
 - **Microsoft identity platform and Graph** are reached outbound only when a member connects an Outlook calendar; the Graph client and the periodic refresh worker run inside the `domusmind` process (see [ADR-0003](../adr/0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
 
+The MCP resource is the same application host at `/mcp`. For a LAN or private
+overlay deployment, an operator may publish the container port only to the trusted
+network and configure the MCP issuer/resource to the address that clients use. For
+public access, terminate TLS at the operator's reverse proxy and keep the issuer,
+resource, redirect URIs and forwarded-host allow-list aligned with that HTTPS
+origin. Network reachability does not replace OAuth, scope checks, current
+household authorization, or audit logging.
+<!-- pdac:cite id="UC-MCP-USE-HOUSEHOLD-CAPABILITIES" digest="sha256:983919d8a73292e6157665b53b4c61b75fd22a252c3de969f85cf4f8f14ffccb" -->
+<!-- pdac:cite id="FR-MCP-EXPOSE-HOUSEHOLD-CAPABILITIES" digest="sha256:4144d2db3a380895c326cfe48c4c564e3c0907f54b55b54a9662851e6f781419" -->
+
 On every start the application applies pending EF Core migrations, then runs the optional bootstrap-admin seed and the supported-language seed before serving requests ([`Program.cs`](../../src/backend/DomusMind.Api/Program.cs)). There is no separate migration job.
 
 ### Topology Rationale
@@ -103,7 +113,7 @@ and one-time Pages setup are documented in [Engineering site](../engineering-sit
 
 ## Infrastructure Level 1: Local Development
 
-Development uses .NET Aspire through [`DomusMind.AppHost`](../../src/backend/DomusMind.AppHost/AppHost.cs); it is never used in production. Aspire provisions PostgreSQL and, when the selected provider is Ollama, the local model resource for Inbox interpretation. An OpenAI-compatible provider is configured through AppHost settings and does not start Ollama.
+Development uses .NET Aspire through [`DomusMind.AppHost`](../../src/backend/DomusMind.AppHost/AppHost.cs); it is never used in production. Aspire provisions PostgreSQL and, when the selected provider is Ollama, the local model resource for Inbox interpretation. An OpenAI-compatible provider is configured through AppHost settings and does not start Ollama. The API endpoint defaults to loopback; setting `AppHost:ApiTargetHost=0.0.0.0` makes the API, including `/mcp`, reachable from another machine on the LAN, subject to the host firewall and configured OAuth URLs.
 
 ```mermaid
 flowchart LR
@@ -111,7 +121,7 @@ flowchart LR
     subgraph aspire["Aspire AppHost (developer machine)"]
         dashboard["Aspire Dashboard"]
         vite["web-app<br/>Vite dev server :61546"]
-        api["api<br/>DomusMind.Api :52250"]
+    api["api<br/>DomusMind.Api :52250<br/>MCP /mcp"]
         pg[("postgres + data volume<br/>database domusmind")]
         pgadmin["pgAdmin :5050"]
         model["Ollama<br/>llama3.2:3b (when selected)"]

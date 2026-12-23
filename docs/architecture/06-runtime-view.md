@@ -8,9 +8,17 @@ description: Architecturally significant runtime scenarios of DomusMind and how 
 
 Participants are the building blocks of [section 05](05-building-block-view.md). Each scenario describes the code as it runs today; where it differs from the intended design the difference is stated and tracked in [section 11](11-risks-and-technical-debt.md).
 
-## MCP transport with an empty capability catalog
+## Remote MCP capability invocation
 
-The SDK-owned Streamable HTTP endpoint is hosted in the existing API process. This foundation accepts protocol requests but exposes no household data or callable production capability; authentication and household authorization are a separate prerequisite ([ADR-0011](../adr/0011-expose-mcp-through-an-in-process-sdk-endpoint.md)).
+The SDK-owned Streamable HTTP endpoint is hosted in the existing API process. A
+client discovers the protected resource and authorization server, completes
+Authorization Code + PKCE consent for a selected household, and then invokes the
+configuration-gated tool catalog. Every tool maps to an existing application query
+or command; MCP does not read persistence directly or create a second domain model
+([ADR-0011](../adr/0011-expose-mcp-through-an-in-process-sdk-endpoint.md), [ADR-0012](../adr/0012-protect-mcp-with-in-process-openiddict.md)).
+<!-- pdac:cite id="UC-MCP-USE-HOUSEHOLD-CAPABILITIES" digest="sha256:983919d8a73292e6157665b53b4c61b75fd22a252c3de969f85cf4f8f14ffccb" -->
+<!-- pdac:cite id="FR-MCP-EXPOSE-HOUSEHOLD-CAPABILITIES" digest="sha256:4144d2db3a380895c326cfe48c4c564e3c0907f54b55b54a9662851e6f781419" -->
+<!-- pdac:cite id="QR-MCP-AUTHORIZATION-AND-PRIVACY" digest="sha256:e501a4b762adffa8e9f433e0985699fb4be337682aa503ba15ea2667ba8bfd54" -->
 
 ```mermaid
 sequenceDiagram
@@ -18,20 +26,41 @@ sequenceDiagram
     participant Proxy as Operator TLS proxy
     participant Api as DomusMind.Api
     participant Origin as MCP Origin guard
+    participant Auth as OAuth/OpenIddict + household authorization
     participant Sdk as DomusMind.Mcp / SDK
+    participant App as Application dispatcher
+    participant DB as DomusMind database
 
-    Client->>Proxy: Streamable HTTP request to /mcp
+    Client->>Proxy: Discover metadata and authorize
+    Proxy->>Api: GET protected-resource / authorization-server metadata
+    Api-->>Client: Resource, issuer, scopes and endpoints
+    Client->>Proxy: Authorization Code + PKCE /oauth/authorize
+    Proxy->>Api: Login, household selection and consent
+    Api-->>Client: Authorization code
+    Client->>Proxy: POST /oauth/token
+    Proxy->>Api: Code exchange / refresh
+    Api-->>Client: Resource-bound access token
+    Client->>Proxy: Streamable HTTP tools/list or tools/call /mcp
     Proxy->>Api: Forward request and validated proxy metadata
     Api->>Origin: Validate present Origin against configured allowlist
     alt Origin present but not allowed
         Origin-->>Client: 403 Forbidden
     else Origin absent or allowed
-        Origin->>Sdk: Forward tools/list request
-        Sdk-->>Client: Empty tool catalog
+        Origin->>Auth: Validate audience, token state, scope and current membership
+        Auth->>Sdk: Forward authorized MCP request
+        Sdk->>App: Dispatch existing query or command
+        App->>DB: Read projection or commit aggregate/event log
+        App-->>Sdk: Explicit result/error model
+        Sdk-->>Client: Bounded MCP result
     end
 ```
 
-The Origin guard does not replace Host or forwarded-host validation, OAuth authentication, or domain authorization. The route is intentionally data-free until the follow-on authorization and capability issues are complete.
+The Origin guard does not replace Host or forwarded-host validation, OAuth
+authentication, or domain authorization. Read tools return bounded projections;
+write tools require the configured write scope and the operation's confirmation
+path. When the capability flags are disabled, the endpoint remains available for
+protocol discovery but returns no household tools.
+<!-- pdac:cite id="QR-MCP-SAFE-AI-OPERATIONS" digest="sha256:e71232709179f2a5f8e064181ef34a551779a1386d1b4410e703b18ac01b67f3" -->
 
 ## Command through the internal dispatcher
 

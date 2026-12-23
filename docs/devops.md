@@ -106,6 +106,23 @@ dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpret
 
 The external provider mode does not start Ollama. Inbox displays whether captured text leaves the deployment. Do not put provider credentials in committed settings files.
 
+To exercise the remote MCP endpoint from another computer on the same trusted
+network, keep the default loopback binding for ordinary local work and opt in to
+a LAN listener:
+
+```bash
+dotnet user-secrets --project src/backend/DomusMind.AppHost set "AppHost:ApiTargetHost" "0.0.0.0"
+aspire run --apphost src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj
+```
+
+Use the development machine's LAN address and API port from the Aspire dashboard
+when configuring the MCP client. Configure `Mcp:OAuth:Issuer`,
+`Mcp:OAuth:Resource`, the exact client redirect URI, `Mcp:RequireOAuth`, and the
+capability flags in API user secrets; they must use the same client-visible host.
+Allow the port only through the host firewall for the trusted LAN. For anything
+outside that network, place HTTPS in front of the API and configure forwarded-host
+trust instead of exposing the development listener directly.
+
 ## Installation Configuration
 
 All installation-specific values live in a host-side `.env` next to the compose file and are never committed. Start from [`deploy/.env.example`](../deploy/.env.example).

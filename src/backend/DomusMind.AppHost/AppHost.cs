@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 var builder = DistributedApplication.CreateBuilder(args);
 var apiPort = builder.Configuration.GetValue("AppHost:ApiPort", 52250);
 var webPort = builder.Configuration.GetValue("AppHost:WebPort", 61546);
+var apiTargetHost = builder.Configuration["AppHost:ApiTargetHost"] ?? "localhost";
 var inboxProvider = builder.Configuration["Inbox:Interpreter:Provider"] ?? "Ollama";
 
 var postgres = builder.AddPostgres("postgres")
@@ -22,6 +23,9 @@ var api = builder.AddProject<Projects.DomusMind_Api>("api")
     .WithEndpoint("http", endpoint =>
     {
         endpoint.Port = apiPort;
+        endpoint.TargetHost = apiTargetHost;
+        endpoint.IsExternal = !string.Equals(apiTargetHost, "localhost", StringComparison.OrdinalIgnoreCase);
+        endpoint.IsProxied = false;
     });
 
 if (inboxProvider == "Ollama")

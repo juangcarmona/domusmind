@@ -119,6 +119,25 @@ forwarded host values. The proxy should redirect public HTTP traffic to HTTPS;
 DomusMind uses the forwarded scheme to build correct redirects and URLs. Keep
 the app port reachable only from the proxy and trusted local operators.
 
+### Remote MCP
+
+MCP is served by the same application at `/mcp`; it is not a second container.
+The Compose file keeps it disabled by default. To enable it for a private or
+public client, set `MCP_OAUTH_ENABLED=true`, `MCP_REQUIRE_OAUTH=true`, enable at
+least `MCP_HOUSEHOLD_READ_ONLY=true`, and set `MCP_OAUTH_ISSUER` and
+`MCP_OAUTH_RESOURCE` to the exact URL visible to the client. A fixed public OAuth
+client redirect URI is optional because compatible clients can use the advertised
+dynamic registration endpoint; configure it only when you want a pre-registered
+client. Configure the certificate paths as well. Enable
+`MCP_HOUSEHOLD_WRITES` only after the write confirmation flow has been reviewed.
+
+For a LAN-only installation, bind the host port to the trusted interface or
+firewall the port to the private subnet. For Internet access, use HTTPS at the
+reverse proxy and keep `REVERSE_PROXY_KNOWN_PROXIES` and
+`REVERSE_PROXY_ALLOWED_HOSTS` narrow. A reachable port is not authorization:
+every MCP call still requires a resource-bound OAuth token and current household
+access.
+
 For Nginx, the HTTPS virtual host can pass the request metadata like this. Keep
 the HTTP virtual host's redirect to HTTPS at the proxy:
 

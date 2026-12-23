@@ -1,8 +1,8 @@
 ---
 id: CHG-MCP-HOUSEHOLD-INTEGRATION-001
 type: product-change
-title: Connect external AI assistants to household capabilities through MCP
-status: draft
+title: Expose DomusMind capabilities to external AI assistants through MCP
+status: applied
 base-revision: 'b4f77ad01ca87d2de33682d24ea2b7eee9e4cb15'
 operations:
   add:
@@ -26,6 +26,12 @@ An authenticated household member can connect a compatible AI assistant to Domus
 
 The initial value should come from a small, coherent set of common household workflows, with read access established before carefully bounded writes. Candidate early reads are the member or household agenda, pending tasks, and the current household member directory needed to resolve names safely. Candidate later reads include household lists, meal plans, routines, and responsibility areas. Candidate writes include creating or changing plans and tasks and adding an item to an existing list. The delivery plan must assess each candidate against user value, existing application support, domain ownership, permission, ambiguity, confirmation, effort, and sequencing; this list is neither exhaustive nor a mandatory tool catalog.
 
+The interoperability promise is a remote, standards-based MCP entry point for compatible clients, including coding agents and IDE integrations. A client may discover the protected resource and authorization server, register or use its public OAuth client, obtain a member-approved grant, and invoke the capabilities currently published by DomusMind. Compatibility means support for the published MCP Streamable HTTP and OAuth contract; vendor-specific hosting, private-network routing, and client UI behavior remain deployment or client concerns.
+
+MCP is a product boundary over DomusMind capabilities, not a generic database gateway. Every tool is a deliberate semantic operation backed by an existing application query or command. The server never offers arbitrary SQL, entity CRUD, persistence access, or a bypass around domain invariants. Read and write scopes, current household authorization, explicit confirmation for consequential writes, revocation, rate limiting, and audit attribution apply to every remote call.
+
+Remote reachability is an operational prerequisite for this promise. The same in-process MCP endpoint can be exposed through an operator-controlled LAN/private-network address or an HTTPS reverse proxy; exposing it beyond the local machine is an explicit deployment choice and does not weaken authentication or household authorization.
+
 ## Rationale
 
 Household coordination is often expressed as short questions and instructions, and natural-language access can reduce friction while reusing capabilities already provided by DomusMind. An interoperability interface is valuable only if it preserves household trust: authorization must be tied to the authenticated member and current household membership, writes must be explicit and reviewable, and data must continue to be governed by the existing domain contexts.
@@ -41,12 +47,9 @@ The current MCP specification defines remote HTTP authorization, protected-resou
 
 ## Open Questions
 
-- Should the authorization server be an extension of DomusMind's built-in identity module, a separately operated standards-based provider, or support both? Current product architecture uses built-in local authentication and does not establish a general external OAuth authorization server.
-- What deployment shape best preserves the existing single-deployable self-hosting experience while providing a remotely reachable, isolated MCP resource: an endpoint in the API host, or a separate component? This requires an architecture and operational assessment.
-- How should a household member explicitly confirm a consequential write when the connected client does not offer a consistent confirmation surface? Which writes can be considered low-impact enough for an individually granted write scope?
-- How should OAuth grants identify a household when one user belongs to multiple households, and how should changes to membership, role, or member access invalidate or narrow an existing grant?
-- Should scoped Personal Access Tokens be supported for trusted local agents and development, and if so, what lifetime, storage, rotation, revocation, and restrictions are acceptable? They are not the target for remote integrations.
-- Which clients and client plans/configurations are in the supported initial interoperability promise, given differences in HTTP transport, OAuth registration, private-network connectivity, write approvals, and local STDIO support?
+No unresolved question blocks this approved change. Future catalog growth, client
+interoperability coverage, consequential-write confirmation variants, and a possible
+local STDIO adapter remain separately scoped evolution work.
 
 ## Product Acceptance
 
@@ -54,13 +57,15 @@ The current MCP specification defines remote HTTP authorization, protected-resou
 - Product requirements distinguish read access from state-changing access and require each operation to remain within the invoking member's current household permissions and existing domain rules.
 - The initial capability set is prioritized from repository evidence rather than copied mechanically from API endpoints; each proposed capability has its value, owning context, supporting query/command, permissions, read/write class, ambiguity and confirmation needs, effort, and phase recorded in the delivery plan.
 - The product definition makes clear that MCP is an interoperability interface, not a domain, data store, LLM dependency, or autonomous agent framework.
-- Authorization/consent, security and safety expectations, success criteria, out-of-scope areas, unresolved decisions, and impacts on existing specifications are explicit and reviewable while this change remains a draft.
+- Authorization/consent, security and safety expectations, success criteria, out-of-scope areas, future evolution topics, and impacts on existing specifications are explicit and reviewable.
 - Existing domain specifications remain canonical; accepted Product Change review determines which context specifications need focused MCP-facing contracts, without duplicating their domain behavior.
 
 ## Out of Scope
 
-- Implementing an MCP endpoint, OAuth authorization server, client, tool, Resource, Prompt, or transport.
-- Selecting a final host/deployment topology, identity provider, frontend, or agent-orchestration framework before the architecture assessment.
+- Arbitrary database access, generic entity CRUD, raw SQL, persistence credentials, or operations that bypass application handlers and domain rules.
+- Making every current or future DomusMind operation available through MCP without a capability review, permission model, confirmation path, and interoperability test.
+- Making an AI model, external assistant, vendor, or agent-orchestration framework a required DomusMind dependency.
+- Local STDIO transport, client-specific UI integrations, or vendor-specific features that are not part of the remote Streamable HTTP contract.
 - Replacing or modifying the authoritative domain model, read models, context-owned commands, queries, invariants, or application-layer authorization.
 - Exposing every API operation, raw database records, authentication credentials, calendar-provider credentials, arbitrary household administration, or unreviewed destructive operations.
-- Making an AI model or external assistant a required DomusMind dependency, or granting an assistant autonomous authority beyond the member's explicit, revocable grant.
+- Granting an assistant autonomous authority beyond the member's explicit, revocable grant.
