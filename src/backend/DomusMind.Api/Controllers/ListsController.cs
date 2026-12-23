@@ -214,14 +214,15 @@ public sealed class ListsController : ControllerBase
         Guid listId,
         Guid itemId,
         [FromServices] ICommandDispatcher dispatcher,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ToggleListItemRequest? request = null)
     {
         try
         {
             var response = await DispatchListCommand(
                 dispatcher,
                 new ToggleListItemCommand(
-                    listId, itemId, _currentUser.UserId!.Value),
+                    listId, itemId, _currentUser.UserId!.Value, request?.Checked),
                 listId,
                 cancellationToken);
             return Ok(response);

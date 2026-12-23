@@ -28,6 +28,7 @@ RUN dotnet publish src/backend/DomusMind.Api/DomusMind.Api.csproj \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*
 COPY --from=backend-build --chown=1000:1000 /app/publish .
 RUN mkdir -p /var/lib/domusmind/data-protection-keys && chown -R 1000:1000 /var/lib/domusmind
 USER 1000:1000

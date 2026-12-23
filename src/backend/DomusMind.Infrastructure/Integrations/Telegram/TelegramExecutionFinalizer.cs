@@ -16,9 +16,10 @@ public sealed class TelegramExecutionFinalizer(DomusMindDbContext db, ITelegramT
             $"SELECT * FROM telegram_executions WHERE id = {id} FOR UPDATE").SingleOrDefaultAsync(ct);
         if (row is null || Terminal.Contains(row.State)) { bodies.Forget(id); return; }
         var sending = await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == id && x.State == "Sending").ToListAsync(ct);
-        foreach (var part in sending) { part.State = sendNotAttempted ? "Cancelled" : "Uncertain"; part.Reason = reason; part.Revision++; }
+        foreach (var part in sending) { part.State = sendNotAttempted ? "Cancelled" : "Uncertain"; part.Reason = reason; part.KeyboardCiphertext = null; part.Revision++; }
         await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == id && x.State == "Pending")
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Cancelled").SetProperty(x => x.Reason, reason)
+                .SetProperty(x => x.KeyboardCiphertext, (byte[]?)null)
                 .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
         var partial = await db.Set<TelegramDeliveryPartRecord>().AnyAsync(x => x.ExecutionId == id && x.State == "Confirmed", ct);
         row.State = sending.Count > 0 && !sendNotAttempted ? "Uncertain" : partial && state is "Cancelled" or "Skipped" ? "Skipped" : state;

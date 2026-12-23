@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agenda del grupo · Prototipo DomusMind</title>
+  <link rel="stylesheet" href="../../../../../../../src/web/app/src/styles/tokens.css">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.5 system-ui, sans-serif }
+    main { max-width: 39rem; margin: auto; padding: 1.25rem 1rem 2rem }
+    header, section, fieldset { margin-block: 0 1.25rem }
+    h1 { margin: .25rem 0 0; line-height: 1.2; font-size: clamp(1.75rem, 5vw, 2.2rem) }
+    h2 { font-size: 1.05rem; margin: 0 0 .4rem }
+    p { margin: .25rem 0 }
+    .small { color: var(--muted); font-size: .88rem }
+    .panel { padding: .85rem 1rem; border: 1px solid var(--border); background: var(--surface); border-radius: 6px }
+    .group { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem }
+    fieldset { min-width: 0; padding: 0; border: 0 }
+    legend { margin-bottom: .35rem; font-weight: 650 }
+    label.option { display: flex; gap: .65rem; min-height: 44px; align-items: center }
+    input, button { font: inherit; accent-color: var(--primary) }
+    input[type=time] { padding: .5rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 44px }
+    button { min-height: 44px; padding: .55rem .85rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); color: var(--text); cursor: pointer }
+    button.primary { background: #6a4c93; color: white; border-color: #6a4c93; font-weight: 650 }
+    button:disabled { opacity: .55; cursor: default }
+    :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px }
+    .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem }
+    .receipt { min-height: 1.5rem; margin-block: .5rem }
+    footer { border-top: 1px solid var(--border); padding-top: .65rem }
+    @media (prefers-color-scheme: dark) {
+      body { --bg: #191423; --surface: #241d30; --text: #f5f0fa; --muted: #d3c4dd; --border: #51425f; --primary: #c1a8e3 }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="small">Ajustes / Telegram</p>
+      <h1>Agenda del grupo</h1>
+    </header>
+    <section class="panel group" aria-label="Destino">
+      <strong>Familia de prueba</strong>
+      <span id="audience">Grupo verificado</span>
+      <div id="recovery" hidden>
+        <p>Revisa la lista completa del grupo antes de dar acceso a la Agenda.</p>
+        <button id="reviewAudience" type="button">Simular verificación del grupo</button>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="access-title">
+      <h2 id="access-title">Agenda compartida del hogar</h2>
+      <p id="accessStatus" class="small"></p>
+      <form id="grant">
+        <p>El grupo podrá consultar la Agenda compartida actual y futura. Telegram recibirá las respuestas y las publicaciones que actives.</p>
+        <label class="option"><input id="consent" type="checkbox" required> Autorizo este acceso en el grupo verificado.</label>
+        <button id="allow" class="primary" type="submit" disabled>Dar acceso a la Agenda</button>
+      </form>
+      <div id="manual" hidden>
+        <p>Menciona al bot de Telegram y pregunta «¿Qué hay hoy?».</p>
+        <div class="actions"><button id="revoke" type="button">Retirar acceso</button></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="schedule-title">
+      <h2 id="schedule-title">Publicación automática</h2>
+      <p id="scheduleStatus" class="small"></p>
+      <form id="schedule">
+        <fieldset id="fields">
+          <label for="time">Hora de publicación</label>
+          <input id="time" type="time" name="time" required aria-describedby="zone preview">
+          <p id="zone" class="small">Cada día · Europe/Madrid · Silencio de 22:00 a 08:00</p>
+          <p id="preview" aria-live="polite"></p>
+          <div class="actions">
+            <button id="activate" class="primary" type="submit">Activar publicación</button>
+            <button id="pause" type="button" hidden>Pausar</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+    <p id="receipt" class="receipt" role="status"></p>
+    <footer class="small">Prototipo local con datos ficticios. El reloj está fijado al 21 de diciembre, 18:00 en Madrid.</footer>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const time = byId('time');
+    const consent = byId('consent');
+    let groupVerified = new URLSearchParams(location.search).get('estado') !== 'audiencia';
+    let hasAccess = false;
+    let activeTime = '';
+    let savedTime = '';
+    let pending = false;
+    let generation = 0;
+    let paused = false;
+
+    function occurrence(slot) {
+      return `${slot > '18:00' ? '21' : '22'} de diciembre, ${slot} (Madrid)`;
+    }
+
+    function render() {
+      const proposedTime = time.value;
+      const valid = proposedTime >= '08:00' && proposedTime < '22:00';
+      byId('audience').textContent = groupVerified ? 'Grupo verificado' : 'Audiencia por verificar';
+      byId('recovery').hidden = groupVerified;
+      byId('grant').hidden = hasAccess;
+      byId('manual').hidden = !hasAccess;
+      byId('accessStatus').textContent = hasAccess ? 'Acceso activo' : 'Acceso pendiente de autorización';
+      byId('allow').disabled = pending || !groupVerified || !consent.checked;
+      byId('fields').disabled = pending || !hasAccess;
+      byId('scheduleStatus').textContent = activeTime ? `Activa · Próxima ejecución: ${occurrence(activeTime)}`
+        : paused ? 'Pausada. Las preguntas manuales siguen disponibles.' : 'Sin publicación activa';
+      byId('preview').textContent = !hasAccess ? 'Primero autoriza la Agenda compartida.'
+        : valid ? `Con este horario: ${occurrence(proposedTime)}`
+        : proposedTime ? 'Elige una hora entre las 08:00 y antes de las 22:00.' : 'Elige una hora.';
+      byId('activate').textContent = activeTime ? 'Confirmar horario' : 'Activar publicación';
+      byId('activate').disabled = !valid || proposedTime === activeTime;
+      byId('pause').hidden = !activeTime;
+    }
+
+    byId('reviewAudience').onclick = () => {
+      groupVerified = true;
+      consent.checked = false;
+      render();
+      consent.focus();
+    };
+    consent.oninput = render;
+    time.oninput = render;
+    byId('grant').onsubmit = event => {
+      event.preventDefault();
+      if (byId('allow').disabled) return;
+      hasAccess = true;
+      consent.checked = false;
+      byId('receipt').textContent = 'Acceso concedido. Puedes preguntar en Telegram.';
+      render();
+      time.focus();
+    };
+    byId('schedule').onsubmit = event => {
+      event.preventDefault();
+      if (!hasAccess || pending || byId('activate').disabled) return;
+      const intended = time.value;
+      const consentGeneration = generation;
+      pending = true;
+      render();
+      setTimeout(() => {
+        if (generation !== consentGeneration) return;
+        pending = false;
+        activeTime = savedTime = intended;
+        paused = false;
+        byId('receipt').textContent = 'Horario confirmado.';
+        render();
+        byId('pause').focus();
+      }, 200);
+    };
+    byId('pause').onclick = () => {
+      activeTime = '';
+      paused = true;
+      byId('receipt').textContent = 'Publicación pausada. El acceso a las preguntas sigue activo.';
+      render();
+      byId('activate').focus();
+    };
+    byId('revoke').onclick = () => {
+      generation++;
+      pending = false;
+      hasAccess = false;
+      activeTime = '';
+      paused = false;
+      time.value = savedTime;
+      byId('receipt').textContent = 'Acceso retirado. Las preguntas y publicaciones quedan detenidas.';
+      render();
+      consent.focus();
+    };
+    render();
+  </script>
+</body>
+</html>

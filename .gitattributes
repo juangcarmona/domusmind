@@ -2,3 +2,5 @@
 # ArcShape ships upstream reference examples unchanged, including Markdown spacing.
 .agents/skills/arc-architecture/references/** whitespace=-blank-at-eol
 .claude/skills/arc-architecture/references/** whitespace=-blank-at-eol
+
+tests/backend/DomusMind.Infrastructure.Tests/Documents/Fixtures/*.pdf binary

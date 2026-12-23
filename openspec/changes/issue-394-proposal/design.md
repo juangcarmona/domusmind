@@ -38,6 +38,6 @@ This documentation requires no database migration. Later runtime work uses addit
 Validate the accepted model, active overlays, generated integrations, OpenSpec, architecture links/citations, diagrams and Markdown. Run all supplied policy checks, retain terminal command receipts, and compare the finished architecture against every Telegram requirement and structured behaviour. Build the ArcShape reader as review evidence. Runtime scenarios are a handoff test plan, not executed product tests in this architecture-only change.
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:8de73508423e3872f1d1d09e585e5057b1e90ce9acf1a53fd953d4c7837150a4" -->

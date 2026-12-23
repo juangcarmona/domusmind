@@ -11,6 +11,10 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramAccess>();
         services.AddScoped<TelegramAudiencePolicy>();
         services.AddScoped<TelegramInvocationAdmission>();
+        services.AddScoped<TelegramHelp>();
+        services.AddScoped<TelegramShoppingAuthority>();
+        services.AddScoped<ICommandHandler<SetTelegramShoppingConsentCommand, TelegramMutationResult>, SetTelegramShoppingConsentHandler>();
+        services.AddScoped<ICommandHandler<SetTelegramDocumentAnswerConsentCommand, TelegramMutationResult>, SetTelegramDocumentAnswerConsentHandler>();
         services.AddScoped<TelegramIdentityObservationPolicy>();
         services.AddScoped<TelegramReadDisclosurePolicy>();
         services.AddScoped<TelegramReadResources>();
@@ -19,8 +23,15 @@ public static class TelegramApplicationRegistration
         services.AddScoped<TelegramReadAuthority>();
         services.AddScoped<TelegramAudienceContext>();
         services.AddScoped<TelegramAnswerProducer>();
+        services.AddScoped<TelegramHerdSpecialist>();
         services.AddScoped<TelegramPublicationPolicy>();
         services.AddScoped<TelegramPublicationConfiguration>();
+        services.AddScoped<TelegramSharedAgenda>();
+        services.AddScoped<TelegramLegacyAgendaTransition>();
+        services.AddScoped<ICommandHandler<ReplaceTelegramAgendaPublicationCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
+        services.AddScoped<IQueryHandler<GetTelegramSharedAgendaQuery, TelegramSharedAgendaSettings>, GetTelegramSharedAgendaHandler>();
+        services.AddScoped<ICommandHandler<SaveTelegramSharedAgendaCommand, TelegramMutationResult>, SaveTelegramSharedAgendaHandler>();
+        services.AddScoped<ICommandHandler<RevokeTelegramSharedAgendaCommand, TelegramMutationResult>, RevokeTelegramSharedAgendaHandler>();
         services.AddScoped<TelegramDailyAgendaProducer>();
         services.AddScoped<IQueryHandler<GetTelegramPublicationsQuery, TelegramPublicationsResponse>, GetTelegramPublicationsHandler>();
         services.AddScoped<ICommandHandler<CreateTelegramPublicationCommand, TelegramMutationResult>, CreateTelegramPublicationHandler>();

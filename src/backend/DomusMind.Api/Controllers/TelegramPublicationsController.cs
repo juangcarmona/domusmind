@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -10,6 +11,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [Route("api/families/{familyId:guid}/telegram/jobs")]
 public sealed class TelegramPublicationsController(ICurrentUser user, ICommandDispatcher commands, IQueryDispatcher queries) : ControllerBase
 {
@@ -37,6 +39,29 @@ public sealed class TelegramPublicationsController(ICurrentUser user, ICommandDi
     [ProducesResponseType<TelegramMutationResult>(200)]
     public Task<IActionResult> Revoke(Guid familyId, Guid jobId, [FromQuery] long expectedRevision, CancellationToken ct) => Respond(async () =>
         await commands.Dispatch(new RevokeTelegramPublicationCommand(familyId, UserId(), jobId, expectedRevision), ct));
+    [HttpGet("~/api/families/{familyId:guid}/telegram/shared-agenda")]
+    [ProducesResponseType<TelegramSharedAgendaSettings>(200)]
+    public Task<IActionResult> SharedAgenda(Guid familyId, [FromQuery] string? previewAtLocal, CancellationToken ct) => Respond(async () =>
+        await queries.Dispatch(new GetTelegramSharedAgendaQuery(familyId, UserId(), previewAtLocal), ct));
+
+    [HttpPut("~/api/families/{familyId:guid}/telegram/shared-agenda")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> SaveSharedAgenda(Guid familyId, SaveTelegramSharedAgendaRequest request,
+        CancellationToken ct) => Respond(async () =>
+        await commands.Dispatch(new SaveTelegramSharedAgendaCommand(familyId, UserId(), request), ct));
+
+    [HttpPost("~/api/families/{familyId:guid}/telegram/shared-agenda/replace")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> ReplaceSharedAgenda(Guid familyId, ReplaceTelegramAgendaPublicationRequest request,
+        CancellationToken ct) => Respond(async () =>
+        await commands.Dispatch(new ReplaceTelegramAgendaPublicationCommand(familyId, UserId(), request), ct));
+
+    [HttpPost("~/api/families/{familyId:guid}/telegram/shared-agenda/revoke")]
+    [ProducesResponseType<TelegramMutationResult>(200)]
+    public Task<IActionResult> RevokeSharedAgenda(Guid familyId, RevokeTelegramSharedAgendaRequest request,
+        CancellationToken ct) => Respond(async () =>
+        await commands.Dispatch(new RevokeTelegramSharedAgendaCommand(familyId, UserId(), request), ct));
+
     private Guid UserId() => user.UserId ?? throw new UnauthorizedAccessException();
     private async Task<IActionResult> Respond(Func<Task<object>> action)
     {

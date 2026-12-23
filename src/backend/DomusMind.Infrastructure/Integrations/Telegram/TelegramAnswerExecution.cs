@@ -3,12 +3,15 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
-    TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock)
+    TelegramAnswerProducer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
+    TelegramGroupDocumentAnswers? documents = null, ILogger<TelegramAnswerExecution>? logger = null,
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null, TelegramOwlAgenda? owlAgenda = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
     {
@@ -36,23 +39,51 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         production.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            var job = row.JobId is null ? null : await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == row.JobId, production.Token);
-            var access = await AuthorizeAsync(row, job, production.Token);
-            if (access is null || !await admission.IsCurrentAsync(row, production.Token))
-            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
-            var answer = job is null ? await producer.ProduceAsync(access, input!, production.Token)
-                : await daily.ProduceAsync(job, row, access, production.Token);
-            access = await AuthorizeAsync(row, job, production.Token);
-            if (access is null || !await admission.IsCurrentAsync(row, production.Token))
+            var answer = row switch
+            {
+                _ when TelegramHelp.IsExecution(row) => help is null ? null : await help.ProduceAsync(row, input!, production.Token),
+                { IsShoppingAction: true } when shopping is not null => await shopping.ProduceAsync(row, input!, production.Token),
+                { IsShoppingAction: true } => null,
+                { IsDocumentSearch: true } => await ProduceDocumentAnswerAsync(row, input!, production.Token),
+                _ => await ProduceAgendaOrReadAnswerAsync(row, input, production.Token),
+            };
+            if (answer is null)
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
             if (!await CommitAsync(row, claim, answer, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authority_or_claim_changed", ct); return false; }
-            bodies.Forget(id, "input"); return true;
+            if (answer.Specialist is { } provenance)
+                logger?.LogInformation("Telegram specialist result persisted from {EvidenceSource}, model {SpecialistModel}, execution {SpecialistExecutionId}",
+                    provenance.Source, provenance.Model, provenance.ExecutionId);
+            bodies.Forget(id, "input");
+            return true;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception)
         { await finalizer.CloseAsync(id, "Failed", "production_failed", ct); return false; }
+    }
+
+    private async Task<TelegramProducedAnswer?> ProduceDocumentAnswerAsync(TelegramExecutionRecord row,
+        string input, CancellationToken ct)
+    {
+        if (documents is null || !await admission.IsCurrentAsync(row, ct)) return null;
+        var answer = await documents.ProduceAsync(row, input, ct);
+        return answer is not null && await documents.IsCurrentAsync(row, answer.DocumentEvidence, ct,
+            composed: answer.Producer == TelegramGroupDocumentAnswers.ComposedProducer) ? answer : null;
+    }
+
+    private async Task<TelegramProducedAnswer?> ProduceAgendaOrReadAnswerAsync(TelegramExecutionRecord row,
+        string? input, CancellationToken ct)
+    {
+        var job = row.JobId is null ? null : await db.Set<TelegramPublicationJobRecord>().AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == row.JobId, ct);
+        var access = await AuthorizeAsync(row, job, ct);
+        if (access is null || !await admission.IsCurrentAsync(row, ct)) return null;
+        var answer = job is null
+            ? (owlAgenda is not null ? await owlAgenda.TryReadAsync(row, access, input!, ct) : null)
+                ?? await producer.ProduceAsync(access, input!, ct)
+            : await daily.ProduceAsync(job, row, access, ct);
+        access = await AuthorizeAsync(row, job, ct);
+        return access is not null && await admission.IsCurrentAsync(row, ct) ? answer : null;
     }
 
     private Task<AuthorizedTelegramRead?> AuthorizeAsync(TelegramExecutionRecord row, TelegramPublicationJobRecord? job, CancellationToken ct) =>
@@ -69,10 +100,27 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         var row = await db.Set<TelegramExecutionRecord>().SingleOrDefaultAsync(x => x.Id == expected.Id && x.State == "Producing"
             && x.ProcessOwnerId == process.Id && x.ClaimId == claim && x.ClaimExpiresAtUtc > now && x.BodyExpiresAtUtc > now, ct);
         if (row is null || row.SourceSentAtUtc.AddMinutes(30) < now || !await admission.IsCurrentAsync(row, ct)) return false;
-        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer), row.BodyExpiresAtUtc);
+        if (answer.Specialist is { } provenance)
+        {
+            if (answer.Producer != TelegramHerdSpecialist.Producer
+                || !Guid.TryParseExact(provenance.ExecutionId, "N", out var remoteId) || remoteId == Guid.Empty)
+                return false;
+            row.SpecialistSource = provenance.Source;
+            row.SpecialistExecutionId = remoteId;
+            row.SpecialistModel = provenance.Model;
+        }
+        row.IsFamilyTimePrompt = row.IsFamilyAction && answer.IsFamilyTimePrompt;
+        if (answer.Owl is { } receipt) owlReceipts?.Record(row.Id, receipt);
+        row.ResultCiphertext = bodies.Protect(row.Id, "result", JsonSerializer.Serialize(answer with { Buttons = null, Owl = null }), row.BodyExpiresAtUtc);
         row.InputCiphertext = null; row.State = "Produced"; row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         for (var index = 0; index < answer.Parts.Count; index++)
-            db.Set<TelegramDeliveryPartRecord>().Add(new() { ExecutionId = row.Id, Index = index });
+            db.Set<TelegramDeliveryPartRecord>().Add(new()
+            {
+                ExecutionId = row.Id, Index = index,
+                KeyboardCiphertext = index == 0 && answer.Buttons is not null
+                    ? bodies.Protect(row.Id, "keyboard", JsonSerializer.Serialize(answer.Buttons), row.BodyExpiresAtUtc) : null,
+                KeyboardExpiresAtUtc = index == 0 && answer.Buttons is not null ? answer.OfferExpiresAtUtc : null,
+            });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return true;
     }
 }

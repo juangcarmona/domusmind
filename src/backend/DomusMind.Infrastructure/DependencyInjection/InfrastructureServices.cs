@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Languages;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
@@ -9,6 +10,7 @@ using DomusMind.Infrastructure.BackgroundJobs.Calendar;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
 using DomusMind.Infrastructure.Integrations.Knowledge;
+using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
@@ -31,6 +33,7 @@ public static class InfrastructureServices
         IConfiguration configuration)
     {
         Integrations.Telegram.TelegramInfrastructureRegistration.AddTelegramInfrastructure(services, configuration);
+        Documents.DocumentsInfrastructureRegistration.AddDocumentsInfrastructure(services, configuration);
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
 
@@ -52,6 +55,8 @@ public static class InfrastructureServices
         services.AddScoped<IMcpConfirmedWriteMaintenance>(sp =>
             (IMcpConfirmedWriteMaintenance)sp.GetRequiredService<IMcpConfirmedWriteCoordinator>());
         services.AddHostedService<McpConfirmedWriteCleanupService>();
+        services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
+        services.AddScoped<IAssetMutationLock, AssetMutationLock>();
         services.AddHttpClient(nameof(OllamaInboxInterpreter)).ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OpenAiCompatibleInboxInterpreter)).ConfigureHttpClient(client =>
@@ -72,6 +77,10 @@ public static class InfrastructureServices
 
         services.AddScoped<ISupportedLanguageReader, SupportedLanguageReader>();
         services.AddYakerIntegration(configuration);
+        services.AddHerdFamilySynthesis(configuration);
+        services.AddHerdDocumentAnswers(configuration);
+        services.AddHerdFamilyIntent(configuration);
+        services.AddHerdDocumentSynopsis(configuration);
 
         // External calendar integrations
         services.AddOptions<MicrosoftGraphOptions>()

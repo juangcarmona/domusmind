@@ -23,4 +23,7 @@ public sealed record GetListDetailResponse(
     Guid? LinkedPlanId,
     string? LinkedPlanDisplayName,
     int UncheckedCount,
-    IReadOnlyList<ListItemDetail> Items);
+    IReadOnlyList<ListItemDetail> Items,
+    string? LinkedEntityType = null,
+    Guid? LinkedEntityId = null,
+    DateOnly? LinkedMealPlanWeekStart = null);

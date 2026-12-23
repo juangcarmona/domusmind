@@ -111,6 +111,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("claim_id");
 
+                    b.Property<byte[]>("KeyboardCiphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("keyboard_ciphertext");
+
+                    b.Property<DateTime?>("KeyboardExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("keyboard_expires_at_utc");
+
+                    b.Property<DateTime?>("KeyboardRetirementAttemptedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("keyboard_retirement_attempted_at_utc");
+
                     b.Property<long?>("MessageId")
                         .HasColumnType("bigint")
                         .HasColumnName("message_id");
@@ -138,6 +150,141 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasKey("ExecutionId", "Index");
 
                     b.ToTable("telegram_delivery_parts", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramDocumentImportRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowGroupSearch")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_group_search");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("binding_id");
+
+                    b.Property<long>("BindingRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("binding_revision");
+
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bot_id");
+
+                    b.Property<long>("Bytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bytes");
+
+                    b.Property<DateTime>("CapturedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("captured_at_utc");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<Guid?>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<Guid>("DocumentRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_request_id");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<long?>("FamilyKnowledgeConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_knowledge_consent_revision");
+
+                    b.Property<string>("IndexState")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("index_state");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<byte[]>("Payload")
+                        .HasColumnType("bytea")
+                        .HasColumnName("payload");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.Property<Guid>("ProcessOwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("process_owner_id");
+
+                    b.PrimitiveCollection<Guid[]>("RosterBindingIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("roster_binding_ids");
+
+                    b.Property<int>("SaveAttempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("save_attempts");
+
+                    b.Property<DateTime?>("SaveLeaseUntilUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("save_lease_until_utc");
+
+                    b.Property<bool>("ShareWithFamily")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_with_family");
+
+                    b.Property<long>("SourceMessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("source_message_id");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.Property<long>("StreamEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stream_epoch");
+
+                    b.Property<long>("UpdateId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("update_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("BotId", "UpdateId")
+                        .IsUnique();
+
+                    b.HasIndex("BotId", "ChatId", "SourceMessageId")
+                        .IsUnique();
+
+                    b.HasIndex("FamilyId", "UserId", "ExpiresAtUtc");
+
+                    b.HasIndex("ProcessOwnerId", "State", "CapturedAtUtc");
+
+                    b.ToTable("telegram_document_imports", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", b =>
@@ -182,6 +329,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<Guid?>("FamilyPromptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_time_prompt_id");
+
                     b.Property<Guid>("GrantId")
                         .HasColumnType("uuid")
                         .HasColumnName("grant_id");
@@ -193,6 +344,26 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<byte[]>("InputCiphertext")
                         .HasColumnType("bytea")
                         .HasColumnName("input_ciphertext");
+
+                    b.Property<bool>("IsDocumentSearch")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_document_search");
+
+                    b.Property<bool>("IsFamilyAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_action");
+
+                    b.Property<bool>("IsFamilyPolicyRequest")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_policy_request");
+
+                    b.Property<bool>("IsFamilyTimePrompt")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_time_prompt");
+
+                    b.Property<bool>("IsShoppingAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_shopping_action");
 
                     b.Property<Guid?>("JobId")
                         .HasColumnType("uuid")
@@ -252,6 +423,20 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("source_sent_at_utc");
 
+                    b.Property<Guid?>("SpecialistExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("specialist_execution_id");
+
+                    b.Property<string>("SpecialistModel")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("specialist_model");
+
+                    b.Property<string>("SpecialistSource")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("specialist_source");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -282,6 +467,8 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.ToTable("telegram_executions", null, t =>
                         {
+                            t.HasCheckConstraint("ck_telegram_execution_document_search", "NOT is_document_search OR (job_id IS NULL AND binding_id IS NOT NULL AND grant_id = '00000000-0000-0000-0000-000000000000')");
+
                             t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
 
                             t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
@@ -385,9 +572,41 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("DocumentAnswerAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_answer_authorizer_user_id");
+
+                    b.Property<long?>("DocumentAnswerConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_answer_consent_generation");
+
+                    b.Property<long>("DocumentAnswerConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("document_answer_consent_revision");
+
+                    b.Property<int>("DocumentAnswerDisclosureRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("document_answer_disclosure_revision");
+
                     b.Property<long>("EvidenceEpoch")
                         .HasColumnType("bigint")
                         .HasColumnName("evidence_epoch");
+
+                    b.Property<Guid?>("FamilyActionAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_action_authorizer_user_id");
+
+                    b.Property<long?>("FamilyActionConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_action_consent_generation");
+
+                    b.Property<long>("FamilyActionConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("family_action_consent_revision");
+
+                    b.Property<int>("FamilyActionDisclosureRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("family_action_disclosure_revision");
 
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
@@ -414,6 +633,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("RevokedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at_utc");
+
+                    b.Property<Guid?>("ShoppingAuthorizerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shopping_authorizer_user_id");
+
+                    b.Property<long?>("ShoppingConsentGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shopping_consent_generation");
+
+                    b.Property<long>("ShoppingConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("shopping_consent_revision");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -485,6 +716,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Property<long>("GrantRevision")
                         .HasColumnType("bigint")
                         .HasColumnName("grant_revision");
+
+                    b.Property<bool>("IsSharedAgendaSchedule")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_shared_agenda_schedule");
 
                     b.Property<Guid?>("LastExecutionId")
                         .HasColumnType("uuid")
@@ -559,6 +794,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("PairingId")
+                        .IsUnique()
+                        .HasFilter("is_shared_agenda_schedule");
+
                     b.HasIndex("State", "FamilyId");
 
                     b.ToTable("telegram_publication_jobs", (string)null);
@@ -587,13 +826,18 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("DisclosedHerdRevision")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("disclosed_herd_revision");
+
                     b.Property<string>("DisclosedRouteRevision")
                         .IsRequired()
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
                         .HasColumnName("disclosed_route_revision");
 
-                    b.Property<DateTime>("ExpiresAtUtc")
+                    b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at_utc");
 
@@ -631,9 +875,13 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("PairingId")
+                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_pairing_id")
                         .IsUnique()
-                        .HasFilter("\"revoked_at_utc\" IS NULL");
+                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
+
+                    b.HasIndex(new[] { "PairingId" }, "IX_telegram_read_grants_shared_agenda")
+                        .IsUnique()
+                        .HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
 
                     b.ToTable("telegram_read_grants", (string)null);
                 });
@@ -725,6 +973,167 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasKey("BotId");
 
                     b.ToTable("telegram_streams", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentContentIndex", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("ActiveSourceRevision")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("active_source_revision");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<int>("FileRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("file_revision");
+
+                    b.Property<DateTime?>("LastObservedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_observed_at_utc");
+
+                    b.PrimitiveCollection<int[]>("LinePages")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("line_pages");
+
+                    b.Property<Guid?>("OperationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("operation_id");
+
+                    b.Property<string>("Profile")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("profile");
+
+                    b.Property<bool>("RequiresTelegramSearchConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_telegram_search_consent");
+
+                    b.Property<string>("SourceRevision")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("source_revision");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("TextDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("text_digest");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("FamilyId", "State");
+
+                    b.ToTable("household_document_content_index", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentIndexWork", b =>
+                {
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("error_code");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_id");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("next_attempt_at_utc");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("state");
+
+                    b.HasKey("DocumentId");
+
+                    b.HasIndex("NextAttemptAtUtc");
+
+                    b.ToTable("household_document_index_work", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentSynopsis", b =>
+                {
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("FileRevision")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("GeneratedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Profile")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Text")
+                        .HasMaxLength(240)
+                        .HasColumnType("character varying(240)");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("FileId");
+
+                    b.HasIndex("DocumentId");
+
+                    b.HasIndex("State", "NextAttemptAtUtc");
+
+                    b.ToTable("household_document_synopses", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
@@ -1298,6 +1707,94 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("chat_threads", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Domain.Documents.HouseholdDocument", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("asset_id");
+
+                    b.Property<Guid>("CreationRequestId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creation_request_id");
+
+                    b.Property<DateTime?>("DeletedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at_utc");
+
+                    b.Property<string>("ExternalUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("external_url");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("IsFamilyDocument")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_document");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_id");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("provenance");
+
+                    b.Property<bool>("ShareWithWholeFamily")
+                        .HasColumnType("boolean")
+                        .HasColumnName("share_with_whole_family");
+
+                    b.Property<bool>("TelegramGroupSearchAllowed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("telegram_group_search_allowed");
+
+                    b.Property<long?>("TelegramPairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("telegram_pairing_generation");
+
+                    b.Property<Guid?>("TelegramPairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("telegram_pairing_id");
+
+                    b.Property<Guid?>("TelegramShareFileRevisionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("telegram_share_file_revision_id");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("title");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "AssetId");
+
+                    b.HasIndex("FamilyId", "UpdatedAtUtc");
+
+                    b.HasIndex("FamilyId", "OwnerId", "CreationRequestId")
+                        .IsUnique();
+
+                    b.ToTable("household_documents", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Family.Family", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1412,6 +1909,102 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasIndex("FamilyId");
 
                     b.ToTable("family_members", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.HouseholdAssets.Asset", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("category");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<Guid?>("LocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("location_id");
+
+                    b.Property<string>("Make")
+                        .HasColumnType("text")
+                        .HasColumnName("make");
+
+                    b.Property<string>("ManagementBasis")
+                        .HasColumnType("text")
+                        .HasColumnName("management_basis");
+
+                    b.Property<string>("Model")
+                        .HasColumnType("text")
+                        .HasColumnName("model");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ParentAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_asset_id");
+
+                    b.Property<Guid?>("ResponsibleAreaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("responsible_area_id");
+
+                    b.Property<Guid?>("ResponsibleMemberId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("responsible_member_id");
+
+                    b.Property<string>("SerialNumber")
+                        .HasColumnType("text")
+                        .HasColumnName("serial_number");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "IsArchived");
+
+                    b.HasIndex("FamilyId", "LocationId");
+
+                    b.HasIndex("FamilyId", "ParentAssetId");
+
+                    b.ToTable("household_assets", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.HouseholdAssets.AssetLocation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Address")
+                        .HasColumnType("text")
+                        .HasColumnName("address");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("household_asset_locations", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Inbox.InboxItem", b =>
@@ -2206,6 +2799,160 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("system_initialization", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
+                {
+                    b.Property<Guid>("ExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("execution_id");
+
+                    b.Property<DateTime?>("AcknowledgedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("acknowledged_at_utc");
+
+                    b.Property<bool>("Closed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("closed");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("outcome");
+
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resource_id");
+
+                    b.Property<string>("ResourceName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("resource_name");
+
+                    b.Property<Guid>("TurnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("turn_id");
+
+                    b.HasKey("ExecutionId");
+
+                    b.HasIndex("Closed", "ExpiresAtUtc");
+
+                    b.ToTable("telegram_owl_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramShoppingProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("AddedItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("added_item_id");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("binding_id");
+
+                    b.Property<long>("BindingRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("binding_revision");
+
+                    b.Property<long>("BotId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("bot_id");
+
+                    b.Property<long>("ChatId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("chat_id");
+
+                    b.Property<byte[]>("Ciphertext")
+                        .HasColumnType("bytea")
+                        .HasColumnName("ciphertext");
+
+                    b.Property<string>("CodeDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("code_digest");
+
+                    b.Property<long>("ConsentRevision")
+                        .HasColumnType("bigint")
+                        .HasColumnName("consent_revision");
+
+                    b.Property<Guid?>("CreatedPlanId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_plan_id");
+
+                    b.Property<Guid?>("DecisionExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decision_execution_id");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("IsFamilyAction")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_family_action");
+
+                    b.Property<Guid>("ListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("list_id");
+
+                    b.Property<Guid>("OriginExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("origin_execution_id");
+
+                    b.Property<long>("PairingGeneration")
+                        .HasColumnType("bigint")
+                        .HasColumnName("pairing_generation");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.PrimitiveCollection<Guid[]>("ShoppingItemIds")
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("shopping_item_ids");
+
+                    b.Property<string>("ShoppingResult")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("shopping_result");
+
+                    b.Property<long>("StreamEpoch")
+                        .HasColumnType("bigint")
+                        .HasColumnName("stream_epoch");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodeDigest")
+                        .IsUnique();
+
+                    b.HasIndex("ExpiresAtUtc");
+
+                    b.HasIndex("OriginExecutionId")
+                        .IsUnique();
+
+                    b.ToTable("telegram_shopping_proposals", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Infrastructure.Languages.SupportedLanguage", b =>
                 {
                     b.Property<string>("Code")
@@ -2778,6 +3525,33 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentContentIndex", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Application.Features.Documents.DocumentContentIndex", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentIndexWork", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Application.Features.Documents.DocumentIndexWork", "DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Application.Features.Documents.DocumentSynopsis", b =>
+                {
+                    b.HasOne("DomusMind.Domain.Documents.HouseholdDocument", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
                 {
                     b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
@@ -2899,6 +3673,79 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Navigation("Participants");
                 });
 
+            modelBuilder.Entity("DomusMind.Domain.Documents.HouseholdDocument", b =>
+                {
+                    b.OwnsMany("DomusMind.Domain.Documents.DocumentGrant", "Grants", b1 =>
+                        {
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("document_id");
+
+                            b1.Property<Guid>("MemberId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("member_id");
+
+                            b1.HasKey("DocumentId", "MemberId");
+
+                            b1.HasIndex("MemberId");
+
+                            b1.ToTable("household_document_grants", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.OwnsMany("DomusMind.Domain.Documents.DocumentRevision", "Revisions", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<DateTime>("CreatedAtUtc")
+                                .HasColumnType("timestamp with time zone")
+                                .HasColumnName("created_at_utc");
+
+                            b1.Property<string>("Digest")
+                                .IsRequired()
+                                .HasMaxLength(64)
+                                .HasColumnType("character varying(64)")
+                                .HasColumnName("digest");
+
+                            b1.Property<Guid>("DocumentId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("document_id");
+
+                            b1.Property<long>("Length")
+                                .HasColumnType("bigint")
+                                .HasColumnName("length");
+
+                            b1.Property<int>("Number")
+                                .HasColumnType("integer")
+                                .HasColumnName("number");
+
+                            b1.Property<Guid>("RequestId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("request_id");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("DocumentId", "Number")
+                                .IsUnique();
+
+                            b1.HasIndex("DocumentId", "RequestId")
+                                .IsUnique();
+
+                            b1.ToTable("household_document_revisions", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("DocumentId");
+                        });
+
+                    b.Navigation("Grants");
+
+                    b.Navigation("Revisions");
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Family.FamilyMember", b =>
                 {
                     b.HasOne("DomusMind.Domain.Family.Family", null)
@@ -2906,6 +3753,21 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.HouseholdAssets.Asset", b =>
+                {
+                    b.HasOne("DomusMind.Domain.HouseholdAssets.AssetLocation", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId", "LocationId")
+                        .HasPrincipalKey("FamilyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("DomusMind.Domain.HouseholdAssets.Asset", null)
+                        .WithMany()
+                        .HasForeignKey("FamilyId", "ParentAssetId")
+                        .HasPrincipalKey("FamilyId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Inbox.InboxItem", b =>
@@ -3247,6 +4109,15 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", "ExecutionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

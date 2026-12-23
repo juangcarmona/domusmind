@@ -8,6 +8,7 @@ public enum FamilyErrorCode
     MemberNotFound,
     InvalidInput,
     FamilyAlreadyExists,
+    TimeZoneAlreadyConfigured,
 }
 
 public sealed class FamilyException : Exception

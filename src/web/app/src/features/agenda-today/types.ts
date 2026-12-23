@@ -59,6 +59,7 @@ export interface WeeklyGridMealItem {
   id: string;
   title: string;
   mealType: string;
+  mealTypeLabel: string;
   notes: string | null;
   isOptional: boolean;
 }

@@ -1,0 +1,71 @@
+{
+  "fixtureVersion": 1,
+  "candidateRevision": "7c1fd88ea22a81e10a6fae097f008bb1880b5bff",
+  "domain": "household-documents-test",
+  "path": "/v1/domains/household-documents-test/search/restricted",
+  "member": "member-B-test",
+  "request": {
+    "query": "martes sopa de verduras",
+    "mode": "text",
+    "limit": 1,
+    "sourceRevisions": [
+      { "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2", "revision": "publication-2" }
+    ]
+  },
+  "hit": {
+    "text": "Martes 12: sopa de verduras, tortilla y pera",
+    "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2",
+    "revision": "publication-2",
+    "reference": "https://ignored.invalid/search-provider-locator",
+    "startLine": 4,
+    "endLine": 4
+  },
+  "document": {
+    "id": "8390b126-1ee3-49db-b179-68714c6db2f2",
+    "fileVersion": "version-1",
+    "sourceKey": "document-8390b126-1ee3-49db-b179-68714c6db2f2",
+    "revision": "publication-2",
+    "citationMap": [{ "firstLine": 1, "lastLine": 7, "page": 1 }]
+  },
+  "evidence": {
+    "text": "Martes 12: sopa de verduras, tortilla y pera",
+    "documentId": "8390b126-1ee3-49db-b179-68714c6db2f2",
+    "fileVersion": "version-1",
+    "pages": [1]
+  },
+  "wireCases": {
+    "requestId": "yaker-restricted-fixture-v1",
+    "boundaries": [
+      {
+        "id": "scope-at-pair-limit",
+        "repeatSourceRevision": 256,
+        "status": 200
+      },
+      {
+        "id": "scope-too-many-pairs",
+        "repeatSourceRevision": 257,
+        "status": 422,
+        "code": "invalid_source_scope"
+      },
+      {
+        "id": "body-at-byte-limit",
+        "padBodyToBytes": 65536,
+        "status": 200
+      },
+      {
+        "id": "body-over-byte-limit",
+        "padBodyToBytes": 65537,
+        "status": 413,
+        "code": "source_too_large"
+      }
+    ],
+    "reference-may-be-null": {
+      "text": "Menú de febrero. El martes hay lentejas.",
+      "sourceKey": "document-aa41ace2-f1da-48fd-abe9-785bb9a65983",
+      "revision": "publication-1",
+      "reference": null,
+      "startLine": 1,
+      "endLine": 1
+    }
+  }
+}

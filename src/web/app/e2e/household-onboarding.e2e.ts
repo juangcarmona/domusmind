@@ -1,3 +1,6 @@
+import { exerciseFamilyDocumentAdministration } from "./family-documents.fixture";
+import { exerciseDocumentQuestions } from "./document-questions.fixture";
+import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
@@ -42,7 +45,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await page.goto("/");
     await page.locator("#setup-email").fill(email);
     await page.locator("#setup-password").fill(password);
-    await page.getByRole("button", { name: "Set up DomusMind" }).click();
+    const [setup] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/setup/initialize") && response.request().method() === "POST"),
+      page.getByRole("button", { name: "Set up DomusMind" }).click(),
+    ]);
+    expect(setup.status()).toBe(201);
     await expect(page.getByRole("heading", { name: "Welcome to DomusMind" })).toBeVisible();
   });
 
@@ -115,6 +122,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
     expect(width.content).toBeLessThanOrEqual(width.viewport + 1);
   });
 
+  await test.step("register and reopen household assets at phone width", async () => {
+    await exerciseHouseholdAssets(page);
+    await testInfo.attach("assets-phone.png", { body: await page.screenshot(), contentType: "image/png" });
+  });
+
   await test.step("keep mobile Agenda dates and meal days clear", async () => {
     for (const viewport of [{ width: 360, height: 800 }, { width: 414, height: 896 }]) {
       await page.setViewportSize(viewport);
@@ -152,6 +164,10 @@ test("onboard a generated household and cover primary workflows at desktop and p
   });
   await test.step("Telegram settings synthetic contract, consent, jobs, keyboard and accessibility", async () => {
     await exerciseTelegramSettings(page, testInfo);
+  });
+
+  await test.step("ask about documents and clear superseded answers at phone width", async () => {
+    await exerciseDocumentQuestions(page);
   });
 
   await test.step("provision a member account through household settings", async () => {
@@ -319,11 +335,52 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await memberPage.getByLabel("Password").fill(memberNewPassword);
     await memberPage.getByRole("button", { name: "Sign in" }).click();
     await expect(memberPage).toHaveURL(/\/agenda(?:\?.*)?$/);
+    if (process.env.DOCUMENTS_ADMINISTRATION_E2E === "1") {
+      await test.step("family PDF defaults, automatic indexing intent, admin restriction and deletion at phone width", async () => {
+        await exerciseFamilyDocumentAdministration(page, memberPage, testInfo);
+      });
+    }
+    const memberViewport = memberPage.viewportSize();
+    await test.step("reconcile conflicting mobile asset edits and preserve archive identity", async () => {
+      await exerciseHouseholdAssetLifecycle(page, memberPage);
+      await testInfo.attach("asset-restored-phone.png", { body: await page.screenshot(), contentType: "image/png" });
+    });
+    if (memberViewport) await memberPage.setViewportSize(memberViewport);
     await memberPage.goto(`/lists/${list.listId}`);
     await expect(memberPage.getByRole("textbox", { name: "Add item" })).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/lists/${list.listId}`);
     await expect(page.getByRole("textbox", { name: "Add item" })).toBeVisible();
+
+    await test.step("classify existing and new shopping lists from mobile Lists", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const chooseList = page.locator(".lists-mobile-header__trigger");
+      await chooseList.click();
+      const kind = page.getByRole("combobox", { name: "Kind", exact: true });
+      await expect(kind).toBeVisible();
+      const changing = page.waitForResponse(response => response.request().method() === "PATCH"
+        && response.url().endsWith(`/api/shared-lists/${list.listId}`));
+      await kind.selectOption("shopping", { timeout: 10_000 });
+      const changed = await changing;
+      expect(changed.ok()).toBeTruthy();
+      expect(await changed.json()).toMatchObject({ kind: "shopping" });
+
+      await page.reload();
+      await chooseList.click();
+      await expect(kind).toHaveValue("shopping");
+      await page.getByRole("button", { name: /New list/ }).click();
+      await page.getByLabel("List name").fill("Groceries from mobile");
+      await expect(kind).toBeVisible();
+      await kind.selectOption("shopping", { timeout: 10_000 });
+      const creating = page.waitForResponse(response => response.request().method() === "POST"
+        && response.url().endsWith("/api/shared-lists"));
+      await page.getByRole("button", { name: "Create", exact: true }).click();
+      const created = await creating;
+      expect(created.status()).toBe(201);
+      expect(await created.json()).toMatchObject({ name: "Groceries from mobile", kind: "shopping" });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/lists/${list.listId}`);
+    });
 
     await test.step("propagate an added item to the other open browser without refresh", async () => {
       const addItem = page.getByRole("textbox", { name: "Add item" });
@@ -389,7 +446,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
 
     await test.step("plan a meal, request its shared shopping list, and see the meal in Agenda", async () => {
       const weekStart = getHouseholdWeekStart(family.firstDayOfWeek);
-      const recipeName = `E2E dinner ${runKey.slice(0, 8)}`;
+      const recipeName = `E2E snack ${runKey.slice(0, 8)}`;
       const recipeResponse = await page.request.post("/api/recipes", {
         headers: { Authorization: `Bearer ${accessToken}` },
         data: {
@@ -400,7 +457,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
           prepTimeMinutes: 10,
           cookTimeMinutes: 20,
           servings: 2,
-          allowedMealTypes: ["Dinner"],
+          allowedMealTypes: ["AfternoonSnack"],
           ingredients: [
             { name: `E2E pasta ${runKey.slice(0, 8)}`, quantity: 1, unit: "pack" },
             { name: `E2E tomato ${runKey.slice(0, 8)}`, quantity: 2, unit: "cans" },
@@ -418,13 +475,13 @@ test("onboard a generated household and cover primary workflows at desktop and p
       ]);
       await page.setViewportSize({ width: 1280, height: 800 });
       const firstDayColumn = page.locator(".mp-week-grid-day-col").first();
-      await firstDayColumn.getByRole("button", { name: "Dinner" }).click();
+      await firstDayColumn.getByRole("button", { name: "Afternoon", exact: true }).click();
       await page.getByRole("button", { name: "Recipe", exact: true }).click();
       await page.getByRole("button", { name: recipeName }).click();
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByText(recipeName, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Shopping list", exact: true }).click();
-      await expect(page.getByText("Shopping list ready", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/lists\/[0-9a-f-]+$/);
 
       const mealPlanResponse = await page.request.get(
         `/api/meal-plans/family/${family.familyId}/week/${weekStart}`,
@@ -435,12 +492,16 @@ test("onboard a generated household and cover primary workflows at desktop and p
         mealPlan: { shoppingListId: string | null } | null;
       };
       expect(mealPlanResult.mealPlan?.shoppingListId).toBeTruthy();
-      await page.goto(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
+      await expect(page).toHaveURL(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
       await expect(page.getByText(`E2E pasta ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
       await expect(page.getByText(`E2E tomato ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
 
+      await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/agenda?date=${weekStart}`);
-      await expect(page.getByText(new RegExp(`Dinner: ${recipeName}`))).toBeVisible();
+      const meal = page.locator(".wg-item--meal").filter({ hasText: recipeName });
+      await expect(meal.getByText(`Afternoon: ${recipeName}`, { exact: true })).toBeVisible();
+      await expect(meal.locator(".wg-item-readonly-cue")).toHaveText("Afternoon");
+      await expect(meal).not.toContainText("AfternoonSnack");
     });
 
     await test.step("use household chat and explicitly invoke the read-only assistant", async () => {

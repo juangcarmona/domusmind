@@ -388,8 +388,9 @@ describe("buildSharedEntries", () => {
     const cell = makeCell(TODAY, {
       meals: [{
         id: "meal:2026-03-27:Dinner",
-        title: "Dinner: Soup",
+        title: "Cena: Sopa",
         mealType: "Dinner",
+        mealTypeLabel: "Cena",
         notes: null,
         isOptional: false,
       }],
@@ -400,9 +401,9 @@ describe("buildSharedEntries", () => {
     expect(meal).toMatchObject({
       id: "meal:2026-03-27:Dinner",
       sourceType: "meal",
-      title: "Dinner: Soup",
+      title: "Cena: Sopa",
       isReadOnly: true,
-      sourceLabel: "Dinner",
+      sourceLabel: "Cena",
     });
   });
 

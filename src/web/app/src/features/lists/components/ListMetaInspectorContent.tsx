@@ -3,18 +3,21 @@
 
 import { useTranslation } from "react-i18next";
 import { ContextChip } from "../../../components/ContextChip";
+import { ListKindField, type SelectableListKind } from "./ListKindField";
 import { IconTrash, IconChevronDown } from "./ListsIcons";
 import type { GetSharedListDetailResponse } from "../../../api/types/listTypes";
 
 interface ListMetaInspectorContentProps {
   detail: GetSharedListDetailResponse | null;
   activeListId: string | null;
+  linkedSourceLabel: string | null;
   uncheckedCount: number;
   checkedCount: number;
   temporalCount: number;
   saving: boolean;
   deleting: boolean;
   error: string | null;
+  onKindChange: (kind: SelectableListKind) => void;
   onColorChange: (color: string) => void;
   onClearColor: () => void;
   onLinkedEventClick: () => void;
@@ -26,12 +29,14 @@ interface ListMetaInspectorContentProps {
 export function ListMetaInspectorContent({
   detail,
   activeListId,
+  linkedSourceLabel,
   uncheckedCount,
   checkedCount,
   temporalCount,
   saving,
   deleting,
   error,
+  onKindChange,
   onColorChange,
   onClearColor,
   onLinkedEventClick,
@@ -54,8 +59,11 @@ export function ListMetaInspectorContent({
         />
         <div className="li-list-inspector__identity-text">
           <strong>{detail.name}</strong>
-          <span>{detail.kind}</span>
         </div>
+      </div>
+
+      <div className="li-list-inspector__section">
+        <ListKindField kind={detail.kind} saving={saving} onChange={onKindChange} />
       </div>
 
       <div className="li-list-inspector__section">
@@ -91,10 +99,10 @@ export function ListMetaInspectorContent({
           <span className="li-inspector__scope-label">{t("scopeLabel")}</span>
           <span className="li-inspector__scope-value">{t("scopeHousehold")}</span>
         </div>
-        {detail.linkedEntityDisplayName && (
+        {detail.linkedEntityId && (
           <div className="li-inspector__scope-row">
             <span className="li-inspector__scope-label">{t("planLabel")}</span>
-            <ContextChip label={detail.linkedEntityDisplayName} onClick={onLinkedEventClick} />
+            {linkedSourceLabel && <ContextChip label={linkedSourceLabel} onClick={onLinkedEventClick} />}
             <button type="button" className="btn btn-ghost btn-sm" onClick={onUnlinkPlan}>
               {t("unlinkPlan")}
             </button>
@@ -113,9 +121,9 @@ export function ListMetaInspectorContent({
 
       <div className="li-list-inspector__section">
         <div className="li-list-inspector__section-label">{t("listActions")}</div>
-        {detail.linkedEntityDisplayName && (
+        {linkedSourceLabel && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={onLinkedEventClick}>
-            {t("goToLinkedEvent")}
+            {t(detail.linkedMealPlanWeekStart ? "goToLinkedMealPlan" : "goToLinkedEvent")}
           </button>
         )}
       </div>

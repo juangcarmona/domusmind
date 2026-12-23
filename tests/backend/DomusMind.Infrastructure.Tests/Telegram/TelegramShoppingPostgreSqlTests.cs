@@ -1,0 +1,382 @@
+using System.Data.Common;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Lists;
+using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Infrastructure.Events;
+using DomusMind.Infrastructure.Integrations.Telegram;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DomusMind.Infrastructure.Tests.Telegram;
+
+public sealed class TelegramShoppingPostgreSqlTests
+{
+    [TelegramPostgreSqlFact]
+    public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var h = scenario.Answers;
+        await scenario.AddList("Lista privada", "shopping", privateList: true);
+        await scenario.AddList("Lista general", "general");
+        var selected = await scenario.AddList("Compra semanal", "shopping");
+        var other = await scenario.AddList("Compra desayuno", "Shopping");
+
+        var ambiguous = await h.Mention("@fixture_bot añade leche", 100);
+        Assert.True(await h.Produce(ambiguous));
+        await h.Deliver(ambiguous);
+        Assert.Contains("Compra semanal", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Contains("Compra desayuno", h.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("Lista privada", h.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("Lista general", h.Fixture.Messages.Sent.Last().Text);
+
+        var code = await scenario.Offer("""@fixture_bot añade leche a "Compra semanal" """, 101);
+        Assert.Empty(await scenario.Items(selected));
+        var rejected = await scenario.Accept(code, 102, TelegramDatabaseFixture.HumanId + 1);
+        Assert.True(await h.Produce(rejected));
+        await h.Deliver(rejected);
+        Assert.Contains("no está vigente", h.Fixture.Messages.Sent.Last().Text);
+
+        var first = await scenario.Accept(code, 103);
+        var second = await scenario.Accept(code, 104);
+        Assert.All(await Task.WhenAll(h.Produce(first), h.Produce(second)), Assert.True);
+        Assert.Equal("leche", Assert.Single(await scenario.Items(selected)).Name.Value);
+        Assert.False(Assert.Single(await scenario.Items(selected)).Checked);
+        Assert.Empty(await scenario.Items(other));
+
+        h.Fixture.Messages.Result = new("Uncertain", "transport_unknown");
+        await h.Deliver(first);
+        var sends = h.Fixture.Messages.Sent.Count;
+        await h.Deliver(first);
+        Assert.Equal(sends, h.Fixture.Messages.Sent.Count);
+        Assert.Equal("Uncertain", await scenario.State(first));
+        h.Fixture.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
+        await h.Deliver(second);
+
+        await h.Process([scenario.Update($"@fixture_bot confirma compra {code}", 104)]);
+        Assert.Single(await scenario.Items(selected));
+        var query = await h.Mention("@fixture_bot ¿Qué falta por comprar?", 105);
+        Assert.True(await h.Produce(query));
+        await h.Deliver(query);
+        Assert.Contains("leche", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Contains("Compra semanal", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Equal(0, h.Fixture.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task ExpiryCancellationAndLostCommitNeverRepeatTheWrite()
+    {
+        var fault = new LoseCommittedShoppingAcknowledgement();
+        await using var scenario = await ShoppingScenario.CreateAsync(fault);
+        var h = scenario.Answers;
+        var list = await scenario.AddList("Compra", "shopping");
+
+        var cancelled = await scenario.Offer("@fixture_bot añade arroz", 100);
+        var cancel = await h.Mention($"@fixture_bot cancela compra {cancelled}", 101);
+        Assert.True(await h.Produce(cancel));
+        var replay = await scenario.Accept(cancelled, 102);
+        Assert.True(await h.Produce(replay));
+        Assert.Empty(await scenario.Items(list));
+
+        var expired = await scenario.Offer("@fixture_bot añade pera", 103);
+        for (var poll = 0; poll < 22; poll++)
+        {
+            h.Fixture.Clock.Now = h.Fixture.Clock.Now.AddSeconds(30);
+            await h.Process([]);
+            await using var scope = h.Fixture.Services.CreateAsyncScope();
+            Assert.Equal(1, await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
+                .RenewAsync(TelegramDatabaseFixture.BotId, h.Lease.OwnerId, h.Lease.Epoch, default));
+        }
+        var old = await scenario.Accept(expired, 104);
+        Assert.True(await h.Produce(old));
+        Assert.Empty(await scenario.Items(list));
+
+        var committed = await scenario.Offer("@fixture_bot añade leche", 105);
+        fault.Arm();
+        var confirmation = await scenario.Accept(committed, 106);
+        Assert.True(await h.Produce(confirmation));
+        Assert.True(fault.FaultOccurred);
+        await h.Deliver(confirmation);
+        Assert.Contains("quedó añadido", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Contains("/lists/", h.Fixture.Messages.Sent.Last().Text);
+        var repeat = await scenario.Accept(committed, 107);
+        Assert.True(await h.Produce(repeat));
+        Assert.Equal("leche", Assert.Single(await scenario.Items(list)).Name.Value);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task RevocationDuringLiveAuditAndChangedRosterStopWrites()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var h = scenario.Answers;
+        var f = h.Fixture;
+        var list = await scenario.AddList("Compra", "shopping");
+        var first = await scenario.Offer("@fixture_bot añade leche", 100);
+        var confirm = await scenario.Accept(first, 101);
+        f.Bot.DuringCount = async () =>
+        {
+            f.Bot.DuringCount = null;
+            await scenario.SetConsent(false);
+        };
+        Assert.False(await h.Produce(confirm));
+        Assert.Empty(await scenario.Items(list));
+
+        await scenario.SetConsent(true);
+        var second = await scenario.Offer("@fixture_bot añade leche", 102);
+        var pending = await scenario.Accept(second, 103);
+        f.Bot.Count++;
+        Assert.False(await h.Produce(pending));
+        await h.Deliver(pending);
+        Assert.Empty(await scenario.Items(list));
+        Assert.Equal("Cancelled", await scenario.State(pending));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task AmbiguousListTitleIsRecheckedBeforeDeliveryAndArchivedListCannotBeMutated()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var h = scenario.Answers;
+        var list = await scenario.AddList("Compra semanal", "shopping");
+        await scenario.AddList("Compra desayuno", "shopping");
+        var ambiguous = await h.Mention("@fixture_bot añade leche", 100);
+        Assert.True(await h.Produce(ambiguous));
+        var code = await scenario.Offer("""@fixture_bot añade leche a "Compra semanal" """, 101);
+        await using (var db = h.Fixture.Open())
+        {
+            var id = ListId.From(list);
+            var row = await db.Lists.SingleAsync(x => x.Id == id);
+            row.Archive(h.Fixture.Clock.Now.UtcDateTime);
+            await db.SaveChangesAsync();
+        }
+        var sends = h.Fixture.Messages.Sent.Count;
+        await h.Deliver(ambiguous);
+        Assert.Equal(sends, h.Fixture.Messages.Sent.Count);
+        Assert.Equal("Cancelled", await scenario.State(ambiguous));
+        var confirm = await scenario.Accept(code, 102);
+        Assert.True(await h.Produce(confirm));
+        await h.Deliver(confirm);
+        Assert.Contains("cambió", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Empty(await scenario.Items(list));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task FlagOffAndOrdinaryChatDoNotCreateShoppingProposals()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync(enableRuntime: false);
+        var h = scenario.Answers;
+        var list = await scenario.AddList("Compra", "shopping");
+        await h.Process([scenario.Update("Hey, Herd! añade leche", 100, mention: false),
+            scenario.Update("@fixture_bot confirma compra 0000000000000000", 101)]);
+        var id = await h.Mention("@fixture_bot añade leche", 102);
+        Assert.True(await h.Produce(id));
+        await h.Deliver(id);
+        Assert.Contains("No se ha guardado ningún cambio", h.Fixture.Messages.Sent.Last().Text);
+        Assert.DoesNotContain("/inbox", h.Fixture.Messages.Sent.Last().Text);
+        await using var db = h.Fixture.Open();
+        Assert.Empty(await db.Set<TelegramShoppingProposal>().ToListAsync());
+        Assert.Empty(await scenario.Items(list));
+        Assert.Equal(1, await db.Set<TelegramExecutionRecord>().CountAsync());
+        Assert.Equal(0, h.Fixture.Assistant.Calls);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task ReceiverRecoveryKeepsManagerConsentButClosesOldProposalEpoch()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var old = scenario.Answers;
+        var f = old.Fixture;
+        var list = await scenario.AddList("Compra", "shopping");
+        var code = await scenario.Offer("@fixture_bot añade leche", 100);
+        f.Clock.Now = f.Clock.Now.AddHours(6);
+        await using var scope = f.Services.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<TelegramStreamStore>();
+        var lease = (await store.AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
+        Assert.True(lease.Epoch > old.Lease.Epoch);
+        f.Stream.Snapshot = new(true, lease.Epoch);
+        var recovered = new TelegramAnswerHarness(f, lease);
+        await recovered.Process([]);
+        await scope.ServiceProvider.GetRequiredService<TelegramReceiverRecovery>()
+            .RevalidateAsync(TelegramDatabaseFixture.BotId, lease.OwnerId, lease.Epoch, default);
+        var status = await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId));
+        Assert.Equal("Verified", status.Pairing!.State);
+        Assert.True(status.ShoppingAction!.Enabled);
+
+        var current = new ShoppingScenario(recovered);
+        var confirmation = await current.Accept(code, 101);
+        Assert.True(await recovered.Produce(confirmation));
+        await recovered.Deliver(confirmation);
+        Assert.Contains("no está vigente", f.Messages.Sent.Last().Text);
+        Assert.Empty(await current.Items(list));
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task OptInAndRevocationLeaveAgendaJobGrantAndOccurrenceUntouched()
+    {
+        await using var scenario = await ShoppingScenario.CreateAsync();
+        var f = scenario.Answers.Fixture;
+        await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
+        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+        var grant = await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(["Agenda"],
+            true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
+        var job = await f.Send(new CreateTelegramPublicationCommand(f.FamilyId, f.ManagerId,
+            new("Agenda familiar", grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
+        await f.Send(new EnableTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id,
+            new(1, settings.Disclosures.Revision, true)));
+        await using (var db = f.Open())
+        {
+            await db.Set<TelegramPublicationJobRecord>().Where(x => x.Id == job.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.LocalDateFence, new DateOnly(2026, 12, 22)));
+        }
+        var original = await Snapshot();
+        await using (var db = f.Open())
+        {
+            await db.GetService<IMigrator>().MigrateAsync("20261222000359_ObserveAdmittedDocumentIndexes");
+            await db.Database.MigrateAsync();
+        }
+        Assert.Equal(original, await Snapshot());
+        await scenario.SetConsent(false);
+        f.Bot.Count++;
+        var rejected = await Assert.ThrowsAsync<TelegramOperationException>(() => scenario.SetConsent(true));
+        Assert.Equal("audience_unverified", rejected.Code);
+        Assert.Equal(original, await Snapshot());
+        f.Bot.Count--;
+        await scenario.SetConsent(true);
+        Assert.Equal(original, await Snapshot());
+
+        async Task<(long PairingGeneration, string PairingState, long JobRevision, string JobState,
+            DateOnly? Occurrence, long GrantRevision, DateTime? GrantRevoked)> Snapshot()
+        {
+            await using var db = f.Open();
+            var pairing = await db.Set<TelegramPairingRecord>().SingleAsync();
+            var currentJob = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
+            var currentGrant = await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == grant.Id);
+            return (pairing.Generation, pairing.State, currentJob.Revision, currentJob.State, currentJob.LocalDateFence,
+                currentGrant.Revision, currentGrant.RevokedAtUtc);
+        }
+    }
+
+    internal static void RegisterShopping(IServiceCollection services)
+    {
+        services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
+        services.AddScoped<IEventLogWriter, EventLogWriter>();
+    }
+
+    internal sealed class ShoppingScenario(TelegramAnswerHarness answers) : IAsyncDisposable
+    {
+        public TelegramAnswerHarness Answers { get; } = answers;
+        private TelegramDatabaseFixture Fixture => Answers.Fixture;
+
+        public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true,
+            Action<IServiceCollection>? configure = null, bool enableLegacyApproval = true, IReadOnlyList<string>? readCapabilities = null)
+        {
+            var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
+                {
+                    if (enableRuntime) RegisterShopping(services);
+                    configure?.Invoke(services);
+                },
+                recoverAfterRestart: true, interceptor: fault);
+            try
+            {
+                await f.Pair();
+                await using var scope = f.Services.CreateAsyncScope();
+                var lease = (await scope.ServiceProvider.GetRequiredService<TelegramStreamStore>()
+                    .AcquireAsync(TelegramDatabaseFixture.BotId, f.Process.Id, default))!;
+                var h = new TelegramAnswerHarness(f, lease);
+                await h.Process([]);
+                f.Bot.Count = 3;
+                f.Stream.Snapshot = new(true, lease.Epoch);
+                var manager = await f.Bind(f.ManagerId);
+                var member = await f.Bind(f.MemberId, TelegramDatabaseFixture.HumanId + 1);
+                Assert.Equal("Verified", (await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId,
+                    [manager, member]))).State);
+                var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
+                await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(readCapabilities ?? ["Lists"],
+                    true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
+                var scenario = new ShoppingScenario(h);
+                if (enableRuntime && enableLegacyApproval) await scenario.SetConsent(true);
+                return scenario;
+            }
+            catch { await f.DisposeAsync(); throw; }
+        }
+
+        public async Task SetConsent(bool enabled)
+        {
+            var status = await Fixture.Query(new GetTelegramIntegrationQuery(Fixture.FamilyId, Fixture.ManagerId));
+            await Fixture.Send(new SetTelegramShoppingConsentCommand(Fixture.FamilyId, Fixture.ManagerId,
+                new(status.Pairing!.Id, status.Pairing.Generation, status.ShoppingAction!.Revision, enabled)));
+        }
+
+        public async Task<Guid> AddList(string name, string kind, bool privateList = false)
+        {
+            await using var db = Fixture.Open();
+            var list = SharedList.Create(ListId.New(), FamilyId.From(Fixture.FamilyId), ListName.Create(name),
+                ListKind.Create(kind), null, null, null, Fixture.Clock.Now.UtcDateTime);
+            db.Lists.Add(list);
+            if (privateList) db.Entry(list).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+            await db.SaveChangesAsync();
+            return list.Id.Value;
+        }
+
+        public async Task<IReadOnlyCollection<ListItem>> Items(Guid id)
+        {
+            await using var db = Fixture.Open();
+            var typed = ListId.From(id);
+            return (await db.Lists.Include(x => x.Items).SingleAsync(x => x.Id == typed)).Items;
+        }
+
+        public async Task<string> State(Guid id)
+        {
+            await using var db = Fixture.Open();
+            return (await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == id)).State;
+        }
+
+        public async Task<string> Offer(string text, long id)
+        {
+            var offer = await Answers.Mention(text.TrimEnd(), id);
+            Assert.True(await Answers.Produce(offer));
+            await Answers.Deliver(offer);
+            var match = Regex.Match(Fixture.Messages.Sent.Last().Text, @"confirma compra ([A-F0-9]{16})");
+            Assert.True(match.Success);
+            return match.Groups[1].Value;
+        }
+
+        public async Task<Guid> Accept(string code, long id, long sender = TelegramDatabaseFixture.HumanId)
+        {
+            await Answers.Process([Update($"@fixture_bot confirma compra {code}", id, sender)]);
+            await using var db = Fixture.Open();
+            return (await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.UpdateId == id)).Id;
+        }
+
+        public JsonElement Update(string text, long id, long sender = TelegramDatabaseFixture.HumanId, bool mention = true) =>
+            TelegramIngressPrivacyTests.Update(text, mention ? new[] { new { type = "mention", offset = 0, length = 12 } } : null,
+                updateId: id, sender: sender, sent: Fixture.Clock.Now.UtcDateTime);
+
+        public ValueTask DisposeAsync() => Fixture.DisposeAsync();
+    }
+
+    internal sealed class LoseCommittedShoppingAcknowledgement : DbTransactionInterceptor
+    {
+        private int armed;
+        public bool FaultOccurred { get; private set; }
+        public void Arm() => Volatile.Write(ref armed, 1);
+
+        public override Task TransactionCommittedAsync(DbTransaction transaction, TransactionEndEventData eventData, CancellationToken ct = default)
+        {
+            if (Volatile.Read(ref armed) == 1
+                && eventData.Context!.ChangeTracker.Entries<TelegramShoppingProposal>().Any(e => e.Entity.AddedItemId.HasValue
+                    || e.Entity.IsFamilyAction && (e.Entity.ListId != Guid.Empty || e.Entity.CreatedPlanId is not null))
+                && Interlocked.Exchange(ref armed, 0) == 1)
+            {
+                FaultOccurred = true;
+                throw new IOException("Synthetic lost PostgreSQL commit acknowledgement.");
+            }
+            return Task.CompletedTask;
+        }
+    }
+}

@@ -10,7 +10,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
     {
         if (!grant.Allows("Agenda")) return null;
         var scope = TelegramReadScope.Parse(new() { CapabilitiesJson = "[\"Agenda\"]",
-            ResourceIdsJson = job.ResourceIdsJson, ReadTimeZone = job.TimeZoneId });
+            ResourceIdsJson = job.ResourceIdsJson, ReadTimeZone = job.TimeZoneId, ExpiresAtUtc = DateTime.UnixEpoch });
         if (scope is null || scope.AllSharedResources && !grant.AllSharedResources
             || !scope.AllSharedResources && !grant.AllSharedResources && scope.ResourceIds.Any(x => !grant.ResourceIds.Contains(x))) return null;
         return scope;
@@ -22,11 +22,12 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         try { await access.RequireManagerAsync(job.FamilyId, job.AuthorizedByUserId.Value, ct); }
         catch (UnauthorizedAccessException) { return "authorization_revoked"; }
         var grant = await db.Set<TelegramReadGrantRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.Id == job.GrantId, ct);
-        if (grant is null || grant.RevokedAtUtc is not null || grant.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
-            || grant.Revision != job.GrantRevision) return "grant_unavailable";
+        if (grant is null || grant.RevokedAtUtc is not null || (grant.ExpiresAtUtc is { } expiry && expiry <= clock.GetUtcNow().UtcDateTime)
+            || (grant.ExpiresAtUtc is null) != job.IsSharedAgendaSchedule || grant.Revision != job.GrantRevision) return "grant_unavailable";
         try { await access.RequireManagerAsync(job.FamilyId, grant.AuthorizerUserId, ct); }
         catch (UnauthorizedAccessException) { return "authorization_revoked"; }
-        if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == job.PairingId && x.State == "Verified"
+        if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == job.PairingId && (x.State == "Verified" || x.State == "RecoveryPending"
+                && (x.Reason == "receiver_revalidating" || x.Reason == "receiver_revalidating_legacy"))
             && x.Generation == job.PairingGeneration, ct)) return "audience_unverified";
         var disclosure = await disclosures.ReadAsync(job.FamilyId, ct);
         return disclosure.Model.Revision != job.DisclosedRouteRevision || disclosure.Model.InboxCaptureUrl is null
@@ -38,7 +39,7 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         try { await access.RequireManagerAsync(job.FamilyId, job.AuthorizedByUserId.Value, ct); }
         catch (UnauthorizedAccessException) { return null; }
         var read = await reads.AuthorizeAsync(job.GrantId, null, ct);
-        if (read is null || read.Pairing.Id != job.PairingId || read.Pairing.FamilyId != job.FamilyId
+        if (read is null || (read.Grant.ExpiresAtUtc is null) != job.IsSharedAgendaSchedule || read.Pairing.Id != job.PairingId || read.Pairing.FamilyId != job.FamilyId
             || read.Pairing.Generation != job.PairingGeneration || read.Grant.Revision != job.GrantRevision
             || read.Grant.DisclosedRouteRevision != job.DisclosedRouteRevision) return null;
         var scope = Scope(job, read.Scope);

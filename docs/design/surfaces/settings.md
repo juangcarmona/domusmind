@@ -331,13 +331,11 @@ Settings succeeds when:
 
 The Telegram tab at `/settings?tab=telegram` implements the accepted closed-group channel inside this configuration surface. It does not show message history or edit household coordination data.
 
-The sequence is private group readiness, each person's own numeric identity proof, manager attestation of the complete current audience, explicit capability/resource-limited read permission and separately enabled DailyAgenda jobs. Bot/receiver/admin readiness is visible before audience verification; an operator-suggested group is only an editable candidate. A manager cannot confirm another person's proof.
+After private group readiness and individual numeric identity proof, a manager verifies the complete audience. The verified group screen shows one unchecked consent for shared Agenda, lists and shopping, and current asset names and categories. It shows the destination, permits an Agenda publication time in the household zone and keeps publication optional. The same screen can edit or pause that schedule. A linked member can still ask explicit questions while it is paused.
 
-Shared resources are selected by readable names from a bounded group-safe picker. Private/unknown Lists and owner-only external calendar entries are absent. Grant scope, relative-date timezone, expiry, all possible providers, independent retention and Telegram deletion limits are explicit. Consent starts unchecked; permission is never silently renewed.
-
-Jobs show name, producer, scope, IANA timezone, local daily time, quiet hours, next preview and last permitted outcome. Create/edit leaves work disabled. Separate current-disclosure enablement, pause and terminal revoke controls use current revisions. Confirmed means accepted by Telegram; uncertainty exposes no automatic resend.
+Existing scoped grants and jobs remain available. The manager sees their scope, timezone, next eligible occurrence and latest delivery outcome. Confirmed means accepted by Telegram. An uncertain outcome stays visible without an automatic resend.
 
 The fixed Inbox and Settings entry points survive normal local login. Other arbitrary or external destinations cannot become login redirects. The Telegram surface uses native labelled controls, semantic Lighthouse roles, keyboard-operable Settings tabs and the same stacked content at phone width.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:35acd47ae7e4a3596641b7cf921f64d08b8dad928296ac3c54ce451bfe5f26f1" -->

@@ -51,17 +51,20 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public DbContextOptions<DomusMindDbContext> Options { get; }
     public ServiceProvider Services { get; private set; } = null!;
 
-    private TelegramDatabaseFixture(string admin, string schema)
+    private TelegramDatabaseFixture(string admin, string schema, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor)
     {
         _admin = admin; _schema = schema;
         _connection = new NpgsqlConnectionStringBuilder(admin) { SearchPath = schema }.ConnectionString;
-        Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql).Options;
+        var options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql);
+        if (interceptor is not null) options.AddInterceptors(interceptor);
+        Options = options.Options;
     }
 
-    public static async Task<TelegramDatabaseFixture> CreateAsync()
+    public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
+        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
         var fixture = new TelegramDatabaseFixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!,
-            "telegram_" + Guid.NewGuid().ToString("N"));
+            "telegram_" + Guid.NewGuid().ToString("N"), interceptor);
         await using var admin = new NpgsqlConnection(fixture._admin);
         await admin.OpenAsync();
         await using var create = admin.CreateCommand();
@@ -78,11 +81,16 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<TelegramStreamStore>();
+        services.AddScoped<ITelegramAgendaSettingsFence, TelegramLegacyAgendaFence>();
+        services.AddScoped<TelegramReceiverRecovery>();
+        services.AddSingleton(Microsoft.Extensions.Options.Options.Create(new TelegramOptions
+            { RecoverVerifiedAudienceAfterRestart = recoverAfterRestart }));
         services.AddScoped<TelegramUpdateProcessor>();
         services.AddScoped<TelegramExecutionFinalizer>();
         services.AddScoped<TelegramAnswerExecution>();
         services.AddScoped<TelegramPublicationScheduler>();
         services.AddScoped<TelegramResultDelivery>();
+        services.AddScoped<TelegramKeyboardRetirement>();
         services.AddSingleton(fixture.Process);
         services.AddSingleton<TelegramSendPacer>();
         fixture.Routes.FamilyId = fixture.FamilyId;
@@ -94,9 +102,13 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton<ITelegramSetupHints>(new FakeTelegramSetupHints());
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddSingleton<ITelegramBotApi>(fixture.Bot);
-        services.AddSingleton<ITelegramStreamEvidence>(fixture.Stream);
-        services.AddSingleton<ITelegramUpdates>(fixture.Updates);
+        if (workerUpdates is null)
+            services.AddSingleton<ITelegramStreamEvidence>(fixture.Stream);
+        else
+            services.AddScoped<ITelegramStreamEvidence>(p => p.GetRequiredService<TelegramStreamStore>());
+        services.AddSingleton<ITelegramUpdates>(workerUpdates ?? fixture.Updates);
         services.AddSingleton<TimeProvider>(fixture.Clock);
+        configure?.Invoke(services);
         fixture.Services = services.BuildServiceProvider();
         return fixture;
     }

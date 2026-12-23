@@ -44,21 +44,16 @@ public sealed class ToggleListItemCommandHandler
             throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
         var itemId = ListItemId.From(command.ItemId);
-        var now = DateTime.UtcNow;
+        var item = list.Items.SingleOrDefault(value => value.Id == itemId)
+            ?? throw new ListException(ListErrorCode.ItemNotFound, "Item not found in this list.");
 
-        ListItem item;
-        try
+        if (command.Checked is null || item.Checked != command.Checked)
         {
-            item = list.ToggleItem(itemId, null, now);
+            item = list.ToggleItem(itemId, null, DateTime.UtcNow);
+            await _eventLogWriter.WriteAsync([list], cancellationToken);
+            list.ClearDomainEvents();
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
-        catch (InvalidOperationException)
-        {
-            throw new ListException(ListErrorCode.ItemNotFound, "Item not found in this list.");
-        }
-
-        await _eventLogWriter.WriteAsync([list], cancellationToken);
-        list.ClearDomainEvents();
-        await _dbContext.SaveChangesAsync(cancellationToken);
 
         return new ToggleListItemResponse(
             itemId.Value,

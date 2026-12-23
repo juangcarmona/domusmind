@@ -25,31 +25,37 @@ public sealed class BffRequestBoundary
             return;
         }
 
-        if (context.Request.Path.StartsWithSegments("/api") &&
-            !HttpMethods.IsGet(context.Request.Method) &&
-            !HttpMethods.IsHead(context.Request.Method) &&
-            !HttpMethods.IsOptions(context.Request.Method))
+        if (context.Request.Path.StartsWithSegments("/api") && RequiresToken(context.Request))
         {
-            var origin = context.Request.Headers.Origin.ToString();
-            var expectedOrigin = configuration?["Bff:Origin"]?.TrimEnd('/') ?? $"{context.Request.Scheme}://{context.Request.Host}";
             // MVC validates these tokens after the endpoint's explicit authentication scheme
             // has selected its principal (notably the invitation-only pending identity).
-            var mvcValidation = context.GetEndpoint()?.Metadata
-                .GetMetadata<Microsoft.AspNetCore.Mvc.ValidateAntiForgeryTokenAttribute>() is not null;
-            if (!string.Equals(origin, expectedOrigin, StringComparison.OrdinalIgnoreCase) ||
-                (!mvcValidation && !await antiforgery.IsRequestValidAsync(context)))
+            var endpoint = context.GetEndpoint();
+            var mvcValidation = endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.ValidateAntiForgeryTokenAttribute>() is not null
+                || endpoint?.Metadata.GetMetadata<ValidateBffAntiForgeryTokenAttribute>() is not null;
+            if (!HasExpectedOrigin(context, configuration) || (!mvcValidation && !await antiforgery.IsRequestValidAsync(context)))
             {
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
-                await context.Response.WriteAsJsonAsync(new
-                {
-                    code = "csrf_rejected",
-                    message = "A valid same-origin request token is required.",
-                    traceId = context.TraceIdentifier,
-                });
+                await context.Response.WriteAsJsonAsync(CsrfError(context));
                 return;
             }
         }
 
         await _next(context);
     }
+
+    internal static bool RequiresToken(HttpRequest request) =>
+        !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) && !HttpMethods.IsOptions(request.Method);
+
+    internal static bool HasExpectedOrigin(HttpContext context, IConfiguration? configuration)
+    {
+        var expected = configuration?["Bff:Origin"]?.TrimEnd('/') ?? $"{context.Request.Scheme}://{context.Request.Host}";
+        return string.Equals(context.Request.Headers.Origin.ToString(), expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    internal static object CsrfError(HttpContext context) => new
+    {
+        code = "csrf_rejected",
+        message = "A valid same-origin request token is required.",
+        traceId = context.TraceIdentifier,
+    };
 }

@@ -20,6 +20,17 @@ public sealed class TelegramPairingConfiguration : IEntityTypeConfiguration<Tele
         b.Property(x => x.ManagerUserId).HasColumnName("manager_user_id");
         b.Property(x => x.Generation).HasColumnName("generation");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
+        b.Property(x => x.ShoppingAuthorizerUserId).HasColumnName("shopping_authorizer_user_id");
+        b.Property(x => x.ShoppingConsentGeneration).HasColumnName("shopping_consent_generation");
+        b.Property(x => x.ShoppingConsentRevision).HasColumnName("shopping_consent_revision");
+        b.Property(x => x.FamilyActionAuthorizerUserId).HasColumnName("family_action_authorizer_user_id");
+        b.Property(x => x.FamilyActionConsentGeneration).HasColumnName("family_action_consent_generation");
+        b.Property(x => x.FamilyActionConsentRevision).HasColumnName("family_action_consent_revision");
+        b.Property(x => x.FamilyActionDisclosureRevision).HasColumnName("family_action_disclosure_revision");
+        b.Property(x => x.DocumentAnswerAuthorizerUserId).HasColumnName("document_answer_authorizer_user_id");
+        b.Property(x => x.DocumentAnswerConsentGeneration).HasColumnName("document_answer_consent_generation");
+        b.Property(x => x.DocumentAnswerConsentRevision).HasColumnName("document_answer_consent_revision");
+        b.Property(x => x.DocumentAnswerDisclosureRevision).HasColumnName("document_answer_disclosure_revision");
         b.Property(x => x.EvidenceEpoch).HasColumnName("evidence_epoch");
         b.Property(x => x.AttestedBindingIdsJson).HasColumnName("attested_binding_ids");
         b.Property(x => x.AttestedAtUtc).HasColumnName("attested_at_utc");

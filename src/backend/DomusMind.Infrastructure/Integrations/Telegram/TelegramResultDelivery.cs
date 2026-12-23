@@ -9,7 +9,9 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
-    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock)
+    TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
+    TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -28,30 +30,60 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (result is null || result.Parts.Count is < 1 or > 4 || result.Parts.Any(x => string.IsNullOrEmpty(x) || x.Length > 3500))
             { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct); return; }
             using var pacing = await pacer.EnterAsync(row.BotId, row.ChatId, ct);
-            if (await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) is null || !await admission.IsCurrentAsync(row, ct))
+            if (!await CanDeliverAsync(row, result, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blocked)
             { await finalizer.CloseAsync(id, "Skipped", blocked, ct); return; }
-            var claim = Guid.NewGuid(); var index = await ClaimAsync(row, claim, ct);
-            if (index is null) return;
-            if (index.Value < 0 || index.Value >= result.Parts.Count)
+            var claim = Guid.NewGuid(); var part = await ClaimAsync(row, claim, ct);
+            if (part is null) return;
+            var index = part.Index;
+            if (index < 0 || index >= result.Parts.Count)
             { await finalizer.CloseAsync(id, "Failed", "part_invalid", ct, true); return; }
             // Final external evidence is fresh per part, outside the short database claim transaction.
-            if (await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) is null || !await admission.IsCurrentAsync(row, ct))
+            if (!await CanDeliverAsync(row, result, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var sendNow = clock.GetUtcNow().UtcDateTime;
-            if (row.BodyExpiresAtUtc <= sendNow || row.SourceSentAtUtc.AddMinutes(30) < sendNow)
+            if (row.BodyExpiresAtUtc <= sendNow || row.SourceSentAtUtc.AddMinutes(30) < sendNow || result.OfferExpiresAtUtc <= sendNow)
             { await finalizer.CloseAsync(id, "Skipped", "invocation_expired", ct, true); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blockedAtSend)
             { await finalizer.CloseAsync(id, "Skipped", blockedAtSend, ct, true); return; }
-            var outcome = await messages.SendPlainAsync(row.ChatId, result.Parts[index.Value],
-                row.JobId is null ? row.ReplyToMessageId : null, ct);
-            if (!await CommitAsync(row, index.Value, claim, outcome, ct)) { bodies.Forget(id); return; }
+            var replyTo = row.JobId is null ? (long?)row.ReplyToMessageId : null;
+            TelegramSendResult outcome;
+            if (part.KeyboardCiphertext is not null)
+            {
+                var keyboard = bodies.Read(row.Id, "keyboard", part.KeyboardCiphertext, row.BodyExpiresAtUtc);
+                if (keyboard is null)
+                { await finalizer.CloseAsync(id, "Failed", "payload_unavailable", ct, true); return; }
+                outcome = await messages.SendWithButtonsAsync(row.ChatId, result.Parts[index], replyTo,
+                    JsonSerializer.Deserialize<TelegramInlineButton[]>(keyboard)!, ct);
+            }
+            else outcome = await messages.SendPlainAsync(row.ChatId, result.Parts[index], replyTo, ct);
+            if (!await CommitAsync(row, index, claim, outcome, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }
     }
 
-    private async Task<int?> ClaimAsync(TelegramExecutionRecord expected, Guid claim, CancellationToken ct)
+    private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)
+    {
+        if (TelegramHelp.IsExecution(row))
+            return help is not null && await help.CanDeliverAsync(row, result, ct);
+
+        if (row.IsShoppingAction)
+            return shoppingAuthority is not null && shopping is not null && await admission.IsCurrentAsync(row, ct)
+                && (result.OfferExpiresAtUtc is null || result.OfferExpiresAtUtc > clock.GetUtcNow().UtcDateTime)
+                && await shoppingAuthority.CurrentAsync(row, true, ct) is not null
+                && await shopping.IsAgendaEvidenceCurrentAsync(row, result.AgendaActionEvidence, ct)
+                && await shopping.IsEvidenceCurrentAsync(row, result.ShoppingEvidence, ct);
+        if (row.IsDocumentSearch)
+            return documents is not null && await admission.IsCurrentAsync(row, ct)
+                && await documents.IsCurrentAsync(row, result.DocumentEvidence, ct,
+                    composed: result.Producer == TelegramGroupDocumentAnswers.ComposedProducer);
+        var current = await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct);
+        return current is not null && (result.Producer != TelegramHerdSpecialist.Producer || current.AllowsHerd)
+            && await admission.IsCurrentAsync(row, ct);
+    }
+
+    private async Task<TelegramDeliveryPartRecord?> ClaimAsync(TelegramExecutionRecord expected, Guid claim, CancellationToken ct)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var stream = await streams.LockAsync(expected.BotId, ct);
@@ -65,7 +97,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         var now = clock.GetUtcNow().UtcDateTime;
         part.State = "Sending"; part.ClaimId = claim; part.AttemptedAtUtc = now; part.AttemptCount++; part.Revision++;
         row.State = "Sending"; row.ClaimId = claim; row.ClaimExpiresAtUtc = now.AddMinutes(2); row.Revision++;
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return part.Index;
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct); return part;
     }
 
     private async Task<bool> CommitAsync(TelegramExecutionRecord expected, int index, Guid claim, TelegramSendResult outcome, CancellationToken ct)
@@ -80,6 +112,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
         part.State = outcome.Outcome == "Confirmed" ? "Confirmed" : outcome.Outcome == "Rejected" ? "Failed" : "Uncertain";
         part.MessageId = outcome.Outcome == "Confirmed" ? outcome.MessageId : null;
         part.Reason = outcome.Reason; part.ClaimId = null; part.Revision++;
+        if (row.JobId is null) part.KeyboardCiphertext = null;
         row.ClaimId = null; row.ClaimExpiresAtUtc = null; row.Revision++;
         if (outcome.PausePairing) await invalidator.PauseAsync(row.PairingId, outcome.Reason, ct);
         if (row.JobId is not null && outcome.Outcome == "Rejected" && outcome.Retryable && !outcome.PausePairing
@@ -103,6 +136,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             row.InputCiphertext = row.ResultCiphertext = null;
             await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == row.Id && x.Index > index && x.State == "Pending")
                 .ExecuteUpdateAsync(s => s.SetProperty(x => x.State, "Cancelled").SetProperty(x => x.Reason, outcome.Reason)
+                    .SetProperty(x => x.KeyboardCiphertext, (byte[]?)null)
                     .SetProperty(x => x.Revision, x => x.Revision + 1), ct);
         }
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);

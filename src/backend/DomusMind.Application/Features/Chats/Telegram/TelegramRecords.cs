@@ -14,6 +14,17 @@ public sealed class TelegramPairingRecord
     public Guid ManagerUserId { get; set; }
     public long Generation { get; set; } = 1;
     public long Revision { get; set; } = 1;
+    public Guid? ShoppingAuthorizerUserId { get; set; }
+    public long? ShoppingConsentGeneration { get; set; }
+    public long ShoppingConsentRevision { get; set; }
+    public Guid? FamilyActionAuthorizerUserId { get; set; }
+    public long? FamilyActionConsentGeneration { get; set; }
+    public long FamilyActionConsentRevision { get; set; }
+    public int FamilyActionDisclosureRevision { get; set; }
+    public Guid? DocumentAnswerAuthorizerUserId { get; set; }
+    public long? DocumentAnswerConsentGeneration { get; set; }
+    public long DocumentAnswerConsentRevision { get; set; }
+    public int DocumentAnswerDisclosureRevision { get; set; }
     public long EvidenceEpoch { get; set; }
     public string AttestedBindingIdsJson { get; set; } = "[]";
     public DateTime? AttestedAtUtc { get; set; }

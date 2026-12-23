@@ -117,6 +117,25 @@ public sealed class RequestShoppingListCommandHandlerTests
         }
     }
 
+    [Fact]
+    public async Task RepeatedRecipeContributesOncePerAssignedSlot()
+    {
+        await using var db = CreateDb();
+        var provider = CreateEventServices(db, out var writer);
+        using (provider)
+        {
+            var (plan, recipes, familyId) = await SeedPlanWithRecipe(db);
+            plan.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday,
+                MealType.Dinner, MealSourceType.Recipe, recipes[0].Id, null, null, false, false, DateTime.UtcNow);
+            await db.SaveChangesAsync();
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var response = await handler.Handle(new RequestShoppingListCommand(plan.Id.Value,
+                familyId.Value, "Two portions of the same recipe", Guid.NewGuid()), CancellationToken.None);
+            var list = await db.Set<SharedList>().Include(x => x.Items).SingleAsync(x => x.Id.Value == response.ShoppingListId);
+            Assert.Contains(list.Items, item => item.Name.Value == "Flour" && item.Quantity == "1000 g");
+        }
+    }
+
     private static ServiceProvider CreateEventServices(DomusMindDbContext db, out IEventLogWriter writer)
     {
         IEventLogWriter? scopedWriter = null;

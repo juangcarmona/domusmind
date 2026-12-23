@@ -7,6 +7,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { useAppSelector } from "../store/hooks";
 import { MemberAvatar } from "../features/settings/components/avatar/MemberAvatar";
 import { NavRail } from "./NavRail";
+import { useDocumentsAvailable } from "../features/documents/useDocumentsAvailable";
 import type { NavRailItem } from "./NavRail";
 
 const IconAgenda = (
@@ -24,13 +25,6 @@ const IconLists = (
     <circle cx="3.5" cy="5" r="1.2" fill="currentColor" stroke="none"/>
     <circle cx="3.5" cy="9" r="1.2" fill="currentColor" stroke="none"/>
     <circle cx="3.5" cy="13" r="1.2" fill="currentColor" stroke="none"/>
-  </svg>
-);
-
-const IconChats = (
-  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3 3.5h12a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5H8l-4.5 2v-3.5A1.5 1.5 0 0 1 2 10.5V5a1.5 1.5 0 0 1 1-1.5Z" />
-    <path d="M5.5 7h7M5.5 10h4" />
   </svg>
 );
 
@@ -61,14 +55,26 @@ const IconRecipes = (
   </svg>
 );
 
+const IconAssets = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 5.5 9 2l6.5 3.5v7L9 16l-6.5-3.5v-7ZM2.5 5.5 9 9l6.5-3.5M9 9v7"/>
+  </svg>
+);
+
+const IconDocuments = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 2h5l4 4v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z"/>
+    <path d="M10 2v4h4M7 10h4M7 13h4"/>
+  </svg>
+);
+
 const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
-  { to: "/inbox", labelKey: "inbox", icon: IconLists },
-  { to: "/chats", labelKey: "chats", icon: IconChats },
   { to: "/lists", labelKey: "lists", icon: IconLists },
   { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals },
   { to: "/recipes", labelKey: "recipes", icon: IconRecipes },
   { to: "/areas", labelKey: "areas", icon: IconAreas },
+  { to: "/assets", labelKey: "assets", icon: IconAssets },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -77,6 +83,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t: tNav } = useTranslation("nav");
   const { t: tCommon } = useTranslation("common");
   const family = useAppSelector((s) => s.household.family);
+  const documentsAvailable = useDocumentsAvailable(family?.familyId);
+  const navItems = documentsAvailable
+    ? [...NAV_ITEMS, { to: "/documents", labelKey: "documents", icon: IconDocuments }]
+    : NAV_ITEMS;
 
   const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -117,7 +127,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="app-layout">
       {/* Desktop navigation rail — hidden on mobile via CSS */}
-      <NavRail items={NAV_ITEMS} />
+      <NavRail items={navItems} />
 
       {/* Mobile header — hidden on desktop via CSS */}
       <header className="site-header">
@@ -203,7 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <ul>
-              {NAV_ITEMS.map(({ to, labelKey }) => (
+              {navItems.map(({ to, labelKey }) => (
                 <li key={to}>
                   <NavLink
                     to={to}

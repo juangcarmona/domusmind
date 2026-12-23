@@ -299,7 +299,7 @@ export function normalizeCellItems(cell: WeeklyGridCell): CalendarEntry[] {
       isCompleted: false,
       isOverdue: false,
       isReadOnly: true,
-      sourceLabel: meal.mealType,
+      sourceLabel: meal.mealTypeLabel,
     });
   }
 

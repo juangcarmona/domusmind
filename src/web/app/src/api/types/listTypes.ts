@@ -3,6 +3,7 @@ export interface SharedListSummary {
   name: string;
   kind: string;
   areaId: string | null;
+  linkedPlanId: string | null;
   linkedEntityType: string | null;
   linkedEntityId: string | null;
   itemCount: number;
@@ -25,7 +26,7 @@ export interface SharedListItemDetail {
   reminder: string | null;  // ISO DateTimeOffset
   repeat: string | null;
   updatedAtUtc?: string | null;
-  updatedByMemberId: string | null;
+  updatedByMemberId?: string | null;
   itemAreaId: string | null;
   targetMemberId: string | null;
 }
@@ -38,7 +39,10 @@ export interface GetSharedListDetailResponse {
   areaId: string | null;
   linkedEntityType: string | null;
   linkedEntityId: string | null;
-  linkedEntityDisplayName: string | null;
+  linkedPlanId: string | null;
+  linkedPlanDisplayName: string | null;
+  linkedMealPlanWeekStart: string | null; // YYYY-MM-DD
+  uncheckedCount: number;
   items: SharedListItemDetail[];
 }
 
@@ -47,8 +51,7 @@ export interface CreateSharedListRequest {
   name: string;
   kind: string;
   areaId?: string | null;
-  linkedEntityType?: string | null;
-  linkedEntityId?: string | null;
+  linkedPlanId?: string | null;
 }
 
 export interface CreateSharedListResponse {
@@ -57,8 +60,7 @@ export interface CreateSharedListResponse {
   name: string;
   kind: string;
   areaId: string | null;
-  linkedEntityType: string | null;
-  linkedEntityId: string | null;
+  linkedPlanId: string | null;
   createdAtUtc: string;
 }
 
@@ -83,14 +85,12 @@ export interface AddItemToSharedListResponse {
 }
 
 export interface ToggleSharedListItemRequest {
-  updatedByMemberId?: string | null;
+  checked: boolean;
 }
 
 export interface ToggleSharedListItemResponse {
   itemId: string;
   checked: boolean;
-  updatedAtUtc: string;
-  updatedByMemberId: string | null;
   uncheckedCount: number;
 }
 

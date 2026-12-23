@@ -1,6 +1,7 @@
 using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
 using FluentAssertions;
@@ -61,6 +62,20 @@ public sealed class ScheduleEventCommandHandlerTests
             .SingleOrDefaultAsync(e => e.Id == CalendarEventId.From(result.CalendarEventId));
         saved.Should().NotBeNull();
         saved!.Title.Value.Should().Be("Medical Appointment");
+    }
+
+    [Theory]
+    [InlineData(null, null, EventTimeKind.Moment)]
+    [InlineData("2026-12-22", "20:45", EventTimeKind.Range)]
+    public async Task Handle_PreservesAnExplicitPointOrRange(string? endDate, string? endTime, EventTimeKind kind)
+    {
+        using var db = CreateDb();
+        var response = await BuildHandler(db).Handle(new ScheduleEventCommand("Rehearsal", Guid.NewGuid(), "2026-12-22",
+            "20:00", endDate, endTime, null, null, null, null, Guid.NewGuid()), default);
+        var saved = await db.Set<CalendarEvent>().SingleAsync();
+        saved.Time.Kind.Should().Be(kind);
+        response.EndDate.Should().Be(endDate);
+        response.EndTime.Should().Be(endTime);
     }
 
     [Theory]

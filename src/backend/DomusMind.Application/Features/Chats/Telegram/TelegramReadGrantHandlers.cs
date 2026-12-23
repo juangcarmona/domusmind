@@ -28,16 +28,20 @@ public sealed class CreateTelegramReadGrantHandler(IDomusMindDbContext db, Teleg
             CapabilitiesJson = JsonSerializer.Serialize(request.Capabilities),
             ResourceIdsJson = JsonSerializer.Serialize(request.AllSharedResources ? ["*"] : request.ResourceIds.Select(x => x.ToString()).ToArray()),
             ReadTimeZone = request.ReadTimeZone, AllowInference = request.AllowInference, CreatedAtUtc = now,
-            ExpiresAtUtc = now.AddDays(request.ExpiryDays), DisclosedRouteRevision = request.DisclosureRevision };
+            ExpiresAtUtc = now.AddDays(request.ExpiryDays), DisclosedRouteRevision = request.DisclosureRevision,
+            DisclosedHerdRevision = request.HerdDisclosureRevision };
         var scope = TelegramReadScope.Parse(grant);
         if (scope is null || !await resources.IsValidAsync(p.FamilyId, scope, ct))
             throw new TelegramOperationException("read_scope_invalid");
         var disclosure = await disclosures.ReadAsync(p.FamilyId, ct);
         if (request.DisclosureRevision != disclosure.Model.Revision
-            || request.AllowInference && disclosure.Route.Targets.Count == 0)
+            || request.AllowInference && disclosure.Route.Targets.Count == 0
+            || request.HerdDisclosureRevision is not null &&
+                (request.HerdDisclosureRevision != disclosure.Model.HerdDisclosureRevision
+                    || !scope.Allows("Agenda") && !scope.Allows("Lists")))
             throw new TelegramOperationException("disclosures_changed");
         if (disclosure.Model.InboxCaptureUrl is null) throw new TelegramOperationException("application_url_required");
-        if (await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null, ct))
+        if (await db.Set<TelegramReadGrantRecord>().AnyAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct))
             throw new TelegramOperationException("revoke_existing_grant_first");
         if (!await audience.IsSafeAsync(p.Id, ct)) throw new TelegramOperationException("audience_unverified");
         // Serialize issuance with concurrent local pairing invalidation in the same EF save transaction.
@@ -57,7 +61,7 @@ public sealed class RevokeTelegramReadGrantHandler(IDomusMindDbContext db, Teleg
     {
         await access.RequireManagerAsync(command.FamilyId, command.UserId, ct);
         var grant = await db.Set<TelegramReadGrantRecord>().SingleOrDefaultAsync(x => x.FamilyId == command.FamilyId
-            && x.RevokedAtUtc == null, ct) ?? throw new TelegramOperationException("grant_not_found");
+            && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct) ?? throw new TelegramOperationException("grant_not_found");
         grant.RevokedAtUtc = clock.GetUtcNow().UtcDateTime; grant.Revision++;
         db.Set<TelegramSecurityAuditRecord>().Add(new() { Id = Guid.NewGuid(), PairingId = grant.PairingId,
             GrantId = grant.Id, ActorUserId = command.UserId, Action = "grant_revoked", AtUtc = grant.RevokedAtUtc.Value });
@@ -74,7 +78,7 @@ public sealed class GetTelegramReadSettingsHandler(IDomusMindDbContext db, Teleg
         var disclosure = await disclosures.ReadAsync(query.FamilyId, ct);
         var p = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.FamilyId == query.FamilyId && x.State != "Revoked", ct);
         var grant = p is null ? null : await db.Set<TelegramReadGrantRecord>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null, ct);
+            .SingleOrDefaultAsync(x => x.PairingId == p.Id && x.RevokedAtUtc == null && x.ExpiresAtUtc != null, ct);
         if (grant is null) return new(member.IsManager, disclosure.Model, null);
         var scope = TelegramReadScope.Parse(grant);
         var reason = grant.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime ? "grant_expired"
@@ -85,6 +89,7 @@ public sealed class GetTelegramReadSettingsHandler(IDomusMindDbContext db, Teleg
         catch (UnauthorizedAccessException) { reason = "authorization_revoked"; }
         return new(member.IsManager, disclosure.Model, new(grant.Id, scope?.Capabilities ?? [],
             scope?.AllSharedResources ?? false, scope?.ResourceIds ?? [], grant.ReadTimeZone, grant.AllowInference,
-            grant.ExpiresAtUtc, reason is null, reason));
+            grant.ExpiresAtUtc!.Value, reason is null, reason,
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision));
     }
 }

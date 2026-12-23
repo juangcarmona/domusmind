@@ -66,10 +66,10 @@ The owner supplied node-home placement and current Herd pairing behavior in [#39
 | Continuous ingress | One `TelegramIngressWorker` in the existing DomusMind API process, one outstanding poll per numeric bot, durable lease/checkpoint in the existing database |
 | Publications/delivery | One API-hosted due-job/outbox loop using the existing background-service pattern; read-only `DailyAgenda` is deterministic, not a second Herd scheduled mission |
 | Token | Operator's protected runtime secret facility, resolved only by the Bot API adapter; coordinate rotation with the existing Herd sender. Do not copy secret files or commit runtime values |
-| Inference | Reuse the household's explicitly configured and disclosed provider route and supported Ollama/OpenAI-compatible adapters. No new Herd agent API or direct Bastion transport is selected |
+| Inference | The family bot answers direct Agenda, shopping and basic inventory questions from DomusMind. The optional [Herd specialist candidate](../../integrations/herd-family-specialist-candidate.md) uses a separate private mTLS endpoint and disclosure consent |
 | Provider qualification | A read-only operator check on 2026-12-14 found one saved `OpenAICompatible`/`Hosted` route target configured as `GLM 5.2 (Powerful)` with a `chat/completions` endpoint path. Authentication, connectivity and inference were not tested, and the real model version was not verified. Do not publish endpoint, credentials or household identifiers. Interactive inference remains unqualified until the retained route is tested for reachability, structured-output capability and all fallback disclosures; daily Agenda needs no model |
 | Existing loopback model | Preserve its loopback bind and concurrency. Do not substitute an unreachable loopback URL or agent URL for a supported endpoint, expose it on the LAN, or create a tunnel in this slice |
-| Herd compatibility | Existing producer sends and unrelated missions remain unchanged. No Herd code change or cross-repository issue is required for this target. A later proposal that needs a Herd protocol/source change must identify its exact repository and dependent issue before implementation |
+| Herd compatibility | Existing producer sends and unrelated missions remain unchanged. Household reads and scheduled Agenda operate independently of Herd. The optional specialist receives a scoped projection and returns its result to DomusMind for revalidation and delivery |
 
 ### Ordered activation by later delivery children
 
@@ -81,6 +81,16 @@ The owner supplied node-home placement and current Herd pairing behavior in [#39
 6. Observe the [verification scenarios](../06-runtime-view/telegram-verification.md) on the intended installation: eligible Spanish middle mention, ordinary-text rejection, revocation/outsider pause, restart/uncertainty, producer compatibility and an explicitly enabled test publication. Configure and disclose a reachable supported provider before claiming inferred answers. No label, CI run or product acceptance proves these connected outcomes.
 
 Rollback first pauses jobs/pairing and invalidates queued authority, then stops the DomusMind poller and closes any in-flight sends conservatively. Only after its lease/ownership is released may the operator restore a previous pairing consumer. Keep replay fences; do not replay retained content, delete authorization records to bypass consent, or automatically demote/reconfigure a bot used by unrelated producers. Schema rollback is not required for the additive disabled records.
+
+### Possible future transfer of Telegram ingress
+
+The [Platform Family candidate](https://github.com/juangcarmona/domusmind/pull/427) keeps the single DomusMind poller. The receiver already owns the cursor, membership evidence and epoch used by the grant and occurrence checks in PostgreSQL. Keeping that ownership lets the family use explicit reads and scheduled Agenda through the same bot. The Herd specialist uses an outbound request with a projected result, while DomusMind keeps control of the audience and delivery.
+
+Herd revision `1d1b8310cca68dd94e0d512aa9ef800082585a87` proposes common Telegram intake and managed triggers. That transfer is outside this candidate and needs joint product and architecture approval. If approved, qualify the cutover with a synthetic group and a restored checkpoint first.
+
+1. Agree who owns the numeric bot, cursor, lease and fencing epoch, which events are forwarded and how DomusMind verifies the current actor, roster and authority. Define replay, deduplication and age limits. Agenda consent, scheduled occurrences and delivery journaling remain with DomusMind unless separately approved.
+2. Pause intake for the cutover, record the checkpoint, drain or close in-flight work, and end the old lease before enabling the new owner. Revalidate the exact bot, chat and roster in the new epoch. Preserve recorded and uncertain occurrences and discard stale invocation bodies.
+3. Demonstrate one effective receiver, revocation during a request, duplicate update handling, old sends without replay and a rollback. Reverse ownership only after the new receiver releases its lease, then revalidate before resuming disclosure. Keep the existing delivery and phone acceptance separate from this exercise.
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->

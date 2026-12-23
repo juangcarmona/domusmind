@@ -91,6 +91,8 @@ export default {
   freeTextLabel: "Descripción",
   freeTextPlaceholder: "ej. Ensalada del frigorífico…",
   leftoversHint: "Sobras de otra comida.",
+  openShoppingList: "Ver lista de la compra",
+  requestNewShoppingList: "Generar nueva compra",
   requestShoppingList: "Lista de la compra",
   shoppingListAutoName: "Lista de la compra – semana del {{date}}",
   shoppingListCreated: "Lista creada",

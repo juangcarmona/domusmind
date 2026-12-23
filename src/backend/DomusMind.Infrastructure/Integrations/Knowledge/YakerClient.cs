@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,6 +11,8 @@ internal sealed class YakerClient(IHttpClientFactory clients, YakerTokenProvider
     IOptions<YakerOptions> options) : IYakerClient
 {
     internal const string HttpClientName = "YakerApi";
+    private const int MaxScopePairs = 256;
+    private const int MaxSearchBytes = 65_536;
 
     public async Task<YakerOperation> PublishAsync(string sourceKey, YakerPublication publication,
         CancellationToken cancellationToken = default)
@@ -30,26 +33,79 @@ internal sealed class YakerClient(IHttpClientFactory clients, YakerTokenProvider
     public async Task<IReadOnlyList<YakerPassage>> SearchAsync(string query, YakerSearchMode mode, int limit,
         CancellationToken cancellationToken = default)
     {
-        var wireMode = mode switch
-        {
-            YakerSearchMode.Text => "text",
-            YakerSearchMode.Semantic => "semantic",
-            _ => throw new ArgumentOutOfRangeException(nameof(mode)),
-        };
-        using var response = await SendAsync(HttpMethod.Post, "search",
-            await tokens.GetReaderTokenAsync(cancellationToken),
-            JsonContent.Create(new { query, mode = wireMode, limit }), cancellationToken);
-        return (await ReadAsync<SearchResponse>(response, cancellationToken)).Results
-            ?? throw new InvalidDataException("Yaker returned no search result list.");
+        return await SearchAtAsync("search", JsonContent.Create(new { query, mode = WireMode(mode), limit }),
+            cancellationToken);
     }
+
+    public async Task<IReadOnlyList<YakerPassage>> SearchRestrictedAsync(string query, YakerSearchMode mode,
+        int limit, IReadOnlyList<YakerSourceRevision> sourceRevisions, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(sourceRevisions);
+        if (sourceRevisions.Count > MaxScopePairs)
+            throw new YakerRequestException(HttpStatusCode.UnprocessableEntity, "invalid_source_scope", false);
+
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { query, mode = WireMode(mode), limit, sourceRevisions },
+            JsonSerializerOptions.Web);
+        if (body.Length > MaxSearchBytes)
+            throw new YakerRequestException(HttpStatusCode.RequestEntityTooLarge, "source_too_large", false);
+
+        var content = new ByteArrayContent(body);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+        return await SearchAtAsync("search/restricted", content, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<YakerPassage>> SearchAtAsync(string path, HttpContent content,
+        CancellationToken cancellationToken)
+    {
+        using (content)
+        using (var response = await SendAsync(HttpMethod.Post, path,
+            await tokens.GetReaderTokenAsync(cancellationToken), content, cancellationToken))
+        {
+            return (await ReadAsync<SearchResponse>(response, cancellationToken)).Results
+                ?? throw new InvalidDataException("Yaker returned no search result list.");
+        }
+    }
+
+    private static string WireMode(YakerSearchMode mode) => mode switch
+    {
+        YakerSearchMode.Text => "text",
+        YakerSearchMode.Semantic => "semantic",
+        _ => throw new ArgumentOutOfRangeException(nameof(mode)),
+    };
 
     public async Task WithdrawAsync(string sourceKey, string expectedRevision,
         CancellationToken cancellationToken = default)
     {
-        var path = $"{SourcePath(sourceKey)}?expectedRevision={Uri.EscapeDataString(expectedRevision)}";
-        using var response = await SendAsync(HttpMethod.Delete, path,
+        using var response = await SendWithdrawalAsync(sourceKey, expectedRevision, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+    }
+
+    public async Task<bool> RetireExactRevisionAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken = default)
+    {
+        using var response = await SendWithdrawalAsync(sourceKey, expectedRevision, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+        return response.StatusCode == HttpStatusCode.NoContent &&
+            response.Headers.TryGetValues("Yaker-Withdrawal-Semantics", out var semantics) &&
+            semantics.SequenceEqual(["revision-retirement-v1"], StringComparer.Ordinal);
+    }
+
+    public async Task<YakerSourceRetirement> RetireSourceAsync(string sourceKey, CancellationToken cancellationToken = default)
+    {
+        using var response = await SendAsync(HttpMethod.Put, $"retired-sources/{Uri.EscapeDataString(sourceKey)}",
             await tokens.GetPublisherTokenAsync(cancellationToken), null, cancellationToken);
         await EnsureSuccessAsync(response, cancellationToken);
+        return new(response.StatusCode == HttpStatusCode.NoContent &&
+            response.Headers.TryGetValues("Yaker-Withdrawal-Semantics", out var semantics) &&
+            semantics.SequenceEqual(["source-retirement-v1"], StringComparer.Ordinal));
+    }
+
+    private async Task<HttpResponseMessage> SendWithdrawalAsync(string sourceKey, string expectedRevision,
+        CancellationToken cancellationToken)
+    {
+        var path = $"{SourcePath(sourceKey)}?expectedRevision={Uri.EscapeDataString(expectedRevision)}";
+        return await SendAsync(HttpMethod.Delete, path, await tokens.GetPublisherTokenAsync(cancellationToken),
+            null, cancellationToken);
     }
 
     private static string SourcePath(string sourceKey) => $"sources/{Uri.EscapeDataString(sourceKey)}";
@@ -89,9 +145,11 @@ internal sealed class YakerClient(IHttpClientFactory clients, YakerTokenProvider
         catch (NotSupportedException)
         {
         }
-        throw new YakerRequestException(response.StatusCode, body?.Error?.Code, body?.Error?.Retryable ?? false);
+        throw new YakerRequestException(response.StatusCode, body?.Error?.Code, body?.Error?.Retryable ?? false,
+            body?.Error?.RequestId);
     }
 
     private sealed record SearchResponse(IReadOnlyList<YakerPassage>? Results);
-    private sealed record ErrorResponse(YakerFailure? Error);
+    private sealed record ErrorResponse(ErrorDetail? Error);
+    private sealed record ErrorDetail(string? Code, bool Retryable, string? RequestId);
 }

@@ -1,3 +1,5 @@
+using DomusMind.Application.Features.HouseholdAssets;
+using DomusMind.Contracts.HouseholdAssets;
 ﻿using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Auth.ChangePassword;
 using DomusMind.Application.Features.Auth.GetCurrentUser;
@@ -31,6 +33,7 @@ using DomusMind.Application.Features.Calendar.StartOutlookAuthorization;
 using DomusMind.Application.Features.Family.AddMember;
 using DomusMind.Application.Features.Family.CompleteOnboarding;
 using DomusMind.Application.Features.Family.CreateFamily;
+using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Features.Family.UpdateFamilySettings;
 using DomusMind.Application.Features.Family.GetEnrichedTimeline;
 using DomusMind.Application.Features.Family.GetFamily;
@@ -153,6 +156,7 @@ public static class ApplicationServices
         this IServiceCollection services)
     {
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
+        Features.Documents.DocumentsApplicationRegistration.AddDocumentsApplication(services);
         services.AddScoped<ICommandHandler<CaptureInboxItemCommand, InboxItemModel>, CaptureInboxItemHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemsQuery, IReadOnlyList<InboxItemModel>>, GetInboxItemsHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemQuery, InboxItemModel?>, GetInboxItemHandler>();
@@ -186,6 +190,7 @@ public static class ApplicationServices
         services.AddScoped<ICommandHandler<CreateFamilyCommand, CreateFamilyResponse>, CreateFamilyCommandHandler>();
         services.AddScoped<ICommandHandler<AddMemberCommand, AddMemberResponse>, AddMemberCommandHandler>();
         services.AddScoped<ICommandHandler<CompleteOnboardingCommand, CompleteOnboardingResponse>, CompleteOnboardingCommandHandler>();
+        services.AddScoped<ICommandHandler<ConfirmFamilyTimeZoneCommand, ConfirmFamilyTimeZoneResponse>, ConfirmFamilyTimeZoneHandler>();
         services.AddScoped<ICommandHandler<UpdateFamilySettingsCommand, UpdateFamilySettingsResponse>, UpdateFamilySettingsCommandHandler>();
         services.AddScoped<ICommandHandler<InviteMemberCommand, InviteMemberResponse>, InviteMemberCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateMemberCommand, UpdateMemberResponse>, UpdateMemberCommandHandler>();
@@ -325,6 +330,17 @@ public static class ApplicationServices
         services.AddScoped<ICommandHandler<UpdateRecipeIngredientCommand, UpdateRecipeIngredientResponse>, UpdateRecipeIngredientCommandHandler>();
         services.AddScoped<ICommandHandler<RemoveRecipeIngredientCommand, RemoveRecipeIngredientResponse>, RemoveRecipeIngredientCommandHandler>();
         services.AddScoped<IQueryHandler<GetRecipeDetailQuery, GetRecipeDetailResponse?>, GetRecipeDetailQueryHandler>();
+
+        // Household asset identity, organization and lifecycle.
+        services.AddScoped<ICommandHandler<RegisterAssetCommand, AssetResponse>, RegisterAssetCommandHandler>();
+        services.AddScoped<ICommandHandler<UpdateAssetCommand, AssetResponse>, UpdateAssetCommandHandler>();
+        services.AddScoped<ICommandHandler<ArchiveAssetCommand, AssetResponse>, ArchiveAssetCommandHandler>();
+        services.AddScoped<ICommandHandler<RestoreAssetCommand, AssetResponse>, RestoreAssetCommandHandler>();
+        services.AddScoped<ICommandHandler<RegisterAssetLocationCommand, AssetLocationResponse>, RegisterAssetLocationCommandHandler>();
+        services.AddScoped<IQueryHandler<GetAssetQuery, AssetResponse>, GetAssetQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAssetsQuery, IReadOnlyList<AssetResponse>>, GetAssetsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAssetLocationsQuery, IReadOnlyList<AssetLocationResponse>>, GetAssetLocationsQueryHandler>();
+        services.AddScoped<IQueryHandler<GetAssetCategoriesQuery, IReadOnlyList<string>>, GetAssetCategoriesQueryHandler>();
 
         return services;
     }

@@ -31,9 +31,10 @@ function JobRow({ data, job, run }: { data: Snapshot; job: Job; run: Run }) {
 }
 export function TelegramJobs({ data, run }: { data: Snapshot; run: Run }) {
   const { t } = useTranslation("telegram"); const [creating, setCreating] = useState(false);
+  const jobs = data.publications.jobs.filter(job => !job.isSharedAgendaSchedule);
   return <section aria-labelledby="telegram-jobs-title"><h3 id="telegram-jobs-title">{t("jobsTitle")}</h3><p>{t("jobsHelp")}</p>
-    {!data.publications.jobs.length && <p>{t("noJobs")}</p>}
-    {data.publications.jobs.map(job => <JobRow key={`${job.id}:${job.revision}:${data.reads.disclosures.revision}`} data={data} job={job} run={run} />)}
+    {!jobs.length && <p>{t("noJobs")}</p>}
+    {jobs.map(job => <JobRow key={`${job.id}:${job.revision}:${data.reads.disclosures.revision}`} data={data} job={job} run={run} />)}
     {creating ? <TelegramJobEditor data={data} run={run} onSaved={() => setCreating(false)} /> : <button className="btn btn-secondary" type="button" disabled={!data.reads.grant?.isCurrent || !data.reads.grant.capabilities.includes("Agenda")} onClick={() => setCreating(true)}>{t("newJob")}</button>}
   </section>;
 }
