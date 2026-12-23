@@ -49,7 +49,7 @@ Anyone in the family can ask what is happening at home and use its devices after
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim, with their dictation errors; a word in brackets replaces one that dictation got wrong. D78 to D80 are the owner's answers to follow-up options.
+Quoted answers are verbatim, with their dictation errors; a word in brackets replaces one that dictation got wrong. D78 to D82 are the owner's answers to follow-up options.
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
@@ -59,6 +59,8 @@ Quoted answers are verbatim, with their dictation errors; a word in brackets rep
 | D78 | May any agent change machines? | "Yo voy a tener agentes que quiero que igual estén dentro de [DomusMind], que van a ser míos y solo míos (…) Los agentes de yo hiper mega admin que podrán hacer lo que yo les pida." Then: each change is shown and confirmed once, observing needs no confirmation, and they read no family content beyond what the operator may read as a member. **This replaces the part of D11 that made machines read-only** | BR-MACHINE-CHANGES, UC-INSPECT-PLATFORM-NODES, FR-NODE-OBSERVATIONS |
 | D79 | How long may recovery take? | "Después de un corte de luz, puedo esperar lo que haya que esperar. La idea es que se levante todo. (…) Esto no es parte de nuestro control. Es parte del setup, de la infraestructura donde va el despliegue." Then: DomusMind starts by itself when the server starts, and removed content stays removed after a restore. **This narrows D13** | QR-PLATFORM-RECOVERY, UC-RECOVER-PLATFORM, JRN-RECOVER-AFTER-POWER-CUT |
 | D80 | How is a new device that nobody has classified treated? | "habrá que clasificarlo. Si aparece una cámara o no sé, podríamos intentar averiguar qué es, pero habrá que clasificarlo." Then: it appears in the list, and nobody can use it until it is classified | BR-HOME-ACCESS, TERM-SECURITY-DEVICE |
+| D81 | Who opens a home to the family? | Yes to the offered option: the operator connects it, and a household manager opens it to the family once, after seeing what can be read and done | BR-HOME-ACCESS |
+| D82 | What happens to camera images? | Yes to the offered option: they are not sent to a model and DomusMind does not keep them. Telegram keeps those sent to the group. Then: "Me mola que se mande. Clips de las cámaras a Telegram... Habrá que configurarlo..." How clips are sent is still open | BR-HOME-ACCESS |
 
 ## Affected Product Areas
 
@@ -78,11 +80,10 @@ Known conflicts for the import under [#446](https://github.com/juangcarmona/domu
 
 ## Open Questions
 
-The owner answered D78 to D80 on 23 December 2026. The draft still assumes:
+The owner answered D78 to D82 on 23 December 2026. The draft still assumes:
 
 - **Classifying.** A household manager classifies a new device. DomusMind may suggest what it is. Until then its readings are not shown either.
-- **Opening a home.** The operator connects it; a manager opens it to the family once.
-- **Camera images** are not sent to a model, and DomusMind does not keep them. Telegram keeps those sent to the group.
+- **Camera clips.** The owner wants clips sent to Telegram and said that this needs configuring (D82). Who configures it, and whether a clip can be sent without someone asking, is not decided.
 
 **Proposed thresholds.** None is agreed.
 
