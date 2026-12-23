@@ -12,7 +12,7 @@ With `Bff:Enabled` in development, the SPA opens `/api/session/login`; the API h
 
 Participants are the building blocks of [section 05](../05-building-block-view/README.md). Each scenario describes the code as it runs today; where it differs from the intended design the difference is stated and tracked in [section 11](../11-risks-and-technical-debt/README.md).
 
-The separately labelled [accepted Telegram architecture flows](telegram-flows.md) describe the target for pairing, continuous polling, history-free answers and durable publications, not current runtime behavior. The [verification matrix](telegram-verification.md) maps that target to the accepted product scenarios and later implementation tests.
+The separately labelled [accepted Telegram architecture flows](telegram-flows.md) describe the target for pairing, continuous polling, answers and durable publications, not current runtime behavior. The [verification matrix](telegram-verification.md) maps that target to the accepted product scenarios and later implementation tests.
 
 ## MCP transport and delegated capabilities
 

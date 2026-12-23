@@ -57,7 +57,7 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 
 ## Proposed Telegram placement and cutover
 
-This accepted target adds hosted workers and additive PostgreSQL control tables inside the existing API/database deployment, not a separate bot container, broker, scheduler service or Herd daemon. It follows [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) and still requires later runtime acceptance. The diagrams above show the existing installation, not an activated Telegram integration.
+This accepted target adds hosted workers and additive PostgreSQL control tables inside the existing API/database deployment, not a separate bot container, broker, scheduler service or Herd daemon. It follows [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) and still requires later runtime acceptance. The diagrams above show the existing installation, not an activated Telegram integration.
 
 The owner supplied node-home placement and current Herd pairing behavior in [#394](https://github.com/juangcarmona/domusmind/issues/394); this worker did not inspect the live host, bot or credentials. The read-only operator provider-route check is recorded below and did not test authentication, connectivity or inference. The placement keeps the current app/SPA port and PostgreSQL isolation unchanged. Polling uses outbound HTTPS to the Bot API; there is no Telegram ingress port or public webhook to provision.
 

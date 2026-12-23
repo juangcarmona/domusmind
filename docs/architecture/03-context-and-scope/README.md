@@ -97,7 +97,7 @@ dependency, transport security in front of the container) are assessed in
 
 ## Accepted Telegram architecture context
 
-This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
+This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
 
 | Partner | Authorized exchange | Boundary |
 | --- | --- | --- |

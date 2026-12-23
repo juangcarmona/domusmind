@@ -7,7 +7,7 @@ description: Ownership, application slices and control records for the closed-fa
 
 > This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable authenticated settings (#399) are implemented; installed-runtime acceptance remains pending. [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
+Status: accepted architecture for implementation under [#394](https://github.com/juangcarmona/domusmind/issues/394); the pairing/identity foundation (#395) and fenced ingress (#396) are implemented; authorized direct/history-free inferred answers and interactive delivery (#397) are implemented; proactive DailyAgenda jobs (#398) are implemented; usable authenticated settings (#399) are implemented; installed-runtime acceptance remains pending. [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) records the accepted ownership decision. The [accepted behavior](../../../openspec/specs/telegram/spec.md) stays unchanged.
 
 ## Implemented foundation
 
