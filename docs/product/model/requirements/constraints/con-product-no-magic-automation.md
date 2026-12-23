@@ -32,6 +32,8 @@ An assistant, agent, schedule, stored memory, instruction or skill may propose. 
 
 Agents may post notices and proposals on their own initiative (BR-AGENT-INITIATIVE). A proposal changes nothing until a person who may make that change accepts it.
 
+An adult may decide once for a stated small change that can be undone, so that agents make it from then on without asking (BR-STANDING-PERMISSION). The decision is still that adult's, it is visible, and any adult can withdraw it.
+
 What people say to each other in a Telegram conversation starts nothing. DomusMind keeps only its last 100 text messages, and an agent may open them only to answer a request made there (BR-RECENT-MESSAGES). A request starts with a real mention of the bot, or with any message when only one person is in the conversation. Files sent to a conversation are treated the same way, unless an accepted Household Documents rule defines how their sender decides to save one.
 
 A separately enabled publication may read and send an approved result. It never changes household records.

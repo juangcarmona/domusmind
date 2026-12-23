@@ -12,6 +12,8 @@ verification:
   - scenario: "A fact is known only from recent messages; no notice is given."
   - scenario: "An adult silences meal notices; they stop and the others continue."
   - scenario: "A child presses Yes on a proposal about the shopping that was not addressed to them; nothing changes."
+  - scenario: "On an afternoon before an excursion with nothing prepared, Owl says so once and proposes what is missing."
+  - scenario: "On Sunday, Owl says that on Thursday nobody can collect the children."
   - scenario: "The daily limit is reached; no further notice is published that day."
 uses-terms:
   - TERM-FAMILY-ACTION-OFFER
@@ -19,7 +21,7 @@ uses-terms:
 
 ## Requirement
 
-Agents MUST be able to publish useful notices and proposals in the family group without being asked, under BR-AGENT-INITIATIVE. Each notice MUST name its agent and say where the information comes from. The product MUST let adults silence a kind of notice and managers stop all of them.
+Agents MUST be able to publish useful notices and proposals in the family group without being asked, under BR-AGENT-INITIATIVE. Owl MUST give each notice and say where the information comes from. The product MUST let adults silence a kind of notice and managers stop all of them.
 
 ## Rationale
 

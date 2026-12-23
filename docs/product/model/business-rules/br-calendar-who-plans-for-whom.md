@@ -29,4 +29,4 @@ The owner said that planning only for yourself makes no sense in a family: "entr
 
 ## Exceptions
 
-None.
+An adult may give a standing permission to create a repeated Plan without confirming each one (BR-STANDING-PERMISSION). Everyone it affects is still told.

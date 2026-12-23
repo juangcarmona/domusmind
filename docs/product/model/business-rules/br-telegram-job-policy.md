@@ -18,7 +18,7 @@ For a verified group, a manager MAY explicitly consent once to direct reads of t
 
 Scheduled Agenda requires separate explicit scheduling and activation within that authority. Pausing a job removes only its permission to send publications. Revoking this household read authorization blocks both its queries and its publications. A separately issued existing grant stays within its own terms. Job edits and retries preserve the occurrence fence, and enabling a new revision MUST NOT resurrect pending work of an older revision.
 
-Quiet-hours occurrences MUST be skipped rather than delayed. Occurrences more than 30 minutes overdue MUST be skipped without backlog replay. A folded local schedule slot has one occurrence identity and uses the first corresponding instant; the repeated time cannot start another execution. A nonexistent local time is skipped. A durable occurrence key MUST identify household, job and scheduled local calendar occurrence, surviving retries and restarts. At most one execution per job and household is active. Changing schedule or timezone cannot replay already handled local occurrences.
+Quiet-hours occurrences MUST be skipped rather than delayed. Occurrences more than 30 minutes overdue MUST be skipped without backlog replay. The product MUST tell the manager responsible for the job that it did not run, say why or that the cause is not known, and offer to retry. A retry runs it once, after every check below is made again. A folded local schedule slot has one occurrence identity and uses the first corresponding instant; the repeated time cannot start another execution. A nonexistent local time is skipped. A durable occurrence key MUST identify household, job and scheduled local calendar occurrence, surviving retries and restarts. At most one execution per job and household is active. Changing schedule or timezone cannot replay already handled local occurrences.
 
 Authorization and closed-audience checks MUST run before reading/production and immediately before every send or retry. Pause and revocation block queued work and retries. Changes to scope, producer, group, schedule or timezone require renewed explicit enablement and invalidate pending work authorized under old settings. Re-enabling does not replay skipped or stale occurrences.
 
@@ -30,7 +30,7 @@ Local scheduling needs explicit authority and stable identity across daylight-sa
 
 ## Examples
 
-A manager explicitly selects daily Agenda at 09:00 Europe/Madrid. A restart at 09:31 skips that day's result. A job scheduled at a nonexistent spring-forward time is skipped, not moved silently.
+A manager explicitly selects daily Agenda at 09:00 Europe/Madrid. A restart at 09:31 skips that day's result. The manager is told and can send it with one retry. A job scheduled at a nonexistent spring-forward time is skipped, not moved silently.
 
 ## Exceptions
 

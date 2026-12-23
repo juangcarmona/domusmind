@@ -35,7 +35,7 @@ The primary audience is couples and families where one person carries the househ
 
 ## Consequences
 
-- Features whose value is only personal productivity, finance or general-purpose messaging fall outside the product (inferred).
-- The sole external messaging channel is Telegram: one paired family group per household and other private conversations among its members, all with the DomusMind bot. Other messaging integrations, outsiders, conversation mirroring beyond the last 100 messages, models that listen without a request, voice, attachments and autonomous household changes remain outside scope. Only an accepted Household Documents rule may allow a member to save a file from a Telegram conversation.
+- Features whose value is only personal productivity, finance or general-purpose messaging fall outside the product (inferred). Members may create personal agents for their own interests, because the owner decided it on 23 December 2026. They use the family's conversations and rules, and DomusMind adds no productivity features for them.
+- The sole external messaging channel is Telegram: one paired family group per household and other private conversations among its members, all with the DomusMind bot. Other messaging integrations, outsiders, conversation mirroring beyond the last 100 messages, models that listen without a request, voice, attachments and household changes that no person decided or allowed remain outside scope. Only an accepted Household Documents rule may allow a member to save a file from a Telegram conversation.
 - Surfaces stay operational: no separate routine manager, no hidden work, no metric dashboards as default composition (observed: docs/_legacy/00_product/experience.md, Scope Guardrails).
 - Lists stay reusable grouped memory rather than task tracking (observed: docs/_legacy/00_product/strategy.md, Differentiators); the Lists area enforces this with its own rules.

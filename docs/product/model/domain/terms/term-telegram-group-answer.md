@@ -21,4 +21,4 @@ An answer in one conversation is not safe in another merely because the same per
 
 ## Usage
 
-Supported reads concern the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. In a conversation whose people may all read something more restricted, that can be used too. Another accepted requirement may add a read, such as answers from documents or home readings. Every answer starts with the name of the agent that produced it.
+Supported reads concern the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. In a conversation whose people may all read something more restricted, that can be used too. Another accepted requirement may add a read, such as answers from documents or home readings. Owl gives the answers of the family agents, and DomusMind those in which no agent took part.

@@ -24,7 +24,7 @@ uses-terms:
 
 A member MUST be able to ask the household's agents questions and request supported changes in a private conversation in the web app. The supported changes and their rules MUST be the same as in the family group (FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION), except where an accepted rule allows a change in only one of them. The family action policy and the group audience do not apply there.
 
-Answers MUST use only current information that this member may access, say where it comes from, and identify the agent and provider that handled them, including any fallback. The agents MUST NOT forward anything from the conversation to the group or another conversation, or show it to anyone whom BR-CHAT-MEMBER-ACCESS does not allow.
+Answers MUST use only current information that this member may access, say where it comes from, and identify the agent and provider that handled them, including any fallback. The agents MUST NOT forward anything from the conversation to the group or another conversation, or show it to anyone whom BR-CHAT-MEMBER-ACCESS does not allow. The only exception is a remembered fact, as BR-REMEMBERED-FACTS allows.
 
 ## Rationale
 

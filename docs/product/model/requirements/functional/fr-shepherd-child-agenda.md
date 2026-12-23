@@ -13,6 +13,8 @@ verification:
 
 ## Requirement
 
+This requirement applies to Elephant, the agent that earlier definitions call Shepherd.
+
 DomusMind MUST independently validate the current adult-delegated named grant,
 client, resource, household, selected child members, scope and expiry for every
 request and renewal. The adult MUST be able to inspect and revoke that grant.
