@@ -11,7 +11,7 @@ given:
 when: Ana asks the bot in the group what Marcos has that day
 then:
   - The answer contains only what the group may see
-  - It mentions neither the appointment nor the conversation
+  - It says at most that Marcos is busy at that time, without what the appointment is, and does not mention the conversation
 uses-terms:
   - TERM-CHAT-THREAD
 ---

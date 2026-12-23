@@ -1,6 +1,6 @@
 # What is on today and any day
 
-Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) and [#466](https://github.com/juangcarmona/domusmind/issues/466). Nothing here is implemented. It needs the draft change [Complete and helpful answers about the Agenda](../../product/changes/active/chg-agenda-answers/change.md), except where noted.
+Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) and [#466](https://github.com/juangcarmona/domusmind/issues/466). Nothing here is implemented. It follows the approved change [Complete and helpful answers about the Agenda](../../product/changes/completed/chg-agenda-answers/change.md).
 
 ## What the member gets
 

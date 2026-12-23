@@ -50,4 +50,4 @@ Apply short-lived request data handling in both services. Keep only allowlisted 
 - [Private Shepherd experiment](ADR-0018-keep-family-agenda-and-qualify-private-agent-channel.md)
 - [Independent products](ADR-0019-compose-independent-platform-products.md)
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:1896e22e47e89942cdc5b473b01deb9bce3d631d95ce3aacf02b887dcaecec4a" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->

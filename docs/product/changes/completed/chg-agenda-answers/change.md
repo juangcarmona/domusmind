@@ -2,7 +2,7 @@
 id: CHG-AGENDA-ANSWERS
 type: product-change
 title: "Complete and helpful answers about the Agenda"
-status: draft
+status: applied
 base-revision: d7ec6d5680156547d365e8f0f923e78455f589b5
 operations:
   add:
@@ -316,4 +316,4 @@ The web Agenda views, the calendar connection, private lists, the scheduled dail
 
 ## Before Applying
 
-The owner reviews and approves this change. The delivered product does neither yet: it leaves personal calendars out and shows one fixed list.
+The owner approved this change on 23 December 2026 with its open questions as they are. The delivered product does neither yet: it leaves personal calendars out and shows one fixed list.

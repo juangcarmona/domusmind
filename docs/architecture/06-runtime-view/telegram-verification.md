@@ -24,7 +24,7 @@ This #394 delivery changes documentation only. Product runtime tests below are *
 | `SB-TELEGRAM-UNCERTAIN-DELIVERY`: possible acceptance → uncertain, no automatic resend/inference/action, bodies erased, redacted manager status | Delivery adapter/claims and expiry; `TG-SEND-UNCERTAIN` in future infrastructure/API Telegram tests | Fault injection after request write and before ack commit, including process restart; assert one producer and no subsequent send, key/body erasure, manager-visible uncertainty within 30 days |
 | `SB-TELEGRAM-ACTION-TO-INBOX`: explicit Plan request → authenticated Inbox instruction, zero automatic copy/staging/Plan change, normal review still required | History-free answer boundary; `TG-ACTION-TO-INBOX` in future application Telegram tests | Spy Chat/Inbox/event/domain writes and malicious provider proposal; all remain zero. Browser management/content review later verifies the instruction has no prefilled Telegram body |
 
-<!-- pdac:cite id="SB-TELEGRAM-GROUP-READ" digest="sha256:64dceacde1d8161b6f4f2baa9ef4f6216c0ead8f1d24858d467f09cef58fcc4f" -->
+<!-- pdac:cite id="SB-TELEGRAM-GROUP-READ" digest="sha256:0af9f082160a532a6f9c009584f1c877b08cb84d97d823ec6eb5e4c2bd628b4a" -->
 <!-- pdac:cite id="SB-TELEGRAM-ORDINARY-MESSAGE" digest="sha256:9d1541cecda8115f30022ac911281e6b00b12c4cee8422fed4248dca937ad20c" -->
 <!-- pdac:cite id="SB-TELEGRAM-OUTSIDER-PAUSE" digest="sha256:eec2c3d5f5eb9f2d1ff06e37075d24128733fd55a73a7abbf21c0b01e53eaf17" -->
 <!-- pdac:cite id="SB-TELEGRAM-DAILY-AGENDA" digest="sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c" -->
@@ -50,7 +50,7 @@ The provider-generated citation digest, not a copied SB title, binds scenario me
 | Single polling handover, minimum admin reception, Herd sends survive, no public model exposure | Connected operator acceptance on intended runtime, separate from CI; retain redacted results without tokens, household content or live endpoint details |
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
 

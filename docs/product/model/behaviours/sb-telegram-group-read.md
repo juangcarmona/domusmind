@@ -13,7 +13,7 @@ when: The person posts an original text question with an actual mention of the p
 then:
   - The bot answers in that same group from authorized group-shareable Agenda results
   - The answer identifies the requester and effective producer
-  - Personal imported calendar entries and private-only information are excluded
+  - Personal calendars of other members appear only as busy time, and other private information is excluded
   - No household record changes
   - The question and the answer are kept in the history of the family group
 uses-terms:

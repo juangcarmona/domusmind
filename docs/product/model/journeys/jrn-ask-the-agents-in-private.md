@@ -19,7 +19,7 @@ The member has access to the household.
 
 ## Journey Narrative
 
-1. Marcos opens Chats and asks whether he is free on Friday afternoon. The agents check the household Agenda and his own external calendar, which the group never sees.
+1. Marcos opens Chats and asks whether he is free on Friday afternoon. The agents check the household Agenda and his own external calendar, which the group sees only as busy time.
 2. He asks them to add a dentist appointment at 17:00. They show the Plan and he confirms once.
 3. The next day he returns to the conversation and asks what they agreed. The Plan has moved since, and the agents give the current time.
 
