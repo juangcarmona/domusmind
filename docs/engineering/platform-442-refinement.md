@@ -73,7 +73,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 
 | Order | Slice | Provisional estimate |
 | --- | --- | --- |
-| 1 | [#458](https://github.com/juangcarmona/domusmind/issues/458) What is on today and any day | 3 |
+| 1 | [#458](https://github.com/juangcarmona/domusmind/issues/458) What is on today and any day | 5, [planned](../delivery/plans/issue-458-what-is-on-today.md) |
 | 2 | [#459](https://github.com/juangcarmona/domusmind/issues/459) Create Plans for anyone | 8 |
 | 3 | [#460](https://github.com/juangcarmona/domusmind/issues/460) Move and cancel Plans, after #459 | 5 |
 | 4 | [#461](https://github.com/juangcarmona/domusmind/issues/461) Shopping at once, with Undo | 8 |
