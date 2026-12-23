@@ -34,6 +34,6 @@ Use `shopping.create` with `name` and `agenda.create` with `title`, ISO civil `d
 
 ## References
 
-- [Family action Product Change](../../product/changes/active/chg-telegram-family-actions/change.md)
-- [Contextual review Product Change](../../product/changes/active/chg-contextual-review-and-conversations/change.md)
+- [Family action Product Change](../../product/changes/superseded/chg-telegram-family-actions/change.md)
+- [Contextual review Product Change](../../product/changes/superseded/chg-contextual-review-and-conversations/change.md)
 - [Document evidence boundary](ADR-0021-compose-answers-from-authorized-document-evidence.md)

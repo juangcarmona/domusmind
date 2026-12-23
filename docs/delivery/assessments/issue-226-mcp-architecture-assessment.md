@@ -1,7 +1,7 @@
 # MCP hosting, identity, authorization, and client assessment
 
 - Work item: [#226](https://github.com/juangcarmona/domusmind/issues/226), child of [Epic #224](https://github.com/juangcarmona/domusmind/issues/224)
-- Product intent: draft [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/active/chg-mcp-household-integration/change.md), currently carried by Draft [PR #225](https://github.com/juangcarmona/domusmind/pull/225)
+- Product intent: draft [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/superseded/chg-mcp-household-integration/change.md), currently carried by Draft [PR #225](https://github.com/juangcarmona/domusmind/pull/225)
 - Assessment date: 2026-10-19
 - State: recommendation, not an accepted architecture decision
 
@@ -34,7 +34,7 @@ Relevant repository evidence:
 - API composition and middleware in `src/backend/DomusMind.Api/Program.cs`; JWT setup in `src/backend/DomusMind.Infrastructure/Auth/AuthInfrastructureExtensions.cs`; token issue/refresh in `AccessTokenGenerator.cs` and `RefreshTokenStore.cs`.
 - Family grants in `FamilyAuthorizationService.cs`, `FamilyAccessGranter.cs`, `UserFamilyAccessReader.cs`, `UserFamilyAccess.cs`, and `UserFamilyAccessConfiguration.cs`; user/member linkage in `AuthUser.cs`, `FamilyMember.cs`, and their persistence configurations.
 - Application handlers under `src/backend/DomusMind.Application/Features/` and `ICommandDispatcher`/`IQueryDispatcher` under `Application/Abstractions/Messaging/`.
-- Current MCP direction in [the draft Product Change](../../product/changes/active/chg-mcp-household-integration/change.md) and its proposed requirements; these remain draft product intent.
+- Current MCP direction in [the draft Product Change](../../product/changes/superseded/chg-mcp-household-integration/change.md) and its proposed requirements; these remain draft product intent.
 
 ## Existing identity and authorization
 

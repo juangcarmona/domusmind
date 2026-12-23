@@ -29,5 +29,5 @@ The optional versioned route runs behind the existing workload identity. Older p
 
 ## References
 
-- [Family action Product Change](../../product/changes/active/chg-telegram-family-actions/change.md)
+- [Family action Product Change](../../product/changes/superseded/chg-telegram-family-actions/change.md)
 - [Telegram receiver ownership](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)

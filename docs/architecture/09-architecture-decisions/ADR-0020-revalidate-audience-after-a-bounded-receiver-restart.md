@@ -35,7 +35,7 @@ Existing family conversation and future schedules can resume without manual setu
 
 ## References
 
-- [Proposed product change](../../product/changes/active/chg-telegram-receiver-continuity/change.md)
+- [Proposed product change](../../product/changes/superseded/chg-telegram-receiver-continuity/change.md)
 - [Accepted receiver ownership](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)
 - [Telegram update delivery and retention](https://core.telegram.org/bots/api#getting-updates)
 - [Telegram update identifiers](https://core.telegram.org/bots/api#update)

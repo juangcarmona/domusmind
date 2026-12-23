@@ -114,3 +114,11 @@ The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
+
+## Proposed storage-provider review
+
+[Nextcloud and the family platform](./nextcloud-family-platform-proposal.md) describes the proposed logical boundaries and physical placement. [CHG-DOCUMENT-STORAGE-PROVIDER](../../product/changes/superseded/chg-document-storage-provider/change.md) and [#248](https://github.com/juangcarmona/domusmind/issues/248) own the product review. Current local originals and receiver ownership remain as deployed.
+
+## Integrated platform proposal — issue #442
+
+The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
