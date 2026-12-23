@@ -78,7 +78,7 @@ bound provider identity. The current implementation is listed below as a deliver
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 
-[ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) is accepted and requires an empty conversation history and read-only publications. Keeping history or recent messages needs a successor decision first. [#445](https://github.com/juangcarmona/domusmind/issues/445) prepares it.
+[ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) is accepted and requires an empty conversation history and read-only publications. Keeping history or recent messages needs a successor decision first: [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) proposes it.
 
 ## Gaps against the product model
 

@@ -11,7 +11,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - One product and one public monorepo. infra.homelab stays private and separate.
 - Aspire is the base for composition and development. The platform includes .NET with Microsoft Agent Framework, React with TypeScript, and Rust.
 - The household core stays a modular monolith with its own rules (ADR-0001 to ADR-0008).
-- DomusMind owns the only interactive Telegram receiver ([ADR-0014](../architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)).
+- DomusMind owns the only interactive Telegram receiver ([ADR-0014](../architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)). [ADR-0025](../architecture/09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) proposes a shorter successor that keeps this and lets DomusMind store conversations.
 - Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
 - The local installation is the only known one. It can be reset, and no way back to the old version is needed (D25). Keeping its data is preferred, not required.
 - A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ and Nextcloud are candidates only.
