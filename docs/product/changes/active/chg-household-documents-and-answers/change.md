@@ -9,11 +9,13 @@ operations:
     - BC-HOUSEHOLD-DOCUMENTS
     - BR-DOCUMENT-ANSWER-EVIDENCE
     - BR-DOCUMENT-DATES-PROPOSED
+    - BR-DOCUMENT-DESCRIBED
     - BR-DOCUMENT-FILE-CHANGES-CONFIRMED
     - BR-DOCUMENT-FOLLOWS-ITS-FILE
     - BR-DOCUMENT-SAVE-FROM-GROUP
     - BR-DOCUMENT-WHO-MAY-ASK
     - FR-DOCUMENTS-ANSWER-WITH-EVIDENCE
+    - FR-DOCUMENTS-FIND-BY-SUBJECT
     - FR-DOCUMENTS-KNOW-FOLDERS
     - FR-DOCUMENTS-ONE-ACCOUNT
     - FR-DOCUMENTS-ORGANIZE-ON-REQUEST
@@ -28,6 +30,7 @@ operations:
     - SB-DOCUMENT-FROM-GROUP-NOT-SAVED
     - SB-DOCUMENT-SHARED-WITH-TWO
     - TERM-DOCUMENT
+    - TERM-DOCUMENT-DESCRIPTION
     - TERM-DOCUMENT-READINESS
     - TERM-EVIDENCE-CITATION
     - TERM-HOUSEHOLD-FILES
@@ -36,10 +39,19 @@ operations:
     - UC-DOCUMENTS-CHOOSE-FOLDERS
     - UC-TELEGRAM-IMPORT-DOCUMENT
   modify:
+    - BR-AGENT-INITIATIVE
     - CON-PRODUCT-CURRENT-SCOPE
     - CON-PRODUCT-NON-GOALS
+    - FR-ASSETS-REFERENCE-DOCUMENTS
+    - TERM-ASSET-DOCUMENT
   remove: []
 unaffected:
+  - id: BC-CHATS
+    cause: BR-AGENT-INITIATIVE
+    relationship: applies-to
+    digest: sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b
+    cause-digest: sha256:e689fe85d54fba8ccbf5e346a093433367a00b605c49894bd5c44b46268babc0
+    reason: "Notices keep their rules. One exception is added for the date of a paper in a family folder."
   - scope: product
     cause: CON-PRODUCT-CURRENT-SCOPE
     relationship: applies-to
@@ -50,6 +62,30 @@ unaffected:
     relationship: applies-to
     cause-digest: sha256:1ce845e34e28d9882db7dcbac6d7fa88da01d91d00d3e27f22417e4050cc0341
     reason: "Saving a file is allowed from any of the Telegram conversations and not only the group. The other limits stay."
+  - id: FR-TELEGRAM-NOTICES
+    cause: BR-AGENT-INITIATIVE
+    relationship: derived-from
+    digest: sha256:f59d3c3a5cadaa7e09e0c8b406007fdcc1d0269b708d6a4c204eb127a2e2fb0a
+    cause-digest: sha256:e689fe85d54fba8ccbf5e346a093433367a00b605c49894bd5c44b46268babc0
+    reason: "Notices keep their rules. One exception is added for the date of a paper in a family folder."
+  - id: UC-TELEGRAM-GIVE-NOTICE
+    cause: BR-AGENT-INITIATIVE
+    relationship: governed-by
+    digest: sha256:73319e74bc7ed297d3c7dd38065cb7e9e1a034818ffedc6379f0b6172fe206b8
+    cause-digest: sha256:e689fe85d54fba8ccbf5e346a093433367a00b605c49894bd5c44b46268babc0
+    reason: "Notices keep their rules. One exception is added for the date of a paper in a family folder."
+  - id: SB-NOTICE-PROPOSES
+    cause: BR-AGENT-INITIATIVE
+    relationship: illustrates
+    digest: sha256:4d75c07a416bd3ffe990517f7fe6102ddc7a233380ee448a96ee4e61556e1077
+    cause-digest: sha256:e689fe85d54fba8ccbf5e346a093433367a00b605c49894bd5c44b46268babc0
+    reason: "Notices keep their rules. One exception is added for the date of a paper in a family folder."
+  - id: UC-ASSETS-REVIEW-HOUSEHOLD-ASSETS
+    cause: TERM-ASSET-DOCUMENT
+    relationship: uses-terms
+    digest: sha256:05b5a4c5434549e01871a2fb52e282b19e76ca7841f6388b7c1faaeb3dce66f5
+    cause-digest: sha256:18ec493738300f3c631dba399567860f4ed1d9d507d6de2d4e2808f5437aa44b
+    reason: "Household Assets still owns its Assets and stores no files. The change says who sees a paper that DomusMind knows."
 ---
 
 ## Problem
@@ -87,27 +123,28 @@ One place decides where a file is and who sees it. DomusMind adds what Nextcloud
 | D41 | Signing in | The household's existing Keycloak, and one local Nextcloud administrator for emergencies |
 | D42 | Away from home | Every phone uses the private network. Nextcloud is not opened to the internet |
 | D43 | People outside the family | No access |
-| D44 | Copies | Once a day, to a server in a second home |
+| D44 | Copies | Synchronised once a day with a server in a second home, without keeping a series of old copies |
+| D45 | Summary | DomusMind keeps a short one of each document, to help search |
+| D46 | Photos in a conversation | Saved only when somebody asks, for example "save this last photo" |
+| D47 | Dates in papers that only some can open | They are announced in the family group anyway. A finer permission may come later |
+| D48 | Papers and things | A paper can be connected to an Asset. DomusMind works out what each paper is about, so that it is easy to find |
+| D49 | Recovery keys | In the owner's password manager and on paper. The copy at the second home needs no special encryption |
 
 ## Affected Product Areas
 
 A new Household Documents area, the family conversation and the web app. Tracking: [#248](https://github.com/juangcarmona/domusmind/issues/248) and [#438](https://github.com/juangcarmona/domusmind/issues/438).
 
-This draft replaces the earlier 40 artifacts with 29 shorter ones. It drops the rules about uploads, permissions, versions and lifecycle inside DomusMind, the links from a document to other records, and the change to Household Assets.
+This draft replaces the earlier 40 artifacts with 32 shorter ones. It drops the rules about uploads, permissions, versions and lifecycle inside DomusMind.
 
 ## Open Questions
 
-- **Short descriptions.** The current code writes an automatic description of each document. Nobody has asked for it since. This draft leaves it out.
-- **Earlier copies.** How long they are kept. Proposal: daily for a month, monthly for a year.
+- **How papers are connected.** The owner suggested a graph or a small vocabulary of the home, and is not sure of the form. What it must achieve is in FR-DOCUMENTS-FIND-BY-SUBJECT. How it is done belongs to [#448](https://github.com/juangcarmona/domusmind/issues/448) and [#445](https://github.com/juangcarmona/domusmind/issues/445).
+- **The bin.** How long Nextcloud keeps deleted files and earlier versions. It is the only protection against a mistake, so it should be long.
 - **What a child shares with one parent.** The draft lets every household manager ask about a child's files.
 - **Photos of paper.** They are read only inside known folders. A photo of a letter left in the camera folder stays unknown.
-- **Photos sent to a conversation.** Whether the bot asks to save every photo or only when the caption says so. Proposal: only with a caption, or it would ask all the time.
 - **Who can open a saved file.** The draft saves it for the people in the conversation and nobody else.
-- **Dates in restricted files.** Notices go only to the family group, so a date in a file that only the parents can open is never proposed.
 - **Files that the scanner cannot check,** such as long videos. DomusMind never reads them. Whether Nextcloud keeps them is open.
 - **Old answers.** Whether an answer already given is hidden when its file is deleted or no longer shared. The draft only forbids using it again.
-- **Papers of a thing.** Linking a document to the car or the boiler in Household Assets. The earlier draft had it; this one leaves it out.
-- **The recovery key.** Who keeps what is needed to open the copies in the second home. An earlier draft said the owner.
 - **The one document stored today** in DomusMind. Proposal: move it by hand.
 
 **Proposed thresholds.** None is agreed.
@@ -130,6 +167,7 @@ This is only the definition. Nextcloud is not installed yet, and nothing here is
 - A file is changed, deleted and recovered in Nextcloud, and the answers follow each time.
 - Ana saves an invoice from the chat and finds it in Nextcloud, in the folder that the bot named.
 - An infected file is refused, whoever brings it.
+- Juan asks for the papers of the car and gets them all, from different folders.
 - The files are restored from the second home on another machine.
 
 ## Out of Scope

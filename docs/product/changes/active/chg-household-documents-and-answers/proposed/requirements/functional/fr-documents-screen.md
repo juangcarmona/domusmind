@@ -18,7 +18,7 @@ uses-terms:
 
 ## Requirement
 
-The web app MUST have one simple Documents screen. It lists the documents that this member can open, finds them by name, shows their readiness and links to the file in Nextcloud. It is also where known folders are chosen.
+The web app MUST have one simple Documents screen. It lists the documents that this member can open, finds them by name or by what they are about, shows their description and readiness and links to the file in Nextcloud. It is also where known folders are chosen.
 
 It MUST NOT upload, order, share or delete files. Those are done in Nextcloud or by asking the bot.
 

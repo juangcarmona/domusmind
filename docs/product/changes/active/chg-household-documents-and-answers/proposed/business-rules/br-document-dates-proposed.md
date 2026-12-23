@@ -14,7 +14,8 @@ uses-terms:
 
 - When DomusMind finds a date that matters, such as an expiry, a payment or a school trip, it may propose a Plan. Nothing is added until a member who may create that Plan accepts it.
 - The proposal says which document and page it comes from.
-- Like any notice, it goes to the family group, and only if everybody there can open that file. A date in a more restricted file is given only when somebody asks.
+- Like any notice, it goes to the family group. This includes a paper in a family folder that only some members can open: the notice says what it is and the date, and the file still opens only for them.
+- A paper in a member's personal folder is never announced in the group.
 - For an expiry or a payment, it proposes the Plan early enough to act on it.
 - It follows the rules for notices: no repetition, a daily limit and quiet hours (BR-AGENT-INITIATIVE).
 

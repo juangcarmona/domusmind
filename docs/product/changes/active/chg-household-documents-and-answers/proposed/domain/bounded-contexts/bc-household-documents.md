@@ -24,6 +24,6 @@ The **household files** live in Nextcloud. A **known folder** is one that DomusM
 ## External Relationships
 
 - Household and Members supplies who belongs to the household and who is a child.
-- Household Assets may refer to a document. The reference grants no access.
+- Household Assets shows the documents that are about an Asset. That grants no access to the file, and removing the connection does not touch it.
 - The knowledge engine holds passages of documents and never decides who may read them.
 - Calendar owns any Plan that a member accepts from a date in a document.

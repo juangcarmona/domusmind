@@ -1,7 +1,7 @@
 ---
 id: FR-TELEGRAM-IMPORT-DOCUMENT
 type: functional-requirement
-title: "Save a file from a conversation on its sender's decision"
+title: "Save a file from a conversation when a member decides"
 status: draft
 derived-from:
   - UC-TELEGRAM-IMPORT-DOCUMENT
