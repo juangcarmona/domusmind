@@ -40,7 +40,8 @@ A manager has opened the home to the family and has not restricted what is asked
 
 ## Failure Conditions
 
-- The sensor is unavailable or its reading is old: the product says so. It never gives the outside temperature or a guess instead.
+- The sensor is unavailable: the product says so. It never gives the outside temperature or a guess instead.
+- The last reading is from some time ago: the product gives it with its time. No age makes it count as old.
 - A manager restricted it: the product says that it is not available here.
 - The home cannot be reached: the product says so. Presence is then unknown, not "nobody".
 

@@ -8,6 +8,7 @@ derived-from:
   - BR-HOME-ACCESS
 verification:
   - scenario: "A question about the living room returns value, unit, home, room and time of the reading, in the group and in Chats."
+  - scenario: "A sensor last reported three hours ago; the answer gives that value with its time, not as current."
   - scenario: "Two homes have a living room; the product asks which one."
   - scenario: "The sensor is unavailable; the answer says so and gives no outside temperature."
   - scenario: "A home cannot be reached; a question about who is there is answered as unknown, not as nobody."

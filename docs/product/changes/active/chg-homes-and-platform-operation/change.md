@@ -49,7 +49,7 @@ Anyone in the family can ask what is happening at home and use its devices after
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim, with their dictation errors; a word in brackets replaces one that dictation got wrong. D78 to D82 are the owner's answers to follow-up options.
+Quoted answers are verbatim, with their dictation errors; a word in brackets replaces one that dictation got wrong. D78 to D85 are the owner's answers to follow-up options.
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
@@ -62,6 +62,8 @@ Quoted answers are verbatim, with their dictation errors; a word in brackets rep
 | D81 | Who opens a home to the family? | Yes to the offered option: the operator connects it, and a household manager opens it to the family once, after seeing what can be read and done | BR-HOME-ACCESS |
 | D82 | What happens to camera images? | Yes to the offered option: they are not sent to a model and DomusMind does not keep them. Telegram keeps those sent to the group. Then: "Me mola que se mande. Clips de las cámaras a Telegram... Habrá que configurarlo..." | BR-HOME-ACCESS |
 | D83 | When and where are camera clips sent by themselves? | "eso será responsabilidad de Home Assistant. Automatizaciones. No le corresponde a Domus Mind, ya estudiaremos cómo hacer esto." The same for where they go | Out of Scope. DomusMind still shows an image when someone asks |
+| D84 | Are the alert after a failure and the retention of operating records product rules? | Yes to the offered option: no, they belong to the deployment, like backups | QR-PLATFORM-RECOVERY, Out of Scope |
+| D85 | When does a home reading count as old? | "sin límite, que siempre diga la hora" | UC-ASK-ABOUT-THE-HOME, FR-HOME-READINGS |
 
 ## Affected Product Areas
 
@@ -81,17 +83,11 @@ Known conflicts for the import under [#446](https://github.com/juangcarmona/domu
 
 ## Open Questions
 
-The owner answered D78 to D83 on 23 December 2026. The draft still assumes:
+The owner answered D78 to D85 on 23 December 2026. The draft still assumes:
 
 - **Classifying.** A household manager classifies a new device. DomusMind may suggest what it is. Until then its readings are not shown either.
 
-**Proposed thresholds.** None is agreed.
-
-| Measure | Baseline | Proposal | Basis |
-| --- | --- | --- | --- |
-| Alert after a service fails | Not measured | 10 minutes | Judgement |
-| Age at which a home reading counts as old | Not measured | 60 minutes | Judgement; many sensors report only on change |
-| Operating records | 30 days metrics, 7 logs, 3 traces | Keep | Current values |
+**Thresholds.** None remains. Recovery times, alerts and the retention of operating records belong to the deployment (D79, D84). A home reading has no age limit and always gives its time (D85).
 
 Applying the definition does not deliver it. Today agents only read a few home sensors for the operator, no action on devices exists, and some services do not start by themselves.
 
@@ -109,7 +105,7 @@ Applying the definition does not deliver it. Today agents only read a few home s
 
 - Agents, memory, skills and schedules.
 - Changes to machines by anyone except the operator's own agents, and changes to Home Assistant automations.
-- How long the server takes to return and how it is backed up. They belong to the deployment (D79).
+- How long the server takes to return, how it is backed up, how fast a failure is alerted and how long operating records are kept. They belong to the deployment (D79, D84).
 - Camera clips sent without someone asking. They are Home Assistant automations (D83). How they reach the family's Telegram is to be studied under [#451](https://github.com/juangcarmona/domusmind/issues/451).
 - Agents or schedules that act at home without a person's request.
 - Approving or applying this change.
