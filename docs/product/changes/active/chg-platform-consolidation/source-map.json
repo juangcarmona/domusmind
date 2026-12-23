@@ -13,7 +13,11 @@
       "destinations": [
         439
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-INBOX-CAPTURE-AND-REVIEW, UC-CHAT-USE-CONVERSATIONS, FR-INBOX-REVIEW, FR-CHAT-MANAGE-THREADS",
+      "kept": "Inbox and Chats become readable archives. Unlike the source, the archive also closes the API, so no second approval path remains (D2).",
+      "notCarried": "Its archive journey; a use case is enough."
     },
     {
       "repo": "domusmind",
@@ -26,7 +30,11 @@
       "destinations": [
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, BR-DOCUMENT-ANSWER-EVIDENCE, LC-DOCUMENT-READINESS",
+      "kept": "Page citations, household dates, \"planned is not eaten\", and missing evidence never reported as absence.",
+      "notCarried": "\"No web question interface\" is narrowed for restricted documents (D9)."
     },
     {
       "repo": "domusmind",
@@ -39,7 +47,11 @@
       "destinations": [
         248
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "BC-HOUSEHOLD-DOCUMENTS, QR-DOCUMENTS-DURABILITY-AND-RECOVERY",
+      "kept": "One operational original, independent of its provider.",
+      "notCarried": "The provider comparison goes to #248 and #445. Nextcloud is not selected."
     },
     {
       "repo": "domusmind",
@@ -52,7 +64,11 @@
       "destinations": [
         440
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "JRN-FAMILY-SHOP-FROM-THE-GROUP, JRN-FAMILY-PLAN-FROM-THE-GROUP",
+      "kept": "Two concrete journeys replace a use case made of acceptance items.",
+      "notCarried": "Tasks, routines, meals and assets from the group wait for #440. The capability matrix is delivery evidence, not product."
     },
     {
       "repo": "domusmind",
@@ -66,7 +82,11 @@
         248,
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "All 25 added artifacts, with corrections listed in the change",
+      "kept": "Family access including later members, Adult manager administration, immediate deletion, no work from expiry, and protected old private files.",
+      "notCarried": "Malware scanning is an open question (D10), not a claim. Protection at rest and key custody stay open in the change."
     },
     {
       "repo": "domusmind",
@@ -79,7 +99,11 @@
       "destinations": [
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-NAMED-AGENT-GRANT, BR-AGENT-WORK-IS-GRANTED, UC-GRANT-AGENT-ACCESS, FR-AGENT-GRANTS",
+      "kept": "Named, limited and revocable grants, starting with selected children's agendas (D15).",
+      "notCarried": "Third-party assistants wait for D11. OAuth and transport go to #445."
     },
     {
       "repo": "domusmind",
@@ -93,7 +117,11 @@
         444,
         440
       ],
-      "disposition": "Review/defer historical future ideas; consolidation does not accept finance/property-management or all roadmap scope."
+      "disposition": "Deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "CON-PRODUCT-PHASED-ROADMAP is deprecated",
+      "kept": "Its messaging, interpretation and document ideas are superseded by the new definition.",
+      "notCarried": "The rest of its 49 artifacts stay unapproved: member removal and relationships (Q-0011, Q-0018), recurring Plans, Areas and Lists extras, administration, inventory, insights and reminder delivery (Q-0046). Member removal should come first, because it must also end agent, group and document access."
     },
     {
       "repo": "domusmind",
@@ -107,7 +135,11 @@
         438,
         248
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "UC-TELEGRAM-IMPORT-DOCUMENT, FR-TELEGRAM-IMPORT-DOCUMENT, BR-DOCUMENT-SAVE-FROM-GROUP",
+      "kept": "The sender decides to save, by caption or by answering the bot (D8). The document then follows the normal family audience.",
+      "notCarried": "Three fixed caption phrases, and grants limited to the members present that day. **Reversed:** the source never downloads forwarded files; here their sender may decide to save one."
     },
     {
       "repo": "domusmind",
@@ -121,7 +153,11 @@
         440,
         450
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION, BR-FAMILY-ACTION-CONFIRMATION, LC-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-POLICY, TERM-CURRENT-LIST, FR-TELEGRAM-HOUSEHOLD-ACTIONS",
+      "kept": "Its rules were prose; they are now a rule, a lifecycle and examples.",
+      "notCarried": "The source left overlapping Plans open; here they are shown and may be confirmed (D3). Typed confirmation codes are not carried over."
     },
     {
       "repo": "domusmind",
@@ -135,7 +171,11 @@
         440,
         452
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-TELEGRAM-CONFIGURE-JOB, UC-TELEGRAM-ASK",
+      "kept": "Text restored unchanged. The previous draft had lost it.",
+      "notCarried": "Nothing."
     },
     {
       "repo": "domusmind",
@@ -148,7 +188,11 @@
       "destinations": [
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "None",
+      "kept": "Private Telegram chat stays outside the product (D4).",
+      "notCarried": "To be reconsidered after #387 proves grant and revocation. Its instruction to capture changes in DomusMind is superseded."
     },
     {
       "repo": "domusmind",
@@ -162,7 +206,11 @@
         454,
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-TELEGRAM-CLOSED-AUDIENCE, FR-TELEGRAM-RESUME-AFTER-OUTAGE",
+      "kept": "Recovery after any outage without verifying the group again, for the same audience only.",
+      "notCarried": "The operator switch that enabled recovery: recovery now always applies. Details of the earlier technical pause are migration work."
     },
     {
       "repo": "domusmind",
@@ -175,7 +223,11 @@
       "destinations": [
         440
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Superseded",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "By CHG-TELEGRAM-FAMILY-ACTIONS",
+      "kept": "Its checks on expiry, archived lists and uncertain receipts are in BR-FAMILY-ACTION-CONFIRMATION.",
+      "notCarried": "Enabling the action in Settings, and the parallel Inbox path."
     },
     {
       "repo": "herd",
@@ -188,7 +240,11 @@
       "destinations": [
         448
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "UC-CONTINUE-AGENT-WORK, FR-AGENT-MEMORY, BR-MEMORY-IS-NOT-AUTHORITY",
+      "kept": "Merged with the YAKER memory proposal into one definition.",
+      "notCarried": "Nothing."
     },
     {
       "repo": "herd",
@@ -202,7 +258,11 @@
         450,
         449
       ],
-      "disposition": "Retain governed specialist intent; broader Council/factory evolution requires its own refined slices."
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-KNOWLEDGE-CLASSIFICATION, BR-NO-CIRCULAR-AUTOMATION, FR-AGENT-COLLABORATION",
+      "kept": "The two rules that the previous draft dropped are restored.",
+      "notCarried": "Council, missions, incidents, evaluation and actuator wait for #450. So do six proposed contexts, including durable messages with duplicate detection and bounded retries, and a directory of agents and permissions without secrets."
     },
     {
       "repo": "herd",
@@ -215,7 +275,11 @@
       "destinations": [
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "BR-DOCUMENT-ANSWER-EVIDENCE, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, TERM-DOCUMENT-SYNOPSIS",
+      "kept": "Local processing, document text as information only, and no content in agent history.",
+      "notCarried": "Its separate actor; the reader is a Household Member."
     },
     {
       "repo": "herd",
@@ -228,7 +292,11 @@
       "destinations": [
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "LC-DOCUMENT-READINESS, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE",
+      "kept": "Date and row stay related, page coverage is shown, and unreadable differs from failed.",
+      "notCarried": "An operator use case for an automatic step. Which subsystem reads pages is a #445 decision."
     },
     {
       "repo": "herd",
@@ -242,7 +310,11 @@
         450,
         440
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-INTERPRETATION-HAS-NO-AUTHORITY, UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION",
+      "kept": "Interpretation proposes; it never chooses the person or the permission.",
+      "notCarried": "Its separate actor, and its statement that Inbox confirmation still applies."
     },
     {
       "repo": "herd",
@@ -256,7 +328,11 @@
         450,
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-DIRECT-READS-WITHOUT-AGENTS, BR-HOUSEHOLD-CONTENT-PROCESSING, UC-TELEGRAM-ASK",
+      "kept": "Agenda and lists answer when agents are down. The previous draft had lost this.",
+      "notCarried": "Its separate actor, and addressing Shepherd by name. **Widened:** the source allows only a local model; D5 would also allow a hosted provider that a manager chose."
     },
     {
       "repo": "herd",
@@ -269,7 +345,11 @@
       "destinations": [
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-INTEGRATION-CONNECTION, BR-CONFIGURED-IS-NOT-AUTHORIZED, UC-MANAGE-INTEGRATION-CONNECTION, FR-INTEGRATION-CONNECTIONS, FR-HOME-READINGS",
+      "kept": "Four separate facts for each operation, and refusal of anything not reviewed.",
+      "notCarried": "Nothing."
     },
     {
       "repo": "herd",
@@ -282,7 +362,11 @@
       "destinations": [
         452
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION, LC-WORK-TRIGGER, UC-MANAGE-WORK-TRIGGER, FR-WORK-TRIGGERS",
+      "kept": "Written out in full. The previous draft referred to current Cricket behaviour. Missed runs are an open question (D14), as in the source.",
+      "notCarried": "Moving existing schedules is migration work. Family publications keep their own rule."
     },
     {
       "repo": "herd",
@@ -295,7 +379,11 @@
       "destinations": [
         451
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Superseded, part deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "By CHG-TELEGRAM-FAMILY-ACTIONS",
+      "kept": "Household requests use the family conversation.",
+      "notCarried": "Groups that are not the household wait for a decision on a second audience. Moving the receiver is a #445 decision."
     },
     {
       "repo": "yaker",
@@ -308,7 +396,11 @@
       "destinations": [
         448
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-AGENT-MEMORY, BR-MEMORY-IS-NOT-AUTHORITY, BR-REMOVAL-SURVIVES-RESTORE, FR-AGENT-MEMORY",
+      "kept": "Its obligations, plus the central rules of the memory model it protects (YAKER #10).",
+      "notCarried": "Its qualification task goes to #448. The full YAKER memory model is imported later through its own change."
     },
     {
       "repo": "yaker",
@@ -322,7 +414,11 @@
         448,
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-REMOVAL-SURVIVES-RESTORE",
+      "kept": "Retirement before first publication, and its difference from ordinary withdrawal.",
+      "notCarried": "Its exact YAKER artifacts are imported with the engine."
     },
     {
       "repo": "yaker",
@@ -335,7 +431,11 @@
       "destinations": [
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-SEARCH-ONLY-WITHIN-SCOPE",
+      "kept": "Scope fixed before ranking; missing and empty scope differ; no silent change of search mode.",
+      "notCarried": "Its exact YAKER artifacts are imported with the engine."
     },
     {
       "repo": "yaker",
@@ -348,7 +448,11 @@
       "destinations": [
         438
       ],
-      "disposition": "Retain outcome; reconcile with one platform product and current evidence."
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "FR-RETRIEVAL-READINESS, LC-DOCUMENT-READINESS",
+      "kept": "Coverage is attributed to the publisher; \"nothing found\" is not proof of absence.",
+      "notCarried": "Its use case; members see readiness in Documents."
     },
     {
       "repo": "infra.homelab",
@@ -364,7 +468,11 @@
         453,
         445
       ],
-      "disposition": "Retain operating requirements and private infra authority; supersede the separate-product/repository recommendation."
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "ACT-PLATFORM-OPERATOR, UC-RECOVER-PLATFORM, JRN-RECOVER-AFTER-POWER-CUT, QR-PLATFORM-RECOVERY, QR-PLATFORM-TELEMETRY-PRIVACY",
+      "kept": "Whole-platform recovery and alerts from another machine. Its rule on cloud fallback is in BR-HOUSEHOLD-CONTENT-PROCESSING.",
+      "notCarried": "Storage operations wait for a provider (#248). Its recommendation of separate repositories is superseded by #442. Routes and hosts stay in the private repository."
     }
   ]
 }

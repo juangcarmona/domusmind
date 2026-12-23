@@ -1,0 +1,45 @@
+---
+id: UC-RECOVER-PLATFORM
+type: use-case
+title: "Recover the family service after a failure"
+status: draft
+primary-actor: ACT-PLATFORM-OPERATOR
+bounded-context: BC-AGENTS
+governed-by:
+  - BR-REMOVAL-SURVIVES-RESTORE
+  - BR-TELEGRAM-CLOSED-AUDIENCE
+---
+
+## Goal
+
+Bring the family service back after a power cut or lost data, with nothing removed coming back.
+
+## Trigger
+
+A machine restarts, a service stays down or data must be restored.
+
+## Preconditions
+
+Backups and the latest removal records exist outside the machine that failed.
+
+## Main Flow
+
+1. Services start by themselves in an order that lets them find one another.
+2. An alert from a different machine tells the operator what has not come back.
+3. If data was lost, the operator restores it and applies the latest removal records before opening reads.
+4. The family group is checked and resumes without new setup.
+5. The operator sees that sign-in, the Agenda, the group, documents and agents each work.
+
+## Alternative Flows
+
+- Agents or search are still down: the Agenda, lists and saved originals work meanwhile.
+
+## Failure Conditions
+
+- The latest removal records are missing: affected reads stay closed.
+- The group's members changed: the group stays paused.
+- A second copy of the service starts: it cannot receive group messages at the same time as the first.
+
+## Postconditions
+
+It is known what recovered, how long it took and how recent the restored data is.

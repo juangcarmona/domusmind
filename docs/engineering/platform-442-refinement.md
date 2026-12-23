@@ -30,14 +30,46 @@ Use the observable pattern: given actor/current authority and initial state, whe
 
 Each issue must state its outcome, scope, canonical sources, acceptance examples, dependencies/decisions, evidence plan, estimate/refinement status and applicable rollout. Refinement can split the broad workstreams below into smaller native subissues; it must not pretend every workstream is implementation-ready today.
 
-## Next planning sessions
+## State of the refinement
 
-1. Establish #443's source/contract/data/runtime baseline and review the prepared #444 source map and product proposal. Confirm missing facts, unresolved scope and quality measures.
-2. Refine #445 into decisions on layout, supported Aspire/polyglot composition, persistence, synchronous/asynchronous cases and operations. Agree measurements before selecting targets or adding a broker.
-3. Make the smallest #446/#447 source-import/development-composition slice planned. Preserve the running family flow and separate artifacts, then qualify migration before cutover.
-4. Deliver concrete family value through #438/#440/#439 while refining memory, governed skills, files and integrations in their own bounded slices. Node/operational work retains private infra authority. Archival is a verified migration exit, not a prerequisite for the new conversation.
+Updated on 23 December 2026. These are refinement assessments against the definitions above. They are not Lighthouse receipts, and the `future` label stays on every issue. No item has an estimate yet, so none meets the Definition of Ready for design.
 
-This is an ordered proposal for the next days, not a fabricated duration estimate or delivery commitment.
+| Issue | State | What is missing |
+| --- | --- | --- |
+| #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
+| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | The owner's decisions D1 to D16, then review and an explicit apply for each change |
+| #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
+| #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
+| #447 | Not ready | The Aspire 17 experiment and A3 |
+| #438, #440 | Partly implemented on `main`; not ready to continue | D1, D3, D5 and D8, and the owner's answer on sequence (E6) |
+| Others | Not ready | #445 and their own refinement |
+
+## Next increment
+
+**1. Preserve work that exists on one disk.** It comes first because a disk failure or a clean-up would lose it, and it depends on no product decision. It belongs to #443 as migration input.
+
+- Outcome: the [local branches and files](platform-443-baseline.md#work-that-exists-on-one-disk-only) have a second copy.
+- Acceptance: each listed commit can be read back from a remote or a verified archive, and the owner has decided to keep or discard each uncommitted file.
+- Evidence: commit IDs and checksums read from the second copy.
+- Rollback: delete the copy. Nothing running is touched.
+- Dependencies: none. Risk: a pushed branch in a public repository is public, so each one is checked first.
+- Readiness: **ready to refine.** It is a small, single step. It needs the owner's authorization to publish or archive the branches.
+
+**2. Complete the backup set.** This is separate because it changes production. It belongs to #454 and is specified in the private repository.
+
+- Outcome: every authoritative record in the [data table](platform-443-baseline.md#data-ownership-and-recovery) has a scheduled copy on another machine.
+- Acceptance: in an isolated restore, a removed source stays removed.
+- Readiness: **ready to refine.** It needs an estimate, a plan and the owner's authorization for a production change.
+
+**3. Decide the first Product Change.** The owner answers D1 to D7. The change is then applied in its own pull request, once its [conditions](../product/changes/active/chg-platform-consolidation/change.md#before-applying) are met, with the documents that cite it.
+
+- Readiness: **waiting for the owner.**
+
+**4. Run the four #445 experiments** in throwaway copies and record the results as ADR evidence.
+
+- Readiness: **ready to refine.** Each needs an estimate and a short plan.
+
+The documents change (D8 to D10) and the agents change (D11 to D16) follow. Import, deployment and archival keep their own approvals.
 
 ## Workstream and dependency map
 

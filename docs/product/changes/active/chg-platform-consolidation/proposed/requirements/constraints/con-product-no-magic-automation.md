@@ -4,28 +4,46 @@ type: constraint
 title: Household changes require explicit decisions
 status: active
 applies-to:
-- BC-FAMILY
-- BC-RESPONSIBILITIES
-- BC-CALENDAR
-- BC-TASKS
-- BC-LISTS
-- BC-MEAL-PLANNING
-- BC-CHATS
+  - BC-FAMILY
+  - BC-RESPONSIBILITIES
+  - BC-CALENDAR
+  - BC-TASKS
+  - BC-LISTS
+  - BC-MEAL-PLANNING
+  - BC-CHATS
 uses-terms:
-- TERM-TASK
-- TERM-PLAN
-- TERM-LIST-ITEM
-- TERM-TELEGRAM-JOB-AUTHORIZATION
+  - TERM-TASK
+  - TERM-PLAN
+  - TERM-LIST-ITEM
+  - TERM-TELEGRAM-JOB-AUTHORIZATION
+provenance:
+  source: docs/_legacy/00_product/strategy.md (Vision, Non-Goals); docs/_legacy/09_roadmap/roadmap.md (V3 - Intelligence and Integrations, Rule); docs/_legacy/00_product/public-site.md (Copy Guardrails); docs/_legacy/03_domain/context-map.md (Tasks from Meal Planning, Event Scheduled); product-owner decision for CHG-HOUSEHOLD-CHATS
+  confidence: medium
+  recovered-from: documentation
 ---
 
 ## Constraint
 
-Household changes require an explicit household decision or an independently admitted bounded policy. A member can decide within the same Telegram conversation; Inbox is not the mandatory approval surface. Ordinary family conversation does not silently become inference context. Configured agents, stored memory, JSON/YAML instructions, skills and schedules do not grant capabilities or authorize unbounded action.
+Household records (Plans, Tasks, Routines, List Items and Area ownership) come into existence or change through an explicit decision by a person who may make that change.
+
+A member may make that decision in the family Telegram group: the product shows the exact change and the member who asked for it confirms. No second surface is required.
+
+An assistant, agent, schedule, stored memory, instruction or skill may propose. None of them decides, and none of them can widen what the person is allowed to do.
+
+Ordinary family conversation MUST NOT be stored, used to read household data or sent to a model. A real mention of the paired bot starts a request. Files sent to the group are ordinary conversation, unless an accepted Household Documents rule defines how their sender decides to save one.
+
+A separately enabled publication may read and send an approved result. It never changes household records.
+
+Public claims must not promise AI capabilities the product cannot deliver.
 
 ## Rationale
 
-Trust requires recognizable decisions, current authorization and verifiable outcomes without forcing a second request workflow.
+People trust a shared household system when they recognise every item as something someone decided. Making that decision where the request started keeps the control and removes the repeated work.
 
 ## Consequences
 
-Owning modules retain business rules, actor/audience checks, idempotency and validation. Acknowledgement is not approval/execution. Existing cross-domain creation exclusions remain effective. Automatic/publication rights, real Undo and skill activation require explicit reviewed semantics. Public claims remain grounded in qualified behavior.
+- Tasks are created explicitly and never from plans or meals automatically; imported external calendar entries never become plans; list items never become tasks; routines are shown, not turned into tasks.
+- Shopping lists generated from meal plans happen only when the household asks for them.
+- The owning area keeps its authorization and validation rules, whichever surface the decision came from.
+- Provider routing is ordered, visible and limited to retryable provider failures; no fallback conceals a valid answer or an authorization or validation result.
+- Repeating a message, a button press or a delivery cannot repeat a household change.

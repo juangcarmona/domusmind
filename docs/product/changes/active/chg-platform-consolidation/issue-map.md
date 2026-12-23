@@ -25,4 +25,6 @@
 | [domusmind #401](https://github.com/juangcarmona/domusmind/issues/401) | [#454](https://github.com/juangcarmona/domusmind/issues/454) | Retain distinct legacy scope as a native nested source issue |
 | [herd #2](https://github.com/juangcarmona/herd/issues/2) | [#450](https://github.com/juangcarmona/domusmind/issues/450) | Retain distinct legacy scope as a native nested source issue |
 
+The [inventory](../../../../engineering/platform-443-baseline.md#destination-of-open-work) lists 14 Herd issues, YAKER #1 and two infrastructure issues that this table missed, with a proposed destination for each.
+
 The thirteen new and four reused workstream issues all belong to DomusMind. Source proposal PRs in Herd/Yaker/infra are preserved as migration inputs and superseded by the DomusMind planning package. Source code/data remain in place until the verified migration; no repository is archived by this routing.
