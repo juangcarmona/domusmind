@@ -52,8 +52,8 @@ The product rules cited below own the limits, deletion and who can read.
 - Telegram [getChatMember](https://core.telegram.org/bots/api#getchatmember) and [getUpdates](https://core.telegram.org/bots/api#getupdates)
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
-<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:7801a866fa21c8fd98479c09746675700536a3c7dc76dd7dee071e4555b62cbf" -->
+<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:964b4ff1137025924ec1df635264149428db2031b36ed06cd8fdf148ef19caff" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
-<!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:0c4c8393236e6bab9afe199664fd33ec94c3a679db3d1d0536b3460b423a3770" -->
+<!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->

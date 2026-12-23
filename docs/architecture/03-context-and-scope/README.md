@@ -51,7 +51,7 @@ clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
 context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed. The accepted definition goes further than this context: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:df23ed5a94e78cb1a8e47fe970fdd768746efb4dc05a46cb4bf00c33533574be" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ccb930a3bc6bba4de9538ab5d46424c5c2b8941982f57230df2aebff4b4dae4e" -->
 
 ## Technical Context
 
@@ -112,7 +112,7 @@ DomusMind owns continuous ingress and its own read-only publication/delivery pol
 The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives a separately issued local integration grant. The latter is not an MCP bearer token, a human identity or authority to call broader tools. Reusing an agent URL as an OpenAI endpoint is explicitly excluded. Ownership and contracts are in [section 05](../05-building-block-view/telegram-components.md), runtime flows in [section 06](../06-runtime-view/telegram-flows.md), and rollout boundaries in [section 07](../07-deployment-view/README.md#proposed-telegram-placement-and-cutover).
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
 
 ## Proposed storage-provider review

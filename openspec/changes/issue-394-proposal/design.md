@@ -38,7 +38,7 @@ This documentation requires no database migration. Later runtime work uses addit
 Validate the accepted model, active overlays, generated integrations, OpenSpec, architecture links/citations, diagrams and Markdown. Run all supplied policy checks, retain terminal command receipts, and compare the finished architecture against every Telegram requirement and structured behaviour. Build the ArcShape reader as review evidence. Runtime scenarios are a handoff test plan, not executed product tests in this architecture-only change.
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e93ca4a2fdc45adbbad57771c377e908c340bf39d13437b645f0d13c31f8a4be" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
-<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
-<!-- pdac-drift ids="BR-TELEGRAM-CLOSED-AUDIENCE, BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY, QR-TELEGRAM-PRIVACY" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->
+<!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
+<!-- pdac-drift ids="BR-TELEGRAM-CLOSED-AUDIENCE, BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY, QR-TELEGRAM-PRIVACY" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION and CHG-PLATFORM-AGENTS-AND-OPERATIONS changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->

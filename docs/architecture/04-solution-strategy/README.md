@@ -48,4 +48,4 @@ approved action. The accepted definition replaces that review with a decision in
 same conversation; [section 11](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built) records the gap. Additional capabilities follow the same module, slice and adapter
 structure when their Product Changes are accepted. The Telegram Product Change now defines a bounded channel. Its [accepted transport and ownership decision](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md) keeps polling, audience policy and read-only publications inside the monolith while preserving Herd sends and MCP scope. The pairing/identity foundation and fenced continuous ingress are implemented; authorized answers and interactive delivery now exist; proactive publications, usable settings and installed-runtime acceptance remain delivery work under epic #391.
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:df23ed5a94e78cb1a8e47fe970fdd768746efb4dc05a46cb4bf00c33533574be" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ccb930a3bc6bba4de9538ab5d46424c5c2b8941982f57230df2aebff4b4dae4e" -->

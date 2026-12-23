@@ -6,7 +6,7 @@
 
 This specification covers web Chats; the separate [Telegram specification](../telegram/spec.md) governs external group invocations and publications. Web Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:ced7850c9ed41092e605a7efdd01e1bcc7b099f499abc19aac48ba4e8833926b" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
 <!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:2202944c0ede90363e4e2c091c408d3e0d8229e748bb56939d47579ac5f46318" -->
 <!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:38f6565f9927a43bcd3c6da52be95191a64d5421fdaecd8429c2e9eaacadda4c" -->
 <!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:8db4bfbdfe4527ccf64f2b791163fd563787dac8d098766655eba3f8816d13a7" -->
@@ -42,7 +42,7 @@ An authorized household member SHALL be able to create a household conversation 
 
 Chats SHALL invoke the assistant only when a member message begins with an explicit `@dm` mention and answer from information available to the invoking member. A supported Plan or List Item create/update request in a household thread MAY produce an unreviewed Inbox proposal after required details are known. The assistant SHALL NOT invoke domain commands; each proposal needs explicit Inbox approval. Private-thread requests are not copied into Inbox. Responses identify the provider target and any fallback.
 
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:c0a94014f048d978247e6d8b41231f4aab93eebb57ef772533ea342a637c1a27" -->
+<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
 <!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
 <!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
 <!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->

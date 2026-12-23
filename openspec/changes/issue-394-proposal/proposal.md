@@ -29,6 +29,6 @@ None. `openspec/specs/telegram/spec.md` already defines the accepted behavior, i
 Documentation and planning only. No runtime, credentials, bot settings, grants, schedules, deployment or household records change. The target uses existing `Application`, `Infrastructure`, `Contracts`, `Api`, PostgreSQL and the internal mediator. Later children implement and qualify it; this PR does not attest live Telegram, Herd or provider interoperability.
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
-<!-- pdac-drift ids="FR-TELEGRAM-REPLY, FR-TELEGRAM-PUBLICATION" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->
+<!-- pdac-drift ids="FR-TELEGRAM-REPLY, FR-TELEGRAM-PUBLICATION" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION and CHG-PLATFORM-AGENTS-AND-OPERATIONS changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->
