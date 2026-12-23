@@ -1,7 +1,7 @@
 ---
 id: ADR-0014
 title: Own Telegram polling and publications in DomusMind
-status: Accepted
+status: Superseded by ADR-0025
 date: "2026-12-14"
 deciders: [juangcarmona]
 ---
@@ -9,7 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0014: Own Telegram polling and publications in DomusMind
 
-> **Note, 23 December 2026.** The product definition now allows conversation history and household changes in Telegram. This decision stays in force until a successor is accepted. See [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+> **Superseded on 23 December 2026** by [ADR-0025](ADR-0025-keep-one-telegram-receiver-and-store-conversations.md), which keeps the single receiver and lets DomusMind store conversations.
 
 ## Context
 

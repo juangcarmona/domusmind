@@ -1,7 +1,7 @@
 ---
 id: ADR-0025
 title: Keep one Telegram receiver and store conversations in DomusMind
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,7 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0025: Keep one Telegram receiver and store conversations in DomusMind
 
-If accepted, this decision supersedes [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md).
+Accepted by the owner on 23 December 2026 in [#464](https://github.com/juangcarmona/domusmind/pull/464). Supersedes [ADR-0014](ADR-0014-own-telegram-polling-and-publications-in-domusmind.md).
 
 ## Context
 
@@ -46,7 +46,7 @@ The product rules cited below own the limits, deletion and who can read.
 
 ## References
 
-- [Delivery and safety details](../08-crosscutting-concepts/telegram-safety-and-delivery.md), to be simplified when this record is accepted
+- [Delivery and safety details](../08-crosscutting-concepts/telegram-safety-and-delivery.md)
 - [Recovery after outages](ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md), which stays compatible. Its operator option must become the normal behaviour, as the product now requires
 - [Topics across turns](ADR-0023-retain-owl-topics-across-telegram-turns.md), which still applies to topics as references. This record replaces its reason for not storing messages
 - Telegram [getChatMember](https://core.telegram.org/bots/api#getchatmember) and [getUpdates](https://core.telegram.org/bots/api#getupdates)

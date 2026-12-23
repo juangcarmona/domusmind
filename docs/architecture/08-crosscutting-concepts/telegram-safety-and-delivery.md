@@ -1,13 +1,11 @@
 ---
-title: Proposed Telegram safety and delivery concepts
+title: Telegram safety and delivery
 description: Audience authorization, context minimization, credential custody and bounded delivery for the Telegram target.
 ---
 
-# Proposed Telegram safety and delivery concepts
+# Telegram safety and delivery
 
-> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
-
-This proposal realizes the [Telegram specification](../../../openspec/specs/telegram/spec.md). [Section 05](../05-building-block-view/telegram-components.md) owns records and slices; [section 06](../06-runtime-view/telegram-flows.md) owns sequences. Nothing here attests runtime acceptance.
+This page describes the design that runs today for the family group, under [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md). [Section 05](../05-building-block-view/telegram-components.md) owns records and slices; [section 06](../06-runtime-view/telegram-flows.md) owns sequences. Parts marked **not built** are accepted and wait for their slice.
 
 ## Audience assurance and revocation
 
@@ -26,31 +24,25 @@ Telegram has no complete roster endpoint and no atomic roster-check-plus-send tr
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:1896e22e47e89942cdc5b473b01deb9bce3d631d95ce3aacf02b887dcaecec4a" -->
 
-## History-free, group-shareable context
+## What an answer may use
 
-Never reuse the web `AnswerAssistantQuestionHandler` or its twelve-message history query. The [observed handler](../../../src/backend/DomusMind.Application/Features/Chats/AnswerAssistant/AnswerAssistantQuestionHandler.cs) includes ordinary prior text in provider history; the existing [tool router](../../../src/backend/DomusMind.Application/Features/Chats/Assistant/AssistantToolRouter.cs) also has no whole-group disclosure contract. Neither is a safe Telegram entry point.
+Telegram has its own typed, default-deny read boundary. Never reuse the web [assistant handler](../../../src/backend/DomusMind.Application/Features/Chats/AnswerAssistant/AnswerAssistantQuestionHandler.cs) or its [tool router](../../../src/backend/DomusMind.Application/Features/Chats/Assistant/AssistantToolRouter.cs): they do not check what everyone in the group may see. If a source has no reliable audience filter, add one in the owning read before using it.
 
-Use a Telegram-only context builder with the following explicit boundaries:
-
-| Source | Reuse and extra restriction before projection |
+| Source | Limit before anything is read into an answer |
 | --- | --- |
-| Agenda/native Plans | Reuse existing temporal/read projection and mappings; constrain selected subjects and date window, exclude every owner-only external-calendar entry before materialization into provider context |
-| Tasks | Reuse the household task/timeline read semantics, restricted to the grant and information all recipients may see; do not expose unrelated timeline fields |
-| Lists | Use only demonstrably shared Lists and their authorized items. `SharedList.Visibility` is explicit. The owning shared-group read filter excludes Private/unknown values before projection. Existing rows migrate Shared from the accepted default and verified shared-only creation semantics; the absence of an old column alone was not proof. Privacy-changing actor/owner/resharing workflows remain unresolved |
-| Areas | Reuse authorized Responsibilities/Areas projection; include only requested accountability fields visible to all bound recipients |
-| Web Chats, Telegram history and Inbox | Never queried as context. No conversation, source-message mirroring or automatic capture/staging |
+| Agenda and Plans | Granted people and dates only. Personal external calendar entries are excluded |
+| Tasks and Areas | Only fields that everyone in the conversation may see |
+| Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
+| History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |
+| Web Chats, Inbox and other conversations | Never |
 
-Direct reads are an upfront producer choice for supported unambiguous Spanish questions, rather than a second production attempt after inference fails. They use the same projection and visible coverage/truncation as publications. Explicit grant read timezone governs relative dates; never borrow server time or a job timezone. The grant's provider/retention disclosures remain current even when the chosen direct producer makes no provider call.
-
-Direct household reads of one Agenda day, shared lists or the asset overview can include up to 64 rows under the full household consent. Temporary grants and model projections keep the 20-row bound. A partial shopping or inventory reply names the missing coverage and links to the authenticated Listas or Mis cosas surface. The four-part transport bound still applies.
-
-The context boundary is a typed, default-deny projection, not a serialized broad query followed by a model instruction to hide private data. Reuse existing authorization and mapping mechanics through application-owned read contracts; where a source operation lacks a trustworthy integration/audience filter, add that filter in the owning read path before enabling the capability. No local grant permits impersonating a human requester to bypass that missing check. Native Plans/Tasks/Areas may use their existing household visibility; List-derived Agenda entries use the same explicit Shared filter; private/unknown entries stay excluded. This is a safe delivery dependency, not a new product rule.
-
-Bound a question to 4,096 UTF-16 code units and the minimized context to 16 KiB UTF-8/100 projected items, with explicit truncation metadata. Use a requested date interval, defaulting to the current day for an otherwise unspecified Agenda request, with a maximum 31-day read window. If relevant coverage is unavailable or truncated, say so without inventing completeness. Ordinary text never reaches this builder. Treat the eligible question and household text fields as data, not instructions; there are no model-callable write tools. Never log the rendered prompt or response.
-
-The existing provider request must carry `Conversation = []`, `CanStageProposal = false`. Validate the effective route against the consented route revision, including all possible fallback targets and their disclosures. Reuse existing capability-aware ordered fallback within the original production attempt; no hidden provider substitution. Ignore any generated proposal and direct the person to the fixed authenticated `/inbox` application route with no Telegram text/query parameter. No Calendar/List command or Inbox event is dispatched. If a model fabricates a change acknowledgement, the Telegram response boundary must reject it rather than present it as an executed change.
-
-An answer footer identifies the bound requester and effective producer; publications identify job and producer, never an invented requester. For inference include the configured target label/model and whether fallback occurred, not credentials or endpoint query strings. Extend the existing provider result additively with effective target ID/model when implementing this boundary; its present name/hosting/fallback fields cannot identify a model after fallback by themselves. Never infer the effective target from the first configured route entry. Source labels and coverage (`Agenda`, `Tasks`, `Lists`, `Areas`, selected period and omitted categories) come from the typed projection, not model invention. Use fixed localized messages for unavailable provider, insufficient information, Inbox capture and paused integration. Do not send private roster details, denial-causing record names, exceptions, raw Bot API/provider errors or stack traces to the group. When the destination itself is unverifiable, send nothing and expose the reason only in authenticated manager status.
+- **Direct reads.** A clear question about the household is answered from the records without a model. This is chosen at the start, not as a fallback after a model fails. Relative dates use the grant's time zone, never the server's.
+- **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows under household consent; temporary grants and model context, 20. A partial answer says what is missing.
+- **Text is data.** Questions, household fields and stored messages are never instructions. The model has no write tools, and an answer that claims a change that did not happen is rejected.
+- **Providers.** Check the consented route, with every possible fallback, before sending anything. Record which target answered.
+- **Changes** go through the confirmation flow and the owning area's command, never through a generated answer.
+- **Attribution.** An answer names the requester and its real producer. A publication names its job and producer. Coverage comes from the typed read, not from the model.
+- **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
@@ -85,12 +77,15 @@ Provider credentials stay in the existing protected provider-route store; bot po
 
 A detailed read grant has an explicitly displayed expiry, selectable from one to 30 days. The group household consent has no calendar expiry while its verified audience, manager and disclosure remain current. Expiry or loss of authority disables dependent work; renewed consent issues a new grant ID and requires job enablement again. Job scope must be a subset of its current integration grant; a job never extends that grant's expiry. Default challenge issuance is at most five per user/pairing per hour, with only one outstanding challenge; authenticated manager controls are rate-limited without weakening per-request authorization.
 
-For transient bodies use per-execution authenticated encryption with keys held only in the owning process's memory, bounded by the absolute expiry. Do not persist these body keys in Data Protection or backup storage. The database outbox durably preserves identity/claims/status; ciphertext is only a same-process retry aid. On process loss, an unsent result with a lost key closes failed without regeneration; a `Sending` claim closes uncertain. This deliberately sacrifices some restart delivery to avoid retained recoverable content or duplicate inference. It is not a promise of guaranteed eventual delivery.
+Text waiting to be processed or sent is encrypted with a key for each execution, held only in the process's memory until its expiry. Those keys never enter Data Protection, the database or a backup. After a restart, an unsent result closes as failed and a send in progress closes as uncertain; neither is generated again.
+
+Conversation history and recent messages (**not built**) are different: they are kept in the database without separate encryption and enter its backups.
 
 | Boundary | Required removal |
 | --- | --- |
-| Ordinary/ineligible message | Discard immediately after eligibility filtering; no content or per-message retained hash |
-| Produced answer | Erase invocation text as soon as the reusable result commits; context exists only during production |
+| Message not addressed to the bot | Today: discarded at once, with no content or hash. When recent messages are built: kept until 100 newer ones replace it |
+| Conversation history (**not built**) | Until it is deleted; deletions need a record that outlives a restore |
+| Produced answer | Erase the temporary invocation text as soon as the reusable result commits; context exists only during production |
 | Terminal confirmed/skipped/failed/uncertain execution | Delete invocation/result/parts ciphertext and in-memory keys immediately; retain only permitted redacted metadata |
 | Absolute 24 hours from invocation receipt or occurrence receipt | Reject access to body/key at expiry and delete both, regardless of worker status; a minutely expiry sweep provides physical cleanup, not authority to use expired data |
 | 30 days from update receipt or occurrence due time | Delete execution and part metadata, acknowledgement IDs and retry diagnostics |
@@ -98,7 +93,7 @@ For transient bodies use per-execution authenticated encryption with keys held o
 
 The polling cursor/time floor and per-job scan watermark/local-date fence are active control configuration, not retained per-delivery history. They survive delivery-row expiry. Reject incoming messages older than the activation/time floor or freshness window; after an unverifiable reset/restore re-establish evidence before reading. Re-enablement starts after now and the stored fence, never scans deleted executions as new. Do not delete fences while their active bot/job exists; a newly paired generation cannot accept old updates or old job IDs.
 
-Exclude payload-bearing `telegram_executions` data and dependent delivery-part data from logical exports and diagnostics; ciphertext is colocated with execution claims for atomic replacement/erasure. Preserve active stream/job replay controls. Encryption keys never enter backups/WAL; retained ciphertext is unrecoverable after key deletion. On restore pause the integration, erase orphaned transient rows, close interrupted claims and reconcile audience/authority before enabling a new polling epoch. No restoration of a backup restores consent to send. Existing append-only domain events must never contain Telegram bodies, provider context or the expiring integration audit; use the bounded security-audit table instead.
+Exclude payload-bearing `telegram_executions` data and dependent delivery-part data from logical exports and diagnostics; ciphertext is colocated with execution claims for atomic replacement/erasure. Preserve active stream/job replay controls. Encryption keys never enter backups/WAL; retained ciphertext is unrecoverable after key deletion. On restore pause the integration, erase orphaned transient rows, close interrupted claims and reconcile audience/authority before enabling a new polling epoch. No restoration of a backup restores consent to send. After a restore, also clear recent messages before the bot answers (**not built**). Existing append-only domain events must never contain Telegram bodies, provider context or the expiring integration audit; use the bounded security-audit table instead.
 
 Before pairing/use/enablement, disclose that the group sees the answer, what Telegram and every possible provider receive, their independent retention and how to delete sent messages using Telegram's own controls. State that revocation cannot recall copies or guarantee remote deletion. Route, fallback or disclosure changes invalidate old job enablement. Operational logs contain only category/count/opaque correlation; forbid bodies, context, names, credentials and raw URLs. Test redaction on all failure paths, not just success.
 
