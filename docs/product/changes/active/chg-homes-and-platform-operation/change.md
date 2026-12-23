@@ -1,7 +1,7 @@
 ---
 id: CHG-HOMES-AND-PLATFORM-OPERATION
 type: product-change
-title: "Use the homes, observe the machines and recover the platform"
+title: "Use the homes, look after the machines and recover the platform"
 status: draft
 base-revision: 463e228b5559766dfca06d2ec62eee2a14a97c54
 operations:
@@ -10,6 +10,7 @@ operations:
     - BC-HOMES-AND-OPERATION
     - BR-CONFIGURED-IS-NOT-AUTHORIZED
     - BR-HOME-ACCESS
+    - BR-MACHINE-CHANGES
     - FR-HOME-ACTIONS
     - FR-HOME-READINGS
     - FR-INTEGRATION-CONNECTIONS
@@ -33,27 +34,31 @@ operations:
 
 ## Problem
 
-The platform will connect to the family's homes and run on several machines. Without clear rules, a working connection could be taken as permission, and nobody would know what may be read, used or repaired.
+The platform will connect to the family's homes and run on several machines. Without clear rules, a working connection could be taken as permission, and nobody would know what may be read, used or repaired, or by whom.
 
 ## Intended Product Outcome
 
-Anyone in the family can ask what is happening at home and use its devices after one confirmation. Doors, alarm and gas are for adults, from the web app. When the power returns, everything starts by itself.
+Anyone in the family can ask what is happening at home and use its devices after one confirmation. Doors, alarm and gas are for adults, from the web app. Only the operator's own agents change machines, after a confirmation. When the server starts, DomusMind starts by itself.
 
 ## Rationale
 
 - **Moved, not reviewed again.** The owner decided on 23 December 2026 to separate this part from [agents, memory and skills](../chg-platform-agents-and-operations/change.md) (D70). The artifacts moved with the same text. Their area is now Homes and platform operation, and some links wait, as listed under Affected Product Areas. One acceptance line now mentions standing permissions.
 - **Connections have facts, not a sequence.** Configured, enabled, authorized and verified can each change alone.
-- **Homes can be used; machines are only observed.** Herd's accepted definition forbids general infrastructure changes, and this change keeps that.
+- **Homes can be used; machines are changed only by the operator's own agents** (D78). Herd's accepted definition forbids infrastructure changes. This change replaces that rule for those agents only.
+- **Recovery belongs to the deployment** (D79). How fast the server returns and how often it is copied are not product rules. What stays here is that DomusMind starts by itself and that removed content stays removed.
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim, with their dictation errors.
+Quoted answers are verbatim, with their dictation errors; a word in brackets replaces one that dictation got wrong. D78 to D80 are the owner's answers to follow-up options.
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
 | D11 | What may agents do with homes and machines? | Read and act at home; machines are read-only. Any device can be used, always after a confirmation, by every linked member. After hearing that a child or an unlocked phone could open the door: locks, doors, alarm, cameras' controls and gas are for adults only, and only from Chats | BR-HOME-ACCESS, UC-CONTROL-HOME-DEVICE, FR-HOME-ACTIONS |
 | D13 | What recovery do you want after a power cut? | "pues en cuanto vuelva la luz (…) que se arranque todo." | QR-PLATFORM-RECOVERY, UC-RECOVER-PLATFORM. No time or data limit was given |
 | D16 | Who decides what can be asked about a home? | "Por defecto, todo, pero que en algún sitio podamos tener un lugar para listar sensores conocidos y restringir, vale." Then, for camera images: also in the group, knowing that Telegram keeps them | BR-HOME-ACCESS, FR-HOME-READINGS |
+| D78 | May any agent change machines? | "Yo voy a tener agentes que quiero que igual estén dentro de [DomusMind], que van a ser míos y solo míos (…) Los agentes de yo hiper mega admin que podrán hacer lo que yo les pida." Then: each change is shown and confirmed once, observing needs no confirmation, and they read no family content beyond what the operator may read as a member. **This replaces the part of D11 that made machines read-only** | BR-MACHINE-CHANGES, UC-INSPECT-PLATFORM-NODES, FR-NODE-OBSERVATIONS |
+| D79 | How long may recovery take? | "Después de un corte de luz, puedo esperar lo que haya que esperar. La idea es que se levante todo. (…) Esto no es parte de nuestro control. Es parte del setup, de la infraestructura donde va el despliegue." Then: DomusMind starts by itself when the server starts, and removed content stays removed after a restore. **This narrows D13** | QR-PLATFORM-RECOVERY, UC-RECOVER-PLATFORM, JRN-RECOVER-AFTER-POWER-CUT |
+| D80 | How is a new device that nobody has classified treated? | "habrá que clasificarlo. Si aparece una cámara o no sé, podríamos intentar averiguar qué es, pero habrá que clasificarlo." Then: it appears in the list, and nobody can use it until it is classified | BR-HOME-ACCESS, TERM-SECURITY-DEVICE |
 
 ## Affected Product Areas
 
@@ -73,9 +78,9 @@ Known conflicts for the import under [#446](https://github.com/juangcarmona/domu
 
 ## Open Questions
 
-The conversation with the owner about this part has not taken place. The draft assumes:
+The owner answered D78 to D80 on 23 December 2026. The draft still assumes:
 
-- **Unknown devices, scenes and scripts** count as security devices until a manager classifies them.
+- **Classifying.** A household manager classifies a new device. DomusMind may suggest what it is. Until then its readings are not shown either.
 - **Opening a home.** The operator connects it; a manager opens it to the family once.
 - **Camera images** are not sent to a model, and DomusMind does not keep them. Telegram keeps those sent to the group.
 
@@ -83,8 +88,6 @@ The conversation with the owner about this part has not taken place. The draft a
 
 | Measure | Baseline | Proposal | Basis |
 | --- | --- | --- | --- |
-| Everything back after power returns | Up to almost 12 h | 30 minutes, without manual work | D13 asks for an automatic start; the time is a judgement |
-| Data that may be lost | Daily backups | 24 hours; none for removal records | Current schedule. Losing a removal could reveal deleted content |
 | Alert after a service fails | Not measured | 10 minutes | Judgement |
 | Age at which a home reading counts as old | Not measured | 60 minutes | Judgement; many sensors report only on change |
 | Operating records | 30 days metrics, 7 logs, 3 traces | Keep | Current values |
@@ -96,12 +99,15 @@ Applying the definition does not deliver it. Today agents only read a few home s
 - An unavailable sensor is reported as unavailable, and an unreachable home never as empty.
 - Every action at home needs one confirmation, also when a standing permission exists for something else. The group cannot use a lock, door, alarm or gas, and a child cannot use them anywhere.
 - A restricted sensor or camera disappears from the group and from Chats.
-- After a full power-off, everything starts without anyone acting. It is timed, and an alert from another machine names each service that did not return.
+- When the server starts after a full power-off, DomusMind starts without anyone acting or setting anything up again.
+- The operator's agent restarts a service only after the operator confirms it. Any other agent, and any other person, is refused.
+- A new device cannot be read or used until a manager classifies it.
 - Content removed after a backup stays unavailable when that backup is restored.
 
 ## Out of Scope
 
 - Agents, memory, skills and schedules.
-- Control of machines or infrastructure, and changes to Home Assistant automations.
+- Changes to machines by anyone except the operator's own agents, and changes to Home Assistant automations.
+- How long the server takes to return and how it is backed up. They belong to the deployment (D79).
 - Agents or schedules that act at home without a person's request.
 - Approving or applying this change.

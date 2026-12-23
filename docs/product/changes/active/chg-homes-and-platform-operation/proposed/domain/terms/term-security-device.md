@@ -18,4 +18,4 @@ Other devices, such as lights, heating, blinds and appliances. Looking at a came
 
 ## Usage
 
-Only adults use security devices, and only from Chats in the web app. A device whose kind is not known counts as a security device until a manager says otherwise. So does a scene, script, group or switch that can affect a security device or whose effects are not known.
+Only adults use security devices, and only from Chats in the web app. A new device that nobody has classified cannot be read or used until a manager classifies it. A scene, script, group or switch that can affect a security device or whose effects are not known counts as a security device.

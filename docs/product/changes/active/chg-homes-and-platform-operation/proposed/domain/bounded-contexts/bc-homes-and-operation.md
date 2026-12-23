@@ -17,7 +17,7 @@ An **integration connection** links an external system. A **security device** is
 
 - Owns no household record, membership or document permission.
 - Host addresses, credentials and secrets are kept by the private infrastructure authority and never appear in definitions, prompts or results.
-- Machines are observed, not changed.
+- Machines are observed. Only the operator's own agents change them, after a confirmation.
 
 ## External Relationships
 

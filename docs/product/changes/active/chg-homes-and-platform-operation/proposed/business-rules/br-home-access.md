@@ -16,7 +16,7 @@ uses-terms:
 
 - The operator configures the connection. A household manager then opens the home to the family. From that moment every linked member can read its sensors, device states, presence and cameras, in any of the household's conversations, and can ask for the actions below.
 - Before opening it, the manager MUST see what can be read and done, by whom, and that images and answers sent to Telegram are also kept there. Opening the home is the consent for both.
-- Settings MUST list the known sensors and devices of each home. A manager can restrict any of them there. New ones appear in the list and follow the same default.
+- Settings MUST list the known sensors and devices of each home. A manager can restrict any of them there. A new one appears in the list, but nobody can read or use it until a manager classifies it. DomusMind may suggest what it is.
 - A camera image is delivered to the person or group that asked. It is not sent to a model, and DomusMind does not keep it. The history keeps only that an image was shown.
 
 **Acting**

@@ -7,6 +7,7 @@ primary-actor: ACT-PLATFORM-OPERATOR
 bounded-context: BC-HOMES-AND-OPERATION
 governed-by:
   - BR-CONFIGURED-IS-NOT-AUTHORIZED
+  - BR-MACHINE-CHANGES
 ---
 
 ## Goal
@@ -34,8 +35,9 @@ The node has its own identity, and both the operator's permission and the node's
 
 - No recent observation exists: the state is unknown, never healthy.
 - A read is not allowed: the product says so and does not ask the node.
-- Someone asks to restart or repair something: the product says it can only observe.
+- The operator asks their own agent to restart or repair something: BR-MACHINE-CHANGES applies.
+- Anyone else asks to restart or repair something: the product says it can only observe.
 
 ## Postconditions
 
-No node changed. Addresses and secrets were not included in the answer.
+No node changed by observing it. Addresses and secrets were not included in the answer.

@@ -15,16 +15,16 @@ Bring the family service back after a power cut or lost data, with nothing remov
 
 ## Trigger
 
-A machine restarts, a service stays down or data must be restored.
+The server restarts, a service stays down or data must be restored.
 
 ## Preconditions
 
-Backups and the latest removal records exist outside the machine that failed.
+The deployment keeps copies of the data and the latest removal records outside the machine that failed.
 
 ## Main Flow
 
-1. When power returns, all services start by themselves, in an order that lets them find one another. Nobody has to act.
-2. An alert from a different machine tells the operator what has not come back.
+1. When the server starts, all services start by themselves, in an order that lets them find one another. Nobody has to act.
+2. The operator sees what has not come back.
 3. If data was lost, the operator restores it and applies the latest removal records before opening reads.
 4. The family group is checked and resumes without new setup.
 5. The operator sees that sign-in, the Agenda, the group, documents and agents each work.

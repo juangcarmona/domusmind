@@ -17,8 +17,8 @@ The person who runs the household's own DomusMind installation: its services, in
 
 ## Responsibilities
 
-Configures integrations and triggers, activates reviewed agent instructions, observes nodes, and tests backup and restore.
+Configures integrations and triggers, activates reviewed agent instructions, observes nodes and, through their own agents, changes them.
 
 ## Boundaries
 
-Running the platform grants no household membership, document access or consent on anyone's behalf. The Installation Operator (ACT-INSTALLATION-OPERATOR) completes the restricted first setup; the same person may hold both roles.
+Running the platform grants no household membership, no access to family content through their agents, document access or consent on anyone's behalf. The Installation Operator (ACT-INSTALLATION-OPERATOR) completes the restricted first setup; the same person may hold both roles.
