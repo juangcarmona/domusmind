@@ -13,6 +13,7 @@ then:
   - The answer says that Juan is busy at the times of both meetings
   - It does not show their title, place, participants or link
   - Juan, asking in the same group what he has today, gets both meetings with their titles
+  - Juan, asking in the same group what is on for the whole family, gets his own meetings only as busy time
 uses-terms:
   - TERM-EXTERNAL-CALENDAR-ENTRY
 ---

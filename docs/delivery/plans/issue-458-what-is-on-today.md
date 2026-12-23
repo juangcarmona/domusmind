@@ -7,7 +7,7 @@ Technical plan for [#458](https://github.com/juangcarmona/domusmind/issues/458) 
 - "Qué toca hoy": everything that is on, with times and people, told by time, by person or as a short account of the day. The agent chooses.
 - A reminder of what matters next: early tomorrow, something urgent in the next three days, or the weekend.
 - "Qué hay en la agenda", without a day: today.
-- "Qué tengo hoy": also all my Outlook calendars. Others see only when I am busy.
+- "Qué tengo hoy": also all my Outlook calendars. When somebody else asks, or the question is about the whole family, they appear only as busy times.
 - If the agents are stopped, the same complete day as a plain list.
 
 ## What the bot does today
@@ -31,9 +31,9 @@ It also leaves out who takes part in a Plan and some repeats of list items that 
 DomusMind collects the facts and an agent tells them. The agent never looks for data by itself, so it cannot show what it should not.
 
 1. DomusMind works out the day and the person, checks who is present, and reads that day and the days ahead.
-2. It replaces other people's personal calendar entries with busy times **before** anything reaches an agent.
+2. It replaces personal calendar entries with busy times **before** anything reaches an agent. Only a question about the asker's own day keeps that person's titles, and only for that day. The scheduled summary never asks for personal calendars, although it shares the same read.
 3. The agent writes the answer from those facts, marked as "asked" or "ahead", and returns which facts it used.
-4. DomusMind checks the text: every asked entry is there, with its time and people, and no other time or name appears. If the check fails, the agent is late or it is stopped, the member gets the plain list.
+4. DomusMind checks the text: every asked entry is there with its exact time and people, and no other time or name appears. Words such as "a primera hora" are welcome beside the exact time. If the check fails, the agent is late or it is stopped, the member gets the plain list.
 
 This is product behaviour and a contract between two parts of DomusMind. Whether the agents run inside the backend or as their own service stays in #445 (A3) and does not change this plan.
 
@@ -45,7 +45,7 @@ Estimate: **8**, medium confidence. One pull request.
 2. Understand weekdays, "pasado mañana", "14 de enero", "14/1" and "por la mañana". A weekday is its next date, counting today. A question without a day is about today.
 3. Ask about oneself or another person, by preferred or full name. If no name or two names match, the bot asks.
 4. Show who takes part, and the missing repeats.
-5. Include personal calendars: complete for their owner, busy time for others. Outlook entries do not yet record whether they are marked as free, so the import must keep it. That needs a migration and a new sync.
+5. Include personal calendars, one or many: titles when the owner asks about their own day, busy time in every other case. Name any calendar that has stopped updating or does not cover the day.
 6. Start the answer with "DomusMind:".
 
 The accepted differences from the web Agenda are finished, archived and private items, and personal calendars as busy time.
@@ -62,7 +62,7 @@ Estimate: **8**, low confidence until the first try with the local model. It nee
 ## Evidence
 
 - Phrases above on fixed dates, including a year change and both clock changes.
-- PostgreSQL: agents stopped, two calendars, busy times without titles in the answer **and in what the agent receives**, a private list excluded, repeated names, and the same day as the web.
+- PostgreSQL: agents stopped, two calendars, an expired calendar, busy times without titles in the answer **and in what the agent receives**, Juan asking about the whole family, Gema asking after Juan's own answer, a manager asking about a child in Chats and in the group, the daily summary unchanged, a private list excluded, repeated names, and the same day as the web.
 - Agent text with an entry removed, a wrong time or an invented name: each one is replaced by the plain list.
 - Real group, after deployment: ten questions by the family, compared with the web, and the same timing query.
 
@@ -70,4 +70,4 @@ Proposed limits, **not agreed**: 5 s for the plain list and 15 s when an agent w
 
 ## Rollback
 
-Delivery 2 has a switch back to the plain list. Delivery 1 goes back to the previous image; the added column can stay. Deployment is a separate decision by the owner.
+Delivery 2 has a switch back to the plain list. Delivery 1 goes back to the previous image. It has no migration. Deployment is a separate decision by the owner.

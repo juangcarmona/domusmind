@@ -19,9 +19,9 @@ provenance:
 
 **When someone asks the bot or the agents about a day:**
 
-- A member who asks about their own day gets the entries of all their connected calendars, complete, in the conversation where they ask. In a group, everyone there sees them.
-- When someone else asks about that member, or about the whole household, each entry is shown only as busy time: who, from when to when, and that it comes from a personal calendar. Its title, place, participants, notes and link MUST NOT be shown or used to write the answer.
-- An entry marked as free in its calendar is not shown as busy.
+- A member who asks about their own day gets the entries of all their connected calendars, complete, in the conversation where they ask. By asking there, they let everyone in that conversation read them in that answer, and only in that answer.
+- When someone else asks about that member, or when anyone asks about the whole household, including the owner of the entry, each entry is shown only as busy time: who, from when to when, and that it comes from a personal calendar. Its title, place, participants, notes and link MUST NOT be shown or used to write the answer. An earlier answer to its owner does not change this.
+- A household manager who asks about a child gets the entries complete in a conversation where only household managers are present, such as Chats (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS).
 
 ## Rationale
 
@@ -34,4 +34,4 @@ A person's external calendar is personal; the household picture shows only house
 
 ## Exceptions
 
-When the owner has the Child role, household managers also see the entries in that child's Member scope, read-only (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). In the family group they are shown to others only as busy time, as for any member.
+When the owner has the Child role, household managers also see the entries in that child's Member scope, read-only (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). In the family group they are shown to others only as busy time, as for any member. The scheduled daily summary contains no external entries.
