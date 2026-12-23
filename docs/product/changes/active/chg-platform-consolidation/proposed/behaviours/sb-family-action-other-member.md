@@ -7,11 +7,11 @@ illustrates:
   - UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
   - BR-FAMILY-ACTION-CONFIRMATION
 given:
-  - An offer made to Ana is open
-when: Luis presses Confirm on it
+  - The bot shows a Plan that Marcos asked for
+when: Ana presses Confirm on it
 then:
-  - The list does not change
-  - Ana's offer stays open
+  - No Plan is created
+  - Marcos's offer stays open
 uses-terms:
   - TERM-FAMILY-ACTION-OFFER
 ---
@@ -22,4 +22,4 @@ Keep each decision with the person who asked.
 
 ## Boundaries
 
-Luis can make the same request himself.
+The same applies to Cancel and Undo.

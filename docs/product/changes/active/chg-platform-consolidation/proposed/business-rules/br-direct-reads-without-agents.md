@@ -20,7 +20,7 @@ The family needs today's plan most when something else has failed.
 ## Examples
 
 - The specialist agents are down. "@bot qué toca hoy" still returns today's Agenda.
-- "Añade 2 litros de leche" receives a clear "not available now" and changes nothing.
+- "Añade 2 litros de leche" receives a clear "not available now" and changes nothing. The member can still add it in the web app.
 
 ## Exceptions
 

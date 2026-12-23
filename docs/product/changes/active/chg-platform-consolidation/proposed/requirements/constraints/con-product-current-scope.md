@@ -29,6 +29,7 @@ The product covers:
 - household-managed things and their obligations, documents, references and history;
 - household documents: private originals, their audience, and answers that cite the page;
 - one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive separately enabled read-only publications;
+- Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
 - specialist agents that interpret requests and work with current, authorized household information;
 - agent memory, instructions and skills, each with an owner, a history and explicit limits;
 - integrations, home readings and platform nodes, observed within explicit permission.
@@ -37,7 +38,7 @@ This list sets boundaries and grants no behaviour. Household documents, agent me
 
 Agenda keeps its household and member scopes and its Day, Week and Month views.
 
-Inbox and web Chats are retained archives. They accept no new notes, messages, assistant requests or approvals.
+Inbox is not part of the product, and its stored records are not shown or used. Chats is not messaging between people and not a place for personal notes.
 
 Outside the current product:
 
@@ -63,6 +64,5 @@ One person should not have to remember everything or operate several tools to ru
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- The Telegram group requires current closed-audience assurance and individual identity bindings. It never discloses private Lists, web Chat history or personal calendar entries.
-- Archived notes, proposals and conversations keep their access rules.
+- The Telegram group requires current closed-audience assurance and individual identity bindings. It never discloses private Lists, conversations from Chats or personal calendar entries.
 - Public claims describe only behaviour that is delivered and verified.

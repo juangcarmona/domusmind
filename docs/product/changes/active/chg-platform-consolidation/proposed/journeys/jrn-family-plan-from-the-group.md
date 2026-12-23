@@ -22,7 +22,7 @@ The group is verified, a manager has allowed this change and the household time 
 
 1. Marcos writes "@bot añade que hoy tengo ensayo a las 8".
 2. The bot offers 08:00 and 20:00. He taps 20:00.
-3. It shows the Plan and any commitment of his that overlaps. He confirms.
+3. It shows the Plan and any commitment of his that overlaps. He confirms once.
 4. The Plan appears in the household and member Agenda, in the Day, Week and Month views.
 
 ## Variants and Branches

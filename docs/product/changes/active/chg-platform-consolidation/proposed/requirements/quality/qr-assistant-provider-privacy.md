@@ -5,6 +5,7 @@ title: Protect household information sent to assistant providers
 status: active
 quality-attribute: security
 applies-to:
+  - UC-CHAT-ASK-ASSISTANT
   - UC-TELEGRAM-ASK
   - UC-ASSISTANT-CONFIGURE-PROVIDERS
 verification:

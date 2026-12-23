@@ -1,19 +1,20 @@
 ---
 id: SB-FAMILY-ACTION-REPEATED
 type: structured-behaviour
-title: "A repeated confirmation returns the same result"
+title: "A repeated message changes the household once"
 status: draft
 illustrates:
   - UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
   - BR-FAMILY-ACTION-CONFIRMATION
 given:
-  - Ana confirmed an offer and the products were added
-when: Telegram delivers her confirmation a second time
+  - Ana asked for milk and it was added
+when: Telegram delivers her message a second time
 then:
-  - The list still contains the products once
+  - The milk is on the list once
   - No second change is recorded
 uses-terms:
-  - TERM-FAMILY-ACTION-OFFER
+  - TERM-CURRENT-LIST
+  - TERM-LIST-ITEM
 ---
 
 ## Intent

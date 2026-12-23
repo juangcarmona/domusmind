@@ -7,7 +7,7 @@ actor-kind: external-system
 ---
 ## Purpose
 
-Carry eligible requests, members' confirmations and authorized results between one paired family group and DomusMind.
+Carry eligible requests, members' decisions and authorized results between one paired family group and DomusMind.
 
 ## Goals
 
@@ -19,4 +19,4 @@ Use its separately authorized integration identity and current group binding. Su
 
 ## Boundaries
 
-The bot is not a household Person, manager or impersonated human. It cannot grant membership, widen access or decide a household change. It carries a member's own confirmation to the area that owns the record. Its presence does not prove a complete group roster.
+The bot is not a household Person, manager or impersonated human. It cannot grant membership, widen access or decide a household change. It carries a member's own request, confirmation or Undo to the area that owns the record. Its presence does not prove a complete group roster.

@@ -80,7 +80,7 @@ Herd's 102 accepted artifacts and YAKER's 16, as well as the memory model in YAK
 | D13 | How long may recovery take, and how much data may be lost? | The owner sets both for sign-in, Agenda and group, documents, and agents | See the proposed thresholds | QR-PLATFORM-RECOVERY |
 | D14 | What happens when a schedule is missed, and must a changed schedule be enabled again? | Per job: skip, or run once late. After a change: stay enabled, or start disabled | Each job states its policy. As in the accepted rule for family publications, a changed schedule starts disabled, a repeated local time runs once and a nonexistent one is skipped | LC-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION |
 | D15 | What may an adult grant to an agent after children's agendas? | Decide each kind of information separately, or allow anything the adult can read | Separately. The source limits the first grant to selected children's agendas | FR-AGENT-GRANTS |
-| D16 | Who allows home readings in the group? | A manager, per home; or included in the existing shared read consent | A manager, per home and separately | FR-HOME-READINGS |
+| D16 | Who allows home readings, in the group and in private conversations? | A manager, per home; or included in the existing shared read consent | In the group, a manager, per home and separately. Private questions about a home are not defined yet | FR-HOME-READINGS |
 
 Not decided and without a source: how memory learns that household information changed. FR-AGENT-MEMORY forbids treating remembered household facts as current until [#448](https://github.com/juangcarmona/domusmind/issues/448) defines it.
 

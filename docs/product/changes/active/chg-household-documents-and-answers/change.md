@@ -202,7 +202,7 @@ This change relies on the platform change for BR-INTERPRETATION-HAS-NO-AUTHORITY
 | ID | Question | Options | Draft assumes | Blocks |
 | --- | --- | --- | --- | --- |
 | D8 | What happens to a PDF sent to the group without an instruction? | (a) Saved and searchable for the family once a manager enables it. (b) Saved only with an instruction in the caption. (c) The bot asks its sender | (c). Current code does (a), including forwarded files, which contradicts the accepted privacy rule. The original proposal chose (b) and excluded forwarded files, so (c) is wider than it | BR-DOCUMENT-SAVE-FROM-GROUP |
-| D9 | Can members also ask about documents on the web? | (a) No, only in the group. (b) Yes, about any document. (c) Only about documents the whole group may not see | (c). Otherwise nobody can ask about a restricted contract. It departs from the recorded "no second question interface" | UC-DOCUMENTS-ASK-QUESTION |
+| D9 | Where can a member ask about a document in private? | (a) In Chats, with the agents. (b) In a question box inside Documents. (c) Nowhere; only in the group | (a). It follows from D2, where the owner chose private conversations with the agents in the web app. The question box that exists in Documents would then be redundant | UC-DOCUMENTS-ASK-QUESTION |
 | D10 | Is malware scanning required before release? | (a) Yes. (b) No; keep type, size and structure checks and say so | None. The artifacts claim no scanning | QR-DOCUMENTS-UPLOAD-SAFETY |
 
 **Proposed thresholds.** These are candidates for the owner to accept, change or postpone until there is a measurement. None is agreed.
@@ -219,7 +219,9 @@ This change relies on the platform change for BR-INTERPRETATION-HAS-NO-AUTHORITY
 
 Please also confirm decisions that earlier drafts attribute to the owner on 22 December 2026: family documents are readable by current and future members; Adult managers administer them; deletion has no archive; and synopses are automatic and editable.
 
-Still undecided, and needed before real documents are moved: how long replaced files and backups are kept, how originals are protected at rest, and who keeps the recovery key. An earlier draft says that the owner keeps it.
+Still undecided: whether an answer kept in a private conversation is hidden when its document is restricted or deleted. The draft only forbids using it again.
+
+Also undecided, and needed before real documents are moved: how long replaced files and backups are kept, how originals are protected at rest, and who keeps the recovery key. An earlier draft says that the owner keeps it.
 
 ## Product Acceptance
 

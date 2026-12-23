@@ -14,7 +14,7 @@ An actual Telegram mention identifying this paired bot anywhere in an original t
 
 ## Distinguish From
 
-The web @dm convention and its thread behavior do not define Telegram eligibility. A reply without a mention does not start a new kind of request. A member may answer a question or offer that the bot addressed to them, by replying to that exact message or pressing its button. Replying, without a mention, to one of their own earlier shopping results continues with that list while the product still keeps the delivery record of that message.
+Private conversations in Chats need no mention and do not define Telegram eligibility. A reply without a mention does not start a new kind of request. A member may answer a question or offer that the bot addressed to them, by replying to that exact message or pressing its button. Replying, without a mention, to one of their own earlier shopping results continues with that list while the product still keeps the delivery record of that message.
 
 ## Usage
 

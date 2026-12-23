@@ -37,11 +37,11 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | Issue | State | What is missing |
 | --- | --- | --- |
 | #443 | Inventory [published](platform-443-baseline.md) | Owner review. Its open facts are assigned to the issues that need them |
-| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | The owner's decisions D1 to D16, then review and an explicit apply for each change |
+| #444 | Three Product Changes drafted, with [their impact explained](../product/changes/active/chg-platform-consolidation/impact-review.md) | D1 to D7 and D17 are decided and written into the first change. D8 to D16 are open. Each change still needs review and an explicit apply |
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | D1, D3, D5 and D8, and the owner's answer on sequence (E6) |
+| #438, #440 | Partly implemented on `main`; not ready to continue | The first change applied, D8, and the owner's answer on sequence (E6) |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -61,9 +61,9 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 - Acceptance: in an isolated restore, a removed source stays removed.
 - Readiness: **ready to refine.** It needs an estimate, a plan and the owner's authorization for a production change.
 
-**3. Decide the first Product Change.** The owner answers D1 to D7. The change is then applied in its own pull request, once its [conditions](../product/changes/active/chg-platform-consolidation/change.md#before-applying) are met, with the documents that cite it.
+**3. Approve and apply the first Product Change.** The owner decided D1 to D7 and D17 on 23 December 2026. The change is applied in its own pull request, once its [conditions](../product/changes/active/chg-platform-consolidation/change.md#before-applying) are met, with the documents that cite it.
 
-- Readiness: **waiting for the owner.**
+- Readiness: **waiting for the owner's review and the two conditions.**
 
 **4. Run the four #445 experiments** in throwaway copies and record the results as ADR evidence.
 
@@ -93,6 +93,8 @@ The documents change (D8 to D10) and the agents change (D11 to D16) follow. Impo
 | 2 · operations | [#454](https://github.com/juangcarmona/domusmind/issues/454) Qualify platform observability, local inference and recovery | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447) |
 | 3 · promotion | [#455](https://github.com/juangcarmona/domusmind/issues/455) Verify migration cutover, rollback and retirement of source repositories | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447), [#454](https://github.com/juangcarmona/domusmind/issues/454) |
 | 3 · delivery qualification | [#456](https://github.com/juangcarmona/domusmind/issues/456) Qualify intent-governed unattended delivery and incremental local deployments | [#444](https://github.com/juangcarmona/domusmind/issues/444), [#445](https://github.com/juangcarmona/domusmind/issues/445), [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447), [#454](https://github.com/juangcarmona/domusmind/issues/454) |
+
+The owner decided on 23 December 2026 that Inbox disappears and Chats becomes private conversations with the agents (D2). [#439](https://github.com/juangcarmona/domusmind/issues/439) therefore needs a new title and scope before it is refined.
 
 ## Authority and reuse
 

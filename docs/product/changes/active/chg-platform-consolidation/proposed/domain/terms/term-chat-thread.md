@@ -10,13 +10,14 @@ uses-terms: []
 
 ## Definition
 
-A household-scoped conversation shared by its participants. A thread may be a household group conversation or a private conversation among selected household members.
+A private conversation in the web app between one household member and the household's agents.
 
 ## Distinguish From
 
-- An Inbox item is captured input for review, not a conversation history.
+- The family conversation in Telegram is visible to the whole group and DomusMind keeps no history of it.
+- A thread is not a place for messages between people. Nobody else can read it, except that household managers can read a child's threads.
 - A household timeline is a projection of dated household records, not a message thread.
 
 ## Usage
 
-Participants read earlier messages. The archive accepts no new thread or message.
+A member may keep several threads, continue any of them later and ask for the same changes as in the group.

@@ -69,7 +69,7 @@ provenance:
 
 ## Purpose
 
-**Deprecated.** The archive makes no transitions. A retained proposal keeps its last recorded state, with the meaning described here. LC-FAMILY-ACTION-OFFER governs new decisions.
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Keep the member's decision separate from the result of the approved action.
 

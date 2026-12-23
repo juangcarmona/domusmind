@@ -12,6 +12,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - Aspire is the base for composition and development. The platform includes .NET with Microsoft Agent Framework, React with TypeScript, and Rust.
 - The household core stays a modular monolith with its own rules (ADR-0001 to ADR-0008).
 - DomusMind owns the only interactive Telegram receiver ([ADR-0014](../architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md)).
+- Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
 - A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ and Nextcloud are candidates only.
 
 ## Verified versions
@@ -38,7 +39,7 @@ Checked on 23 December 2026 against package registries and official documentatio
 | --- | --- | --- | --- | --- |
 | A1 | How is imported source laid out? | One directory per subsystem; or by language | Path collisions rule out a root merge. DomusMind's CI filters depend on current paths, and renaming jobs breaks required checks | Nothing |
 | A2 | How is history kept? | Merge the original commits under a prefix; rewrite paths; or a snapshot with an archive link | Rewriting changes commit IDs that YAKER's CI and DomusMind's documents cite. The source proposals exist only on branches | Licence for Herd and YAKER |
-| A3 | Which processes exist? | Keep the three current ones (household app, agents, knowledge engine); host agents inside the app; or split further | The current split isolates failures: Agenda kept working while others were down. The agent pack has eight containers. BR-DIRECT-READS-WITHOUT-AGENTS must hold | Platform change |
+| A3 | Where does Herd run, and which processes exist? | A module inside the monolith; a DomusMind module in its own process; or the current separate services | The owner wants Herd as a module of the backend and leaves this open: "No sé si un microservicio aparte o otro módulo dentro del monolito." Agents read untrusted text and share a model, and the Agenda kept working while they were down. BR-DIRECT-READS-WITHOUT-AGENTS must hold. Chats now needs the agents from the web app too | Platform change |
 | A4 | How are contracts shared? | One schema with generated clients; shared fixtures; or duplicated types | The `herd-family-intent/0.2` fixtures already differ between repositories. YAKER publishes OpenAPI, and DomusMind's client is hand-written | Nothing |
 | A5 | How do ADRs from three repositories come together? | Renumber on import; keep subsystem folders; or keep old records as history and index them | Numbers overlap, and DomusMind uses 0014 twice. Herd ADR 001 and YAKER's CON-INDEPENDENCE need explicit supersession | A1 |
 
@@ -78,11 +79,13 @@ Checked on 23 December 2026 against package registries and official documentatio
 
 **Recommendation on E6:** remove that dependency. Finishing cited answers and family requests on `main` gives value sooner and gives the import a tested baseline. Only the owner can change the sequence.
 
+**Recommendation on A3, to be tested in #445:** one Herd module in the DomusMind solution, with its contracts and rules there, running in its own process at first. That gives one codebase and one definition, and an agent failure still cannot take the Agenda down. Moving it inside the monolith later would not change its contracts.
+
 ## Views #445 has to produce
 
 - **Context:** family members, the operator, Telegram, Home Assistant, the identity provider, models, and what is outside.
 - **Containers:** the chosen processes and their data, with logical services kept apart from physical machines. Host details stay private.
-- **Sequences with a failure path:** a confirmed shopping change with a repeated message; a cited answer whose document is restricted halfway; a question with agents down; recovery after a power cut; an agent handoff with an expired entry; restoring an old backup with the latest removal records.
+- **Sequences with a failure path:** an immediate shopping change with a repeated message and an Undo; a private question in Chats; a cited answer whose document is restricted halfway; a question with agents down; recovery after a power cut; an agent handoff with an expired entry; restoring an old backup with the latest removal records.
 - **Contracts:** owner, version, compatibility rule and test for each.
 - **Security:** isolation between households, members, agents and nodes; untrusted text; credentials; governed skill changes. Security findings about the current installation are in the private infrastructure record.
 - **Quality:** each measure from the Product Changes, with its baseline and the threshold the owner agrees.

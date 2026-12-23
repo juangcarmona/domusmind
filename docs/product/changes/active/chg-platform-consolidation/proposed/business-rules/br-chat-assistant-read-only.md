@@ -9,7 +9,7 @@ uses-terms:
 
 ## Rule
 
-**Deprecated.** The web assistant is retired. BR-FAMILY-ACTION-CONFIRMATION, BR-INTERPRETATION-HAS-NO-AUTHORITY and CON-PRODUCT-NO-MAGIC-AUTOMATION carry its lasting obligations.
+**Deprecated.** Agents in Chats may now carry out changes a member asks for. BR-FAMILY-ACTION-CONFIRMATION, BR-INTERPRETATION-HAS-NO-AUTHORITY and CON-PRODUCT-NO-MAGIC-AUTOMATION carry its lasting obligations.
 
 The assistant responds only when a member explicitly invokes `@dm`. It answers from DomusMind information the invoking member may access, does not present unsupported information as fact, and cannot invoke household domain commands. A supported Plan or List Item create/update request in a household thread may be clarified and staged as an unreviewed Inbox proposal. It cannot create or change a Plan, Task, List Item or other household record until an authorized member explicitly approves the proposal through Inbox. An action request in a private thread is not copied to the household Inbox.
 

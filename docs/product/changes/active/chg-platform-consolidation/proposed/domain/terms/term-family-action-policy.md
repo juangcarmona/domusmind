@@ -20,4 +20,4 @@ A household manager's recorded consent that linked members may decide named kind
 
 ## Usage
 
-The first policy covers creating named shopping lists, adding products, marking products bought and creating a Plan for oneself. Adding a kind of change needs new consent.
+The first policy covers creating named shopping lists, adding, removing and marking products, and creating a Plan for oneself. Private conversations in Chats need no policy, because the family does not see them. Adding a kind of change needs new consent.

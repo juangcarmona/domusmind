@@ -8,7 +8,9 @@ derived-from:
   - BR-FAMILY-ACTION-CONFIRMATION
   - BR-INTERPRETATION-HAS-NO-AUTHORITY
 verification:
-  - scenario-ref: SB-FAMILY-ACTION-BATCH-CONFIRMED
+  - scenario-ref: SB-FAMILY-SHOPPING-IMMEDIATE
+  - scenario-ref: SB-FAMILY-SHOPPING-UNDO
+  - scenario-ref: SB-FAMILY-SHOPPING-UNDO-CHANGED
   - scenario-ref: SB-FAMILY-ACTION-OTHER-MEMBER
   - scenario-ref: SB-FAMILY-ACTION-EXPIRED
   - scenario-ref: SB-FAMILY-ACTION-REPEATED
@@ -26,9 +28,9 @@ uses-terms:
 
 ## Requirement
 
-A linked member MUST be able to create a named shared shopping list, add one or more products with the quantities they state, mark products bought and create a timed Plan for themselves, entirely in the verified family group. Clarification, confirmation and result MUST stay in that conversation. The result MUST link to the changed list or Agenda day.
+A linked member MUST be able to create a named shared shopping list, add one or more products with the quantities they state, remove products, mark or unmark them as bought, and create a timed Plan for themselves, entirely in the verified family group. A child with a linked account MUST be able to ask for the same changes they can make in the web app, and no others. Clarification, confirmation, Undo and result MUST stay in that conversation. The result MUST link to the changed list or Agenda day.
 
-The product MUST follow BR-FAMILY-ACTION-CONFIRMATION for every change. Marking a product bought MUST leave it bought, even if someone already marked it; it never switches it back. The product MUST say when a request is not supported and MUST NOT approximate it with another change.
+The product MUST follow BR-FAMILY-ACTION-CONFIRMATION for every change: shopping changes at once with Undo, and a Plan after one confirmation. Marking a product bought MUST leave it bought, even if someone already marked it; it never switches it back. The product MUST say when a request is not supported and MUST NOT approximate it with another change.
 
 ## Rationale
 

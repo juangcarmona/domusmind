@@ -20,7 +20,7 @@ uses-terms:
 ---
 ## Intent
 
-**Deprecated.** The member decides in the same chat. SB-FAMILY-ACTION-BATCH-CONFIRMED shows the replacement.
+**Deprecated.** The member decides in the same chat. SB-FAMILY-SHOPPING-IMMEDIATE and SB-FAMILY-ACTION-OVERLAP show the replacement.
 
 The first external read/publication slice does not add a hidden action executor or conversation archive.
 

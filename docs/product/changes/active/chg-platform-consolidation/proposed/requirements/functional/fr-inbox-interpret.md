@@ -18,7 +18,7 @@ uses-terms:
 
 ## Requirement
 
-**Deprecated.** Inbox interprets no new notes. Supported changes from the family group follow FR-TELEGRAM-HOUSEHOLD-ACTIONS. Tasks, Plan updates, reminders and timeline notes are not yet supported there.
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 The product MAY interpret a captured text note or a supported household-thread action request and suggest structured proposals to create or update Calendar Plans, create Tasks, add or update List Items, add reminders to existing Plans, and create standalone dated family timeline notes. An action request from a Chat is eligible only when it comes from a household thread; a private-thread request is not copied into Inbox.
 

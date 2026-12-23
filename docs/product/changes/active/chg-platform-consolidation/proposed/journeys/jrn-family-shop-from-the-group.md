@@ -16,22 +16,23 @@ The family keeps its shopping lists current by writing in the group they already
 
 ## Entry Conditions
 
-The group is verified and a manager has allowed shopping changes, or a manager makes the first request.
+The group is verified and a manager has allowed changes, or a manager makes the first request.
 
 ## Journey Narrative
 
 1. Ana writes "@bot añade 2 litros de leche y turrón".
-2. The bot shows both products, with the stated two litres, on her current list. She taps once and both are added.
+2. The bot adds both to her current list, the milk with the two litres she stated, and says so. The reply offers Undo.
 3. She asks what is on today. The bot answers from the household Agenda.
-4. In the shop she writes "marca la leche como comprada". Her current list is still the right one. She confirms.
+4. In the shop she writes "@bot marca la leche como comprada". Her current list is still the right one, and the milk is marked.
 5. Luis opens the list in the web app and sees the same state.
 
 ## Variants and Branches
 
 - Christmas and weekly shopping are both open: she names the other list to switch to it.
-- Two products match "leche": the bot asks which one.
+- Two products match "leche": the bot asks which one before changing anything.
+- She made a mistake: one tap on Undo reverses that request.
 - She asks which lists exist, or what is left to buy. These are different answers. No lists, nothing left to buy and no access are also told apart.
 
 ## Completion Conditions
 
-The list reflects what the family asked for and bought. Each confirmation changed it once.
+The list reflects what the family asked for and bought. Each request changed it once.

@@ -1,15 +1,19 @@
 ---
 id: FR-CHAT-MANAGE-THREADS
 type: functional-requirement
-title: "Keep web conversations as a private readable archive"
+title: "Keep private conversations with the agents"
 status: active
 derived-from:
   - UC-CHAT-USE-CONVERSATIONS
   - BR-CHAT-MEMBER-ACCESS
 verification:
-  - scenario: A participant reads a message posted before the archive closed; no interface accepts a new one.
-  - scenario: A member who is not a participant cannot retrieve a private conversation.
-  - scenario: A participant loses access to conversations when their household access is removed.
+  - scenario: A member starts a conversation, returns the next day and continues it with its context.
+  - scenario: Another member, including a manager, cannot list, read or write in an adult's conversation.
+  - scenario-ref: SB-CHAT-MANAGER-READS-CHILD
+  - scenario: A child opens Chats for the first time; before writing, they see that household managers can read their conversations.
+  - scenario: A manager tries to write, confirm or undo in a child's conversation; nothing happens.
+  - scenario: A member whose household access ended cannot open their conversations.
+  - scenario: A Plan changed after the agents mentioned it; a follow-up question receives the current time.
 uses-terms:
   - TERM-CHAT-THREAD
   - TERM-CHAT-MESSAGE
@@ -17,8 +21,10 @@ uses-terms:
 
 ## Requirement
 
-The product MUST let a participant read their retained web conversations, including stored assistant responses and their provider attribution. It MUST limit each private thread to its participants and their current household access. It MUST NOT accept a new conversation, message or assistant request, on any interface.
+A member MUST be able to start, reopen and continue their own conversations with the agents. Reading MUST follow BR-CHAT-MEMBER-ACCESS: the member alone, or also the household managers when the member is a child, who MUST be told. The product MUST NOT offer conversations between members or with other households.
+
+When a member continues a conversation, the agents MUST use current household information and current permissions, not what an earlier message said.
 
 ## Rationale
 
-Members keep their history. New conversation happens in the family group.
+A conversation is useful later only if it is still private and does not repeat old facts as if they were current.

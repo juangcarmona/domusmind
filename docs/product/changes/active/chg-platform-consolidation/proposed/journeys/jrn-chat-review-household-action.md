@@ -16,7 +16,7 @@ provenance:
 
 ## Intended Outcome
 
-**Deprecated.** JRN-FAMILY-SHOP-FROM-THE-GROUP and JRN-FAMILY-PLAN-FROM-THE-GROUP replace it. Archived records are read through UC-INBOX-CAPTURE-AND-REVIEW.
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 A member turns a supported Plan creation request into a household commitment after reviewing its proposal.
 

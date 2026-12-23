@@ -16,13 +16,14 @@ If the owner rejects either, nothing in this change has to be undone.
 | Finding | Before | Now | Resolution |
 | --- | --- | --- | --- |
 | PRODUCT029, unexplained impact | 15 | 0 | See below |
+| PRODUCT105, rule that nothing uses | 0 | 1 | BR-CHAT-ASSISTANT-READ-ONLY is deprecated. It stays only because OpenSpec cites it |
 | PRODUCT111, low-confidence artifact | 4 | 4 | One belongs to this change and three do not |
 | PRODUCT061, stale citation | 5 | 5 | Kept as history |
 | Errors | 0 | 0 | |
 
-**The 15 impacts.** Three needed new text: BC-CHATS and BC-LISTS here, and BC-HOUSEHOLD-ASSETS in the documents change. One came from a scope constraint that applies to the whole product; its real reach is the next section. The other 11 need no change, now that the explicit exclusions are back and no automatic policy can change household records. Each `change.md` gives the reason beside the exact content that was checked, under `unaffected`. Rewriting more artifacts raised further impacts; those are explained in the same way, 109 entries in total. If the owner chooses option (c) for D1, the reasons for the household areas stop being valid and need a new review.
+**The 15 impacts.** Three needed new text: BC-CHATS and BC-LISTS here, and BC-HOUSEHOLD-ASSETS in the documents change. One came from a scope constraint that applies to the whole product; its real reach is the next section. The other 11 need no change, now that the explicit exclusions are back. The owner's answer to D1 keeps a person's request behind every change, so no automatic policy can change household records. Each `change.md` gives the reason beside the exact content that was checked, under `unaffected`. Rewriting more artifacts raised further impacts; those are explained in the same way, 100 entries in total.
 
-**The four low-confidence artifacts.** CON-PRODUCT-PHASED-ROADMAP is deprecated here, pending D6; its warning ends when this change is applied. QR-AREAS-GAPS-AT-A-GLANCE, QR-MEALS-LOW-EFFORT-PLANNING and UC-MEALS-UPDATE-TEMPLATE come from the original recovery and are unrelated to the platform. They stay drafts for a separate review.
+**The four low-confidence artifacts.** CON-PRODUCT-PHASED-ROADMAP is deprecated here, as the owner decided (D6); its warning ends when this change is applied. QR-AREAS-GAPS-AT-A-GLANCE, QR-MEALS-LOW-EFFORT-PLANNING and UC-MEALS-UPDATE-TEMPLATE come from the original recovery and are unrelated to the platform. They stay drafts for a separate review.
 
 **The five stale citations.** All are in `openspec/changes/archive/2026-12-14-issue-392-product-change/proposal.md`. That archived proposal cites the text it was written against, and updating it would falsify the record. The checks for live documents, `--provider openspec` and `docs/architecture`, report no stale citation. Applying these changes will make more archived citations stale, for the same reason.
 
@@ -33,30 +34,32 @@ Every accepted artifact that mentions Inbox, Chats, Telegram, documents, the ass
 | Artifact | Conflict with the selected direction | Outcome |
 | --- | --- | --- |
 | CON-PRODUCT-CURRENT-SCOPE, CON-PRODUCT-NO-MAGIC-AUTOMATION, CON-PRODUCT-NON-GOALS | Every change needs Inbox approval; Telegram is read-only | Rewritten. Exclusions kept |
-| BC-CHATS, BC-INBOX, BC-LISTS | Requests are staged in Inbox | Rewritten |
+| BC-CHATS, BC-LISTS | Requests are staged in Inbox | Rewritten |
 | UC-TELEGRAM-ASK, FR-TELEGRAM-REPLY, ACT-TELEGRAM-BOT, TERM-TELEGRAM-EXPLICIT-MENTION, TERM-TELEGRAM-GROUP-ANSWER | Change requests are sent to Inbox; a reply never counts | Rewritten. Only the person who asked may answer or confirm |
 | SB-TELEGRAM-ACTION-TO-INBOX, JRN-CHAT-REVIEW-HOUSEHOLD-ACTION | The detour itself | Deprecated and replaced |
-| UC-INBOX-CAPTURE-AND-REVIEW, FR-INBOX-REVIEW, BR-INBOX-REVIEW-AND-EXECUTION, UC-CHAT-USE-CONVERSATIONS, FR-CHAT-MANAGE-THREADS, BR-CHAT-MEMBER-ACCESS and their four terms | New input | Rewritten as archives |
-| FR-INBOX-CAPTURE, FR-INBOX-INTERPRET, LC-INBOX-PROPOSAL, UC-CHAT-ASK-ASSISTANT, FR-CHAT-ASK-ASSISTANT, BR-CHAT-ASSISTANT-READ-ONLY and ten examples | New input, web assistant | Deprecated |
+| Every Inbox artifact: BC-INBOX, its two terms, use case, rule, lifecycle, three functional requirements, quality requirement and ten examples | Inbox itself | Deprecated (D2) |
+| UC-CHAT-ASK-ASSISTANT, UC-CHAT-USE-CONVERSATIONS, FR-CHAT-ASK-ASSISTANT, FR-CHAT-MANAGE-THREADS, BR-CHAT-MEMBER-ACCESS and three terms | Conversations between members, `@dm`, Inbox proposals | Rewritten: private conversations with the agents |
+| BR-CHAT-ASSISTANT-READ-ONLY and two Chats examples | The assistant may only stage proposals | Deprecated |
 | BR-TELEGRAM-CLOSED-AUDIENCE | An outage needs a manager | Rewritten for technical recovery only |
 | UC-TELEGRAM-CONFIGURE-JOB | No step for a missing time zone | Rewritten |
-| QR-TELEGRAM-PRIVACY | Does not mention open offers or the current list | Narrow addition. The ordinary-message rule is unchanged |
-| QR-CHAT-PRIVATE-CONTENT, QR-INBOX-PRIVATE-HOUSEHOLD-DATA, QR-ASSISTANT-PROVIDER-PRIVACY, TERM-ASSISTANT-PROVIDER-TARGET | Refer to retired flows | Rewritten without weakening access |
+| QR-TELEGRAM-PRIVACY | Does not mention open offers, Undo or the current list | Narrow addition. The ordinary-message rule is unchanged |
+| QR-CHAT-PRIVATE-CONTENT, QR-ASSISTANT-PROVIDER-PRIVACY, TERM-ASSISTANT-PROVIDER-TARGET | Refer to retired flows | Rewritten without weakening access |
 | CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES, TERM-ASSET-DOCUMENT | Presume that no document store exists | Rewritten in the documents change |
 | BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY, UC-TELEGRAM-PUBLISH, UC-TELEGRAM-PAIR-GROUP, FR-TELEGRAM-PAIRING, FR-TELEGRAM-PUBLICATION, BR-ASSISTANT-PROVIDER-FALLBACK, FR-ASSETS-REFERENCE-DOCUMENTS | None | Kept |
 | Agenda artifacts | None. Household and member scopes with Day, Week and Month already describe the chosen views | Kept |
 
 ## Current code that no accepted artifact allows
 
-These need a decision or a correction, whichever way the owner decides. The code was read at `120f7799`.
+These need a correction in the text or in the code. The code was read at `120f7799`.
 
 | Behaviour on `main` | Accepted text | Proposed |
 | --- | --- | --- |
-| Shopping changes and own Plans are confirmed in the group | FR-TELEGRAM-REPLY forbids it | Allowed (D1) |
+| Shopping changes and own Plans can be made from the group, always with a confirmation | FR-TELEGRAM-REPLY forbids any change | Allowed. **Changed: shopping is immediate with Undo, which does not exist yet (D1)** |
 | Replies and buttons work without a mention | TERM-TELEGRAM-EXPLICIT-MENTION forbids it | Allowed for the person who asked |
 | Once a manager enables it, any eligible PDF in the group is saved for the family and indexed, including forwarded files | QR-TELEGRAM-PRIVACY and CON-PRODUCT-NON-GOALS forbid it | **Changed: the sender decides (D8)** |
 | An overlapping Plan is refused | Nothing | **Changed: shown, and may be confirmed (D3)** |
-| Inbox and Chats are archives on screen, but their API accepts new input | FR-INBOX-CAPTURE and FR-CHAT-MANAGE-THREADS allow it | **Changed: closed everywhere (D2)** |
+| Inbox is an archive on screen, but its API accepts new input | FR-INBOX-CAPTURE allows it | **Changed: closed everywhere (D2)** |
+| Chats has shared threads, needs `@dm` and stages Inbox proposals | FR-CHAT-ASK-ASSISTANT describes it | **Changed: private conversations with the agents (D2)** |
 | Receiving a document from the group does not write its sharing decision to the ledger that survives a restore | Nothing | **Changed: recorded** |
 
 **A capability would be lost.** Inbox can create timeline notes and Plan reminders. The API for both exists, but no screen that creates them was found. Another way to create them is therefore a condition for [applying the change](change.md#before-applying).
@@ -90,9 +93,9 @@ The previous draft of this change added 19 artifacts. None had been accepted, so
 
 The three changes were applied in order in a throwaway clone on 23 December 2026. Nothing was applied in this repository. The first and third applied cleanly. The second was refused, as it should be: it had checked BC-LISTS and CON-PRODUCT-HOUSEHOLD-FIRST before the first change edited them. **After applying the first change, review those two entries again and refresh them before applying the second.**
 
-Applying the first change makes 78 OpenSpec citations and 37 architecture citations stale. None becomes unresolved, because superseded artifacts are deprecated and not removed.
+Applying the first change makes 80 OpenSpec citations and 37 architecture citations stale. None becomes unresolved, because superseded artifacts are deprecated and not removed.
 
 - **OpenSpec:** `telegram`, `inbox`, `chats`, `lists`, `web-app`, `calendar` and `family` need updated requirements. There is no `documents`, agent, integration or memory spec yet.
-- **Architecture:** the sections that present Inbox and Chats as primary, and every citation of a changed artifact.
-- **Design and public site:** the Chats and Settings surfaces, a new Documents surface, and public pages that promote Inbox.
+- **Architecture:** the sections that describe Inbox and the current Chats, and every citation of a changed artifact.
+- **Design and public site:** the Chats and Settings surfaces, Chats back in the navigation, a new Documents surface, and public pages that promote Inbox.
 - The 23 drift markers already in OpenSpec predate this work and should not be mixed with it.

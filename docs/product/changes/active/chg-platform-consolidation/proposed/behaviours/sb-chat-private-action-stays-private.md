@@ -21,7 +21,7 @@ uses-terms:
 
 ## Intent
 
-**Deprecated.** The web assistant is retired. The privacy obligation remains in QR-CHAT-PRIVATE-CONTENT.
+**Deprecated.** There is no Inbox to copy into. SB-CHAT-PRIVATE-STAYS-PRIVATE keeps the privacy obligation.
 
 Keep private conversation content within its existing access boundary.
 

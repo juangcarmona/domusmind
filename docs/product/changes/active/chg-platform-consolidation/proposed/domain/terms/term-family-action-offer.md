@@ -15,9 +15,9 @@ One exact household change that DomusMind understood from a member's request and
 
 ## Distinguish From
 
-- **Inbox proposal**: a retained record of the earlier review process. An offer expires and belongs to one person.
+- **Immediate change**: small shopping changes are applied at once with Undo and have no offer.
 - **The change itself**: until the owning area applies it, nothing in the household has changed.
 
 ## Usage
 
-An offer names the target, the items or time, and any quantity the member stated. A batch, such as three shopping items, is one offer.
+An offer names the target, the date and time and any other detail the member stated. A new Plan is the first kind of change that uses one.

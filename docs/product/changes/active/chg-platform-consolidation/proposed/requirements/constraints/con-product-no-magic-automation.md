@@ -26,7 +26,7 @@ provenance:
 
 Household records (Plans, Tasks, Routines, List Items and Area ownership) come into existence or change through an explicit decision by a person who may make that change.
 
-A member may make that decision in the family Telegram group: the product shows the exact change and the member who asked for it confirms. No second surface is required.
+A member may make that decision by asking in the family Telegram group or in Chats. A clear request for a small change that can be undone is itself the decision, and the product applies it at once with Undo. Anything else is shown first, and the member who asked confirms once. No second surface is required.
 
 An assistant, agent, schedule, stored memory, instruction or skill may propose. None of them decides, and none of them can widen what the person is allowed to do.
 

@@ -7,11 +7,11 @@ illustrates:
   - UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
   - BR-FAMILY-ACTION-CONFIRMATION
 given:
-  - An offer made to Ana has passed its time limit
-when: Ana confirms it
+  - An offer made to Marcos has passed its time limit
+when: Marcos confirms it
 then:
-  - The list does not change
-  - The bot explains that the offer expired and she can ask again
+  - No Plan is created
+  - The bot explains that the offer expired and he can ask again
 uses-terms:
   - TERM-FAMILY-ACTION-OFFER
 ---

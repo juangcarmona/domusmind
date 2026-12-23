@@ -1,7 +1,7 @@
 ---
 id: BR-FAMILY-ACTION-CONFIRMATION
 type: business-rule
-title: "A family action needs one confirmation from the member who asked"
+title: "A change is applied at once or confirmed once, depending on its consequences"
 status: draft
 applies-to:
   - BC-CHATS
@@ -13,24 +13,39 @@ uses-terms:
 
 ## Rule
 
-- The product MUST show the exact change before applying it. Only the member who asked may confirm, correct or cancel that offer.
-- A confirmation applies to one offer, once, and only before the offer expires. The product checks the member, group audience, policy, permission and target again when it applies the change.
-- A batch is applied completely or not at all.
-- Missing or ambiguous details, such as the list, the hour or two products with the same name, MUST be asked in the same conversation. The product MUST NOT guess them. A quantity or duration that nobody stated stays unstated.
-- The first use in a household needs a manager's consent to the family action policy. A manager who asks may confirm the policy and their displayed change together. Consent to read or publish does not count.
-- If a change cannot be applied, nothing changes, the product says why, and the member may ask again. The product never retries it alone. An applied change never runs again.
-- The household change and the delivery of its receipt are separate outcomes. An uncertain receipt never repeats the change.
+**Which changes are immediate**
+
+- These changes are applied at once: creating a shared shopping list, and adding, removing, marking or unmarking products on one. The reply says exactly what changed and offers Undo.
+- Every other change is shown first and applied after one confirmation. That includes creating a Plan and, if they are supported later, cancelling a Plan or changing people, access or settings.
+- A new kind of change needs confirmation unless an accepted Product Change says that it is small and can be undone completely.
+- An immediate change MUST offer Undo. While Undo is not available for it, it MUST be confirmed instead.
+- The product MUST NOT ask twice for the same decision.
+
+**Asking and deciding**
+
+- Missing or ambiguous details, such as the list, the hour or two products with the same name, MUST be asked in the same conversation. The product MUST NOT guess them or apply an immediate change while one is open. A quantity or duration that nobody stated stays unstated.
+- Only the member who asked may confirm, correct, cancel or undo.
+- The product checks the member, their access and the target when it applies a change. In the group it also checks the audience and the family action policy. A confirmation applies to one offer, once, before it expires.
+- Several items in one request are applied completely or not at all, and undone together.
+- In the group, the first use in a household needs a manager's consent to the family action policy. A manager who asks may accept the policy and their own change together. Consent to read or publish does not count.
+
+**Undo and failures**
+
+- Undo reverses only what that request changed. If someone changed the same item since, the product says so and leaves their change alone.
+- If a change or Undo cannot be applied, nothing changes, the product says why, and the member may ask again. The product never retries it alone.
+- A repeated message, button press or delivery never applies a change twice. An uncertain receipt never repeats it.
 
 ## Rationale
 
-A decision made in the conversation needs the same protection that Inbox review gave: one person decides, on something exact, and the owning area still checks it.
+On 23 December 2026 the owner decided that not everything needs confirmation and not everything is automatic. Adding or removing milk is trivial. Cancelling an event or creating a user is not. What can be undone easily needs less ceremony.
 
 ## Examples
 
-- Ana asks for milk and nougat. Luis presses the button; nothing happens and Ana's offer stays open.
-- The list was archived after the offer. Ana confirms; nothing is added and she is told why.
-- "Tengo ensayo a las 8" could be morning or evening, so the product offers both.
+- Ana writes "añade leche y turrón". Both are added, and the reply offers Undo.
+- "Quita la leche" matches two products, so the bot asks which one before it removes anything.
+- "Tengo ensayo a las 8" could be morning or evening. The bot offers both, shows the Plan and waits for one confirmation.
+- Ana presses Undo after Luis marked the nougat as bought. Nothing is undone, because the request is undone as a whole, and she is told that Luis changed the nougat.
 
 ## Exceptions
 
-None. A change applied immediately with a real Undo would need its own Product Change.
+None.

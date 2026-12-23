@@ -11,6 +11,7 @@ governed-by:
   - BR-DOCUMENT-ANSWER-EVIDENCE
   - BR-DOCUMENT-ACCESS-INTERSECTION
   - BR-TELEGRAM-CLOSED-AUDIENCE
+  - BR-CHAT-MEMBER-ACCESS
 uses-terms:
   - TERM-DOCUMENT
   - TERM-EVIDENCE-CITATION
@@ -23,11 +24,11 @@ Get a fact from the household's paperwork without searching for the file, and ch
 
 ## Trigger
 
-A linked member mentions the bot in the family group with a question, or a member asks in Documents about a document the whole group may not see.
+A linked member mentions the bot in the family group with a question, or a member asks the agents in a private conversation in Chats.
 
 ## Preconditions
 
-In the group, the audience is verified and a manager has allowed document answers there. In Documents, the member may read the document.
+In the group, the audience is verified and a manager has allowed document answers there. In Chats, the member may read the document.
 
 ## Main Flow
 

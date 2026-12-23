@@ -6,9 +6,11 @@ status: active
 quality-attribute: confidentiality
 applies-to:
   - UC-CHAT-USE-CONVERSATIONS
+  - UC-CHAT-ASK-ASSISTANT
 verification:
-  - scenario: An authenticated member outside a private thread cannot retrieve its thread metadata, messages or assistant responses.
-  - scenario: A member whose household access ended cannot read any retained thread.
+  - scenario: Another authenticated member, including a manager, cannot retrieve the metadata, messages or assistant responses of an adult's thread.
+  - scenario: A member who is not a manager cannot retrieve a child's thread.
+  - scenario: The assistant's household queries for a response are limited by the invoking member's existing access.
 uses-terms:
   - TERM-CHAT-THREAD
   - TERM-CHAT-MESSAGE
@@ -17,8 +19,8 @@ uses-terms:
 ---
 ## Requirement
 
-Private conversation content and assistant responses MUST be available only to authorized thread participants. Retained private content MUST NOT be used to answer the family group, given to an agent or copied to another household record.
+Private conversation content and assistant responses MUST be available only to the member who owns the thread and, when that member is a child, to household managers. Assistant queries MUST respect the invoking member's existing household-data permissions. Text from a private conversation MUST NOT reach the family group, any other member, another conversation, agent operating history, telemetry or logs. A change made from it appears in its own area without the conversation.
 
 ## Measurement
 
-For every private-thread read path, automated authorization scenarios verify that nonparticipants and members without household access receive no conversation content. A search of group answers, agent requests and agent memory after a marked test finds no private-thread text.
+For every private-thread read and write path, automated authorization scenarios verify that nobody outside BR-CHAT-MEMBER-ACCESS receives conversation content. Assistant-query scenarios verify that provider context includes only information the invoking member may access. A search of group answers, agent records and logs after a marked test finds no private text.

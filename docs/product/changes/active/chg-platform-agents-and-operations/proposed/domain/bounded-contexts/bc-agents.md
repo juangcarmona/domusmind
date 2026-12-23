@@ -22,6 +22,6 @@ An **agent** acts under a **named agent grant** or an admitted request. An **age
 
 ## External Relationships
 
-- Chats admits family requests and delivers results to the group.
+- Chats admits requests and delivers results to the conversation that asked.
 - Knowledge and memory supplies permitted passages and memory.
 - Home Assistant keeps the state of homes and devices.

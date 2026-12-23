@@ -24,7 +24,7 @@ uses-terms:
 
 ## Intent
 
-**Deprecated.** Web conversations no longer stage proposals. SB-FAMILY-ACTION-BATCH-CONFIRMED shows the replacement.
+**Deprecated.** Chats no longer stages proposals. SB-FAMILY-ACTION-OVERLAP shows how a Plan is confirmed.
 
 Save proposal-entry effort while leaving review and Calendar validation with their existing owners.
 

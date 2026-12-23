@@ -15,9 +15,9 @@
       ],
       "disposition": "Changed",
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
-      "targetArtifacts": "UC-INBOX-CAPTURE-AND-REVIEW, UC-CHAT-USE-CONVERSATIONS, FR-INBOX-REVIEW, FR-CHAT-MANAGE-THREADS",
-      "kept": "Inbox and Chats become readable archives. Unlike the source, the archive also closes the API, so no second approval path remains (D2).",
-      "notCarried": "Its archive journey; a use case is enough."
+      "targetArtifacts": "UC-CHAT-ASK-ASSISTANT, UC-CHAT-USE-CONVERSATIONS, FR-CHAT-ASK-ASSISTANT, FR-CHAT-MANAGE-THREADS",
+      "kept": "Requests finish in the conversation, as proposed. The owner then went further (D2): Inbox disappears, and Chats becomes private conversations with the agents.",
+      "notCarried": "The two readable archives."
     },
     {
       "repo": "domusmind",
@@ -34,7 +34,7 @@
       "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
       "targetArtifacts": "UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, BR-DOCUMENT-ANSWER-EVIDENCE, LC-DOCUMENT-READINESS",
       "kept": "Page citations, household dates, \"planned is not eaten\", and missing evidence never reported as absence.",
-      "notCarried": "\"No web question interface\" is narrowed for restricted documents (D9)."
+      "notCarried": "\"No web question interface\": private questions would go through Chats (D9)."
     },
     {
       "repo": "domusmind",
@@ -156,8 +156,8 @@
       "disposition": "Retained",
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
       "targetArtifacts": "UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION, BR-FAMILY-ACTION-CONFIRMATION, LC-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-POLICY, TERM-CURRENT-LIST, FR-TELEGRAM-HOUSEHOLD-ACTIONS",
-      "kept": "Its rules were prose; they are now a rule, a lifecycle and examples.",
-      "notCarried": "The source left overlapping Plans open; here they are shown and may be confirmed (D3). Typed confirmation codes are not carried over."
+      "kept": "Its rules were prose; they are now a rule, a lifecycle and examples. Shopping changes become immediate with Undo, and products can also be removed (D1). Overlapping Plans are shown and may be confirmed (D3).",
+      "notCarried": "Confirmation before every shopping change. Typed confirmation codes are not carried over."
     },
     {
       "repo": "domusmind",
@@ -191,8 +191,8 @@
       "disposition": "Deferred",
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
       "targetArtifacts": "None",
-      "kept": "Private Telegram chat stays outside the product (D4).",
-      "notCarried": "To be reconsidered after #387 proves grant and revocation. Its instruction to capture changes in DomusMind is superseded."
+      "kept": "Its need, asking in private, is met by Chats in the web app (D2, D4).",
+      "notCarried": "The private Telegram chat stays outside the product. Its instruction to capture changes in DomusMind is superseded."
     },
     {
       "repo": "domusmind",
@@ -332,7 +332,7 @@
       "targetChange": "CHG-PLATFORM-CONSOLIDATION",
       "targetArtifacts": "BR-DIRECT-READS-WITHOUT-AGENTS, BR-HOUSEHOLD-CONTENT-PROCESSING, UC-TELEGRAM-ASK",
       "kept": "Agenda and lists answer when agents are down. The previous draft had lost this.",
-      "notCarried": "Its separate actor, and addressing Shepherd by name. **Widened:** the source allows only a local model; D5 would also allow a hosted provider that a manager chose."
+      "notCarried": "Its separate actor, and addressing Shepherd by name. **Widened:** the source allows only a local model; the owner also allows a hosted provider that a manager chose, except for documents (D5)."
     },
     {
       "repo": "herd",

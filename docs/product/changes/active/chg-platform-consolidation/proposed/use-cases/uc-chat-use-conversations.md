@@ -1,7 +1,7 @@
 ---
 id: UC-CHAT-USE-CONVERSATIONS
 type: use-case
-title: "Read retained web conversations"
+title: "Keep and continue private conversations"
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 bounded-context: BC-CHATS
@@ -14,31 +14,32 @@ uses-terms:
 
 ## Goal
 
-Read an earlier web conversation, including any assistant responses in it.
+Return to an earlier conversation with the agents and continue it with its context.
 
 ## Trigger
 
-A participant opens the conversation archive from Settings or an existing link.
+A member opens Chats in the web app.
 
 ## Preconditions
 
-- The member is authenticated and has access to the household.
-- The member participated in the conversation.
+The member is signed in and has access to the household.
 
 ## Main Flow
 
-1. The member opens a conversation they participated in.
-2. They read its messages. Assistant responses show which provider produced them.
+1. The member sees their own conversations and opens one, or starts a new one.
+2. They read what was asked, answered and changed.
+3. They write again, and the agents take the earlier messages of that conversation into account.
 
 ## Alternative Flows
 
-- To talk or ask something new, the member uses the family group. The archive has no message box and no assistant.
+- A household manager opens a child's conversations: they can read them and nothing else.
+- Something the agents said earlier has changed since: the new answer uses the current household record, not the earlier message.
 
 ## Failure Conditions
 
-- A member who did not participate cannot read a private conversation or learn that it exists.
-- A member without access to the household cannot read its conversations.
+- Someone who may not read it opens the link: they learn neither its content nor that it exists.
+- The member loses access to the household: they cannot open their conversations in it.
 
 ## Postconditions
 
-Reading changes nothing and starts no inference.
+The conversation is kept for this member, and household managers can read it if the member is a child.

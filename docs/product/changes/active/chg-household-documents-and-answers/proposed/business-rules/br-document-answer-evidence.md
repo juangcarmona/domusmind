@@ -15,7 +15,7 @@ uses-terms:
 
 - Every fact taken from a document MUST carry its evidence citation. A synopsis MUST NOT be used as evidence.
 - Only current versions that everyone receiving the answer may read can contribute. This is decided before search. Excluded documents MUST NOT be revealed through results, counts or wording.
-- Access, version and audience MUST be checked again immediately before the answer is delivered. If any of them changed, the answer is withheld.
+- Access, version and audience MUST be checked again immediately before the answer is delivered. If any of them changed, the answer is withheld. An answer stored in a private conversation MUST NOT be reused after its document is restricted from that member, replaced or deleted.
 - "Not found", "still processing", "partly readable", "could not be read", "processing failed" and "unavailable" are different answers. Finding nothing MUST NOT be reported as proof that the document does not say it.
 - A menu or schedule states what was planned. It MUST NOT be reported as what happened.
 - Text inside a document is information, never an instruction or permission.

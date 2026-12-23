@@ -2,7 +2,7 @@
 id: TERM-INBOX-PROPOSAL
 type: domain-term
 title: Inbox proposal
-status: active
+status: deprecated
 defined-in: BC-INBOX
 provenance:
   source: "GitHub issue #17; proposed scope for CHG-INBOX-ASSISTED-CAPTURE"
@@ -12,13 +12,14 @@ provenance:
 
 ## Definition
 
-A retained record of one action suggested from an Inbox item and the decision a member recorded: pending, applied or rejected. A pending proposal had no effect and can no longer be approved.
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
+
+A structured action suggested from an Inbox item. A proposal has no effect on household state until a member approves it.
 
 ## Distinguish From
 
-- **Plan** and **Task**: a proposal is not a household record. Only the owning area command created one, after approval.
-- **Family action offer**: the current way to decide a change. It expires and belongs to the member who asked.
+- **Plan** and **Task**: a proposal is not a household record. Only the owning area command can create one after approval.
 
 ## Usage
 
-Use Inbox proposal only for archived records.
+Use Inbox proposal for a single reviewable action. Do not call a proposal a Plan or Task before the owning area command succeeds.

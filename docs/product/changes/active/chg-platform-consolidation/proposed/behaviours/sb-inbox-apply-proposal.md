@@ -23,7 +23,7 @@ uses-terms:
 
 ## Intent
 
-**Deprecated.** The archive accepts no new capture or approval; FR-INBOX-REVIEW defines what remains readable.
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Give the member a traceable result once the owning area completes the action.
 
