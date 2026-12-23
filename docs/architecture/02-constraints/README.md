@@ -25,7 +25,7 @@ The Graph constraint derives from:
 ## Product constraints
 
 These are owned by the product model; only their architectural consequence is stated
-here.
+here. They are accepted constraints, not delivered behaviour: see [what is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
 | Constraint | Architectural consequence | Negotiable |
 | --- | --- | --- |

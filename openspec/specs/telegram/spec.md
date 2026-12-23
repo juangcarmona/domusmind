@@ -110,7 +110,7 @@ Telegram requests to change household records SHALL direct the person to authent
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
 <!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:0e597f4ff74f248446f30da58e00fedb23b5ee573c6b1ccf6e367b2464a148b8" -->
 <!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
-<!-- pdac-drift ids="FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION, FR-TELEGRAM-REPLY, SB-TELEGRAM-ACTION-TO-INBOX" summary="Spec sends every change to Inbox; in the model the member finishes it in the same conversation, at once with Undo or with one confirmation (#459, #460, #461)" -->
+<!-- pdac-drift ids="FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION, FR-TELEGRAM-REPLY, SB-TELEGRAM-ACTION-TO-INBOX" summary="Spec sends every change to Inbox, although the running bot already confirms shopping changes and a member's own Plans in the group; in the model the member finishes it in the same conversation, at once with Undo or with one confirmation (#459, #460, #461)" -->
 
 #### Scenario: A request to create a Plan creates no record
 
@@ -198,7 +198,7 @@ Before use and job enablement, the product SHALL disclose group visibility, Tele
 
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:d7255dbf9bc7be54e4a30cebb935eb7c0b8176afefb905d00d9dc55c7e20e944" -->
 <!-- pdac:cite id="SB-TELEGRAM-ORDINARY-MESSAGE" digest="sha256:9d1541cecda8115f30022ac911281e6b00b12c4cee8422fed4248dca937ad20c" -->
-<!-- pdac-drift ids="QR-TELEGRAM-PRIVACY, BR-CHAT-MEMBER-ACCESS, BR-RECENT-MESSAGES, SB-TELEGRAM-ORDINARY-MESSAGE" summary="Spec keeps no Telegram history; the model keeps requests and answers until someone in the conversation deletes them, and the last 100 messages of each conversation" -->
+<!-- pdac-drift ids="QR-TELEGRAM-PRIVACY, BR-CHAT-MEMBER-ACCESS, BR-RECENT-MESSAGES, SB-TELEGRAM-ORDINARY-MESSAGE" summary="Spec keeps no Telegram history; the model keeps requests and answers until an adult in the conversation deletes them, or a manager when only children are in it, and the last 100 messages of each conversation" -->
 
 #### Scenario: Retention expires content and metadata separately
 

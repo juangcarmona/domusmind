@@ -48,7 +48,7 @@ bound provider identity. The current implementation is listed below as a deliver
 
 | Risk or debt | Architectural impact | Evidence | Priority | Mitigation or decision |
 | --- | --- | --- | --- | --- |
-| Debt: OpenSpec specs lag the accepted product model; 44 `pdac-drift` markers across 9 specs under `openspec/specs/` | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
+| Debt: OpenSpec specs lag the accepted product model; 45 `pdac-drift` markers across 9 specs under `openspec/specs/` | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
 | Debt: the `recipe-management` OpenSpec change is still active although all 49 of its tasks are done and recipe management is delivered | OpenSpec's current specs do not include delivered behaviour | [`openspec/changes/recipe-management/tasks.md`](../../../openspec/changes/recipe-management/tasks.md), [`RecipesController.cs`](../../../src/backend/DomusMind.Api/Controllers/RecipesController.cs) | Medium | Archive the change into `openspec/specs/` |
 | Debt: required status checks on `main` are only `backend build`, `webapp build`, `Validate Astro site` and the two CodeQL analyses; `product model` (product-ci) and `architecture docs` (docs-ci) are not required | Product-model validity, OpenSpec citations and architecture citations can regress on `main` | `gh api repos/juangcarmona/domusmind/branches/main/protection/required_status_checks`, [`product-ci.yml`](../../../.github/workflows/product-ci.yml), [`docs-ci.yml`](../../../.github/workflows/docs-ci.yml) | Medium | Add both checks to branch protection |
 | Debt: list changes are not pushed to other open clients | A product quality requirement is unmet (see [10 Quality requirements](../10-quality-requirements/README.md#list-changes-reach-the-whole-household)) | [`package.json`](../../../src/web/app/package.json), [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) | Medium | Decide on a push or polling mechanism; record it as an ADR |
@@ -66,7 +66,9 @@ bound provider identity. The current implementation is listed below as a deliver
 | Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
-| Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | Shared threads between members, an `@dm` assistant that stages Inbox proposals, and the Inbox module | #439 |
+| The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
+| Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |
+| Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | On screen, Chats and Inbox are read-only archives. The API still accepts shared threads, `@dm` questions and Inbox proposals | #439 |
 
 <!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:c753415f3267c9096703bf9adaeb63ea2d2850cb627bae757c56240fdab6a798" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:0c4c8393236e6bab9afe199664fd33ec94c3a679db3d1d0536b3460b423a3770" -->

@@ -15,6 +15,8 @@ This proposed decision records a separate private Shepherd experiment. Its secon
 
 The shared group candidate and specialist were exercised with synthetic household and Telegram inputs. [The later ingress transfer proposal](../07-deployment-view/README.md#possible-future-transfer-of-telegram-ingress) remains open for review. Private reading and revocation under #387 retain their own acceptance.
 
+**Note, 23 December 2026.** `CHG-PLATFORM-CONSOLIDATION` defines one DomusMind bot for every conversation and retires Inbox. It no longer supports the second bot or the Inbox approval proposed here. [#445](https://github.com/juangcarmona/domusmind/issues/445) must replace or withdraw this proposal.
+
 ## Context
 
 ADR-0014 assigns reception and publication of the existing family bot to DomusMind. The original request for this proposal put scheduled family Agenda first and a private agent conversation second. Herd's local commit 1d1b831 explores a common Telegram entry point, authorized adapters and managed triggers. That proposal includes group flows which need permissions and product behavior beyond the current family contract.

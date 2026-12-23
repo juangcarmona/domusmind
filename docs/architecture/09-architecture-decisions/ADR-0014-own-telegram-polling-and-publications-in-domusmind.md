@@ -9,6 +9,8 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0014: Own Telegram polling and publications in DomusMind
 
+> **Note, 23 December 2026.** The product definition now allows conversation history and household changes in Telegram. This decision stays in force until a successor is accepted. See [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 ## Context
 
 The owner juangcarmona accepted this decision through the architecture supervision delegated in [#391, comment 7682902531](https://github.com/juangcarmona/domusmind/issues/391#issuecomment-7682902531), as recorded in [PR #404 review 6323647037](https://github.com/juangcarmona/domusmind/pull/404#pullrequestreview-6323647037). PR #403 accepted the Telegram product contract; neither PR implements Telegram runtime. This ADR supersedes no existing decision.

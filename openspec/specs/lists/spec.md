@@ -297,6 +297,8 @@ At least one of these fields must be provided. Fields not included are left unch
 
 <!-- pdac:cite id="BR-LISTS-ITEM-NAME-REQUIRED" digest="sha256:5293bba721343a22f68c8e4c51ca3aeffe8c22bbb7bc27b7362d67738cc0ac77" -->
 
+<!-- pdac-drift ids="BC-LISTS, BR-FAMILY-ACTION-CONFIRMATION, BC-INBOX" summary="Spec stages an assistant's update as an Inbox proposal; the model has retired Inbox, and a change that cannot be undone is confirmed once by the member who asked" -->
+
 #### Scenario: Household updates an item's name
 
 - GIVEN a list item exists
