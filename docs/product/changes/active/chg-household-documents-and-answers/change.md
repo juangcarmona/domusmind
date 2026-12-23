@@ -67,7 +67,7 @@ unaffected:
   - id: BC-LISTS
     cause: CON-PRODUCT-HOUSEHOLD-ASSETS-BOUNDARIES
     relationship: applies-to
-    digest: sha256:7a770f21b03b8d0f769f46552bc0ef53fd885d5ce0ab41d081d831d2aa74ae4c
+    digest: sha256:bd0f492e6188f760d1ffe0a07797473807864bda3812a8208e1945b1b14a88ec
     cause-digest: sha256:43dbe54add3e3629b54b8e1861aba862b6db564b2d46108fbd3249ee3fea9e66
     reason: "The boundary with this area is unchanged. Only the owner of stored files is now named."
   - id: BC-RESPONSIBILITIES
@@ -85,7 +85,7 @@ unaffected:
   - id: CON-PRODUCT-HOUSEHOLD-FIRST
     cause: BC-HOUSEHOLD-ASSETS
     relationship: applies-to
-    digest: sha256:c8abe3f8c03538b49288c014a327aa3da0f2cf0d44ea2c091aee99d34f8f663a
+    digest: sha256:40c8628e2f44fba175c52ed382f24022d58756b9784aeb6d53fc21b0348a2792
     cause-digest: sha256:82904ffb4ca82be94cedc81bbda176051106fbb97218f2fd5a957e712bbd8995
     reason: "The obligation concerns asset records, access and history. Stored files belong to Household Documents."
   - id: QR-ASSETS-HOUSEHOLD-PRIVACY
@@ -184,7 +184,7 @@ A member saves a document once. The family finds it, controls who may read it, a
 
 ## Rationale
 
-This change restores the 25 artifacts that CHG-HOUSEHOLD-DOCUMENTS-001 proposed to add. Its edit to CON-PRODUCT-CURRENT-SCOPE is now part of [the platform change](../chg-platform-consolidation/change.md). It also covers the other document proposals; the [source map](../chg-platform-consolidation/source-map.md) lists them. Corrections made while restoring:
+This change restores the 25 artifacts that CHG-HOUSEHOLD-DOCUMENTS-001 proposed to add. Its edit to CON-PRODUCT-CURRENT-SCOPE is now part of [the platform change](../../completed/chg-platform-consolidation/change.md). It also covers the other document proposals; the [source map](../../completed/chg-platform-consolidation/source-map.md) lists them. Corrections made while restoring:
 
 - **Malware scanning is no longer claimed (D10).** The proposal required it in one artifact and said in another that it did not exist.
 - **Replacement is stated plainly.** Earlier bytes may be retained, but members have no history browser.

@@ -11,15 +11,15 @@ when: A person posts an ordinary message without an actual mention of the paired
 then:
   - No model is invoked
   - No household data is queried
-  - No message content is ingested into DomusMind history or retained operational content
+  - The message is not added to the conversation history; it stays only among the last 100 recent messages
   - No assistant answer is produced for that message
 uses-terms:
   - TERM-TELEGRAM-EXPLICIT-MENTION
 ---
 ## Intent
 
-Pairing is not consent for passive listening or full-history mirroring.
+What people say to each other starts nothing. DomusMind keeps the last 100 messages so that an agent can look back if someone later asks for something.
 
 ## Boundaries
 
-Minimal transport eligibility filtering is not model processing or permission to retain ordinary content. An independently authorized scheduled publication is not a reply to this ordinary message.
+Keeping recent messages does not permit an agent to read them without a request (BR-RECENT-MESSAGES). An independently authorized scheduled publication is not a reply to this ordinary message.

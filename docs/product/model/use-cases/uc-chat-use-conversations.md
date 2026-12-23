@@ -1,7 +1,7 @@
 ---
 id: UC-CHAT-USE-CONVERSATIONS
 type: use-case
-title: Household members use conversations
+title: "Keep and continue private conversations"
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 bounded-context: BC-CHATS
@@ -14,36 +14,32 @@ uses-terms:
 
 ## Goal
 
-Coordinate with household members through a persistent conversation.
+Return to an earlier conversation with the agents and continue it with its context.
 
 ## Trigger
 
-A household member opens Chats or starts a conversation with household members.
+A member opens Chats in the web app.
 
 ## Preconditions
 
-- The member is authenticated and has access to the household.
-- A conversation's participants belong to that household.
+The member is signed in and has access to the household.
 
 ## Main Flow
 
-1. The member opens a conversation they participate in or creates a conversation with household members.
-2. The member reads the conversation history available to them.
-3. The member posts a text message.
-4. The message appears in the conversation for its participants.
+1. The member sees their own conversations and opens one, or starts a new one.
+2. They read what was asked, answered and changed.
+3. They write again, and the agents take the earlier messages of that conversation into account.
 
 ## Alternative Flows
 
-- A member may start a private conversation with selected household members instead of a household group conversation.
-- A member may address `@dm` in a message to ask a question; the assistant behavior is described by UC-CHAT-ASK-ASSISTANT.
+- A household manager opens a child's conversations: they can read them and nothing else.
+- Something the agents said earlier has changed since: the new answer uses the current household record, not the earlier message.
 
 ## Failure Conditions
 
-- A member who is not a participant cannot read or post to a private conversation.
-- A member without access to the household cannot read or post in its conversations.
-- The product rejects a conversation that includes a person from another household.
+- Someone who may not read it opens the link: they learn neither its content nor that it exists.
+- The member loses access to the household: they cannot open their conversations in it.
 
 ## Postconditions
 
-- A posted message is retained in its conversation history.
-- Only authorized participants can access a private conversation and its messages.
+The conversation is kept for this member, and household managers can read it if the member is a child.

@@ -2,7 +2,7 @@
 id: SB-CHAT-STAGE-PLAN-PROPOSAL
 type: structured-behaviour
 title: A household Chat stages a Plan proposal for review
-status: active
+status: deprecated
 illustrates:
   - UC-CHAT-ASK-ASSISTANT
   - UC-INBOX-CAPTURE-AND-REVIEW
@@ -23,6 +23,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Chats no longer stages proposals. SB-FAMILY-ACTION-OVERLAP shows how a Plan is confirmed.
 
 Save proposal-entry effort while leaving review and Calendar validation with their existing owners.
 

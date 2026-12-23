@@ -2,7 +2,7 @@
 id: SB-INBOX-UNAUTHORIZED-PROPOSAL
 type: structured-behaviour
 title: A person without household access cannot approve a proposal
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -18,6 +18,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Keep a proposal within the household access boundary that already governs its action.
 

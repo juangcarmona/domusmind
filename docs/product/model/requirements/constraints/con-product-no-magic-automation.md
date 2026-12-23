@@ -24,22 +24,28 @@ provenance:
 
 ## Constraint
 
-Household records (Plans, Tasks, Routines, List Items and Area ownership) come into existence through an explicit household decision. Assistant capabilities follow the household's existing structure and rules.
+Household records (Plans, Tasks, Routines, List Items and Area ownership) come into existence or change through an explicit decision by a person who may make that change.
+
+A member may make that decision by asking in a Telegram conversation or in Chats. A clear request for a small change that can be undone is itself the decision, and the product applies it at once with Undo. Anything else is shown first, and the member who asked confirms once. No second surface is required.
+
+An assistant, agent, schedule, stored memory, instruction or skill may propose. None of them decides, and none of them can widen what the person is allowed to do.
+
+Agents may post notices and proposals on their own initiative (BR-AGENT-INITIATIVE). A proposal changes nothing until a person who may make that change accepts it.
+
+What people say to each other in a Telegram conversation starts nothing. DomusMind keeps only its last 100 text messages, and an agent may open them only to answer a request made there (BR-RECENT-MESSAGES). A request starts with a real mention of the bot, or with any message when only one person is in the conversation. Files sent to a conversation are treated the same way, unless an accepted Household Documents rule defines how their sender decides to save one.
+
+A separately enabled publication may read and send an approved result. It never changes household records.
 
 Public claims must not promise AI capabilities the product cannot deliver.
 
-In web Chats, the assistant responds only after explicit `@dm` invocation and uses information the invoking member may access. For a supported action request, it may ask clarifying questions and stage a proposal in Inbox. It cannot directly invoke a household domain command. Each resulting record requires explicit Inbox approval and the owning area's authorization and validation. Assistant proposals are not created from private Chat content.
-
-In the paired Telegram family group, eligible original text messages with an actual mention of that bot anywhere may receive an authorized group-visible answer. A separately enabled job may initiate a read-only publication under explicit producer, scope, audience and timing authority. Both paths recheck closed audience and integration grants. Telegram action requests direct the person to authenticated Inbox capture; no group message, pairing or schedule approves household changes. Transport retries reuse the produced result and cannot repeat inference or domain actions.
-
 ## Rationale
 
-Trust in a shared household system depends on the household recognizing every item as something someone decided. The product's value is shared clarity and visible responsibility.
+People trust a shared household system when they recognise every item as something someone decided. Making that decision where the request started keeps the control and removes the repeated work.
 
 ## Consequences
 
 - Tasks are created explicitly and never from plans or meals automatically; imported external calendar entries never become plans; list items never become tasks; routines are shown, not turned into tasks.
-- AI-assisted interpretation may propose Plan creation or updates, Tasks, Plan reminders, Timeline Notes and List Item additions or updates through Inbox, but every household record still requires a person's explicit decision.
-- Chats answers are grounded in authorized information and does not write to domain records; action proposals require Inbox review.
-- Provider routing is ordered, visible and limited to retryable provider failures; no fallback conceals a valid answer or an authorization or domain-validation result.
 - Shopping lists generated from meal plans happen only when the household asks for them.
+- The owning area keeps its authorization and validation rules, whichever surface the decision came from.
+- Provider routing is ordered, visible and limited to retryable provider failures; no fallback conceals a valid answer or an authorization or validation result.
+- Repeating a message, a button press or a delivery cannot repeat a household change.

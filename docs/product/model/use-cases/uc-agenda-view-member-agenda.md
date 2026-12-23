@@ -12,6 +12,7 @@ governed-by:
   - "BR-AGENDA-MEMBER-SCOPE-PLANS"
   - "BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY"
   - "BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY"
+  - "BR-CHILD-INFORMATION-OPEN-TO-MANAGERS"
   - "BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY"
   - "BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT"
 uses-terms:
@@ -44,13 +45,13 @@ The person taps a household member in the Agenda, or follows a link to that pers
 
 ## Main Flow
 
-1. DomusMind shows that person's tasks, the plans they take part in plus household plans without participants (decided: Q-0041), routines for them or the household they are responsible for, temporal list items, and, when viewing their own scope, their imported external entries within the window (observed: agenda.md; calendar spec).
+1. DomusMind shows that person's tasks, the plans they take part in plus household plans without participants (decided: Q-0041), routines for them or the household they are responsible for, temporal list items, and, when viewing their own scope or when a household manager views a child's, that person's imported external entries within the window (observed: agenda.md; calendar spec).
 2. In Day mode it shows a timeline: timed plans as blocks by start and duration from the earliest relevant time (06:00 to 23:00 at least), an all-day lane above, and tasks, routines and list items in a compact non-timed section (observed: agenda.md).
 3. External entries carry a source label such as "Outlook" and are read-only (observed: calendar spec).
 
 ## Alternative Flows
 
-- 1a. One of the person's connections is stale: opening the Agenda triggers a catch-up sync (observed: calendar spec).
+- 1a. One of the person's connections is stale: opening their own Agenda triggers a catch-up sync (observed: calendar spec). A manager opening a child's Agenda triggers none and sees the entries already imported.
 - 2a. Week mode shows plans as time blocks with compact task and routine lanes (observed: agenda.md, Week).
 
 ## Failure Conditions

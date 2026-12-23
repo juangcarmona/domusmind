@@ -1,7 +1,7 @@
 ---
 id: TERM-TELEGRAM-GROUP-ANSWER
 type: domain-term
-title: "Group-visible answer"
+title: "Answer in a Telegram conversation"
 status: active
 defined-in: BC-CHATS
 synonyms: []
@@ -10,14 +10,15 @@ uses-terms:
   - TERM-TELEGRAM-EXPLICIT-MENTION
   - TERM-TELEGRAM-ATTRIBUTION
 ---
+
 ## Definition
 
-A transiently produced text answer to an eligible person's explicit bot mention, sent back to the same paired group for the entire verified audience. It uses only information within the sender's current access, the integration's explicit scope and permission to disclose to every recipient.
+An answer, in text or in another form that an accepted requirement allows, to a member's request in a Telegram conversation, sent to that same conversation and suitable for everyone in it. It uses only information within the member's current access and allowed for every person who receives it.
 
 ## Distinguish From
 
-A private answer is not safe to post merely because its requester can read it. A stored web assistant response is conversation history; this answer is not.
+An answer in one conversation is not safe in another merely because the same person asked. A reminder, notice or publication is not an answer.
 
 ## Usage
 
-Supported reads concern group-shareable household Agenda, Tasks, Lists and Areas through existing authorized operations. Unsupported or unauthorized questions receive no household-data disclosure. Answers identify their requester and producer without exposing credentials.
+Supported reads concern the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. In a conversation whose people may all read something more restricted, that can be used too. Another accepted requirement may add a read, such as answers from documents or home readings. Every answer starts with the name of the agent that produced it.

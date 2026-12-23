@@ -1,7 +1,7 @@
 ---
 id: UC-TELEGRAM-ASK
 type: use-case
-title: "Ask the bot a household question in the family group"
+title: "Ask DomusMind a question in Telegram"
 status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors:
@@ -10,41 +10,48 @@ bounded-context: BC-CHATS
 governed-by:
   - BR-TELEGRAM-CLOSED-AUDIENCE
   - BR-TELEGRAM-DELIVERY
+  - BR-DIRECT-READS-WITHOUT-AGENTS
+  - BR-HOUSEHOLD-CONTENT-PROCESSING
 uses-terms:
   - TERM-TELEGRAM-EXPLICIT-MENTION
   - TERM-TELEGRAM-GROUP-ANSWER
   - TERM-TELEGRAM-ATTRIBUTION
-  - TERM-INBOX-PROPOSAL
 ---
+
 ## Goal
 
-Get a useful answer visible to the closed family group without disclosing personal-only information or changing household records.
+Get a useful answer in the conversation where the question came up, suitable for everyone in it.
 
 ## Trigger
 
-A bound, authorized person mentions the actual paired bot anywhere in an original text message in the paired group.
+A linked member mentions the bot in one of the household's Telegram conversations, or writes to it in a conversation where they are the only person.
 
 ## Preconditions
 
-The pairing, audience and integration grants are current. The sender is identifiable, not anonymous, forwarded, unbound or another bot. The operation and every disclosed datum are authorized for the sender, integration and entire audience.
+Every person in the conversation is a known, linked member. The member may read what they ask for.
 
 ## Main Flow
 
-1. DomusMind identifies the bot mention and checks the update's identity before any model use.
-2. It checks sender, integration and current closed-audience authority.
-3. It reads relevant group-shareable household Agenda, Tasks, Lists or Areas using existing authorized operations and minimized context.
-4. It produces an answer grounded only in those results.
-5. It rechecks authority and sends the attributed result to the same group, exposing the delivery outcome without durable content history.
-6. It erases transient invocation and reply content after completion, within the absolute retention limit.
+1. DomusMind checks the member and the people in the conversation before any model is used.
+2. It works out what is asked and which agent should answer.
+3. It reads only what everyone in the conversation may see.
+4. It answers there, starting with the agent's name, for example "Shepherd:".
+5. The question and the answer are added to the history of that conversation.
 
 ## Alternative Flows
 
-Ordinary messages cause no model invocation, domain read or history ingestion. Missing details require a new explicit text invocation that restates the necessary context; no cross-message Telegram conversation memory is retained. A request to change a household record directs the person to capture it in authenticated Inbox and approve any resulting proposal there; no Telegram content is automatically copied and no proposal is automatically staged.
+- The request depends on what was just being said: the agent opens the recent messages of that conversation, and its answer says so.
+- A detail is still missing: the agent asks, and the same person answers by replying.
+- The member asks for a change: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION applies.
+- The member asks about a day: the answer uses the same household Agenda as the scheduled summary, and it may present that day member by member, showing a member with nothing scheduled as free.
+- Someone in the conversation may not read part of the answer: that part is left out, and the member is told that they can ask in Chats.
 
 ## Failure Conditions
 
-No answer is invented when authorized data is insufficient. Unsupported or unauthorized requests receive no household-data disclosure. Uncertain audience pauses data replies and publications. Definite transport failure may retry the same result within policy; an ambiguous send becomes uncertain without automatic resend.
+- The information does not answer the question: the product says so and invents nothing.
+- The people in the conversation cannot be confirmed: the bot explains that it is paused and gives no household information.
+- A definite sending failure may be retried with the same result within policy; an uncertain one is not sent again automatically.
 
 ## Postconditions
 
-Only an eligible invocation can produce a group answer. No household record changed, and no Telegram conversation history exists in DomusMind. Web Chat history is unaffected.
+No household record changed. Nothing from this conversation can appear in another.

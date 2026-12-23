@@ -14,7 +14,8 @@ then:
   - The bot answers in that same group from authorized group-shareable Agenda results
   - The answer identifies the requester and effective producer
   - Personal imported calendar entries and private-only information are excluded
-  - No household record changes and no Telegram conversation history is stored
+  - No household record changes
+  - The question and the answer are kept in the history of the family group
 uses-terms:
   - TERM-TELEGRAM-GROUP-ANSWER
 ---

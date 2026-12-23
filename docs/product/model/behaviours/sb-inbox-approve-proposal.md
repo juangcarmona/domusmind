@@ -2,7 +2,7 @@
 id: SB-INBOX-APPROVE-PROPOSAL
 type: structured-behaviour
 title: An authorized member approves one pending proposal
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -22,6 +22,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Keep the member's approval distinct from the owning area's result.
 
