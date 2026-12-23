@@ -93,3 +93,7 @@ The same group and roster keep their existing permission and next schedule after
 ## Out of Scope
 
 New destinations, wider permissions, replay of interrupted delivery, restoration from an older database and changes to household membership.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/401>

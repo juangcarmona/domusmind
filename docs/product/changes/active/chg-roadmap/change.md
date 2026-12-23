@@ -106,3 +106,7 @@ With CHG-INITIAL applied, a reviewer can read the roadmap artifacts and recognis
 ## Out of Scope
 
 The current product, which CHG-INITIAL defines. Any commitment to when a phase is delivered: this change says nothing about what is implemented, released or deployed. Architecture, technical design, API contracts and persistence.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/440>

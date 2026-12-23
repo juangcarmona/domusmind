@@ -4,25 +4,32 @@ type: functional-requirement
 title: Answer document questions with current evidence
 status: draft
 derived-from:
-  - UC-DOCUMENTS-ASK-QUESTION
+- UC-DOCUMENTS-ASK-QUESTION
 verification:
-  - scenario: A signed-in member submits one question after seeing the local processing explanation and can proceed without a further confirmation.
-  - scenario: An explicit request in a verified group with the document capability enabled can search across the indexed documents shared with its current audience.
-  - scenario: A household manager enables and disables group document answers from one Telegram settings card. Disabling or changing the verified audience prevents delivery under the earlier approval.
-  - scenario: A question across the authorized library about the school lunch timetable returns the correct day's time with a link to the current authorized page and revision.
-  - scenario: A question about today or tomorrow uses the configured household date. A missing or invalid time zone, or an unsupported period, prompts for a concrete date before retrieval.
-  - scenario: A question about a ceremony returns the ceremony details from the invitation and withholds an RSVP date absent from the source.
-  - scenario: An image-only PDF is downloadable and findable by title and shows that it cannot answer content questions.
-  - scenario: Revocation, replacement or audience change while answering prevents the answer and stale citations from being delivered.
+- id: CASE-1
+  scenario: One upload exposes saved, processing, ready, partial or failed states without manual indexing.
+- id: CASE-2
+  scenario: Today, yesterday and an explicit date select the correct menu day; invitation date/time/place come from
+    the right page.
+- id: CASE-3
+  scenario: A synopsis is metadata, not evidence that the full document is indexed; replacement, restriction and
+    deletion fence answers.
+- id: CASE-4
+  scenario: A wedding invitation returns supported date, time and place with page references; a missing RSVP or
+    gift detail is not invented.
+- id: CASE-5
+  scenario: Yesterday and an explicit date use the household civil calendar, including a month/year boundary; a
+    scheduled menu is not presented as observed consumption.
+- id: CASE-6
+  scenario: A replaced, restricted or deleted document, or a changed group audience, fences in-flight answers and
+    citations.
 uses-terms: []
 ---
 
 ## Requirement
 
-DomusMind MUST identify the supporting current revision and page for each fact in a document answer. It MUST check the current reader or full group audience before disclosing evidence. If it cannot establish a supported fact or an accessible citation, it MUST explain the limitation without revealing inaccessible material. The member retains access to ordinary search and downloads subject to their own permissions.
-
-A voluntary authenticated web submission after the processing and source explanation MUST suffice for one attempt when local policy and current access permit it. The product MUST use local processing for this capability. Group use MUST rely on a separate decision saved by a household manager in Telegram settings and on actual document sharing with all current recipients. The manager MUST be able to disable the capability there. A replacement pairing or a changed verified audience MUST require a new decision. Question submission cannot widen existing grants.
+DomusMind MUST route admitted document questions through Telegram/Herd, distinguish processing readiness and evidence coverage, and recheck the current full audience and source revision before disclosure. Each supported fact MUST cite its original page. Missing evidence MUST remain missing rather than becoming an assertion that the document contains no such fact.
 
 ## Rationale
 
-Families need to verify document answers and keep control of who sees the supporting text. Referencing a date or time never creates a household action.
+The family can verify an answer without managing extraction jobs or another chat surface.

@@ -38,3 +38,7 @@ From the same card, a manager in a household without an official zone sees the s
 ## Out of Scope
 
 Editing a previously confirmed zone from this card, changing publication or audience rules, and inferring a zone from the browser or server.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/391>

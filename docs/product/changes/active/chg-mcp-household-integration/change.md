@@ -68,3 +68,7 @@ The current MCP specification defines remote HTTP authorization, protected-resou
 - Replacing or modifying the authoritative domain model, read models, context-owned commands, queries, invariants, or application-layer authorization.
 - Exposing every API operation, raw database records, authentication credentials, calendar-provider credentials, arbitrary household administration, or unreviewed destructive operations.
 - Making an AI model or external assistant a required DomusMind dependency, or granting an assistant autonomous authority beyond the member's explicit, revocable grant.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/224>

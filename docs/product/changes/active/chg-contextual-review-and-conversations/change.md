@@ -182,3 +182,8 @@ Any later changes to archival retention or access beyond the existing authentica
 ## Out of Scope
 
 Storage deletion, backend API retirement, migration of conversation history, and changes to the web Agenda.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/domusmind/issues/439>

@@ -50,3 +50,7 @@ From the same verified group, an explicit «Añade leche» presents one proposed
 ## Out of Scope
 
 Generic writes, background capture of ordinary chat, private lists, model-driven mutations, and task or reminder creation. The current authenticated Inbox path remains available while this change is under review.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/391>

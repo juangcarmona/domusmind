@@ -55,3 +55,7 @@ After #387 demonstrates a real authorized read and a real post-revocation denial
 Persistent history, general file search, attachment and voice ingestion, home-device control, household mutations and automatic Inbox staging. Changes to the group receiver and audience require their own approval. Before approval, add the private pilot exception to CON-PRODUCT-CURRENT-SCOPE after the Documents scope change is resolved. ProductShape rejects concurrent modifications to that global artifact. The existing group reply requirement remains scoped to group text.
 
 The existing [#387](https://github.com/juangcarmona/domusmind/issues/387) owns qualification of the underlying named consent and read. The [candidate Herd contract](../../../../integrations/herd-private-agenda-candidate.md) describes the additional private-channel authority.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/387>

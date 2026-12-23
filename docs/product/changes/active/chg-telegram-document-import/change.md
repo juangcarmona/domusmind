@@ -62,3 +62,8 @@ The schema change adds the import activity and Telegram consent fields to Postgr
 ## Out of Scope
 
 Bulk history ingestion, passive monitoring of attachments, import from arbitrary chats, voice, general document disclosure, publication of originals to the family group and migration of its receiver. Availability of a Telegram message alone conveys no import authority.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/domusmind/issues/438>

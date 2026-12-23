@@ -109,3 +109,7 @@ DomusMind should own local PDF rendering, OCR, layout extraction and the citatio
 Record coverage per original revision independently of retrieval readiness. Track pages with usable text and pages still unresolved. Keep legacy coverage unknown. Preserve typed failures with a safe stage, code and retryability. A ready Yaker operation establishes that its published passages are searchable. It cannot certify complete extraction or the layout of a table.
 
 Qualify a synthetic school calendar with native and scanned pages, neighboring days and two diets. Require an exact civil date, menu variant, dish and current page citation for an answer. Missing or ambiguous cells must report insufficient evidence or partial coverage. Include interrupted extraction, inaccessible originals and retirement of the previous revision. OCR is a proposed follow-up.
+
+## Delivery tracking
+
+<https://github.com/juangcarmona/domusmind/issues/245>

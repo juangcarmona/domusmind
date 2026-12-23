@@ -60,3 +60,8 @@ First use by a bound manager starts with a local Herd preview of the explicit re
 ## Out of Scope
 
 Receiver transfer, automatic monitoring of ordinary chat, private-data disclosure, arbitrary tools, OCR and changes to the web Agenda.
+
+
+## Tracking
+
+<https://github.com/juangcarmona/domusmind/issues/440>
