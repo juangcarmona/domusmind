@@ -1,7 +1,7 @@
 ---
 id: ADR-0021
 title: Build knowledge on maintained .NET AI libraries
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,9 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0021: Build knowledge on maintained .NET AI libraries
 
-Renumbered on 23 December 2026; formerly ADR-0031 (`docs/architecture/09-architecture-decisions/ADR-0031-build-knowledge-on-dotnet-libraries.md`). Content unchanged.
-
-The owner asked for this research on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445) and asked for this record. It is Proposed until the owner accepts it. It details point 3 of [ADR-0016](ADR-0016-one-dotnet-platform.md).
+The owner asked for this research on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445) and asked for this record. The owner accepted it on 23 December 2026. It details point 3 of [ADR-0016](ADR-0016-one-dotnet-platform.md).
 
 ## Context
 

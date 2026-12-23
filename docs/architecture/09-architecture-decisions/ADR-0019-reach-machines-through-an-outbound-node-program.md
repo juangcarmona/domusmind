@@ -1,7 +1,7 @@
 ---
 id: ADR-0019
 title: Reach machines through an outbound node program, not SSH
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,9 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0019: Reach machines through an outbound node program, not SSH
 
-Renumbered on 23 December 2026; formerly ADR-0029 (`docs/architecture/09-architecture-decisions/ADR-0029-reach-machines-through-an-outbound-node-program.md`). Content unchanged.
-
-The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). It is Proposed until the owner accepts it.
+The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026.
 
 ## Context
 

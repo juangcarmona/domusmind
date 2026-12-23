@@ -1,7 +1,7 @@
 ---
 id: ADR-0016
 title: Build DomusMind as one platform in .NET
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,9 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0016: Build DomusMind as one platform in .NET
 
-Renumbered on 23 December 2026; formerly ADR-0026 (`docs/architecture/09-architecture-decisions/ADR-0026-one-dotnet-platform.md`). Content unchanged.
-
-The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445), after a challenge of the course so far. It is Proposed until the owner accepts it. Once accepted it supersedes archived [ADR-0019](archive/ADR-0019-compose-independent-platform-products.md) and, together with [ADR-0017](ADR-0017-platform-containers.md), archived [ADR-0024](archive/ADR-0024-integrated-platform-and-runtime-boundaries.md).
+The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445), after a challenge of the course so far. The owner accepted it on 23 December 2026. It replaces archived [ADR-0019](archive/ADR-0019-compose-independent-platform-products.md) and, together with [ADR-0017](ADR-0017-platform-containers.md), archived [ADR-0024](archive/ADR-0024-integrated-platform-and-runtime-boundaries.md).
 
 ## Context
 

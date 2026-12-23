@@ -1,7 +1,7 @@
 ---
 id: ADR-0017
 title: Run DomusMind as a core, an agents host and a node program
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,9 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0017: Run DomusMind as a core, an agents host and a node program
 
-Renumbered on 23 December 2026; formerly ADR-0027 (`docs/architecture/09-architecture-decisions/ADR-0027-platform-containers.md`). Content unchanged.
-
-The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). It is Proposed until the owner accepts it. The [target container view](../05-building-block-view/platform-target-containers.md) draws it.
+The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026. The [target container view](../05-building-block-view/platform-target-containers.md) draws it.
 
 ## Context
 
@@ -40,8 +38,8 @@ DomusMind has four programs of its own and two third-party services.
 Communication:
 
 - Web to core: HTTPS with the session cookie.
-- Agents host to core: direct calls with a service identity. The core is the only place that decides what an agent may read or change.
-- Core to agents host: direct calls to start agent work for a request or a trigger.
+- Agents host to core: direct calls with a service identity. The agents host asks the core for work and uses household data only through the core's typed tools ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). The core is the only place that decides what an agent may read or change.
+- The core never calls the agents host. Agent work for a request or a trigger waits in the core's queue until the agents host claims it.
 - Work that must survive a restart uses the queue in the core's database ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)).
 
 ## Alternatives considered

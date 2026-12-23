@@ -1,11 +1,11 @@
 ---
 title: Target platform context
-description: Proposed C4 landscape and context of DomusMind as one platform, decided with the owner on 23 December 2026.
+description: Accepted C4 landscape and context of DomusMind as one platform, decided with the owner on 23 December 2026.
 ---
 
 # Target platform context
 
-**Proposed target, not current state.** Decided with the owner on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The [current context](README.md) describes what runs today. [ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md) record the decisions.
+**Accepted target, not current state.** Accepted by the owner on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The [current context](README.md) describes what runs today. [ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md) record the decisions.
 
 ## Landscape (C4 level 0)
 

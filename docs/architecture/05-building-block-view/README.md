@@ -112,6 +112,9 @@ A capability is one folder, `Features/<Module>/<Capability>`, named in the ubiqu
 
 Slices do not call other handlers, and there is no shared service layer between them. The `IValidator<T>` contract exists in the application layer but has no implementations; input validation currently happens inside handlers and value-object factories. The coding conventions that apply across slices are owned by [section 08](../08-crosscutting-concepts/README.md).
 
-## Integrated platform proposal — issue #442
+## Accepted platform target — issue #445
 
-The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). It replaces archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md). The target is not built yet; the views above describe what runs today.
+
+- [Target containers](platform-target-containers.md) (C4 level 2)
+- [Agents host components](platform-agents-host-components.md) (C4 level 3)

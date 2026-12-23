@@ -1,7 +1,7 @@
 ---
 id: ADR-0018
 title: Keep durable work in PostgreSQL, without a message broker
-status: Proposed
+status: Accepted
 date: "2026-12-23"
 deciders: [juangcarmona]
 ---
@@ -9,9 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0018: Keep durable work in PostgreSQL, without a message broker
 
-Renumbered on 23 December 2026; formerly ADR-0028 (`docs/architecture/09-architecture-decisions/ADR-0028-durable-work-in-postgresql.md`). Content unchanged.
-
-The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). It is Proposed until the owner accepts it.
+The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026.
 
 ## Context
 
@@ -28,7 +26,7 @@ The product requires that each occurrence runs at most once, that a missed one i
 
 1. Durable work is a table in the core's database, written in the same transaction as the change that causes it (an outbox).
 2. Workers in the core claim items with row locks, run them with an idempotency key and record the outcome. Retries, deadlines and dead items are columns, not a separate service.
-3. Calls between the core and the agents host are direct. An agent run that must survive a restart is recorded in the queue before it starts.
+3. Agent work is queued in the same table. The agents host claims it through the core's API, not from the database, and reports the outcome there ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). An agent run is recorded in the queue before it starts, so it survives a restart.
 4. A broker is added only when a measured need appears: a second consumer process that must scale apart, or a volume that the database cannot carry. A new ADR records that need.
 
 ## Alternatives considered

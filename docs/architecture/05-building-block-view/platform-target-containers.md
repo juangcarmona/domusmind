@@ -1,11 +1,11 @@
 ---
 title: Target platform containers
-description: Proposed C4 container view of DomusMind as one .NET platform, decided with the owner on 23 December 2026.
+description: Accepted C4 container view of DomusMind as one .NET platform, decided with the owner on 23 December 2026.
 ---
 
 # Target platform containers (C4 level 2)
 
-**Proposed target, not current state.** Decided with the owner on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0017](../09-architecture-decisions/ADR-0017-platform-containers.md) records the decision. The [current building blocks](README.md) describe what runs today. Components inside each container (C4 level 3) are designed when that container's work starts ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+**Accepted target, not current state.** Accepted by the owner on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0017](../09-architecture-decisions/ADR-0017-platform-containers.md) records the decision. The [current building blocks](README.md) describe what runs today. Components inside each container (C4 level 3) are designed when that container's work starts ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)). The [agents host components](platform-agents-host-components.md) are designed.
 
 ```mermaid
 flowchart TB
@@ -35,7 +35,7 @@ flowchart TB
     webapp -- "HTTPS" --> core
     telegram <-- "Bot API" --> core
     core -- "sign-in" --> idp
-    core <-- "service identity" --> agents
+    agents -- "claims work, typed tools,<br/>service identity" --> core
     core --> coredb
     agents --> agentsdb
     core -- "provider chosen by the core" --> gateway
