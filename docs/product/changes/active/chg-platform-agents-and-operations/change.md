@@ -101,7 +101,7 @@ The family talks to Owl and says things once. Owl passes the work to other anima
 
 ### Owner decisions, 23 December 2026
 
-Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D71 to D74 were recommendations that the owner accepted together. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
+Quoted answers are verbatim. Where the owner picked an offered option, the option is given. D71 to D74, and then D75 to D77, were recommendations that the owner accepted together. D11, D13 and D16 moved to [homes and platform operation](../chg-homes-and-platform-operation/change.md).
 
 | ID | Question | Answer | What it changed |
 | --- | --- | --- | --- |
@@ -133,6 +133,9 @@ Quoted answers are verbatim. Where the owner picked an offered option, the optio
 | D72 | Who agrees to remember something delicate about somebody else? | The person it is about. For a child, a household manager | BR-REMEMBERED-FACTS |
 | D73 | Who adds or changes the family's agents? | A household manager, after seeing what they may read and do | BR-AGENT-WORK-IS-GRANTED |
 | D74 | Does "stop everything" include personal agents? | Yes, all of them, until a manager starts the agents again | BR-STOPPING-AGENTS |
+| D75 | What does Owl do when two members say different things? | It shows both and asks which one is right | UC-MANAGE-REMEMBERED-FACTS |
+| D76 | What happens to a fact that nobody has confirmed for a year? | Owl asks whether it is still true before using it | BR-REMEMBERED-FACTS |
+| D77 | Who changes contacts, and who sees them? | Adults change them. A contact is seen by whoever may read the paper it came from | BR-HOUSEHOLD-CONNECTIONS |
 
 ## Affected Product Areas
 
@@ -146,12 +149,9 @@ Before this change is approved, the accepted artifacts that it touches without c
 
 Nothing blocks the review. The draft assumes these details, which the owner has not been asked:
 
-- **Contradictions.** When two members say different things, Owl shows both and asks.
 - **Things with a place of their own.** An appointment is proposed for the Agenda and not kept as a remembered fact.
 - **While agents are stopped,** an open proposal cannot be accepted. The family group learns who stopped them.
 - **Delicate facts told in private about somebody absent** are not remembered. Asking that person would reveal the conversation.
-- **Old facts.** Owl asks again after a year without confirmation.
-- **Contacts and connections** are changed by adults. A contact is seen by whoever may read the paper it came from.
 - **Standing permissions** cover shopping, reminders and creating repeated Plans, never cancelling. Those about shared things are visible to every adult.
 - **A manager can turn off** the use of the internet.
 - **Schedules.** A changed one starts disabled. A late family summary is still skipped without a notice.
