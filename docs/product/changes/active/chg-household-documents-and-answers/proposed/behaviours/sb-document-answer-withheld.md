@@ -1,24 +1,24 @@
 ---
 id: SB-DOCUMENT-ANSWER-WITHHELD
 type: structured-behaviour
-title: "A restricted document stops an answer in progress"
+title: "A file that stops being shared stops the answer"
 status: draft
 illustrates:
   - UC-DOCUMENTS-ASK-QUESTION
-  - BR-DOCUMENT-ANSWER-EVIDENCE
+  - BR-DOCUMENT-WHO-MAY-ASK
 given:
-  - An answer about a family contract is being prepared for the group
-when: A manager restricts the contract to two people before the answer is sent
+  - An answer about a family contract is being prepared for the family group
+when: Ana stops sharing that contract with the children in Nextcloud before the answer is sent
 then:
   - No answer or citation from the contract is sent to the group
 uses-terms:
-  - TERM-DOCUMENT-ACCESS-POLICY
+  - TERM-DOCUMENT
 ---
 
 ## Intent
 
-Apply a restriction to work that has already started.
+Apply a change in Nextcloud to work that has already started.
 
 ## Boundaries
 
-Messages already delivered to Telegram cannot be recalled.
+Messages already sent to Telegram cannot be recalled.

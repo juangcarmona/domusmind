@@ -1,33 +1,33 @@
 ---
 id: BR-DOCUMENT-SAVE-FROM-GROUP
 type: business-rule
-title: "A file sent to the group is saved only when its sender decides"
+title: "A file sent to a conversation is saved only when its sender decides"
 status: draft
 applies-to:
   - BC-HOUSEHOLD-DOCUMENTS
 uses-terms:
-  - TERM-DOCUMENT
-  - TERM-TELEGRAM-FAMILY-GROUP
+  - TERM-HOUSEHOLD-FILES
+  - TERM-TELEGRAM-CONVERSATION
 ---
 
 ## Rule
 
-- When a linked member sends or forwards a PDF, the bot may ask that member whether to save it. The question uses only the fact that a PDF arrived. The bot asks here without having been mentioned.
-- A PDF sent to a Telegram conversation MUST NOT be downloaded, saved or processed until the linked member who sent it decides to save it. They decide in the caption, or by answering the bot's question.
-- The decision includes the audience. By default it is the people in that conversation: the whole family in the family group, and only those people elsewhere. If the member asks for a private save and it cannot be completed as private, nothing is saved.
-- The sender's identity, the group and their access MUST be checked before the file is requested and again before it becomes available.
-- Repeating the message or the answer creates one document.
-- The receipt in the group does not reveal the title or content of a private document.
+- When a linked member sends or forwards a file of a kind that DomusMind understands, the bot may ask them whether to save it. Until they decide, in the caption or by answering, the file MUST NOT be downloaded, saved or read.
+- A saved file becomes a normal file in Nextcloud. The bot chooses the folder and says which.
+- By default the file is for the people in that conversation. The bot uses a known folder that is shared with them and with nobody else, or a known private folder of the sender when they ask for that. If there is none, it asks the sender where to put it.
+- The sender's identity and access are checked before the file is requested and again before it is saved.
+- Repeating the message or the answer saves one file. A file with the same name is not overwritten.
+- The reply in a group does not reveal the name or content of a file that was saved in private.
 
 ## Rationale
 
-People also share files in the group that the household does not need to keep. One question costs less than finding out later that a private file was stored and searchable.
+People also share things in the group that nobody needs to keep. Saving should take one answer, without choosing folders.
 
 ## Examples
 
-- Ana forwards the school menu. The bot asks whether to keep it for the family; she taps once.
-- Marcos forwards a payslip by mistake and ignores the question. Nothing is stored.
+- Ana sends the boiler invoice and writes "save this". The bot answers "Saved in Home/Invoices".
+- Juan forwards a payslip by mistake and ignores the question. Nothing is saved.
 
 ## Exceptions
 
-None. The owner chose this on 23 December 2026. The current code saves every eligible PDF once a manager enables automatic intake.
+None.

@@ -1,25 +1,25 @@
 ---
 id: FR-TELEGRAM-IMPORT-DOCUMENT
 type: functional-requirement
-title: "Save a document from the group on its sender's decision"
+title: "Save a file from a conversation on its sender's decision"
 status: draft
 derived-from:
   - UC-TELEGRAM-IMPORT-DOCUMENT
   - BR-DOCUMENT-SAVE-FROM-GROUP
 verification:
   - scenario-ref: SB-DOCUMENT-FROM-GROUP-NOT-SAVED
-  - scenario: "A sender confirms a forwarded PDF; one family document exists after Telegram delivers the message and the answer twice."
-  - scenario: "A caption asks for a private save but is incomplete; nothing is saved for the family."
+  - scenario: "A sender confirms a forwarded PDF; one file exists in Nextcloud after Telegram delivers the message and the answer twice."
+  - scenario: "A file saved from the parents' conversation lands in a folder that only they can open."
+  - scenario: "No folder is shared with exactly the people in the conversation; the bot asks where to put the file."
   - scenario: "Another member answers the question; nothing is saved."
-  - scenario: "The sender loses access between the answer and the save; no document becomes available."
 uses-terms:
-  - TERM-DOCUMENT
+  - TERM-HOUSEHOLD-FILES
 ---
 
 ## Requirement
 
-A linked member MUST be able to save a PDF they send or forward to a Telegram conversation with one decision, for the people in that conversation or as a private document. The product MUST follow BR-DOCUMENT-SAVE-FROM-GROUP. A saved document has the same access policy, processing and deletion as one uploaded on the web.
+A linked member MUST be able to save a file that they send or forward to a Telegram conversation with one decision. The result MUST be a normal file in Nextcloud. The product MUST follow BR-DOCUMENT-SAVE-FROM-GROUP.
 
 ## Rationale
 
-Menus, invitations and school letters arrive in the chat. Downloading and uploading them again is the work this product should remove.
+Menus, invitations and invoices arrive in the chat.

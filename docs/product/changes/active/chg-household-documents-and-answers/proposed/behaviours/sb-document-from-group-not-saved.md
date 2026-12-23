@@ -7,14 +7,14 @@ illustrates:
   - UC-TELEGRAM-IMPORT-DOCUMENT
   - BR-DOCUMENT-SAVE-FROM-GROUP
 given:
-  - Marcos forwarded a payslip to the family group
-  - The bot asked him whether to keep it
+  - Juan forwarded a payslip to the family group by mistake
+  - The bot asked him whether to save it
 when: He does not answer within the time limit
 then:
-  - No document is created
-  - The file was never downloaded or processed
+  - No file is created in Nextcloud
+  - The file was never downloaded or read
 uses-terms:
-  - TERM-DOCUMENT
+  - TERM-HOUSEHOLD-FILES
 ---
 
 ## Intent

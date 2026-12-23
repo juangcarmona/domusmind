@@ -14,7 +14,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - DomusMind owns the only interactive Telegram receiver and stores conversations in its own database ([ADR-0025](../architecture/09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md)).
 - Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
 - The local installation is the only known one. It can be reset, and no way back to the old version is needed (D25). Keeping its data is preferred, not required.
-- A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ and Nextcloud are candidates only.
+- A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ is a candidate only. The owner chose Nextcloud for the household's files on 23 December 2026 ([#248](https://github.com/juangcarmona/domusmind/issues/248)).
 
 ## Verified versions
 
@@ -52,8 +52,8 @@ Checked on 23 December 2026 against package registries and official documentatio
 | B2 | Where do removal records live? | Keep two (DomusMind ledger, YAKER journal); one shared record | Both must outlive a database restore. The ledger does not record the first sharing decision. Backup coverage differs; see the private record | Documents change |
 | B3 | What replaces local JSON and SQLite in Herd? | Keep and back up; move to PostgreSQL | It must join the backup set in either case. It includes topic names from the household | Size of that state |
 | B4 | How does memory learn that household data changed? | Read the current record each time; events from DomusMind; periodic check | No source defines it. FR-AGENT-MEMORY forbids treating remembered facts as current until it is decided | Agents change, #448 |
-| B7 | How are originals protected at rest, and who holds the keys? | Host encryption; application encryption; both | CHG-HOUSEHOLD-DOCUMENTS-001 leaves it open. A restore needs the key outside the failed machine | Owner |
-| B5 | Which storage holds originals? | Keep the private volume; Nextcloud behind DomusMind; object storage | Identity, audience and lifecycle must not depend on it. The current volume works and is backed up | Documents change, #248 |
+| B7 | How are files and copies protected at rest, and who holds the keys? | Host encryption; encrypted copies; both | The daily copy goes to a second home. A restore needs the key outside the failed machine | Owner |
+| B5 | How do Nextcloud and DomusMind work together? | Nextcloud's own interfaces and events; a shared folder on disk; a periodic check | **Nextcloud holds the files: decided.** Open: how DomusMind learns about a change or a permission in time, how it saves and moves files as the member who asks, and what happens to the current private volume | Documents change, #248 |
 | B6 | Who reads scanned pages? | DomusMind; Herd; YAKER | Proposals disagree. Work must be local, bounded and separate from answering. An unpublished YAKER branch holds related work | Documents change |
 
 ### Interaction

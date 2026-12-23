@@ -7,19 +7,19 @@ illustrates:
   - UC-DOCUMENTS-ASK-QUESTION
   - BR-DOCUMENT-ANSWER-EVIDENCE
 given:
-  - The current school menu is a family document and is ready
+  - The current school menu is in a known family folder and is ready
   - Its second page lists the dishes for Tuesday
-when: Luis asks in the group on Monday what the children eat tomorrow
+when: On Monday Juan asks in the family group what the children eat tomorrow
 then:
   - The answer gives Tuesday's dishes
-  - It links to the second page of the current version
+  - It names the second page and links to the file in Nextcloud
 uses-terms:
   - TERM-EVIDENCE-CITATION
 ---
 
 ## Intent
 
-Join the date, the row and the page in one checkable answer.
+Join the date, the row and the page in one answer that can be checked.
 
 ## Boundaries
 

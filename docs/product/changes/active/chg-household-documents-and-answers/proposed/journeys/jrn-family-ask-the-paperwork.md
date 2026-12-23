@@ -1,38 +1,35 @@
 ---
 id: JRN-FAMILY-ASK-THE-PAPERWORK
 type: journey
-title: "Find out what a household document says"
+title: "Keep a paper once and ask about it later"
 status: draft
 primary-actor: ACT-HOUSEHOLD-MEMBER
 steps:
+  - use-case: UC-DOCUMENTS-CHOOSE-FOLDERS
   - use-case: UC-TELEGRAM-IMPORT-DOCUMENT
   - use-case: UC-DOCUMENTS-ASK-QUESTION
-  - use-case: UC-DOCUMENTS-FIND-AND-RETRIEVE
 ---
 
 ## Intended Outcome
 
-The family gets a checked answer from a menu, an invitation or a contract in the conversation where the question comes up.
+The family finds what a paper says in the conversation where the question comes up, and nobody has to file it twice.
 
 ## Entry Conditions
 
-A manager has allowed saving documents and answering about them in the group.
+The family uses Nextcloud, and a manager has chosen the family folders that DomusMind may read.
 
 ## Journey Narrative
 
-1. Ana forwards the school menu and taps to keep it for the family.
-2. The document shows that it is being processed, then that it is ready.
-3. On Monday evening Luis asks "@bot ¿qué comen mañana?". The bot answers with Tuesday's dishes and a link to the page.
-4. He opens the page and sees the same row.
+1. Ana forwards the school menu to the family group and says yes. The bot answers that it is in School/Menus.
+2. On Monday evening Juan asks what the children eat tomorrow. The bot gives Tuesday's dishes, the page and a link to the file.
+3. One day the bot says that the car insurance expires on 3 March, from a contract that Juan had put in the car folder. Ana accepts a Plan.
 
 ## Variants and Branches
 
-- A scanned wedding invitation: the bot gives date, time and place with their page and says that no gift account appears.
-- He asks what they ate yesterday: the bot gives the planned dishes and says that it is the plan.
-- Someone replaces the menu: the next answer uses only the new one.
-- A contract that only the parents may read: the group learns nothing about it. They ask in their own Telegram conversation or in Chats.
-- The question comes before processing ends: the bot says so, and the original can be opened.
+- A photo of a school letter is too blurred: the bot says that it could not read it.
+- A contract that only the parents can open: they ask in their own conversation. The group learns nothing about it.
+- Somebody replaces the menu in Nextcloud: the next answer uses the new one.
 
 ## Completion Conditions
 
-The member knows the answer and where it comes from, or knows exactly why there is none.
+The member knows the answer and where it comes from, or knows why there is none.
