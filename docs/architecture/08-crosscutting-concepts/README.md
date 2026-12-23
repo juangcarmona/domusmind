@@ -39,6 +39,8 @@ Every API request that reaches application behavior. The decision is recorded in
 
 Controllers call `ICommandDispatcher` or `IQueryDispatcher` with an `ICommand<TResponse>` or `IQuery<TResponse>`. The dispatchers in [`Infrastructure/Messaging`](../../../src/backend/DomusMind.Infrastructure/Messaging) resolve the closed handler type from DI and invoke it by reflection. There is no pipeline or behavior chain, so validation, authorization and event logging happen inside each handler. Every handler is registered by hand in [`Application/DependencyInjection`](../../../src/backend/DomusMind.Application/DependencyInjection), with no assembly scanning. A missing registration shows up only at runtime as a `HandlerResolutionException`, which the global exception handler returns as HTTP 500 with code `handler_resolution_failed`. Handlers never call other handlers.
 
+Accepted target: [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) runs every command and query through a fixed chain, logging → validation → handler, built by the dispatchers without any package. Authorization stays in the handler.
+
 ### Evidence
 
 [`Application/Abstractions/Messaging`](../../../src/backend/DomusMind.Application/Abstractions/Messaging), [`CommandDispatcher.cs`](../../../src/backend/DomusMind.Infrastructure/Messaging/CommandDispatcher.cs), [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs).

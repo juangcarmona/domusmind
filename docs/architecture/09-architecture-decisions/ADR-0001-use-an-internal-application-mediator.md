@@ -13,6 +13,8 @@ tags: [backend, application, messaging]
 
 Renumbered on 23 December 2026; formerly ADR-0001 (`docs/adr/0001-use-an-internal-application-mediator.md`). Content unchanged.
 
+[ADR-0025](ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) extends this decision on 23 December 2026 with a fixed chain of logging and validation decorators. The rest of this record stays in force.
+
 ## Context
 
 DomusMind is a modular monolith built from vertical slices, with bounded contexts as modules, explicit command/query separation and domain events. Controllers must reach slice handlers without depending on them directly, and domain events must reach their handlers without coupling the emitting module to its subscribers. Something has to route commands, queries and domain events to the handler that owns them.

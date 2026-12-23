@@ -28,6 +28,7 @@ The rules in `AGENTS.md` and the accepted ADRs are checked only by review: no en
    - each module's DbContext maps only its own schema;
    - every knowledge query goes through the permission scope;
    - `LoggerMessage` event IDs are unique across the solution;
+   - every command and query has exactly one registered handler, so a missing registration fails the tests instead of a request;
    - every module project has the analyzers attached, and the list of modules not yet moved to their own assembly only shrinks.
 3. **Each rule has a stable ID, positive and negative compiler fixtures and a build that is shown to fail** when the rule is broken.
 4. **Exceptions are narrow:** a suppression on the smallest scope, with the rule, reason, owner and review date. No blanket suppression.
