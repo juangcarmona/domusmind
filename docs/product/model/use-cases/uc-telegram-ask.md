@@ -11,6 +11,7 @@ governed-by:
   - BR-TELEGRAM-CLOSED-AUDIENCE
   - BR-TELEGRAM-DELIVERY
   - BR-DIRECT-READS-WITHOUT-AGENTS
+  - BR-AGENDA-ANSWER
   - BR-HOUSEHOLD-CONTENT-PROCESSING
 uses-terms:
   - TERM-TELEGRAM-EXPLICIT-MENTION
@@ -43,7 +44,9 @@ Every person in the conversation is a known, linked member. The member may read 
 - The request depends on what was just being said: the agent opens the recent messages of that conversation, and its answer says so.
 - A detail is still missing: the agent asks, and the same person answers by replying.
 - The member asks for a change: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION applies.
-- The member asks about a day: the answer uses the same household Agenda as the scheduled summary, and it may present that day member by member, showing a member with nothing scheduled as free.
+- The member asks about a day, or about the Agenda without a day: the agent gives the complete day in the form it finds most useful, by time or by person, and may add what matters in the next days. A member with nothing scheduled is free.
+- The member asks about their own day: it includes all their connected calendars.
+- The member asks about somebody else or the whole household: personal calendars appear only as busy time.
 - Someone in the conversation may not read part of the answer: that part is left out, and the member is told that they can ask in Chats.
 
 ## Failure Conditions

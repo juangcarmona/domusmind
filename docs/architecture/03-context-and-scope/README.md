@@ -112,7 +112,7 @@ DomusMind owns continuous ingress and its own read-only publication/delivery pol
 The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives a separately issued local integration grant. The latter is not an MCP bearer token, a human identity or authority to call broader tools. Reusing an agent URL as an OpenAI endpoint is explicitly excluded. Ownership and contracts are in [section 05](../05-building-block-view/telegram-components.md), runtime flows in [section 06](../06-runtime-view/telegram-flows.md), and rollout boundaries in [section 07](../07-deployment-view/README.md#proposed-telegram-placement-and-cutover).
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:792405688b47f382193868dbf1a94e9fae1fdbf976ced6539087968c6bc65334" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:d5ebbfb3e10e57921f8d09f39c4f4b0b21d96f474a687bd83b01aa9ede1544db" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
 
 ## Proposed storage-provider review

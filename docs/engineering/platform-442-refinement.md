@@ -41,7 +41,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [five slices](#next-increment). For #438, the first two changes applied |
+| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [slices](#next-increment). For #438, the first two changes applied |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -73,7 +73,8 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 
 | Order | Slice | Provisional estimate |
 | --- | --- | --- |
-| 1 | [#458](https://github.com/juangcarmona/domusmind/issues/458) What is on today and any day | 3 |
+| 1 | [#458](https://github.com/juangcarmona/domusmind/issues/458) What is on today and any day | 8, [planned](../delivery/plans/issue-458-what-is-on-today.md) |
+| 1b | [#466](https://github.com/juangcarmona/domusmind/issues/466) The day told by an agent, with a look ahead, after #458 | 8 |
 | 2 | [#459](https://github.com/juangcarmona/domusmind/issues/459) Create Plans for anyone | 8 |
 | 3 | [#460](https://github.com/juangcarmona/domusmind/issues/460) Move and cancel Plans, after #459 | 5 |
 | 4 | [#461](https://github.com/juangcarmona/domusmind/issues/461) Shopping at once, with Undo | 8 |

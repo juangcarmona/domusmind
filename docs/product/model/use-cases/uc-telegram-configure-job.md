@@ -32,7 +32,7 @@ The manager has current household authority and a verified paired group. Source 
 4. DomusMind shows the candidate next occurrence and the applicable quiet-hours rules. The manager explicitly activates the schedule.
 5. DomusMind records the committed schedule and shows its next eligible occurrence. Repeating the same save after a lost response returns the existing outcome.
 
-The direct household day reply and the shared daily summary use the same Agenda scope. Active routines appear on matching civil dates. A routine for specific members appears once with the display names of its current targets in the household. Omit it if none remain. Show the household meal plan for that day as in the web Agenda, regardless of whom it affects. Keep selected-resource grants and specialist context within their existing scope. Personal external calendars and Documents stay outside this Agenda read.
+The shared daily summary uses the shared household Agenda. Active routines appear on matching civil dates. A routine for specific members appears once with the display names of its current targets in the household. Omit it if none remain. Show the household meal plan for that day as in the web Agenda, regardless of whom it affects. Keep selected-resource grants and specialist context within their existing scope. Personal external calendars and Documents stay outside the daily summary.
 
 ## Alternative Flows
 

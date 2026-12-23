@@ -48,7 +48,7 @@ bound provider identity. The current implementation is listed below as a deliver
 
 | Risk or debt | Architectural impact | Evidence | Priority | Mitigation or decision |
 | --- | --- | --- | --- | --- |
-| Debt: OpenSpec specs lag the accepted product model; 45 `pdac-drift` markers across 9 specs under `openspec/specs/` | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
+| Debt: OpenSpec specs lag the accepted product model; 46 `pdac-drift` markers across 9 specs under `openspec/specs/` | Implementers reading OpenSpec build against superseded behaviour | `npx -y @prodshape/cli@0.22.0 drift openspec` | High | Refresh the drifted specs through OpenSpec changes |
 | Debt: the `recipe-management` OpenSpec change is still active although all 49 of its tasks are done and recipe management is delivered | OpenSpec's current specs do not include delivered behaviour | [`openspec/changes/recipe-management/tasks.md`](../../../openspec/changes/recipe-management/tasks.md), [`RecipesController.cs`](../../../src/backend/DomusMind.Api/Controllers/RecipesController.cs) | Medium | Archive the change into `openspec/specs/` |
 | Debt: required status checks on `main` are only `backend build`, `webapp build`, `Validate Astro site` and the two CodeQL analyses; `product model` (product-ci) and `architecture docs` (docs-ci) are not required | Product-model validity, OpenSpec citations and architecture citations can regress on `main` | `gh api repos/juangcarmona/domusmind/branches/main/protection/required_status_checks`, [`product-ci.yml`](../../../.github/workflows/product-ci.yml), [`docs-ci.yml`](../../../.github/workflows/docs-ci.yml) | Medium | Add both checks to branch protection |
 | Debt: list changes are not pushed to other open clients | A product quality requirement is unmet (see [10 Quality requirements](../10-quality-requirements/README.md#list-changes-reach-the-whole-household)) | [`package.json`](../../../src/web/app/package.json), [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) | Medium | Decide on a push or polling mechanism; record it as an ADR |
@@ -64,6 +64,8 @@ bound provider identity. The current implementation is listed below as a deliver
 | --- | --- | --- |
 | Adults plan for anyone; a child only for themselves | The bot plans only for the member who asks and refuses overlaps; the web app checks household access only, so a child can change any Plan | #459, #460 |
 | Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
+| The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | Few dates understood, no people, no personal calendars, and it fails when configured agents are stopped | #458 |
+| An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
 | The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
@@ -74,7 +76,7 @@ bound provider identity. The current implementation is listed below as a deliver
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:0c4c8393236e6bab9afe199664fd33ec94c3a679db3d1d0536b3460b423a3770" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->
 <!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:d0aa17e3f518b521db1cbb6dd399f564b46c0aef59f6cebf9cccb9a083ca473a" -->
-<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:38700eac38ca1bc8453342c68757c4d09cb5529e56e27b2e1b0a69ebfb894642" -->
+<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:7801a866fa21c8fd98479c09746675700536a3c7dc76dd7dee071e4555b62cbf" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 

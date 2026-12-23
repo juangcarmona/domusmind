@@ -7,6 +7,7 @@ derived-from:
   - UC-TELEGRAM-ASK
   - BR-TELEGRAM-CLOSED-AUDIENCE
   - BR-TELEGRAM-DELIVERY
+  - BR-AGENDA-ANSWER
 verification:
   - scenario-ref: SB-TELEGRAM-GROUP-READ
   - scenario-ref: SB-TELEGRAM-ORDINARY-MESSAGE
@@ -14,7 +15,10 @@ verification:
   - scenario: Specialist agents and models are stopped; an Agenda question and a shared-list question still receive correct answers.
   - scenario: Separate eligible invocations ask about group-shareable Tasks, a shared List and Area ownership; each uses its existing authorized read operation without modifying any record.
   - scenario: A person asks about their private List; no private content or revealing metadata enters model context or the group reply.
-  - scenario: An imported personal calendar entry is excluded from the household Agenda answer despite the sender having private read access.
+  - scenario-ref: SB-AGENDA-ANSWER-LOOKS-AHEAD
+  - scenario-ref: SB-AGENDA-EXTERNAL-SHOWN-AS-BUSY
+  - scenario: The text written by the agent lacks one entry of the day; the member receives the complete list instead.
+  - scenario: A member asks what is in the Agenda without naming a day; the answer is about today.
   - scenario: A child-agenda-only integration grant refuses broader Tasks and Lists reads until separately expanded and explicitly issued.
   - scenario: An anonymous sender mentions the bot; no household capability or model invocation occurs.
   - scenario: A forwarded message mentions the bot; no household capability or model invocation occurs.
@@ -30,7 +34,7 @@ uses-terms:
 
 ## Requirement
 
-The product MUST answer a linked member's request in any of the household's Telegram conversations, when the message contains an actual mention of the bot anywhere in it, or when that member is the only person in the conversation. It MUST answer in that same conversation, using only information that the member and everyone else in it may read. Supported reads cover the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. Another accepted requirement may add a read, with its own consent. Nothing from another conversation may be disclosed.
+The product MUST answer a linked member's request in any of the household's Telegram conversations, when the message contains an actual mention of the bot anywhere in it, or when that member is the only person in the conversation. It MUST answer in that same conversation, using only information that the member and everyone else in it may read. Supported reads cover the household Agenda, meals for the day, Tasks, Lists, Areas and the names and categories of current Household Assets, through existing authorized operations. Another accepted requirement may add a read, with its own consent. Nothing from another conversation may be disclosed. Answers about the Agenda follow BR-AGENDA-ANSWER, and personal calendars follow BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY.
 
 A message that is not a request MUST NOT start a model or query household data. An agent that lacks context may open the recent messages of that conversation, under BR-RECENT-MESSAGES. Unknown, anonymous, forwarded and other-bot senders MUST NOT invoke household capabilities. Voice and attachments are not supported by this requirement.
 
