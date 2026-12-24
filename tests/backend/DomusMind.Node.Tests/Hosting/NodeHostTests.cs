@@ -36,6 +36,8 @@ public sealed class NodeHostTests : IAsyncLifetime
         code.Should().Be(0);
         _core.EnrolmentBodies.Should().ContainSingle().Which.Should().Contain("marker-token-8841");
         (output.ToString() + error).Should().NotContain("marker-token-8841");
+        using var line = System.Text.Json.JsonDocument.Parse(output.ToString().Trim());
+        line.RootElement.GetProperty("eventId").GetInt32().Should().Be(5306);
     }
 
     [Fact]
@@ -80,7 +82,7 @@ public sealed class NodeHostTests : IAsyncLifetime
         result.Status.Should().Be(DomusMind.Node.Protocol.NodeResultStatus.Succeeded);
         result.Values.Should().ContainKey("uptimeSeconds");
         var metrics = await File.ReadAllTextAsync(Path.Combine(files.MetricsDirectory, NodeMetrics.TextfileName));
-        metrics.Should().Contain("node_certificate_expiry_days").And.Contain("node_core_reachable 1");
+        metrics.Should().Contain("domusmind_node_certificate_expiry_days").And.Contain("domusmind_node_core_reachable 1");
         output.ToString().Should().Contain("\"eventId\"", "logs are JSON lines");
     }
 

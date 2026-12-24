@@ -75,7 +75,7 @@ public sealed class RequestPollerTests : IAsyncLifetime
         handler.Seen.Select(s => s.Request.CapabilityId).Should().Equal("uptime", "load");
         _core.Reported.Select(r => r.IdempotencyKey).Order().Should().Equal("k1", "k2");
         _core.Reported.Should().OnlyContain(r => r.Status == NodeResultStatus.Succeeded && r.Source == "node:node-a/fake");
-        metrics.Render().Should().Contain("node_polls_total 1").And.Contain("node_core_reachable 1");
+        metrics.Render().Should().Contain("domusmind_node_polls_total 1").And.Contain("domusmind_node_core_reachable 1");
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class RequestPollerTests : IAsyncLifetime
 
         delays.Should().Equal(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(16));
         handler.Seen.Should().BeEmpty();
-        metrics.Render().Should().Contain("node_polls_total 4").And.Contain("node_core_reachable 0");
+        metrics.Render().Should().Contain("domusmind_node_polls_total 4").And.Contain("domusmind_node_core_reachable 0");
         published.Should().BeGreaterThanOrEqualTo(4);
         port.Should().BeGreaterThan(0);
         _core = await TestCore.StartAsync(_ca, _ca.IssueServer());

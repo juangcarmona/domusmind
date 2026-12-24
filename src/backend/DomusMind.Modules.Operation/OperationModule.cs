@@ -75,7 +75,7 @@ public static class OperationModule
 
     /// <summary>
     /// Maps the operator group under /api/operation (operator policy), the agent group under /api/agent/operation (operator agent gate) and, when the node listener is configured, the node group
-    /// (bound to that listener's port only, so the household listener never serves it).
+    /// (the host filter narrows it to that listener's port; <see cref="NodeBoundaryMiddleware"/> answers 404 for /node on any other local port, because the Host header is client-supplied).
     /// </summary>
     public static IEndpointRouteBuilder MapOperationEndpoints(this IEndpointRouteBuilder routes)
     {

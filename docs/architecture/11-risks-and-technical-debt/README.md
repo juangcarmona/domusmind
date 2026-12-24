@@ -121,7 +121,7 @@ External calendars refresh only through the background worker and manual sync; t
 
 The node program and the Operation module are built for development and tests only; nothing runs on a real machine. The [node program components](../05-building-block-view/platform-node-components.md) view lists what is built. These gaps remain:
 
-- **Certificate renewal.** [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) says a certificate is renewed before it expires. The node only reports `node_certificate_expiry_days`; renewal is not built.
+- **Certificate renewal.** [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) says a certificate is renewed before it expires. The node only reports `domusmind_node_certificate_expiry_days`; renewal is not built.
 - **Operator-agent gate.** `IOperatorAgentGate` refuses every caller until the agents host supplies the agent principal of [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md). The agent route group is therefore reachable but refuses everyone, and the real gate is untested against a real agent token.
 - **Operator role.** The product model names no operator role. The operator group requires the role claim `operator`, the smallest reversible choice.
 - **No operator screens.** Registering nodes, tokens, grants and confirmations are API calls only. The change text is English only.

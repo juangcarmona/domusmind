@@ -28,15 +28,15 @@ public sealed class MetricsTextTests : IDisposable
     {
         var text = Sample().Render();
 
-        text.Should().Contain("# HELP node_polls_total ").And.Contain("# TYPE node_polls_total counter");
-        text.Should().Contain("node_polls_total 2\n");
-        text.Should().Contain("node_requests_total{outcome=\"succeeded\"} 1\n");
-        text.Should().Contain("node_requests_total{outcome=\"refused\"} 1\n");
-        text.Should().Contain("node_requests_total{outcome=\"unknown\"} 0\n");
-        text.Should().Contain("node_refusals_total{reason=\"not_listed\"} 1\n");
-        text.Should().Contain("# TYPE node_core_reachable gauge").And.Contain("node_core_reachable 1\n");
-        text.Should().Contain("node_certificate_expiry_days 41.5\n");
-        text.Should().Contain("node_policy_info{version=\"3\",hash=\"abc123\"} 1\n");
+        text.Should().Contain("# HELP domusmind_node_polls_total ").And.Contain("# TYPE domusmind_node_polls_total counter");
+        text.Should().Contain("domusmind_node_polls_total 2\n");
+        text.Should().Contain("domusmind_node_requests_total{outcome=\"succeeded\"} 1\n");
+        text.Should().Contain("domusmind_node_requests_total{outcome=\"refused\"} 1\n");
+        text.Should().Contain("domusmind_node_requests_total{outcome=\"unknown\"} 0\n");
+        text.Should().Contain("domusmind_node_refusals_total{reason=\"not_listed\"} 1\n");
+        text.Should().Contain("# TYPE domusmind_node_core_reachable gauge").And.Contain("domusmind_node_core_reachable 1\n");
+        text.Should().Contain("domusmind_node_certificate_expiry_days 41.5\n");
+        text.Should().Contain("domusmind_node_policy_info{version=\"3\",hash=\"abc123\"} 1\n");
         text.Should().EndWith("\n");
     }
 
@@ -71,6 +71,28 @@ public sealed class MetricsTextTests : IDisposable
     }
 
     [Fact]
+    public void The_textfile_and_its_directory_are_group_readable_for_a_collector_in_the_node_group()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var directory = Path.Combine(_dir, "metrics");
+        Sample().WriteTextfile(directory);
+
+        File.GetUnixFileMode(Path.Combine(directory, NodeMetrics.TextfileName)).Should().Be(NodeMetrics.FileMode);
+        File.GetUnixFileMode(directory).HasFlag(UnixFileMode.GroupRead | UnixFileMode.GroupExecute).Should().BeTrue();
+        File.GetUnixFileMode(directory).Should().NotHaveFlag(UnixFileMode.OtherRead);
+    }
+
+    [Fact]
+    public void Every_metric_uses_the_domusmind_node_prefix_so_it_cannot_collide_with_node_exporter()
+    {
+        Sample().Render().Split('\n').Where(l => l.Length > 0 && !l.StartsWith('#')).Should().OnlyContain(l => l.StartsWith("domusmind_node_"));
+    }
+
+    [Fact]
     public void Writing_again_replaces_the_file()
     {
         var m = Sample();
@@ -78,6 +100,6 @@ public sealed class MetricsTextTests : IDisposable
         m.IncrementPolls();
         m.WriteTextfile(_dir);
 
-        File.ReadAllText(Directory.GetFiles(_dir).Single()).Should().Contain("node_polls_total 3\n");
+        File.ReadAllText(Directory.GetFiles(_dir).Single()).Should().Contain("domusmind_node_polls_total 3\n");
     }
 }

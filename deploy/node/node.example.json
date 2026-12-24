@@ -1,6 +1,6 @@
 {
   "nodeName": "node-example",
-  "coreUrl": "https://core.example.test",
+  "coreUrl": "https://192.0.2.10:8443",
   "trustAnchorPath": "/etc/domusmind-node/core-ca.pem",
   "certificatePath": "/etc/domusmind-node/node.pem",
   "privateKeyPath": "/etc/domusmind-node/node.key",

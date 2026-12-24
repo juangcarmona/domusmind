@@ -79,6 +79,29 @@ public sealed partial class DeployFilesTests
     }
 
     [Fact]
+    public async Task The_exec_start_arguments_are_accepted_by_the_program_and_not_rejected_as_usage()
+    {
+        var parts = Value("ExecStart").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        parts.Should().HaveCountGreaterThan(1);
+        var error = new StringWriter();
+
+        var code = await DomusMind.Node.Hosting.NodeHost.RunAsync(parts[1..], new StringWriter(), error, CancellationToken.None);
+
+        code.Should().NotBe(2, error.ToString());
+        error.ToString().Should().NotContain("usage:");
+    }
+
+    [Fact]
+    public void The_example_core_url_is_the_allowed_ip_literal_because_the_unit_cannot_resolve_names()
+    {
+        using var config = System.Text.Json.JsonDocument.Parse(File.ReadAllText(DeployPath("node.example.json")));
+        var host = new Uri(config.RootElement.GetProperty("coreUrl").GetString()!).Host;
+
+        System.Net.IPAddress.TryParse(host, out _).Should().BeTrue("IPAddressDeny=any also blocks the DNS resolver");
+        Value("IPAddressAllow").Should().Be(host);
+    }
+
+    [Fact]
     public void The_program_runs_as_its_own_user_and_never_as_root()
     {
         Value("User").Should().Be("domusmind-node").And.NotBe("root");
@@ -122,7 +145,7 @@ public sealed partial class DeployFilesTests
     {
         var text = File.ReadAllText(DeployPath("node.example.json"));
 
-        System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("coreUrl").GetString().Should().EndWith(".example.test");
+        new Uri(System.Text.Json.JsonDocument.Parse(text).RootElement.GetProperty("coreUrl").GetString()!).Host.Should().StartWith("192.0.2.", "a documentation address (RFC 5737)");
         SecretPattern().IsMatch(text).Should().BeFalse();
     }
 

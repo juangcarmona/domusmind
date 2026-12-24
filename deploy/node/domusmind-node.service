@@ -11,11 +11,13 @@ Wants=network-online.target
 Type=simple
 User=domusmind-node
 Group=domusmind-node
-ExecStart=/usr/local/bin/domusmind-node run --config /etc/domusmind-node/node.json
+ExecStart=/usr/local/bin/domusmind-node run /etc/domusmind-node/node.json
 Restart=on-failure
 RestartSec=10
 
 # Own directories: state (idempotency keys, metrics textfile) is the only writable place.
+# The metrics textfile is written group-readable (0640 in a 0750 directory): add the node_exporter user to the group domusmind-node
+# (SupplementaryGroups=domusmind-node in its unit) so its textfile collector can read it.
 StateDirectory=domusmind-node
 StateDirectoryMode=0750
 ConfigurationDirectory=domusmind-node
@@ -49,6 +51,8 @@ SystemCallFilter=~@privileged @resources
 
 # Outbound network only to the core; unix sockets stay open for the service manager. No inbound port is opened.
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# The deny list also blocks the loopback resolver stub and LAN resolvers, so the node cannot resolve names: coreUrl in node.json must be
+# an IP literal equal to IPAddressAllow, and the core certificate needs an IP subject alternative name for that address.
 IPAddressDeny=any
 IPAddressAllow=192.0.2.10
 

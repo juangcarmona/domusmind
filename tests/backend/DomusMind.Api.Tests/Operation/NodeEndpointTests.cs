@@ -181,6 +181,20 @@ public sealed class NodeEndpointTests
     }
 
     [Fact]
+    public async Task A_spoofed_host_header_does_not_make_the_household_listener_serve_node_routes()
+    {
+        await using var host = await NodeEndpointHost.StartAsync();
+        using var plain = host.ClientWith(null, host.MainBase);
+
+        foreach (var route in new[] { NodeRoutes.Enrol, NodeRoutes.Claim, NodeRoutes.Results })
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, route) { Content = Json("{}") };
+            request.Headers.Host = $"anything.example.test:{host.NodePort}";
+            (await plain.SendAsync(request)).StatusCode.Should().Be(HttpStatusCode.NotFound, route);
+        }
+    }
+
+    [Fact]
     public async Task Only_node_routes_are_served_on_the_node_listener()
     {
         await using var host = await NodeEndpointHost.StartAsync();

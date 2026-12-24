@@ -81,8 +81,21 @@ internal sealed class NodeBoundaryMiddleware(RequestDelegate next, IOptions<Oper
     public async Task InvokeAsync(HttpContext context)
     {
         var port = options.Value.NodeEndpoint.Port;
-        if (port == 0 || context.Connection.LocalPort != port)
+        if (port == 0)
         {
+            await next(context);
+            return;
+        }
+
+        if (context.Connection.LocalPort != port)
+        {
+            // The route host filter matches the client-supplied Host header, so this check, on the real local port, is the boundary.
+            if (context.Request.Path.StartsWithSegments("/node"))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
             await next(context);
             return;
         }

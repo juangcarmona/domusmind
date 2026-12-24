@@ -14,7 +14,7 @@ namespace DomusMind.Modules.Operation;
 /// <summary>
 /// Stores what a node reported as an observation with its source, node time, core time and policy version and hash. The
 /// request completes. Reporting the same result again changes nothing. A late result for an action whose lease expired
-/// completes it; a request that was never handed out accepts none.
+/// completes it. A result is accepted for a request that is Claimed, Expired or Queued (a reading whose lease expired goes back to the queue and may still report); a cancelled request accepts none.
 /// </summary>
 internal static class ReportResult
 {
@@ -48,9 +48,9 @@ internal static class ReportResult
                 && result.Values is not null
                 && result.Policy is not null
                 && result.Values.Count <= MaxValues
-                && result.Values.All(v => v.Key.Length <= MaxText && v.Value.Length <= MaxText)
+                && result.Values.All(v => v.Key is not null && v.Value is not null && v.Key.Length <= MaxText && v.Value.Length <= MaxText)
                 && !string.IsNullOrWhiteSpace(result.Source) && result.Source.Length <= 200
-                && result.Policy.Version.Length <= 80 && result.Policy.Hash.Length <= 80
+                && result.Policy.Version is not null && result.Policy.Hash is not null && result.Policy.Version.Length <= 80 && result.Policy.Hash.Length <= 80
                 && (result.ReasonCode?.Length ?? 0) <= 80;
             return Task.FromResult(valid ? ValidationResult.Success() : ValidationResult.Failure("result_invalid"));
         }

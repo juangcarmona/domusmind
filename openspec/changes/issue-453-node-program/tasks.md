@@ -30,7 +30,7 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
   - Result (slice 3): `dotnet publish src/backend/DomusMind.Node -c Release` links natively here with zero warnings (7.1 MB). `PublishedBinaryTests` runs that binary as a process against the in-process mutual TLS host (enrol, then a listed reading, then the metrics textfile); it runs when `DOMUSMIND_NODE_BINARY` names the published executable and otherwise returns without asserting. The first run found a real defect (`ProcessExit` cancelled a disposed source, exit 134); the entry point now uses `PosixSignalRegistration` for SIGTERM.
   - Wire routes are `/node/enrol`, `/node/claim` and `/node/results` (constants in `NodeRoutes`); slice 4 maps them in the core. Enrolment sends `{token, nodeName}` only. Revocation is not checked by the node (it cannot reach a responder); the core refuses disabled certificates.
   - `node.json` has no poll interval; the program polls every 30 seconds and backs off from 2 seconds to 5 minutes with jitter. Open: make the interval configurable if the operator needs it.
-  - Not covered here: certificate renewal (ADR-0019 says "renewed before it expires"; this slice only reports `node_certificate_expiry_days`). Recorded as a gap for slice 5 docs (section 11).
+  - Not covered here: certificate renewal (ADR-0019 says "renewed before it expires"; this slice only reports `domusmind_node_certificate_expiry_days`). Recorded as a gap for slice 5 docs (section 11).
 
 ## 4. Core module: registry, grants, requests, observations
 

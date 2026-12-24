@@ -72,3 +72,25 @@ All are recorded in section 11 of the architecture documentation.
 - Observations have no retention; the poll interval is not configurable.
 - The unit file, the polkit rule and the system-call filter are tested as text only; Prometheus and Loki have not read the outputs.
 - Retiring the Rust observer is an operator step.
+
+## Fix round 1
+
+| Finding | Change | Test |
+| --- | --- | --- |
+| Unit `ExecStart` used `run --config <path>`, which the program rejects with exit 2 | `ExecStart=... run /etc/domusmind-node/node.json` | `DeployFilesTests.The_exec_start_arguments_are_accepted_by_the_program_and_not_rejected_as_usage` feeds the unit's arguments to `NodeHost.RunAsync` |
+| Host header could match node routes on the household listener (refused only by accident, as an unhandled 500) | `NodeBoundaryMiddleware` answers 404 for `/node` on any other local port; the comment in `OperationModule` now says the host filter is not the boundary | `NodeEndpointTests.A_spoofed_host_header_does_not_make_the_household_listener_serve_node_routes` |
+| `IPAddressDeny=any` blocks DNS, so a hostname `coreUrl` could never resolve | Documented in the unit; `node.example.json` uses the allowed IP literal; the core certificate needs an IP SAN | `The_example_core_url_is_the_allowed_ip_literal_because_the_unit_cannot_resolve_names` |
+| Textfile unreadable by the collector (`UMask=0077`) | File mode 0640 in a 0750 directory; the collector user joins the group `domusmind-node` (documented in the unit) | `The_textfile_and_its_directory_are_group_readable_...` |
+| `node_` prefix collides with node_exporter | Metrics renamed `domusmind_node_*` (code, tests, architecture 08 and 11, change documents) | `Every_metric_uses_the_domusmind_node_prefix_...` |
+| `ReportResult` doc comment contradicted the code | Comment now states that Queued accepts a result (a reading whose lease expired goes back to the queue) | none needed |
+| `ListNodes` sweep could raise `DbUpdateConcurrencyException` | `LeaseExpiry.SweepAsync` treats a concurrency conflict as best effort and clears the tracker (also covers claim) | existing claim and list tests |
+| Null dictionary value gave a 500 | Validator refuses null keys, values and policy fields | `ResultTests.A_result_with_a_null_value_is_invalid_and_does_not_throw` |
+| `NodeEnrolled` (5306) never logged | `enrol` writes the JSON line through `NodeLog.NodeEnrolled` | `NodeHostTests.Enrol_sends_the_token_and_never_prints_it` parses the line |
+
+Remaining, deliberately not changed:
+
+- `RequestPoller` drops the rest of a batch when a report fails after an action ran; the stored result is not re-sent, so the core shows Unknown (safe). The late-result path is exercised only by core tests.
+- The agent `ListNodes` projection still includes `GrantSummary.ReviewedBy`; a separate agent projection is a follow-up.
+- The native AOT link was not re-run in this round; the changes are small managed edits.
+- `src/backend/DomusMind.Node/bin/Debug` holds a stale build output (untracked, ignored); it is not part of the evidence.
+- `ListNodes` still sweeps leases (a write inside a query); a background sweeper replaces it with the lease renewal work already listed above.

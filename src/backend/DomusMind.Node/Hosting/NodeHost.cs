@@ -71,7 +71,8 @@ public static class NodeHost
             return 1;
         }
 
-        output.WriteLine($"node {config.NodeName} enrolled");
+        using var provider = new JsonLineLoggerProvider(output, TimeProvider.System, config.NodeName, typeof(NodeHost).Assembly.GetName().Version?.ToString() ?? "0");
+        NodeLog.NodeEnrolled(provider.CreateLogger("DomusMind.Node"), config.NodeName);
         return 0;
     }
 

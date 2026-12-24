@@ -154,4 +154,16 @@ public sealed class ResultTests
 
         (await fixture.Fresh().Nodes.SingleAsync(n => n.Id == node)).LastSeenAt.Should().Be(fixture.Time.GetUtcNow());
     }
+
+    [Fact]
+    public async Task A_result_with_a_null_value_is_invalid_and_does_not_throw()
+    {
+        var result = new DomusMind.Node.Protocol.NodeResult(
+            Guid.NewGuid().ToString(), "key", DomusMind.Node.Protocol.NodeResultStatus.Succeeded, null,
+            new Dictionary<string, string> { ["a"] = null! }, "proc", DateTimeOffset.UtcNow, new DomusMind.Node.Protocol.PolicyInfo("1", "hash"));
+
+        var validation = await new ReportResult.Validator().Validate(new ReportResult.Command(Guid.NewGuid(), result), CancellationToken.None);
+
+        validation.IsValid.Should().BeFalse();
+    }
 }
