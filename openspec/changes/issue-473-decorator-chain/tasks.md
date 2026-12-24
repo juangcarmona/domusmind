@@ -4,8 +4,8 @@
 
 ## 1. Red stage
 
-- [ ] 1.1 Write failing tests first: an invalid command never reaches its handler; the chain order is logging, validation, handler; no request text in captured logs.
-- [ ] 1.2 Run every build and test with `-m:1 --disable-build-servers -nodeReuse:false` from the first run.
+- [x] 1.1 Write failing tests first: an invalid command never reaches its handler; the chain order is logging, validation, handler; no request text in captured logs.
+- [x] 1.2 Run every build and test with `-m:1 --disable-build-servers -nodeReuse:false` from the first run.
 
 ## 2. Validation decorator
 
