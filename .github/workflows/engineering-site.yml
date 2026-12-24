@@ -107,7 +107,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17-alpine
+        # pgvector for the Knowledge schema (ADR-0021).
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: domusmind
           POSTGRES_PASSWORD: e2e-local-only
@@ -175,6 +176,14 @@ jobs:
       - name: Validate report generation logic
         run: node tools/e2e-report/report.test.mjs
 
+      # ADR-0027: the removal ledger has a database of its own; the API refuses to start without it.
+      - name: Create the removals database
+        env:
+          PGPASSWORD: e2e-local-only
+        run: |
+          command -v psql > /dev/null || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+          psql --host 127.0.0.1 --username domusmind --dbname domusmind --command 'CREATE DATABASE removals'
+
       - name: Start the API and web app with a deterministic interpreter
         run: |
           # Ports are asked from the kernel right before use (bind to port 0),
@@ -188,7 +197,7 @@ jobs:
           echo "E2E_WEB_PORT=${web_port}" >> "$GITHUB_ENV"
           nohup env PORT="${interpreter_port}" node tools/e2e/mock-inbox-interpreter.mjs > /tmp/domusmind-e2e-interpreter.log 2>&1 &
           interpreter_pid=$!
-          nohup env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:${api_port}" ConnectionStrings__domusmind='Host=127.0.0.1;Port=5432;Database=domusmind;Username=domusmind;Password=e2e-local-only' Jwt__SigningKey='e2e-run-only-signing-key-never-used-outside-this-job' Inbox__Interpreter__Provider=OpenAICompatible Inbox__Interpreter__Endpoint="http://127.0.0.1:${interpreter_port}/v1/chat/completions" Inbox__Interpreter__Model=domusmind-e2e dotnet run --project src/backend/DomusMind.Api/DomusMind.Api.csproj --no-build --no-launch-profile --configuration Release > /tmp/domusmind-e2e-api.log 2>&1 &
+          nohup env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:${api_port}" ConnectionStrings__domusmind='Host=127.0.0.1;Port=5432;Database=domusmind;Username=domusmind;Password=e2e-local-only' ConnectionStrings__removals='Host=127.0.0.1;Port=5432;Database=removals;Username=domusmind;Password=e2e-local-only' Jwt__SigningKey='e2e-run-only-signing-key-never-used-outside-this-job' Inbox__Interpreter__Provider=OpenAICompatible Inbox__Interpreter__Endpoint="http://127.0.0.1:${interpreter_port}/v1/chat/completions" Inbox__Interpreter__Model=domusmind-e2e dotnet run --project src/backend/DomusMind.Api/DomusMind.Api.csproj --no-build --no-launch-profile --configuration Release > /tmp/domusmind-e2e-api.log 2>&1 &
           api_pid=$!
           nohup env API_HTTP="http://127.0.0.1:${api_port}" npm --prefix src/web/app run dev -- --host 127.0.0.1 --port "${web_port}" --strictPort > /tmp/domusmind-e2e-web.log 2>&1 &
           web_pid=$!
