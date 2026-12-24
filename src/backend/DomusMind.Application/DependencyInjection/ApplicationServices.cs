@@ -1,6 +1,7 @@
 using DomusMind.Application.Features.HouseholdAssets;
 using DomusMind.Contracts.HouseholdAssets;
 ﻿using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Application.Features.Auth.ChangePassword;
 using DomusMind.Application.Features.Auth.GetCurrentUser;
 using DomusMind.Application.Features.Auth.Login;
@@ -299,6 +300,7 @@ public static class ApplicationServices
         services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
         services.AddScoped<IQueryHandler<GetListByLinkedEntityQuery, GetListByLinkedEntityResponse>, GetListByLinkedEntityQueryHandler>();
         services.AddScoped<ICommandHandler<RenameListCommand, RenameListResponse>, RenameListCommandHandler>();
+        services.AddScoped<IValidator<RenameListCommand>, RenameListCommandValidator>();
         services.AddScoped<ICommandHandler<DeleteListCommand, bool>, DeleteListCommandHandler>();
         services.AddScoped<ICommandHandler<ReorderListItemsCommand, bool>, ReorderListItemsCommandHandler>();
         services.AddScoped<ICommandHandler<SetItemImportanceCommand, SetItemImportanceResponse>, SetItemImportanceCommandHandler>();

@@ -23,6 +23,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/CapturingLoggerProvider.cs" Link="Shared/CapturingLoggerProvider.cs" />
   </ItemGroup>
 
 </Project>

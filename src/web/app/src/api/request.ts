@@ -47,6 +47,9 @@ async function authenticatedFetch(
       const body = await res.json();
       if (body?.error) message = body.error;
       if (typeof body?.code === "string") code = body.code;
+      if (!body?.error && code === "validation_failed" && Array.isArray(body?.errors)) {
+        message = body.errors.join(", ");
+      }
     } catch {
       // ignore
     }
