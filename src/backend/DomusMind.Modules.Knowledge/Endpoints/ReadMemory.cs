@@ -23,6 +23,7 @@ internal static class ReadMemory
             .WithTags("Knowledge")
             .Produces<MemoryView>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status404NotFound);
 
         routes.MapGet(AgentPath, async (Guid id, ClaimsPrincipal user, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -31,6 +32,7 @@ internal static class ReadMemory
             .WithTags("Agent host")
             .Produces<MemoryView>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
@@ -42,7 +44,7 @@ internal static class ReadMemory
     {
         public async Task<Outcome<MemoryView>> Handle(Query query, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(query.Work, cancellationToken) is { } actor
-                ? await reader.ReadAsync(actor, query.Id, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => reader.ReadAsync(actor, query.Id, cancellationToken))
                 : OutcomeHttp.NoActor<MemoryView>();
     }
 }

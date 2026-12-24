@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace DomusMind.Modules.Knowledge.Extraction;
 
 /// <summary>
-/// Drains the index queue one document at a time. Without a registered <see cref="IIndexJobQueue"/> there is nothing to drain
+/// Drains the index queue one document at a time. Without a wired <see cref="IIndexJobQueue"/> there is nothing to drain
 /// and the service ends after saying so once: the platform-queue adapter is a recorded gap of the #448 evidence.
 /// </summary>
 internal sealed partial class KnowledgeIndexHostedService(
@@ -19,7 +19,7 @@ internal sealed partial class KnowledgeIndexHostedService(
             try
             {
                 using var scope = scopes.CreateScope();
-                if (scope.ServiceProvider.GetService<IIndexJobQueue>() is null)
+                if (scope.ServiceProvider.GetService<IIndexJobQueue>() is null or UnwiredIndexJobQueue)
                 {
                     LogNoQueue(logger);
                     return;

@@ -22,6 +22,7 @@ internal static class AcknowledgeHandoff
             .WithTags("Agent host")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
@@ -32,7 +33,7 @@ internal static class AcknowledgeHandoff
     {
         public async Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await receiver.AcknowledgeAsync(actor, command.Id, command.Version, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => receiver.AcknowledgeAsync(actor, command.Id, command.Version, cancellationToken))
                 : OutcomeHttp.NoActor<bool>();
     }
 }

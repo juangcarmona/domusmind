@@ -32,11 +32,15 @@ public sealed record SearchPassage(string OwningModule, string SourceId, string 
 
 /// <summary>
 /// The answer of a search. When <see cref="MeaningAvailable"/> is false the embedding model could not answer and
-/// <see cref="Passages"/> is empty: the result never falls back to text matches (ADR-0021 decision 4).
+/// <see cref="Passages"/> is empty: the result never falls back to text matches (ADR-0021 decision 4). When <see cref="ReadsOpen"/>
+/// is false knowledge reads are closed until the removal ledger is applied, and nothing was searched.
 /// </summary>
-public sealed record SearchResult(bool MeaningAvailable, IReadOnlyList<SearchPassage> Passages)
+public sealed record SearchResult(bool MeaningAvailable, IReadOnlyList<SearchPassage> Passages, bool ReadsOpen = true)
 {
     public static SearchResult Unavailable { get; } = new(false, []);
+
+    /// <summary>Knowledge reads are closed because the removal ledger has not been applied or cannot be read (ADR-0027 decision 4). Nothing was searched.</summary>
+    public static SearchResult Closed { get; } = new(false, [], false);
 
     public static SearchResult Empty { get; } = new(true, []);
 }

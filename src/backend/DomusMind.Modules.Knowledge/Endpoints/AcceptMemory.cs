@@ -24,6 +24,7 @@ internal static class AcceptMemory
             .Produces<MemoryView>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
@@ -34,7 +35,7 @@ internal static class AcceptMemory
     {
         public async Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
             currentUser.UserId is { } member
-                ? await entries.AcceptAsync(member, command.Id, command.Version, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => entries.AcceptAsync(member, command.Id, command.Version, cancellationToken))
                 : OutcomeHttp.NoActor<MemoryView>();
     }
 }

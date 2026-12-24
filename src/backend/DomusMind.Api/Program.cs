@@ -153,6 +153,14 @@ await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
 await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);
 await RemovalsModule.MigrateRemovalsAsync(app.Services, CancellationToken.None);
 await KnowledgeModule.MigrateKnowledgeAsync(app.Services, CancellationToken.None);
+// Operator command (ADR-0027): `dotnet DomusMind.Api.dll --rebuild-knowledge-index` deletes the passages, applies the whole removal
+// ledger again and exits; the owning modules then queue their current versions for indexing.
+if (args.Contains("--rebuild-knowledge-index"))
+{
+    var rebuilt = await KnowledgeModule.RebuildIndexAsync(app.Services, CancellationToken.None);
+    app.Logger.LogInformation("Knowledge index rebuild finished; ledger applied: {Applied}", rebuilt);
+    return rebuilt ? 0 : 1;
+}
 if (!developmentBff)
     await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
 if (developmentBff && builder.Environment.IsDevelopment())
@@ -164,6 +172,7 @@ using (var scope = app.Services.CreateScope())
 await LanguagesModule.SeedLanguagesAsync(app.Services, CancellationToken.None);
 
 app.Run();
+return 0;
 
 static string[] ParseList(string? values) => string.IsNullOrWhiteSpace(values)
     ? []

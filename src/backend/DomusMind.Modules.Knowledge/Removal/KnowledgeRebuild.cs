@@ -1,0 +1,25 @@
+using DomusMind.Modules.Knowledge.Domain;
+using DomusMind.Modules.Knowledge.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Knowledge.Removal;
+
+/// <summary>
+/// The rebuild command. It deletes every passage and every source row, then applies the whole removal ledger again, so only a source
+/// the ledger does not name can be indexed afterwards (ADR-0027 decision 4: after an index rebuild). Memory derived from a removed
+/// source is purged by the same pass. The owning modules then queue their current versions for indexing again.
+/// </summary>
+internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler reconciler, ReconciliationStatus status)
+{
+    /// <summary>Returns false when the ledger could not be read; the passages are then already gone and reads stay closed.</summary>
+    public async Task<bool> RebuildAsync(CancellationToken cancellationToken)
+    {
+        // From here on the stored bookkeeping is not trusted: the next pass, in this process or after a restart, applies the whole ledger.
+        status.FullPassDone = false;
+        await db.Reconciliation.ExecuteUpdateAsync(
+            s => s.SetProperty(r => r.Status, ReconciliationState.Pending).SetProperty(r => r.LastAppliedSequence, 0L), cancellationToken);
+        await db.Passages.ExecuteDeleteAsync(cancellationToken);
+        await db.Sources.ExecuteDeleteAsync(cancellationToken);
+        return await reconciler.ReconcileAsync(full: true, cancellationToken);
+    }
+}

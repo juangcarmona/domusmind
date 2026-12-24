@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NpgsqlTypes;
@@ -15,7 +16,7 @@ namespace DomusMind.Modules.Knowledge.Search;
 /// nothing computed over the whole collection; the two ranks are fused by reciprocal rank. If the embedding model cannot
 /// answer, the result says so and holds no passages.
 /// </summary>
-internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbedder embedder)
+internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbedder embedder, IKnowledgeReadGate gate)
 {
     public const int MaxLimit = 50;
     private const int PoolSize = 100;
@@ -24,6 +25,7 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
     public async Task<SearchResult> SearchAsync(PermittedScope scope, string query, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scope);
+        if (!await gate.IsOpenAsync(cancellationToken)) return SearchResult.Closed;
         if (scope.IsEmpty || string.IsNullOrWhiteSpace(query)) return SearchResult.Empty;
 
         var vectors = await embedder.EmbedAsync([query], cancellationToken);

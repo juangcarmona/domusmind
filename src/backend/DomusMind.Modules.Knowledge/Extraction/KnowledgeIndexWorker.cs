@@ -18,6 +18,19 @@ internal interface IIndexJobQueue
 }
 
 /// <summary>
+/// The queue until the platform-queue adapter exists (recorded gap): it never has work. It exists so the worker can be built, which the
+/// host checks at start in Development; <see cref="KnowledgeIndexHostedService"/> recognises it and does not poll.
+/// </summary>
+internal sealed class UnwiredIndexJobQueue : IIndexJobQueue
+{
+    public Task<IndexJob?> ClaimAsync(CancellationToken cancellationToken) => Task.FromResult<IndexJob?>(null);
+
+    public Task CompleteAsync(IndexJob job, CancellationToken cancellationToken) => Task.CompletedTask;
+
+    public Task FailAsync(IndexJob job, string code, bool retryable, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>
 /// Extracts and indexes one queued document at a time, within a time limit (ADR-0021 decision 8). A document that exceeds the
 /// limit fails with a retryable outcome and the caller moves on to the next one. Failure codes name the cause and never carry
 /// document text.

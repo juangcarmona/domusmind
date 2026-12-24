@@ -23,7 +23,8 @@ internal static class ListMemory
             .WithTags("Knowledge")
             .Produces<IReadOnlyList<MemoryView>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
 
         routes.MapGet(AgentPath, async (string? type, ClaimsPrincipal user, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Query(AgentWorkAccess.SubjectOf(user), type), cancellationToken)).ToHttp(true, Results.Ok))
@@ -32,6 +33,7 @@ internal static class ListMemory
             .Produces<IReadOnlyList<MemoryView>>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status409Conflict);
     }
@@ -45,7 +47,7 @@ internal static class ListMemory
             if (await actors.ResolveAsync(query.Work, cancellationToken) is not { } actor) return OutcomeHttp.NoActor<IReadOnlyList<MemoryView>>();
             if (query.Type is not null && !MemoryTypes.All.Contains(query.Type))
                 return Outcome<IReadOnlyList<MemoryView>>.Fail(Failure.Invalid, "memory.type_unknown");
-            return Outcome<IReadOnlyList<MemoryView>>.Ok(await reader.ListAsync(actor, query.Type, cancellationToken));
+            return await OutcomeHttp.WhenOpen(async () => Outcome<IReadOnlyList<MemoryView>>.Ok(await reader.ListAsync(actor, query.Type, cancellationToken)));
         }
     }
 }

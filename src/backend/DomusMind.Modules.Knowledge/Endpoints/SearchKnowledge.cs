@@ -28,26 +28,32 @@ internal static class SearchKnowledge
     {
         routes.MapPost(WebPath, async (SearchKnowledgeRequest body, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
                 await dispatcher.Dispatch(new Query(null, body.Query, body.Limit), cancellationToken) is { } result
-                    ? Results.Ok(result)
+                    ? Answer(result)
                     : Results.Unauthorized())
             .RequireAuthorization()
             .WithTags("Knowledge")
             .Produces<SearchResult>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
-            .Produces(StatusCodes.Status401Unauthorized);
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
 
         routes.MapPost(AgentPath, async (SearchKnowledgeRequest body, ClaimsPrincipal user, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
                 await dispatcher.Dispatch(new Query(AgentWorkAccess.SubjectOf(user), body.Query, body.Limit), cancellationToken) is { } result
-                    ? Results.Ok(result)
+                    ? Answer(result)
                     : Results.Conflict())
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")
             .Produces<SearchResult>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status409Conflict);
     }
+
+    /// <summary>Knowledge reads closed by the removal gate answer 503; every other answer, including "meaning unavailable", is a 200 with its flags.</summary>
+    private static IResult Answer(SearchResult result) =>
+        result.ReadsOpen ? Results.Ok(result) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 
     /// <summary>A null <paramref name="Work"/> means the web route: the caller is the signed-in member.</summary>
     internal sealed record Query(WorkTokenSubject? Work, string Text, int? Limit) : IQuery<SearchResult?>;

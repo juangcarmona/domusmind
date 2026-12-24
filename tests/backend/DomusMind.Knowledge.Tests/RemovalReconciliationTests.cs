@@ -156,6 +156,28 @@ public sealed class RemovalReconciliationTests(TestServer server)
     }
 
     [Fact]
+    public async Task The_rebuild_command_of_the_module_fails_closed_when_the_ledger_cannot_be_read_and_never_trusts_the_old_bookkeeping()
+    {
+        await using var world = await WorldWithTwoSourcesAsync(server);
+        await world.RemoveAsync("retired-letter", RemovalReasons.Deleted, retired: true);
+        await world.StartGuardAsync();
+        world.Switch.Down = true;
+
+        var rebuilt = await DomusMind.Modules.Knowledge.KnowledgeModule.RebuildIndexAsync(world.Provider, CancellationToken.None);
+
+        rebuilt.Should().BeFalse();
+        (await world.CountAsync("passages")).Should().Be(0);
+        (await world.IsOpenAsync()).Should().BeFalse();
+        var publish = () => world.IndexAsync("retired-letter");
+        await publish.Should().ThrowAsync<KnowledgeClosedException>("with the ledger down nothing is indexed, so a retired identity cannot slip in");
+
+        world.Switch.Down = false;
+        (await world.IsOpenAsync()).Should().BeTrue();
+        var afterwards = () => world.IndexAsync("retired-letter");
+        await afterwards.Should().ThrowAsync<SourceNotPublishableException>();
+    }
+
+    [Fact]
     public async Task A_retired_identity_cannot_be_published_even_before_its_first_publication()
     {
         await using var world = await RemovalWorld.CreateAsync(server);
@@ -199,7 +221,7 @@ public sealed class RemovalReconciliationTests(TestServer server)
         await using var world = await WorldWithTwoSourcesAsync(server);
         var record = await world.RemoveAsync("boiler-contract");
         await world.StartGuardAsync();
-        var applied = await Sql.ScalarAsync<DateTimeOffset?>(world.KnowledgeConnection, "SELECT applied_at FROM knowledge.reconciliation_state");
+        var applied = await Sql.ScalarAsync<string>(world.KnowledgeConnection, "SELECT applied_at::text FROM knowledge.reconciliation_state");
 
         await world.RestartAsync();
         await world.StartGuardAsync();
@@ -314,6 +336,17 @@ public sealed class RemovalReconciliationTests(TestServer server)
             opening.Value.MissingEntryIds.Should().Equal(entry);
             opening.Value.Entries.Should().BeEmpty();
         }
+    }
+
+    [Fact]
+    public async Task The_start_pass_purges_memory_that_expired()
+    {
+        await using var world = await WorldWithTwoSourcesAsync(server);
+        await Sql.ScalarAsync<long>(world.KnowledgeConnection, "UPDATE knowledge.memory_entries SET expires_at = now() - interval '1 day' WHERE source_record_id = 'garden-plan' RETURNING 1");
+
+        await world.StartGuardAsync();
+
+        (await world.CountAsync("memory_entries")).Should().Be(1);
     }
 
     [Fact]

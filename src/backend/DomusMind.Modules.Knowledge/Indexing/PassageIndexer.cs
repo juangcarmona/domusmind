@@ -1,6 +1,7 @@
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
 using Pgvector;
 
@@ -9,12 +10,14 @@ namespace DomusMind.Modules.Knowledge.Indexing;
 /// <summary>
 /// Replaces the passages of a source with those of its new version in the transaction that records the version
 /// (ADR-0021 decision 2). Embeddings are computed first: if the model cannot answer nothing is written. A source that is
-/// withdrawn or retired is never indexed again.
+/// withdrawn or retired is never indexed again, and nothing is indexed while the removal gate is closed.
 /// </summary>
-internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embedder, TimeProvider clock)
+internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embedder, TimeProvider clock, IKnowledgeReadGate gate)
 {
     public async Task IndexAsync(string owningModule, string sourceId, string version, IReadOnlyList<PassageDraft> passages, CancellationToken cancellationToken)
     {
+        // A removal recorded a moment ago must already be applied: a retired identity is refused even before its first publication.
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var vectors = await embedder.EmbedAsync(passages.Select(p => p.Text).ToList(), cancellationToken)
             ?? throw new EmbeddingUnavailableException("The embedding model did not answer; no passage was written.");
 

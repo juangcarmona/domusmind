@@ -22,6 +22,7 @@ internal static class OpenHandoff
             .WithTags("Agent host")
             .Produces<HandoffOpening>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
@@ -32,7 +33,7 @@ internal static class OpenHandoff
     {
         public async Task<Outcome<HandoffOpening>> Handle(Query query, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(query.Work, cancellationToken) is { } actor
-                ? await receiver.OpenAsync(actor, query.Id, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => receiver.OpenAsync(actor, query.Id, cancellationToken))
                 : OutcomeHttp.NoActor<HandoffOpening>();
     }
 }

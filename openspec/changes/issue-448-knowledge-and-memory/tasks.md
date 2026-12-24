@@ -26,9 +26,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 4. Removal guard and reconciliation
 
-- [ ] 4.1 Red: reconciliation at start, after a simulated older-schema restore and after rebuild; withdrawn, expired and retired sources stay denied; reads closed until applied; ledger unreadable closes reads; ledger record grants nothing; retired identity cannot be published, even before first publication; derived memory blocked with its source.
-- [ ] 4.2 Green: `RemovalGuard` hosted service and gate, rebuild command, `IKnowledgeReadGate` used by search, memory and handoffs; enable the skipped ADR-0027 architecture test (list of reconciling modules).
-- [ ] 4.3 End-to-end run of the real `Program.cs` against PostgreSQL with both databases: publish a synthetic source, search, remove, restore old schema, restart, confirm denied.
+- [x] 4.1 Red: reconciliation at start, after a simulated older-schema restore and after rebuild; withdrawn, expired and retired sources stay denied; reads closed until applied; ledger unreadable closes reads; ledger record grants nothing; retired identity cannot be published, even before first publication; derived memory blocked with its source.
+- [x] 4.2 Green: `RemovalGuard` hosted service and gate, rebuild command (`KnowledgeModule.RebuildIndexAsync`, `--rebuild-knowledge-index` on the Api), `IKnowledgeReadGate` used by search, memory and handoffs; enable the skipped ADR-0027 architecture test (list of reconciling modules).
+- [x] 4.3 End-to-end run of the real `Program.cs` (WebApplicationFactory over the Api entry point, PostgreSQL, both databases) in `KnowledgeRemovalEndToEndTests`: publish a synthetic source, search, remove, restore the old schema, restart, confirm denied. It found that Development refused to start (no `IIndexJobQueue`); fixed with `UnwiredIndexJobQueue`.
 
 ## 5. Documentation, evidence and validation
 

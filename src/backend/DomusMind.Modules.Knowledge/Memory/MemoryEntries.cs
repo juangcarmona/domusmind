@@ -1,12 +1,13 @@
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Knowledge.Memory;
 
 /// <summary>Writes memory: record, edit, accept an exact version, withdraw and purge what expired. Memory authorizes nothing.</summary>
-internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, IMemoryAcceptanceAuthority authority, SourceRecheck recheck)
+internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, IMemoryAcceptanceAuthority authority, SourceRecheck recheck, IKnowledgeReadGate gate)
 {
     public const int MaxBodyLength = 8000;
 
@@ -14,6 +15,8 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
     {
         var now = clock.GetUtcNow();
         if (Check(owner, request, now) is { } code) return Outcome<MemoryView>.Fail(Failure.Invalid, code);
+        if (request.Source is { } source && await SourceIsRemovedAsync(source, cancellationToken))
+            return Outcome<MemoryView>.Fail(Failure.Conflict, "memory.source_removed");
 
         var entry = new MemoryEntry
         {
@@ -47,6 +50,7 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
 
     public async Task<Outcome<MemoryView>> AcceptAsync(Guid member, Guid id, int version, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var actor = MemoryActors.Member(member);
         var entry = await FindAsync(id, clock.GetUtcNow(), cancellationToken);
         if (entry is null || !MemoryAccess.MayRead(entry, actor)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
@@ -76,6 +80,11 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
         await db.SaveChangesAsync(cancellationToken);
         return Outcome<bool>.Ok(true);
     }
+
+    /// <summary>Memory derived from a withdrawn, expired or retired source is blocked with it (ADR-0027 decision 6).</summary>
+    private Task<bool> SourceIsRemovedAsync(MemorySourceRef source, CancellationToken cancellationToken) =>
+        db.Sources.AsNoTracking().AnyAsync(
+            s => s.OwningModule == source.Module && s.SourceId == source.RecordId && s.State != KnowledgeSourceStates.Published, cancellationToken);
 
     public Task<int> PurgeExpiredAsync(CancellationToken cancellationToken) =>
         MemoryAccess.PurgeExpiredAsync(db, clock.GetUtcNow(), cancellationToken);

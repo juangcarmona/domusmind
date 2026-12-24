@@ -2,6 +2,7 @@ using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.Memory;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Knowledge.Handoffs;
@@ -10,10 +11,11 @@ namespace DomusMind.Modules.Knowledge.Handoffs;
 /// Opens a handoff for its recipient (complete or incomplete) and records an acknowledgement of one exact version. An acknowledgement
 /// writes a receipt and nothing else: it neither accepts a proposal nor performs pending work (BR-MEMORY-IS-NOT-AUTHORITY).
 /// </summary>
-internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck recheck, TimeProvider clock)
+internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck recheck, TimeProvider clock, IKnowledgeReadGate gate)
 {
     public async Task<Outcome<HandoffOpening>> OpenAsync(string recipient, Guid id, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var handoff = await FindAsync(recipient, id, cancellationToken);
         if (handoff is null) return Outcome<HandoffOpening>.Fail(Failure.NotFound, "handoff.not_found");
         return Outcome<HandoffOpening>.Ok(await OpenAsync(handoff, cancellationToken));
@@ -21,6 +23,7 @@ internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck reche
 
     public async Task<Outcome<bool>> AcknowledgeAsync(string recipient, Guid id, int version, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var handoff = await FindAsync(recipient, id, cancellationToken);
         if (handoff is null) return Outcome<bool>.Fail(Failure.NotFound, "handoff.not_found");
         if (handoff.Version != version) return Outcome<bool>.Fail(Failure.Conflict, "handoff.version_not_current");

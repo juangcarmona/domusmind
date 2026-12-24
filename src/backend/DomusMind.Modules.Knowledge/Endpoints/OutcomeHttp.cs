@@ -1,5 +1,6 @@
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Knowledge.Memory;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.AspNetCore.Http;
 
 namespace DomusMind.Modules.Knowledge.Endpoints;
@@ -15,8 +16,22 @@ internal static class OutcomeHttp
         Failure.NotFound => Results.NotFound(),
         Failure.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
         Failure.NoActor => agentRoute ? Results.Conflict() : Results.Unauthorized(),
+        Failure.Unavailable => Results.StatusCode(StatusCodes.Status503ServiceUnavailable),
         _ => Results.Conflict(new { error = outcome.Code }),
     };
+
+    /// <summary>Runs a read or an acceptance and answers 503 when the removal gate is closed (ADR-0027 decision 4).</summary>
+    public static async Task<Outcome<T>> WhenOpen<T>(Func<Task<Outcome<T>>> run)
+    {
+        try
+        {
+            return await run();
+        }
+        catch (KnowledgeClosedException)
+        {
+            return Outcome<T>.Fail(Failure.Unavailable, "knowledge.reads_closed");
+        }
+    }
 
     public static Outcome<T> NoActor<T>() => Outcome<T>.Fail(Failure.NoActor, "memory.no_actor");
 }
