@@ -38,7 +38,7 @@ jobs:
           cache-dependency-path: src/web/app/package-lock.json
 
       - name: Cache NuGet packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
@@ -46,14 +46,14 @@ jobs:
 
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('src/web/app/package-lock.json') }}
 
       - name: Install the pinned Aspire CLI
         run: |
-          dotnet tool install --global Aspire.Cli --version 13.6.1
+          dotnet tool install --global Aspire.Cli --version 13.6.5
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       # Compiling the AppHost and installing the web app/Chromium are

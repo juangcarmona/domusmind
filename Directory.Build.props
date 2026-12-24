@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- Warnings policy (docs/devops.md): every compiler, analyzer and NuGet
+         audit warning fails the build. Suppress only with a narrow NoWarn that
+         states reason, owner and review date next to it. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+  </PropertyGroup>
+</Project>

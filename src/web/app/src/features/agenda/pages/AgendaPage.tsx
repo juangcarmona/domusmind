@@ -86,6 +86,7 @@ export function AgendaPage() {
   const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
   useEffect(() => {
     if (selectedDate.slice(0, 7) !== monthAnchor.slice(0, 7)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setMonthAnchor(selectedDate);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,11 +161,13 @@ export function AgendaPage() {
 
   useEffect(() => {
     if (familyId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       fetchGrid(weekStartForSelected);
     }
   }, [weekStartForSelected, fetchGrid, familyId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (!familyId || !isHousehold) { setTimelineNotes([]); return; }
     void calendarApi.getEvents(familyId, selectedDate, selectedDate)
       .then((result) => setTimelineNotes(result.notes ?? []))
@@ -184,6 +187,7 @@ export function AgendaPage() {
   }, [selectedDate]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelectedEntry(null);
     setSelectionHydrationError(null);
     setExternalEntryLoading(false);

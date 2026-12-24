@@ -86,6 +86,16 @@ Both channels publish to `ghcr.io/<owner>/domusmind` and build from the same Doc
 
 A release can be traced through the git tag, the GitHub Release, the immutable image tags, the OCI labels and the in-app version metadata. The web app's Settings, About screen shows the version metadata. The backend has no version endpoint and logs no version at startup.
 
+## Warnings policy
+
+Warnings are treated as defects: a warning that reaches CI fails the build.
+
+- .NET: `Directory.Build.props` sets `TreatWarningsAsErrors=true` and runs NuGet audit on every package, direct and transitive, at every severity (`NuGetAuditMode=all`, `NuGetAuditLevel=low`). A vulnerable package is fixed by moving to a patched version; when the vulnerable package is only transitive, pin the patched version in the referencing project with a comment naming the advisory.
+- Web app: `npm run lint` runs `eslint . --max-warnings 0`, so unused `eslint-disable` directives and every rule reported as a warning fail the check.
+- GitHub Actions: keep every action on a major version that runs on the current Node runtime; a "Node.js is deprecated" annotation is a defect to fix, not to ignore.
+- A suppression is allowed only when a fix is impossible. It must be as narrow as possible (one line or one rule, never a blanket `NoWarn` or file-wide disable) and state the reason, the owner and a review date next to it, for example `// eslint-disable-next-line <rule> -- <reason>; owner: <login>; review: <date>`. Review the dated suppressions when the date is reached and remove them once fixed.
+- The `react-hooks/set-state-in-effect`, `immutability` and `preserve-manual-memoization` suppressions in the web app are existing code awaiting a refactor; each carries a review date.
+
 ## CI Workflows
 
 | Workflow | Job (check context) | What it validates |
