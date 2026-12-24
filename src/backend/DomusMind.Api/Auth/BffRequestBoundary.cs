@@ -25,7 +25,7 @@ public sealed class BffRequestBoundary
             return;
         }
 
-        if (context.Request.Path.StartsWithSegments("/api") && RequiresToken(context.Request))
+        if (context.Request.Path.StartsWithSegments("/api") && !IsAgentHostRoute(context.Request) && RequiresToken(context.Request))
         {
             // MVC validates these tokens after the endpoint's explicit authentication scheme
             // has selected its principal (notably the invitation-only pending identity).
@@ -42,6 +42,10 @@ public sealed class BffRequestBoundary
 
         await _next(context);
     }
+
+    // The agents host calls /api/agent/* with a client or work token, never a cookie, and the AgentHost scheme rejects a
+    // web session there (ADR-0022), so a browser token and origin have nothing to protect.
+    private static bool IsAgentHostRoute(HttpRequest request) => request.Path.StartsWithSegments("/api/agent");
 
     internal static bool RequiresToken(HttpRequest request) =>
         !HttpMethods.IsGet(request.Method) && !HttpMethods.IsHead(request.Method) && !HttpMethods.IsOptions(request.Method);

@@ -68,6 +68,7 @@ var swaggerEnabled = builder.Configuration.GetValue<bool?>("Swagger:Enabled")
 // first-party MCP approval endpoints; the application remains controller/API based.
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery();
+builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ListChangeNotifier>();
 builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
@@ -128,6 +129,8 @@ if (Directory.Exists(webRootPath))
     app.UseStaticFiles();
 }
 
+// Liveness for the development dashboard and the container runtime; reports no data.
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
 app.MapPlatformEndpoints();
