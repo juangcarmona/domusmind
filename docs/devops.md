@@ -13,9 +13,12 @@ Before a change is integrated, run the applicable checks below and inspect the P
 | Public site | `npm ci` and `npm run build` in `src/web/public` |
 | Product and behavior | `npx --no-install prodshape validate`, `npx --no-install prodshape integration update --check`, `npx --no-install openspec validate --all` and `npx --no-install prodshape citations verify --provider openspec` |
 | Architecture | `npx arcshape validate --links --citations`, the Markdown lint invocation in `docs-ci.yml`, and `npx prodshape citations verify docs/architecture` |
+| Architecture enforcement | `dotnet test tests/backend/DomusMind.ArchitectureAnalyzers.Tests`, `dotnet test tests/backend/DomusMind.ArchitectureTests` and `scripts/check-broken-architecture-fixture.sh` |
 | Browser journeys | The existing browser checks documented in [`engineering-e2e.md`](engineering-e2e.md) |
 
 Install the pinned engineering tools first with `npm ci --ignore-scripts` at the repository root. `npx --no-install` uses that installation and puts the pinned OpenSpec CLI on `PATH` for authoritative citation population discovery.
+
+The backend CI build runs the DMARCH analyzers on every project (attached by `Directory.Build.props`), the architecture tests with the rest of `dotnet test`, and a step that builds the deliberately broken fixture and passes only if it fails with the expected rule IDs. See [architecture enforcement](architecture/08-crosscutting-concepts/architecture-enforcement.md).
 
 CodeQL, dependency and secret scanning remain repository security controls. A skipped or missing expected security check does not prove the change has passed that check.
 
