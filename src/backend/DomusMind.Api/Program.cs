@@ -1,3 +1,5 @@
+using DomusMind.Api;
+using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Infrastructure.Auth;
@@ -114,6 +116,14 @@ app.UseExceptionHandler(errorApp =>
                 error = "This list changed in another session. Refresh and retry.",
                 traceId = context.TraceIdentifier,
             });
+            return;
+        }
+
+        if (exception is RequestValidationException validationException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(
+                RequestValidationResponse.Create(validationException, context.TraceIdentifier));
             return;
         }
 

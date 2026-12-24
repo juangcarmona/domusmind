@@ -64,18 +64,17 @@ public sealed class RenameListCommandHandlerTests
         saved.Name.Value.Should().Be("Persisted Name");
     }
 
-    [Fact]
-    public async Task Handle_EmptyName_ThrowsListException()
+    [Theory]
+    [InlineData("   ")]
+    [InlineData("")]
+    [InlineData(null)]
+    public async Task Validator_EmptyName_ReportsNameRequired(string? name)
     {
-        var (db, list) = await SeedListAsync();
-        var handler = BuildHandler(db: db);
-
-        var act = async () => await handler.Handle(
-            new RenameListCommand(list.Id.Value, "   ", Guid.NewGuid()),
+        var result = await new RenameListCommandValidator().Validate(
+            new RenameListCommand(Guid.NewGuid(), name!, Guid.NewGuid()),
             CancellationToken.None);
 
-        await act.Should().ThrowAsync<ListException>()
-            .Where(e => e.Code == ListErrorCode.InvalidInput);
+        result.Errors.Should().Equal(RenameListCommandValidator.NameRequired);
     }
 
     [Fact]
