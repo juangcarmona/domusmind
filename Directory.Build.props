@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- ADR-0024: every project gets the architecture analyzers; a new project inherits them with no edit. -->
+  <PropertyGroup>
+    <DomusMindAnalyzersAttached Condition="'$(DomusMindAnalyzersAttached)' == ''">true</DomusMindAnalyzersAttached>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DomusMindAnalyzersAttached)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/backend/DomusMind.ArchitectureAnalyzers/DomusMind.ArchitectureAnalyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+</Project>

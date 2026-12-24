@@ -221,10 +221,6 @@ public static class ApplicationServices
         services.AddScoped<ICommandHandler<RevokeCalendarSubscriptionCommand, bool>, RevokeCalendarSubscriptionCommandHandler>();
         services.AddScoped<IQueryHandler<ListCalendarSubscriptionsQuery, IReadOnlyCollection<CalendarSubscriptionSummary>>, ListCalendarSubscriptionsQueryHandler>();
         services.AddScoped<IQueryHandler<ReadCalendarSubscriptionFeedQuery, CalendarSubscriptionFeed?>, ReadCalendarSubscriptionFeedQueryHandler>();
-        services.AddScoped<ICommandHandler<CreateCalendarSubscriptionCommand, CreatedCalendarSubscription>, CreateCalendarSubscriptionCommandHandler>();
-        services.AddScoped<ICommandHandler<RevokeCalendarSubscriptionCommand, bool>, RevokeCalendarSubscriptionCommandHandler>();
-        services.AddScoped<IQueryHandler<ListCalendarSubscriptionsQuery, IReadOnlyCollection<CalendarSubscriptionSummary>>, ListCalendarSubscriptionsQueryHandler>();
-        services.AddScoped<IQueryHandler<ReadCalendarSubscriptionFeedQuery, CalendarSubscriptionFeed?>, ReadCalendarSubscriptionFeedQueryHandler>();
         services.AddScoped<ICommandHandler<ScheduleEventCommand, ScheduleEventResponse>, ScheduleEventCommandHandler>();
         services.AddScoped<ICommandHandler<RescheduleEventCommand, RescheduleEventResponse>, RescheduleEventCommandHandler>();
         services.AddScoped<ICommandHandler<CancelEventCommand, CancelEventResponse>, CancelEventCommandHandler>();
