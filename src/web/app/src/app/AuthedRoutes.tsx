@@ -38,7 +38,7 @@ export function AuthedRoutes() {
   // every language switch (the hook reference changes, which would create a loop).
   useEffect(() => {
     i18nSingleton.changeLanguage(uiLanguage);
-  }, [uiLanguage]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [uiLanguage]);  
 
   if (bootstrapStatus === "idle" || bootstrapStatus === "loading") {
     return <SplashScreen />;
