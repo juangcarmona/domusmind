@@ -12,12 +12,12 @@ Nothing ran on a real machine and no real inventory, host or address is in the r
 | --- | --- |
 | `dotnet build DomusMind.slnx --configuration Release --no-incremental` | 0 errors, 18 warnings |
 | `dotnet test DomusMind.slnx --configuration Release --no-build` | Api 327, Application 563, Analyzers 34, Architecture 50 (1 skipped), Domain 257, Infrastructure 410 (10 skipped), Node 132: 0 failed |
-| `scripts/check-broken-architecture-fixture.sh` | passes: the broken fixtures fail with DMARCH001, 003, 005, 006, DMARCH004 and DMARCH002 as expected |
-| `scripts/check-module-baseline-only-shrinks.sh` | "The module baseline did not grow compared with origin/main" |
 | `prodshape validate` | 0 errors, 4 warnings across 868 artifacts (the 4 pre-existing PRODUCT111 draft warnings) |
-| `prodshape citations verify --provider openspec` | 952 current, 0 stale, 0 tampered, 0 unresolved |
-| `prodshape citations verify docs/architecture` | 187 current, 0 stale, 0 tampered, 0 unresolved |
-| `arcshape validate --links --citations` | exit 0 after this file existed (run through a temporary `node_modules` link to the sibling worktree `epic-442-build`, removed afterwards; this worktree has no `node_modules`) |
+| `prodshape citations verify --provider openspec` | 64 documents, 942 current, 0 stale, 0 tampered, 0 unresolved |
+| `prodshape citations verify docs/architecture` | 182 current, 0 stale, 0 tampered, 0 unresolved |
+| `arcshape validate --links --citations` | exit 0: 12 arc42 sections valid, 187 ProductShape citations verified (run after `npm ci --ignore-scripts` in this worktree; `node_modules` is git-ignored) |
+| `scripts/check-broken-architecture-fixture.sh` | exit 0: DMARCH001, 003, 005, 006 on the broken module, DMARCH004 on the contracts fixture, DMARCH002 on the borrower fixture |
+| `scripts/check-module-baseline-only-shrinks.sh` | exit 0: "The module baseline did not grow compared with origin/main." |
 
 Slice 5 Red: commit `test: agent group, change confirmation rules ...` did not compile for the right reason only (missing `IOperatorAgentGate`, `ProposeChange`, `ConfirmChange`, `RequestChange`). Green: 116 tests in the Operation namespace of `DomusMind.Api.Tests` pass, including 15 handler tests (`AgentPathTests`), 7 endpoint cases (`AgentEndpointTests`) and 3 end-to-end tests on PostgreSQL (`NodeCoreEndToEndPostgreSqlTests`), none skipped.
 
