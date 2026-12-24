@@ -198,6 +198,24 @@ The worker sends bounded text or PNG pages through the separately configured Her
 
 Library/detail/synopsis reads use current DocumentAccess authorization. Edits require current document administration plus the expected document, file and synopsis versions. A new file has a new description; descriptions do not authorize group delivery or become source quotations. The Product Change remains the authority for [document metadata and access](../../product/changes/superseded/chg-household-documents/proposed/requirements/functional/fr-documents-metadata-and-access.md).
 
+## Node enrolment, polling and a confirmed change
+
+Built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for development and tests; the [node program components](../05-building-block-view/platform-node-components.md) draw the parts.
+
+1. The operator registers a node by name (`/api/operation`) and creates a one-time enrolment token. The node is `Configured`.
+2. The node sends `{token, nodeName}` to `/node/enrol` over mutual TLS with its own certificate. The core binds the certificate fingerprint to the node and enables it; a used or expired token is refused.
+3. The operator grants capabilities for the node after reviewing their definition. A grant is usable only while it is granted and its reviewed definition hash equals the current one.
+4. The operator's agent asks for a reading. The core queues it only when the node is enabled and the grant is usable; otherwise nothing is queued and the node is not contacted.
+5. The node polls `/node/claim` every 30 seconds, or backs off from 2 seconds to 5 minutes with jitter when the core is unreachable. The core hands out a request only if its grant is still usable at that moment; a revoked one is cancelled instead. It first returns expired readings to the queue and marks expired actions `Unknown`.
+6. The node guards each request against its local policy, runs it and posts the result to `/node/results` with source, node time and policy version and hash. The core stores the observation and the request becomes `Completed`.
+7. A change follows the proposal, confirmation and request steps in the node view, and runs once.
+8. The operator and the agent read nodes with a freshness label: `Observed` (verified reading inside 15 minutes), `LastSeen` (the node called inside the window), `Unknown` (seen or observed before, but not inside the window, shown with the time of the last observation) or `Configured` (never seen, never observed). Ages use the core clock.
+
+Failure behaviour: an unknown, disabled or unbound certificate is refused before any handler; an action whose outcome cannot be confirmed is `Unknown` and is not queued again; a confirmation is refused when used, expired or for another change.
+
+<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
+<!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

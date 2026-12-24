@@ -254,6 +254,12 @@ Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture t
 
 [ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
 
+## Operating records of the node program
+
+The node's logs and metrics identify the node, release and request and carry no credential, address, policy content or request payload ([QR-PLATFORM-TELEMETRY-PRIVACY](../../product/model/requirements/quality/qr-platform-telemetry-privacy.md)). Logs are one JSON object per line from a small own `ILoggerProvider` with a closed set of fields, written by source-generated `LoggerMessage` methods with unique event IDs 5301 to 5306 (the solution-wide uniqueness test covers them); exception messages are never written. Metrics (`node_polls_total`, `node_requests_total`, `node_refusals_total`, `node_core_reachable`, `node_certificate_expiry_days`, `node_policy_info`) are written atomically to a Prometheus `.prom` textfile, because the node opens no port. A test sends marker text through a request and proves that no log line and no metric contains it. The core side returns only stable refusal codes (`OperationCodes`), none of which carries node or family content.
+
+<!-- pdac:cite id="QR-PLATFORM-TELEMETRY-PRIVACY" digest="sha256:739264a0b1fb8be8fc991039276ce7b0f25a9c5cb2651c66f068c3eb07ed0338" -->
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
