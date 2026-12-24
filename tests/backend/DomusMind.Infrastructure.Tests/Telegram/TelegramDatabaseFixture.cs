@@ -12,6 +12,7 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -32,8 +33,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public const long BotId = 9000000001;
     public const long ChatId = -1001234567890;
     public const long HumanId = 8000000001;
-    private readonly string _admin;
-    private readonly string _schema;
+    private readonly MigratedTestDatabase _database;
     private readonly string _connection;
     public Guid FamilyId { get; } = Guid.NewGuid();
     public Guid ManagerId { get; } = Guid.NewGuid();
@@ -51,25 +51,20 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public DbContextOptions<DomusMindDbContext> Options { get; }
     public ServiceProvider Services { get; private set; } = null!;
 
-    private TelegramDatabaseFixture(string admin, string schema, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor)
+    private TelegramDatabaseFixture(MigratedTestDatabase database, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor)
     {
-        _admin = admin; _schema = schema;
-        _connection = new NpgsqlConnectionStringBuilder(admin) { SearchPath = schema }.ConnectionString;
-        var options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection).AddInterceptors(Sql);
-        if (interceptor is not null) options.AddInterceptors(interceptor);
-        Options = options.Options;
+        _database = database;
+        _connection = database.ConnectionString;
+        Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(_connection)
+            .AddInterceptors(TelegramSharedInterceptors.Shared).Options;
+        TelegramSharedInterceptors.Register(_connection, interceptor is null ? [Sql] : [Sql, interceptor]);
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
         Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
     {
-        var fixture = new TelegramDatabaseFixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!,
-            "telegram_" + Guid.NewGuid().ToString("N"), interceptor);
-        await using var admin = new NpgsqlConnection(fixture._admin);
-        await admin.OpenAsync();
-        await using var create = admin.CreateCommand();
-        create.CommandText = $"CREATE SCHEMA \"{fixture._schema}\"";
-        await create.ExecuteNonQueryAsync();
+        var fixture = new TelegramDatabaseFixture(
+            await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
         await fixture.SeedAsync();
         var services = new ServiceCollection();
         services.AddApplication();
@@ -116,7 +111,6 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     private async Task SeedAsync()
     {
         await using var db = Open();
-        await db.Database.MigrateAsync();
         var now = Clock.GetUtcNow().UtcDateTime;
         db.AuthUsers.AddRange(new AuthUser { UserId = ManagerId, Email = "manager@fixture.invalid",
                 PasswordHash = "fixture-not-a-login", CreatedAtUtc = now, MemberId = ManagerPersonId },
@@ -159,13 +153,8 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         if (Services is not null) await Services.DisposeAsync();
-        using var pool = new NpgsqlConnection(_connection);
-        NpgsqlConnection.ClearPool(pool);
-        await using var admin = new NpgsqlConnection(_admin);
-        await admin.OpenAsync();
-        await using var drop = admin.CreateCommand();
-        drop.CommandText = $"DROP SCHEMA \"{_schema}\" CASCADE";
-        await drop.ExecuteNonQueryAsync();
+        TelegramSharedInterceptors.Unregister(_connection);
+        await _database.DisposeAsync();
     }
 }
 
@@ -173,6 +162,11 @@ internal sealed class AdjustableTelegramClock : TimeProvider
 {
     public DateTimeOffset Now { get; set; } = DateTimeOffset.Parse("2026-12-14T03:00:00Z");
     public override DateTimeOffset GetUtcNow() => Now;
+
+    // The pacer awaits Task.Delay(due - Now, clock). The clock is frozen, so a real timer would wait up to
+    // three real seconds per send for time that tests never let pass; fire it at once instead.
+    public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        => base.CreateTimer(callback, state, dueTime == Timeout.InfiniteTimeSpan ? dueTime : TimeSpan.Zero, period);
 }
 
 internal sealed class FakeTelegramStream : ITelegramStreamEvidence

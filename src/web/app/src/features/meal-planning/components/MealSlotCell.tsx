@@ -65,4 +65,5 @@ export function MealSlotCell({ slot, selected, onClick }: MealSlotCellProps) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the file exports shared constants next to its component; owner: juangcarmona; review: 2027-03-31
 export { MEAL_TYPE_ORDER };

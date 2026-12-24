@@ -51,6 +51,7 @@ export function MemberDetailPanel({
   // Close the edit modal once the async save resolves without error.
   useEffect(() => {
     if (pendingSave && !saving && !error) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setIsEditing(false);
       setPendingSave(false);
     }

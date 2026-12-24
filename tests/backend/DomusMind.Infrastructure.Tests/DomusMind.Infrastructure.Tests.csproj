@@ -36,6 +36,7 @@
   <ItemGroup>
     <Compile Include="../Shared/CapturingLoggerProvider.cs" Link="Shared/CapturingLoggerProvider.cs" />
     <Compile Include="../Shared/AssetPostgreSqlFixture.cs" Link="HouseholdAssets/AssetPostgreSqlFixture.cs" />
+    <Compile Include="../Shared/MigratedTestDatabase.cs" Link="HouseholdAssets/MigratedTestDatabase.cs" />
   </ItemGroup>
 
 </Project>

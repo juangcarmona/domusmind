@@ -72,6 +72,7 @@ export function MealPlanningPage() {
   useEffect(() => {
     if (weekStart !== currentWeekStart) {
       dispatch(setCurrentWeek(weekStart));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setSelectedSlot(null);
     }
   }, [weekStart, currentWeekStart, dispatch]);
@@ -93,6 +94,7 @@ export function MealPlanningPage() {
     if (!selectedSlot || !currentPlan) return;
     const key = slotKey(selectedSlot);
     const updated = currentPlan.slots.find((s) => slotKey(s) === key);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (updated) setSelectedSlot(updated);
   }, [currentPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -136,6 +138,7 @@ export function MealPlanningPage() {
   }
 
   const handleUpdateSlot = useCallback(
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- manual memoisation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     (
       slot: MealSlotDetail,
       mealSourceType: string,
