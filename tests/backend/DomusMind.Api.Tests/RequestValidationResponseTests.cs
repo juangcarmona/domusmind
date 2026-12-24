@@ -12,7 +12,7 @@ public sealed class RequestValidationResponseTests
     {
         var exception = new RequestValidationException(["list_name_required", "other_code"]);
 
-        var json = JsonSerializer.Serialize(RequestValidationResponse.Create(exception, "trace-1"));
+        var json = JsonSerializer.Serialize(RequestValidationResponse.Create(exception, "trace-1"), JsonSerializerOptions.Web);
 
         using var doc = JsonDocument.Parse(json);
         doc.RootElement.EnumerateObject().Select(p => p.Name)

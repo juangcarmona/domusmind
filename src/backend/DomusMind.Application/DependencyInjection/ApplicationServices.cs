@@ -1,4 +1,4 @@
-﻿using DomusMind.Application.Features.HouseholdAssets;
+using DomusMind.Application.Features.HouseholdAssets;
 using DomusMind.Contracts.HouseholdAssets;
 ﻿using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;

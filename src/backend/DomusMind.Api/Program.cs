@@ -1,5 +1,4 @@
 using DomusMind.Api;
-using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Infrastructure.Auth;
@@ -93,65 +92,7 @@ app.Logger.LogInformation(
     builder.Configuration["DOMUSMIND_VERSION"] ?? "unknown",
     builder.Configuration["DOMUSMIND_COMMIT"] ?? "unknown");
 
-app.UseExceptionHandler(errorApp =>
-{
-    errorApp.Run(async context =>
-    {
-        var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
-        var exception = exceptionFeature?.Error;
-        var logger = context.RequestServices
-            .GetRequiredService<ILoggerFactory>()
-            .CreateLogger("GlobalExceptionHandler");
-
-        context.Response.ContentType = "application/json";
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-
-        if (exception is DbUpdateConcurrencyException)
-        {
-            logger.LogInformation("Concurrent update rejected for a versioned resource");
-            context.Response.StatusCode = StatusCodes.Status409Conflict;
-            await context.Response.WriteAsJsonAsync(new
-            {
-                code = "concurrency_conflict",
-                error = "This list changed in another session. Refresh and retry.",
-                traceId = context.TraceIdentifier,
-            });
-            return;
-        }
-
-        if (exception is RequestValidationException validationException)
-        {
-            context.Response.StatusCode = StatusCodes.Status400BadRequest;
-            await context.Response.WriteAsJsonAsync(
-                RequestValidationResponse.Create(validationException, context.TraceIdentifier));
-            return;
-        }
-
-        if (exception is HandlerResolutionException resolutionException)
-        {
-            logger.LogError(
-                resolutionException,
-                "Dispatcher handler resolution failed for {HandlerType}",
-                resolutionException.HandlerType);
-
-            await context.Response.WriteAsJsonAsync(new
-            {
-                code = "handler_resolution_failed",
-                message = "An internal handler registration is missing.",
-                traceId = context.TraceIdentifier,
-            });
-            return;
-        }
-
-        logger.LogError(exception, "Unhandled server exception");
-        await context.Response.WriteAsJsonAsync(new
-        {
-            code = "internal_server_error",
-            message = "An unexpected error occurred.",
-            traceId = context.TraceIdentifier,
-        });
-    });
-});
+app.UseDomusMindExceptionHandler();
 
 app.UseForwardedHeaders();
 if (builder.Environment.IsProduction())

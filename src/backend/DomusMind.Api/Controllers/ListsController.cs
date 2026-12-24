@@ -377,7 +377,7 @@ public sealed class ListsController : ControllerBase
     /// <summary>Renames a shared list.</summary>
     [HttpPatch("{listId:guid}/name")]
     [ProducesResponseType(typeof(RenameListResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(DomusMind.Contracts.Errors.RequestValidationFailedResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> RenameList(
