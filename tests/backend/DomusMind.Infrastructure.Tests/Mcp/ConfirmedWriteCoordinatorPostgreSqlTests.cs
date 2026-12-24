@@ -13,6 +13,7 @@ using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Tests;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -349,44 +350,22 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
 
     private sealed class PostgreSqlDatabase : IAsyncDisposable
     {
-        private readonly string _adminConnectionString;
-        private readonly string _schema;
+        private readonly MigratedTestDatabase _database;
 
-        private PostgreSqlDatabase(DbContextOptions<DomusMindDbContext> options, string adminConnectionString, string schema)
+        private PostgreSqlDatabase(MigratedTestDatabase database)
         {
-            Options = options;
-            _adminConnectionString = adminConnectionString;
-            _schema = schema;
+            _database = database;
+            Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options;
         }
 
         public DbContextOptions<DomusMindDbContext> Options { get; }
 
-        public static async Task<PostgreSqlDatabase> CreateAsync()
-        {
-            var baseConnectionString = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
-            var schema = $"mcp_confirmed_write_{Guid.NewGuid():N}";
-            var adminConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString).ConnectionString;
-            var testConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString)
-            {
-                SearchPath = schema,
-            }.ConnectionString;
-
-            await using var admin = new NpgsqlConnection(adminConnectionString);
-            await admin.OpenAsync();
-            await using var createSchema = admin.CreateCommand();
-            createSchema.CommandText = $"CREATE SCHEMA \"{schema}\"";
-            await createSchema.ExecuteNonQueryAsync();
-
-            return new PostgreSqlDatabase(
-                new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(testConnectionString).Options,
-                adminConnectionString,
-                schema);
-        }
+        public static async Task<PostgreSqlDatabase> CreateAsync() =>
+            new(await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!));
 
         public async Task SeedAsync(FamilyId familyId, ListId listId)
         {
             await using var db = new DomusMindDbContext(Options);
-            await db.Database.MigrateAsync();
             db.Families.Add(Family.Create(
                 familyId,
                 FamilyName.Create("MCP confirmed writes"),
@@ -404,13 +383,6 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
             await db.SaveChangesAsync();
         }
 
-        public async ValueTask DisposeAsync()
-        {
-            await using var admin = new NpgsqlConnection(_adminConnectionString);
-            await admin.OpenAsync();
-            await using var dropSchema = admin.CreateCommand();
-            dropSchema.CommandText = $"DROP SCHEMA IF EXISTS \"{_schema}\" CASCADE";
-            await dropSchema.ExecuteNonQueryAsync();
-        }
+        public ValueTask DisposeAsync() => _database.DisposeAsync();
     }
 }
