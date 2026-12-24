@@ -13,9 +13,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. One-file endpoint (Red: endpoint and OpenAPI tests)
 
-- [ ] 2.1 Red: Api test that anonymous `GET /api/languages` returns 200 with the unchanged JSON, and OpenAPI keeps path, verb, tag and schema names.
-- [ ] 2.2 Write `GetSupportedLanguages.cs`: endpoint, query, handler in one file; dispatch through `IQueryDispatcher`.
-- [ ] 2.3 Add `LanguagesModule` (service registration, endpoint mapping); remove `LanguagesController` and the Application DI line; Api references only the Contracts assembly plus the module composition class.
+- [x] 2.1 Red: Api test that anonymous `GET /api/languages` returns 200 with the unchanged JSON, and OpenAPI keeps path, verb, tag and schema names.
+- [x] 2.2 (landed with slice 1, commit 0b3f0277, because the controller removal and the module wiring could not be split without breaking the build) Write `GetSupportedLanguages.cs`: endpoint, query, handler in one file; dispatch through `IQueryDispatcher`.
+- [x] 2.3 Add `LanguagesModule` (service registration, endpoint mapping); remove `LanguagesController` and the Application DI line; Api references only the Contracts assembly plus the module composition class.
 
 ## 3. Schema, DbContext and migration (Red: PostgreSQL migration tests)
 
