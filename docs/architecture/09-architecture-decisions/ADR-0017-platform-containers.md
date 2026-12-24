@@ -32,13 +32,13 @@ DomusMind has four programs of its own and two third-party services.
    - Only the core changes household data, and only the core reads the family's files in Nextcloud.
 3. **Agents host (.NET).** One process hosts every agent: Owl, Elephant, Squirrel, Beaver, personal agents and the operator's agents. Agents reason, call models and propose. They have no access to household data except by asking the core, which checks the permission on every call. The host keeps only its own operational state: runs without household content, and skill versions. Agent memory and handoffs live in the core ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)).
 4. **Node program (.NET, Native AOT).** One per machine. See [ADR-0019](ADR-0019-reach-machines-through-an-outbound-node-program.md).
-5. **PostgreSQL.** One server with one database per program: core (with pgvector) and agents, plus the removal ledger, kept apart from the core database so that it outlives a restore ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)). No program reads another's database.
-6. **Model gateway (LiteLLM).** It carries calls to local and hosted models. The core decides which provider a request may use; the gateway does not decide.
+5. **PostgreSQL.** One server with one database per program: core (with pgvector) and agents, plus the removal ledger, kept apart from the core database so that it outlives a restore ([ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md)). No program reads another's database.
+6. **Model endpoints.** OpenAI-compatible endpoints chosen by the deployment: a gateway such as LiteLLM, llama.cpp servers, or several. Only the core calls them, and the core decides which one each call may use ([ADR-0028](ADR-0028-route-every-model-call-through-the-core.md)).
 
 Communication:
 
 - Web to core: HTTPS with the session cookie.
-- Agents host to core: direct calls with a service identity. The agents host asks the core for work and uses household data only through the core's typed tools ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). The core is the only place that decides what an agent may read or change.
+- Agents host to core: direct calls with a token bound to the claimed work item. Model calls also go through the core. The agents host asks the core for work and uses household data only through the core's typed tools ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). The core is the only place that decides what an agent may read or change.
 - The core never calls the agents host. Agent work for a request or a trigger waits in the core's queue until the agents host claims it.
 - Work that must survive a restart uses the queue in the core's database ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)).
 

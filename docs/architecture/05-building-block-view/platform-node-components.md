@@ -49,7 +49,7 @@ flowchart TB
 | Component | Responsibility |
 | --- | --- |
 | Identity | Holds the machine's certificate and key, enrolled once with a one-time token from the operator and renewed before it expires. It sends no address or inventory; the core knows the machine only by its node name. |
-| Request poller | Calls the core over mutual TLS and claims the requests addressed to this node. It opens no inbound port; when the core is unreachable it waits and retries. |
+| Request poller | Calls the core over mutual TLS, on a hostname where the HTTPS edge passes TLS through, and claims the requests addressed to this node. It opens no inbound port; when the core is unreachable it waits and retries. |
 | Policy guard | Checks every request against the local policy file, which lists the readings allowed and the actions allowed with their fixed arguments. Anything else is refused on the machine, whatever the core asks. It reports the policy's version and hash, never its contents. |
 | Readers | A closed set of readings: service state from systemd, uptime, disk, memory and load from the operating system. They need no root, no shell and no container socket. Metrics and logs are read from Prometheus and Loki, not here. |
 | Action runner | Runs a listed action, such as restarting a named service, through systemd. A local authorization rule on the machine lets the program's user restart only the listed services, so the policy is enforced twice. Each request carries an idempotency key and runs at most once. |
@@ -63,7 +63,7 @@ The homes and operation module keeps the node registry, the requests waiting for
 
 ## Not decided here
 
-Who holds the authority that signs node certificates, the enrolment screens, the reading and action catalogue, and how the HTTPS edge passes client certificates to the core are designed when the node program is built ([#453](https://github.com/juangcarmona/domusmind/issues/453)). Windows and macOS need an equivalent of the systemd confinement before the program runs there.
+Who holds the authority that signs node certificates, the enrolment screens, the reading and action catalogue are designed when the node program is built ([#453](https://github.com/juangcarmona/domusmind/issues/453)). Windows and macOS need an equivalent of the systemd confinement before the program runs there.
 
 <!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->

@@ -27,11 +27,11 @@ On the storage side, `Microsoft.Extensions.VectorData` exposes collections throu
 
 1. **Storage is EF Core.** Passages, embeddings, full-text vectors, remembered facts, agent memory and handoffs are entities of the knowledge module's DbContext, in its own schema, created by its migrations. Vectors use `Pgvector.EntityFrameworkCore`; full-text search uses PostgreSQL text search through Npgsql. Queries are projections with `AsNoTracking()`.
 2. **One transaction per change.** Re-indexing a document version replaces its passages in the transaction that records the new version. The knowledge DbContext shares the connection and transaction with the core's queue when a change also queues work.
-3. **Embeddings use `Microsoft.Extensions.AI`** (`IEmbeddingGenerator`) through the model gateway. Document text and questions about documents use a local model only.
-4. **Search applies the scope first.** The permitted sources and versions are fixed before matching. If meaning-based search cannot run, the result says so and does not fall back to text matches. Each passage names its source, version and place.
+3. **Embeddings use `Microsoft.Extensions.AI`** (`IEmbeddingGenerator`) through the core's model endpoints ([ADR-0028](ADR-0028-route-every-model-call-through-the-core.md)). Document text and questions about documents use a local model only.
+4. **Search applies the scope first.** Search accepts only a permitted-scope type that only the scope resolver can create, and the permitted sources and versions are fixed before matching. Vector search is exact over the permitted rows, with no approximate index, because an approximate index filters after it searches. Ranking uses nothing computed over the whole collection. If meaning-based search cannot run, the result says so and does not fall back to text matches. Each passage names its source, version and place.
 5. **Agent memory and handoffs live in the core,** not in the agents database, so a removal reaches them and they follow the same restore rules.
-6. **The removal ledger lives outside the core database,** in a small database of its own with its own backup. After a start or a restore, knowledge reads stay closed until the latest removal record has been applied; if the ledger cannot be read, they stay closed.
-7. **Agents use Agent Framework's providers, backed by the core.** In the agents host, `TextSearchProvider` calls the core's search; memory, remembered facts and conversation history use our own `AIContextProvider` and `ChatHistoryProvider` that call the core ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). `ChatHistoryMemoryProvider` is not used.
+6. **Removals follow the core-wide ledger** ([ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md)). Knowledge reads stay closed until the module has applied the latest removal record, and derived passages, summaries and memory are purged with their source.
+7. **Agents use Agent Framework's providers, backed by the core.** In the agents host, `TextSearchProvider` calls the core's search; memory, remembered facts and conversation history use our own `AIContextProvider` and `ChatHistoryProvider` that call the core ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). `ChatHistoryMemoryProvider` is not used. Agent Framework keeps messages added by context providers in the conversation history, so the history provider stores references to passages, never their text.
 8. **Text extraction** uses PdfPig, the Open XML SDK and Tesseract inside the knowledge module, as background work, one document at a time, with a time limit. Chunking is ours; a chunker from `Microsoft.Extensions.DataIngestion` may be used behind our own interface once the library is stable.
 
 ## Alternatives considered
@@ -45,7 +45,7 @@ On the storage side, `Microsoft.Extensions.VectorData` exposes collections throu
 
 - The two open questions of the earlier draft are settled: EF migrations own the tables, and re-indexing replaces passages in one transaction.
 - `Pgvector.EntityFrameworkCore` is a 0.x package; its version is pinned and its use stays inside the knowledge module.
-- A third small database, the removal ledger, is backed up apart from the core database.
+- Exact vector search is fine for a family's volume; an approximate index needs a new decision and a test that the scope still holds.
 - OCR and native libraries run in the core process; extraction limits protect the web app and Telegram.
 
 ## References

@@ -27,7 +27,9 @@ The rules in `AGENTS.md` and the accepted ADRs are checked only by review: no en
 2. **An architecture test project,** `DomusMind.ArchitectureTests`, checks what an analyzer cannot see:
    - the domain references no framework or infrastructure package;
    - each module's DbContext maps only its own schema;
-   - every knowledge query goes through the permission scope;
+   - the domain folders of a module assembly reference no framework or infrastructure namespace;
+   - a marker text sent through a request appears in no log or trace;
+   - every module with removable content reconciles against the removal ledger ([ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md));
    - `LoggerMessage` event IDs are unique across the solution;
    - every command and query has exactly one registered handler, so a missing registration fails the tests instead of a request;
    - every module project has the analyzers attached, and the list of modules not yet moved to their own assembly only shrinks.

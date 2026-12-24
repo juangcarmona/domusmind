@@ -11,7 +11,6 @@ description: Accepted C4 component view of the agents host, decided with the own
 flowchart TB
     accTitle: Components of the agents host
     core["Core<br/>queue, permissions, household data"]
-    gateway["Model gateway"]
     agentsdb[("Agents database")]
     repo["Repository files<br/>first skill versions, named cases"]
 
@@ -32,7 +31,7 @@ flowchart TB
     runner -- "granted tools" --> tools
     tools --> coreclient
     coreclient -- "typed HTTP, service identity" --> core
-    runner -- "provider chosen by the core" --> gateway
+    runner -- "model calls" --> coreclient
     runner --> runs
     runner -- "search, memory, history" --> context
     context --> coreclient
@@ -47,13 +46,13 @@ flowchart TB
 
 | Component | Responsibility |
 | --- | --- |
-| Work intake | Claims agent work from the core, keeps it while it runs, and reports the outcome or the failure. The work names the agent, the request, trigger or grant it comes from, and the model providers the core allows. |
+| Work intake | Claims agent work from the core with a long poll, renews its lease while it runs, and reports the outcome or the failure. With each item the core issues a short-lived token that fixes the agent, the member it acts for, the grant, the allowed tools and the budget. |
 | Agent runner | Builds a Microsoft Agent Framework agent for one run from the agent's active skill versions, its tool set and the allowed provider, and runs it. Another agent can be offered to it as one tool. |
 | Tool set | Builds, for each run, only the tools the work allows that agent. Each tool is an `AIFunction` with a short description. |
-| Core client | Calls the core's agent API with shared .NET types, the service identity and the work's reference. It holds no household data between runs. |
+| Core client | Calls the core's agent endpoints and its model endpoint with the work item's token and shared .NET types. Every change carries an idempotency key. It holds no household data between runs and is the host's only outbound connection. |
 | Skill store | Keeps every skill version unchanged, the active version of each skill, and who or what proposed, verified and activated it. It seeds the first versions from the repository. Going back makes an earlier version active. |
 | Skill verifier | Runs the named cases with the active and the proposed version, estimates the reach and records the results. The agent that proposed a version never verifies it. |
-| Context providers | Agent Framework's `TextSearchProvider` and our own `AIContextProvider` and `ChatHistoryProvider`. They fetch permitted passages, remembered facts, agent memory, handoffs and conversation history from the core, which keeps all of them ([ADR-0021](../09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)). |
+| Context providers | Agent Framework's `TextSearchProvider` and our own `AIContextProvider` and `ChatHistoryProvider`. They fetch permitted passages, remembered facts, agent memory, handoffs and conversation history from the core, which keeps all of them ([ADR-0021](../09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)). Search runs as a tool when the model needs it, and the history keeps references to passages, never their text. |
 | Run log | Keeps each run's status, timing, model and token use in the agents database. It never keeps requests, documents, evidence or answers. |
 
 ## Skill changes

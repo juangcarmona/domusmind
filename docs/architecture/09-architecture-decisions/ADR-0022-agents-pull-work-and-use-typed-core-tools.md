@@ -22,10 +22,14 @@ The product lets agents improve their own skills: an agent proposes a version, a
 ## Decision
 
 1. **Work is pulled.** The agents host claims agent work from the core's API, keeps it while it runs and reports the outcome there. The core never calls the agents host. The queue stays in the core's database ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)).
-2. **Tools are typed .NET functions.** Each tool is an `AIFunction` that calls the core over HTTP with shared .NET contract types ([ADR-0016](ADR-0016-one-dotnet-platform.md)), the agents host's service identity and the reference of the request, trigger or grant the work came with. The core checks the permission on every call.
-3. **An agent gets only its granted tools.** The tool list is built for each run from what the work allows that agent, not from a full catalogue. Tool descriptions are short. A large task goes to another agent offered as a single tool, so each agent carries few tools.
-4. **MCP stays for outside clients.** The core's `/mcp` endpoint ([ADR-0011](ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md)) serves clients outside DomusMind. The agents host does not use it.
-5. **Skills start as files and evolve in the agents database.**
+2. **Tools are typed .NET functions.** Each tool is an `AIFunction` that calls the core's agent endpoints over HTTP with shared .NET types from a dedicated agent contracts assembly ([ADR-0016](ADR-0016-one-dotnet-platform.md)).
+3. **The core decides who is acting.** The agents host authenticates with its own client credentials. When it claims a work item, the core issues a short-lived token bound to that item. From the token alone, the core derives the agent, the member it acts for, the grant, the allowed tools and the remaining budget, and handlers see that as an agent principal. Nothing the agents host sends can widen them.
+4. **Agent endpoints are their own use cases,** mapped under an agent route group in each module and allowed only to the agent principal. Agents cannot reach web endpoints.
+5. **One budget per request.** When an agent asks another for help, the work is a child of the same item: one shared limit, and cancelling the item stops every part.
+6. **An agent gets only its granted tools.** The tool list is built for each run from what the work allows that agent, not from a full catalogue. Tool descriptions are short. A large task goes to another agent offered as a single tool, so each agent carries few tools. The core enforces the same allowlist on every call. Knowledge search runs as a tool the model calls when needed, not before every call.
+7. **Models and the web go through the core.** Model calls use the core's model endpoint ([ADR-0028](ADR-0028-route-every-model-call-through-the-core.md)). Web lookups are a core tool that checks the query against the web lookup rule; the agents host has no other outbound network.
+8. **MCP stays for outside clients.** The core's `/mcp` endpoint ([ADR-0011](ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md)) serves clients outside DomusMind. The agents host does not use it.
+9. **Skills start as files and evolve in the agents database.**
    - The first version of each skill and its named cases are files in the repository, changed through pull requests.
    - Every later version is stored in the agents database and never changed. The database also keeps the verifier's results, the estimated reach, who or what proposed and decided it, and which version is active.
    - Going back makes an earlier stored version active again.
@@ -42,7 +46,7 @@ The product lets agents improve their own skills: an agent proposes a version, a
 ## Consequences
 
 - Token use depends on how many tools each agent gets; it is measured per run.
-- The core's agent API is a contract: it is versioned with the shared types, and the core checks every call as it does for the web app.
+- The agent endpoints and their contracts are versioned with the shared types, and the core checks every call.
 - A stopped agents host delays agent work and loses none of it.
 - Backups of the agents database must include skill versions and their history.
 

@@ -17,13 +17,15 @@ The dispatchers resolve a handler and call it directly. There is no pipeline, so
 
 ## Decision
 
-1. **Every command and query runs through the same chain, in this order:** logging → validation → handler.
+1. **Every command and query runs through the same chain, in this order:** logging → validation → transaction (commands only) → handler.
    - **Logging** records the request type, outcome, duration and correlation, with `LoggerMessage` methods. It never records the content of a request or a response.
    - **Validation** runs the request's validators before the handler and returns the validation error without calling it.
+   - **Transaction** opens one connection and transaction for the command, shared by the module's DbContext and the `platform` schema, so the change, its queued work and its events commit together ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)). Npgsql's automatic retry is not used with these transactions.
 2. **The chain is built by the dispatchers in our own code.** Each decorator is an internal class that wraps `ICommandHandler<,>` or `IQueryHandler<,>`. No package is added.
 3. **The order is fixed and tested.** A test proves that an invalid command never reaches its handler and that logging wraps everything.
 4. **Authorization stays in the handler,** because household permissions depend on the records the handler loads.
-5. **A new decorator needs an ADR.** For example, a caching decorator is added only when a measured need appears.
+5. **Telemetry carries no household content.** EF Core sensitive-data logging stays off, query strings are redacted, Agent Framework telemetry runs without sensitive data, and model endpoints are configured to store no prompts.
+6. **A new decorator needs an ADR.** For example, a caching decorator is added only when a measured need appears.
 
 ## Alternatives considered
 
@@ -34,8 +36,8 @@ The dispatchers resolve a handler and call it directly. There is no pipeline, so
 ## Consequences
 
 - Handlers lose their own validation and logging code; moving them is planned rework, one module at a time.
-- Logs carry no household content by construction, which the architecture tests check ([ADR-0024](ADR-0024-enforce-architecture-with-analyzers-and-tests.md)).
-- Every request pays for two extra calls, which is negligible at a family's volume.
+- A test sends a marker text through a request and checks that it appears in no log or trace ([ADR-0024](ADR-0024-enforce-architecture-with-analyzers-and-tests.md)). Exceptions and third-party libraries are the usual leaks; the test covers them.
+- Every request pays for a few extra calls, which is negligible at a family's volume.
 
 ## References
 

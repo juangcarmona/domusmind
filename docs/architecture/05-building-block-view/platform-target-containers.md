@@ -19,6 +19,7 @@ flowchart TB
     pubweb["Public web pages"]
     metrics["Prometheus and Loki"]
     providers["Model providers"]
+    gateway["Model endpoints<br/>OpenAI-compatible,<br/>deployment's choice"]
 
     subgraph dm["DomusMind"]
         webapp["Web app<br/>TypeScript, in the browser"]
@@ -27,7 +28,6 @@ flowchart TB
         coredb[("Core database<br/>PostgreSQL with pgvector")]
         agentsdb[("Agents database<br/>PostgreSQL")]
     ledgerdb[("Removal ledger<br/>PostgreSQL, backed up apart")]
-        gateway["Model gateway<br/>LiteLLM"]
         node["Node program<br/>.NET Native AOT, one per machine"]
     end
 
@@ -40,13 +40,12 @@ flowchart TB
     core --> coredb
     agents --> agentsdb
     core --> ledgerdb
-    core -- "provider chosen by the core" --> gateway
-    agents -- "provider chosen by the core" --> gateway
+    core -- "every model call,<br/>endpoint chosen by the core" --> gateway
     gateway --> providers
     core --> ha
     core --> nc
     core --> outlook
-    agents --> pubweb
+    core -- "web lookups" --> pubweb
     core --> metrics
     node -- "outbound, mutual TLS" --> core
 ```
@@ -60,7 +59,7 @@ flowchart TB
 | Core database | Household data, queue, passages and vectors | Get read by another program |
 | Agents database | Agent operational state | Hold household records |
 | Removal ledger | Every removal record, kept apart so that it outlives a restore of the core database | Hold household content |
-| Model gateway | Transport to local and hosted models | Decide which provider a request may use |
+| Model endpoints | Local and hosted models behind OpenAI-compatible endpoints: a gateway, llama.cpp or several, chosen by the deployment and called only by the core | Decide which provider a request may use |
 
 Durable work uses a queue in the core database ([ADR-0018](../09-architecture-decisions/ADR-0018-durable-work-in-postgresql.md)). Machines are reached only through the node program ([ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md)).
 

@@ -27,7 +27,9 @@ The product requires that each occurrence runs at most once, that a missed one i
 1. Durable work is a table in the core's database, written in the same transaction as the change that causes it (an outbox).
 2. Workers in the core claim items with row locks, run them with an idempotency key and record the outcome. Retries, deadlines and dead items are columns, not a separate service.
 3. Agent work is queued in the same table. The agents host claims it through the core's API, not from the database, and reports the outcome there ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). An agent run is recorded in the queue before it starts, so it survives a restart.
-4. A broker is added only when a measured need appears: a second consumer process that must scale apart, or a volume that the database cannot carry. A new ADR records that need.
+4. **The queue and the event log live in a `platform` schema** of the core database. A command that changes a module and queues work writes both in one transaction (the transaction decorator of [ADR-0025](ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md)). Domain events that other modules react to are delivered from this queue, not in memory ([ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md)).
+5. **A claim is a lease.** The claimer renews it while it works; an expired lease returns the item to the queue. Every change made by a claimed item carries an idempotency key, so running it again does not repeat it. The agents host waits for work with a long poll that the core wakes with PostgreSQL `LISTEN`/`NOTIFY`.
+6. A broker is added only when a measured need appears: a second consumer process that must scale apart, or a volume that the database cannot carry. A new ADR records that need.
 
 ## Alternatives considered
 

@@ -14,7 +14,7 @@ flowchart TB
     others["Other modules<br/>Agenda, assets, lists"]
     api["Core API<br/>controllers for agents and the web app"]
     queue["Core queue"]
-    gateway["Model gateway<br/>local embedding model"]
+    gateway["Model endpoint<br/>local embedding model"]
     coredb[("Core database<br/>knowledge schema, pgvector")]
     ledgerdb[("Removal ledger")]
 
@@ -53,11 +53,11 @@ flowchart TB
 | Source intake | Receives a published, permitted version or a removal from another module through domain events, records it and queues the indexing work in the same transaction. A permanently retired source cannot be published again. |
 | Text extraction | Reads PDF, Word, Excel and PowerPoint, and runs OCR on scans, as background work: one document at a time, with a time limit. |
 | Passage indexing | Splits the text into passages, computes embeddings with a local model and writes passages with their source, version and place. A new version replaces the old passages in one transaction. |
-| Scoped search | Fixes the permitted sources and versions before matching, then ranks by meaning and text. If meaning-based search cannot run, it says so and returns no text matches instead. Each claim carries its classification and source. |
+| Scoped search | Accepts only a permitted scope created by the scope resolver, fixes the sources and versions before matching, then ranks by meaning (exact vector search, no approximate index) and text. If meaning-based search cannot run, it says so and returns no text matches instead. Each claim carries its classification and source. |
 | Remembered facts | Keeps the short facts members told an agent, with who they are for, how long they last, and who changed or removed them. |
 | Agent memory and handoffs | Keeps each agent's working notes with owner, type, source, audience and end date, and sealed handoffs addressed to a recipient. A note whose source changed is marked to be checked again. |
 | Contacts and connections | Keeps household contacts and the links between records of other modules, without changing those records. |
-| Removal guard | Writes every removal to the removal ledger first, then purges or blocks passages, summaries and memory derived from it. After a start or a restore, reads stay closed until the latest removal has been applied. |
+| Removal guard | Reconciles the module against the core-wide removal ledger ([ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)): purges or blocks passages, summaries and memory derived from a removed source. After a start, a restore or a rebuild, reads stay closed until the latest removal has been applied. |
 
 ## Agents and knowledge
 

@@ -23,7 +23,8 @@ A read-only node observer already runs: written in Rust, it calls the platform o
 2. **Each machine has its own certificate identity and its own local policy.** The policy lists what may be read and which actions may run. Anything else is refused on the machine, whatever the core asks.
 3. **Actions are a closed list,** such as restarting a named service. Each action is confirmed once by the operator before the core issues it. Model text never supplies commands, paths or arguments outside the list.
 4. **Confinement is applied from outside the program,** with systemd sandboxing on Linux: read-only file system, no new privileges, a system-call filter and outbound network only to the core. Windows and macOS need an equivalent before the program runs there.
-5. **Metrics and logs are read from Prometheus and Loki.** The node program does not duplicate them.
+5. **Mutual TLS is end to end.** Nodes reach the core on a hostname of their own where the HTTPS edge passes TLS through without terminating it, so only the core sees the node's certificate.
+6. **Metrics and logs are read from Prometheus and Loki.** The node program does not duplicate them.
 
 ## Alternatives considered
 
