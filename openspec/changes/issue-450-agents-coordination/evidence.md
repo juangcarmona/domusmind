@@ -42,4 +42,38 @@ Red commit `test: End-to-end coordination ...` failed 3 of 5 with the request st
 
 ## Gaps
 
-See the table in section 11. Main ones: budget figures are chosen defaults; named grants do not exist (the revocation test uses a stand-in for `IAgentGrants`); memory and handoff routes still use `IWorkRequesters`; no test saturates the claim loops; Beaver's own tool loop with a model is not run end to end; no stop switch for all agents; skill store is #449; hosted endpoints cannot be selected.
+See the table in section 11. Main ones: budget figures are chosen defaults; `IAgentGrants` has one implementation, `RequestGrants`, which reads the request's own grant and is not a named grant store (`src/backend/DomusMind.Modules.Platform/Agents/RequestGrants.cs:12`); memory and handoff routes still use `IWorkRequesters`; no test saturates the claim loops; Beaver's own tool loop with a model is not run end to end; no stop switch for all agents; skill store is #449; hosted endpoints cannot be selected.
+
+## Acceptance checklist (issue #450, this PR's focus)
+
+Status: **covered** = met in code and a test that runs; **partial** = met in part, gap named; **missing** = not in this PR.
+
+| # | Item | Status | Evidence |
+| --- | --- | --- | --- |
+| A1 | Owl delegates admitted family work to specialist contracts and returns attributed typed results; an animal name does not select authority | covered | Agent authority derived from the catalogue and grants, not the host's text (`src/backend/DomusMind.Modules.Platform/Agents/AgentAuthority.cs:33`); catalogue `src/backend/DomusMind.Modules.Platform/Agents/AgentCatalogue.cs`; delegation `src/backend/DomusMind.Modules.Platform/Agents/DelegateWork.cs`; typed tools `src/backend/DomusMind.Agents.Host/Running/ToolSet.cs:30`; end-to-end `tests/backend/DomusMind.Agents.Host.Tests/CoordinationEndToEndTests.cs:17` |
+| A2a | Composed request preserves actor/audience, topic focus, shared budgets and cancellation | covered | Shared budget charged in one conditional UPDATE (`src/backend/DomusMind.Modules.Platform/Queue/WorkQueue.ModelCalls.cs:23`, `WorkQueue.cs` `TrySpendAsync` line 18 of budget file); cancel tree (`src/backend/DomusMind.Modules.Platform/Queue/WorkQueue.Tree.cs:140`); test `Cancelling_while_a_part_runs_shows_no_answer_and_starts_nothing_new` (`CoordinationEndToEndTests.cs:48`) |
+| A2b | Failure or uncertain delivery cannot create a duplicate effect | covered for delegation, partial for the rest | Same request twice gives one root and one child per part (`CoordinationEndToEndTests.cs:69`); `CoreClient` maps 409/401/404 to "no longer live" (`src/backend/DomusMind.Agents.Host/Core/CoreClient.cs:94`). Not covered: memory and handoff routes still use `IWorkRequesters` (gap) |
+| A3 | Synchronous versus durable asynchronous collaboration follows reviewed use cases and delivery guarantees | missing | Not in this PR's focus. Only the Owl-to-Beaver child path (durable work items with a lease) exists; no reviewed sync-versus-async use-case matrix was written. Open decision in the issue, carried to a later slice |
+| A4 | Research and development/factory integrations keep separate capabilities and human decision gates; family roles do not activate the operator Pack | missing | Not in this PR's focus. `AgentCatalogue` lists only the family agents used here; no research or factory capability was added (none should be active). Carried to a later slice |
+
+## Decisions taken from the docs
+
+- First bounded collaboration: Owl delegates to Beaver, one attributed answer, read from the agents L3 view and ADR-0028 (`docs/architecture/09-architecture-decisions/` and `docs/architecture/05-building-block-view.md`).
+- Routing decided once before the first model call of a root; document-derived runs stay local-only, and a hosted-only configuration refuses with `no_allowed_endpoint` (`src/backend/DomusMind.Modules.Platform/Agents/ModelRouting.cs:20`, ADR-0028 decisions 3 and 4).
+- Only granted tools are enforced in the core; the host gets a `ToolSet` built from the granted tools (`ToolSet.cs:30`).
+- Budget figures are chosen defaults, not taken from an ADR. Recorded as a gap, not a decision.
+
+## Operator steps
+
+- To run the real-model round trip: set `DOMUSMIND_REAL_MODEL_ENDPOINT`, `DOMUSMIND_REAL_MODEL_KEY` and `DOMUSMIND_REAL_MODEL` (see `tests/backend/DomusMind.Agents.Host.Tests/RealModelTests.cs:11`), then run `dotnet test` on the Agents.Host tests. Not run in this PR.
+- Tests need the local PostgreSQL container: `DOMUSMIND_TEST_POSTGRES='Host=127.0.0.1;Port=55447;Database=postgres;Username=postgres'`. Do not stop or remove `epic442-pg`.
+
+## Re-run of this evidence (this session)
+
+- `dotnet build DomusMind.slnx --configuration Release -m:1 --disable-build-servers -nodeReuse:false`: 0 warnings, 0 errors.
+- `dotnet test DomusMind.slnx` (same flags, PostgreSQL enabled): exit 0. Agents.Host 30 passed, 1 skipped; Api 296; AppHost 24; Application 563; ArchitectureAnalyzers 34; ArchitectureTests 94; Domain 257; Infrastructure 414 passed, 10 skipped; Knowledge 132 passed, 1 skipped; Platform 60. Skips are the real-model and real-embedding tests (env variable unset) and the external-service Infrastructure tests.
+- `prodshape validate`: 0 errors, 4 warnings (PRODUCT105 and PRODUCT111, pre-existing draft confidence).
+- `citations verify --provider openspec`: 77 current, 0 unclassified; 979 citations current.
+- `citations verify docs/architecture`: 182 current, 0 stale, 0 unresolved.
+- `arcshape validate --links --citations`: "Valid arc42 documentation: 12 sections"; 182 citations verified.
+- Scan counts: non-zero assertions guard the agent route and host scans (`tests/backend/DomusMind.ArchitectureTests/AgentRouteGroupTests.cs:17,32`; `AgentsHostTests.cs:20-21`), so they cannot pass over zero files.
