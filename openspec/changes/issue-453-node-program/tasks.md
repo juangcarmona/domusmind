@@ -1,0 +1,36 @@
+# Tasks
+
+<!-- pdac-scope: none reason="Procedural implementation checklist for ADR-0019, ADR-0023 and ADR-0026; behaviour is cited in the spec." -->
+
+Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIND_TEST_POSTGRES='Host=127.0.0.1;Port=55447;Database=postgres;Username=postgres'`. Each slice is Red then Green. During a slice build and test only the affected projects; the whole solution is built and tested once at the end of the slice. Before Red tests: confirm acceptance criteria and check that every architecture scan finds a non-zero number of targets.
+
+## 1. Node protocol, closed catalogue and policy guard
+
+- [ ] 1.1 Red: tests for the guard as a pure function (listed reading allowed; unlisted reading, unlisted unit, changed argument, extra field, malformed or unreadable policy all refused; policy version and hash reported, contents never), catalogue constants, JSON source-generation round trip, and an architecture test that the Node assemblies reference no core assembly (non-zero targets).
+- [ ] 1.2 Create `DomusMind.Node.Protocol` and `DomusMind.Node` (AOT-compatible, analyzers at zero warnings), `DomusMind.Node.Tests`; add to `DomusMind.slnx`.
+- [ ] 1.3 Implement catalogue, policy model and loader, guard. Check `dotnet publish -p:PublishAot=true` here; record whether the native link works.
+
+## 2. Readers, action runner, reporter and operating records
+
+- [ ] 2.1 Red: reader parsers from fixture `/proc` text, action runner with a fake unit control (runs once per idempotency key, repeated key returns stored result, unconfirmed state gives Unknown and no retry, arguments come only from policy), reporter shape with source and time, telemetry marker-text test (no log line and no metric contains it), Prometheus text and JSON log format tests, unique `LoggerMessage` event IDs.
+- [ ] 2.2 Implement readers (real `/proc` adapters), `IUnitControl` (fixed process start, no shell), idempotency store, reporter, JSON logs and textfile metrics.
+- [ ] 2.3 Add `deploy/node/` unit file, polkit template and example policy and config; test that the unit file has the ADR-0019 directives and holds no secrets.
+
+## 3. Identity, enrolment and request poller (mutual TLS)
+
+- [ ] 3.1 Red: against an in-process Kestrel test host with a runtime-generated test CA: client certificate presented and required, server validated against the configured anchor, unknown certificate refused, enrolment sends only the token and node name, backoff and retry when the host is down, no listening socket opened by the node, claim-guard-run-report loop with a fake catalogue handler.
+- [ ] 3.2 Implement Identity, enrolment command, poller with jittered backoff, program entry point, expiry metric.
+- [ ] 3.3 Local AOT publish and run (or record CI-only if the link is not possible here).
+
+## 4. Core module: registry, grants, requests, observations
+
+- [ ] 4.1 Red: architecture tests (Operation assembly exists, DMARCH001 to 006 clean, DbContext maps only schema `operation`, `modules-not-yet-moved` unaffected); PostgreSQL-gated migration test (up, down, no pending model changes); handler tests for registry, enrolment token single use and expiry, grant review and definition-hash invalidation, request queueing rules, claim only with usable grant, revocation before claim, lease expiry (reading returns to queue, action becomes Unknown), result idempotency, freshness labels (Unknown, Configured, LastSeen, Observed).
+- [ ] 4.2 Create `DomusMind.Modules.Operation`, DbContext, migration, entities and the one-file use cases for operator and node groups; add the module composition call to `Program.cs` and the project lines to `DomusMind.slnx`.
+- [ ] 4.3 Mutual TLS endpoint: Kestrel client-certificate endpoint for the node group only, chain to the configured anchor, fingerprint to node mapping, unknown or disabled certificate refused before any handler.
+
+## 5. Operator and agent paths, end to end, docs and validation
+
+- [ ] 5.1 Red: endpoint tests for the agent group (default-deny `IOperatorAgentGate`, fake allow): reading needs grant; change needs a live confirmation for the exact change, used once; a family caller is refused with "can only observe"; end-to-end test of the node against the core on PostgreSQL (enrol, read, refused restart without grant, confirmed restart runs once, unknown outcome not retried, silent node shows unknown with last observation time).
+- [ ] 5.2 Implement `ProposeChange`, `ConfirmChange`, `RequestReading`, `RequestChange`, `ListNodes` and the agent route group wiring.
+- [ ] 5.3 Docs: update the node view (what is built and what remains), sections 05, 06 (enrol and poll flow), 08 (telemetry privacy rule), 11 (gaps above); add `evidence.md` with commands, results, warning count against the baseline, and the open gaps; check every doc claim against the code.
+- [ ] 5.4 Validation: `dotnet build DomusMind.slnx --configuration Release` with no new warnings; `dotnet test DomusMind.slnx` with PostgreSQL tests running; `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh`; ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture`; `npx --no-install arcshape validate --links --citations`.
