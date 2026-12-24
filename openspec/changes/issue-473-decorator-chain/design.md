@@ -17,6 +17,10 @@ ADR-0025 (accepted) fixes the order logging, validation, transaction (commands o
 - Handler migration: new validators are introduced module by module, replacing handler-local shape checks; this change migrates one pilot slice to prove the path and leaves the rest as listed debt in section 11.
 - The marker test sends a marker string through a command and a query whose handlers fail and succeed, captures all `ILogger` output and `ActivitySource` activities, and asserts the marker appears in none. A separate case covers a validator failure and a handler exception whose message includes the marker, to show what is and is not logged.
 
+- Validation surfaces as `RequestValidationException`, not a returned result, because handlers return `TResponse` and no result type exists (ADR-0025 says the decorator "returns the validation error"; this is the equivalent).
+- The global exception handler lives in `GlobalExceptionHandling.cs` so a test can host it. It suppresses ASP.NET's own exception diagnostics (they log the full message and stack), logs type names only, and uses the activity trace id as the 400 `traceId` so it matches the completion log entry. The 400 contract is `RequestValidationFailedResponse` in `DomusMind.Contracts`.
+- `RenameList` 400 changed from `{ error }` to the validation body; the web client joins the error codes for `validation_failed`. Recorded in section 11.
+
 ## Risks / Trade-offs
 
 - Reflection per dispatch stays (as today); a few extra calls are negligible at household volume.

@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace DomusMind.ArchitectureTests;
 
 /// <summary>
-/// Obligations of ADR-0024. The marker obligation is enforced through the ADR-0025 request chain; the removal
+/// Obligations of ADR-0024. The marker obligation is enforced at the ADR-0025 request chain (log half; the trace half
+/// has no activities until request tracing exists) and over HTTP in Api.Tests; the removal
 /// ledger obligation stays recorded as a skipped test until its subject exists.
 /// </summary>
 public sealed class DeferredObligationTests

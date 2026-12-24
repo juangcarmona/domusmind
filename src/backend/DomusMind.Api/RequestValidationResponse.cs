@@ -1,20 +1,13 @@
 using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Contracts.Errors;
 
 namespace DomusMind.Api;
 
-/// <summary>
-/// HTTP 400 body for a request rejected by the validation decorator (ADR-0025). It carries error codes only and
-/// never echoes the submitted field values.
-/// </summary>
+/// <summary>Maps a <see cref="RequestValidationException"/> to the shared 400 contract.</summary>
 public static class RequestValidationResponse
 {
     public const string Code = "validation_failed";
 
-    public static object Create(RequestValidationException exception, string traceId)
-        => new
-        {
-            code = Code,
-            errors = exception.Errors,
-            traceId,
-        };
+    public static RequestValidationFailedResponse Create(RequestValidationException exception, string traceId)
+        => new(Code, exception.Errors, traceId);
 }
