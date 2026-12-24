@@ -64,19 +64,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
-        with:
-          languages: csharp
-          build-mode: manual
-
+      # `none` extracts the C# sources directly instead of tracing a full
+      # solution build (it took 283s here). It needs the SDK for dependency
+      # resolution, so setup-dotnet runs first.
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
-      - name: Build .NET solution
-        run: dotnet build DomusMind.slnx --configuration Release
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: csharp
+          build-mode: none
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3

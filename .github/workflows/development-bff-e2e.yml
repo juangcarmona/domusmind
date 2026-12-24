@@ -37,16 +37,47 @@ jobs:
           cache: npm
           cache-dependency-path: src/web/app/package-lock.json
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('src/web/app/package-lock.json') }}
+
       - name: Install the pinned Aspire CLI
         run: |
           dotnet tool install --global Aspire.Cli --version 13.6.1
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
-      - name: Install the web app and Chromium
-        working-directory: src/web/app
+      # Compiling the AppHost and installing the web app/Chromium are
+      # independent: run them side by side so Aspire starts on a warm build.
+      - name: Build the AppHost and install the web app and Chromium
         run: |
-          npm ci
-          npx playwright install --with-deps chromium
+          set -euo pipefail
+          dotnet build src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj --configuration Debug > /tmp/apphost-build.log 2>&1 &
+          build=$!
+          (
+            cd src/web/app
+            npm ci
+            if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+              npx playwright install-deps chromium
+            else
+              npx playwright install --with-deps chromium
+            fi
+          ) > /tmp/web-install.log 2>&1 &
+          install=$!
+          status=0
+          wait "$build" || status=1
+          wait "$install" || status=1
+          cat /tmp/apphost-build.log /tmp/web-install.log
+          exit "$status"
 
       - name: Start Aspire with disposable test resources
         run: |

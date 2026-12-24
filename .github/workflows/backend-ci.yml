@@ -45,12 +45,25 @@ jobs:
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           fi
 
-  build:
-    name: backend build
+  # The test projects run as parallel legs, one runner each. This is a matrix on
+  # purpose, and it is safe because none of these job names is a required check:
+  # the required context is the plain `backend build` job below, which
+  # aggregates them. See "Required checks and the `changes` gate" in
+  # docs/devops.md before touching this.
+  test:
+    name: backend tests (${{ matrix.project }})
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
-
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - DomusMind.Domain.Tests
+          - DomusMind.Application.Tests
+          - DomusMind.Api.Tests
+          - DomusMind.Infrastructure.Tests
 
     services:
       postgres:
@@ -68,8 +81,6 @@ jobs:
           --health-retries 5
 
     env:
-      # Match the bounded backend qualification used by the Lighthouse worker.
-      DOTNET_PROCESSOR_COUNT: '2'
       DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
       MSBUILDDISABLENODEREUSE: '1'
       DOMUSMIND_TEST_POSTGRES: Host=localhost;Port=5432;Database=domusmind_tests;Username=postgres;Password=postgres
@@ -82,14 +93,52 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
+
       - name: Restore
-        run: dotnet restore DomusMind.slnx
+        run: dotnet restore tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj
 
+      # Only the project under test and what it references is built, and the
+      # build uses every core of the runner.
       - name: Build
-        run: dotnet build DomusMind.slnx --no-restore --configuration Release --disable-build-servers -m:1
+        run: dotnet build tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj --no-restore --configuration Release --disable-build-servers
 
+      # The test host stays bounded to two processors: the original serial job
+      # set this to keep the in-process backend hosts of the API and
+      # Infrastructure tests from starving each other.
       - name: Test
-        run: dotnet test DomusMind.slnx --no-build --configuration Release --disable-build-servers -m:1
+        env:
+          DOTNET_PROCESSOR_COUNT: '2'
+        run: dotnet test tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj --no-build --configuration Release --disable-build-servers
+
+  publish:
+    name: backend publish
+    needs: changes
+    if: needs.changes.outputs.relevant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
+      MSBUILDDISABLENODEREUSE: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       - name: Publish API
         run: |
@@ -102,3 +151,21 @@ jobs:
         with:
           name: domusmind-api
           path: artifact/api
+
+  # The required check context. It always runs, so it always reports: skipped
+  # legs (no relevant change) count as success, a failed or cancelled leg fails
+  # it.
+  build:
+    name: backend build
+    needs: [changes, test, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every backend leg
+        env:
+          RESULTS: ${{ needs.changes.result }} ${{ needs.test.result }} ${{ needs.publish.result }}
+        run: |
+          echo "changes/test/publish: $RESULTS"
+          case "$RESULTS" in
+            *failure*|*cancelled*) exit 1 ;;
+          esac
