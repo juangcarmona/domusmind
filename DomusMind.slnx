@@ -15,6 +15,7 @@
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
+    <Project Path="tests/backend/DomusMind.AppHost.Tests/DomusMind.AppHost.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Api.Tests/DomusMind.Api.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Application.Tests/DomusMind.Application.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.ArchitectureAnalyzers.Tests/DomusMind.ArchitectureAnalyzers.Tests.csproj" />
