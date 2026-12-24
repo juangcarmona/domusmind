@@ -36,7 +36,9 @@ public sealed class TestServer : IAsyncLifetime
         await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", admin);
         await create.ExecuteNonQueryAsync();
         created.Add(name);
-        return new NpgsqlConnectionStringBuilder(adminConnection) { Database = name }.ConnectionString;
+        // No pooling: each test has its own database and so its own pool, and idle pooled connections of finished tests
+        // exhausted max_connections of the shared server ("too many clients") while the collection was still running.
+        return new NpgsqlConnectionStringBuilder(adminConnection) { Database = name, Pooling = false }.ConnectionString;
     }
 
     public async Task DisposeAsync()
