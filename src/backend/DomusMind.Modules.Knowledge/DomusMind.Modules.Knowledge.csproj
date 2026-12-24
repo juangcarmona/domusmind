@@ -20,15 +20,22 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
     <!-- ADR-0021: a 0.x package, pinned; its use stays inside this module. -->
     <PackageReference Include="Pgvector.EntityFrameworkCore" Version="0.3.0" />
+    <!-- ADR-0021 decisions 3 and 8: IEmbeddingGenerator and the PDF text extractor stay inside this module. -->
+    <PackageReference Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.ModelGateway.Contracts\DomusMind.Modules.ModelGateway.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Knowledge.Contracts\DomusMind.Modules.Knowledge.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Removals.Contracts\DomusMind.Modules.Removals.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Knowledge.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Api.Tests" />
   </ItemGroup>
 
 </Project>

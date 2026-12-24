@@ -1,5 +1,7 @@
+using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,8 +17,13 @@ public static class KnowledgeModule
         var connectionString = configuration.GetConnectionString("domusmind");
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<KnowledgeDbContext>(options => KnowledgePersistence.Configure(options, connectionString));
+        services.AddScoped<PassageEmbedder>();
+        services.AddScoped<PassageIndexer>();
         return services;
     }
+
+    /// <summary>Maps the search endpoints (web and agent route group).</summary>
+    public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes) => routes;
 
     /// <summary>Applies the module migrations. Run after the core, Languages and Platform migrations.</summary>
     public static async Task MigrateKnowledgeAsync(IServiceProvider services, CancellationToken cancellationToken)

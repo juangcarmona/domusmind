@@ -1,0 +1,51 @@
+namespace DomusMind.Modules.Knowledge.Contracts;
+
+/// <summary>Who is asking. <see cref="Subject"/> is the household member identifier the owning modules authorize against.</summary>
+public sealed record KnowledgeCaller(Guid Subject);
+
+/// <summary>One exact version of one source that the caller may read (ADR-0021 decision 4).</summary>
+public sealed record PermittedVersion(string OwningModule, string SourceId, string Version);
+
+/// <summary>
+/// Implemented by a module that owns searchable sources (for example Household Documents). It answers, per request, which
+/// versions the caller may read. Knowledge never decides access itself; it only intersects the answers with what is indexed.
+/// </summary>
+public interface IPermittedVersionSource
+{
+    /// <summary>The module this source speaks for. Versions that name another module are ignored.</summary>
+    string OwningModule { get; }
+
+    Task<IReadOnlyList<PermittedVersion>> PermittedVersionsAsync(KnowledgeCaller caller, CancellationToken cancellationToken);
+}
+
+/// <summary>Opens the original content of a source version so Knowledge can extract its text. Implemented by the owning module.</summary>
+public interface IDocumentContentSource
+{
+    string OwningModule { get; }
+
+    /// <summary>The content of the exact version, or null when it no longer exists or may not be indexed.</summary>
+    Task<Stream?> OpenAsync(string sourceId, string version, CancellationToken cancellationToken);
+}
+
+/// <summary>A matching passage. Every passage names its source, version and place.</summary>
+public sealed record SearchPassage(string OwningModule, string SourceId, string Version, string Place, string Text, double Score);
+
+/// <summary>
+/// The answer of a search. When <see cref="MeaningAvailable"/> is false the embedding model could not answer and
+/// <see cref="Passages"/> is empty: the result never falls back to text matches (ADR-0021 decision 4).
+/// </summary>
+public sealed record SearchResult(bool MeaningAvailable, IReadOnlyList<SearchPassage> Passages)
+{
+    public static SearchResult Unavailable { get; } = new(false, []);
+
+    public static SearchResult Empty { get; } = new(true, []);
+}
+
+/// <summary>Request body of the search endpoints.</summary>
+public sealed record SearchKnowledgeRequest(string Query, int? Limit);
+
+/// <summary>Scoped search for other modules. It resolves the caller's permitted scope itself and searches inside it.</summary>
+public interface IKnowledgeSearch
+{
+    Task<SearchResult> SearchAsync(KnowledgeCaller caller, string query, int limit, CancellationToken cancellationToken);
+}
