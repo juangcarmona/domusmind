@@ -57,7 +57,7 @@ Key ideas:
 
 The system is intentionally simple and evolvable.
 
-The architecture is documented in arc42 under [`docs/architecture/`](docs/architecture/README.md), with decisions in [`docs/adr/`](docs/adr/README.md). [`docs/README.md`](docs/README.md) maps where each kind of documentation lives.
+The architecture is documented in arc42 under [`docs/architecture/`](docs/architecture/README.md), with decisions in [section 09](docs/architecture/09-architecture-decisions/README.md). [`docs/README.md`](docs/README.md) maps where each kind of documentation lives.
 
 ---
 

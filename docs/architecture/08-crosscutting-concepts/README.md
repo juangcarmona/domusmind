@@ -33,11 +33,13 @@ Each concept below applies to all six bounded contexts (Family, Responsibilities
 
 ### Scope
 
-Every API request that reaches application behavior. The decision is recorded in [ADR-0001](../../adr/0001-use-an-internal-application-mediator.md).
+Every API request that reaches application behavior. The decision is recorded in [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md).
 
 ### Mechanism
 
 Controllers call `ICommandDispatcher` or `IQueryDispatcher` with an `ICommand<TResponse>` or `IQuery<TResponse>`. The dispatchers in [`Infrastructure/Messaging`](../../../src/backend/DomusMind.Infrastructure/Messaging) resolve the closed handler type from DI and invoke it by reflection. There is no pipeline or behavior chain, so validation, authorization and event logging happen inside each handler. Every handler is registered by hand in [`Application/DependencyInjection`](../../../src/backend/DomusMind.Application/DependencyInjection), with no assembly scanning. A missing registration shows up only at runtime as a `HandlerResolutionException`, which the global exception handler returns as HTTP 500 with code `handler_resolution_failed`. Handlers never call other handlers.
+
+Accepted target: [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) runs every command and query through a fixed chain, logging → validation → handler, built by the dispatchers without any package. Authorization stays in the handler.
 
 ### Evidence
 
@@ -47,7 +49,7 @@ Controllers call `ICommandDispatcher` or `IQueryDispatcher` with an `ICommand<TR
 
 ### Scope
 
-All capabilities in `DomusMind.Application/Features/<Context>/<Capability>` and all controllers in `DomusMind.Api/Controllers`. The slice layout is described in the [Building Block View](../05-building-block-view/README.md). The controller style is recorded in [ADR-0005](../../adr/0005-expose-a-rest-api-through-aspnet-core-controllers.md).
+All capabilities in `DomusMind.Application/Features/<Context>/<Capability>` and all controllers in `DomusMind.Api/Controllers`. The slice layout is described in the [Building Block View](../05-building-block-view/README.md). The controller style is recorded in [ADR-0005](../09-architecture-decisions/ADR-0005-expose-a-rest-api-through-aspnet-core-controllers.md).
 
 ### Mechanism
 
@@ -56,6 +58,8 @@ All capabilities in `DomusMind.Application/Features/<Context>/<Capability>` and 
 - Handlers never call other handlers directly. The only handler that dispatches is the orchestration command `SyncMemberExternalCalendarConnections`, which fans out one aggregate-scoped `SyncExternalCalendarConnection` command per connection through `ICommandDispatcher`.
 - Controllers are transport adapters. They bind the request model, build the command or query, dispatch it, and translate the result or the context exception into an HTTP response. They contain no domain or persistence logic.
 - No slice imports another context's application code. Every `Features` namespace import stays inside its own context. However, all contexts share one `DbContext`, so handlers read other contexts' aggregates directly, for example Calendar and Lists handlers checking `Family` members. Cross-context writes go through domain events (see [Domain Events and the Event Log](#domain-events-and-the-event-log)); the shopping-list derivation is the first registered reaction.
+
+Accepted target: [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) replaces controllers, module by module, with one file per use case holding its Minimal API endpoint, command or query, validator and handler, inside the module's own assembly.
 
 ### Evidence
 
@@ -74,6 +78,8 @@ All backend projects, with one test project for each under [`tests/backend`](../
 - **Infrastructure tests** cover authentication services and the calendar integration. **API tests** cover controllers.
 - The selected browser journey runs against the composed API, Vite app and disposable PostgreSQL service in CI. It covers first-run household onboarding, Agenda entry and Agenda-to-Lists navigation at desktop and phone widths; it does not exercise the published container image or all surface behaviors. See [`docs/engineering-e2e.md`](../../engineering-e2e.md).
 
+Accepted target: [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) adds Roslyn analyzers that fail the build when a module, entity or handler rule is broken, and an architecture test project for the rules an analyzer cannot see. Neither exists yet.
+
 ### Evidence
 
 [`tests/backend`](../../../tests/backend); domain and application tests assert on the raised `DomainEvents`.
@@ -82,7 +88,7 @@ All backend projects, with one test project for each under [`tests/backend`](../
 
 ### Scope
 
-Every HTTP request and response body. Recorded in [ADR-0006](../../adr/0006-map-explicitly-without-automapper.md).
+Every HTTP request and response body. Recorded in [ADR-0006](../09-architecture-decisions/ADR-0006-map-explicitly-without-automapper.md).
 
 ### Mechanism
 
@@ -98,7 +104,7 @@ Every HTTP request and response body. Recorded in [ADR-0006](../../adr/0006-map-
 
 ### Scope
 
-All state in PostgreSQL through one EF Core context. Recorded in [ADR-0007](../../adr/0007-use-ef-core-directly-without-generic-repositories.md).
+All state in PostgreSQL through one EF Core context. Recorded in [ADR-0007](../09-architecture-decisions/ADR-0007-use-ef-core-directly-without-generic-repositories.md).
 
 ### Mechanism
 
@@ -116,7 +122,7 @@ All state in PostgreSQL through one EF Core context. Recorded in [ADR-0007](../.
 
 ### Scope
 
-All command handlers that change an aggregate. Recorded in [ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md). The runtime sequence is shown in the [Runtime View](../06-runtime-view/README.md).
+All command handlers that change an aggregate. Recorded in [ADR-0008](../09-architecture-decisions/ADR-0008-collaborate-across-modules-through-persisted-domain-events.md). The runtime sequence is shown in the [Runtime View](../06-runtime-view/README.md).
 
 ### Mechanism
 
@@ -133,7 +139,7 @@ All command handlers that change an aggregate. Recorded in [ADR-0008](../../adr/
 
 ### Scope
 
-All aggregate and entity identities. Recorded in [ADR-0010](../../adr/0010-use-guid-backed-strongly-typed-identifiers.md), which supersedes the never-implemented ULID rule of [ADR-0009](../../adr/0009-use-ulid-based-strongly-typed-identifiers.md).
+All aggregate and entity identities. Recorded in [ADR-0009](../09-architecture-decisions/ADR-0009-use-guid-backed-strongly-typed-identifiers.md), which supersedes the never-implemented ULID rule of archived [ADR-0009](../09-architecture-decisions/archive/0009-use-ulid-based-strongly-typed-identifiers.md).
 
 ### Mechanism
 
@@ -150,11 +156,11 @@ All aggregate and entity identities. Recorded in [ADR-0010](../../adr/0010-use-g
 
 ### Scope
 
-Every API request. Production follows [ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md), superseding the local-password choice in ADR-0002.
+Every API request. Production follows [ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md), superseding the local-password choice in ADR-0002.
 
 ### Mechanism
 
-- **Production authentication.** The configured confidential OIDC client uses code, PKCE, state/nonce validation and MFA assurance 2. A verified identity binds to an existing application user through a single-use invitation or the restricted first-administrator designation. Later sign-in uses issuer+subject. Provider tokens are discarded; the browser receives a Secure, HttpOnly, SameSite=Lax host cookie referencing a server-held ticket. A five-minute pending cookie grants only invitation acceptance. Single-instance tickets have a fixed, operator-selected expiry (30 minutes by default, configurable up to 30 days). An optional private file store encrypts tickets with Data Protection so they survive restart; an optional persistent opaque cookie remembers the browser until that same expiry. [ADR-0016](../09-architecture-decisions/ADR-0016-configurable-household-session-duration.md) defines this bounded session policy. Every authenticated request checks enabled access and its session generation. Browser mutations require exact origin plus CSRF; the CSRF cookie is Secure, HttpOnly and host-only. A same-origin referrer policy preserves the Origin header for form logout while suppressing cross-origin referrers.
+- **Production authentication.** The configured confidential OIDC client uses code, PKCE, state/nonce validation and MFA assurance 2. A verified identity binds to an existing application user through a single-use invitation or the restricted first-administrator designation. Later sign-in uses issuer+subject. Provider tokens are discarded; the browser receives a Secure, HttpOnly, SameSite=Lax host cookie referencing a server-held ticket. A five-minute pending cookie grants only invitation acceptance. Single-instance tickets have a fixed, operator-selected expiry (30 minutes by default, configurable up to 30 days). An optional private file store encrypts tickets with Data Protection so they survive restart; an optional persistent opaque cookie remembers the browser until that same expiry. [ADR-0014](../09-architecture-decisions/ADR-0014-configurable-household-session-duration.md) defines this bounded session policy. Every authenticated request checks enabled access and its session generation. Browser mutations require exact origin plus CSRF; the CSRF cookie is Secure, HttpOnly and host-only. A same-origin referrer policy preserves the Origin header for form logout while suppressing cross-origin referrers.
 - **Development compatibility.** Aspire can still select the development BFF test mapping or the legacy local-JWT/password mode for isolated development. Production requires `Authentication:Mode=oidc-bff` and rejects password login, refresh, reset/provisioning and the old MCP human login. MCP remains a separate in-process issuer with its existing scoped grants; human consent management authenticates through the production BFF.
 - **Private Shepherd transport.** The Herd-only, read-only OAuth pilot can use its exact configured HTTPS issuer on a private IPv4 address alongside the existing application origin. Only the delegated OAuth, discovery, MCP and OIDC callback routes accept that additional authority. Application pages, household REST APIs and unknown paths remain unavailable there. The trusted proxy must restrict this listener to the intended LAN/VPN networks and keep these integration routes off the public frontend. Register the exact private OIDC callback without replacing the application's existing callback. Grant management uses the current BFF principal; a legacy MCP login cookie cannot authorize it in production mode. Consent, source authorization and selected-child filtering remain separate requirements.
 - **Identity separation.** The authentication `User` is distinct from the domain `Member`. A member may be linked to an `AuthUserId`, and the `user_family_access` table grants a user access to a family. No auth framework type reaches `DomusMind.Domain`. `ICurrentUser` hands the application only the user's ID, email and roles from the token claims.
@@ -242,8 +248,8 @@ The first migration under this policy clears legacy token-cache and access-token
 
 ## Production identity
 
-[ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
+[ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
 
 ## Integrated platform proposal — issue #442
 
-The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

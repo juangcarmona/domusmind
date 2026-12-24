@@ -11,7 +11,7 @@ Its source content is generated from the repository on every relevant push to
   lavender palette, brand mark and responsive spacing. It links to technical
   documentation and does not reuse marketing copy.
 - `/architecture/` is a self-contained ArcShape snapshot generated from
-  `docs/architecture/` and the records in `docs/adr/`. Mermaid diagrams are
+  `docs/architecture/`, including the decision records in section 09. Mermaid diagrams are
   rendered to inline SVG; the output has no runtime dependency on the source
   repository or external assets. Architecture Markdown displays PNG previews;
   their editable Mermaid sources and content hashes are checked with

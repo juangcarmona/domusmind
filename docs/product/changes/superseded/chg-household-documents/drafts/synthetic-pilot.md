@@ -1,6 +1,6 @@
 # Cualificación del piloto sintético de Documentos
 
-Este corte implementa el recorrido de prueba del [Product Change](../change.md) y el [ADR-0017 propuesto](../../../../../architecture/09-architecture-decisions/ADR-0017-own-documents-and-project-search.md). El dueño del documento registra título y procedencia, guarda un PDF o un enlace HTTPS, busca por título y elige qué miembros con acceso al hogar pueden leerlo. El permiso de gestión corresponde al dueño. La sesión de cada miembro se verifica en cada lectura y descarga. Una operación que empezó antes de la revocación puede haber entregado bytes al cliente.
+Este corte implementa el recorrido de prueba del [Product Change](../change.md) y el [ADR-0017 propuesto](../../../../../architecture/09-architecture-decisions/archive/ADR-0017-own-documents-and-project-search.md). El dueño del documento registra título y procedencia, guarda un PDF o un enlace HTTPS, busca por título y elige qué miembros con acceso al hogar pueden leerlo. El permiso de gestión corresponde al dueño. La sesión de cada miembro se verifica en cada lectura y descarga. Una operación que empezó antes de la revocación puede haber entregado bytes al cliente.
 
 ## Entorno del ensayo
 

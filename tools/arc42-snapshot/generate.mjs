@@ -25,9 +25,9 @@ import { buildSnapshotHtml } from './shell.mjs';
 const run = promisify(execFile);
 
 export async function loadDecisionRecords(docsDir) {
-  const adrDirectory = resolve(docsDir, '../adr');
+  const adrDirectory = resolve(docsDir, '09-architecture-decisions');
   const adrFiles = (await readdir(adrDirectory, { withFileTypes: true }))
-    .filter((entry) => entry.isFile() && /^\d{4}-.+\.md$/.test(entry.name))
+    .filter((entry) => entry.isFile() && /^ADR-\d{4}-.+\.md$/.test(entry.name))
     .map((entry) => entry.name)
     .sort();
   return Promise.all(adrFiles.map(async (name) => ({
@@ -108,12 +108,11 @@ async function main() {
   const fileToRoute = new Map(docs.sections.map((s) => [s.file, `#/section/${s.number}`]));
   fileToRoute.set(docs.readme.file, '#/introduction');
 
-  // ADRs are authored beside arc42 rather than inside it. Include each record
-  // in section 09 so the snapshot remains self-contained and its relative ADR
-  // links land on the corresponding in-page heading.
+  // ADRs live in section 09. Append each current record to that section so the
+  // snapshot remains self-contained and its relative ADR links land on the
+  // corresponding in-page heading.
   const adrRecords = await loadDecisionRecords(docsDir);
   for (const record of adrRecords) {
-    fileToRoute.set(`../adr/${record.name}`, '#/section/09');
     fileToRoute.set(record.name, '#/section/09');
   }
   const decisions = docs.sections.find((section) => section.number === '09');

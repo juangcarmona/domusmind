@@ -69,11 +69,11 @@ part of the deployment rather than an external partner; its topology belongs to 
 | --- | --- | --- | --- | --- |
 | Web app delivery | Browser | HTTP(S), static files with SPA fallback | Out | [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) |
 | Household API | Browser (web app) | REST over HTTP(S), JSON, JWT bearer access token with refresh token; OpenAPI at `/swagger` | In / out | [`Controllers/`](../../../src/backend/DomusMind.Api/Controllers/), [conventions](../08-crosscutting-concepts/README.md) |
-| Named-agent agenda read | External MCP client | Streamable HTTP at `/mcp`, OAuth bearer token scoped to `mcp.agenda.read`; adult grant limits the household and selected children | In / out (read) | [MCP tools](../../../src/backend/DomusMind.Mcp/Tools/DomusMindHouseholdReadTools.cs), [ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md) |
+| Named-agent agenda read | External MCP client | Streamable HTTP at `/mcp`, OAuth bearer token scoped to `mcp.agenda.read`; adult grant limits the household and selected children | In / out (read) | [MCP tools](../../../src/backend/DomusMind.Mcp/Tools/DomusMindHouseholdReadTools.cs), [ADR-0011](../09-architecture-decisions/ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md) |
 | First-run setup | Operator via browser | Setup endpoints used by the setup wizard; optional bootstrap admin from environment for headless installs | In | [`deploy/.env.example`](../../../deploy/.env.example) |
 | Configuration | Operator | Environment variables: database connection, JWT signing settings, Microsoft app registration, bootstrap admin | In | [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml) |
 | Outlook authorization | Microsoft identity platform | OAuth 2.0 authorization code flow; the API builds the authorize URL, the browser is redirected, the API redeems the code through MSAL and keeps the token cache server-side (encryption depends on configuration, see [section 11](../11-risks-and-technical-debt/README.md)) | Out | [`Integrations/Calendar/Microsoft/`](../../../src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/) |
-| Calendar ingestion | Microsoft Graph v1.0 | HTTPS REST: calendar list and `calendarView` delta queries with the delegated `Calendars.Read` scope; pull only, manual or scheduled | Out (read) | [ADR-0003](../../adr/0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md) |
+| Calendar ingestion | Microsoft Graph v1.0 | HTTPS REST: calendar list and `calendarView` delta queries with the delegated `Calendars.Read` scope; pull only, manual or scheduled | Out (read) | [ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md) |
 | Calendar subscription feed | External calendar client | HTTPS GET using a private subscription URL; read-only ICS response, no household sign-in | In (read) | [`CalendarSubscriptionsController.cs`](../../../src/backend/DomusMind.Api/Controllers/CalendarSubscriptionsController.cs) |
 <!-- pdac:cite id="ACT-EXTERNAL-CALENDAR-CLIENT" digest="sha256:f6c0dfdd8f870fe475a479f7c9d0764f896cfe121f66fc876a9159cfdb7d9139" -->
 | Image distribution | Container registry | OCI image pulled by the operator | Out of band | [`docker-edge.yml`](../../../.github/workflows/docker-edge.yml) |
@@ -97,7 +97,7 @@ dependency, transport security in front of the container) are assessed in
 
 ## Accepted Telegram architecture context
 
-This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0025](../09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
+This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
 
 | Partner | Authorized exchange | Boundary |
 | --- | --- | --- |
@@ -121,4 +121,4 @@ The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives
 
 ## Integrated platform proposal — issue #442
 
-The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

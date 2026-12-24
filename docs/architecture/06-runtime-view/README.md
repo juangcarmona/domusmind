@@ -19,7 +19,7 @@ The separately labelled [accepted Telegram architecture flows](telegram-flows.md
 The SDK-owned Streamable HTTP endpoint is hosted in the existing API process. Its
 tools are registered only when the corresponding capability switch is enabled.
 OAuth authorization, exact audience and household checks guard all data-bearing
-requests ([ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md)).
+requests ([ADR-0011](../09-architecture-decisions/ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md)).
 
 ![MCP request boundary](./diagrams/mcp-request-boundary.png)
 <!-- diagram-source: ./diagrams/mcp-request-boundary.mmd sha256:b7f2d0bc36f7645eb428b8aa1d936c4ff9ba607d74a96904546b709c85c4e32b png-sha256:9edc0e0bf16760c0bcb609e20f10f82ad8b09e267b59f724c08f12e8159cc52b -->
@@ -36,7 +36,7 @@ The current family model has no household time-zone field. Agenda timestamps are
 
 ## Command through the internal dispatcher
 
-Every state change follows the same path through the internal mediator ([ADR-0001](../../adr/0001-use-an-internal-application-mediator.md)). Scheduling a plan is representative.
+Every state change follows the same path through the internal mediator ([ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md)). Scheduling a plan is representative.
 
 ![Command through the internal dispatcher](./diagrams/command-through-the-internal-dispatcher.png)
 <!-- diagram-source: ./diagrams/command-through-the-internal-dispatcher.mmd sha256:c6d5de3977f4e42b786a3fb1533335cd73e6195608e39a5b1aa32da248bdc64d png-sha256:e56cb3f878a4b5a3a9c72b637ba707f3a5888935d0a5fff3586e81224bd5ed56 -->
@@ -91,7 +91,7 @@ Handlers throw a module-specific exception (for example `CalendarException` with
 
 ## Cross-module reaction: shopping list from a meal plan
 
-Meal Planning emits `ShoppingListRequested` after checking household access and confirming that the plan contains a recipe slot. The Lists module owns the reaction and creates the `SharedList` from the event ([ADR-0008](../../adr/0008-collaborate-across-modules-through-persisted-domain-events.md)).
+Meal Planning emits `ShoppingListRequested` after checking household access and confirming that the plan contains a recipe slot. The Lists module owns the reaction and creates the `SharedList` from the event ([ADR-0008](../09-architecture-decisions/ADR-0008-collaborate-across-modules-through-persisted-domain-events.md)).
 
 ![Shopping list from a meal plan](./diagrams/shopping-list-from-a-meal-plan.png)
 <!-- diagram-source: ./diagrams/shopping-list-from-a-meal-plan.mmd sha256:6a40d02a3263eff62e909860bd595af0e4ccbc1bbf54f074920340f45ade8b7a png-sha256:29d409546af691ba228793e0a8bea0cc6153adb21843597539461d654c46f0be -->
@@ -138,7 +138,7 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 
 ## External calendar sync with Outlook
 
-External calendars are ingested one way, from Microsoft Graph into Calendar-owned integration records, with delegated per-member access ([ADR-0003](../../adr/0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
+External calendars are ingested one way, from Microsoft Graph into Calendar-owned integration records, with delegated per-member access ([ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
 
 <!-- pdac:cite id="CON-CALENDAR-OUTLOOK-PULL-ONLY" digest="sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0" -->
 
@@ -167,7 +167,7 @@ Two triggers converge on the same command: a member's manual sync from Settings,
 
 ## Authentication and sign-in
 
-Production uses the OIDC BFF and explicit application bindings in [ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md). Authentication remains separate from household membership. The browser redirects to the configured provider, completes MFA, and receives an opaque application-session cookie only after a stable binding or authorized claim. An unbound provider account receives a separate invitation-only pending session. The mechanisms are owned by [section 08](../08-crosscutting-concepts/README.md).
+Production uses the OIDC BFF and explicit application bindings in [ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md). Authentication remains separate from household membership. The browser redirects to the configured provider, completes MFA, and receives an opaque application-session cookie only after a stable binding or authorized claim. An unbound provider account receives a separate invitation-only pending session. The mechanisms are owned by [section 08](../08-crosscutting-concepts/README.md).
 
 The following retained diagram describes the legacy local-JWT development mode, which production no longer admits:
 
@@ -186,7 +186,7 @@ Provider failures produce a retryable sign-in page. Invalid callback state creat
 
 ## Production identity
 
-[ADR-0015](../09-architecture-decisions/ADR-0015-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
+[ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).
 
 ## Background document synopsis
 
@@ -200,4 +200,4 @@ Library/detail/synopsis reads use current DocumentAccess authorization. Edits re
 
 ## Integrated platform proposal — issue #442
 
-The owner selected one DomusMind product/monorepo. [ADR-0024](../09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

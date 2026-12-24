@@ -1,6 +1,6 @@
 # Decisions prepared for platform architecture (#445)
 
-This brief hands [#445](https://github.com/juangcarmona/domusmind/issues/445) the questions about **how** to build the platform, with the evidence each one needs. It chooses nothing. Decisions are recorded as ADRs in [section 09](../architecture/09-architecture-decisions/README.md), and [ADR-0024](../architecture/09-architecture-decisions/ADR-0024-integrated-platform-and-runtime-boundaries.md) stays Proposed until then.
+This brief hands [#445](https://github.com/juangcarmona/domusmind/issues/445) the questions about **how** to build the platform, with the evidence each one needs. It chooses nothing. Decisions are recorded as ADRs in [section 09](../architecture/09-architecture-decisions/README.md), and archived [ADR-0024](../architecture/09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) stays Proposed until then.
 
 Inputs: the [#443 inventory](platform-443-baseline.md) for what exists, and the three Product Changes for what is wanted, starting with [scope and family conversation](../product/changes/completed/chg-platform-consolidation/change.md). #445 can compare options now. It can accept a decision that depends on product text only after the owner accepts that text.
 
@@ -11,7 +11,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - One product and one public monorepo. infra.homelab stays private and separate.
 - Aspire is the base for composition and development. The platform includes .NET with Microsoft Agent Framework, React with TypeScript, and Rust.
 - The household core stays a modular monolith with its own rules (ADR-0001 to ADR-0008).
-- DomusMind owns the only interactive Telegram receiver and stores conversations in its own database ([ADR-0025](../architecture/09-architecture-decisions/ADR-0025-keep-one-telegram-receiver-and-store-conversations.md)).
+- DomusMind owns the only interactive Telegram receiver and stores conversations in its own database ([ADR-0015](../architecture/09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md)).
 - Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
 - The local installation is the only known one. It can be reset, and no way back to the old version is needed (D25). Keeping its data is preferred, not required.
 - A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ is a candidate only. The owner chose Nextcloud for the household's files on 23 December 2026 ([#248](https://github.com/juangcarmona/domusmind/issues/248)).

@@ -2,7 +2,7 @@
 
 <!-- pdac-scope: none reason="Revision-bound test evidence for the existing Telegram specification." -->
 
-Base verificada en GitHub: `juangcarmona/domusmind`, ID `1176806574`, `main` en `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. Las pruebas nuevas viven en el worktree de cualificación. Contexto de Chats, receptor y publicación Daily Agenda de Telegram. Autoridades: [Telegram OpenSpec](../../specs/telegram/spec.md), [ADR-0014](../../../docs/architecture/09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) y [#401](https://github.com/juangcarmona/domusmind/issues/401).
+Base verificada en GitHub: `juangcarmona/domusmind`, ID `1176806574`, `main` en `a3a7b3004c65b05cb65a1ec3fe7f17ec418e86a7`. Las pruebas nuevas viven en el worktree de cualificación. Contexto de Chats, receptor y publicación Daily Agenda de Telegram. Autoridades: [Telegram OpenSpec](../../specs/telegram/spec.md), [ADR-0014](../../../docs/architecture/09-architecture-decisions/archive/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md) y [#401](https://github.com/juangcarmona/domusmind/issues/401).
 
 ## Entorno
 
