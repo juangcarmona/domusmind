@@ -6,10 +6,10 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Aspire 17, databases, credentials and Telegram guard (Red: AppHost model tests, PostgreSQL role tests, Telegram worker test)
 
-- [ ] 1.1 Red: `DomusMind.AppHost.Tests` builds the AppHost model with `DistributedApplicationTestingBuilder` and asserts: pgvector image, databases `domusmind` and `agents`, secret parameters for every credential, no Telegram variable other than `Telegram__Enabled=false`, no tunnel or webhook. PostgreSQL test: role isolation and the `vector` extension.
-- [ ] 1.2 Red: Infrastructure test that the Telegram workers make no Telegram call in Development without `Telegram:AllowDevelopmentReceiver`.
-- [ ] 1.3 Green: move `DomusMind.AppHost` to Aspire SDK and hosting packages 17.0.2 (Ollama integration kept or made opt-in, recorded); keep `DomusMind.Deployment` building and record its Aspire version; add `infra/dev-postgres/init.sql`; wire parameters, roles and connection strings; add the Telegram guard.
-- [ ] 1.4 Run the existing AppHost manually once with Docker (web, core, database) and record the warning count change.
+- [x] 1.1 Red: `DomusMind.AppHost.Tests` builds the AppHost model with `DistributedApplicationTestingBuilder` and asserts: pgvector image, databases `domusmind` and `agents`, secret parameters for every credential, no Telegram variable other than `Telegram__Enabled=false`, no tunnel or webhook. PostgreSQL test: role isolation and the `vector` extension.
+- [x] 1.2 Red: Infrastructure test that the Telegram workers make no Telegram call in Development without `Telegram:AllowDevelopmentReceiver`.
+- [x] 1.3 Green: move `DomusMind.AppHost` to Aspire SDK and hosting packages 17.0.2 (Ollama integration kept or made opt-in, recorded); keep `DomusMind.Deployment` building and record its Aspire version; add `infra/dev-postgres/init.sql`; wire parameters, roles and connection strings; add the Telegram guard.
+- [x] 1.4 Run the existing AppHost manually once with Docker (web, core, database) and record the warning count change.
 
 ## 2. Platform module: queue, leases, notify (Red: PostgreSQL tests)
 

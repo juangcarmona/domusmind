@@ -19,7 +19,7 @@ internal sealed class AppHostModel : IAsyncDisposable
 
     public static async Task<AppHostModel> BuildAsync()
     {
-        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.DomusMind_AppHost>();
+        var builder = await DistributedApplicationTestingBuilder.CreateAsync<Program>();
         var app = await builder.BuildAsync();
         return new AppHostModel(app, builder.Resources.ToList());
     }
@@ -35,7 +35,7 @@ internal sealed class AppHostModel : IAsyncDisposable
     {
         var raw = new Dictionary<string, object>();
         var context = new DistributedApplicationExecutionContext(
-            new DistributedApplicationExecutionContextOptions(DistributedApplicationOperation.Run) { ServiceProvider = app.Services });
+            new DistributedApplicationExecutionContextOptions(DistributedApplicationOperation.Run) { Services = app.Services });
         foreach (var callback in resource.Annotations.OfType<EnvironmentCallbackAnnotation>())
             await callback.Callback(new EnvironmentCallbackContext(context, resource, raw));
         return raw.ToDictionary(pair => pair.Key, pair => Describe(pair.Value));

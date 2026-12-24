@@ -1,4 +1,5 @@
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 using Aspire.Hosting.Postgres;
 
 namespace DomusMind.AppHost.Tests;
@@ -10,7 +11,7 @@ public sealed class AppHostModelTests
     {
         await using var model = await AppHostModel.BuildAsync();
         var resources = model.Resources;
-        resources.OfType<ProjectResource>().Should().NotBeEmpty("scans that find nothing pass vacuously");
+        resources.OfType<DotnetProjectResource>().Should().NotBeEmpty("scans that find nothing pass vacuously");
     }
 
     [Fact]
@@ -53,7 +54,7 @@ public sealed class AppHostModelTests
     {
         await using var model = await AppHostModel.BuildAsync();
         var resources = model.Resources;
-        var api = resources.OfType<ProjectResource>().Single(r => r.Name == "api");
+        var api = resources.OfType<DotnetProjectResource>().Single(r => r.Name == "api");
         var environment = await model.EnvironmentAsync(api);
         environment.Should().ContainKey("ConnectionStrings__domusmind");
         environment["ConnectionStrings__domusmind"].Should().Contain("Username=domusmind_core").And.Contain("Database=domusmind");

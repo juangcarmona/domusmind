@@ -1,4 +1,5 @@
 using Aspire.Hosting.ApplicationModel;
+using Aspire.Hosting.Dotnet;
 
 namespace DomusMind.AppHost.Tests;
 
@@ -9,7 +10,7 @@ public sealed class TelegramGuardModelTests
     {
         await using var model = await AppHostModel.BuildAsync();
         var resources = model.Resources;
-        var projects = resources.OfType<ProjectResource>().ToList();
+        var projects = resources.OfType<DotnetProjectResource>().ToList();
         projects.Should().NotBeEmpty();
         foreach (var project in projects)
         {

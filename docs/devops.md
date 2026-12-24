@@ -157,6 +157,14 @@ dotnet user-secrets --project src/backend/DomusMind.AppHost set "Inbox:Interpret
 
 The external provider mode does not start Ollama. Inbox displays whether captured text leaves the deployment. Do not put provider credentials in committed settings files.
 
+### Development databases, credentials and Telegram
+
+The development PostgreSQL server uses the `pgvector/pgvector:pg17` image and the data volume `domusmind-pgvector-17`. [`infra/dev-postgres/init.sh`](../infra/dev-postgres/init.sh) and [`init.sql`](../infra/dev-postgres/init.sql) run once, when the data directory is first created: they create the roles `domusmind_core` and `domusmind_agents`, the databases `domusmind` and `agents` owned by them, revoke `CONNECT` from everyone else and enable the `vector` extension in `domusmind`. Each role can connect only to its own database. The core connects as `domusmind_core`; the superuser `postgres-password` is used only by pgAdmin and the server itself.
+
+All three passwords are secret Aspire parameters, generated on the first start and kept in the AppHost secrets store (`~/.aspire/secrets/<id>/`), never in the repository. To recreate the roles after changing the init script, delete the `domusmind-pgvector-17` volume (this deletes development data).
+
+A development start never reaches Telegram. The AppHost sets `Telegram__Enabled=false` on every project, holds no bot token, webhook or tunnel, and the Telegram transport also refuses to run in the Development environment unless `Telegram:AllowDevelopmentReceiver` is set to `true`. Never set it against a bot that serves a household.
+
 ## Installation Configuration
 
 All installation-specific values live in a host-side `.env` next to the compose file and are never committed. Start from [`deploy/.env.example`](../deploy/.env.example).

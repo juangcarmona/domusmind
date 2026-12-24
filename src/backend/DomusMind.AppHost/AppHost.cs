@@ -5,13 +5,32 @@ var webPort = builder.Configuration.GetValue("AppHost:WebPort", 61546);
 var keycloakPort = builder.Configuration.GetValue("AppHost:KeycloakPort", 8180);
 var inboxProvider = builder.Configuration["Inbox:Interpreter:Provider"] ?? "Ollama";
 
-var postgres = builder.AddPostgres("postgres")
+// Development credentials: generated once, kept in the AppHost user secrets, never written to the repository.
+ParameterDefault Generated() => new GenerateParameterDefault { MinLength = 24, Special = false };
+var postgresPassword = builder.AddParameter("postgres-password", Generated(), secret: true, persist: true);
+var corePassword = builder.AddParameter("domusmind-core-password", Generated(), secret: true, persist: true);
+var agentsPassword = builder.AddParameter("domusmind-agents-password", Generated(), secret: true, persist: true);
+
+// ADR-0017: one server, one database and one role per program. The pgvector image carries the vector extension for the
+// core database; infra/dev-postgres creates the roles and databases when the data directory is first initialised.
+var devPostgres = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../../../infra/dev-postgres"));
+var postgres = builder.AddPostgres("postgres", password: postgresPassword)
+    .WithImage("pgvector/pgvector")
+    .WithImageTag("pg17")
     .WithPgAdmin(pgAdmin => pgAdmin.WithHostPort(builder.Configuration.GetValue("AppHost:PgAdminPort", 5050)))
-    .WithImageTag("17.6");
+    .WithBindMount(Path.Combine(devPostgres, "init.sh"), "/docker-entrypoint-initdb.d/10-init.sh", isReadOnly: true)
+    .WithBindMount(Path.Combine(devPostgres, "init.sql"), "/dev-postgres/init.sql", isReadOnly: true)
+    .WithEnvironment("DOMUSMIND_CORE_PASSWORD", corePassword)
+    .WithEnvironment("DOMUSMIND_AGENTS_PASSWORD", agentsPassword);
 if (builder.Configuration.GetValue("AppHost:PersistData", true))
-    postgres = postgres.WithDataVolume();
+    postgres = postgres.WithDataVolume("domusmind-pgvector-17");
 
 var domusmindDb = postgres.AddDatabase("domusmind");
+var agentsDb = postgres.AddDatabase("agents");
+
+ReferenceExpression ConnectionString(string role, ParameterResource password, string database) =>
+    ReferenceExpression.Create(
+        $"Host={postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.Host)};Port={postgres.Resource.PrimaryEndpoint.Property(EndpointProperty.Port)};Username={role};Password={password};Database={database}");
 
 var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26.8.1")
     .WithArgs("start-dev", "--import-realm")
@@ -21,10 +40,12 @@ var keycloak = builder.AddContainer("keycloak", "quay.io/keycloak/keycloak", "26
     .WithEnvironment("KC_BOOTSTRAP_ADMIN_USERNAME", "dev-admin")
     .WithEnvironment("KC_BOOTSTRAP_ADMIN_PASSWORD", "dev-admin-only");
 
-var api = builder.AddProject<Projects.DomusMind_Api>("api")
-    .WithReference(domusmindDb)
+var api = builder.AddDotnetProject("api", "../DomusMind.Api/DomusMind.Api.csproj")
+    .WithEnvironment("ConnectionStrings__domusmind", ConnectionString("domusmind_core", corePassword.Resource, "domusmind"))
     .WaitFor(domusmindDb)
     .WaitFor(keycloak)
+    // A development start never receives Telegram updates or calls Telegram (see docs/devops.md).
+    .WithEnvironment("Telegram__Enabled", "false")
     .WithEnvironment("Bff__Enabled", "true")
     .WithEnvironment("Bff__Authority", "http://localhost:" + keycloakPort + "/realms/domusmind-dev")
     .WithEnvironment("Bff__ClientId", "domusmind-dev")
@@ -62,3 +83,5 @@ builder.AddViteApp("web-app", "../../web/app")
     });
 
 builder.Build().Run();
+
+public partial class Program;
