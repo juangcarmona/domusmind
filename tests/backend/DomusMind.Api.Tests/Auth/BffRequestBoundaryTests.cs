@@ -31,6 +31,26 @@ public sealed class BffRequestBoundaryTests
     }
 
     [Theory]
+    [InlineData("/api/agent/token", 204)]
+    [InlineData("/api/agent/work/claim", 204)]
+    [InlineData("/api/agent-requests", 403)]
+    [InlineData("/api/agentx/token", 403)]
+    public async Task OnlyTheAgentHostRoutesSkipTheBrowserTokenBecauseTheyCarryNoCookie(string path, int expected)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        builder.Services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+        await using var app = builder.Build();
+        app.UseMiddleware<BffRequestBoundary>();
+        app.MapPost("/{**path}", () => Results.NoContent());
+        await app.StartAsync();
+
+        using var client = app.GetTestClient();
+        using var response = await client.PostAsync(path, null);
+        Assert.Equal(expected, (int)response.StatusCode);
+    }
+
+    [Theory]
     [InlineData(false, false, 204)]
     [InlineData(true, false, 403)]
     [InlineData(true, true, 204)]
