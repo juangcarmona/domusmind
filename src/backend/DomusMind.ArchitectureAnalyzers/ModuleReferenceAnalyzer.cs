@@ -4,7 +4,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DomusMind.ArchitectureAnalyzers;
 
-// Red stage (#472): the rule is declared but reports nothing yet.
+/// <summary>A module references another module only through its .Contracts assembly (ADR-0023, ADR-0024).</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ModuleReferenceAnalyzer : DiagnosticAnalyzer
 {
@@ -22,5 +22,32 @@ public sealed class ModuleReferenceAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
+        context.RegisterCompilationAction(Analyze);
+    }
+
+    private static void Analyze(CompilationAnalysisContext context)
+    {
+        var self = context.Compilation.AssemblyName;
+        if (!TypeFacts.IsModuleAssembly(self))
+        {
+            return;
+        }
+
+        var ownModule = TypeFacts.ModuleName(self!);
+        foreach (var reference in context.Compilation.ReferencedAssemblyNames)
+        {
+            var name = reference.Name;
+            if (!TypeFacts.IsModuleAssembly(name)
+                || TypeFacts.IsContractsAssembly(name)
+                || TypeFacts.ModuleName(name) == ownModule)
+            {
+                continue;
+            }
+
+            context.ReportDiagnostic(Diagnostic.Create(
+                Rule,
+                Location.None,
+                $"'{self}' references '{name}'; reference '{name}.Contracts' instead."));
+        }
     }
 }
