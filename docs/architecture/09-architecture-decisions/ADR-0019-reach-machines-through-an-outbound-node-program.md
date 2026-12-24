@@ -9,7 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0019: Reach machines through an outbound node program, not SSH
 
-The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026.
+The owner selected this direction on 23 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). The owner accepted it on 23 December 2026. The [node program components](../05-building-block-view/platform-node-components.md) draw it.
 
 ## Context
 

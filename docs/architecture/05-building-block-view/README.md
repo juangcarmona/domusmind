@@ -119,3 +119,4 @@ On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016
 - [Target containers](platform-target-containers.md) (C4 level 2)
 - [Agents host components](platform-agents-host-components.md) (C4 level 3)
 - [Knowledge module components](platform-knowledge-components.md) (C4 level 3)
+- [Node program components](platform-node-components.md) (C4 level 3)
