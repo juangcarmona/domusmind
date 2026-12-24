@@ -1,0 +1,105 @@
+using System.Security.Cryptography;
+using System.Text;
+using DomusMind.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace DomusMind.Tests;
+
+/// <summary>
+/// An isolated, fully migrated PostgreSQL database for one test. Applying every EF migration costs seconds of CPU, so
+/// it happens once per run into a template database (named after the migrations assembly, so a changed schema never
+/// reuses a stale template) and each test gets a cheap CREATE DATABASE ... TEMPLATE copy that it drops on dispose.
+/// </summary>
+public sealed class MigratedTestDatabase : IAsyncDisposable
+{
+    private static readonly SemaphoreSlim TemplateGate = new(1, 1);
+    private static string? _template;
+
+    private readonly string _admin;
+    private readonly string _name;
+    public string ConnectionString { get; }
+
+    private MigratedTestDatabase(string admin, string name)
+    {
+        _admin = admin;
+        _name = name;
+        ConnectionString = new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+    }
+
+    public static async Task<MigratedTestDatabase> CreateAsync(string admin)
+    {
+        var template = await EnsureTemplateAsync(admin);
+        var name = "domusmind_t_" + Guid.NewGuid().ToString("N");
+        await ExecuteAsync(admin, $"CREATE DATABASE \"{name}\" TEMPLATE \"{template}\"");
+        return new MigratedTestDatabase(admin, name);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        NpgsqlConnection.ClearPool(new NpgsqlConnection(ConnectionString));
+        await ExecuteAsync(_admin, $"DROP DATABASE IF EXISTS \"{_name}\" WITH (FORCE)");
+    }
+
+    private static async Task<string> EnsureTemplateAsync(string admin)
+    {
+        if (_template is not null) return _template;
+        await TemplateGate.WaitAsync();
+        try
+        {
+            if (_template is not null) return _template;
+            var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(module.ToString())))[..16].ToLowerInvariant();
+            // The advisory lock also serializes other test processes that share this server.
+            await using var lockConnection = new NpgsqlConnection(admin);
+            await lockConnection.OpenAsync();
+            await ExecuteAsync(lockConnection, "SELECT pg_advisory_lock(7420031)");
+            try
+            {
+                if (!await ExistsAsync(lockConnection, name)) await BuildAsync(admin, lockConnection, name);
+            }
+            finally
+            {
+                await ExecuteAsync(lockConnection, "SELECT pg_advisory_unlock(7420031)");
+            }
+            return _template = name;
+        }
+        finally
+        {
+            TemplateGate.Release();
+        }
+    }
+
+    // Built under a scratch name and renamed last, so an interrupted run never leaves a half-migrated template.
+    private static async Task BuildAsync(string admin, NpgsqlConnection control, string name)
+    {
+        var scratch = name + "_building";
+        await ExecuteAsync(control, $"DROP DATABASE IF EXISTS \"{scratch}\" WITH (FORCE)");
+        await ExecuteAsync(control, $"CREATE DATABASE \"{scratch}\"");
+        var connection = new NpgsqlConnectionStringBuilder(admin) { Database = scratch }.ConnectionString;
+        await using (var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options))
+            await db.Database.MigrateAsync();
+        NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
+        await ExecuteAsync(control, $"ALTER DATABASE \"{scratch}\" RENAME TO \"{name}\"");
+    }
+
+    private static async Task<bool> ExistsAsync(NpgsqlConnection connection, string name)
+    {
+        await using var command = new NpgsqlCommand("SELECT 1 FROM pg_database WHERE datname = @n", connection);
+        command.Parameters.AddWithValue("n", name);
+        return await command.ExecuteScalarAsync() is not null;
+    }
+
+    private static async Task ExecuteAsync(string connectionString, string sql)
+    {
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await ExecuteAsync(connection, sql);
+    }
+
+    private static async Task ExecuteAsync(NpgsqlConnection connection, string sql)
+    {
+        await using var command = new NpgsqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+}
