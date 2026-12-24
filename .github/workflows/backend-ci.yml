@@ -39,7 +39,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|Directory\.Build\.props$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -90,6 +90,9 @@ jobs:
 
       - name: Test
         run: dotnet test DomusMind.slnx --no-build --configuration Release --disable-build-servers -m:1
+
+      - name: Architecture analyzers reject the broken fixture
+        run: scripts/check-broken-architecture-fixture.sh
 
       - name: Publish API
         run: |
