@@ -29,9 +29,6 @@ public sealed class RenameListCommandHandler
         RenameListCommand command,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(command.NewName))
-            throw new ListException(ListErrorCode.InvalidInput, "List name is required.");
-
         var listId = ListId.From(command.ListId);
 
         var list = await _dbContext.Set<SharedList>()
