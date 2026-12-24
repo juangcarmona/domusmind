@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
@@ -12,11 +13,11 @@ internal static class AgentHostAuth
 {
     public const string Scheme = "AgentHost";
     public const string ClaimPolicy = "AgentHostClaim";
-    public const string WorkPolicy = "AgentHostWork";
+    public const string WorkPolicy = AgentWorkAccess.Policy;
 
     public const string TypeClaim = "agent_token_type";
-    public const string ItemClaim = "agent_item";
-    public const string GenerationClaim = "agent_generation";
+    public const string ItemClaim = AgentWorkAccess.ItemClaim;
+    public const string GenerationClaim = AgentWorkAccess.GenerationClaim;
 
     public static void ConfigurePolicies(AuthorizationOptions options)
     {

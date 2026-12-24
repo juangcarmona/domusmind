@@ -25,9 +25,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 4. Model gateway and development stub (Red: gateway tests)
 
-- [ ] 4.1 Red: `/v1/chat/completions` accepts only a work token; selects a configured endpoint; refuses with `no_allowed_endpoint`; maps upstream refusal and timeout to `model_unavailable` within the bound; records endpoint name and kind in `models.model_calls`; stores no content; marker test; the stub refuses a wrong key.
-- [ ] 4.2 Green: `DomusMind.Modules.ModelGateway` (schema `models`, DbContext, migration with Down, endpoint, selection, call record) and `DomusMind.Dev.ModelStub`.
-- [ ] 4.3 Record in evidence that a hosted endpoint cannot be selected yet (ADR-0028 gap list).
+- [x] 4.1 Red: `/v1/chat/completions` accepts only a work token; selects a configured endpoint; refuses with `no_allowed_endpoint`; maps upstream refusal and timeout to `model_unavailable` within the bound; records endpoint name and kind in `models.model_calls`; stores no content; marker test; the stub refuses a wrong key.
+- [x] 4.2 Green: `DomusMind.Modules.ModelGateway` (schema `models`, DbContext, migration with Down, endpoint, selection, call record) and `DomusMind.Dev.ModelStub`.
+- [x] 4.3 Record in evidence that a hosted endpoint cannot be selected yet (ADR-0028 gap list).
 
 ## 5. Agents host and the round trip (Red: end-to-end tests)
 

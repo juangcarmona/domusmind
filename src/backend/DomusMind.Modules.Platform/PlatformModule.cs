@@ -2,6 +2,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
@@ -56,6 +57,7 @@ public static class PlatformModule
         services.AddAuthentication()
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
         services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();
         services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();

@@ -39,7 +39,7 @@ Table `work_items`: `id` uuid, `kind` text (`agent-request`), `agent` text, `pay
 - **Heartbeat, complete, fail:** each statement filters on `id`, `lease_generation` and `status = 'claimed'`; zero rows affected maps to 409 (stale lease). Complete and fail are idempotent for the same generation and key.
 - **Reaper (`BackgroundService`):** every 5 s, claimed items with an expired lease return to `queued` while attempts remain, else become `failed` with `outcome_code = lease_lost`; queued or claimed items past `deadline_at` become `expired` with `outcome_code = agents_unavailable`. This is the visible bounded outcome when the host is down.
 - **Long poll:** one dedicated Npgsql connection per core process holds `LISTEN platform_work`; waiters register a `TaskCompletionSource` list; a notification or a 25 s timeout releases them; each released waiter retries the claim. If the listener drops it reconnects and wakes everyone (polling fallback every 5 s inside the wait loop), so a lost notification cannot stall work.
-- Module form per ADR-0023: own assembly, `PlatformDbContext`, history table `platform.__ef_migrations_history`, `PlatformModule` with register, migrate and map methods; no `.Contracts` assembly because nothing in the core uses it.
+- Module form per ADR-0023: own assembly, `PlatformDbContext`, history table `platform.__ef_migrations_history`, `PlatformModule` with register, migrate and map methods; `DomusMind.Modules.Platform.Contracts` (added with the gateway, slice 4) holds only the work-token policy name, the claim names, `WorkTokenSubject` and `IWorkLeases`, so the Model gateway module can accept a work token and re-read the lease without referencing the Platform implementation (DMARCH002).
 
 ### Agent API and principal
 
@@ -48,7 +48,7 @@ Table `work_items`: `id` uuid, `kind` text (`agent-request`), `agent` text, `pay
 ### Model gateway (`DomusMind.Modules.ModelGateway`, schema `models`)
 
 - `POST /v1/chat/completions` (OpenAI wire format; non-streaming only in this change) allowed only to a work token. The gateway selects the first configured endpoint whose models include the requested model and that is allowed; none gives 503 `no_allowed_endpoint` (ADR-0028 decision 3, no fallback).
-- Configuration `Models:Endpoints[]`: `Name`, `BaseUrl`, `ApiKey`, `Models[]`, `Kind` (`Local` or `Hosted`), `IsStub` (development only). Hosted endpoints stay unselectable because the manager-selection record does not exist (gap).
+- Configuration `Models:Endpoints[]`: `Name`, `BaseUrl` (including `/v1`), `ApiKey`, `Models[]`, `Kind` (`Local` or `Hosted`), `IsStub`; `Models:UpstreamTimeout` (default 20 s). Hosted endpoints stay unselectable because the manager-selection record does not exist (gap). A stub endpoint is selectable only when `IHostEnvironment.IsDevelopment()`. A successful answer carries the headers `X-DomusMind-Endpoint` (name) and `X-DomusMind-Answered-By` (`stub` or `real`), which the host reports as `answeredBy`.
 - Upstream call through a named `HttpClient` with a 20 s timeout and no automatic retry; failure or timeout gives 502/504 to the host with code `model_unavailable`.
 - `models.model_calls`: item id, endpoint name, kind, status code, duration, tokens when present. No prompt, no answer.
 - Dev stub `DomusMind.Dev.ModelStub`: minimal ASP.NET app answering `/v1/chat/completions` with `STUB: ` plus a deterministic summary of the last user message length (not the text), model id `dev-stub-1`; refuses calls without its API key; used by tests and Aspire.

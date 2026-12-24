@@ -1,6 +1,11 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.ModelGateway.Persistence;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace DomusMind.Modules.ModelGateway;
 
@@ -8,11 +13,32 @@ namespace DomusMind.Modules.ModelGateway;
 public static class ModelGatewayModule
 {
     /// <summary>Registers the DbContext (schema "models"), the endpoint selection and the upstream client.</summary>
-    public static IServiceCollection AddModelGatewayModule(this IServiceCollection services, IConfiguration configuration) => services;
+    public static IServiceCollection AddModelGatewayModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<ModelGatewayOptions>(configuration.GetSection(ModelGatewayOptions.Section));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddDbContext<ModelGatewayDbContext>(options =>
+            ModelGatewayPersistence.Configure(options, configuration.GetConnectionString("domusmind")));
+        services.AddHttpClient(UpstreamModelClient.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
+        services.AddScoped<EndpointSelection>();
+        services.AddScoped<UpstreamModelClient>();
+        services.AddScoped<ICommandHandler<ChatCompletion.Command, GatewayResult>, ChatCompletion.Handler>();
+        services.AddScoped<IValidator<ChatCompletion.Command>, ChatCompletion.Validator>();
+        return services;
+    }
 
     /// <summary>Maps the OpenAI-compatible model endpoint the agents host calls.</summary>
-    public static IEndpointRouteBuilder MapModelGatewayEndpoints(this IEndpointRouteBuilder routes) => routes;
+    public static IEndpointRouteBuilder MapModelGatewayEndpoints(this IEndpointRouteBuilder routes)
+    {
+        ChatCompletion.MapEndpoint(routes);
+        return routes;
+    }
 
     /// <summary>Applies the module migrations. Run after the core, Languages and Platform migrations.</summary>
-    public static Task MigrateModelGatewayAsync(IServiceProvider services, CancellationToken cancellationToken) => Task.CompletedTask;
+    public static async Task MigrateModelGatewayAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ModelGatewayDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
+    }
 }

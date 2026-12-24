@@ -93,3 +93,33 @@
 - Agent routes are not rate limited. Only a holder of the client secret reaches claim, and only a holder of a work token reaches the rest, but a limiter is not in place.
 - The agent API, the token exchange and the reaper run in the core process; Program.cs maps them (`app.MapPlatformEndpoints()`) and the AppHost has not been given the `Agents__*` secrets yet (slice 6).
 - Release build: 9 distinct warnings (baseline 18). Full `dotnet test DomusMind.slnx` with PostgreSQL: 0 failures; the 11 skips are the existing live tests (Telegram, YAKER, documents) and the removal-ledger test, unchanged by this slice.
+
+## Slice 4: Model gateway in the core and development stub
+
+### Red results
+
+`DomusMind.Api.Tests/ModelGateway` (18 tests: 14 gateway, 4 stub; none skipped; real PostgreSQL through `DOMUSMIND_TEST_POSTGRES` or a pgvector Testcontainer; real Platform module, dispatcher chain and token flow; an in-process fake upstream as the primary `HttpMessageHandler`): with the module, contracts and stub skeletons in place and no behaviour, all 18 failed. The failures were 404 for `/v1/chat/completions` (and for the stub routes), an empty response body, and `UpstreamTimeout` equal to `default`: the right reasons. The host fixture first failed on the missing `models` schema; its truncate step was made tolerant so the tests reach the endpoint and fail on behaviour. Architecture: 3 of the 8 new `ModelGatewayModuleTests` failed (no DbContext, no migration), each scan asserts a non-zero file count.
+
+### Decisions recorded
+
+- Authentication is the existing `AgentHost` scheme and `AgentHostWork` policy. The Model gateway module cannot reference the Platform implementation, so a new `DomusMind.Modules.Platform.Contracts` assembly (no references) carries the policy name, claim names, `WorkTokenSubject` and `IWorkLeases`. `IWorkLeases` is implemented in the Platform module and answers true only when the item is `claimed` and its stored generation equals the token's (a finished or stale claim is 409 and reaches no model).
+- Route `POST /v1/chat/completions`, non-streaming only (`stream: true`, a missing `model` or empty `messages` are 400 through the chain's validator). The body is passed to the endpoint unchanged and the endpoint's answer is returned unchanged. The call to the endpoint carries the endpoint's own key and never the work token (tested).
+- Selection: the first configured endpoint that is allowed and lists the model. Allowed means `Kind == Local`, a non-empty name and an absolute `BaseUrl`, and, for `IsStub`, the Development environment. No match is 503 `no_allowed_endpoint`; nothing else is tried (tested with a hosted endpoint first and a hosted endpoint alone).
+- Upstream call: one named `HttpClient` (`Timeout` infinite, no resilience handler, so no retry), bounded by a linked `CancellationTokenSource` with `Models:UpstreamTimeout` (default 20 s). A refused connection, a non-success status or an unparseable body is 502 `model_unavailable`; the bound being hit is 504 `model_unavailable`; a client disconnect is not turned into either.
+- Successful answers carry `X-DomusMind-Endpoint` and `X-DomusMind-Answered-By` (`stub` or `real`, from `IsStub`); the names are constants in `DomusMind.Agents.Contracts` for the host to read in slice 5.
+- `models.model_calls`: id, item id, endpoint name and kind (null for `no_allowed_endpoint`), model id, status (`ok`, `model_unavailable`, `no_allowed_endpoint`, check constraint), upstream HTTP status, duration, prompt and completion token counts, time. No prompt, no answer, no token (a test compares the exact column set and searches the row and every captured log for a unique prompt marker, answer marker and the work token). No foreign key to `platform.work_items`: modules share no schema.
+- The schema test of `ModuleObligationTests` derived the schema from the module name; `ModelGateway` maps to `models` (ADR-0028) through one explicit entry, not by loosening the rule.
+- Stub `DomusMind.Dev.ModelStub`: `POST /v1/chat/completions` and `GET /health`; key from `Stub:ApiKey` (a missing key refuses everything); answer `STUB: this is a development stub, not a model. It received a message of N characters.`, model `dev-stub-1`, usage derived from lengths; it never repeats request text. It references no project, so it knows no household or core type (architecture test).
+
+### Green results
+
+- `ModelGatewayTests` and `ModelStubTests`: 18 of 18 pass. The stub-behind-gateway test runs the real stub app in memory as the gateway's upstream: it answers `stub`, a wrong key becomes `model_unavailable`.
+- Release build of the solution: 0 errors, 9 distinct warnings (baseline 18), none from the new projects.
+
+### Open after slice 4
+
+- A hosted endpoint cannot be selected: the manager-selection record does not exist (ADR-0028 decision 3 and 5, gap carried from the proposal). Routing by document content and marking of stored content (decisions 3 and 4) are not implemented; no document tool exists yet.
+- "Endpoints accept calls only from the core" (decision 5) is a deployment and network property: in the AppHost the stub is reachable only by the core (slice 6), nothing enforces it for other deployments.
+- The gateway does not stream, does not cap the size of an upstream answer and does not meter tokens against a budget; the call record keeps counts only.
+- A failure to write the call record fails the call (500): the record is an audit trail, so no answer is returned without one.
+- The 20 s bound is per attempt; two attempts (`max_attempts` 2) can wait up to 40 s on the endpoint inside the 90 s request deadline.
