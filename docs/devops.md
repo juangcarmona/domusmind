@@ -132,7 +132,7 @@ jobs:
 
 This looks redundant next to a `paths:` filter, but it is not. A path-filtered workflow reports **no check run at all**, and a required status check that never reports leaves the pull request blocked forever, so a docs-only change could never go green. A job skipped by an `if:` condition does report a check run, with conclusion `skipped`, and that **satisfies** the requirement.
 
-So the `pull_request` triggers carry no `paths:` filter, and the `changes` job reproduces the filter instead. `push` triggers keep their filters, since required checks do not apply there.
+So the `pull_request` triggers carry no `paths:` filter, and the `changes` job reproduces the filter instead. `push` triggers keep their filters, since required checks do not apply there. They also carry no `branches:` filter, so a pull request stacked on another feature branch runs the same checks as one into `main`; `push` triggers keep their branch filters.
 
 Preserve these three consequences:
 
