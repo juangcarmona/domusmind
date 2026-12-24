@@ -44,7 +44,7 @@ internal static class ClaimWork
                 lease.Id.Value, lease.Kind, lease.Agent, AgentRequestPayload.InputFor(lease.PayloadJson),
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
             return CallResult<ClaimWorkResponse?>.Ok(
-                new ClaimWorkResponse(item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt));
+                new ClaimWorkResponse(item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, []));
         }
     }
 }

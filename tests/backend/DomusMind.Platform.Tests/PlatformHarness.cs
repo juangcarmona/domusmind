@@ -60,9 +60,9 @@ internal sealed class PlatformHarness : IAsyncDisposable
         return await action(scope.ServiceProvider.GetRequiredService<WorkQueue>());
     }
 
-    public Task<WorkItemId> EnqueueAsync(string? key = null, TimeSpan? deadlineIn = null, int maxAttempts = 3, string payload = """{"text":"Water the plants"}""") =>
+    public Task<WorkItemId> EnqueueAsync(string? key = null, TimeSpan? deadlineIn = null, int maxAttempts = 3, string payload = """{"text":"Water the plants"}""", string agent = "owl") =>
         WithQueueAsync(q => q.EnqueueAsync(new EnqueueRequest(
-            "agent-request", "owl", payload, key ?? Guid.NewGuid().ToString("N"),
+            "agent-request", agent, payload, key ?? Guid.NewGuid().ToString("N"),
             Clock.GetUtcNow() + (deadlineIn ?? TimeSpan.FromSeconds(90)), maxAttempts), CancellationToken.None));
 
     public Task<WorkLease?> ClaimAsync(string by = "host-1") => WithQueueAsync(q => q.ClaimAsync(by, CancellationToken.None));

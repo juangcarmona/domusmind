@@ -1,0 +1,50 @@
+using System.Text.RegularExpressions;
+
+namespace DomusMind.ArchitectureTests;
+
+/// <summary>ADR-0022 decision 3: every Platform agent route sits under the agent route group, in a use-case file with its handler.</summary>
+public sealed class AgentRouteGroupTests
+{
+    private static string[] PlatformSources() =>
+        RepositoryPaths.SourceFiles(Path.Combine(RepositoryPaths.Backend, "DomusMind.Modules.Platform"))
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
+            .ToArray();
+
+    [Fact]
+    public void Platform_agent_routes_use_the_route_group_not_literal_paths()
+    {
+        var sources = PlatformSources();
+        sources.Length.Should().BeGreaterThan(10, "a scan over zero files would pass vacuously");
+
+        var literal = sources.Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""/api/agent/")).ToArray();
+
+        literal.Should().BeEmpty("agent routes go through MapAgentRoutes so the principal filter cannot be skipped");
+    }
+
+    [Fact]
+    public void Every_agent_endpoint_is_in_a_use_case_file_with_its_handler()
+    {
+        var endpoints = PlatformSources()
+            .Where(f => !Path.GetFileName(f).Equals("AgentRoutes.cs", StringComparison.Ordinal))
+            .Where(f => File.ReadAllText(f).Contains("MapAgentRoutes(", StringComparison.Ordinal))
+            .ToArray();
+
+        endpoints.Length.Should().BeGreaterThanOrEqualTo(5, "token, claim, heartbeat, complete and fail exist; a scan over none would pass vacuously");
+        foreach (var file in endpoints)
+        {
+            var text = File.ReadAllText(file);
+            text.Should().Contain("MapEndpoint(", $"{file} is a use-case file");
+            text.Should().Contain("internal sealed class Handler", $"{file} holds the handler of its endpoint");
+            Path.GetDirectoryName(file)!.Should().EndWith("Agents", "agent use cases live in the Agents folder");
+        }
+    }
+
+    [Fact]
+    public void Item_routes_never_call_the_lease_check_themselves()
+    {
+        var offenders = PlatformSources().Where(f => File.ReadAllText(f).Contains("WorkCall.CheckAsync", StringComparison.Ordinal))
+            .Select(Path.GetFileName).ToArray();
+
+        offenders.Should().BeSubsetOf(["AgentAuthority.cs"], "the principal is derived by the route group filter, never by a handler");
+    }
+}
