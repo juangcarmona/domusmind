@@ -58,7 +58,7 @@ The API container is split into five projects with a strict inward dependency di
 
 The dashed edge is a project reference from `DomusMind.Contracts` to `DomusMind.Domain` that no contract type uses; contracts carry identifiers as primitives.
 
-Platform slices that are not bounded contexts also live in the application layer: `Auth` (sign-in, tokens, password change), `Setup` (first-run system initialization) and `Languages` (supported UI languages).
+Platform slices that are not bounded contexts also live in the application layer: `Auth` (sign-in, tokens, password change), and `Setup` (first-run system initialization) remain in the application layer. The first module moved out of it is `Languages`, the supported UI languages, now the assembly `DomusMind.Modules.Languages` with its public port assembly `DomusMind.Modules.Languages.Contracts` (`ISupportedLanguageReader`, `SupportedLanguageItem`, `SupportedLanguagesResponse`), its own `LanguagesDbContext` and schema `languages`, and one-file Minimal API use cases ([ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md), [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md)). Family reads the catalog through the Contracts port only, and `DomusMind.Api` references the module only to compose it.
 
 ## Level 3
 
