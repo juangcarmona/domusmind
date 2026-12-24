@@ -13,7 +13,31 @@ public sealed record PolicyState(NodePolicy? Policy, PolicyInfo Info)
 /// <summary>Loads the policy read-only. Any failure gives no policy, so every request is refused (fail closed).</summary>
 public static class PolicyLoader
 {
-    public static PolicyState Load(string path) => throw new NotImplementedException();
+    public static PolicyState Load(string path)
+    {
+        byte[] bytes;
+        try
+        {
+            bytes = File.ReadAllBytes(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return new PolicyState(null, new PolicyInfo(PolicyState.Unavailable, string.Empty));
+        }
+
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        try
+        {
+            var policy = JsonSerializer.Deserialize(bytes, NodePolicyJson.Default.NodePolicy);
+            return policy is not null && IsValid(policy)
+                ? new PolicyState(policy, new PolicyInfo(policy.Version, hash))
+                : new PolicyState(null, new PolicyInfo(PolicyState.Unavailable, hash));
+        }
+        catch (JsonException)
+        {
+            return new PolicyState(null, new PolicyInfo(PolicyState.Unavailable, hash));
+        }
+    }
 
     /// <summary>A policy that lists something outside the closed catalogue, or arguments the entry does not take, is invalid.</summary>
     private static bool IsValid(NodePolicy policy) =>

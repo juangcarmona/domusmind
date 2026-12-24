@@ -6,9 +6,11 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Node protocol, closed catalogue and policy guard
 
-- [ ] 1.1 Red: tests for the guard as a pure function (listed reading allowed; unlisted reading, unlisted unit, changed argument, extra field, malformed or unreadable policy all refused; policy version and hash reported, contents never), catalogue constants, JSON source-generation round trip, and an architecture test that the Node assemblies reference no core assembly (non-zero targets).
-- [ ] 1.2 Create `DomusMind.Node.Protocol` and `DomusMind.Node` (AOT-compatible, analyzers at zero warnings), `DomusMind.Node.Tests`; add to `DomusMind.slnx`.
-- [ ] 1.3 Implement catalogue, policy model and loader, guard. Check `dotnet publish -p:PublishAot=true` here; record whether the native link works.
+- [x] 1.1 Red: tests for the guard as a pure function (listed reading allowed; unlisted reading, unlisted unit, changed argument, extra field, malformed or unreadable policy all refused; policy version and hash reported, contents never), catalogue constants, JSON source-generation round trip, and an architecture test that the Node assemblies reference no core assembly (non-zero targets).
+- [x] 1.2 Create `DomusMind.Node.Protocol` and `DomusMind.Node` (AOT-compatible, analyzers at zero warnings), `DomusMind.Node.Tests`; add to `DomusMind.slnx`.
+- [x] 1.3 Implement catalogue, policy model and loader, guard. Check `dotnet publish -p:PublishAot=true` here; record whether the native link works.
+  - Result (slice 1): `dotnet publish src/backend/DomusMind.Node -c Release` links natively on this machine with gcc (no clang), with zero AOT warnings; the 2.3 MB binary runs `check-policy`. Pass no `-p:PublishAot=true` on the command line: as a global property it also reaches the netstandard2.0 analyzers project and fails with NETSDK1207; the property is already set in the project file.
+  - Policy entries use one `arguments` map (for example `unit`, `mount`) instead of a separate `unit` field; the guard compares the whole map.
 
 ## 2. Readers, action runner, reporter and operating records
 
