@@ -81,6 +81,20 @@ public sealed class AgentAuthorityTests(PlatformDatabase database)
     }
 
     [Fact]
+    public async Task A_claim_the_reaper_already_returned_to_the_queue_is_refused_with_its_old_generation()
+    {
+        await using var host = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        await host.EnqueueAsync(deadlineIn: TimeSpan.FromHours(1), payload: Payload());
+        var lease = (await host.ClaimAsync())!;
+
+        host.Fake!.Advance(host.Options.LeaseDuration + TimeSpan.FromSeconds(1));
+        (await host.ReapAsync()).Requeued.Should().Be(1);
+        var derived = await DeriveAsync(host, lease.Id.Value, lease.Generation);
+
+        derived.Refusal.Should().Be(AgentRefusal.Conflict);
+    }
+
+    [Fact]
     public async Task A_changed_generation_is_refused()
     {
         await using var host = await PlatformHarness.CreateAsync(database, fakeClock: true);

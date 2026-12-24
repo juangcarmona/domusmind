@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
 using Microsoft.AspNetCore.Builder;
@@ -16,7 +17,7 @@ namespace DomusMind.Modules.Platform.Agents;
 internal static class ClaimWork
 {
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
-        routes.MapPost("/api/agent/work/claim", async (
+        routes.MapAgentRoutes().MapPost("/work/claim", async (
                 ClaimsPrincipal user, ClaimWorkRequest? body, int? wait, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
                 var command = new Command(AgentCaller.From(user), body?.HostId, TimeSpan.FromSeconds(Math.Max(0, wait ?? 0)));
@@ -24,7 +25,6 @@ internal static class ClaimWork
                 return result.Value is null ? Results.NoContent() : Results.Ok(result.Value);
             })
             .RequireAuthorization(AgentHostAuth.ClaimPolicy)
-            .WithTags("Agent host")
             .Produces<ClaimWorkResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -32,7 +32,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -43,8 +43,17 @@ internal static class ClaimWork
             var item = new WorkItemDto(
                 lease.Id.Value, lease.Kind, lease.Agent, AgentRequestPayload.InputFor(lease.PayloadJson),
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
-            return CallResult<ClaimWorkResponse?>.Ok(
-                new ClaimWorkResponse(item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, []));
+            return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(
+                item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,
+                await AllowedToolsAsync(lease, cancellationToken)));
+        }
+
+        /// <summary>The tool names this claim may use: the catalogue tools of the stored agent that the requester's grant allows.</summary>
+        private async Task<string[]> AllowedToolsAsync(WorkLease lease, CancellationToken cancellationToken)
+        {
+            if (AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
+            var grant = await grants.GrantForAsync(lease.Id.Value, member, cancellationToken);
+            return grant is null ? [] : [.. agent.Tools.Where(grant.Tools.Contains)];
         }
     }
 }

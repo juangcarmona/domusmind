@@ -43,3 +43,9 @@ The host claims child items like any work (pull). Owl's run waits by polling `re
 ## Tests
 
 Platform tests use PostgreSQL (Testcontainers pgvector or `DOMUSMIND_TEST_POSTGRES`), a throwaway database per test class with `Pooling=false`. Architecture scans assert non-zero file and endpoint counts. Host tests use the development model stub and a fake specialist. One end-to-end run of the real `Program.cs` with the agents host in-process covers delegation, cancellation, duplicate request and failure of one part.
+
+## Slice 1 notes (as built)
+
+- `MapAgentRoutes` and its work-item filter are internal to Platform because the Contracts assembly must reference nothing (`The_Platform_Contracts_assembly_references_nothing`). Platform routes use them; the Knowledge and ModelGateway agent routes still bind `AgentWorkAccess.Policy` and resolve the requester through `IWorkRequesters`. Moving them onto `IAgentAuthority` is open and belongs to slice 3 (model endpoint) and slice 4 (Knowledge search).
+- The lease check also refuses a claim the reaper already returned to the queue or failed (`outcome_code = lease_lost`, same generation). A host that itself reports `lease_lost` and repeats the call gets 409 on the repeat.
+- `RequestGrant` allows every catalogue tool of the family agents; the intersection with the agent's own tools is what the principal carries.

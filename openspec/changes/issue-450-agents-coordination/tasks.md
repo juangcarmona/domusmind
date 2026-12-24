@@ -8,9 +8,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Derived agent principal and agent route group
 
-- [ ] 1.1 Red: Platform tests for expired lease with matching generation, changed generation, unknown agent name, host-sent member or agent ignored, tool outside the allowlist refused without revealing it, web endpoint refuses a work token, agent endpoint refuses a web principal; architecture test that every agent route sits in a use-case file under the agent route group and that the scan finds a non-zero number of agent endpoints.
-- [ ] 1.2 Green: `AgentCatalogue` (owl, beaver, tools per agent), `IAgentAuthority` and `IAgentGrants` in Platform.Contracts, `AgentPrincipal`, endpoint filter and `MapAgentRoutes` helper; move existing agent endpoints onto it; claim response carries the allowed tool names.
-- [ ] 1.3 Green: lease expiry check in `WorkCall`; refresh citations touched.
+- [x] 1.1 Red: Platform tests for expired lease with matching generation, changed generation, unknown agent name, host-sent member or agent ignored, tool outside the allowlist refused without revealing it, web endpoint refuses a work token, agent endpoint refuses a web principal; architecture test that every agent route sits in a use-case file under the agent route group and that the scan finds a non-zero number of agent endpoints.
+- [x] 1.2 Green: `AgentCatalogue` (owl, beaver, tools per agent), `IAgentAuthority` and `IAgentGrants` in Platform.Contracts, `AgentPrincipal`, endpoint filter and `MapAgentRoutes` helper; move existing agent endpoints onto it; claim response carries the allowed tool names.
+- [x] 1.3 Green: lease expiry check in `WorkCall`; refresh citations touched.
 
 ## 2. Work tree, shared budget, cancellation, attribution
 
