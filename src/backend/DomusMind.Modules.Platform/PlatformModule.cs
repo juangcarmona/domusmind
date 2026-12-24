@@ -1,0 +1,86 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.ModelGateway.Contracts;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
+
+namespace DomusMind.Modules.Platform;
+
+/// <summary>Composition entry point of the Platform module (ADR-0023): the only public entry point of the implementation assembly.</summary>
+public static class PlatformModule
+{
+    /// <summary>Registers the DbContext (schema "platform"), the queue, the LISTEN connection and the reaper.</summary>
+    public static IServiceCollection AddPlatformModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("domusmind");
+        services.Configure<WorkQueueOptions>(configuration.GetSection(WorkQueueOptions.Section));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
+        services.AddScoped<WorkQueue>();
+        services.AddSingleton<WorkSignal>();
+        services.AddSingleton(sp => ActivatorUtilities.CreateInstance<WorkListener>(sp, connectionString ?? string.Empty));
+        services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkListener>());
+        services.AddSingleton<WorkLongPoll>();
+        services.AddHostedService<WorkReaper>();
+        services.AddAgentApi(configuration);
+        services.AddRequestHandlers();
+        return services;
+    }
+
+    /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
+    {
+        CreateAgentRequest.MapEndpoint(routes);
+        GetAgentRequest.MapEndpoint(routes);
+        ExchangeAgentToken.MapEndpoint(routes);
+        ClaimWork.MapEndpoint(routes);
+        HeartbeatWork.MapEndpoint(routes);
+        CompleteWork.MapEndpoint(routes);
+        FailWork.MapEndpoint(routes);
+        return routes;
+    }
+
+    private static void AddAgentApi(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AgentHostOptions>(configuration.GetSection(AgentHostOptions.Section));
+        services.TryAddSingleton<AgentTokens>();
+        services.AddAuthentication()
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
+        services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IWorkLeases, WorkLeases>();
+        services.TryAddScoped<IModelAnswers, NoModelAnswers>();
+        services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
+        services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();
+        services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();
+        services.AddScoped<ICommandHandler<CompleteWork.Command, CallResult<bool>>, CompleteWork.Handler>();
+        services.AddScoped<IValidator<CompleteWork.Command>, CompleteWork.Validator>();
+        services.AddScoped<ICommandHandler<FailWork.Command, CallResult<bool>>, FailWork.Handler>();
+        services.AddScoped<IValidator<FailWork.Command>, FailWork.Validator>();
+    }
+
+    private static void AddRequestHandlers(this IServiceCollection services)
+    {
+        services.AddScoped<ICommandHandler<CreateAgentRequest.Command, CallResult<AcceptedAgentRequest>>, CreateAgentRequest.Handler>();
+        services.AddScoped<IValidator<CreateAgentRequest.Command>, CreateAgentRequest.Validator>();
+        services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
+    }
+
+    /// <summary>Applies the module migrations. Run after the core and Languages migrations.</summary>
+    public static async Task MigratePlatformAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
+    }
+}

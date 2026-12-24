@@ -120,3 +120,25 @@ External calendars refresh only through the background worker and manual sync; t
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+
+## Platform development slice (issue #447)
+
+Gaps recorded when the queue, model gateway, agents host and development start were built. Each names the decision it waits for.
+
+| Gap | Decision it belongs to | Waits for |
+| --- | --- | --- |
+| The transaction decorator does not exist. `EnqueueAsync` joins a transaction only when the caller opens one on the same `PlatformDbContext`; a change that also queues work cannot commit in one transaction with a core aggregate. | [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md), ADR-0018 decision 4, ADR-0023 | The first module that queues work from a core command |
+| The event log in schema `platform` and delivery of cross-module domain events from the queue are not built. The queue carries agent work only; scheduled triggers, notices, extraction and uncertain-send items are not built. | ADR-0018 decisions 3 and 4, ADR-0027 | The event-log migration |
+| Typed tools, the agent route group inside capability use cases, child items with a shared budget, granted tool lists and skill versions are not built. The agent principal carries client id, item and generation only; agent, member, grant and budget are not derived. | ADR-0022 decisions 2 to 6 and 9 | #449, #450 |
+| The agents host runs one skill (`owl`, no tools). No stop switch exists. | BR-STOPPING-AGENTS | #450 |
+| A hosted model endpoint cannot be selected: the manager's selection record does not exist. Routing by document content and marking of stored content are not built. "Endpoints accept calls only from the core" is a network property no test proves. The gateway does not stream, cap answer size or meter tokens. | [ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md) decisions 3 to 5 | The manager grant model; the deployment topology |
+| The agents host's outbound network limit is a deployment property; development only passes it the core's URL and no test proves isolation. In production the core's origin boundary admits only the public host name, so the route by which the host reaches the core there is not decided. | ADR-0017 | Production deployment of the host |
+| pgvector is installed and checked for availability only; there is no knowledge schema. Production creates the extension as an operator step. | ADR-0021 | The knowledge module |
+| The development credentials of the host (client id and secret, work-token key; the core requires at least 32 characters and the AppHost generates 48) are Aspire secret parameters and custom to this slice; production issuance, rotation without restart and a rate limit on the agent routes are not decided. A persisted parameter keeps the length it had when first generated. | ADR-0022 decision 3 | Production deployment of the host |
+| `GET /api/agent-requests/{id}` lets a member who lost household access read requests they made earlier. | ADR-0022 grants | The grant model |
+| The request endpoint is a development vehicle with a fixed agent name; the chat and Telegram entry points replace it. | UC-CHAT-ASK-ASSISTANT | #438, #450 |
+| The real-model path (`answeredBy.kind == real`) has a test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`; it has not run in CI or on a developer machine. | ADR-0028 | A reachable local model |
+| An automated start test (`DistributedApplicationTestingBuilder`, Docker) did not complete: the AppHost's nested `dotnet build` stalled under the testing builder, so it was removed. The start is verified by a manual run recorded in the change evidence, and the resource model is covered by `DomusMind.AppHost.Tests`. | ADR-0017 | A start test that survives the nested build |
+| `DomusMind.Deployment` stays on Aspire 13.6.1 because the release workflow publishes with it; the development AppHost is on 17.0.2. `CommunityToolkit.Aspire.Hosting.Ollama` 13.4.0 compiles against Aspire 17 but its start was not verified, so the Ollama resource is opt-in (`AppHost:StartOllama`). | ADR-0020 | The release pipeline move |
+| The diagram of local development infrastructure in [section 07](../07-deployment-view/README.md) predates the agents host and the model stub. | none | The next regeneration of the diagrams |
+| An agent request that fails with `model_unavailable` after the first attempt waits for the second attempt: up to two model bounds (2 x 20 seconds) pass before the member sees the failure. | ADR-0028 decision 3 | A product decision on retry visibility |

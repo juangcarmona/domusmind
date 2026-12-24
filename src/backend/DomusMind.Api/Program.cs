@@ -2,6 +2,8 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.ModelGateway;
+using DomusMind.Modules.Platform;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Messaging;
@@ -66,6 +68,7 @@ var swaggerEnabled = builder.Configuration.GetValue<bool?>("Swagger:Enabled")
 // first-party MCP approval endpoints; the application remains controller/API based.
 builder.Services.AddControllersWithViews();
 builder.Services.AddAntiforgery();
+builder.Services.AddHealthChecks();
 builder.Services.AddSingleton<ListChangeNotifier>();
 builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
@@ -73,6 +76,8 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddLanguagesModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
+builder.Services.AddPlatformModule(builder.Configuration);
+builder.Services.AddModelGatewayModule(builder.Configuration);
 if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
     throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
@@ -124,8 +129,12 @@ if (Directory.Exists(webRootPath))
     app.UseStaticFiles();
 }
 
+// Liveness for the development dashboard and the container runtime; reports no data.
+app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
+app.MapPlatformEndpoints();
+app.MapModelGatewayEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -134,6 +143,8 @@ using (var scope = app.Services.CreateScope())
 }
 // Module migrations run after the core migrations: the Languages move migration needs the core table first.
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
+await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
+await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);
 if (!developmentBff)
     await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
 if (developmentBff && builder.Environment.IsDevelopment())

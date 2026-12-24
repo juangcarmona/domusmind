@@ -148,6 +148,15 @@ jobs:
           git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
           scripts/check-module-baseline-only-shrinks.sh "origin/${{ github.base_ref }}"
 
+      - name: Architecture analyzers reject the broken fixture
+        run: scripts/check-broken-architecture-fixture.sh
+
+      - name: The list of modules not yet moved only shrinks
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          scripts/check-module-baseline-only-shrinks.sh "origin/${{ github.base_ref }}"
+
       - name: Publish API
         run: |
           dotnet publish src/backend/DomusMind.Api/DomusMind.Api.csproj \
