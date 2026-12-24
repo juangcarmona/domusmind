@@ -25,10 +25,12 @@ internal static class OperationHttp
     public static int StatusOf(string code) => code switch
     {
         OperationCodes.NodeNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
-            or OperationCodes.UnknownCapability => StatusCodes.Status404NotFound,
-        OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition => StatusCodes.Status409Conflict,
+            or OperationCodes.UnknownCapability
+            or OperationCodes.ConfirmationNotFound => StatusCodes.Status404NotFound,
+        OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition or OperationCodes.ConfirmationDoesNotMatch
+            or OperationCodes.ConfirmationUsed or OperationCodes.ConfirmationNotLive => StatusCodes.Status409Conflict,
         OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
-            or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable => StatusCodes.Status403Forbidden,
+            or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable or OperationCodes.CanOnlyObserve => StatusCodes.Status403Forbidden,
         _ => StatusCodes.Status400BadRequest
     };
 

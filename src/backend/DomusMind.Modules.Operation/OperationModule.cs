@@ -44,6 +44,7 @@ public static class OperationModule
             .RequireAssertion(context => context.User.HasClaim("roles", OperationPolicies.OperatorRole)
                                       || context.User.IsInRole(OperationPolicies.OperatorRole)));
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
+        services.TryAddSingleton<IOperatorAgentGate, DenyAllOperatorAgentGate>();
 
         services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
         services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
@@ -56,6 +57,9 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<ClaimRequests.Command, ClaimRequests.Response>, ClaimRequests.Handler>();
         services.AddScoped<ICommandHandler<ReportResult.Command, Done>, ReportResult.Handler>();
         services.AddScoped<IValidator<ReportResult.Command>, ReportResult.Validator>();
+        services.AddScoped<IQueryHandler<ProposeChange.Query, ProposeChange.Response>, ProposeChange.Handler>();
+        services.AddScoped<ICommandHandler<ConfirmChange.Command, ConfirmChange.Response>, ConfirmChange.Handler>();
+        services.AddScoped<ICommandHandler<RequestChange.Command, RequestChange.Response>, RequestChange.Handler>();
         services.AddScoped<IQueryHandler<ListNodes.Query, ListNodes.Response>, ListNodes.Handler>();
         services.AddScoped<IQueryHandler<ListCapabilities.Query, ListCapabilities.Response>, ListCapabilities.Handler>();
         return services;
@@ -70,7 +74,7 @@ public static class OperationModule
     }
 
     /// <summary>
-    /// Maps the operator group under /api/operation (operator policy) and, when the node listener is configured, the node group
+    /// Maps the operator group under /api/operation (operator policy), the agent group under /api/agent/operation (operator agent gate) and, when the node listener is configured, the node group
     /// (bound to that listener's port only, so the household listener never serves it).
     /// </summary>
     public static IEndpointRouteBuilder MapOperationEndpoints(this IEndpointRouteBuilder routes)
@@ -85,6 +89,17 @@ public static class OperationModule
         RevokeCapability.MapEndpoint(operatorGroup);
         ListNodes.MapEndpoint(operatorGroup);
         ListCapabilities.MapEndpoint(operatorGroup);
+        ConfirmChange.MapEndpoint(operatorGroup);
+
+        // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
+        var agentGroup = routes.MapGroup("/api/agent/operation")
+            .AllowAnonymous()
+            .RequireOperatorAgent()
+            .WithTags("OperationAgent");
+        ListNodes.MapAgentEndpoint(agentGroup);
+        RequestReading.MapAgentEndpoint(agentGroup);
+        ProposeChange.MapAgentEndpoint(agentGroup);
+        RequestChange.MapAgentEndpoint(agentGroup);
 
         var options = routes.ServiceProvider.GetRequiredService<IOptions<OperationOptions>>().Value;
         if (options.NodeEndpoint.Enabled)

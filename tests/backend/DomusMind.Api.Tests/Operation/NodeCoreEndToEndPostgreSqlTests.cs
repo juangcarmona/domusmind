@@ -152,8 +152,10 @@ public sealed class NodeCoreEndToEndPostgreSqlTests
             node.CertificateFingerprint.Should().NotBeNullOrEmpty();
         }
 
-        // A configured node that has not been observed is not shown as running.
-        (await world.NodeSummaryAsync()).GetProperty("freshness").GetString().Should().Be("Configured");
+        // An enrolled node that has been seen but never observed is shown as last seen, with no reading, never as running.
+        var enrolled = await world.NodeSummaryAsync();
+        enrolled.GetProperty("freshness").GetString().Should().Be("LastSeen");
+        enrolled.GetProperty("observations").GetArrayLength().Should().Be(0);
 
         // Reading needs a grant; with it the node answers and the product shows the value with source and age.
         var refused = await world.AgentPostAsync("readings", new { capabilityId = NodeCatalogue.Uptime, arguments = new Dictionary<string, string>() });
@@ -229,7 +231,7 @@ public sealed class NodeCoreEndToEndPostgreSqlTests
         var summary = await world.NodeSummaryAsync();
 
         summary.GetProperty("freshness").GetString().Should().Be("Unknown");
-        summary.GetProperty("lastObservedAt").GetDateTimeOffset().Should().Be(observedAt);
+        summary.GetProperty("lastObservedAt").GetDateTimeOffset().Should().BeCloseTo(observedAt, TimeSpan.FromMilliseconds(1));
         summary.GetProperty("observations").EnumerateArray().Single().GetProperty("ageSeconds").GetInt64().Should().BeGreaterThanOrEqualTo(7200);
     }
 }

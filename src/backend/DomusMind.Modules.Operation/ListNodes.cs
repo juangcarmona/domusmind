@@ -31,6 +31,10 @@ internal static class ListNodes
         operatorGroup.MapGet("/nodes", async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
             Results.Ok(await dispatcher.Dispatch(new Query(), cancellationToken)));
 
+    public static void MapAgentEndpoint(RouteGroupBuilder agentGroup) =>
+        agentGroup.MapGet("/nodes", async (IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            Results.Ok(await dispatcher.Dispatch(new Query(), cancellationToken)));
+
     internal sealed record Query : IQuery<Response>;
 
     internal sealed record Response(IReadOnlyList<NodeSummary> Nodes);

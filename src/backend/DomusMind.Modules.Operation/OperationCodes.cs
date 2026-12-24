@@ -17,6 +17,12 @@ internal static class OperationCodes
     public const string ArgumentNotAllowed = "argument_not_allowed";
     public const string ArgumentMissing = "argument_missing";
     public const string RequestNotFound = "request_not_found";
+    public const string NotAnAction = "not_an_action";
+    public const string CanOnlyObserve = "can_only_observe";
+    public const string ConfirmationNotFound = "confirmation_not_found";
+    public const string ConfirmationDoesNotMatch = "confirmation_does_not_match";
+    public const string ConfirmationUsed = "confirmation_used";
+    public const string ConfirmationNotLive = "confirmation_not_live";
     public const string IdempotencyKeyMismatch = "idempotency_key_mismatch";
 }
 

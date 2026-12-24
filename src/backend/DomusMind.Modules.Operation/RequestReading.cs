@@ -2,6 +2,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
+using Microsoft.AspNetCore.Builder;
 
 namespace DomusMind.Modules.Operation;
 
@@ -12,6 +13,19 @@ namespace DomusMind.Modules.Operation;
 /// </summary>
 internal static class RequestReading
 {
+    public static void MapAgentEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder agentGroup) =>
+        agentGroup.MapPost(
+            "/nodes/{nodeId:guid}/readings",
+            (Guid nodeId, ReadingBody body, Microsoft.AspNetCore.Http.HttpContext context, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                OperationHttp.Run(async () =>
+                {
+                    var response = await dispatcher.Dispatch(
+                        new Command(nodeId, body.CapabilityId, body.Arguments ?? [], OperatorAgentGateFilter.AgentName(context)), cancellationToken);
+                    return Microsoft.AspNetCore.Http.Results.Json(response, statusCode: Microsoft.AspNetCore.Http.StatusCodes.Status202Accepted);
+                }));
+
+    internal sealed record ReadingBody(string CapabilityId, Dictionary<string, string>? Arguments);
+
     internal sealed record Command(Guid NodeId, string CapabilityId, Dictionary<string, string> Arguments, string RequestedBy) : ICommand<Response>;
 
     internal sealed record Response(Guid RequestId);

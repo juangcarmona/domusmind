@@ -13,6 +13,9 @@ internal sealed class OperationOptions
     /// <summary>An observation or a call older than this is no longer fresh: three default poll intervals of five minutes.</summary>
     public TimeSpan FreshnessWindow { get; set; } = TimeSpan.FromMinutes(15);
 
+    /// <summary>How long the operator's confirmation of a change can still be used to queue it.</summary>
+    public TimeSpan ConfirmationLifetime { get; set; } = TimeSpan.FromMinutes(10);
+
     public TimeSpan EnrolmentTokenLifetime { get; set; } = TimeSpan.FromHours(1);
 
     public NodeEndpointOptions NodeEndpoint { get; set; } = new();

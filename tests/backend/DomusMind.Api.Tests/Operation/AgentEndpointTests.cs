@@ -47,10 +47,10 @@ public sealed class AgentEndpointTests
         return (node, OperationFixture.FingerprintA);
     }
 
-    private static Task<HttpResponseMessage> Post(NodeEndpointHost host, string path, object body)
+    private static async Task<HttpResponseMessage> Post(NodeEndpointHost host, string path, object body)
     {
         using var client = new HttpClient { BaseAddress = host.MainBase };
-        return client.PostAsJsonAsync(path, body);
+        return await client.PostAsJsonAsync(path, body);
     }
 
     private static async Task<string> Code(HttpResponseMessage response) =>
