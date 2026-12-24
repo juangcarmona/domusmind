@@ -47,14 +47,14 @@ public sealed class CoordinationEndToEndTests(AgentsDatabase agentsDatabase) : I
     [Fact]
     public async Task Cancelling_while_a_part_runs_shows_no_answer_and_starts_nothing_new()
     {
-        var model = new ScriptedModel { HoldOwlAfterDelegation = new(TaskCreationOptions.RunContinuationsAsynchronously), OwlAfterDelegation = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var model = new ScriptedModel { HoldSpecialists = new(TaskCreationOptions.RunContinuationsAsynchronously) };
         await using var trip = await CoordinationTrip.StartAsync(agentsDatabase, model);
         var id = await trip.PostAsync("What do we know about the boiler and the washing machine?");
         await trip.StartHostAsync();
-        await model.OwlAfterDelegation!.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await model.SpecialistEntered.Task.WaitAsync(TimeSpan.FromSeconds(30));
 
         (await trip.Member.PostAsync($"/api/agent-requests/{id}/cancel", null)).StatusCode.Should().Be(System.Net.HttpStatusCode.NoContent);
-        model.HoldOwlAfterDelegation!.TrySetResult();
+        model.HoldSpecialists!.TrySetResult();
         await Task.Delay(TimeSpan.FromSeconds(3));
 
         var answer = await trip.GetAsync(id);

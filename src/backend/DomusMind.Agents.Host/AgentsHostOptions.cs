@@ -26,6 +26,12 @@ public sealed class AgentsHostOptions
     /// <summary>Time kept before the request deadline for Owl to write its answer; Owl stops waiting for a part this long before the deadline.</summary>
     public TimeSpan SpecialistWaitReserve { get; set; } = TimeSpan.FromSeconds(20);
 
+    /// <summary>
+    /// How many items this host runs at once, each in its own claim loop. At least 2: Owl holds one loop while it waits for a part,
+    /// and the part needs another. Owls waiting on every loop leave their parts unclaimed until the request deadline, which Owl reports as a missing part.
+    /// </summary>
+    public int Concurrency { get; set; } = 4;
+
     /// <summary>Pause after a failed call to the core before the next claim.</summary>
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
 }

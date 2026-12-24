@@ -57,6 +57,8 @@ internal sealed class ScriptedModel : DelegatingHandler
     public TaskCompletionSource? HoldOwlFirstCall { get; set; }
     public TaskCompletionSource? OwlAfterDelegation { get; set; }
     public TaskCompletionSource? HoldOwlAfterDelegation { get; set; }
+    public TaskCompletionSource? HoldSpecialists { get; set; }
+    public TaskCompletionSource SpecialistEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public string[] Questions { get; set; } = ["Which month does the boiler service contract renew?", "Where is the guarantee for the washing machine kept?"];
     public int OwlCalls;
 
@@ -83,6 +85,8 @@ internal sealed class ScriptedModel : DelegatingHandler
 
         var question = messages.Last(m => m.GetProperty("role").GetString() == "user").GetProperty("content").ToString();
         lock (gate) specialistQuestions.Add(question);
+        SpecialistEntered.TrySetResult();
+        if (HoldSpecialists is { } hold) await hold.Task.WaitAsync(cancellationToken);
         if (question.Contains(FailureMarker, StringComparison.Ordinal)) throw new HttpRequestException("The model endpoint is down.");
         return await base.SendAsync(request, cancellationToken);
     }
@@ -99,7 +103,7 @@ internal sealed class ScriptedModel : DelegatingHandler
         }
 
         var keys = results.Select(r => Regex.Match(r, @"Key: (d[0-9a-f]{32})")).Where(m => m.Success).Select(m => m.Groups[1].Value).ToList();
-        if (keys.Count > 0 && !results.Any(r => r.StartsWith("Result from", StringComparison.Ordinal) || r.Contains("is missing", StringComparison.Ordinal)))
+        if (keys.Count > 0 && !results.Any(r => r.Contains("Result from ", StringComparison.Ordinal) || r.Contains("is missing", StringComparison.Ordinal)))
         {
             OwlAfterDelegation?.TrySetResult();
             if (HoldOwlAfterDelegation is { } hold) await hold.Task.WaitAsync(cancellationToken);
@@ -107,8 +111,8 @@ internal sealed class ScriptedModel : DelegatingHandler
         }
 
         var missing = results.Where(r => r.Contains("is missing", StringComparison.Ordinal)).ToList();
-        var found = results.Where(r => r.StartsWith("Result from", StringComparison.Ordinal)).ToList();
-        var text = new StringBuilder("Beaver found: ").Append(string.Join(" | ", found.Select(f => f["Result from ".Length..])));
+        var found = results.Where(r => r.Contains("Result from ", StringComparison.Ordinal)).ToList();
+        var text = new StringBuilder("Beaver found: ").Append(string.Join(" | ", found.Select(f => f[(f.IndexOf("Result from ", StringComparison.Ordinal) + "Result from ".Length)..].TrimEnd('"'))));
         if (missing.Count > 0) text.Append(" One part is missing, so this answer is not complete.");
         return Text(model, text.ToString());
     }
@@ -147,9 +151,10 @@ internal sealed class CoordinationTrip : IAsyncDisposable
     private readonly WebApplication stub;
     private readonly AgentsDatabase agentsDatabase;
     private readonly WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> core;
+    private readonly List<string> databases;
     private WebApplication? host;
 
-    private CoordinationTrip(WebApplication stub, AgentsDatabase agentsDatabase, WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> core, HttpClient member, string coreConnection, ScriptedModel model, SwitchableGrants grants)
+    private CoordinationTrip(WebApplication stub, AgentsDatabase agentsDatabase, WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> core, HttpClient member, string coreConnection, ScriptedModel model, SwitchableGrants grants, List<string> databases)
     {
         this.stub = stub;
         this.agentsDatabase = agentsDatabase;
@@ -158,6 +163,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         CoreConnection = coreConnection;
         Model = model;
         Grants = grants;
+        this.databases = databases;
     }
 
     public HttpClient Member { get; }
@@ -180,6 +186,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         var admin = await DomusMind.Api.Tests.Languages.PostgreSqlServer.AdminConnectionStringAsync();
         var coreDatabase = await CreateDatabaseAsync(admin, "core");
         var ledger = await CreateDatabaseAsync(admin, "ledger");
+        var created = new[] { coreDatabase, ledger }.Select(c => new NpgsqlConnectionStringBuilder(c).Database!).ToList();
         var grants = new SwitchableGrants();
         var all = new Dictionary<string, string?>
         {
@@ -219,7 +226,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         login.EnsureSuccessStatusCode();
         var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        return new CoordinationTrip(stub, agentsDatabase, core, client, coreDatabase, model, grants);
+        return new CoordinationTrip(stub, agentsDatabase, core, client, coreDatabase, model, grants, created);
     }
 
     public async Task StartHostAsync()
@@ -309,5 +316,12 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         await core.DisposeAsync();
         await stub.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
+        await using var connection = new NpgsqlConnection(await DomusMind.Api.Tests.Languages.PostgreSqlServer.AdminConnectionStringAsync());
+        await connection.OpenAsync();
+        foreach (var name in databases)
+        {
+            await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection);
+            await drop.ExecuteNonQueryAsync();
+        }
     }
 }
