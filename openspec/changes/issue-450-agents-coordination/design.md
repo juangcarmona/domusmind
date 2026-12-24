@@ -1,0 +1,45 @@
+# Design
+
+<!-- pdac-scope: cited -->
+
+Engineering design for ADR-0022, ADR-0023, ADR-0026 and ADR-0028. Product behaviour is in the spec delta.
+
+<!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
+
+## Principal derivation
+
+`IAgentAuthority.DeriveAsync(AgentCaller)` (Platform.Contracts) is called by every agent endpoint through the route group's endpoint filter, never by handlers. It reads the stored item and its root and returns `AgentPrincipal` or a refusal:
+
+- agent: `item.Agent`, which must be in the code-defined catalogue (`owl`, `beaver`); an unknown name is refused;
+- member: the requester stored on the root (existing `IWorkRequesters` source), never a request field;
+- grant: `RequestGrant(rootId)` through `IAgentGrants`, the single seam for named grants later;
+- allowed tools: the catalogue entry of the agent, intersected with the root's grant;
+- budget: remaining calls, tokens and children read from the root row.
+
+Refusals, in order: token item differs from the route item (403), item missing (404), generation differs or lease expired (409), root cancelled or deadline passed (409), budget exhausted (429 for model calls and delegation only). A tool not in the allowlist is refused with 403 without revealing whether the tool exists.
+
+## Work tree and budget (schema `platform`)
+
+New columns on `work_items`: `parent_id`, `root_id` (self for a root), `depth`, `requester`, `routing` (`local_only` or `hosted_allowed`), `document_derived`, `cancelled_at`. New table `work_budgets` (one row per root): limits and used counters for model calls, tokens and children, updated with one atomic `UPDATE ... WHERE used + @n <= limit RETURNING` so two concurrent children cannot overspend. New table `work_contributions` (root, child, agent, part label, status) without text.
+
+Delegation (`DelegateWork` use case, one file with its endpoint): idempotency key unique on (root, key); inputs are checked against the catalogue (the parent agent may delegate to that child agent, depth 0 to 1 only); the child inherits requester, audience, routing and root. Cancelling the root sets `cancelled_at` on the root and marks queued children cancelled; running children are refused on their next call (409) and their results are not shown.
+
+The parent run reads child outcomes with `ReadChildResult`, which returns the child's answer only when the child is completed and the root is live. Revocation or cancellation before showing the result suppresses it (BR-AGENT-WORK-IS-GRANTED). `CompleteWork` for the root also checks the root is live and that every contribution has a status.
+
+## Routing
+
+`ModelRouting.Decide(agent, input)` runs when the root is created (before the first call) and stores the decision: `local_only` when the agent catalogue entry has a document tool or search, or the request or loaded history carries the document mark; otherwise `hosted_allowed`. Children inherit and can only tighten (`document_derived` set when Knowledge returns passages). `EndpointSelection` takes the stored routing; `hosted_allowed` still selects only configured, manager-allowed hosted endpoints, of which none exist yet, so the answer is local or refused. No fallback.
+
+## Typed tools (agents host)
+
+`DomusMind.Agents.Contracts` gets tool request/response records and `ToolNames`. The claim response lists the allowed tool names; `ToolSet.Build(claim, coreClient)` creates only those `AIFunction`s (`AIFunctionFactory.Create`) with one-line descriptions. Tools: `search_knowledge(query)` for Beaver, `ask_specialist(agent, question, key)` and `read_specialist_result(key)` for Owl. Each calls the core client with the work token and an idempotency key. The host holds no household data between runs and no tool carries identity.
+
+The host claims child items like any work (pull). Owl's run waits by polling `read_specialist_result` with a bounded backoff inside the root deadline; if a child is not completed in time, Owl's answer says the part is missing. No synchronous call between agents exists.
+
+## Attribution
+
+`work_contributions` is read for the root when the request is read (`GetAgentRequest` adds `contributions`: agent, part label, status). Owl's prose names agents using the same record; the core, not the host, states who answered (as #447 did for the model endpoint).
+
+## Tests
+
+Platform tests use PostgreSQL (Testcontainers pgvector or `DOMUSMIND_TEST_POSTGRES`), a throwaway database per test class with `Pooling=false`. Architecture scans assert non-zero file and endpoint counts. Host tests use the development model stub and a fake specialist. One end-to-end run of the real `Program.cs` with the agents host in-process covers delegation, cancellation, duplicate request and failure of one part.
