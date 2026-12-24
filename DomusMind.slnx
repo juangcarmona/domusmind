@@ -3,6 +3,7 @@
   <Folder Name="/src/backend/"> 
     <Project Path="src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj" />
     <Project Path="src/backend/DomusMind.Api/DomusMind.Api.csproj" />
+    <Project Path="src/backend/DomusMind.ArchitectureAnalyzers/DomusMind.ArchitectureAnalyzers.csproj" />
     <Project Path="src/backend/DomusMind.Application/DomusMind.Application.csproj" />
     <Project Path="src/backend/DomusMind.Contracts/DomusMind.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Deployment/DomusMind.Deployment.csproj" />
@@ -14,6 +15,8 @@
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/DomusMind.Api.Tests/DomusMind.Api.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Application.Tests/DomusMind.Application.Tests.csproj" />
+    <Project Path="tests/backend/DomusMind.ArchitectureAnalyzers.Tests/DomusMind.ArchitectureAnalyzers.Tests.csproj" />
+    <Project Path="tests/backend/DomusMind.ArchitectureTests/DomusMind.ArchitectureTests.csproj" />
     <Project Path="tests/backend/DomusMind.Domain.Tests/DomusMind.Domain.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Infrastructure.Tests/DomusMind.Infrastructure.Tests.csproj" />
   </Folder>

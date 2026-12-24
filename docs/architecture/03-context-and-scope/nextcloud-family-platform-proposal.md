@@ -21,6 +21,7 @@ Managed originals would remain private to a technical account and be opened thro
 
 ```mermaid
 flowchart LR
+    accTitle: Logical and physical boundaries of the proposed Nextcloud-backed document storage
     User[Family member] --> Telegram[Telegram]
     User --> Web[DomusMind web]
     User --> Personal[Nextcloud personal files and media]
