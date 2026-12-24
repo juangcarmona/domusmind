@@ -32,6 +32,6 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 5. Documentation, evidence and validation
 
-- [ ] 5.1 Update sections 05, 08, 11 and the knowledge components view (tables and decisions of this issue, remove "not decided here" items now decided); check each claim against the code.
-- [ ] 5.2 `evidence.md`: commands, results, warning count against the baseline, skipped tests with reasons, gaps above.
-- [ ] 5.3 `dotnet build DomusMind.slnx --configuration Release` with no new warnings; `dotnet test DomusMind.slnx` with PostgreSQL tests running; ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture`; `npx --no-install arcshape validate --links --citations`.
+- [x] 5.1 Update sections 05, 08, 11 and the knowledge components view (tables and decisions of this issue, remove "not decided here" items now decided); check each claim against the code.
+- [x] 5.2 `evidence.md`: commands, results, warning count against the baseline, skipped tests with reasons, gaps above.
+- [x] 5.3 `dotnet build DomusMind.slnx --configuration Release` with no new warnings; `dotnet test DomusMind.slnx` with PostgreSQL tests running; ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture`; `npx --no-install arcshape validate --links --citations`.
