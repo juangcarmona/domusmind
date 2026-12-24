@@ -120,21 +120,23 @@ and one-time Pages setup are documented in [Engineering site](../../engineering-
 
 ## Infrastructure Level 1: Local Development
 
-Development uses .NET Aspire through [`DomusMind.AppHost`](../../../src/backend/DomusMind.AppHost/AppHost.cs). Its development-only Keycloak and Vite resources are never used in a self-hosted installation. The separate distribution AppHost generates a Compose file for commit-build releases; consumers run that generated file with Docker Compose. The development AppHost provisions PostgreSQL and, when the selected provider is Ollama, the local model resource for Inbox interpretation. An OpenAI-compatible provider is configured through development AppHost settings and does not start Ollama.
+Development uses .NET Aspire through [`DomusMind.AppHost`](../../../src/backend/DomusMind.AppHost/AppHost.cs). Its development-only Keycloak and Vite resources are never used in a self-hosted installation. The separate distribution AppHost generates a Compose file for commit-build releases; consumers run that generated file with Docker Compose. The development AppHost provisions PostgreSQL, the agents host and the development model stub, and, when the selected provider is Ollama, the local model resource for Inbox interpretation. An OpenAI-compatible provider is configured through development AppHost settings and does not start Ollama.
 
 The development BFF pilot adds a Keycloak container with a fixed test realm and configures the API and Vite web app for OIDC. Its `localhost` HTTP authority is for loopback testing only; a browser reached from another machine needs a trusted HTTPS reverse proxy, an issuer URL reachable by both browser and API, and matching exact Keycloak redirect and web-origin settings. The production Compose stack does not include Keycloak and retains local JWT authentication.
 
 ![Local development infrastructure](./diagrams/local-development-infrastructure.png)
 <!-- diagram-source: ./diagrams/local-development-infrastructure.mmd sha256:d4c187bfd75ab63b52013eaffbeed9662fc711719de3d65c61acd375f7710fea png-sha256:e7ff95d90d5d36085349ababab048dbac3761704cfc20264e655924528bbef6f -->
 
-Aspire provisions PostgreSQL with a data volume and pgAdmin, injects the `domusmind` connection string into the API, and runs the web app from source through Vite, which proxies `/api` to the API. In Development, the API exports HTTP server/client and PostgreSQL spans plus runtime and HTTP metrics to the local Aspire Dashboard when Aspire injects an OTLP endpoint. HTTP traces omit raw paths and query strings; outbound HTTP spans retain the host and method while omitting URL paths and queries. Aspire MCP exposes structured and console logs from resources; application log messages omit identities, credentials, exception contents and household payloads. Unlike the self-hosted image, the SPA is not served by ASP.NET Core here; with no `wwwroot`, the API root redirects to Swagger. See [local development](../../devops.md#local-development-and-aspire-telemetry) for setup.
+Aspire provisions PostgreSQL (the pgvector image, with one database and one role each for the core and the agents host, see [development databases](../../devops.md#development-databases-credentials-and-telegram)) with a data volume and pgAdmin, injects the `domusmind` connection string for the `domusmind_core` role into the API, and starts the agents host after the core is healthy and the stub before it, gives every program a health check (`/health`, and `/` for Vite) that the dashboard shows, and runs the web app from source through Vite, which proxies `/api` to the API. In Development, the API exports HTTP server/client and PostgreSQL spans plus runtime and HTTP metrics to the local Aspire Dashboard when Aspire injects an OTLP endpoint. HTTP traces omit raw paths and query strings; outbound HTTP spans retain the host and method while omitting URL paths and queries. Aspire MCP exposes structured and console logs from resources; application log messages omit identities, credentials, exception contents and household payloads. Unlike the self-hosted image, the SPA is not served by ASP.NET Core here; with no `wwwroot`, the API root redirects to Swagger. See [local development](../../devops.md#local-development-and-aspire-telemetry) for setup.
 
 | Building block or artifact | Infrastructure element | Environment |
 | --- | --- | --- |
 | `DomusMind.Api` | Aspire project resource `api` | Development |
+| `DomusMind.Agents.Host` | Aspire project resource `agents-host`; knows the core address, its client credentials and the `agents` database only | Development |
+| `DomusMind.Dev.ModelStub` | Aspire project resource `model-stub`; reached only by the core through `Models:Endpoints` | Development |
 | Web app source | Aspire Vite resource `web-app` | Development |
-| Database | Aspire PostgreSQL resource with pgAdmin | Development |
-| Local model | Aspire Ollama resource with `llama3.2:3b` when selected | Development |
+| Database | Aspire PostgreSQL resource (pgvector image, databases `domusmind` and `agents`) with pgAdmin | Development |
+| Local model | Aspire Ollama resource with `llama3.2:3b` when `AppHost:StartOllama` is `true` (opt-in); also offered as a model endpoint when `AppHost:AgentsOllamaModel` is set | Development |
 | External interpreter | Configured OpenAI-compatible endpoint when selected | Development or self-hosted |
 
 ## Production identity

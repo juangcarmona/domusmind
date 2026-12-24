@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Agents.Host.Tests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -36,6 +37,8 @@
     <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Languages\DomusMind.Modules.Languages.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Operation\DomusMind.Modules.Operation.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Platform\DomusMind.Modules.Platform.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.ModelGateway\DomusMind.Modules.ModelGateway.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="Exists('$(FrontendDistDir)')">

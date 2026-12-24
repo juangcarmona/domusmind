@@ -1,0 +1,50 @@
+using System.Security.Claims;
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace DomusMind.Modules.Platform.Agents;
+
+/// <summary>
+/// Claims the oldest queued item for the agents host, waiting up to <c>wait</c> seconds when the queue is empty (long
+/// poll, ADR-0018). The response carries the work token for this claim; 204 means nothing was queued in time.
+/// </summary>
+internal static class ClaimWork
+{
+    public static void MapEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapPost("/api/agent/work/claim", async (
+                ClaimsPrincipal user, ClaimWorkRequest? body, int? wait, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+            {
+                var command = new Command(AgentCaller.From(user), body?.HostId, TimeSpan.FromSeconds(Math.Max(0, wait ?? 0)));
+                var result = await dispatcher.Dispatch(command, cancellationToken);
+                return result.Value is null ? Results.NoContent() : Results.Ok(result.Value);
+            })
+            .RequireAuthorization(AgentHostAuth.ClaimPolicy)
+            .WithTags("Agent host")
+            .Produces<ClaimWorkResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden);
+
+    internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
+
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    {
+        public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            var claimedBy = string.IsNullOrWhiteSpace(command.HostId) ? command.Caller.ClientId : $"{command.Caller.ClientId}/{command.HostId}";
+            var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
+            if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
+
+            var item = new WorkItemDto(
+                lease.Id.Value, lease.Kind, lease.Agent, AgentRequestPayload.InputFor(lease.PayloadJson),
+                lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
+            return CallResult<ClaimWorkResponse?>.Ok(
+                new ClaimWorkResponse(item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt));
+        }
+    }
+}

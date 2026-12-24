@@ -1,0 +1,118 @@
+using System.Xml.Linq;
+
+namespace DomusMind.ArchitectureTests;
+
+/// <summary>The Platform module (ADR-0018, ADR-0023): queue, leases and notifications in the schema "platform".</summary>
+public sealed class PlatformModuleTests
+{
+    private const string Module = "DomusMind.Modules.Platform";
+    private static string ModuleDir => Path.Combine(RepositoryPaths.Backend, Module);
+
+    private static string[] References(string csproj) =>
+        XDocument.Load(csproj).Descendants()
+            .Where(e => e.Name.LocalName == "ProjectReference")
+            .Select(e => Path.GetFileNameWithoutExtension(((string?)e.Attribute("Include") ?? string.Empty).Replace('\\', '/')))
+            .ToArray();
+
+    private static string[] ModuleSources() => RepositoryPaths.SourceFiles(ModuleDir).ToArray();
+
+    [Fact]
+    public void The_scans_see_the_module_sources_and_both_modules()
+    {
+        ModuleSources().Length.Should().BeGreaterThan(10, "a scan over zero files would pass vacuously");
+        ModuleSources().Should().Contain(f => f.EndsWith("PlatformDbContext.cs", StringComparison.Ordinal));
+        Directory.GetDirectories(RepositoryPaths.Backend, "DomusMind.Modules.*")
+            .Select(Path.GetFileName).Should().Contain(["DomusMind.Modules.Languages", Module]);
+    }
+
+    [Fact]
+    public void The_module_is_in_the_solution_and_the_Api_composes_it_after_the_Languages_migration()
+    {
+        File.ReadAllText(Path.Combine(RepositoryPaths.Root, "DomusMind.slnx")).Should().Contain(Module + "/" + Module + ".csproj");
+        References(Path.Combine(RepositoryPaths.Backend, "DomusMind.Api", "DomusMind.Api.csproj")).Should().Contain(Module);
+
+        var program = File.ReadAllText(Path.Combine(RepositoryPaths.Backend, "DomusMind.Api", "Program.cs"));
+        program.Should().Contain("AddPlatformModule(builder.Configuration)");
+        var core = program.IndexOf("dbContext.Database.MigrateAsync()", StringComparison.Ordinal);
+        var languages = program.IndexOf("LanguagesModule.MigrateLanguagesAsync", StringComparison.Ordinal);
+        var platform = program.IndexOf("PlatformModule.MigratePlatformAsync", StringComparison.Ordinal);
+        core.Should().BeGreaterThan(0);
+        languages.Should().BeGreaterThan(core);
+        platform.Should().BeGreaterThan(languages, "migrations run core, Languages, Platform");
+    }
+
+    [Fact]
+    public void The_DbContext_maps_the_platform_schema_and_nothing_else()
+    {
+        var schemas = ModuleSources().SelectMany(f => ModuleObligationTests.MappedSchemas(File.ReadAllText(f))).Distinct().ToArray();
+
+        schemas.Should().Equal("platform");
+        File.ReadAllText(Path.Combine(ModuleDir, "Persistence", "PlatformDbContext.cs")).Should().Contain("Schema = \"platform\"");
+        File.ReadAllText(Path.Combine(ModuleDir, "Persistence", "PlatformPersistence.cs")).Should().Contain("MigrationsHistoryTable(\"__EFMigrationsHistory\", PlatformDbContext.Schema)");
+    }
+
+    [Fact]
+    public void The_module_references_no_other_module_implementation_and_no_Infrastructure()
+    {
+        var references = References(Path.Combine(ModuleDir, Module + ".csproj"));
+
+        references.Where(r => r.StartsWith("DomusMind.Modules.", StringComparison.Ordinal) && !r.EndsWith(".Contracts", StringComparison.Ordinal))
+            .Should().BeEmpty("a module reaches another module only through its Contracts (DMARCH002)");
+        references.Should().NotContain(["DomusMind.Infrastructure", "DomusMind.Domain", "DomusMind.Contracts"]);
+    }
+
+    [Fact]
+    public void The_module_has_no_controller_and_names_no_core_namespace()
+    {
+        var forbidden = new[] { "ControllerBase", "[ApiController]", "DomusMind.Infrastructure", "DomusMind.Domain", "DomusMind.Application.Features", "IDomusMindDbContext" };
+
+        var offenders = ModuleSources()
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
+            .Where(f => forbidden.Any(t => File.ReadAllText(f).Contains(t, StringComparison.Ordinal)))
+            .ToArray();
+
+        offenders.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void The_only_public_entry_point_is_PlatformModule()
+    {
+        var publicTypes = ModuleSources()
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
+            .SelectMany(f => File.ReadAllLines(f).Where(l => System.Text.RegularExpressions.Regex.IsMatch(l, @"^public\s+(static\s+|sealed\s+|abstract\s+)*(class|record|struct|enum|interface)\b")))
+            .ToArray();
+
+        publicTypes.Should().ContainSingle().Which.Should().Contain("class PlatformModule");
+    }
+
+    [Fact]
+    public void The_module_has_a_migration_with_a_Down()
+    {
+        var migrations = Directory.GetFiles(Path.Combine(ModuleDir, "Persistence", "Migrations"), "*.cs")
+            .Where(f => !f.EndsWith(".Designer.cs", StringComparison.Ordinal) && !f.EndsWith("ModelSnapshot.cs", StringComparison.Ordinal))
+            .ToArray();
+
+        migrations.Should().NotBeEmpty();
+        migrations.Should().OnlyContain(f => File.ReadAllText(f).Contains("protected override void Down", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Every_route_under_api_agent_requires_an_AgentHost_policy_except_the_token_exchange()
+    {
+        // The anti-forgery boundary exempts /api/agent/* because the AgentHost scheme never accepts a cookie. That holds only while
+        // every route there is bound to an AgentHost policy, so a cookie-authenticated route cannot be added without failing here.
+        var routes = RepositoryPaths.SourceFiles(RepositoryPaths.Backend)
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed |\.Map)[\s\S])*)"))
+            .Select(m => (Route: m.Groups["route"].Value, Statement: m.Groups["statement"].Value))
+            .ToArray();
+
+        routes.Length.Should().BeGreaterThanOrEqualTo(5, "token, claim, heartbeat, complete and fail exist; a scan over none would pass vacuously");
+        foreach (var (route, statement) in routes)
+        {
+            var bound = statement.Contains("RequireAuthorization(AgentHostAuth.", StringComparison.Ordinal);
+            var tokenExchange = route == "/api/agent/token" && statement.Contains(".AllowAnonymous()", StringComparison.Ordinal);
+            (bound || tokenExchange).Should().BeTrue($"{route} must require an AgentHost policy (or be the token exchange)");
+        }
+    }
+}

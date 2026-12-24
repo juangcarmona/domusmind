@@ -216,6 +216,26 @@ Failure behaviour: an unknown, disabled or unbound certificate is refused before
 <!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
 
+## Household request round trip (issue #447)
+
+A signed-in member asks the agents something and gets the answer back through the queue. The flow is the development vehicle of the platform; chat and Telegram entry points replace the request endpoint later.
+
+1. `POST /api/agent-requests` (signed-in member of a household) runs `CreateAgentRequest` through the command chain. It inserts a `platform.work_items` row with a 90 second deadline and at most 2 attempts, issues `pg_notify`, and returns 202 with the id.
+2. The agents host holds a long poll on `POST /api/agent/work/claim` (client token, wait up to 25 seconds). `LISTEN`/`NOTIFY` wakes the poll; the claim uses `FOR UPDATE SKIP LOCKED`, sets a 30 second lease with a new generation and returns a work token that names the item and the generation.
+3. The host starts a heartbeat every 10 seconds, runs the agent, and its `IChatClient` calls `POST /v1/chat/completions` on the core with the work token.
+4. The model gateway checks that the item is still claimed at that generation, picks the first allowed configured endpoint that lists the model, calls it with the endpoint's own key and a 20 second bound, and writes a `models.model_calls` row without content.
+5. The host calls `complete` with the answer text only. The core derives `answeredBy` itself from the last successful `models.model_calls` row of that item and lease generation, through `IModelAnswers` of the Model gateway Contracts assembly; a value sent by the host is ignored (ADR-0022 decision 3). The member reads `GET /api/agent-requests/{id}`: `completed`, the answer and `answeredBy` (`stub` or `real`, or null when the core recorded no successful model call).
+
+### Failure Behavior
+
+- **Model endpoint down or too slow:** the gateway returns 502 or 504 `model_unavailable`; the host fails the item as retryable, the core requeues it once, and after the second attempt the request ends `failed` with `model_unavailable`. Measured in the development start with the stub stopped: about 40 seconds from the request, inside the 90 second deadline.
+- **No endpoint allowed for the model:** 503 `no_allowed_endpoint`, not retryable; no other provider is tried.
+- **No agents host:** nothing claims, and the reaper ends the request `expired` with `agents_unavailable` when the deadline passes.
+- **Host dies or stalls mid-run:** the lease lapses, the reaper requeues the item, a later claim gets a higher generation, and every call of the old holder is refused with 409. A host whose heartbeat is refused cancels its own run and reports nothing.
+- **No request text in telemetry:** logs, traces, run records and call records never hold the request text or the answer (marker tests in `DomusMind.Api.Tests`, `DomusMind.Agents.Host.Tests`).
+
+The agent routes bypass the browser request boundary (cookie, origin and anti-forgery token checks) because they never accept a cookie: the `AgentHost` scheme rejects a web session there.
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

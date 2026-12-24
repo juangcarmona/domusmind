@@ -116,9 +116,24 @@ Slices do not call other handlers, and there is no shared service layer between 
 
 ## Accepted platform target — issue #445
 
-On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md)). It replaces archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md). The target is not built yet; the views above describe what runs today.
+On 23 December 2026 the owner accepted DomusMind as one .NET platform ([ADR-0016](../09-architecture-decisions/ADR-0016-one-dotnet-platform.md) to [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md)). It replaces archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md). The views above describe the modular monolith that serves households today. The development slice of the target, built by [#447](https://github.com/juangcarmona/domusmind/issues/447), is described next; the rest of the target is not built.
 
 - [Target containers](platform-target-containers.md) (C4 level 2)
 - [Agents host components](platform-agents-host-components.md) (C4 level 3)
 - [Knowledge module components](platform-knowledge-components.md) (C4 level 3)
 - [Node program components](platform-node-components.md) (C4 level 3)
+
+### Built in #447: queue, model gateway and agents host
+
+The development start runs one request through the target topology. Nothing here serves a household yet.
+
+| Building block | Assembly | What it owns |
+| --- | --- | --- |
+| Platform module | `DomusMind.Modules.Platform` (+ `.Platform.Contracts`) | Schema `platform` in the core database: `work_items` (the queue), claim, lease, heartbeat, expiry reaper, `LISTEN`/`NOTIFY` long poll, the `AgentHost` authentication scheme with its client and work tokens, and the household request use cases `CreateAgentRequest` and `GetAgentRequest` |
+| Model gateway module | `DomusMind.Modules.ModelGateway` | Schema `models` in the core database: `POST /v1/chat/completions` for the agents host only, endpoint selection from `Models:Endpoints`, `models.model_calls` (lease generation, endpoint name, kind and stub flag, no content); `DomusMind.Modules.ModelGateway.Contracts` exposes `IModelAnswers` so the Platform module can read which endpoint answered an item without reading the `models` schema |
+| Agents contracts | `DomusMind.Agents.Contracts` | The only assembly the agents host shares with the core: request and response types, claim, heartbeat, complete and fail bodies, the `X-DomusMind-*` header names |
+| Agents host | `DomusMind.Agents.Host` | A worker that claims work from the core, runs it on a Microsoft Agent Framework `ChatClientAgent` whose `IChatClient` points at the core's model endpoint, heartbeats, and keeps run records (no content) in its own `agents` database; skill file `skills/owl/v1.md` |
+| Service defaults | `DomusMind.ServiceDefaults` | Health endpoints and OpenTelemetry for programs other than the core |
+| Development model stub | `DomusMind.Dev.ModelStub` | An OpenAI-compatible endpoint that answers `STUB: ...` without a model; development only, ships nowhere |
+
+The core exposes the new routes from `Program.cs` (`MapPlatformEndpoints`, `MapModelGatewayEndpoints`) and migrates in the order core, Languages, Platform, ModelGateway. The agents host knows one outbound address, the core, and one database; it never calls a model directly. Both modules pass `DMARCH001` to `DMARCH006` with no suppression, and `AgentsHostTests` fails the build if the host references anything but `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#platform-development-slice-issue-447).

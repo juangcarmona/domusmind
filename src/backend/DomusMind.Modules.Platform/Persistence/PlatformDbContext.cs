@@ -1,0 +1,20 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Platform.Persistence;
+
+/// <summary>
+/// The Platform module DbContext (ADR-0023). It maps only the schema "platform" and keeps its own migrations
+/// history table inside that schema.
+/// </summary>
+internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> options) : DbContext(options)
+{
+    public const string Schema = "platform";
+
+    public DbSet<WorkItem> WorkItems => Set<WorkItem>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(PlatformDbContext).Assembly);
+    }
+}
