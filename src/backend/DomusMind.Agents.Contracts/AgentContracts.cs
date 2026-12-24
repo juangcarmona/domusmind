@@ -57,3 +57,13 @@ public static class AgentRequestStatuses
     public const string Failed = "failed";
     public const string Expired = "expired";
 }
+
+/// <summary>
+/// Headers the core's model endpoint adds to a successful answer (ADR-0028 decision 5): which configured endpoint answered
+/// and whether it was a development stub or a real model. They carry no content.
+/// </summary>
+public static class ModelGatewayHeaders
+{
+    public const string Endpoint = "X-DomusMind-Endpoint";
+    public const string AnsweredBy = "X-DomusMind-Answered-By";
+}

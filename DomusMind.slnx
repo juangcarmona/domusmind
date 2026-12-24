@@ -14,6 +14,9 @@
     <Project Path="src/backend/DomusMind.Modules.Languages/DomusMind.Modules.Languages.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages.Contracts/DomusMind.Modules.Languages.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform/DomusMind.Modules.Platform.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.ModelGateway/DomusMind.Modules.ModelGateway.csproj" />
+    <Project Path="src/backend/DomusMind.Dev.ModelStub/DomusMind.Dev.ModelStub.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">

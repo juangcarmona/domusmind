@@ -8,6 +8,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Messaging;
+using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Platform;
 using DomusMind.Tests.Shared;
 using Microsoft.AspNetCore.Authentication;
@@ -84,9 +85,12 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public static async Task<AgentApiHost> StartAsync(
         AgentApiDatabase database,
         bool fakeClock = false,
-        Dictionary<string, string?>? settings = null)
+        Dictionary<string, string?>? settings = null,
+        bool gateway = false,
+        string environment = "Production",
+        Action<IServiceCollection>? configureServices = null)
     {
-        var builder = WebApplication.CreateBuilder();
+        var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
         var configuration = new Dictionary<string, string?>
         {
@@ -120,6 +124,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
             .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddPlatformModule(builder.Configuration);
+        if (gateway) builder.Services.AddModelGatewayModule(builder.Configuration);
+        configureServices?.Invoke(builder.Services);
         builder.Services.AddDomusMindOpenApi();
 
         var app = builder.Build();
@@ -127,11 +133,15 @@ internal sealed class AgentApiHost : IAsyncDisposable
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPlatformEndpoints();
+        if (gateway) app.MapModelGatewayEndpoints();
         await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
+        if (gateway) await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);
         await using (var connection = new NpgsqlConnection(database.ConnectionString))
         {
             await connection.OpenAsync();
-            await using var truncate = new NpgsqlCommand("TRUNCATE platform.work_items", connection);
+            await using var truncate = new NpgsqlCommand(gateway
+                ? "TRUNCATE platform.work_items; DO $$ BEGIN IF to_regclass('models.model_calls') IS NOT NULL THEN TRUNCATE models.model_calls; END IF; END $$"
+                : "TRUNCATE platform.work_items", connection);
             await truncate.ExecuteNonQueryAsync();
         }
 
