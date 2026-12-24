@@ -202,3 +202,32 @@ A `DistributedApplicationTestingBuilder` test that starts everything and waits f
 - `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh` pass.
 - ProductShape `validate` (0 errors), `citations verify --provider openspec` (0 stale), `citations verify docs/architecture` (0 stale), `arcshape validate --links --citations`: no errors; the warnings are existing draft-confidence and unconsumed-rule notices.
 - No web project file changed; web checks not run.
+
+## Final validation and completeness (re-run on claude/epic-442-dev-start)
+
+### Command results
+
+- `dotnet build DomusMind.slnx --configuration Release --no-incremental -m:1 --disable-build-servers -nodeReuse:false`: Build succeeded, 0 errors, 9 warnings (ASPIRE004 x2, NU1902 x4, NU1903 x12 across the restore/build passes; baseline 18). No new warning code.
+- `dotnet test DomusMind.slnx --no-build` with `DOMUSMIND_TEST_POSTGRES` set to the local pgvector container: exit 0. Agents.Host 6 passed, 1 skipped (real model, gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`); Api 251; AppHost 20; Application 563; ArchitectureAnalyzers 34; Architecture 57 passed, 1 skipped (pre-existing); Domain 257; Infrastructure 414 passed, 10 skipped (pre-existing, gated on a Linux private volume, the restricted pilot or external services); Platform 24. Zero failures.
+- `npx -y @prodshape/cli@0.22.0 validate`: 0 errors, 4 warnings (PRODUCT111 draft confidence, pre-existing).
+- `npx -y @prodshape/cli@0.22.0 citations verify --provider openspec`: 950 current, 0 stale, 0 tampered, 0 unresolved.
+- `npx -y @prodshape/cli@0.22.0 citations verify docs/architecture`: 182 current, 0 stale, 0 unresolved.
+- `npx --no-install arcshape validate --links --citations`: exit 0; warnings only (PRODUCT105, PRODUCT111, pre-existing).
+- `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh`: exit 0.
+- Web checks: not run, no web project file changed in this PR.
+
+### Completeness checklist (issue #447 acceptance)
+
+- [partial] One command starts every program. Covered by `src/backend/DomusMind.AppHost/AppHost.cs:10-34` (resources, databases, secret parameters). The automated start test was tried and removed (evidence, slice 6); the start was verified by a manual run only. Gap.
+- [partial] Aspire dashboard shows health, logs and traces. Health checks: `AppHost.cs:43`, `:51`, `:61`, `:97`, `:129`; OpenTelemetry defaults: `src/backend/DomusMind.ServiceDefaults/ServiceDefaults.cs`. The dashboard itself was not separately recorded in this pass. Gap to verify.
+- [covered] Own development credentials, no production secret: `AppHost.cs:10-17` (generated secret parameters per program, `Generated(48)` for the work token key).
+- [partial] Real model versus stub answer test: stub path covered by `DomusMind.Agents.Host.Tests` (`answeredBy.kind == stub`). The real-model test is skipped without `DOMUSMIND_REAL_MODEL_ENDPOINT` and has not been run. Gap.
+- [covered] Gateway down gives bounded visible outcome: `model_unavailable` in `src/backend/DomusMind.Modules.ModelGateway/Persistence/ModelCall.cs:25`; run recorded in the real-run section above.
+- [covered] No Telegram receiver against production: `AppHost.cs:53`, `:73`, `:99` set `Telegram__Enabled=false`; development guard `src/backend/DomusMind.Infrastructure/Integrations/Telegram/TelegramBotApi.cs:14-16` with `TelegramDevelopmentGuardTests`.
+
+### Operator steps and open gaps
+
+- Run the real-model test with a real endpoint before treating the round trip with a real model as proven.
+- Re-run the Aspire dashboard check and record its screenshot or status in this file.
+- A one-command automated start test remains open (the Testcontainers/Aspire start test hung in CI-like runs); the manual run is the only start evidence.
+- Task 6.5 is done only for the commands above; the two partial items keep the PR not done.
