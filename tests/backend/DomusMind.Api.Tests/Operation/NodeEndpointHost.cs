@@ -32,9 +32,16 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
     public Uri NodeBase => new($"https://127.0.0.1:{NodePort}");
     public Uri MainBase => new($"http://127.0.0.1:{MainPort}");
 
-    public static async Task<NodeEndpointHost> StartAsync()
+    private IOperatorAgentGate? gate;
+    private string? postgres;
+
+    /// <summary>
+    /// Starts the host. <paramref name="gate"/> replaces the default-deny agent gate; <paramref name="postgresConnectionString"/>
+    /// swaps the in-memory store for a migrated PostgreSQL database.
+    /// </summary>
+    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null)
     {
-        var host = new NodeEndpointHost();
+        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString };
         await host.StartCoreAsync();
         return host;
     }
@@ -60,7 +67,22 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
             ["Operation:NodeEndpoint:TrustAnchorPath"] = Path.Combine(directory, "anchor.pem"),
         });
         builder.Services.AddSingleton<TimeProvider>(Time);
-        builder.Services.AddDbContext<OperationDbContext>(o => o.UseInMemoryDatabase(store));
+        builder.Services.AddDbContext<OperationDbContext>(o =>
+        {
+            if (postgres is null)
+            {
+                o.UseInMemoryDatabase(store);
+            }
+            else
+            {
+                OperationPersistence.Configure(o, postgres);
+            }
+        });
+        if (gate is not null)
+        {
+            builder.Services.AddSingleton(gate);
+        }
+
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddOperationModule(builder.Configuration);
@@ -73,14 +95,21 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
         App.MapOperationEndpoints();
         await using (var scope = App.Services.CreateAsyncScope())
         {
-            await CapabilitySeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<OperationDbContext>(), CancellationToken.None);
+            var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+            if (postgres is not null)
+            {
+                await db.Database.MigrateAsync();
+            }
+
+            await CapabilitySeeder.SeedAsync(db, CancellationToken.None);
         }
 
         await App.StartAsync();
     }
 
-    public OperationDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<OperationDbContext>().UseInMemoryDatabase(store).Options);
+    public OperationDbContext NewContext() => postgres is null
+        ? new(new DbContextOptionsBuilder<OperationDbContext>().UseInMemoryDatabase(store).Options)
+        : new(OperationPersistence.Options(postgres));
 
     /// <summary>A client that presents the given certificate (or none) and trusts the test CA for the server.</summary>
     public HttpClient ClientWith(X509Certificate2? certificate, Uri? baseAddress = null)
