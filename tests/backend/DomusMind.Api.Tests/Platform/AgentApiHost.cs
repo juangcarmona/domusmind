@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using DomusMind.Agents.Contracts;
+using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
@@ -122,6 +123,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddDomusMindOpenApi();
 
         var app = builder.Build();
+        app.UseDomusMindExceptionHandler();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapPlatformEndpoints();

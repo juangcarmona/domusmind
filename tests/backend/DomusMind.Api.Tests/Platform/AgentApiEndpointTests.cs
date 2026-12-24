@@ -58,7 +58,7 @@ public sealed class AgentApiEndpointTests(AgentApiDatabase database) : IClassFix
         var clientOnHeartbeat = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{claimed.Item.Id}/heartbeat", clientToken));
         var workOnClaim = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, "/api/agent/work/claim", claimed.WorkToken, new ClaimWorkRequest("host-test")));
         var workOnOtherItem = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{other}/heartbeat", claimed.WorkToken));
-        var tampered = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{claimed.Item.Id}/heartbeat", claimed.WorkToken[..^2] + "AA"));
+        var tampered = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{claimed.Item.Id}/heartbeat", (claimed.WorkToken[0] == 'A' ? 'B' : 'A') + claimed.WorkToken[1..]));
 
         clientOnHeartbeat.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         workOnClaim.StatusCode.Should().Be(HttpStatusCode.Forbidden);

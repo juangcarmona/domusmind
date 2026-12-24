@@ -1,0 +1,30 @@
+using Microsoft.AspNetCore.Http;
+
+namespace DomusMind.Modules.Platform.Agents;
+
+internal enum CallStatus
+{
+    Ok,
+    Unauthorized,
+    Forbidden,
+    NotFound,
+    Conflict,
+}
+
+/// <summary>What a use case of this module tells its endpoint. Handlers decide; endpoints only translate to HTTP.</summary>
+internal sealed record CallResult<T>(CallStatus Status, T? Value = default)
+{
+    public static CallResult<T> Ok(T value) => new(CallStatus.Ok, value);
+
+    public static CallResult<T> Failed(CallStatus status) => new(status);
+
+    /// <summary>The HTTP form of a refusal. <paramref name="ok"/> builds the success response from the value.</summary>
+    public IResult ToHttp(Func<T, IResult> ok) => Status switch
+    {
+        CallStatus.Ok => ok(Value!),
+        CallStatus.Unauthorized => Results.Unauthorized(),
+        CallStatus.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
+        CallStatus.NotFound => Results.NotFound(),
+        _ => Results.Conflict(),
+    };
+}

@@ -67,3 +67,29 @@
 - The queue is not yet the delivery path for domain events (ADR-0008, ADR-0018 decision 4, ADR-0027); only agent work is planned for it in this ticket.
 - The transaction decorator of ADR-0025 does not exist yet; `EnqueueAsync` joins a transaction only when the caller opens one on the same `PlatformDbContext`. Cross-context atomicity with the core context needs a shared connection and is part of the decorator work.
 - The reaper and listener run in every API process; with a second core process each would LISTEN and the reaper statements are idempotent but redundant (ADR-0018 decision 6 reopens this only for a second consumer).
+
+## Slice 3: Agent API, household request use cases and agent principal
+
+### Red results
+
+`DomusMind.Api.Tests/Platform` (18 tests, none skipped, real PostgreSQL through `DOMUSMIND_TEST_POSTGRES` or a pgvector Testcontainer, real dispatcher chain, real queue, real OpenAPI wiring): with `DomusMind.Agents.Contracts` and the module references in place but no routes, all 18 failed. The failures were 404 for every route and an empty `/api/agent/*` OpenAPI group, which is the right reason (the routes do not exist), not a compile or fixture error.
+
+### Decisions recorded
+
+- Routes: `POST /api/agent-requests` and `GET /api/agent-requests/{id}` (session scheme, `RequireAuthorization`), and `POST /api/agent/token`, `POST /api/agent/work/claim?wait=`, `POST /api/agent/work/{id}/heartbeat|complete|fail`. OpenAPI tags: `Agent requests` and `Agent host`.
+- Scheme `AgentHost` is registered but never a default. Policy `AgentHostClaim` accepts only a client token, `AgentHostWork` only a work token, so a client token cannot heartbeat and a work token cannot claim (403). A web session or a JWT bearer on `/api/agent/*` is 401 because the scheme rejects it. A tampered or expired token is 401.
+- Tokens are `base64url(payload).base64url(HMAC-SHA256)`, 5 minute life from `TimeProvider`, claims `typ`, `sub`, `exp` and for work tokens `item` and `gen`. Configuration `Agents:ClientId`, `Agents:ClientSecret`, `Agents:WorkTokenKey` (at least 32 characters); with any value missing every token exchange is refused. Credentials are compared as SHA-256 digests in fixed time.
+- Every call about an item re-reads it: the token must name the same item (else 403), the item must exist (404) and its stored `lease_generation` must equal the token's (else 409). The queue statements then filter on generation and status again, so a race between the check and the write also ends in 409.
+- The host receives only the request text: `WorkItemDto.Input` is rebuilt from the payload and omits the member and household identifiers. `GET` returns 404 for an unknown id and for another member's request alike.
+- A refusal inside a handler is a `CallResult` status, not an exception, so the chain logs the request as `success` and the endpoint maps the status to HTTP. Validation failures (empty text, text over 4000 characters, an unknown failure code, an `answeredBy.kind` other than `stub` or `real`) go through the chain's validators and return 400 before anything is written.
+- `WorkQueueOptions` gained `RequestDeadline` (90 s) and `RequestMaxAttempts` (2) as the design states.
+- The marker test captures every log entry at Trace level (state values and exception text included) and asserts the request text, the answer and the work token appear nowhere, while asserting the capture is live and that the use cases were logged by name.
+
+### Open after slice 3
+
+- The exchange of client credentials for a client token is a custom flow (ADR-0022 decision 3 names client credentials but not the wire form); the form here is the smallest one that fits the design. Rotating `Agents:ClientSecret` needs a restart.
+- `GET /api/agent-requests/{id}` identifies the member by the signed-in user id stored in the payload, and the household check on `POST` uses `IUserFamilyAccessReader`. A member who loses household access can still read old requests they made; whether that should end is a product gap to settle with the grant model (ADR-0022 decision 3 lists grants and budgets, not built yet).
+- The agent principal today is `AgentCaller` (client id, item, generation). Grants, allowed tools and budget are not derived yet because no tool exists in this change.
+- Agent routes are not rate limited. Only a holder of the client secret reaches claim, and only a holder of a work token reaches the rest, but a limiter is not in place.
+- The agent API, the token exchange and the reaper run in the core process; Program.cs maps them (`app.MapPlatformEndpoints()`) and the AppHost has not been given the `Agents__*` secrets yet (slice 6).
+- Release build: 9 distinct warnings (baseline 18). Full `dotnet test DomusMind.slnx` with PostgreSQL: 0 failures; the 11 skips are the existing live tests (Telegram, YAKER, documents) and the removal-ledger test, unchanged by this slice.

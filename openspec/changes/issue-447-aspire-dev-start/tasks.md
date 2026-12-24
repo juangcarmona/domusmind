@@ -19,9 +19,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 3. Agent API, request use cases and principal (Red: endpoint, auth and OpenAPI tests)
 
-- [ ] 3.1 Red: tests for `POST /api/agent-requests` (member only, 202), `GET /api/agent-requests/{id}` (owner only, 404 for others), `/api/agent/*` auth failures (no credentials 401, web session 403 or 404, stale generation 409), long poll returns an item, OpenAPI lists the agent group apart from the web routes.
-- [ ] 3.2 Green: `DomusMind.Agents.Contracts`; use-case files `CreateAgentRequest`, `GetAgentRequest`, claim, heartbeat, complete, fail; `AgentHost` authentication scheme, client credentials exchange, HMAC work token; handlers dispatched through the chain.
-- [ ] 3.3 Marker test: request text appears in no captured log.
+- [x] 3.1 Red: tests for `POST /api/agent-requests` (member only, 202), `GET /api/agent-requests/{id}` (owner only, 404 for others), `/api/agent/*` auth failures (no credentials 401, web session 403 or 404, stale generation 409), long poll returns an item, OpenAPI lists the agent group apart from the web routes.
+- [x] 3.2 Green: `DomusMind.Agents.Contracts`; use-case files `CreateAgentRequest`, `GetAgentRequest`, claim, heartbeat, complete, fail; `AgentHost` authentication scheme, client credentials exchange, HMAC work token; handlers dispatched through the chain.
+- [x] 3.3 Marker test: request text appears in no captured log.
 
 ## 4. Model gateway and development stub (Red: gateway tests)
 

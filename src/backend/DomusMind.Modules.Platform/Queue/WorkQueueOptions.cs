@@ -20,4 +20,10 @@ internal sealed class WorkQueueOptions
     /// <summary>First and longest pause before the LISTEN connection is reopened.</summary>
     public TimeSpan ListenerRetryMin { get; set; } = TimeSpan.FromMilliseconds(200);
     public TimeSpan ListenerRetryMax { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>Time a household request has to be answered before it expires as agents_unavailable.</summary>
+    public TimeSpan RequestDeadline { get; set; } = TimeSpan.FromSeconds(90);
+
+    /// <summary>Claims a household request gets before a retryable failure becomes final.</summary>
+    public int RequestMaxAttempts { get; set; } = 2;
 }

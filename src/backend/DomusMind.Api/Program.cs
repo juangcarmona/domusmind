@@ -128,6 +128,7 @@ if (Directory.Exists(webRootPath))
 
 app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
+app.MapPlatformEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {

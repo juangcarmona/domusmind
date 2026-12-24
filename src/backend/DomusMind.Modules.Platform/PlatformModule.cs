@@ -1,5 +1,11 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -25,11 +31,46 @@ public static class PlatformModule
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkListener>());
         services.AddSingleton<WorkLongPoll>();
         services.AddHostedService<WorkReaper>();
+        services.AddAgentApi(configuration);
+        services.AddRequestHandlers();
         return services;
     }
 
-    /// <summary>Maps the household request routes and the agent API routes. The routes are added by the slice 3 Green step.</summary>
-    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes) => routes;
+    /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
+    {
+        CreateAgentRequest.MapEndpoint(routes);
+        GetAgentRequest.MapEndpoint(routes);
+        ExchangeAgentToken.MapEndpoint(routes);
+        ClaimWork.MapEndpoint(routes);
+        HeartbeatWork.MapEndpoint(routes);
+        CompleteWork.MapEndpoint(routes);
+        FailWork.MapEndpoint(routes);
+        return routes;
+    }
+
+    private static void AddAgentApi(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<AgentHostOptions>(configuration.GetSection(AgentHostOptions.Section));
+        services.TryAddSingleton<AgentTokens>();
+        services.AddAuthentication()
+            .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
+        services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
+        services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();
+        services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();
+        services.AddScoped<ICommandHandler<CompleteWork.Command, CallResult<bool>>, CompleteWork.Handler>();
+        services.AddScoped<IValidator<CompleteWork.Command>, CompleteWork.Validator>();
+        services.AddScoped<ICommandHandler<FailWork.Command, CallResult<bool>>, FailWork.Handler>();
+        services.AddScoped<IValidator<FailWork.Command>, FailWork.Validator>();
+    }
+
+    private static void AddRequestHandlers(this IServiceCollection services)
+    {
+        services.AddScoped<ICommandHandler<CreateAgentRequest.Command, CallResult<AcceptedAgentRequest>>, CreateAgentRequest.Handler>();
+        services.AddScoped<IValidator<CreateAgentRequest.Command>, CreateAgentRequest.Validator>();
+        services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
+    }
 
     /// <summary>Applies the module migrations. Run after the core and Languages migrations.</summary>
     public static async Task MigratePlatformAsync(IServiceProvider services, CancellationToken cancellationToken)
