@@ -1,6 +1,7 @@
 using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
+using DomusMind.Modules.Languages;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Languages;
@@ -71,6 +72,7 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddLanguagesModule();
 if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
     throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
@@ -123,6 +125,7 @@ if (Directory.Exists(webRootPath))
 }
 
 app.MapDomusMindEndpoints(webRootPath);
+app.MapLanguagesEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {

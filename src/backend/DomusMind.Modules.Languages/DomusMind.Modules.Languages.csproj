@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DomusMind.Application.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+  </ItemGroup>
+
+</Project>

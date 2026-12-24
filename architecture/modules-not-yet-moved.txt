@@ -7,7 +7,6 @@ Documents
 Family
 HouseholdAssets
 Inbox
-Languages
 Lists
 MealPlanning
 Responsibilities

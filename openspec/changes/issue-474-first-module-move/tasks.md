@@ -6,10 +6,10 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Module assembly, Contracts and port (Red: architecture and Family tests)
 
-- [ ] 1.1 Red: architecture test that `DomusMind.Modules.Languages` exists, has no controller and passes DMARCH001, 002, 003, 005, 006; Family tests compile against the Contracts port.
-- [ ] 1.2 Create `DomusMind.Modules.Languages` and `.Contracts`, add both to `DomusMind.slnx`, analyzers attached by `Directory.Build.props`.
-- [ ] 1.3 Move `ISupportedLanguageReader`, `SupportedLanguageItem` and `SupportedLanguagesResponse` into Contracts; Family references only Contracts; delete the duplicates in Application and `DomusMind.Contracts`.
-- [ ] 1.4 Remove `Languages` from `architecture/modules-not-yet-moved.txt` and `Features/Languages` from Application.
+- [x] 1.1 Red: architecture test that `DomusMind.Modules.Languages` exists, has no controller and passes DMARCH001, 002, 003, 005, 006; Family tests compile against the Contracts port.
+- [x] 1.2 Create `DomusMind.Modules.Languages` and `.Contracts`, add both to `DomusMind.slnx`, analyzers attached by `Directory.Build.props`.
+- [x] 1.3 Move `ISupportedLanguageReader`, `SupportedLanguageItem` and `SupportedLanguagesResponse` into Contracts; Family references only Contracts; delete the duplicates in Application and `DomusMind.Contracts`.
+- [x] 1.4 Remove `Languages` from `architecture/modules-not-yet-moved.txt` and `Features/Languages` from Application.
 
 ## 2. One-file endpoint (Red: endpoint and OpenAPI tests)
 

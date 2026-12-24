@@ -1,4 +1,4 @@
-using DomusMind.Application.Abstractions.Languages;
+using DomusMind.Modules.Languages.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 

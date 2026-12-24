@@ -31,6 +31,9 @@ internal static class RepositoryPaths
     public static bool IsExcluded(string path)
     {
         var sep = Path.DirectorySeparatorChar;
+        // Judge the path inside the repository, so a checkout under an excluded folder name (an agent worktree) is not excluded as a whole.
+        path = Path.GetRelativePath(Root, path);
+        path = sep + path;
         return new[] { "obj", "bin", "node_modules", ".claude", ".git" }
             .Any(segment => path.Contains($"{sep}{segment}{sep}", StringComparison.Ordinal));
     }
