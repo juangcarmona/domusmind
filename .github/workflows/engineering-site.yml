@@ -133,18 +133,45 @@ jobs:
           cache: npm
           cache-dependency-path: src/web/app/package-lock.json
 
-      - name: Restore and build the API
-        run: |
-          dotnet restore src/backend/DomusMind.Api/DomusMind.Api.csproj
-          dotnet build src/backend/DomusMind.Api/DomusMind.Api.csproj --no-restore --configuration Release
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
 
-      - name: Install and build the web app
-        run: npm ci && npm run build
-        working-directory: src/web/app
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('src/web/app/package-lock.json') }}
+
+      # The API build and the web app install/build are independent: run them
+      # side by side.
+      - name: Build the API and the web app in parallel
+        run: |
+          set -euo pipefail
+          (dotnet restore src/backend/DomusMind.Api/DomusMind.Api.csproj \
+            && dotnet build src/backend/DomusMind.Api/DomusMind.Api.csproj --no-restore --configuration Release) > /tmp/api-build.log 2>&1 &
+          api=$!
+          (cd src/web/app && npm ci && npm run build) > /tmp/web-build.log 2>&1 &
+          web=$!
+          status=0
+          wait "$api" || status=1
+          wait "$web" || status=1
+          echo "::group::API build"; cat /tmp/api-build.log; echo "::endgroup::"
+          echo "::group::Web app build"; cat /tmp/web-build.log; echo "::endgroup::"
+          exit "$status"
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
         working-directory: src/web/app
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Validate report generation logic
         run: node tools/e2e-report/report.test.mjs
@@ -241,7 +268,7 @@ jobs:
 
       - name: Download the current E2E report, including failure evidence
         if: needs.e2e.outputs.report_available == 'true'
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: e2e-report-${{ github.run_id }}
           path: e2e-report

@@ -91,6 +91,7 @@ export function RoutineCrudForm({
   useEffect(() => {
     if (initialRoutine?.color || !selectedAreaId) return;
     const selected = areas.find((a) => a.areaId === selectedAreaId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (selected?.color) setRoutineColor(selected.color);
   }, [areas, selectedAreaId, initialRoutine?.color]);
 

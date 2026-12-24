@@ -261,7 +261,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: src/backend/DomusMind.Api/Dockerfile
@@ -278,7 +278,7 @@ jobs:
           cache-to: type=gha,scope=domusmind,mode=max
 
       - name: Upload release manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-manifest
           path: release-artifacts/release-manifest.json
@@ -297,7 +297,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Download manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-manifest
           path: release-artifacts
@@ -322,7 +322,7 @@ jobs:
 
       - name: Install Aspire CLI
         run: |
-          dotnet tool install --global Aspire.Cli --version 13.6.1
+          dotnet tool install --global Aspire.Cli --version 13.6.5
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Generate Aspire installation bundle
@@ -344,7 +344,7 @@ jobs:
           (cd "$RUNNER_TEMP/domusmind-aspire" && zip -q "$GITHUB_WORKSPACE/release-artifacts/domusmind-aspire-${{ needs.prepare.outputs.version }}.zip" docker-compose.yaml env.example README.md)
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: DomusMind ${{ needs.prepare.outputs.tag }}

@@ -146,16 +146,19 @@ export function ListsPage() {
   }, [familyId, dispatch]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (activeListId === null && lists.length > 0) setActiveListId(lists[0].id);
   }, [lists, activeListId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (routeListId && routeListId !== activeListId) setActiveListId(routeListId);
   }, [routeListId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (activeListId) {
       dispatch(fetchSharedListDetail(activeListId));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setShowLinkedEvent(false);
       setCheckedCollapsed(true);
       setAddError(null);
@@ -173,6 +176,7 @@ export function ListsPage() {
     if (!requestedItemId) return;
     const requestedItem = detail.items.find((i) => i.itemId === requestedItemId);
     if (!requestedItem) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelectedItem({ item: requestedItem, listId: detail.listId });
   }, [detail, activeListId, searchParams]);
 
@@ -180,6 +184,7 @@ export function ListsPage() {
   useEffect(() => {
     if (selectedItem) {
       const it = selectedItem.item;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setINameDraft(it.name);
       setIQtyDraft(it.quantity ?? "");
       setINoteDraft(it.note ?? "");
@@ -293,7 +298,7 @@ export function ListsPage() {
       }
       dispatch(setItemTemporal({ listId: activeListId, itemId: item.itemId, ...payload }));
     }
-  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, dispatch]);  
 
   function handleClearTemporal() {
     if (!selectedItem || !activeListId) return;
@@ -501,6 +506,7 @@ export function ListsPage() {
   const selectedUpdatedDate = formatListItemUpdatedDate(selectedInStore?.updatedAtUtc);
   const selectedInStoreRef = useRef(selectedInStore);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- in-place mutation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     selectedInStoreRef.current = selectedInStore;
   }, [selectedInStore]);
 
@@ -598,7 +604,7 @@ export function ListsPage() {
   );
 
   // Dead code — replaced by ListItemInspectorContent + ListMetaInspectorContent.
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+   
   void (selectedInStore ? (
     <div className="li-inspector">
       <div className="li-inspector__scroll">

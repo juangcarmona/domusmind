@@ -21,6 +21,7 @@ export function CalendarFeedSelector({ detail, saving, onSave }: Props) {
 
   // Re-sync selection state whenever detail is refreshed after a save or initial load.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelected(new Set(detail.feeds.filter((f) => f.isSelected).map((f) => f.calendarId)));
     setHorizonDays(detail.forwardHorizonDays);
     setDirty(false);
