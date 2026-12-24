@@ -13,7 +13,7 @@ namespace DomusMind.Modules.Platform.Queue;
 /// already open on the context, so a caller can enqueue in the same transaction as its own change. Payload and
 /// outcome text are parameters and are never logged.
 /// </summary>
-internal sealed class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options)
+internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options)
 {
     private const string Notify = "pg_notify('platform_work', '')";
 

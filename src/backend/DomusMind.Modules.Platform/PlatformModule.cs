@@ -25,6 +25,7 @@ public static class PlatformModule
     {
         var connectionString = configuration.GetConnectionString("domusmind");
         services.Configure<WorkQueueOptions>(configuration.GetSection(WorkQueueOptions.Section));
+        services.Configure<AgentBudgetOptions>(configuration.GetSection(AgentBudgetOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
@@ -42,12 +43,15 @@ public static class PlatformModule
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
     {
         CreateAgentRequest.MapEndpoint(routes);
+        CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
         ExchangeAgentToken.MapEndpoint(routes);
         ClaimWork.MapEndpoint(routes);
         HeartbeatWork.MapEndpoint(routes);
         CompleteWork.MapEndpoint(routes);
         FailWork.MapEndpoint(routes);
+        DelegateWork.MapEndpoint(routes);
+        ReadChildResult.MapEndpoint(routes);
         return routes;
     }
 
@@ -68,6 +72,9 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<HeartbeatWork.Command, CallResult<HeartbeatResponse>>, HeartbeatWork.Handler>();
         services.AddScoped<ICommandHandler<CompleteWork.Command, CallResult<bool>>, CompleteWork.Handler>();
         services.AddScoped<IValidator<CompleteWork.Command>, CompleteWork.Validator>();
+        services.AddScoped<ICommandHandler<DelegateWork.Command, CallResult<DelegatedWorkResponse>>, DelegateWork.Handler>();
+        services.AddScoped<IValidator<DelegateWork.Command>, DelegateWork.Validator>();
+        services.AddScoped<IQueryHandler<ReadChildResult.Query, CallResult<ChildResultResponse>>, ReadChildResult.Handler>();
         services.AddScoped<ICommandHandler<FailWork.Command, CallResult<bool>>, FailWork.Handler>();
         services.AddScoped<IValidator<FailWork.Command>, FailWork.Validator>();
     }
@@ -76,6 +83,7 @@ public static class PlatformModule
     {
         services.AddScoped<ICommandHandler<CreateAgentRequest.Command, CallResult<AcceptedAgentRequest>>, CreateAgentRequest.Handler>();
         services.AddScoped<IValidator<CreateAgentRequest.Command>, CreateAgentRequest.Validator>();
+        services.AddScoped<ICommandHandler<CancelWork.Command, CallResult<bool>>, CancelWork.Handler>();
         services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
     }
 

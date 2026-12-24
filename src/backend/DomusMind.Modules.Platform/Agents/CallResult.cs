@@ -9,6 +9,7 @@ internal enum CallStatus
     Forbidden,
     NotFound,
     Conflict,
+    Exhausted,
 }
 
 /// <summary>What a use case of this module tells its endpoint. Handlers decide; endpoints only translate to HTTP.</summary>
@@ -25,6 +26,7 @@ internal sealed record CallResult<T>(CallStatus Status, T? Value = default)
         CallStatus.Unauthorized => Results.Unauthorized(),
         CallStatus.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
         CallStatus.NotFound => Results.NotFound(),
+        CallStatus.Exhausted => Results.StatusCode(StatusCodes.Status429TooManyRequests),
         _ => Results.Conflict(),
     };
 }

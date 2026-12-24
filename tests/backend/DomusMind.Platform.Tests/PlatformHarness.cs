@@ -28,7 +28,7 @@ internal sealed class PlatformHarness : IAsyncDisposable
 
     public TimeProvider Clock => Provider.GetRequiredService<TimeProvider>();
 
-    public static async Task<PlatformHarness> CreateAsync(PlatformDatabase database, bool fakeClock = false, Action<WorkQueueOptions>? configure = null)
+    public static async Task<PlatformHarness> CreateAsync(PlatformDatabase database, bool fakeClock = false, Action<WorkQueueOptions>? configure = null, Action<AgentBudgetOptions>? budget = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString })
@@ -39,12 +39,13 @@ internal sealed class PlatformHarness : IAsyncDisposable
         if (fake is not null) services.AddSingleton<TimeProvider>(fake);
         services.AddPlatformModule(configuration);
         services.PostConfigure<WorkQueueOptions>(o => configure?.Invoke(o));
+        services.PostConfigure<AgentBudgetOptions>(o => budget?.Invoke(o));
         var provider = services.BuildServiceProvider();
 
         await PlatformModule.MigratePlatformAsync(provider, CancellationToken.None);
         await using var connection = new NpgsqlConnection(database.ConnectionString);
         await connection.OpenAsync();
-        await using var truncate = new NpgsqlCommand("TRUNCATE platform.work_items", connection);
+        await using var truncate = new NpgsqlCommand("TRUNCATE platform.work_items CASCADE", connection);
         await truncate.ExecuteNonQueryAsync();
         return new PlatformHarness(provider, database.ConnectionString, fake);
     }

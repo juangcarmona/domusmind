@@ -56,10 +56,10 @@ internal static class GetAgentRequest
                     answeredBy = new AnsweredBy(by.GetProperty("endpoint").GetString()!, by.GetProperty("kind").GetString()!);
             }
 
-            return new AgentRequestResponse(item.Id.Value, item.Status, item.OutcomeCode, answer, answeredBy);
+            return new AgentRequestResponse(item.Id.Value, item.Status, item.OutcomeCode, answer, answeredBy, []);
         }
     }
 }
 
 /// <summary>What a member sees of a request: its state, the outcome code of a failure, and the answer with who gave it.</summary>
-internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy);
+internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy, IReadOnlyList<AgentContribution> Contributions);

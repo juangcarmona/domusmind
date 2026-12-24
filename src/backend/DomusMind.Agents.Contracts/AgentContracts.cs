@@ -72,6 +72,33 @@ public static class AgentRequestStatuses
     public const string Completed = "completed";
     public const string Failed = "failed";
     public const string Expired = "expired";
+    public const string Cancelled = "cancelled";
+}
+
+/// <summary>What the specialist is asked and under which key. The key makes a retried delegation create one child (ADR-0022).</summary>
+public sealed record DelegateWorkRequest(string Agent, string Question, string Key, string? Part);
+
+/// <summary>The child of a delegation. <paramref name="Status"/> is one of <see cref="ContributionStatuses"/>.</summary>
+public sealed record DelegatedWorkResponse(string Key, string Agent, string Part, string Status);
+
+/// <summary>The outcome of a delegated part. <paramref name="Answer"/> is set only when the part completed and the request is still live.</summary>
+public sealed record ChildResultResponse(string Key, string Agent, string Part, string Status, string? Answer);
+
+/// <summary>Who did which part of a request, without any text. Shown to the member who asked.</summary>
+public sealed record AgentContribution(string Agent, string Part, string Status);
+
+public static class ContributionStatuses
+{
+    public const string Pending = "pending";
+    public const string Completed = "completed";
+    public const string Failed = "failed";
+    public const string Cancelled = "cancelled";
+}
+
+public static class AgentLabels
+{
+    /// <summary>Longest label of a delegated part. A label names the part; it never carries request text.</summary>
+    public const int MaxPartLength = 48;
 }
 
 /// <summary>

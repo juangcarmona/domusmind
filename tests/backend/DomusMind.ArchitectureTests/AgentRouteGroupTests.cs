@@ -47,4 +47,18 @@ public sealed class AgentRouteGroupTests
 
         offenders.Should().BeSubsetOf(["AgentAuthority.cs"], "the principal is derived by the route group filter, never by a handler");
     }
+
+    [Theory]
+    [InlineData("Agents/DelegateWork.cs", "MapAgentRoutes()")]
+    [InlineData("Agents/ReadChildResult.cs", "MapAgentRoutes()")]
+    [InlineData("Requests/CancelWork.cs", "/api/agent-requests/{id:guid}/cancel")]
+    public void The_work_tree_use_cases_are_one_file_each_with_their_endpoint_and_handler(string relative, string route)
+    {
+        var file = PlatformSources().SingleOrDefault(f => f.EndsWith("/" + relative, StringComparison.Ordinal));
+
+        file.Should().NotBeNull($"{relative} is the use case file (ADR-0026)");
+        var text = File.ReadAllText(file!);
+        text.Should().Contain("MapEndpoint(").And.Contain(route).And.Contain("internal sealed class Handler");
+        System.Text.RegularExpressions.Regex.Matches(text, "internal sealed class Handler").Count.Should().Be(1);
+    }
 }
