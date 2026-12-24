@@ -64,6 +64,7 @@ public static class PlatformModule
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
+        services.AddScoped<IWorkModelCalls, WorkModelCalls>();
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();
         services.TryAddScoped<IModelAnswers, NoModelAnswers>();

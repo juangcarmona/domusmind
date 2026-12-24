@@ -19,8 +19,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 3. Routing decision and budget charging at the model endpoint
 
-- [ ] 3.1 Red: document-tool agent is local-only before the first call; hosted-only configuration refuses with `no_allowed_endpoint` and makes no call; child cannot loosen; each call is charged and the call over budget is refused; knowledge passages mark the root `document_derived`; calls recorded without content.
-- [ ] 3.2 Green: `ModelRouting.Decide` at root creation, stored routing, `EndpointSelection` takes it, `ChatCompletion` charges the budget atomically, no fallback.
+- [x] 3.1 Red: document-tool agent is local-only before the first call; hosted-only configuration refuses with `no_allowed_endpoint` and makes no call; child cannot loosen; each call is charged and the call over budget is refused; knowledge passages mark the root `document_derived`; calls recorded without content.
+- [x] 3.2 Green: `ModelRouting.Decide` at root creation, stored routing, `EndpointSelection` takes it, `ChatCompletion` charges the budget atomically, no fallback.
 
 ## 4. Typed tools and delegation in the agents host
 

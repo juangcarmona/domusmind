@@ -174,9 +174,9 @@ public sealed class ModelRoutingTests(PlatformDatabase database)
         var root = await ClaimedRootAsync(host);
 
         (await CallsAsync(host, c => c.TryChargeCallAsync(root.Id.Value, root.Generation, CancellationToken.None))).Should().BeTrue();
-        await CallsAsync(host, async c => { await c.RecordTokensAsync(root.Id.Value, root.Generation, 10, CancellationToken.None); return true; });
+        await CallsAsync(host, async c => { await c.RecordTokensAsync(root.Id.Value, 10, CancellationToken.None); return true; });
         (await CallsAsync(host, c => c.TryChargeCallAsync(root.Id.Value, root.Generation, CancellationToken.None))).Should().BeTrue("5 tokens remain");
-        await CallsAsync(host, async c => { await c.RecordTokensAsync(root.Id.Value, root.Generation, 10, CancellationToken.None); return true; });
+        await CallsAsync(host, async c => { await c.RecordTokensAsync(root.Id.Value, 10, CancellationToken.None); return true; });
 
         (await ScalarAsync<int>(host, "SELECT tokens_used FROM platform.work_budgets WHERE root_id=@id", ("id", root.Id.Value))).Should().Be(15);
         (await CallsAsync(host, c => c.TryChargeCallAsync(root.Id.Value, root.Generation, CancellationToken.None))).Should().BeFalse();

@@ -50,6 +50,7 @@ public static class AgentOutcomeCodes
     public const string LeaseLost = "lease_lost";
     public const string AgentsUnavailable = "agents_unavailable";
     public const string NoAllowedEndpoint = "no_allowed_endpoint";
+    public const string BudgetExhausted = "budget_exhausted";
 }
 
 /// <summary>Limits the core enforces on what the host sends.</summary>

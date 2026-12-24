@@ -30,7 +30,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
                 INSERT INTO platform.work_items
                     (id, kind, agent, payload, status, attempts, max_attempts, deadline_at, lease_generation, idempotency_key, created_at, updated_at,
                      root_id, requester, routing)
-                VALUES (@id, @kind, @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now, @id, @requester, 'local_only')
+                VALUES (@id, @kind, @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now, @id, @requester, @routing)
                 ON CONFLICT (idempotency_key) DO NOTHING
                 RETURNING id),
             bud AS (
@@ -43,6 +43,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             Json("payload", request.PayloadJson), P("max", request.MaxAttempts),
             P("deadline", request.DeadlineAt), P("key", request.IdempotencyKey), P("now", now),
             new NpgsqlParameter("requester", (object?)(request.Requester ?? Requests.AgentRequestPayload.RequestedBy(request.PayloadJson)) ?? DBNull.Value),
+            P("routing", request.Routing),
             P("calls", budget.Value.ModelCalls), P("tokens", budget.Value.Tokens), P("children", budget.Value.Children));
         await using (var reader = await insert.ExecuteReaderAsync(ct))
         {

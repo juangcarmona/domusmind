@@ -71,7 +71,7 @@ internal static class SearchKnowledge
     }
 
     /// <summary>Returns null when no member can be named: no signed-in member, or a work token that is no longer the live claim.</summary>
-    internal sealed class Handler(ICurrentUser currentUser, IWorkRequesters requesters, ScopeResolver resolver, KnowledgeSearch search)
+    internal sealed class Handler(ICurrentUser currentUser, IWorkRequesters requesters, IWorkModelCalls modelCalls, ScopeResolver resolver, KnowledgeSearch search)
         : IQueryHandler<Query, SearchResult?>
     {
         public async Task<SearchResult?> Handle(Query query, CancellationToken cancellationToken)
@@ -82,7 +82,12 @@ internal static class SearchKnowledge
             if (member is not { } id) return null;
 
             var scope = await resolver.ResolveAsync(new KnowledgeCaller(id), cancellationToken);
-            return await search.SearchAsync(scope, query.Text, query.Limit ?? DefaultLimit, cancellationToken);
+            var result = await search.SearchAsync(scope, query.Text, query.Limit ?? DefaultLimit, cancellationToken);
+
+            // Passages are document content: from now on every call of the request is local only (ADR-0028 decision 4).
+            if (query.Work is { } live && result.Passages.Count > 0)
+                await modelCalls.MarkDocumentDerivedAsync(live.ItemId, live.Generation, cancellationToken);
+            return result;
         }
     }
 }
