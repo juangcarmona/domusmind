@@ -29,7 +29,7 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 5. End to end, documentation, evidence and validation
 
-- [ ] 5.1 End-to-end run of the real `Program.cs` with the agents host in-process and the development model stub: two parts and one answer with attribution, one part failing, cancellation, the same request twice, revoked grant before the answer; optional real-model round trip only if `DOMUSMIND_REAL_MODEL_ENDPOINT` ran it.
-- [ ] 5.2 Update sections 05, 06, 08, 11 and the agents host components view (remove items now decided from "Not decided here", close the matching risk rows, record the open gaps); check every claim against the code and count build warnings against the baseline.
-- [ ] 5.3 `evidence.md`: commands, results, warning count, skipped tests with reasons, gaps; refresh citations of changed documents.
-- [ ] 5.4 `dotnet build DomusMind.slnx --configuration Release` with no new warnings; `dotnet test DomusMind.slnx` with PostgreSQL tests running; ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture`; `npx --no-install arcshape validate --links --citations`.
+- [x] 5.1 End-to-end run of the real `Program.cs` with the agents host in-process and the development model stub: two parts and one answer with attribution, one part failing, cancellation, the same request twice, revoked grant before the answer; optional real-model round trip only if `DOMUSMIND_REAL_MODEL_ENDPOINT` ran it.
+- [x] 5.2 Update sections 05, 06, 08, 11 and the agents host components view (remove items now decided from "Not decided here", close the matching risk rows, record the open gaps); check every claim against the code and count build warnings against the baseline.
+- [x] 5.3 `evidence.md`: commands, results, warning count, skipped tests with reasons, gaps; refresh citations of changed documents.
+- [x] 5.4 `dotnet build DomusMind.slnx --configuration Release` with no new warnings; `dotnet test DomusMind.slnx` with PostgreSQL tests running; ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture`; `npx --no-install arcshape validate --links --citations`.

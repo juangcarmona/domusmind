@@ -80,3 +80,12 @@ Platform tests use PostgreSQL (Testcontainers pgvector or `DOMUSMIND_TEST_POSTGR
 - The Knowledge agent search now derives the principal through `IAgentAuthority` instead of `IWorkRequesters`: the member is `principal.MemberId`, a tool that is not `search_knowledge` is refused with an empty 403, and a claim that is not running (`IWorkLeases`) is refused with 409. `IWorkRequesters` is still used by the memory and handoff routes (open: move them onto the principal in a later ticket).
 - A delegated part is claimed by the host like any other item (no change to claim); the round-trip test shows Beaver running a part under the development stub. The stub does not call tools, so the end-to-end tool loop with a model that calls `search_knowledge` is slice 5 (a scripted upstream).
 
+
+## Slice 5 notes (as built)
+
+- The end-to-end tests (`CoordinationEndToEndTests`, `CoordinationTrip`) start the real `Program.cs` through `WebApplicationFactory` over PostgreSQL (core and removals databases, throwaway, dropped afterwards, `Pooling=false`) and the real agents host in the same process. Replaced: the household reader (one household for every member), `IAgentGrants` (switchable, to revoke), and the model endpoint (a scripted handler for Owl in front of the real development stub for Beaver's parts, because the stub never calls tools).
+- The first run found a real defect: the host ran one claim loop, so Owl held it while it waited for parts nobody claimed, and the request failed at its deadline. Fix: `Agents:Concurrency` claim loops (default 4).
+- A part that fails is retried by the queue like any item (2 attempts) and each attempt spends a model call from the shared budget; with the default of 6 calls, two parts and one retry use all of it.
+- A revoked grant refuses every later call with 403, including the completion, so the request ends `expired` at its deadline with no answer. It does not end earlier because the host's failure report is refused too.
+- The real-model round trip did not run (`DOMUSMIND_REAL_MODEL_ENDPOINT` unset).
+- One flaky Platform test was fixed: two parts queued in the same fake-clock instant were claimed in no fixed order.

@@ -293,6 +293,7 @@ public sealed class WorkTreeTests(PlatformDatabase database)
         await using var host = await PlatformHarness.CreateAsync(database, fakeClock: true);
         var (root, owl) = await ClaimedRootAsync(host);
         await DelegateAsync(host, owl, "passport", part: "documents");
+        host.Fake!.Advance(TimeSpan.FromSeconds(1)); // two parts queued in the same instant are claimed in no fixed order
         await DelegateAsync(host, owl, "renewal");
         var first = (await host.ClaimAsync("host-2"))!;
         await host.WithQueueAsync(q => q.FailAsync(first.Id, first.Generation, AgentOutcomeCodes.ModelUnavailable, false, null, CancellationToken.None));

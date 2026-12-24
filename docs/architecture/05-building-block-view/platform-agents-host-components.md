@@ -65,9 +65,17 @@ flowchart TB
 
 Automatic activation starts off. Only the operator turns it on, after seeing the verifier's results.
 
+## Decided in #450
+
+- Typed tools: `search_knowledge` (Beaver), `ask_specialist` and `read_specialist_result` (Owl). The claim lists the tool names; the tool set builds only those, each with a one-line description, and none takes a member, an agent or a scope.
+- Another agent is offered to Owl as the tool `ask_specialist`; a specialist cannot delegate further. Owl waits by polling `read_specialist_result` inside the request deadline and reports a part that did not finish as missing.
+- The host runs several claim loops (`Agents:Concurrency`, default 4) so that a part can be claimed while Owl waits.
+- A tool call that the core answers 401, 404 or 409 ends the run and reports nothing; the lease check on every call replaces the need for the host to learn of expiry by itself.
+- The first skill files are repository files (`skills/owl/v2.md`, `skills/beaver/v1.md`) mapped to a version in code until the skill store exists.
+
 ## Not decided here
 
-The agent endpoints, the tables of the agents database, the format of skill files, how a still-running run learns that its lease expired, and how the agents host's outbound network is limited in each deployment are designed when the agents host is built ([#449](https://github.com/juangcarmona/domusmind/issues/449), [#450](https://github.com/juangcarmona/domusmind/issues/450)).
+The tables of the agents database beyond the run log, the format of stored skill versions and how skills are verified, and how the agents host's outbound network is limited in each deployment are designed when the skill store is built ([#449](https://github.com/juangcarmona/domusmind/issues/449)) and at deployment.
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->

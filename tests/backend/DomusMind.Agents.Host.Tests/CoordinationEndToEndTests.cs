@@ -94,7 +94,7 @@ public sealed class CoordinationEndToEndTests(AgentsDatabase agentsDatabase) : I
         model.HoldOwlAfterDelegation!.TrySetResult();
 
         var end = await trip.WaitForAsync(id, r => r.GetProperty("status").GetString() is not ("queued" or "claimed"), TimeSpan.FromSeconds(60));
-        end.GetProperty("status").GetString().Should().NotBe("completed");
+        end.GetProperty("status").GetString().Should().Be("expired", "the core refuses the completion and the item ends by its deadline");
         end.GetProperty("answer").ValueKind.Should().Be(JsonValueKind.Null);
     }
 }
