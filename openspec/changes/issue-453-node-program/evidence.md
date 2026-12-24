@@ -11,10 +11,10 @@ Nothing ran on a real machine and no real inventory, host or address is in the r
 | Command | Result |
 | --- | --- |
 | `dotnet build DomusMind.slnx --configuration Release --no-incremental` | 0 errors, 18 warnings |
-| `dotnet test DomusMind.slnx --configuration Release --no-build` | Api 327, Application 563, Analyzers 34, Architecture 50 (1 skipped), Domain 257, Infrastructure 410 (10 skipped), Node 132: 0 failed |
+| `dotnet test DomusMind.slnx --configuration Release --no-build` | Api 329, Application 563, Analyzers 34, Architecture 50 (1 skipped), Domain 257, Infrastructure 410 (10 skipped), Node 136: 0 failed |
 | `prodshape validate` | 0 errors, 4 warnings across 868 artifacts (the 4 pre-existing PRODUCT111 draft warnings) |
-| `prodshape citations verify --provider openspec` | 64 documents, 942 current, 0 stale, 0 tampered, 0 unresolved |
-| `prodshape citations verify docs/architecture` | 182 current, 0 stale, 0 tampered, 0 unresolved |
+| `prodshape citations verify --provider openspec` | 68 documents, 952 current, 0 stale, 0 tampered, 0 unresolved |
+| `prodshape citations verify docs/architecture` | 187 current, 0 stale, 0 tampered, 0 unresolved |
 | `arcshape validate --links --citations` | exit 0: 12 arc42 sections valid, 187 ProductShape citations verified (run after `npm ci --ignore-scripts` in this worktree; `node_modules` is git-ignored) |
 | `scripts/check-broken-architecture-fixture.sh` | exit 0: DMARCH001, 003, 005, 006 on the broken module, DMARCH004 on the contracts fixture, DMARCH002 on the borrower fixture |
 | `scripts/check-module-baseline-only-shrinks.sh` | exit 0: "The module baseline did not grow compared with origin/main." |
@@ -94,3 +94,5 @@ Remaining, deliberately not changed:
 - The native AOT link was not re-run in this round; the changes are small managed edits.
 - `src/backend/DomusMind.Node/bin/Debug` holds a stale build output (untracked, ignored); it is not part of the evidence.
 - `ListNodes` still sweeps leases (a write inside a query); a background sweeper replaces it with the lease renewal work already listed above.
+- `DeployFilesTests` ExecStart test reads the real `/etc/domusmind-node/node.json` when it exists; a temporary config path would make it hermetic. With a cancelled token it does not poll, but it may throw `OperationCanceledException` instead of returning.
+- `ClaimRequests` final `SaveChangesAsync` has no `DbUpdateConcurrencyException` handling, so a conflict there returns a 500.
