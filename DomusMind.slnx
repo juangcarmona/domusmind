@@ -11,13 +11,17 @@
     <Project Path="src/backend/DomusMind.Domain/DomusMind.Domain.csproj" />
     <Project Path="src/backend/DomusMind.Infrastructure/DomusMind.Infrastructure.csproj" />
     <Project Path="src/backend/DomusMind.Mcp/DomusMind.Mcp.csproj" />
-    <Project Path="src/backend/DomusMind.Node/DomusMind.Node.csproj" />
-    <Project Path="src/backend/DomusMind.Node.Protocol/DomusMind.Node.Protocol.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages/DomusMind.Modules.Languages.csproj" />
-    <Project Path="src/backend/DomusMind.Modules.Operation/DomusMind.Modules.Operation.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages.Contracts/DomusMind.Modules.Languages.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform/DomusMind.Modules.Platform.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Knowledge/DomusMind.Modules.Knowledge.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Knowledge.Contracts/DomusMind.Modules.Knowledge.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Removals/DomusMind.Modules.Removals.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Removals.Contracts/DomusMind.Modules.Removals.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Node/DomusMind.Node.csproj" />
+    <Project Path="src/backend/DomusMind.Node.Protocol/DomusMind.Node.Protocol.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Operation/DomusMind.Modules.Operation.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway/DomusMind.Modules.ModelGateway.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway.Contracts/DomusMind.Modules.ModelGateway.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Dev.ModelStub/DomusMind.Dev.ModelStub.csproj" />
@@ -34,6 +38,7 @@
     <Project Path="tests/backend/DomusMind.ArchitectureTests/DomusMind.ArchitectureTests.csproj" />
     <Project Path="tests/backend/DomusMind.Domain.Tests/DomusMind.Domain.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Infrastructure.Tests/DomusMind.Infrastructure.Tests.csproj" />
+    <Project Path="tests/backend/DomusMind.Knowledge.Tests/DomusMind.Knowledge.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Node.Tests/DomusMind.Node.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Platform.Tests/DomusMind.Platform.Tests.csproj" />
   </Folder>

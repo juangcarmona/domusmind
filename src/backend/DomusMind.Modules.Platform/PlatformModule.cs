@@ -59,6 +59,7 @@ public static class PlatformModule
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
         services.AddScoped<IWorkLeases, WorkLeases>();
+        services.AddScoped<IWorkRequesters, WorkRequesters>();
         services.TryAddScoped<IModelAnswers, NoModelAnswers>();
         services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
         services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();

@@ -10,6 +10,7 @@ ParameterDefault Generated(int minLength = 24) => new GenerateParameterDefault {
 var postgresPassword = builder.AddParameter("postgres-password", Generated(), secret: true, persist: true);
 var corePassword = builder.AddParameter("domusmind-core-password", Generated(), secret: true, persist: true);
 var agentsPassword = builder.AddParameter("domusmind-agents-password", Generated(), secret: true, persist: true);
+var removalsPassword = builder.AddParameter("domusmind-removals-password", Generated(), secret: true, persist: true);
 // ADR-0022 decision 3: the agents host's client credentials and the work-token key live in the core and the host only.
 var agentsClientSecret = builder.AddParameter("agents-client-secret", Generated(), secret: true, persist: true);
 var agentsWorkTokenKey = builder.AddParameter("agents-work-token-key", Generated(48), secret: true, persist: true);
@@ -26,12 +27,15 @@ var postgres = builder.AddPostgres("postgres", password: postgresPassword)
     .WithBindMount(Path.Combine(devPostgres, "init.sh"), "/docker-entrypoint-initdb.d/10-init.sh", isReadOnly: true)
     .WithBindMount(Path.Combine(devPostgres, "init.sql"), "/dev-postgres/init.sql", isReadOnly: true)
     .WithEnvironment("DOMUSMIND_CORE_PASSWORD", corePassword)
-    .WithEnvironment("DOMUSMIND_AGENTS_PASSWORD", agentsPassword);
+    .WithEnvironment("DOMUSMIND_AGENTS_PASSWORD", agentsPassword)
+    .WithEnvironment("DOMUSMIND_REMOVALS_PASSWORD", removalsPassword);
 if (builder.Configuration.GetValue("AppHost:PersistData", true))
     postgres = postgres.WithDataVolume("domusmind-pgvector-17");
 
 var domusmindDb = postgres.AddDatabase("domusmind");
 var agentsDb = postgres.AddDatabase("agents");
+// ADR-0027: the removal ledger has a database and a role of its own. In development it shares the server; production keeps it on a separate cluster.
+var removalsDb = postgres.AddDatabase("removals");
 
 ReferenceExpression ConnectionString(string role, ParameterResource password, string database) =>
     ReferenceExpression.Create(
@@ -55,7 +59,9 @@ var modelStub = builder.AddDotnetProject("model-stub", "../DomusMind.Dev.ModelSt
 
 var api = builder.AddDotnetProject("api", "../DomusMind.Api/DomusMind.Api.csproj")
     .WithEnvironment("ConnectionStrings__domusmind", ConnectionString("domusmind_core", corePassword.Resource, "domusmind"))
+    .WithEnvironment("ConnectionStrings__removals", ConnectionString("domusmind_removals", removalsPassword.Resource, "removals"))
     .WaitFor(domusmindDb)
+    .WaitFor(removalsDb)
     .WaitFor(keycloak)
     .WaitFor(modelStub)
     .WithHttpHealthCheck("/health")

@@ -31,3 +31,13 @@ public interface IWorkLeases
     /// <summary>True when the item is claimed and its stored lease generation equals <paramref name="generation"/>.</summary>
     Task<bool> IsCurrentAsync(Guid itemId, int generation, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Names the household member on whose behalf a live claim works, so a module can search as that member and never as the agent.
+/// The answer is the member who made the request, read from the core's own record.
+/// </summary>
+public interface IWorkRequesters
+{
+    /// <summary>The requesting member when the item is claimed at <paramref name="generation"/>, or null for a stale claim or an item without a requester.</summary>
+    Task<Guid?> RequesterOfAsync(Guid itemId, int generation, CancellationToken cancellationToken);
+}

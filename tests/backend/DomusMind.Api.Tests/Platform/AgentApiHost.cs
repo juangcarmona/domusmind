@@ -91,7 +91,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
         Dictionary<string, string?>? settings = null,
         bool gateway = false,
         string environment = "Production",
-        Action<IServiceCollection>? configureServices = null)
+        Action<IServiceCollection>? configureServices = null,
+        Func<WebApplication, Task>? configureApp = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = environment });
         builder.WebHost.UseTestServer();
@@ -148,6 +149,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             await truncate.ExecuteNonQueryAsync();
         }
 
+        if (configureApp is not null) await configureApp(app);
         await app.StartAsync();
         return new AgentApiHost(app, logs, clock);
     }

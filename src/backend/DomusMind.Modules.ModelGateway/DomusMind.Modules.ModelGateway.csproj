@@ -30,6 +30,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Api.Tests" />
     <InternalsVisibleTo Include="DomusMind.Agents.Host.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Knowledge.Tests" />
   </ItemGroup>
 
 </Project>

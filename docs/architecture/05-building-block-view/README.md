@@ -137,3 +137,12 @@ The development start runs one request through the target topology. Nothing here
 | Development model stub | `DomusMind.Dev.ModelStub` | An OpenAI-compatible endpoint that answers `STUB: ...` without a model; development only, ships nowhere |
 
 The core exposes the new routes from `Program.cs` (`MapPlatformEndpoints`, `MapModelGatewayEndpoints`) and migrates in the order core, Languages, Platform, ModelGateway. The agents host knows one outbound address, the core, and one database; it never calls a model directly. Both modules pass `DMARCH001` to `DMARCH006` with no suppression, and `AgentsHostTests` fails the build if the host references anything but `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#platform-development-slice-issue-447).
+
+### Built in #448: knowledge and the removal ledger
+
+| Building block | Assembly | What it owns |
+| --- | --- | --- |
+| Knowledge module | `DomusMind.Modules.Knowledge` (+ `.Knowledge.Contracts`) | Schema `knowledge` in the core database with its own `KnowledgeDbContext`: sources, passages (pgvector exact search plus full text), memory entries by type, handoffs, and the reconciliation state. `PermittedScope` is created only by `ScopeResolver`. Endpoints for the web app (`/api/knowledge/...`) and for agents (`/api/agent/...`) are mapped by the module with `MapKnowledgeEndpoints`; it has no controller. Detail in the [knowledge components view](platform-knowledge-components.md) |
+| Removals module | `DomusMind.Modules.Removals` (+ `.Removals.Contracts`) | The core-wide removal ledger ([ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)) in its own database `removals` with its own role (`RemovalsDbContext`, table `records`); `IRemovalLedger` appends records that name a source and no content, and reads them by sequence |
+
+`Program.cs` now migrates in the order core, Languages, Platform, ModelGateway, Removals, Knowledge, and `--rebuild-knowledge-index` rebuilds the index and reconciles it. Knowledge reads the ledger only through `IRemovalLedger`; an architecture test lists the reconciling modules (today only Knowledge). Both modules pass `DMARCH001` to `DMARCH006` with no suppression. No other module writes the ledger yet: Documents moves later, so a test source stands in.

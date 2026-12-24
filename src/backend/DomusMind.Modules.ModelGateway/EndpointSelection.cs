@@ -7,9 +7,9 @@ namespace DomusMind.Modules.ModelGateway;
 /// Chooses the endpoint that answers a call (ADR-0028 decision 3): the first configured endpoint that is allowed and lists
 /// the requested model. There is no fallback: when none qualifies the call is refused.
 /// </summary>
-internal sealed class EndpointSelection(IOptions<ModelGatewayOptions> options, IHostEnvironment environment)
+internal class EndpointSelection(IOptions<ModelGatewayOptions> options, IHostEnvironment environment)
 {
-    public ModelEndpointOptions? Select(string model) =>
+    public virtual ModelEndpointOptions? Select(string model) =>
         options.Value.Endpoints.FirstOrDefault(endpoint => IsAllowed(endpoint) && endpoint.Models.Contains(model, StringComparer.Ordinal));
 
     /// <summary>

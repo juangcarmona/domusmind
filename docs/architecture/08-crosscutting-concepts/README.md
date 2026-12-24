@@ -246,6 +246,24 @@ Calendar subscription URLs are 256-bit random bearer secrets. Persistence contai
 
 The first migration under this policy clears legacy token-cache and access-token values that were previously stored without authenticated encryption. It retains calendar connections, feeds and imported entries. Members must authorize the same Microsoft account again; the connect handler replaces tokens on the existing connection. Changing the key later makes current caches unreadable and requires the same reconnect.
 
+## Removal and scope in Knowledge
+
+### Scope
+
+Everything the Knowledge module serves (passages, memory entries, handoffs), under [ADR-0021](../09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md), [ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) and [ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md).
+
+### Mechanism
+
+- A search runs only inside a `PermittedScope` (the permitted source versions). Its constructor is internal to `ScopeResolver`, which builds it from `IPermittedVersionSource`; an empty or missing scope returns nothing. Passages of a replaced version are never in scope.
+- The removal ledger is a separate database. A removal writes the ledger first, then commits; Knowledge applies records at start (`RemovalGuard`), after a restore or rebuild, and on every read (`KnowledgeReadGate` reads records since the last applied sequence). Search, memory and handoffs return 503 while the gate is closed, which includes an unreadable ledger. A ledger record names a source and grants nothing.
+- A retired source identity cannot be published again, even before its first publication. Memory derived from a removed source is blocked with it.
+- Memory is never authority: an entry has an owner, an audience, a lifetime and a source; a decision or result is usable only after an accepted exact version; a changed or removed source marks the entry "check again" (read-time comparison through `ISourceVersions`; with no registered version source the entry fails closed).
+- A handoff lists exact entry ids and is delivered complete or reported incomplete; a private note can never be listed in one; an acknowledgement is not an approval. Withdrawing a memory entry writes the ledger first (source kind `knowledge-memory`, the entry id, retired), so an older backup cannot bring it back.
+
+### Evidence
+
+[`KnowledgeSearch.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Search/KnowledgeSearch.cs), [`ScopeResolver.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Search/ScopeResolver.cs), [`KnowledgeReadGate.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Removal/KnowledgeReadGate.cs), [`RemovalReconciler.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Removal/RemovalReconciler.cs), [`DeferredObligationTests.cs`](../../../tests/backend/DomusMind.ArchitectureTests/DeferredObligationTests.cs) (reconciling modules), [`KnowledgeRemovalEndToEndTests`](../../../tests/backend/DomusMind.Api.Tests/Knowledge/KnowledgeRemovalEndToEndTests.cs) (the real `Program.cs`, both databases, restore of an older schema).
+
 ## Architecture enforcement
 
 Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, today on the `Languages` module, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.

@@ -13,6 +13,7 @@ public sealed class DevPostgresRoleTests : IAsyncLifetime
 {
     private const string CorePassword = "core-test-password-1";
     private const string AgentsPassword = "agents-test-password-1";
+    private const string RemovalsPassword = "removals-test-password-1";
     private PostgreSqlContainer container = null!;
 
     public async Task InitializeAsync()
@@ -24,6 +25,7 @@ public sealed class DevPostgresRoleTests : IAsyncLifetime
         container = new PostgreSqlBuilder("pgvector/pgvector:1.0.0-pg17")
             .WithEnvironment("DOMUSMIND_CORE_PASSWORD", CorePassword)
             .WithEnvironment("DOMUSMIND_AGENTS_PASSWORD", AgentsPassword)
+            .WithEnvironment("DOMUSMIND_REMOVALS_PASSWORD", RemovalsPassword)
             .WithBindMount(script, "/docker-entrypoint-initdb.d/10-init.sh", AccessMode.ReadOnly)
             .WithBindMount(sql, "/dev-postgres/init.sql", AccessMode.ReadOnly)
             .Build();
@@ -84,6 +86,30 @@ public sealed class DevPostgresRoleTests : IAsyncLifetime
         await using var connection = new NpgsqlConnection(Connect("domusmind_core", CorePassword, "domusmind"));
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand("CREATE SCHEMA platform_probe; DROP SCHEMA platform_probe;", connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task The_removals_role_reaches_only_the_removals_database()
+    {
+        await OpenAsync(Connect("domusmind_removals", RemovalsPassword, "removals"));
+        var onCore = () => OpenAsync(Connect("domusmind_removals", RemovalsPassword, "domusmind"));
+        (await onCore.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
+    }
+
+    [Fact]
+    public async Task The_core_role_is_refused_on_the_removals_database()
+    {
+        var act = () => OpenAsync(Connect("domusmind_core", CorePassword, "removals"));
+        (await act.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be("42501");
+    }
+
+    [Fact]
+    public async Task The_removals_role_owns_its_database_and_can_create_its_schema()
+    {
+        await using var connection = new NpgsqlConnection(Connect("domusmind_removals", RemovalsPassword, "removals"));
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("CREATE SCHEMA removals; DROP SCHEMA removals;", connection);
         await command.ExecuteNonQueryAsync();
     }
 }

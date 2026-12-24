@@ -31,8 +31,20 @@ public sealed class AppHostModelTests
         await using var model = await AppHostModel.BuildAsync();
         var resources = model.Resources;
         var databases = resources.OfType<PostgresDatabaseResource>().ToList();
-        databases.Select(d => d.DatabaseName).Should().BeEquivalentTo("domusmind", "agents");
+        databases.Select(d => d.DatabaseName).Should().BeEquivalentTo("domusmind", "agents", "removals");
         databases.Should().OnlyContain(d => d.Parent.Name == "postgres");
+    }
+
+    [Fact]
+    public async Task Core_reaches_the_removal_ledger_with_its_own_role_and_never_through_the_core_role()
+    {
+        await using var model = await AppHostModel.BuildAsync();
+        var api = model.Resources.OfType<DotnetProjectResource>().Single(r => r.Name == "api");
+        var environment = await model.EnvironmentAsync(api);
+
+        environment.Should().ContainKey("ConnectionStrings__removals");
+        environment["ConnectionStrings__removals"].Should().Contain("Username=domusmind_removals").And.Contain("Database=removals");
+        environment["ConnectionStrings__removals"].Should().NotContain("domusmind_core");
     }
 
     [Fact]
@@ -42,7 +54,7 @@ public sealed class AppHostModelTests
         var resources = model.Resources;
         var parameters = resources.OfType<ParameterResource>().ToList();
         parameters.Select(p => p.Name).Should().Contain(
-            ["domusmind-core-password", "domusmind-agents-password"]);
+            ["domusmind-core-password", "domusmind-agents-password", "domusmind-removals-password"]);
         parameters.Where(p => p.Name.Contains("password", StringComparison.OrdinalIgnoreCase)
                 || p.Name.Contains("secret", StringComparison.OrdinalIgnoreCase)
                 || p.Name.Contains("key", StringComparison.OrdinalIgnoreCase))
