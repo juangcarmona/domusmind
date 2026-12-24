@@ -22,7 +22,8 @@ The rules in `AGENTS.md` and the accepted ADRs are checked only by review: no en
    - a module references another module only through its `.Contracts` assembly;
    - domain entities and aggregates are not public outside their module;
    - API and contract types never expose a domain type;
-   - controllers live only in `DomusMind.Api` ([ADR-0005](ADR-0005-expose-a-rest-api-through-aspnet-core-controllers.md)).
+   - modules define no controllers; their endpoints are use-case files ([ADR-0026](ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md));
+   - a use-case file holds exactly one handler.
 2. **An architecture test project,** `DomusMind.ArchitectureTests`, checks what an analyzer cannot see:
    - the domain references no framework or infrastructure package;
    - each module's DbContext maps only its own schema;
@@ -36,7 +37,7 @@ The rules in `AGENTS.md` and the accepted ADRs are checked only by review: no en
 
 ## Alternatives considered
 
-- **Adopt the Lighthouse analyzers as they are.** They recognise other handler interfaces and forbid controllers, which conflicts with ADR-0001 and ADR-0005.
+- **Adopt the Lighthouse analyzers as they are.** They recognise other handler interfaces than those of ADR-0001.
 - **Architecture tests only.** They catch problems after the build; analyzers stop them in the editor and in the build.
 - **Keep relying on review.** It is what lets the rules erode today.
 

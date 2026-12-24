@@ -21,7 +21,7 @@ The table lists every record alphabetically by title, including Proposed and arc
 | Configurable household session duration | [ADR-0014](ADR-0014-configurable-household-session-duration.md) | Accepted | 2026-12-17 | [08 Concepts](../08-crosscutting-concepts/README.md) |
 | Consolidate product and source while retaining justified runtime boundaries | [Archived ADR-0024](archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) | Archived; never accepted (Proposed); replaced by ADR-0016 and ADR-0017 | 2026-12-23 | None |
 | Enforce the architecture with Roslyn analyzers and architecture tests | [ADR-0024](ADR-0024-enforce-architecture-with-analyzers-and-tests.md) | Accepted | 2026-12-23 | [08 Concepts](../08-crosscutting-concepts/README.md) |
-| Expose a REST API through ASP.NET Core controllers | [ADR-0005](ADR-0005-expose-a-rest-api-through-aspnet-core-controllers.md) | Accepted | 2026-03-10 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/README.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
+| Expose a REST API through ASP.NET Core controllers | [ADR-0005](ADR-0005-expose-a-rest-api-through-aspnet-core-controllers.md) | Superseded by ADR-0026, module by module | 2026-03-10 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/README.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
 | Expose MCP through an in-process SDK endpoint | [ADR-0011](ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md) | Accepted | 2026-10-20 | [03 Context](../03-context-and-scope/README.md), [05 Blocks](../05-building-block-view/README.md), [06 Runtime](../06-runtime-view/README.md), [07 Deployment](../07-deployment-view/README.md) |
 | Give each core module its own assembly, schema and DbContext | [ADR-0023](ADR-0023-own-assembly-and-schema-per-new-module.md) | Accepted | 2026-12-23 | [05 Blocks](../05-building-block-view/platform-knowledge-components.md) |
 | Interpret family requests in Herd and execute them in DomusMind | [Archived ADR-0022](archive/ADR-0022-interpret-family-requests-in-herd.md) | Archived; never accepted (Proposed) | 2026-12-22 | None |
@@ -48,6 +48,7 @@ The table lists every record alphabetically by title, including Proposed and arc
 | Use EF Core directly without generic repositories | [ADR-0007](ADR-0007-use-ef-core-directly-without-generic-repositories.md) | Accepted | 2026-03-10 | [05 Blocks](../05-building-block-view/README.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
 | Use GUID-backed strongly typed identifiers | [ADR-0009](ADR-0009-use-guid-backed-strongly-typed-identifiers.md) | Accepted | 2026-10-01 | [04 Strategy](../04-solution-strategy/README.md), [05 Blocks](../05-building-block-view/README.md), [08 Concepts](../08-crosscutting-concepts/README.md) |
 | Use ULID-based strongly typed identifiers | [Archived ADR-0009](archive/0009-use-ulid-based-strongly-typed-identifiers.md) | Archived; superseded by ADR-0009 | 2026-10-01 | None |
+| Write each use case as one file with its endpoint, inside its module | [ADR-0026](ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) | Accepted | 2026-12-24 | [08 Concepts](../08-crosscutting-concepts/README.md) |
 
 ## Archive
 

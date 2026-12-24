@@ -59,6 +59,8 @@ All capabilities in `DomusMind.Application/Features/<Context>/<Capability>` and 
 - Controllers are transport adapters. They bind the request model, build the command or query, dispatch it, and translate the result or the context exception into an HTTP response. They contain no domain or persistence logic.
 - No slice imports another context's application code. Every `Features` namespace import stays inside its own context. However, all contexts share one `DbContext`, so handlers read other contexts' aggregates directly, for example Calendar and Lists handlers checking `Family` members. Cross-context writes go through domain events (see [Domain Events and the Event Log](#domain-events-and-the-event-log)); the shopping-list derivation is the first registered reaction.
 
+Accepted target: [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) replaces controllers, module by module, with one file per use case holding its Minimal API endpoint, command or query, validator and handler, inside the module's own assembly.
+
 ### Evidence
 
 [`Application/Features`](../../../src/backend/DomusMind.Application/Features), [`FamiliesController.cs`](../../../src/backend/DomusMind.Api/Controllers/FamiliesController.cs), [`SyncMemberExternalCalendarConnectionsCommandHandler.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/SyncMemberExternalCalendarConnections/SyncMemberExternalCalendarConnectionsCommandHandler.cs).

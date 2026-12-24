@@ -20,9 +20,9 @@ Knowledge is the first new module of the platform. It brings heavy dependencies 
 ## Decision
 
 1. **A module is its own assembly,** `DomusMind.Modules.<Name>`, holding its domain, application and infrastructure code in folders inside it. The domain folder stays framework-free.
-2. **Other modules reach it only through `DomusMind.Modules.<Name>.Contracts`,** created only when another module uses it: integration types, stable interfaces and domain events. Cross-module reactions still go through domain events ([ADR-0008](ADR-0008-collaborate-across-modules-through-persisted-domain-events.md)).
+2. **Other modules and programs reach it only through `DomusMind.Modules.<Name>.Contracts`,** created only when another module or the agents host uses it: request and response types, stable interfaces and domain events. Cross-module reactions still go through domain events ([ADR-0008](ADR-0008-collaborate-across-modules-through-persisted-domain-events.md)).
 3. **Each module owns a PostgreSQL schema** in the core database, with its own DbContext and migrations, its migrations history table inside that schema. No module reads another's tables.
-4. **The host stays thin.** `DomusMind.Api` composes the modules and keeps the controllers ([ADR-0005](ADR-0005-expose-a-rest-api-through-aspnet-core-controllers.md)); the internal mediator stays ([ADR-0001](ADR-0001-use-an-internal-application-mediator.md)).
+4. **The host stays thin.** `DomusMind.Api` composes the modules, and each module maps its own endpoints ([ADR-0026](ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md)); the internal mediator stays ([ADR-0001](ADR-0001-use-an-internal-application-mediator.md)).
 5. **Knowledge is built this way first.** Existing modules move one at a time, each in its own change with a database backup, a tested migration of its tables into its schema and a way back. Until a module has moved, it stays in the layer projects and the shared DbContext.
 
 ## Alternatives considered
@@ -36,6 +36,7 @@ Knowledge is the first new module of the platform. It brings heavy dependencies 
 - During the migration the core has two forms of module. The architecture tests list which modules have not moved yet ([ADR-0024](ADR-0024-enforce-architecture-with-analyzers-and-tests.md)).
 - Moving an existing module touches its namespaces, its registrations and its tables; each move is planned work.
 - A change that also queues work shares one connection and transaction across two DbContexts.
+- Handlers that read another module's aggregates today, such as Calendar and Lists checking family members, use that module's contracts instead.
 
 ## References
 
