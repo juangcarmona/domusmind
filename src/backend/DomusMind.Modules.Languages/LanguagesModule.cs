@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace DomusMind.Modules.Languages;
 
-/// <summary>Composition entry point of the Languages module (ADR-0023): the only public type of the implementation assembly.</summary>
+/// <summary>Composition entry point of the Languages module (ADR-0023): the only public entry point of the implementation assembly (the EF migration is public only because EF requires it).</summary>
 public static class LanguagesModule
 {
     public static IServiceCollection AddLanguagesModule(this IServiceCollection services)

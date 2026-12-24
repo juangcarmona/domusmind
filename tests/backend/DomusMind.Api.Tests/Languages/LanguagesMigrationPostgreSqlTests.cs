@@ -16,32 +16,25 @@ namespace DomusMind.Api.Tests.Languages;
 
 /// <summary>
 /// ADR-0023: the Languages module owns the schema "languages", its own DbContext and its own history table.
-/// These tests run on a fresh database per test (the move migration addresses the "public" schema) and need
-/// DOMUSMIND_TEST_POSTGRES. All rows are synthetic.
+/// These tests run on a fresh database per test (the move migration addresses the "public" schema) on a
+/// Testcontainers PostgreSQL server (see <see cref="PostgreSqlServer"/>). All rows are synthetic.
 /// </summary>
 public sealed class LanguagesMigrationPostgreSqlTests
 {
     private const string LastCoreMigrationBeforeTheMove = "20261222204611_DocumentSynopses";
 
-    private sealed class PostgreSqlFactAttribute : FactAttribute
-    {
-        public PostgreSqlFactAttribute()
-        {
-            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")))
-                Skip = "DOMUSMIND_TEST_POSTGRES is not set.";
-        }
-    }
-
     private sealed class TestDatabase : IAsyncDisposable
     {
-        private readonly string admin = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
+        private readonly string admin;
         private readonly string name = $"languages_test_{Guid.NewGuid():N}";
+
+        private TestDatabase(string admin) => this.admin = admin;
 
         public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
 
         public static async Task<TestDatabase> CreateAsync()
         {
-            var db = new TestDatabase();
+            var db = new TestDatabase(await PostgreSqlServer.AdminConnectionStringAsync());
             await db.ExecuteAdminAsync($"CREATE DATABASE \"{db.name}\"");
             return db;
         }
@@ -111,7 +104,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         await core.GetService<IMigrator>().MigrateAsync(LastCoreMigrationBeforeTheMove);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task Core_then_module_migration_moves_the_rows_from_public_to_the_languages_schema()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -130,7 +123,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         (await reading.SupportedLanguages.CountAsync()).Should().Be(3);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task The_module_history_table_lives_in_the_languages_schema()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -145,7 +138,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
             .Should().Be(1, "only the no-op core migration mentions Languages; the module history is separate");
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task Down_moves_the_table_and_its_rows_back_to_public()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -161,7 +154,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         (await database.ScalarAsync<string>("SELECT to_regclass('languages.supported_languages')::text")).Should().BeNull();
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task An_empty_database_migrates_core_then_module_and_the_table_is_empty()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -171,7 +164,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         (await database.ScalarAsync<long>("SELECT count(*) FROM languages.supported_languages")).Should().Be(0);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task The_module_migrates_on_a_database_that_never_had_the_core_table()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -180,7 +173,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         (await database.ScalarAsync<long>("SELECT count(*) FROM languages.supported_languages")).Should().Be(0);
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task Neither_context_has_pending_model_changes()
     {
         await using var database = await TestDatabase.CreateAsync();
@@ -191,7 +184,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
         module.Database.HasPendingModelChanges().Should().BeFalse();
     }
 
-    [PostgreSqlFact]
+    [Fact]
     public async Task Migrate_seed_and_reader_serve_the_seven_default_languages_and_the_seed_is_idempotent()
     {
         await using var database = await TestDatabase.CreateAsync();

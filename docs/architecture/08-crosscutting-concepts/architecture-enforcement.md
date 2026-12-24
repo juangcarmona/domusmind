@@ -52,6 +52,7 @@ Each module issue enables the module-scoped rules by moving the module into its 
 ## Open gaps
 
 - The baseline file and suppression register live in `architecture/` at the repository root with the row format `| DMARCH### | location | reason | owner | yyyy-MM-dd |`; the ADR does not fix a location or format.
-- The Languages move migration is tested against a throwaway PostgreSQL database named by `DOMUSMIND_TEST_POSTGRES`, not Testcontainers; see [section 11](../11-risks-and-technical-debt/README.md).
+- The Languages move migration is tested against a throwaway database on a Testcontainers PostgreSQL server (pgvector image), or on the server named by `DOMUSMIND_TEST_POSTGRES` when that variable is set; see [section 11](../11-risks-and-technical-debt/README.md).
+- `LanguagesModuleTests` also fails when module sources use core persistence, features, domain or shared contracts; the project reference to `DomusMind.Application` itself is a recorded gap (section 11).
 - Rule numbering and the scoping by assembly-name pattern are set here; the ADR lists the rules without IDs.
 - The test for the logging marker (marker text in no log or trace) is skipped as a recorded gap until the [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) decorator chain exists; the removal-ledger reconciliation test waits for the [ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) ledger content. Both are listed in [section 11](../11-risks-and-technical-debt/README.md).
