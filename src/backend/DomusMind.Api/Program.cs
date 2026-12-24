@@ -3,7 +3,9 @@ using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
 using DomusMind.Modules.ModelGateway;
+using DomusMind.Modules.Knowledge;
 using DomusMind.Modules.Platform;
+using DomusMind.Modules.Removals;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Messaging;
@@ -78,6 +80,9 @@ builder.Services.AddLanguagesModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
 builder.Services.AddModelGatewayModule(builder.Configuration);
+// ADR-0027: the removal ledger lives in its own database (ConnectionStrings:removals); Knowledge reconciles against it.
+builder.Services.AddRemovalsModule(builder.Configuration);
+builder.Services.AddKnowledgeModule(builder.Configuration);
 if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
     throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
@@ -145,6 +150,8 @@ using (var scope = app.Services.CreateScope())
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
 await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);
+await RemovalsModule.MigrateRemovalsAsync(app.Services, CancellationToken.None);
+await KnowledgeModule.MigrateKnowledgeAsync(app.Services, CancellationToken.None);
 if (!developmentBff)
     await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
 if (developmentBff && builder.Environment.IsDevelopment())

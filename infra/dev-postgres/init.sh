@@ -5,4 +5,5 @@
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
   -v core_password="$DOMUSMIND_CORE_PASSWORD" \
   -v agents_password="$DOMUSMIND_AGENTS_PASSWORD" \
+  -v removals_password="$DOMUSMIND_REMOVALS_PASSWORD" \
   -f /dev-postgres/init.sql

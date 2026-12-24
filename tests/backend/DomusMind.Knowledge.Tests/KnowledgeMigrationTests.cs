@@ -1,5 +1,6 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace DomusMind.Knowledge.Tests;
 
@@ -86,7 +87,7 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         var (connection, db) = await MigratedAsync();
         await using var _ = db;
 
-        await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("0");
+        await db.Database.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("0");
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory'"))
             .Should().BeEmpty();
 
