@@ -13,7 +13,7 @@ public sealed class PassageIndexerTests(TestServer server)
     {
         var db = await Seed.MigratedAsync(server);
         var embeddings = new FakeEmbeddingGenerator();
-        return (new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System), db, embeddings);
+        return (new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System, new OpenGate()), db, embeddings);
     }
 
     [Fact]

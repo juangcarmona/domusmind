@@ -111,3 +111,9 @@ internal static class Seed
         return db;
     }
 }
+
+/// <summary>A read gate that is always open, for tests of services that are not about removals.</summary>
+internal sealed class OpenGate : DomusMind.Modules.Knowledge.Removal.IKnowledgeReadGate
+{
+    public Task<bool> IsOpenAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+}

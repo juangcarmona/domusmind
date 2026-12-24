@@ -25,7 +25,7 @@ public sealed class KnowledgeSearchTests(TestServer server)
         await Seed.SourceAsync(db, embeddings, "documents", "boiler-contract", "v1", ("page 1", Boiler));
         await Seed.SourceAsync(db, embeddings, "documents", "dishwasher-warranty", "v1", ("page 2", Dishwasher));
         await Seed.SourceAsync(db, embeddings, "documents", "garden-plan", "v1", ("section Planting", Garden));
-        return (new KnowledgeSearch(db, new PassageEmbedder(embeddings)), db, embeddings);
+        return (new KnowledgeSearch(db, new PassageEmbedder(embeddings), new OpenGate()), db, embeddings);
     }
 
     private static PermittedScope Everything() =>
@@ -172,7 +172,7 @@ public sealed class KnowledgeSearchTests(TestServer server)
         await Seed.SourceAsync(db, embeddings, "documents", "d1", "v1", ("page 1", TextOnly));
         await Seed.SourceAsync(db, embeddings, "documents", "d2", "v1", ("page 1", VectorOnly));
         await Seed.SourceAsync(db, embeddings, "documents", "d3", "v1", ("page 1", Far));
-        var search = new KnowledgeSearch(db, new PassageEmbedder(embeddings));
+        var search = new KnowledgeSearch(db, new PassageEmbedder(embeddings), new OpenGate());
 
         var result = await search.SearchAsync(Scope(("d1", "v1"), ("d2", "v1"), ("d3", "v1")), "alpha beta", 10, CancellationToken.None);
 

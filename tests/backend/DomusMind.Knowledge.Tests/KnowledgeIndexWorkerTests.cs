@@ -71,7 +71,7 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
         var queue = new FakeQueue(jobs);
         var worker = new KnowledgeIndexWorker(
             queue, [new FakeContent(content ?? (_ => Bytes()))], extractor, new PassageChunker(),
-            new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System),
+            new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System, new OpenGate()),
             Options.Create(new KnowledgeOptions { ExtractionTimeLimit = limit ?? TimeSpan.FromSeconds(10) }));
         return (worker, queue, db, embeddings);
     }

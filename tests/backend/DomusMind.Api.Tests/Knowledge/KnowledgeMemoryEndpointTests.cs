@@ -40,19 +40,27 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
         public Task<bool> MayAcceptAsync(Guid memberId, CancellationToken cancellationToken) => Task.FromResult(memberId == AgentApiHost.Alice);
     }
 
-    private async Task<AgentApiHost> StartAsync() => await AgentApiHost.StartAsync(
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false)
+    {
+        var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
+        return await StartAsync(ledger, ledgerUnreadable);
+    }
+
+    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable) => await AgentApiHost.StartAsync(
         database,
         configureServices: services =>
         {
-            var configuration = new ConfigurationBuilder()
-                .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString }).Build();
+            var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
+            KnowledgeLedgerSupport.AddLedger(services, configuration);
             services.AddKnowledgeModule(configuration);
+            if (ledgerUnreadable) services.Replace(ServiceDescriptor.Scoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>());
             services.Replace(ServiceDescriptor.Scoped<IEmbeddingGenerator<string, Embedding<float>>, BrokenEmbeddings>());
             services.Replace(ServiceDescriptor.Singleton<IMemoryAcceptanceAuthority, OnlyAlice>());
         },
         configureApp: async app =>
         {
             app.MapKnowledgeEndpoints();
+            await KnowledgeLedgerSupport.MigrateAsync(app.Services);
             await KnowledgeModule.MigrateKnowledgeAsync(app.Services, CancellationToken.None);
         });
 
@@ -75,6 +83,21 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
     {
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    [Fact]
+    public async Task Memory_and_handoff_reads_answer_503_while_the_removal_ledger_is_unreadable()
+    {
+        await using var host = await StartAsync(ledgerUnreadable: true);
+        var session = await NewSessionAsync(host, AgentApiHost.Alice, "Compare the boiler quotes.");
+
+        var list = await host.Client.SendAsync(Agent(host, HttpMethod.Get, AgentMemory, session));
+        var web = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, WebMemory, AgentApiHost.Alice));
+        var handoff = await host.Client.SendAsync(Agent(host, HttpMethod.Get, $"{AgentHandoffs}/{Guid.NewGuid()}", session));
+
+        list.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        web.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        handoff.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]

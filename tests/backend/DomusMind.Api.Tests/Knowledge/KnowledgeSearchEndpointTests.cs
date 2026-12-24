@@ -53,22 +53,26 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 : [new("documents", "dishwasher-warranty", "v1")]);
     }
 
-    private async Task<AgentApiHost> StartAsync()
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false)
     {
+        var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
         var host = await AgentApiHost.StartAsync(
             database,
             configureServices: services =>
             {
-                var configuration = new ConfigurationBuilder()
-                    .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = database.ConnectionString }).Build();
+                var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
+                KnowledgeLedgerSupport.AddLedger(services, configuration);
                 services.AddKnowledgeModule(configuration);
+                if (ledgerUnreadable) services.AddScoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>();
                 services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>, WordEmbeddings>();
                 services.AddSingleton<IPermittedVersionSource, Permissions>();
             },
             configureApp: async app =>
             {
                 app.MapKnowledgeEndpoints();
+                await KnowledgeLedgerSupport.MigrateAsync(app.Services);
                 await KnowledgeModule.MigrateKnowledgeAsync(app.Services, CancellationToken.None);
+                if (ledgerUnreadable) return;
                 using var scope = app.Services.CreateScope();
                 var indexer = scope.ServiceProvider.GetRequiredService<PassageIndexer>();
                 await indexer.IndexAsync("documents", "boiler-contract", "v1",
@@ -83,6 +87,16 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
     {
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         return (await response.Content.ReadFromJsonAsync<SearchResult>())!;
+    }
+
+    [Fact]
+    public async Task Search_answers_503_on_both_routes_while_the_removal_ledger_is_unreadable()
+    {
+        await using var host = await StartAsync(ledgerUnreadable: true);
+
+        var web = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, WebPath, AgentApiHost.Alice, new SearchKnowledgeRequest("boiler", null)));
+
+        web.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
     }
 
     [Fact]
