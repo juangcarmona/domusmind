@@ -1,0 +1,18 @@
+// Polkit rule template for the DomusMind node program (ADR-0019, second enforcement of the node policy).
+// Install as /etc/polkit-1/rules.d/50-domusmind-node.rules and keep the unit list equal to the "restart-service"
+// entries of the node policy. Every other manage-units request from the node user is refused.
+polkit.addRule(function (action, subject) {
+    if (action.id !== "org.freedesktop.systemd1.manage-units" || subject.user !== "domusmind-node") {
+        return polkit.Result.NOT_HANDLED;
+    }
+
+    var allowedUnits = ["media-sync.service"];
+    var unit = action.lookup("unit");
+    var verb = action.lookup("verb");
+
+    if (verb === "restart" && allowedUnits.indexOf(unit) !== -1) {
+        return polkit.Result.YES;
+    }
+
+    return polkit.Result.NO;
+});

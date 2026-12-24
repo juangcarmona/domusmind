@@ -5,7 +5,7 @@ description: Accepted C4 component view of the node program that runs on each ma
 
 # Node program components (C4 level 3)
 
-**Accepted target, not current state.** Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+**Accepted target, built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for local development and tests only; nothing runs on a real machine.** Accepted by the owner on 24 December 2026 in [#445](https://github.com/juangcarmona/domusmind/issues/445). [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) records the decision. One node program runs on each machine; the Rust node observer keeps serving until this program gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 ```mermaid
 flowchart TB
@@ -59,11 +59,34 @@ The program runs as its own unprivileged user under systemd sandboxing: read-onl
 
 ## In the core
 
-The homes and operation module keeps the node registry, the requests waiting for each node, the operator's confirmation of each change and the observations with their age. Only the operator and the operator's own agents can create node requests. A reading is shown with its source and age; a node with no recent observation is unknown, never healthy, and a laptop that is often offline is shown as last seen.
+The Operation module (`DomusMind.Modules.Operation`, schema `operation`, [ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md)) keeps the node registry, the grants, the requests waiting for each node, the operator's confirmation of each change and the observations with their age. Only the operator and the operator's own agents can create node requests. A reading is shown with its source and age; a node with no recent observation is unknown, never healthy, and a laptop that is often offline is shown as last seen. The node learns nothing from the core except its own requests.
 
-## Not decided here
+Three route groups serve three kinds of caller:
 
-Who holds the authority that signs node certificates, the enrolment screens, the reading and action catalogue are designed when the node program is built ([#453](https://github.com/juangcarmona/domusmind/issues/453)). Windows and macOS need an equivalent of the systemd confinement before the program runs there.
+| Group | Caller | Gate | Use cases |
+| --- | --- | --- | --- |
+| `/api/operation` | The operator | Policy `OperationOperator` (role claim `operator`) | Register a node, create an enrolment token, disable a node, grant and revoke a capability, list nodes and capabilities, confirm a change |
+| `/api/agent/operation` | The operator's own agent | `IOperatorAgentGate`, default-deny | List nodes, request a reading, propose a change, request a confirmed change |
+| `/node/*` (`enrol`, `claim`, `results`) | A node | Mutual TLS on its own listener; certificate fingerprint maps to the node before any handler | Enrol, claim requests, report results |
+
+The agent group has no route that confirms a change: confirming is an operator call. Anyone the gate does not recognise as the operator's agent receives `can_only_observe` and no handler runs.
+
+### A change from proposal to run
+
+1. The agent proposes a change. The core returns the exact text (for example, restart one named service on one named node) and stores nothing. It refuses what could never run: not an action, node not enabled, no usable grant, arguments outside the catalogue.
+2. The operator confirms that text. The core records the confirmation only when the text equals the one it builds now.
+3. The agent requests the change with the confirmation. The core checks the node, action and arguments against the confirmation, that it is unused and younger than `Operation:ConfirmationLifetime` (ten minutes by default), and that the grant is still usable. It queues one request and marks the confirmation used in the same save.
+4. The node claims, guards, runs once and reports. An outcome the node cannot confirm is `Unknown` and nothing queues it again.
+
+## What is built and what remains
+
+Built and tested (see the [evidence of #453](../../../openspec/changes/issue-453-node-program/evidence.md)): the protocol and closed catalogue (five readings and `restart-service`), the fail-closed policy guard, readers, the action runner with an idempotency store, the reporter, JSON logs and a Prometheus textfile, mutual TLS identity, enrolment and the backoff poller, the Operation module with its migration and the three route groups, and an end-to-end test of the node program against the core on PostgreSQL. The native AOT binary links on the development machine.
+
+Remains, recorded in [section 11](../11-risks-and-technical-debt/README.md): certificate renewal, the real operator-agent gate that arrives with the agents host, operator screens, a configurable poll interval, lease renewal, observation retention, running the unit file and the polkit rule on a real machine, and the migration from the Rust observer ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+
+## Decided in the build
+
+The operator, not the core, holds the authority that signs node certificates; the core holds only the trust anchor. The reading and action catalogue is closed in `DomusMind.Node.Protocol`. Windows and macOS need an equivalent of the systemd confinement before the program runs there.
 
 <!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
 <!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->

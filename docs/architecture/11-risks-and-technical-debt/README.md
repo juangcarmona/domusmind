@@ -117,6 +117,27 @@ External calendars refresh only through the background worker and manual sync; t
 
 <!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:ba16ad06b77cfb02dcfcbee49418c1a7bf18251f91c4bf5858a6209cf87e59b4" -->
 
+## Node program and Operation module gaps — issue #453
+
+The node program and the Operation module are built for development and tests only; nothing runs on a real machine. The [node program components](../05-building-block-view/platform-node-components.md) view lists what is built. These gaps remain:
+
+- **Certificate renewal.** [ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md) says a certificate is renewed before it expires. The node only reports `domusmind_node_certificate_expiry_days`; renewal is not built.
+- **Operator-agent gate.** `IOperatorAgentGate` refuses every caller until the agents host supplies the agent principal of [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md). The agent route group is therefore reachable but refuses everyone, and the real gate is untested against a real agent token.
+- **Operator role.** The product model names no operator role. The operator group requires the role claim `operator`, the smallest reversible choice.
+- **No operator screens.** Registering nodes, tokens, grants and confirmations are API calls only. The change text is English only.
+- **Confirmation lifetime.** The model says the operator confirms once and states no lifetime. `Operation:ConfirmationLifetime` defaults to ten minutes. A confirmation is marked used with an EF concurrency token; no test races two requests.
+- **Leases.** The lease is fixed at five minutes (`Operation:LeaseDuration`); `RenewLease` is not built. Expired leases are swept when a node claims and when nodes are listed; there is no background service.
+- **Node endpoint binding.** Enabling `Operation:NodeEndpoint:Port` adds an explicit Kestrel `Listen`, which replaces URL binding. A host that binds its household endpoints through `ASPNETCORE_URLS` must also list them in Kestrel configuration. The endpoint is off by default.
+- **Observation retention.** Observations are kept without a limit.
+- **Poll interval.** The node polls every 30 seconds; the interval is not configurable.
+- **Revocation on the node.** The node does not check certificate revocation; it cannot reach a responder. The core refuses disabled and unknown certificates.
+- **Deployment files are tested as text.** The systemd unit and the polkit rule have not been loaded by systemd or polkit on a machine, and the system-call filter has not been exercised by a real run. `SystemctlUnitControl` is tested for argument building and failure paths only.
+- **Collectors.** The `.prom` textfile and the JSON log lines are tested for format; no Prometheus or Loki instance has read them.
+- **Migration.** The Rust node observer still serves; comparing its readings with this program and retiring it ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)) is an operator step. Windows and macOS have no confinement equivalent.
+
+<!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
+<!-- pdac:cite id="FR-NODE-OBSERVATIONS" digest="sha256:afba9caeea95b0eb38fadd41e6fb163fe599795b0bc6351304e1964f89db2b43" -->
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
