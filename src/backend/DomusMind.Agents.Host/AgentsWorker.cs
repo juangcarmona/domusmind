@@ -101,9 +101,14 @@ internal sealed class AgentsWorker(
         {
             outcome = await runner.RunAsync(claim, runCts.Token);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (runCts.IsCancellationRequested)
         {
             outcome = new RunOutcome.LeaseGone();
+        }
+        catch (OperationCanceledException)
+        {
+            // A timeout inside the model call cancels neither token: report it as a visible, retryable failure.
+            outcome = new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true);
         }
         finally
         {

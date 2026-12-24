@@ -255,3 +255,8 @@ Rebased onto the current `claude/epic-442-first-module` (53e58554): `git diff cl
 - **Architecture test** statement scan for `/api/agent/*` routes now stops at the next `.Map` as well, so a later route's policy cannot satisfy an earlier route.
 - **Docs.** `devops.md` says what a member sees when Ollama is not started (Inbox interpretation fails visibly; there is no `None` provider yet; gap) and that a repeated `Idempotency-Key` with different text returns the first request.
 - Validation: `dotnet build DomusMind.slnx --configuration Release`: 0 errors, 9 warnings (unchanged). Agents.Host 11 passed 1 skipped, Architecture 58 passed 1 skipped; the other projects passed before the last change set (Api 255, AppHost 20, Application 563, Analyzers 34, Domain 257, Infrastructure 414 passed 10 skipped, Platform 25) and none of them reference the changed files.
+
+## Stage fix round 3
+
+- **A model-call timeout is a visible failure, not a lost lease.** `AgentsWorker` maps an `OperationCanceledException` to `LeaseGone` only when the run's own token was cancelled (lease lost or host stopping). A timeout inside the model call cancels neither token, so it now ends the run as `Failed(model_unavailable, retryable: true)` and is reported to the core. The item is no longer left to wait for its lease to expire.
+- Validation: `dotnet build DomusMind.slnx --configuration Release -m:1 --disable-build-servers -nodeReuse:false`: 0 errors, 9 warnings (unchanged, all in `DomusMind.Deployment` and existing).
