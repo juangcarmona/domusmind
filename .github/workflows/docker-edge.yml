@@ -53,7 +53,7 @@ jobs:
 
       - name: Build and push DomusMind image
         id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: src/backend/DomusMind.Api/Dockerfile
@@ -83,7 +83,7 @@ jobs:
 
       - name: Install Aspire CLI
         run: |
-          dotnet tool install --global Aspire.Cli --version 13.6.1
+          dotnet tool install --global Aspire.Cli --version 13.6.5
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Generate installation bundle with Aspire
@@ -103,7 +103,7 @@ jobs:
             docker compose --file "$RUNNER_TEMP/domusmind-distribution/docker-compose.yaml" config --quiet
 
       - name: Publish commit release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.sha }}
           target_commitish: ${{ github.sha }}

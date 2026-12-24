@@ -49,6 +49,7 @@ export function DocumentIndexPanel({ familyId, documentId, automatic = false }: 
       controller.abort();
       window.clearTimeout(timer);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the effect must not re-run when the omitted dependency changes; owner: juangcarmona; review: 2027-03-31
   }, [busy, index?.state, index?.fileRevision, familyId, documentId, automatic]);
 
   async function setIndexed(enabled: boolean) {

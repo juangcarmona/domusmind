@@ -2,6 +2,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Initialization;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -91,32 +92,20 @@ public sealed class ExternalIdentityAccessTests
 
     private sealed class Fixture : IAsyncDisposable
     {
-        private readonly string _connection;
-        private readonly string _schema = "identity_" + Guid.NewGuid().ToString("N");
-        public DomusMindDbContext Db { get; private set; } = null!;
+        private readonly MigratedTestDatabase _database;
+        public DomusMindDbContext Db { get; }
         public ExternalIdentityAccess Access => new(Db, new SystemInitializationRepository(Db));
-        private Fixture(string connection) => _connection = connection;
-        public static async Task<Fixture> Create()
+        private Fixture(MigratedTestDatabase database)
         {
-            var f = new Fixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
-            await using var c = new NpgsqlConnection(f._connection);
-            await c.OpenAsync();
-            await using var cmd = c.CreateCommand();
-            cmd.CommandText = $"CREATE SCHEMA {f._schema}";
-            await cmd.ExecuteNonQueryAsync();
-            var connection = new NpgsqlConnectionStringBuilder(f._connection) { SearchPath = f._schema }.ConnectionString;
-            f.Db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options);
-            await f.Db.Database.MigrateAsync();
-            return f;
+            _database = database;
+            Db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
         }
+        public static async Task<Fixture> Create() =>
+            new(await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!));
         public async ValueTask DisposeAsync()
         {
             await Db.DisposeAsync();
-            await using var c = new NpgsqlConnection(_connection);
-            await c.OpenAsync();
-            await using var cmd = c.CreateCommand();
-            cmd.CommandText = $"DROP SCHEMA {_schema} CASCADE";
-            await cmd.ExecuteNonQueryAsync();
+            await _database.DisposeAsync();
         }
     }
 }

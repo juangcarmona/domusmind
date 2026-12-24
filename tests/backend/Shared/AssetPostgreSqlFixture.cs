@@ -15,8 +15,9 @@ namespace DomusMind.Tests.HouseholdAssets;
 
 public sealed class AssetPostgreSqlFixture : IAsyncLifetime
 {
-    private readonly string schema = $"asset_foundation_{Guid.NewGuid():N}";
     private string? adminConnection;
+    private string? schema;
+    private MigratedTestDatabase? database;
     public DbContextOptions<DomusMindDbContext> Options { get; private set; } = null!;
     public Guid UserId { get; } = Guid.NewGuid();
     public FamilyId FamilyId { get; } = FamilyId.New();
@@ -34,15 +35,26 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
     {
         adminConnection = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES");
         if (string.IsNullOrWhiteSpace(adminConnection)) return;
-        await using var admin = new NpgsqlConnection(adminConnection);
-        await admin.OpenAsync();
-        await using var create = admin.CreateCommand();
-        create.CommandText = $"CREATE SCHEMA \"{schema}\"";
-        await create.ExecuteNonQueryAsync();
-        var connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema }.ConnectionString;
+        // Only the latest model can come from the shared template; partial migrations need their own schema.
+        string connection;
+        if (targetMigration is null)
+        {
+            database = await MigratedTestDatabase.CreateAsync(adminConnection);
+            connection = database.ConnectionString;
+        }
+        else
+        {
+            schema = $"asset_foundation_{Guid.NewGuid():N}";
+            await using var admin = new NpgsqlConnection(adminConnection);
+            await admin.OpenAsync();
+            await using var create = admin.CreateCommand();
+            create.CommandText = $"CREATE SCHEMA \"{schema}\"";
+            await create.ExecuteNonQueryAsync();
+            connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema }.ConnectionString;
+        }
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options;
         await using var db = CreateContext();
-        await db.GetService<IMigrator>().MigrateAsync(targetMigration);
+        if (targetMigration is not null) await db.GetService<IMigrator>().MigrateAsync(targetMigration);
         var family = Family.Create(FamilyId, FamilyName.Create("Assets household"), "en", DateTime.UtcNow);
         family.AddMember(MemberId, MemberName.Create("Responsible member"), MemberRole.Adult, DateTime.UtcNow);
         var other = Family.Create(ForeignFamilyId, FamilyName.Create("Other household"), "en", DateTime.UtcNow);
@@ -59,6 +71,8 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         if (string.IsNullOrWhiteSpace(adminConnection)) return;
+        if (database is not null) await database.DisposeAsync();
+        if (schema is null) return;
         await using var admin = new NpgsqlConnection(adminConnection);
         await admin.OpenAsync();
         await using var drop = admin.CreateCommand();
