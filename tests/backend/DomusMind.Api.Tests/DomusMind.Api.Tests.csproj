@@ -25,6 +25,8 @@
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Api\DomusMind.Api.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Languages\DomusMind.Modules.Languages.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Mcp\DomusMind.Mcp.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
   </ItemGroup>
