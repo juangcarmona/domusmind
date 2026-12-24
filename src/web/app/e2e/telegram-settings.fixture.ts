@@ -166,6 +166,9 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
     const original = await page.evaluate(() => ({ theme: document.documentElement.getAttribute("data-theme"), lh: document.documentElement.getAttribute("data-lh-theme") }));
     for (const theme of ["light", "dark"]) {
       await page.evaluate(value => { document.documentElement.setAttribute("data-theme", value); document.documentElement.setAttribute("data-lh-theme", value); }, theme);
+      // Colour transitions would otherwise be sampled mid-flight and report blended, low-contrast colours.
+      await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; animation: none !important; }" });
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       const report = await new AxeBuilder({ page }).include(".telegram-settings").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
       await info.attach(`telegram-synthetic-${label}-${theme}-axe.json`, { body: JSON.stringify(report), contentType: "application/json" });
       expect(report.violations).toEqual([]);

@@ -246,6 +246,10 @@ Calendar subscription URLs are 256-bit random bearer secrets. Persistence contai
 
 The first migration under this policy clears legacy token-cache and access-token values that were previously stored without authenticated encryption. It retains calendar connections, feeds and imported entries. Members must authorize the same Microsoft account again; the connect handler replaces tokens on the existing connection. Changing the key later makes current caches unreadable and requires the same reconnect.
 
+## Architecture enforcement
+
+Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.
+
 ## Production identity
 
 [ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).

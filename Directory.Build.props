@@ -4,8 +4,22 @@
          audit warning fails the build. Suppress only with a narrow NoWarn that
          states reason, owner and review date next to it. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <MSBuildTreatWarningsAsErrors>true</MSBuildTreatWarningsAsErrors>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
   </PropertyGroup>
+
+  <!-- ADR-0024: every project gets the architecture analyzers; a new project inherits them with no edit. -->
+  <PropertyGroup>
+    <DomusMindAnalyzersAttached Condition="'$(DomusMindAnalyzersAttached)' == ''">true</DomusMindAnalyzersAttached>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(DomusMindAnalyzersAttached)' == 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)src/backend/DomusMind.ArchitectureAnalyzers/DomusMind.ArchitectureAnalyzers.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false"
+                      IsAspireProjectResource="false" />
+  </ItemGroup>
+
 </Project>

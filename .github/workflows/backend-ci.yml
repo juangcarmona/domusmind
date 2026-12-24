@@ -39,7 +39,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|scripts/check-module-baseline-only-shrinks\.sh$|Directory\.Build\.(props|targets)$|(.*/)?\.editorconfig$|\.globalconfig$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -139,6 +139,15 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
           restore-keys: nuget-${{ runner.os }}-
+
+      - name: Architecture analyzers reject the broken fixture
+        run: scripts/check-broken-architecture-fixture.sh
+
+      - name: The list of modules not yet moved only shrinks
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          scripts/check-module-baseline-only-shrinks.sh "origin/${{ github.base_ref }}"
 
       - name: Publish API
         run: |
