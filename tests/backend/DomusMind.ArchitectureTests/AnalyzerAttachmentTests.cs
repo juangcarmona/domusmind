@@ -19,6 +19,7 @@ public sealed class AnalyzerAttachmentTests
         var text = File.ReadAllText(props);
         text.Should().Contain(AnalyzerProject);
         text.Should().Contain("OutputItemType=\"Analyzer\"");
+        Regex.IsMatch(text, @"<RunAnalyzers(DuringBuild)?\s*>\s*false", RegexOptions.IgnoreCase).Should().BeFalse();
     }
 
     [Fact]
@@ -37,7 +38,7 @@ public sealed class AnalyzerAttachmentTests
     [Fact]
     public void No_project_or_build_file_opts_out_of_or_removes_the_analyzers()
     {
-        var removal = new Regex(@"<(Analyzer|ProjectReference)\s+Remove\s*=|DomusMindAnalyzersAttached", RegexOptions.CultureInvariant);
+        var removal = new Regex(@"<(Analyzer|ProjectReference)\s+(Remove|Update)\s*=|DomusMindAnalyzersAttached|<RunAnalyzers(DuringBuild)?\s*>\s*false", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
         var offenders = BuildFiles("*.csproj", "*.props", "*.targets")
             .Where(f => !Path.GetFileNameWithoutExtension(f).Equals(AnalyzerProject, StringComparison.Ordinal)
                      && !f.Equals(Path.Combine(RepositoryPaths.Root, "Directory.Build.props"), StringComparison.Ordinal))

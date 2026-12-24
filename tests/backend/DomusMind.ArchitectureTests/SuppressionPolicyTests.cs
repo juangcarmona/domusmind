@@ -10,11 +10,11 @@ public sealed partial class SuppressionPolicyTests
     [GeneratedRegex(@"^\|\s*(DMARCH\d{3})\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*(\d{4}-\d{2}-\d{2})\s*\|\s*$", RegexOptions.Multiline)]
     private static partial Regex RowPattern();
 
-    [GeneratedRegex(@"#\s*pragma\s+warning\s+(?:disable|restore)[^\r\n]*DMARCH", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"#[ \t]*pragma[ \t]+warning[ \t]+(?:disable|restore)(?:[^\r\n]*DMARCH|[ \t]*(?://[^\r\n]*)?(?=\r|\n|$))", RegexOptions.CultureInvariant)]
     private static partial Regex PragmaPattern();
 
     // [SuppressMessage("Category", "DMARCH001...", ..., Justification = "...")] up to the closing parenthesis of the attribute.
-    [GeneratedRegex(@"(?<assembly>assembly\s*:\s*)?SuppressMessage\(\s*""[^""]*""\s*,\s*""(?<rule>DMARCH\d{3})[^""]*""(?<rest>[^\]]*)\)\s*\]", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<assembly>(?:assembly|module)\s*:\s*)?SuppressMessage\(\s*""[^""]*""\s*,\s*""(?<rule>DMARCH\d{3})[^""]*""(?<rest>[^\]]*)\)\s*\]", RegexOptions.CultureInvariant)]
     private static partial Regex AttributePattern();
 
     [GeneratedRegex(@"Justification\s*=\s*""(?<text>[^""]*)""", RegexOptions.CultureInvariant)]
@@ -105,7 +105,7 @@ public sealed partial class SuppressionPolicyTests
                 var where = $"{suppression.Rule} in {Path.GetRelativePath(RepositoryPaths.Root, file)}";
                 if (suppression.AssemblyLevel)
                 {
-                    problems.Add($"{where}: assembly-level suppression; use the smallest scope");
+                    problems.Add($"{where}: assembly or module-level suppression; use the smallest scope");
                     continue;
                 }
 
@@ -140,9 +140,14 @@ public sealed partial class SuppressionPolicyTests
     {
         HasPragma("#pragma warning disable DMARCH001").Should().BeTrue();
         HasPragma("#pragma warning disable CS1591").Should().BeFalse();
+        HasPragma("#pragma warning disable").Should().BeTrue("a bare disable silences every rule");
+        HasPragma("#pragma warning disable // all\nclass A {}").Should().BeTrue();
+        HasPragma("#pragma warning disable\nclass A {}").Should().BeTrue();
+        HasPragma("#pragma warning restore CS1591").Should().BeFalse();
 
         var scoped = Attributes("[SuppressMessage(\"Design\", \"DMARCH001:x\", Justification = \"why; owner juan; 2027-01-01\")]");
         scoped.Should().ContainSingle().Which.Should().Be(new InSourceSuppression("DMARCH001", false, "why; owner juan; 2027-01-01"));
+        Attributes("[module: SuppressMessage(\"Design\", \"DMARCH002\", Justification = \"x\")]").Single().AssemblyLevel.Should().BeTrue();
         Attributes("[assembly: SuppressMessage(\"Design\", \"DMARCH002\", Justification = \"x\")]").Single().AssemblyLevel.Should().BeTrue();
 
         IsDowngrade("dotnet_diagnostic.DMARCH001.severity = none").Should().BeTrue();

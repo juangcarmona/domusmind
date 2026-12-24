@@ -39,7 +39,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|scripts/check-module-baseline-only-shrinks\.sh$|Directory\.Build\.(props|targets)$|(^|/)\.editorconfig$|\.globalconfig$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|scripts/check-module-baseline-only-shrinks\.sh$|Directory\.Build\.(props|targets)$|(.*/)?\.editorconfig$|\.globalconfig$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"

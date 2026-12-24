@@ -29,7 +29,7 @@ Branch `claude/epic-442-analyzers`, worktree `.claude/worktrees/epic-442-build`.
 | Domain references no framework or infrastructure package | Covered | `tests/backend/DomusMind.ArchitectureTests/DomainPurityTests.cs:21-33` |
 | Every command and query has exactly one registered handler | Covered | `tests/backend/DomusMind.ArchitectureTests/HandlerRegistrationTests.cs:33` |
 | `LoggerMessage` event IDs unique | Covered | `tests/backend/DomusMind.ArchitectureTests/LoggerMessageEventIdTests.cs:11` |
-| Every module project has analyzers attached | Covered by text checks plus the real broken-fixture builds (not an MSBuild item evaluation) | `AnalyzerAttachmentTests.cs` (single root Directory.Build.props, no Remove or opt-out); shared wiring `Directory.Build.props:9` |
+| Every module project has analyzers attached | Covered by text checks plus the real broken-fixture builds (not an MSBuild item evaluation) | `AnalyzerAttachmentTests.cs` (single root Directory.Build.props, no Remove, Update, opt-out or `RunAnalyzers=false`; a command-line `-p:RunAnalyzers=false` is not detectable here and stays an open gap); shared wiring `Directory.Build.props:9` |
 | Unmoved-module list only shrinks | Covered in CI only for pull requests | `ModuleBaselineTests.cs` checks the file equals the Application feature folders; `scripts/check-module-baseline-only-shrinks.sh` (CI step, pull requests) rejects added lines against the base branch. The test alone does not enforce shrinking. |
 | Existing violations fixed or narrowly suppressed | Partly: rules are module-scoped, so no violation is reported on layer projects | Register is empty; the existing non-conformance in `DomusMind.Application` (about 173 public handlers, 187 public commands and queries, multi-handler files) is recorded as debt in section 11 and is not reported by the analyzers |
 | `docs/devops.md` describes the checks | Covered | `docs/devops.md:16` and `:21` |
@@ -48,7 +48,7 @@ Branch `claude/epic-442-analyzers`, worktree `.claude/worktrees/epic-442-build`.
 | 2. Removal-ledger reconciliation (ADR-0027) | **Missing (recorded gap)** | `DeferredObligationTests.cs:14`, skipped: no module has removable content |
 | 2. Handler registration, LoggerMessage uniqueness, analyzers attached, shrinking baseline | Covered | See the acceptance checklist |
 | 3. Stable IDs, positive and negative fixtures, shown failing build | Covered | DMARCH001 to 006 in `ArchitectureRules.cs`; fixtures; `scripts/check-broken-architecture-fixture.sh` builds three real broken projects (against the real Application and Domain assemblies) and requires every rule ID |
-| 4. Narrow suppressions with rule, reason, owner, review date | Covered | `architecture/suppressions.md`; `SuppressionPolicyTests.cs` rejects pragma, assembly-level, `NoWarn`, per-rule and category-wide downgrades, requires a register row for rule and file and a justification repeating owner and review date |
+| 4. Narrow suppressions with rule, reason, owner, review date | Covered | `architecture/suppressions.md`; `SuppressionPolicyTests.cs` rejects `DMARCH` and bare pragma, assembly and module-level, `NoWarn`, per-rule and category-wide downgrades, requires a register row for rule and file and a justification repeating owner and review date |
 | 5. Rollout: module-scoped rules apply when modules move | Covered | `docs/architecture/08-crosscutting-concepts/architecture-enforcement.md`, Rollout section |
 
 ## Gaps and open items
