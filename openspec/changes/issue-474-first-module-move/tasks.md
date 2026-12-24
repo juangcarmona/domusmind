@@ -19,11 +19,11 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 3. Schema, DbContext and migration (Red: PostgreSQL migration tests)
 
-- [ ] 3.1 Red: PostgreSQL-gated tests with synthetic rows: core then module migration moves rows to `languages`, history table in `languages`, Down restores, empty database works, `HasPendingModelChanges` false for both contexts.
-- [ ] 3.2 Add `LanguagesDbContext`, configuration, design-time factory and the move migration; move reader and seed service onto it.
-- [ ] 3.3 Remove `SupportedLanguage` from `DomusMindDbContext`; generate the core migration, replace its body with an empty Up and Down, regenerate the snapshot.
-- [ ] 3.4 Order startup in `Program.cs`: core migrate, Languages migrate, Languages seed. Run the real `Program.cs` pipeline against PostgreSQL and request `/api/languages`.
-- [ ] 3.5 Architecture test: module DbContext maps only schema `languages`; module domain folder rule runs.
+- [x] 3.1 Red: PostgreSQL-gated tests with synthetic rows: core then module migration moves rows to `languages`, history table in `languages`, Down restores, empty database works, `HasPendingModelChanges` false for both contexts.
+- [x] 3.2 Add `LanguagesDbContext`, configuration, design-time factory and the move migration; move reader and seed service onto it.
+- [x] 3.3 Remove `SupportedLanguage` from `DomusMindDbContext`; generate the core migration, replace its body with an empty Up and Down, regenerate the snapshot.
+- [x] 3.4 Order startup in `Program.cs`: core migrate, Languages migrate, Languages seed. Run the real `Program.cs` pipeline against PostgreSQL and request `/api/languages`. (Done: real Program.cs against a fresh PostgreSQL database returned 200 with the 7 seeded languages and the unchanged OpenAPI entry.)
+- [x] 3.5 Architecture test: module DbContext maps only schema `languages` (LanguagesDbContextModelTests); core context no longer maps the table. The module domain-folder rule has no subject yet (the module has no Domain folder); recorded as a gap for the next module.
 
 ## 4. Documentation and gaps
 

@@ -1,10 +1,10 @@
-namespace DomusMind.Infrastructure.Languages;
+namespace DomusMind.Modules.Languages.Persistence;
 
 /// <summary>
 /// Reference data row for a language supported by the DomusMind product.
 /// Not a domain entity - infrastructure-level lookup table.
 /// </summary>
-public sealed class SupportedLanguage
+internal sealed class SupportedLanguage
 {
     /// <summary>BCP 47 language tag, e.g. "en", "fr", "zh".</summary>
     public string Code { get; init; } = default!;

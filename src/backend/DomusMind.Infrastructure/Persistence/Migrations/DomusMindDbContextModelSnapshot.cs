@@ -2953,51 +2953,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_shopping_proposals", (string)null);
                 });
 
-            modelBuilder.Entity("DomusMind.Infrastructure.Languages.SupportedLanguage", b =>
-                {
-                    b.Property<string>("Code")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("code");
-
-                    b.Property<string>("Culture")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("culture");
-
-                    b.Property<string>("DisplayName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("display_name");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_active");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_default");
-
-                    b.Property<string>("NativeDisplayName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("native_display_name");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("integer")
-                        .HasColumnName("sort_order");
-
-                    b.HasKey("Code");
-
-                    b.HasIndex("IsDefault")
-                        .HasDatabaseName("ix_supported_languages_is_default");
-
-                    b.ToTable("supported_languages", (string)null);
-                });
-
             modelBuilder.Entity("DomusMind.Infrastructure.Persistence.AssistantProviderRouteRecord", b =>
                 {
                     b.Property<Guid>("FamilyId")

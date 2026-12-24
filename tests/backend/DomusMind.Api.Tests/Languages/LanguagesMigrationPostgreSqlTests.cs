@@ -1,6 +1,7 @@
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Languages;
 using DomusMind.Modules.Languages.Contracts;
+using DomusMind.Modules.Languages.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -49,7 +50,7 @@ public sealed class LanguagesMigrationPostgreSqlTests
             new(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(ConnectionString).Options);
 
         public LanguagesDbContext Module() =>
-            new(new DbContextOptionsBuilder<LanguagesDbContext>().UseNpgsql(ConnectionString).Options);
+            new(LanguagesPersistence.Options(ConnectionString));
 
         public ServiceProvider Services()
         {

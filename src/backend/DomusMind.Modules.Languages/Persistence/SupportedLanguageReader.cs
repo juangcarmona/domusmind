@@ -1,14 +1,13 @@
 using DomusMind.Modules.Languages.Contracts;
-using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Infrastructure.Languages;
+namespace DomusMind.Modules.Languages.Persistence;
 
-public sealed class SupportedLanguageReader : ISupportedLanguageReader
+internal sealed class SupportedLanguageReader : ISupportedLanguageReader
 {
-    private readonly DomusMindDbContext _db;
+    private readonly LanguagesDbContext _db;
 
-    public SupportedLanguageReader(DomusMindDbContext db)
+    public SupportedLanguageReader(LanguagesDbContext db)
     {
         _db = db;
     }
