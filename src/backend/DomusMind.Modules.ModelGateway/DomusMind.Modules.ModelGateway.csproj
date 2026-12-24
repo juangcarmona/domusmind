@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Agents.Host.Tests" />
   </ItemGroup>
 
 </Project>

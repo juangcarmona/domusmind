@@ -17,11 +17,14 @@
     <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway/DomusMind.Modules.ModelGateway.csproj" />
     <Project Path="src/backend/DomusMind.Dev.ModelStub/DomusMind.Dev.ModelStub.csproj" />
+    <Project Path="src/backend/DomusMind.Agents.Host/DomusMind.Agents.Host.csproj" />
+    <Project Path="src/backend/DomusMind.ServiceDefaults/DomusMind.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/" />
   <Folder Name="/tests/backend/">
     <Project Path="tests/backend/DomusMind.AppHost.Tests/DomusMind.AppHost.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Api.Tests/DomusMind.Api.Tests.csproj" />
+    <Project Path="tests/backend/DomusMind.Agents.Host.Tests/DomusMind.Agents.Host.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Application.Tests/DomusMind.Application.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.ArchitectureAnalyzers.Tests/DomusMind.ArchitectureAnalyzers.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.ArchitectureTests/DomusMind.ArchitectureTests.csproj" />

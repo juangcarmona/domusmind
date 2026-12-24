@@ -82,6 +82,9 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public FakeTimeProvider? Clock { get; }
     public IServiceProvider Services => app.Services;
 
+    /// <summary>A handler that sends requests to this core in memory, for another program (the agents host) to call it.</summary>
+    public HttpMessageHandler CreateHandler() => app.GetTestServer().CreateHandler();
+
     public static async Task<AgentApiHost> StartAsync(
         AgentApiDatabase database,
         bool fakeClock = false,
