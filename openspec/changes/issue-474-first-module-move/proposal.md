@@ -4,7 +4,7 @@
 
 ## Why
 
-ADR-0023 gives each core module its own assembly, schema and DbContext, and ADR-0026 writes each use case as one file with its Minimal API endpoint. Issue #474 moves the 13 existing modules one per pull request. This change is the first move and must prove the pattern on the smallest module before the large ones (ADR-0023 decision 5; ADR-0020: replace one running part at a time, switch back possible).
+ADR-0023 gives each core module its own assembly, schema and DbContext, and ADR-0026 writes each use case as one file with its Minimal API endpoint. Issue #474 moves the 13 existing modules one per pull request. This change is the first move and proves the pattern on the smallest module before the large ones. That ordering comes from issue #474, not from ADR-0023 decision 5 (which names Knowledge first, then Documents, and moves other modules when next changed); ADR-0020 supports replacing one running part at a time with a way back.
 
 ## Module choice
 
@@ -45,14 +45,15 @@ None.
 | Cross-schema foreign keys | None exist for Languages; `families.primary_language` stays a plain code validated through the contract | ADR-0023 consequences (eleven relationships decided per move); ADR-0023 decision 3 (no module reads another's tables) |
 | Controllers vs endpoints | Minimal API in the use-case file; controller removed | ADR-0026 decisions 1, 2, 5 |
 | Migration mechanism and way back | `ALTER TABLE ... SET SCHEMA` keeps rows and constraints; Down sets the schema back; backup first | ADR-0023 decision 5 |
-| Migrations history | Table `languages.__ef_migrations_history` | ADR-0023 decision 3 |
+| Migrations history | Table `languages."__EFMigrationsHistory"` | ADR-0023 decision 3 |
 | Mediator and chain | Handler resolved by the same dispatchers and chain (logging, validation, handler); no transaction step yet | ADR-0001, ADR-0025 |
-| OpenAPI unchanged | Same path, verb, tag, anonymous access, response model | ADR-0026 consequences |
+| OpenAPI unchanged | Same path, verb, tag, anonymous access and schemas (names and properties). The documented 200 content types narrow from `text/plain, application/json, text/json` (controller default) to `application/json`, which is all the endpoint returns; the web app uses a hand-written client and is not affected | ADR-0026 consequences |
+| Where `SupportedLanguagesResponse` lives | In `.Contracts` although only the module endpoint uses it: it is the public HTTP contract, kept next to the item type it contains (decision taken for #474; ADR-0026 decision 1 would otherwise keep it in the use-case file) | ADR-0026 decision 1 |
 | Analyzer scope | Rules apply to `DomusMind.Modules.*` by assembly name; no change to the analyzer | architecture-enforcement section 08 |
 
 ## Docs silent: smallest reversible option, recorded as gaps
 
-- Testcontainers: existing PostgreSQL tests use `DOMUSMIND_TEST_POSTGRES` and a throwaway database per test; this change follows that pattern and does not add the Testcontainers package.
+- Testcontainers: the migration tests start a Testcontainers PostgreSQL server (pgvector image) by default, with a throwaway database per test; `DOMUSMIND_TEST_POSTGRES` points them at an existing server instead.
 - Project layout of a module (folders Domain, Application, Infrastructure inside one project) is taken from ADR-0023 decision 1; the Languages module has no domain code, so no Domain folder exists.
 - Where module migrations run: `Program.cs` migrates the core context, then each module context, in that order. A host-level module registration convention is not defined by the docs.
 - OpenAPI tag name for the endpoint: kept as the controller's, `Languages`.
@@ -72,4 +73,4 @@ Auth, Calendar, Chats and Telegram, Documents, Family, HouseholdAssets, Inbox, L
 
 ## Impact
 
-`DomusMind.Application`, `DomusMind.Infrastructure` (Languages folder, DbContext, configuration, a core migration and snapshot), `DomusMind.Api` (Program.cs, controller removed), `DomusMind.slnx`, `architecture/modules-not-yet-moved.txt`, tests (Application, Infrastructure, ArchitectureTests), sections 05, 08, 11.
+`DomusMind.Application`, `DomusMind.Infrastructure` (Languages folder, DbContext, configuration, a core migration and snapshot), `DomusMind.Api` (Program.cs, controller removed), `DomusMind.slnx`, `architecture/modules-not-yet-moved.txt`, tests (`DomusMind.Api.Tests` Languages tests, `DomusMind.Infrastructure.Tests` decorator-chain naming test, ArchitectureTests; the only Application test change is a namespace update), sections 05, 08, 11.

@@ -84,6 +84,10 @@ public sealed class LanguagesEndpointTests
         operation.Key.ToString().Should().Be("Get");
         operation.Value.Tags.Select(t => t.Name).Should().Equal("Languages");
         operation.Value.Responses.Should().ContainKey("200");
+        operation.Value.Responses["200"].Content.Keys.Should().Equal("application/json");
+        swagger.Components.Schemas["SupportedLanguagesResponse"].Properties.Keys.Should().Equal("languages");
+        swagger.Components.Schemas["SupportedLanguageItem"].Properties.Keys.Should()
+            .Equal("code", "culture", "displayName", "nativeDisplayName", "isDefault", "sortOrder");
         swagger.Components.Schemas.Keys.Should().Contain(["SupportedLanguagesResponse", "SupportedLanguageItem"]);
     }
 }

@@ -51,6 +51,28 @@ public sealed class LanguagesModuleTests
     }
 
     [Fact]
+    public void The_module_uses_only_the_messaging_abstractions_of_the_core()
+    {
+        // The module project references all of DomusMind.Application only to reach the messaging interfaces
+        // (section 11 records the gap). Until a messaging-abstractions assembly exists, this test keeps the
+        // module off core persistence, features, domain and shared contracts (ADR-0023 decision 3).
+        var forbidden = new[]
+        {
+            "DomusMind.Application.Features", "DomusMind.Application.Abstractions.Persistence", "IDomusMindDbContext",
+            "DomusMind.Domain", "DomusMind.Contracts", "DomusMind.Infrastructure"
+        };
+
+        var offenders = RepositoryPaths.SourceFiles(ModuleDir)
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal) && !f.Contains("\\Migrations\\", StringComparison.Ordinal))
+            .SelectMany(f => File.ReadAllLines(f)
+                .Where(line => forbidden.Any(t => line.Contains(t, StringComparison.Ordinal)))
+                .Select(line => Path.GetFileName(f) + ": " + line.Trim()))
+            .ToArray();
+
+        offenders.Should().BeEmpty("a module does not read core tables or core features (ADR-0023 decision 3)");
+    }
+
+    [Fact]
     public void Application_and_Family_depend_on_the_Contracts_assembly_only()
     {
         var application = References(Path.Combine(RepositoryPaths.Backend, "DomusMind.Application", "DomusMind.Application.csproj"));
