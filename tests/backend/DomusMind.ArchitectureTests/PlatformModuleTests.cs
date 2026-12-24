@@ -95,4 +95,24 @@ public sealed class PlatformModuleTests
         migrations.Should().NotBeEmpty();
         migrations.Should().OnlyContain(f => File.ReadAllText(f).Contains("protected override void Down", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void Every_route_under_api_agent_requires_an_AgentHost_policy_except_the_token_exchange()
+    {
+        // The anti-forgery boundary exempts /api/agent/* because the AgentHost scheme never accepts a cookie. That holds only while
+        // every route there is bound to an AgentHost policy, so a cookie-authenticated route cannot be added without failing here.
+        var routes = RepositoryPaths.SourceFiles(RepositoryPaths.Backend)
+            .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed )[\s\S])*)"))
+            .Select(m => (Route: m.Groups["route"].Value, Statement: m.Groups["statement"].Value))
+            .ToArray();
+
+        routes.Length.Should().BeGreaterThanOrEqualTo(5, "token, claim, heartbeat, complete and fail exist; a scan over none would pass vacuously");
+        foreach (var (route, statement) in routes)
+        {
+            var bound = statement.Contains("RequireAuthorization(AgentHostAuth.", StringComparison.Ordinal);
+            var tokenExchange = route == "/api/agent/token" && statement.Contains(".AllowAnonymous()", StringComparison.Ordinal);
+            (bound || tokenExchange).Should().BeTrue($"{route} must require an AgentHost policy (or be the token exchange)");
+        }
+    }
 }

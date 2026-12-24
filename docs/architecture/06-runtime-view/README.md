@@ -206,7 +206,7 @@ A signed-in member asks the agents something and gets the answer back through th
 2. The agents host holds a long poll on `POST /api/agent/work/claim` (client token, wait up to 25 seconds). `LISTEN`/`NOTIFY` wakes the poll; the claim uses `FOR UPDATE SKIP LOCKED`, sets a 30 second lease with a new generation and returns a work token that names the item and the generation.
 3. The host starts a heartbeat every 10 seconds, runs the agent, and its `IChatClient` calls `POST /v1/chat/completions` on the core with the work token.
 4. The model gateway checks that the item is still claimed at that generation, picks the first allowed configured endpoint that lists the model, calls it with the endpoint's own key and a 20 second bound, and writes a `models.model_calls` row without content.
-5. The host calls `complete` with the answer and the endpoint name and kind it read from the response headers. The member reads `GET /api/agent-requests/{id}`: `completed`, the answer and `answeredBy` (`stub` or `real`).
+5. The host calls `complete` with the answer text only. The core derives `answeredBy` itself from the last successful `models.model_calls` row of that item and lease generation, through `IModelAnswers` of the Model gateway Contracts assembly; a value sent by the host is ignored (ADR-0022 decision 3). The member reads `GET /api/agent-requests/{id}`: `completed`, the answer and `answeredBy` (`stub` or `real`, or null when the core recorded no successful model call).
 
 ### Failure Behavior
 

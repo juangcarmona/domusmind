@@ -27,10 +27,11 @@ public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateT
 
 public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 
-/// <summary>The model endpoint that answered. <paramref name="Kind"/> is one of <see cref="AnsweredByKinds"/>.</summary>
+/// <summary>The model endpoint that answered, as the core recorded it. <paramref name="Kind"/> is one of <see cref="AnsweredByKinds"/>.</summary>
 public sealed record AnsweredBy(string Endpoint, string Kind);
 
-public sealed record CompleteWorkRequest(string Answer, AnsweredBy? AnsweredBy);
+/// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
+public sealed record CompleteWorkRequest(string Answer);
 
 /// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
 public sealed record FailWorkRequest(string Code, bool Retryable);
@@ -41,6 +42,13 @@ public static class AgentOutcomeCodes
     public const string LeaseLost = "lease_lost";
     public const string AgentsUnavailable = "agents_unavailable";
     public const string NoAllowedEndpoint = "no_allowed_endpoint";
+}
+
+/// <summary>Limits the core enforces on what the host sends.</summary>
+public static class AgentLimits
+{
+    /// <summary>Longest answer the core accepts. The host shortens a longer one deliberately instead of losing the request.</summary>
+    public const int MaxAnswerLength = 20000;
 }
 
 public static class AnsweredByKinds

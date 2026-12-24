@@ -80,4 +80,42 @@ public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClas
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await host.ClaimAsync()).Should().BeNull("a refused request must not reach the queue");
     }
+
+    [Fact]
+    public async Task A_repeat_with_the_same_idempotency_key_returns_the_first_request_and_queues_nothing_more()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        var key = $"key-{Guid.NewGuid():N}";
+
+        async Task<Guid> Post(Guid member, string? idempotencyKey)
+        {
+            var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", member, new { text = "Which bins go out on Thursday?" });
+            if (idempotencyKey is not null) request.Headers.Add("Idempotency-Key", idempotencyKey);
+            var response = await host.Client.SendAsync(request);
+            response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return json.RootElement.GetProperty("id").GetGuid();
+        }
+
+        var first = await Post(AgentApiHost.Alice, key);
+        var repeat = await Post(AgentApiHost.Alice, key);
+        var otherMember = await Post(AgentApiHost.Brian, key);
+        var withoutKeyA = await Post(AgentApiHost.Alice, null);
+        var withoutKeyB = await Post(AgentApiHost.Alice, null);
+
+        repeat.Should().Be(first);
+        new[] { first, otherMember, withoutKeyA, withoutKeyB }.Distinct().Should().HaveCount(4, "a key is scoped to the member and no key means a new request");
+    }
+
+    [Fact]
+    public async Task An_idempotency_key_longer_than_the_limit_is_a_400()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        var request = host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, new { text = "Hello" });
+        request.Headers.Add("Idempotency-Key", new string('k', 101));
+
+        var response = await host.Client.SendAsync(request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
 }

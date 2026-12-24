@@ -12,8 +12,10 @@ internal sealed class ModelCallConfiguration : IEntityTypeConfiguration<ModelCal
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(x => x.ItemId).HasColumnName("item_id");
+        builder.Property(x => x.Generation).HasColumnName("generation").HasDefaultValue(0);
         builder.Property(x => x.EndpointName).HasColumnName("endpoint_name").HasMaxLength(128);
         builder.Property(x => x.EndpointKind).HasColumnName("endpoint_kind").HasMaxLength(16);
+        builder.Property(x => x.IsStub).HasColumnName("is_stub").HasDefaultValue(false);
         builder.Property(x => x.Model).HasColumnName("model").HasMaxLength(200).IsRequired();
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(32).IsRequired();
         builder.Property(x => x.UpstreamStatus).HasColumnName("upstream_status");

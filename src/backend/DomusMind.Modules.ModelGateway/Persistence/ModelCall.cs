@@ -8,8 +8,10 @@ internal sealed class ModelCall
 {
     public Guid Id { get; set; }
     public Guid ItemId { get; set; }
+    public int Generation { get; set; }
     public string? EndpointName { get; set; }
     public string? EndpointKind { get; set; }
+    public bool IsStub { get; set; }
     public string Model { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
     public int? UpstreamStatus { get; set; }

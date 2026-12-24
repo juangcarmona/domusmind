@@ -103,14 +103,14 @@ public sealed class AgentApiEndpointTests(AgentApiDatabase database) : IClassFix
     }
 
     [Fact]
-    public async Task Heartbeat_then_complete_shows_the_answer_and_who_gave_it_to_the_owner_and_a_repeat_is_idempotent()
+    public async Task Heartbeat_then_complete_shows_the_answer_without_an_origin_when_no_model_call_was_recorded_and_a_repeat_is_idempotent()
     {
         await using var host = await AgentApiHost.StartAsync(database);
         var id = await host.PostRequestAsync(AgentApiHost.Alice, "What is for dinner?");
         var claimed = (await host.ClaimAsync())!;
 
         var heartbeat = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/heartbeat", claimed.WorkToken));
-        var body = new CompleteWorkRequest("Pasta tonight.", new AnsweredBy("dev-stub", AnsweredByKinds.Stub));
+        var body = new CompleteWorkRequest("Pasta tonight.");
         var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete", claimed.WorkToken, body));
         var repeat = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete", claimed.WorkToken, body));
         var read = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{id}", AgentApiHost.Alice));
@@ -122,8 +122,8 @@ public sealed class AgentApiEndpointTests(AgentApiDatabase database) : IClassFix
         using var json = JsonDocument.Parse(await read.Content.ReadAsStringAsync());
         json.RootElement.GetProperty("status").GetString().Should().Be("completed");
         json.RootElement.GetProperty("answer").GetString().Should().Be("Pasta tonight.");
-        json.RootElement.GetProperty("answeredBy").GetProperty("kind").GetString().Should().Be("stub");
-        json.RootElement.GetProperty("answeredBy").GetProperty("endpoint").GetString().Should().Be("dev-stub");
+        json.RootElement.TryGetProperty("answeredBy", out var answeredBy).Should().BeTrue();
+        answeredBy.ValueKind.Should().Be(JsonValueKind.Null, "no model call was recorded for this claim, so the core names no endpoint");
     }
 
     [Fact]
@@ -172,7 +172,7 @@ public sealed class AgentApiEndpointTests(AgentApiDatabase database) : IClassFix
         second.Item.Generation.Should().Be(2, "an expired lease returns the item with a higher generation");
         var heartbeat = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/heartbeat", first.WorkToken));
         var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete", first.WorkToken,
-            new CompleteWorkRequest("Too late", null)));
+            new CompleteWorkRequest("Too late")));
         var fail = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/fail", first.WorkToken,
             new FailWorkRequest(AgentOutcomeCodes.ModelUnavailable, Retryable: true)));
 
@@ -206,7 +206,7 @@ public sealed class AgentApiEndpointTests(AgentApiDatabase database) : IClassFix
         var id = await host.PostRequestAsync(AgentApiHost.Alice, $"Please remember {marker}");
         var claimed = (await host.ClaimAsync())!;
         await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete", claimed.WorkToken,
-            new CompleteWorkRequest($"Noted {answerMarker}", new AnsweredBy("dev-stub", AnsweredByKinds.Stub))));
+            new CompleteWorkRequest($"Noted {answerMarker}")));
         await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{id}", AgentApiHost.Alice));
         await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Outsider, new { text = marker }));
 

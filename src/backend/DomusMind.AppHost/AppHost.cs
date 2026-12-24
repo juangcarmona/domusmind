@@ -21,7 +21,7 @@ var stubApiKey = builder.AddParameter("model-stub-api-key", Generated(), secret:
 var devPostgres = Path.GetFullPath(Path.Combine(builder.AppHostDirectory, "../../../infra/dev-postgres"));
 var postgres = builder.AddPostgres("postgres", password: postgresPassword)
     .WithImage("pgvector/pgvector")
-    .WithImageTag("pg17")
+    .WithImageTag("1.0.0-pg17")
     .WithPgAdmin(pgAdmin => pgAdmin.WithHostPort(builder.Configuration.GetValue("AppHost:PgAdminPort", 5050)))
     .WithBindMount(Path.Combine(devPostgres, "init.sh"), "/docker-entrypoint-initdb.d/10-init.sh", isReadOnly: true)
     .WithBindMount(Path.Combine(devPostgres, "init.sql"), "/dev-postgres/init.sql", isReadOnly: true)
@@ -104,7 +104,9 @@ var agentsHost = builder.AddDotnetProject("agents-host", "../DomusMind.Agents.Ho
     .WaitFor(agentsDb)
     .WaitFor(api);
 
-if (inboxProvider == "Ollama")
+// Opt-in (AppHost:StartOllama=true): the Ollama image and model are several gigabytes, and the Ollama integration was never
+// run under Aspire 17 as the default start. The default start does not need them; the stub answers agent requests.
+if (inboxProvider == "Ollama" && builder.Configuration.GetValue("AppHost:StartOllama", false))
 {
     var ollama = builder.AddOllama("ollama").WithImageTag("0.40.6").WithDataVolume();
     var inboxModel = ollama.AddModel(builder.Configuration["Inbox:Interpreter:Model"] ?? "llama3.2:3b");

@@ -92,8 +92,10 @@ internal static class ChatCompletion
             {
                 Id = Guid.NewGuid(),
                 ItemId = subject.ItemId,
+                Generation = subject.Generation,
                 EndpointName = endpoint?.Name,
                 EndpointKind = endpoint?.Kind.ToString(),
+                IsStub = endpoint?.IsStub ?? false,
                 Model = model.Length > 200 ? model[..200] : model,
                 Status = status,
                 UpstreamStatus = result?.StatusCode,

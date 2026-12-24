@@ -21,7 +21,7 @@ public sealed class DevPostgresRoleTests : IAsyncLifetime
         var sql = Path.Combine(RepositoryPaths.DevPostgres, "init.sql");
         File.Exists(script).Should().BeTrue("the init script is part of the repository");
         File.Exists(sql).Should().BeTrue("the init script is part of the repository");
-        container = new PostgreSqlBuilder("pgvector/pgvector:pg17")
+        container = new PostgreSqlBuilder("pgvector/pgvector:1.0.0-pg17")
             .WithEnvironment("DOMUSMIND_CORE_PASSWORD", CorePassword)
             .WithEnvironment("DOMUSMIND_AGENTS_PASSWORD", AgentsPassword)
             .WithBindMount(script, "/docker-entrypoint-initdb.d/10-init.sh", AccessMode.ReadOnly)

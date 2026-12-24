@@ -33,9 +33,10 @@ internal sealed class AgentsWorker(
             {
                 break;
             }
-            catch (Exception ex) when (ex is HttpRequestException or TimeoutException or OperationCanceledException or DbUpdateException)
+            catch (Exception ex)
             {
-                logger.LogWarning("The claim loop could not reach the core or the agents database ({ErrorType}); retrying.", ex.GetType().Name);
+                // Any failure of one claim (an unreachable core or database, a malformed body) is logged and retried; it must never end the host.
+                logger.LogWarning("The claim loop failed on one pass ({ErrorType}); retrying.", ex.GetType().Name);
                 await Task.Delay(options.Value.RetryDelay, stoppingToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
             }
         }
@@ -110,18 +111,43 @@ internal sealed class AgentsWorker(
             await heartbeat;
         }
 
-        if (leaseLost || outcome is RunOutcome.LeaseGone || stoppingToken.IsCancellationRequested)
+        try
         {
-            run.Status = stoppingToken.IsCancellationRequested && !leaseLost ? RunStatuses.Cancelled : RunStatuses.LeaseLost;
-            logger.LogWarning("Work item {ItemId} generation {Generation} ended without a report: {RunStatus}.", item.Id, item.Generation, run.Status);
+            if (leaseLost || outcome is RunOutcome.LeaseGone || stoppingToken.IsCancellationRequested)
+            {
+                run.Status = stoppingToken.IsCancellationRequested && !leaseLost ? RunStatuses.Cancelled : RunStatuses.LeaseLost;
+                logger.LogWarning("Work item {ItemId} generation {Generation} ended without a report: {RunStatus}.", item.Id, item.Generation, run.Status);
+            }
+            else
+            {
+                run.Status = await ReportAsync(claim, outcome, run, stoppingToken);
+            }
         }
-        else
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            run.Status = await ReportAsync(claim, outcome, run, stoppingToken);
+            run.Status = RunStatuses.Failed;
+            logger.LogWarning("The core did not accept the report for work item {ItemId} ({ErrorType}).", item.Id, ex.GetType().Name);
+            await TryFailAsync(claim);
         }
+        finally
+        {
+            if (run.Status == RunStatuses.Running) run.Status = RunStatuses.Cancelled;
+            run.FinishedAt = DateTimeOffset.UtcNow;
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+    }
 
-        run.FinishedAt = DateTimeOffset.UtcNow;
-        await db.SaveChangesAsync(CancellationToken.None);
+    /// <summary>Best effort after the core refused a completion: end the item with a code the member can read instead of leaving it to the lease.</summary>
+    private async Task TryFailAsync(ClaimWorkResponse claim)
+    {
+        try
+        {
+            await core.FailAsync(claim.WorkToken, claim.Item.Id, AgentOutcomeCodes.AgentsUnavailable, retryable: false, CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogWarning("Work item {ItemId} could not be failed either ({ErrorType}); its lease will expire.", claim.Item.Id, ex.GetType().Name);
+        }
     }
 
     private async Task<string> ReportAsync(ClaimWorkResponse claim, RunOutcome outcome, AgentRun run, CancellationToken cancellationToken)
@@ -132,7 +158,7 @@ internal sealed class AgentsWorker(
             case RunOutcome.Completed done:
                 run.PromptTokens = done.PromptTokens;
                 run.CompletionTokens = done.CompletionTokens;
-                var completed = await core.CompleteAsync(claim.WorkToken, item.Id, done.Answer, done.AnsweredBy, cancellationToken);
+                var completed = await core.CompleteAsync(claim.WorkToken, item.Id, done.Answer, cancellationToken);
                 logger.LogInformation("Completed work item {ItemId}.", item.Id);
                 return completed == LeaseCall.Lost ? RunStatuses.LeaseLost : RunStatuses.Completed;
             case RunOutcome.Failed failed:
@@ -150,7 +176,7 @@ internal sealed class AgentsWorker(
         {
             return await core.HeartbeatAsync(claim.WorkToken, claim.Item.Id, cancellationToken);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TimeoutException)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning("A heartbeat for work item {ItemId} did not reach the core ({ErrorType}).", claim.Item.Id, ex.GetType().Name);
             return LeaseCall.Accepted;

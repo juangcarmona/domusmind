@@ -16,6 +16,7 @@
     <Project Path="src/backend/DomusMind.Modules.Platform/DomusMind.Modules.Platform.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway/DomusMind.Modules.ModelGateway.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.ModelGateway.Contracts/DomusMind.Modules.ModelGateway.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Dev.ModelStub/DomusMind.Dev.ModelStub.csproj" />
     <Project Path="src/backend/DomusMind.Agents.Host/DomusMind.Agents.Host.csproj" />
     <Project Path="src/backend/DomusMind.ServiceDefaults/DomusMind.ServiceDefaults.csproj" />

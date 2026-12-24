@@ -6,6 +6,7 @@ using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Queue;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 
@@ -18,11 +19,16 @@ namespace DomusMind.Modules.Platform.Requests;
 internal static class CreateAgentRequest
 {
     public const int MaxTextLength = 4000;
+    public const int MaxIdempotencyKeyLength = 100;
+
+    /// <summary>Optional. A repeat with the same key from the same member returns the first request instead of queuing another (ADR-0018 decision 5).</summary>
+    public const string IdempotencyKeyHeader = "Idempotency-Key";
 
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
-        routes.MapPost("/api/agent-requests", async (NewAgentRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+        routes.MapPost("/api/agent-requests", async (
+                NewAgentRequest body, [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
-                var result = await dispatcher.Dispatch(new Command(body.Text), cancellationToken);
+                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey), cancellationToken);
                 return result.ToHttp(accepted => Results.Accepted($"/api/agent-requests/{accepted.Id}", accepted));
             })
             .RequireAuthorization()
@@ -32,7 +38,7 @@ internal static class CreateAgentRequest
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-    internal sealed record Command(string Text) : ICommand<CallResult<AcceptedAgentRequest>>;
+    internal sealed record Command(string Text, string? IdempotencyKey = null) : ICommand<CallResult<AcceptedAgentRequest>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -41,7 +47,9 @@ internal static class CreateAgentRequest
                 ? ValidationResult.Failure("agent_request.text_required")
                 : instance.Text.Length > MaxTextLength
                     ? ValidationResult.Failure("agent_request.text_too_long")
-                    : ValidationResult.Success());
+                    : instance.IdempotencyKey is { Length: > MaxIdempotencyKeyLength }
+                        ? ValidationResult.Failure("agent_request.idempotency_key_too_long")
+                        : ValidationResult.Success());
     }
 
     internal sealed class Handler(
@@ -64,12 +72,16 @@ internal static class CreateAgentRequest
                     AgentRequestPayload.Kind,
                     AgentRequestPayload.DefaultAgent,
                     AgentRequestPayload.Create(command.Text, member, household),
-                    Guid.NewGuid().ToString("N"),
+                    IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts),
                 cancellationToken);
             return CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(id.Value, AgentRequestStatuses.Queued));
         }
+
+        /// <summary>A client key is scoped to the member, so two members using the same key never meet. Without one, every call is new.</summary>
+        private static string IdempotencyKeyFor(Guid member, string? clientKey) =>
+            string.IsNullOrWhiteSpace(clientKey) ? Guid.NewGuid().ToString("N") : $"agent-request:{member:N}:{clientKey.Trim()}";
     }
 }
 

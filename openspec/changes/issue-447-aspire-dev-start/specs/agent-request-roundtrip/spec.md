@@ -20,6 +20,11 @@ The platform SHALL queue a household member's request to the agents in the core'
 - **WHEN** the configured endpoint is a real model endpoint
 - **THEN** the request ends `completed` and `answeredBy.kind` is `real`
 
+#### Scenario: The host cannot choose who answered
+
+- **WHEN** the agents host reports `real` after the core's own record shows a stub answered
+- **THEN** the member sees `answeredBy.kind` `stub`, because the core derives it from its record of the model calls
+
 #### Scenario: Another member cannot read the request
 
 - **WHEN** a different member asks for the request

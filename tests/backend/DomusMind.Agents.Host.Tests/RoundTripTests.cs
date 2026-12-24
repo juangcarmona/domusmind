@@ -71,6 +71,70 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
     }
 
     [Fact]
+    public async Task A_long_answer_is_shortened_on_purpose_and_the_request_completes()
+    {
+        var long_ = new FakeUpstream((_, _) => Task.FromResult(FakeUpstream.Json(
+            System.Net.HttpStatusCode.OK, FakeUpstream.ChatAnswer(new string('a', AgentLimits.MaxAnswerLength + 5000), "dev-stub-1"))));
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(Upstream: long_));
+        var id = await trip.Core.PostRequestAsync(trip.Member, "Tell me everything about the garden");
+        await trip.StartHostAsync();
+
+        var answer = await trip.WaitForStatusAsync(id, "completed");
+
+        var text = answer.GetProperty("answer").GetString()!;
+        text.Length.Should().Be(AgentLimits.MaxAnswerLength);
+        text.Should().EndWith("...");
+        (await WaitForRunAsync(id, "completed"))["finished_at"].Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_model_the_core_does_not_allow_fails_as_no_allowed_endpoint_and_is_not_retried()
+    {
+        var endpoint = new EndpointSetting("dev-stub", "http://stub.test/v1", ["another-model"], IsStub: true, ApiKey: RoundTrip.StubApiKey);
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(Endpoint: endpoint));
+        var id = await trip.Core.PostRequestAsync(trip.Member, "What is for dinner?");
+        await trip.StartHostAsync();
+
+        var answer = await trip.WaitForStatusAsync(id, "failed");
+
+        answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.NoAllowedEndpoint);
+        (await WaitForRunAsync(id, "failed"))["finished_at"].Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task A_503_that_is_not_the_gateway_is_model_unavailable_and_retried()
+    {
+        var proxy = new Func<HttpRequestMessage, HttpResponseMessage?>(request =>
+            request.RequestUri!.AbsolutePath.EndsWith("/v1/chat/completions", StringComparison.Ordinal)
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable) { Content = new StringContent("upstream overloaded") }
+                : null);
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(CoreFilter: proxy));
+        var id = await trip.Core.PostRequestAsync(trip.Member, "What is for dinner?");
+        await trip.StartHostAsync();
+
+        var answer = await trip.WaitForStatusAsync(id, "failed");
+
+        answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.ModelUnavailable);
+    }
+
+    [Fact]
+    public async Task A_completion_the_core_refuses_ends_the_run_row_and_the_item_with_a_visible_code()
+    {
+        var refusing = new Func<HttpRequestMessage, HttpResponseMessage?>(request =>
+            request.RequestUri!.AbsolutePath.EndsWith("/complete", StringComparison.Ordinal)
+                ? new HttpResponseMessage(System.Net.HttpStatusCode.BadRequest)
+                : null);
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(CoreFilter: refusing));
+        var id = await trip.Core.PostRequestAsync(trip.Member, "Plan a quiet Sunday");
+        await trip.StartHostAsync();
+
+        var answer = await trip.WaitForStatusAsync(id, "failed");
+
+        answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.AgentsUnavailable);
+        (await WaitForRunAsync(id, "failed"))["finished_at"].Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task With_no_host_the_request_expires_as_agents_unavailable()
     {
         await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(RequestDeadline: TimeSpan.FromSeconds(2)));

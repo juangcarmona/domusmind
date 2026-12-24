@@ -84,7 +84,8 @@ internal sealed record RoundTripOptions(
     HttpMessageHandler? Upstream = null,
     TimeSpan? RequestDeadline = null,
     EndpointSetting? Endpoint = null,
-    string Model = "dev-stub-1");
+    string Model = "dev-stub-1",
+    Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -154,7 +155,7 @@ internal sealed class RoundTrip : IAsyncDisposable
                 ["Agents:ClaimWait"] = "00:00:02",
                 ["Agents:RetryDelay"] = "00:00:00.200",
             });
-            builder.Services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => Core.CreateHandler()));
+            builder.Services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => options.CoreFilter is { } filter ? new FilteringHandler(filter, Core.CreateHandler()) : Core.CreateHandler()));
             builder.Logging.ClearProviders();
             builder.Logging.SetMinimumLevel(LogLevel.Trace);
             builder.Logging.AddProvider(HostLogs);
@@ -194,4 +195,11 @@ internal sealed class RoundTrip : IAsyncDisposable
         await stub.DisposeAsync();
         Activities.Dispose();
     }
+}
+
+/// <summary>Sits between the agents host and the core in a test: it may answer a request itself (a proxy error, a refusal) or pass it on.</summary>
+internal sealed class FilteringHandler(Func<HttpRequestMessage, HttpResponseMessage?> filter, HttpMessageHandler inner) : DelegatingHandler(inner)
+{
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+        filter(request) is { } answer ? Task.FromResult(answer) : base.SendAsync(request, cancellationToken);
 }

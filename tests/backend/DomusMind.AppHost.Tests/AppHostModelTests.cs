@@ -22,7 +22,7 @@ public sealed class AppHostModelTests
         var server = resources.OfType<PostgresServerResource>().Should().ContainSingle().Subject;
         var image = server.Annotations.OfType<ContainerImageAnnotation>().Single();
         image.Image.Should().Be("pgvector/pgvector");
-        image.Tag.Should().StartWith("pg17");
+        image.Tag.Should().Be("1.0.0-pg17", "the development image is pinned so the start is reproducible");
     }
 
     [Fact]

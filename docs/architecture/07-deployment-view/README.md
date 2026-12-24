@@ -136,7 +136,7 @@ Aspire provisions PostgreSQL (the pgvector image, with one database and one role
 | `DomusMind.Dev.ModelStub` | Aspire project resource `model-stub`; reached only by the core through `Models:Endpoints` | Development |
 | Web app source | Aspire Vite resource `web-app` | Development |
 | Database | Aspire PostgreSQL resource (pgvector image, databases `domusmind` and `agents`) with pgAdmin | Development |
-| Local model | Aspire Ollama resource with `llama3.2:3b` when selected; also offered as a model endpoint when `AppHost:AgentsOllamaModel` is set | Development |
+| Local model | Aspire Ollama resource with `llama3.2:3b` when `AppHost:StartOllama` is `true` (opt-in); also offered as a model endpoint when `AppHost:AgentsOllamaModel` is set | Development |
 | External interpreter | Configured OpenAI-compatible endpoint when selected | Development or self-hosted |
 
 ## Production identity

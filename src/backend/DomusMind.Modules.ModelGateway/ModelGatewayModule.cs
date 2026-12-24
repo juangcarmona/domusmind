@@ -1,5 +1,6 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Modules.ModelGateway.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public static class ModelGatewayModule
         services.AddHttpClient(UpstreamModelClient.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan);
         services.AddScoped<EndpointSelection>();
         services.AddScoped<UpstreamModelClient>();
+        services.AddScoped<IModelAnswers, ModelAnswers>();
         services.AddScoped<ICommandHandler<ChatCompletion.Command, GatewayResult>, ChatCompletion.Handler>();
         services.AddScoped<IValidator<ChatCompletion.Command>, ChatCompletion.Validator>();
         return services;

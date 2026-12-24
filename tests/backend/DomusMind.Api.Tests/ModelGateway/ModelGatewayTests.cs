@@ -48,7 +48,7 @@ public sealed class ModelGatewayTests(AgentApiDatabase database) : IClassFixture
         await using var host = await GatewayHost.StartAsync(database, upstream, [LocalA]);
         var (workToken, item) = await GatewayHost.ClaimedWorkAsync(host);
         var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{item}/complete", workToken,
-            new CompleteWorkRequest("Done.", new AnsweredBy("local-a", AnsweredByKinds.Real))));
+            new CompleteWorkRequest("Done.")));
         complete.EnsureSuccessStatusCode();
 
         var response = await host.Client.SendAsync(GatewayHost.Chat(host, workToken));
@@ -229,7 +229,9 @@ public sealed class ModelGatewayTests(AgentApiDatabase database) : IClassFixture
         row["completion_tokens"].Should().Be(3);
         row.Keys.Should().BeEquivalentTo(
             "id", "item_id", "endpoint_name", "endpoint_kind", "model", "status", "upstream_status", "duration_ms",
-            "prompt_tokens", "completion_tokens", "created_at");
+            "prompt_tokens", "completion_tokens", "created_at", "generation", "is_stub");
+        row["generation"].Should().Be(1);
+        row["is_stub"].Should().Be(false);
     }
 
     [Fact]
@@ -269,6 +271,51 @@ public sealed class ModelGatewayTests(AgentApiDatabase database) : IClassFixture
         (await host.Client.SendAsync(noMessages)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
         upstream.Calls.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task The_origin_shown_to_the_member_is_the_core_record_even_when_the_host_claims_real_after_a_stub_answer()
+    {
+        var upstream = FakeUpstream.Answering();
+        var stub = new EndpointSetting("dev-stub", "http://stub.test/v1", ["model-a"], IsStub: true);
+        await using var host = await GatewayHost.StartAsync(database, upstream, [stub], environment: "Development");
+        await host.PostRequestAsync(AgentApiHost.Alice, "What is for dinner?");
+        var claimed = (await host.ClaimAsync())!;
+        var item = claimed.Item.Id;
+        (await host.Client.SendAsync(GatewayHost.Chat(host, claimed.WorkToken))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var lie = host.WithBearer(HttpMethod.Post, $"/api/agent/work/{item}/complete", claimed.WorkToken);
+        lie.Content = new StringContent(
+            """{"answer":"Pasta tonight.","answeredBy":{"endpoint":"hosted-gpt","kind":"real"}}""", System.Text.Encoding.UTF8, "application/json");
+        var complete = await host.Client.SendAsync(lie);
+        var read = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{item}", AgentApiHost.Alice));
+
+        complete.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await read.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("answeredBy").GetProperty("kind").GetString().Should().Be(AnsweredByKinds.Stub);
+        json.RootElement.GetProperty("answeredBy").GetProperty("endpoint").GetString().Should().Be("dev-stub");
+    }
+
+    [Fact]
+    public async Task A_real_endpoint_is_shown_as_real_and_a_claim_without_a_successful_model_call_shows_no_origin()
+    {
+        var upstream = FakeUpstream.Answering();
+        await using var host = await GatewayHost.StartAsync(database, upstream, [LocalA]);
+        var (token, item) = await GatewayHost.ClaimedWorkAsync(host);
+        (await host.Client.SendAsync(GatewayHost.Chat(host, token))).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{item}/complete", token, new CompleteWorkRequest("Done.")))).EnsureSuccessStatusCode();
+
+        var answered = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{item}", AgentApiHost.Alice));
+
+        using var real = JsonDocument.Parse(await answered.Content.ReadAsStringAsync());
+        real.RootElement.GetProperty("answeredBy").GetProperty("kind").GetString().Should().Be(AnsweredByKinds.Real);
+        real.RootElement.GetProperty("answeredBy").GetProperty("endpoint").GetString().Should().Be("local-a");
+
+        var (skippedToken, skipped) = await GatewayHost.ClaimedWorkAsync(host);
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{skipped}/complete", skippedToken, new CompleteWorkRequest("No model was called.")))).EnsureSuccessStatusCode();
+        var none = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{skipped}", AgentApiHost.Alice));
+        using var unknown = JsonDocument.Parse(await none.Content.ReadAsStringAsync());
+        unknown.RootElement.GetProperty("answeredBy").ValueKind.Should().Be(JsonValueKind.Null);
+    }
 }
 
 internal static class RequestExtensions
@@ -278,4 +325,5 @@ internal static class RequestExtensions
         request.Headers.Authorization = null;
         return request;
     }
+
 }

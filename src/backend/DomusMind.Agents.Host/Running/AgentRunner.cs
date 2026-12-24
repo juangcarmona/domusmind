@@ -13,7 +13,7 @@ namespace DomusMind.Agents.Host.Running;
 /// <summary>How one run ended. A completed run carries the answer text; it is sent to the core and kept nowhere else.</summary>
 internal abstract record RunOutcome
 {
-    public sealed record Completed(string Answer, AnsweredBy? AnsweredBy, int PromptTokens, int CompletionTokens) : RunOutcome;
+    public sealed record Completed(string Answer, int PromptTokens, int CompletionTokens) : RunOutcome;
 
     public sealed record Failed(string Code, bool Retryable) : RunOutcome;
 
@@ -30,23 +30,22 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
 {
     public async Task<RunOutcome> RunAsync(ClaimWorkResponse claim, CancellationToken cancellationToken)
     {
-        var recorder = new AnsweredByRecorder();
         try
         {
             var text = JsonDocument.Parse(claim.Item.Input).RootElement.GetProperty("text").GetString() ?? string.Empty;
-            var agent = Build(claim.WorkToken, recorder, claim.Item.Agent);
+            var agent = Build(claim.WorkToken, claim.Item.Agent);
             var response = await agent.RunAsync(text, cancellationToken: cancellationToken);
             var answer = response.Text;
             if (string.IsNullOrWhiteSpace(answer)) return new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true);
             return new RunOutcome.Completed(
-                answer, recorder.AnsweredBy,
+                Shorten(answer),
                 (int)(response.Usage?.InputTokenCount ?? 0), (int)(response.Usage?.OutputTokenCount ?? 0));
         }
         catch (ClientResultException ex) when (ex.Status is 401 or 403 or 404 or 409)
         {
             return new RunOutcome.LeaseGone();
         }
-        catch (ClientResultException ex) when (ex.Status == 503)
+        catch (ClientResultException ex) when (ex.Status == 503 && GatewayErrorCode(ex) == AgentOutcomeCodes.NoAllowedEndpoint)
         {
             return new RunOutcome.Failed(AgentOutcomeCodes.NoAllowedEndpoint, Retryable: false);
         }
@@ -56,7 +55,7 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
         }
     }
 
-    private AIAgent Build(string workToken, AnsweredByRecorder recorder, string agentName)
+    private AIAgent Build(string workToken, string agentName)
     {
         var options = new OpenAIClientOptions
         {
@@ -64,7 +63,6 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
             Transport = new HttpClientPipelineTransport(factory.CreateClient(CoreClient.HttpClientName)),
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
         };
-        options.AddPolicy(recorder, PipelinePosition.PerCall);
         var chat = new OpenAIClient(new ApiKeyCredential(workToken), options)
             .GetChatClient(host.Value.Model)
             .AsIChatClient()
@@ -74,30 +72,25 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
         return new ChatClientAgent(chat, instructions: skills.Read(agentName), name: agentName);
     }
 
-    /// <summary>Reads which endpoint answered from the headers the core adds to a successful answer. No content passes through it.</summary>
-    private sealed class AnsweredByRecorder : PipelinePolicy
+    /// <summary>The code in the gateway's JSON error body, or null when the body is missing or is not the gateway's (a proxy, an overloaded core).</summary>
+    private static string? GatewayErrorCode(ClientResultException exception)
     {
-        public AnsweredBy? AnsweredBy { get; private set; }
-
-        public override void Process(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+        try
         {
-            ProcessNext(message, pipeline, currentIndex);
-            Record(message);
+            if (exception.GetRawResponse()?.Content is not { } content) return null;
+            using var json = JsonDocument.Parse(content);
+            return json.RootElement.GetProperty("error").GetProperty("code").GetString();
         }
-
-        public override async ValueTask ProcessAsync(PipelineMessage message, IReadOnlyList<PipelinePolicy> pipeline, int currentIndex)
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or ArgumentException)
         {
-            await ProcessNextAsync(message, pipeline, currentIndex).ConfigureAwait(false);
-            Record(message);
+            return null;
         }
+    }
 
-        private void Record(PipelineMessage message)
-        {
-            if (message.Response is { } response
-                && response.Headers.TryGetValue(ModelGatewayHeaders.Endpoint, out var endpoint)
-                && response.Headers.TryGetValue(ModelGatewayHeaders.AnsweredBy, out var kind)
-                && endpoint is not null && kind is not null)
-                AnsweredBy = new AnsweredBy(endpoint, kind);
-        }
+    /// <summary>The core refuses an answer longer than its limit, which would end the request as a lease loss. A long answer is cut on purpose and marked.</summary>
+    internal static string Shorten(string answer)
+    {
+        const string Mark = "...";
+        return answer.Length <= AgentLimits.MaxAnswerLength ? answer : answer[..(AgentLimits.MaxAnswerLength - Mark.Length)] + Mark;
     }
 }

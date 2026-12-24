@@ -56,6 +56,7 @@ internal sealed class AgentTokens(IOptions<AgentHostOptions> options, TimeProvid
             if (node["exp"]!.GetValue<long>() <= clock.GetUtcNow().ToUnixTimeSeconds()) return null;
             var type = node["typ"]!.GetValue<string>();
             var client = node["sub"]!.GetValue<string>();
+            if (!Same(client, Settings.ClientId)) return null;
             if (type == AgentTokenTypes.Client) return new AgentTokenClaims(type, client, null, null);
             if (type != AgentTokenTypes.Work) return null;
             return new AgentTokenClaims(type, client, new WorkItemId(Guid.Parse(node["item"]!.GetValue<string>())), node["gen"]!.GetValue<int>());
