@@ -31,6 +31,7 @@
     <Project Path="tests/backend/DomusMind.ArchitectureTests/DomusMind.ArchitectureTests.csproj" />
     <Project Path="tests/backend/DomusMind.Domain.Tests/DomusMind.Domain.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Infrastructure.Tests/DomusMind.Infrastructure.Tests.csproj" />
+    <Project Path="tests/backend/DomusMind.Knowledge.Tests/DomusMind.Knowledge.Tests.csproj" />
     <Project Path="tests/backend/DomusMind.Platform.Tests/DomusMind.Platform.Tests.csproj" />
   </Folder>
 </Solution>
