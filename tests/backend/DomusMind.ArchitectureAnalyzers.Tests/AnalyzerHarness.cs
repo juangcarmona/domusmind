@@ -69,6 +69,12 @@ internal static class AnalyzerHarness
             BaseReferences.Concat(extraReferences),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
+        var compileErrors = compilation.GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error)
+            .Select(d => d.ToString())
+            .ToArray();
+        Assert.True(compileErrors.Length == 0, "The fixture does not compile: " + string.Join(Environment.NewLine, compileErrors));
+
         var diagnostics = await compilation
             .WithAnalyzers([new TAnalyzer()])
             .GetAnalyzerDiagnosticsAsync();

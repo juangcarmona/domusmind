@@ -13,16 +13,16 @@ description: The Roslyn analyzers, architecture tests, suppression policy and ro
 
 | ID | Rule | Scope today |
 | --- | --- | --- |
-| DMARCH001 | Commands and queries are not public; handlers are `internal sealed` ([ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies |
+| DMARCH001 | Commands and queries are not visible outside the assembly and handlers are `internal sealed` or nested non-public and sealed, judged by effective accessibility so types nested in a use-case class are checked ([ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md); [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies |
 | DMARCH002 | A module references another module only through its `.Contracts` assembly. | Module assemblies |
-| DMARCH003 | Domain entities and aggregates are not public outside their module. | Module assemblies |
-| DMARCH004 | API and contract types never expose a domain type, including through members, base types, interfaces and generic arguments. | `DomusMind.Api`, `DomusMind.Contracts` and module `.Contracts` assemblies |
+| DMARCH003 | Domain entities and aggregates are not visible outside their module assembly (effective accessibility, nested types included). | Module assemblies |
+| DMARCH004 | API and contract types never expose a domain type, including through members, base types, interfaces, generic arguments and constraints, and delegate signatures. | `DomusMind.Api`, `DomusMind.Mcp`, `DomusMind.Contracts` and module `.Contracts` assemblies |
 | DMARCH005 | No controllers in a module assembly. | Module assemblies |
 | DMARCH006 | A use-case file holds exactly one handler. | Module assemblies |
 
-A module assembly is `DomusMind.Modules.<Name>` (its `.Contracts` assembly is not a module implementation). Today only layer projects exist, so rules 001 to 003, 005 and 006 are vacuous for existing code and start to apply to a module in the change that moves it into its own assembly ([ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md)). DMARCH004 applies now and found no violation.
+A module assembly is `DomusMind.Modules.<Name>` (its `.Contracts` assembly is not a module implementation). Today only layer projects exist, so rules 001 to 003, 005 and 006 do not run on existing code and start to apply to a module in the change that moves it into its own assembly ([ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md)). The scope is deliberate: `DomusMind.Api` controllers need public commands, and [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) makes the change per module. This is not a claim that the existing code conforms. `DomusMind.Application` holds public handlers and commands, and some files with several handlers; this is recorded as known debt in [section 11](../11-risks-and-technical-debt/README.md). DMARCH004 applies now and found no violation in the API, MCP and contract projects.
 
-Each rule has a positive and a negative compiler fixture in `tests/backend/DomusMind.ArchitectureAnalyzers.Tests`. A deliberately broken project, `tests/architecture-fixtures/BrokenFixture`, is outside `DomusMind.slnx`. The backend CI step runs `scripts/check-broken-architecture-fixture.sh`, which passes only if building it fails with DMARCH001 and DMARCH006.
+Each rule has a positive and a negative compiler fixture in `tests/backend/DomusMind.ArchitectureAnalyzers.Tests`. Deliberately broken projects under `tests/architecture-fixtures` are outside `DomusMind.slnx` and reference the real Application and Domain assemblies: `BrokenFixture` (DMARCH001 including a nested type, 003, 005, 006), `BrokenContractsFixture` (DMARCH004) and `BrokenReferenceFixture` (DMARCH002, a module referencing another module's implementation). The backend CI step runs `scripts/check-broken-architecture-fixture.sh`, which passes only if each build fails with its expected rule IDs. The fixture harness also fails a fixture that does not compile, so a typo cannot pass as a clean case.
 
 ## Architecture tests
 
@@ -31,13 +31,13 @@ Each rule has a positive and a negative compiler fixture in `tests/backend/Domus
 - the domain references no framework or infrastructure package;
 - every command and query has exactly one registered handler;
 - `LoggerMessage` event IDs are unique across the solution;
-- the analyzers are attached and no backend project opts out;
-- the checked-in list [`architecture/modules-not-yet-moved.txt`](../../../architecture/modules-not-yet-moved.txt) only shrinks;
+- the analyzers are attached: the root `Directory.Build.props` is the only Directory.Build file, and no project or build file removes the analyzer or opts out;
+- the checked-in list [`architecture/modules-not-yet-moved.txt`](../../../architecture/modules-not-yet-moved.txt) equals the feature folders still in `DomusMind.Application`; that it only shrinks is checked in CI by `scripts/check-module-baseline-only-shrinks.sh`, which rejects added lines against the base branch;
 - a module DbContext maps only its own schema, and module domain folders reference no framework namespace (vacuous until a module exists).
 
 ## Suppression policy
 
-A violation is fixed. If a fix is a broad refactor owned by a later issue, the smallest scope is suppressed with `[SuppressMessage]` whose justification holds reason, owner and review date, and the suppression is listed in [`architecture/suppressions.md`](../../../architecture/suppressions.md). Tests fail on a blanket `NoWarn` or severity downgrade for `DMARCH*`, on an in-source suppression missing from the register, and on a review date in the past. The register is empty.
+A violation is fixed. If a fix is a broad refactor owned by a later issue, the smallest scope is suppressed with `[SuppressMessage]` whose justification holds reason, owner and review date, and the suppression is listed in [`architecture/suppressions.md`](../../../architecture/suppressions.md). Tests fail on a `#pragma warning` for `DMARCH*`, on an assembly-level `[SuppressMessage]`, on a `[SuppressMessage]` whose file and rule are not in a register row or whose justification does not repeat the row's owner and review date, on a `NoWarn`, a `dotnet_diagnostic.DMARCH*` downgrade or a category-wide `dotnet_analyzer_diagnostic` downgrade, and on a review date in the past. DMARCH002 reports at the first source file of the assembly, because a reference has no better location. The register is empty because nothing is suppressed, not because the rules ran on all code.
 
 ## Rollout
 
@@ -47,4 +47,4 @@ Each module issue enables the module-scoped rules by moving the module into its 
 
 - The baseline file and suppression register live in `architecture/` at the repository root with the row format `| DMARCH### | location | reason | owner | yyyy-MM-dd |`; the ADR does not fix a location or format.
 - Rule numbering and the scoping by assembly-name pattern are set here; the ADR lists the rules without IDs.
-- The tests for the logging marker (marker text in no log or trace) and for removal-ledger reconciliation are skipped as recorded gaps until the [ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) request pipeline and ledger code exist.
+- The test for the logging marker (marker text in no log or trace) is skipped as a recorded gap until the [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) decorator chain exists; the removal-ledger reconciliation test waits for the [ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) ledger content. Both are listed in [section 11](../11-risks-and-technical-debt/README.md).

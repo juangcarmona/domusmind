@@ -1,8 +1,14 @@
+using System.Text.RegularExpressions;
+
 namespace DomusMind.ArchitectureTests;
 
 public sealed class AnalyzerAttachmentTests
 {
     private const string AnalyzerProject = "DomusMind.ArchitectureAnalyzers";
+
+    private static IEnumerable<string> BuildFiles(params string[] patterns) =>
+        patterns.SelectMany(p => Directory.EnumerateFiles(RepositoryPaths.Root, p, SearchOption.AllDirectories))
+            .Where(f => !RepositoryPaths.IsExcluded(f));
 
     [Fact]
     public void A_shared_Directory_Build_props_attaches_the_analyzers()
@@ -16,12 +22,27 @@ public sealed class AnalyzerAttachmentTests
     }
 
     [Fact]
-    public void No_backend_project_opts_out_of_the_analyzers_except_the_analyzer_project()
+    public void No_other_Directory_Build_file_can_detach_the_root_one()
     {
-        var offenders = RepositoryPaths.BackendProjects()
-            .Where(p => !Path.GetFileNameWithoutExtension(p).Equals(AnalyzerProject, StringComparison.Ordinal))
-            .Where(p => File.ReadAllText(p).Contains("DomusMindAnalyzersAttached", StringComparison.Ordinal))
-            .Select(p => Path.GetRelativePath(RepositoryPaths.Root, p))
+        // A nested Directory.Build.props stops MSBuild from importing the root file; a .targets file can remove items.
+        var offenders = BuildFiles("Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props")
+            .Where(f => !f.Equals(Path.Combine(RepositoryPaths.Root, "Directory.Build.props"), StringComparison.Ordinal)
+                     && !Path.GetFileName(f).Equals("Directory.Packages.props", StringComparison.Ordinal))
+            .Select(f => Path.GetRelativePath(RepositoryPaths.Root, f))
+            .ToArray();
+
+        offenders.Should().BeEmpty("only the root Directory.Build.props may exist, so no project can lose the analyzers");
+    }
+
+    [Fact]
+    public void No_project_or_build_file_opts_out_of_or_removes_the_analyzers()
+    {
+        var removal = new Regex(@"<(Analyzer|ProjectReference)\s+Remove\s*=|DomusMindAnalyzersAttached", RegexOptions.CultureInvariant);
+        var offenders = BuildFiles("*.csproj", "*.props", "*.targets")
+            .Where(f => !Path.GetFileNameWithoutExtension(f).Equals(AnalyzerProject, StringComparison.Ordinal)
+                     && !f.Equals(Path.Combine(RepositoryPaths.Root, "Directory.Build.props"), StringComparison.Ordinal))
+            .Where(f => removal.IsMatch(File.ReadAllText(f)))
+            .Select(f => Path.GetRelativePath(RepositoryPaths.Root, f))
             .ToArray();
 
         offenders.Should().BeEmpty();

@@ -34,7 +34,7 @@ internal static class TypeFacts
 
     /// <summary>Assemblies whose public surface is HTTP or contract surface (DMARCH004).</summary>
     public static bool IsApiSurfaceAssembly(string? assemblyName) =>
-        assemblyName is "DomusMind.Api" or "DomusMind.Contracts"
+        assemblyName is "DomusMind.Api" or "DomusMind.Contracts" or "DomusMind.Mcp"
         || (IsModuleAssembly(assemblyName) && IsContractsAssembly(assemblyName!));
 
     public static bool IsDomainNamespace(INamespaceSymbol? ns)

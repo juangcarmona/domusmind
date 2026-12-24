@@ -2,7 +2,6 @@ using System.Collections.Immutable;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace DomusMind.ArchitectureAnalyzers;
@@ -42,12 +41,12 @@ public sealed class DomainTypeExposureAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        foreach (var baseType in DeclaredBaseTypes(context, type))
+        foreach (var baseType in DeclaredBaseTypes(type))
         {
             Check(context, type, baseType, type.Locations[0], "base type");
         }
 
-        foreach (var member in type.GetMembers().Where(m => !m.IsImplicitlyDeclared || m.Kind == SymbolKind.Property))
+        foreach (var member in type.GetMembers().Where(m => !m.IsImplicitlyDeclared || m.Kind == SymbolKind.Property || m.Name == "Invoke"))
         {
             if (member.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Protected or Accessibility.ProtectedOrInternal))
             {
@@ -61,25 +60,21 @@ public sealed class DomainTypeExposureAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    // Read from the base list so an invalid base (for example a sealed type) is still checked.
-    private static IEnumerable<ITypeSymbol> DeclaredBaseTypes(SymbolAnalysisContext context, INamedTypeSymbol type)
+    private static IEnumerable<ITypeSymbol> DeclaredBaseTypes(INamedTypeSymbol type)
     {
-        foreach (var reference in type.DeclaringSyntaxReferences)
+        if (type.BaseType is { SpecialType: not SpecialType.System_Object } baseType)
         {
-            if (reference.GetSyntax(context.CancellationToken) is not BaseTypeDeclarationSyntax { BaseList: { } list })
-            {
-                continue;
-            }
+            yield return baseType;
+        }
 
-            var model = context.Compilation.GetSemanticModel(reference.SyntaxTree);
-            foreach (var entry in list.Types)
-            {
-                var resolved = model.GetTypeInfo(entry.Type, context.CancellationToken).Type;
-                if (resolved is not null)
-                {
-                    yield return resolved;
-                }
-            }
+        foreach (var iface in type.Interfaces)
+        {
+            yield return iface;
+        }
+
+        foreach (var constraint in type.TypeParameters.SelectMany(t => t.ConstraintTypes))
+        {
+            yield return constraint;
         }
     }
 
@@ -97,9 +92,10 @@ public sealed class DomainTypeExposureAnalyzer : DiagnosticAnalyzer
             case IEventSymbol e:
                 yield return e.Type;
                 break;
-            case IMethodSymbol m when m.MethodKind is MethodKind.Ordinary or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion:
+            case IMethodSymbol m when m.MethodKind is MethodKind.Ordinary or MethodKind.Constructor or MethodKind.UserDefinedOperator or MethodKind.Conversion or MethodKind.DelegateInvoke:
                 if (m.MethodKind != MethodKind.Constructor) yield return m.ReturnType;
                 foreach (var parameter in m.Parameters) yield return parameter.Type;
+                foreach (var constraint in m.TypeParameters.SelectMany(t => t.ConstraintTypes)) yield return constraint;
                 break;
         }
     }

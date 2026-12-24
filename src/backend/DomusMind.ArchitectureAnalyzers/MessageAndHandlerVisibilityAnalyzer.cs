@@ -36,16 +36,11 @@ public sealed class MessageAndHandlerVisibilityAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (type.ContainingType is not null)
-        {
-            return;
-        }
-
-        if (TypeFacts.IsMessage(type) && type.DeclaredAccessibility == Accessibility.Public)
+        if (TypeFacts.IsMessage(type) && TypeFacts.IsExternallyVisible(type))
         {
             Report(context, type, $"Command or query '{type.Name}' must not be public.");
         }
-        else if (TypeFacts.IsHandler(type) && (type.DeclaredAccessibility != Accessibility.Internal || !type.IsSealed))
+        else if (TypeFacts.IsHandler(type) && (TypeFacts.IsExternallyVisible(type) || !type.IsSealed))
         {
             Report(context, type, $"Handler '{type.Name}' must be internal sealed.");
         }

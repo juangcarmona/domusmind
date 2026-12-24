@@ -17,7 +17,8 @@ public sealed class OneHandlerPerFileAnalyzer : DiagnosticAnalyzer
         messageFormat: "{0}",
         category: ArchitectureRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 

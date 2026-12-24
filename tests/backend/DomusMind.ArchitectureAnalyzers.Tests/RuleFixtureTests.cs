@@ -52,7 +52,7 @@ public sealed class RuleFixtureTests
         var ids = await AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, Usings + """
             internal sealed record GetTaskQuery(int Id) : IQuery<string>;
             public sealed class GetTaskHandler : IQueryHandler<GetTaskQuery, string>
-            { public Task<string> Handle(GetTaskQuery query, CancellationToken ct) => Task.FromResult(""); }
+            { Task<string> IQueryHandler<GetTaskQuery, string>.Handle(GetTaskQuery query, CancellationToken ct) => Task.FromResult(""); }
             """);
         ids.Should().Equal(ArchitectureRules.MessagesAndHandlersInternal);
     }
@@ -75,6 +75,100 @@ public sealed class RuleFixtureTests
             public sealed record CreateTaskCommand(string Title) : ICommand<int>;
             """);
         ids.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Dmarch001_NestedPublicCommandAndHandlerInUseCaseClass_AreReported()
+    {
+        var ids = await AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, Usings + """
+            public static class CreateEntry
+            {
+                public sealed record Command(string Title) : ICommand<int>;
+                public sealed class Handler : ICommandHandler<Command, int>
+                { public Task<int> Handle(Command command, CancellationToken ct) => Task.FromResult(1); }
+            }
+            """);
+        ids.Should().Equal(ArchitectureRules.MessagesAndHandlersInternal, ArchitectureRules.MessagesAndHandlersInternal);
+    }
+
+    [Fact]
+    public async Task Dmarch001_NestedPublicInInternalUseCaseClass_IsClean()
+    {
+        var ids = await AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, Usings + """
+            internal static class CreateEntry
+            {
+                public sealed record Command(string Title) : ICommand<int>;
+                internal sealed class Handler : ICommandHandler<Command, int>
+                { public Task<int> Handle(Command command, CancellationToken ct) => Task.FromResult(1); }
+            }
+            """);
+        ids.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Dmarch001_NestedNotSealedHandlerInInternalUseCaseClass_IsReported()
+    {
+        var ids = await AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, Usings + """
+            internal static class CreateEntry
+            {
+                internal sealed record Command(string Title) : ICommand<int>;
+                internal class Handler : ICommandHandler<Command, int>
+                { public Task<int> Handle(Command command, CancellationToken ct) => Task.FromResult(1); }
+            }
+            """);
+        ids.Should().Equal(ArchitectureRules.MessagesAndHandlersInternal);
+    }
+
+    [Fact]
+    public async Task Dmarch001_NestedInternalSealedInInternalUseCaseClass_IsClean()
+    {
+        var ids = await AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, Usings + """
+            internal static class CreateEntry
+            {
+                internal sealed record Command(string Title) : ICommand<int>;
+                internal sealed class Handler : ICommandHandler<Command, int>
+                { public Task<int> Handle(Command command, CancellationToken ct) => Task.FromResult(1); }
+            }
+            """);
+        ids.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Dmarch003_NestedPublicEntityInPublicClass_IsReported()
+    {
+        var ids = await AnalyzerHarness.RunAsync<DomainEntityVisibilityAnalyzer>(Module, Usings + """
+            public static class Holder { public sealed class Task : Entity<int> { } }
+            """);
+        ids.Should().Equal(ArchitectureRules.DomainEntitiesNotPublic);
+    }
+
+    [Fact]
+    public async Task Dmarch004_PublicDelegateAndGenericConstraint_AreReported()
+    {
+        var domain = AnalyzerHarness.BuildDependency("DomusMind.Domain", "namespace DomusMind.Domain.Tasks { public class Item { } }");
+        var delegateIds = await AnalyzerHarness.RunAsync<DomainTypeExposureAnalyzer>("DomusMind.Contracts",
+            "public delegate DomusMind.Domain.Tasks.Item Make();", domain);
+        delegateIds.Should().Equal(ArchitectureRules.NoDomainTypeInApiSurface);
+
+        var constraintIds = await AnalyzerHarness.RunAsync<DomainTypeExposureAnalyzer>("DomusMind.Contracts",
+            "public sealed class Box<T> where T : DomusMind.Domain.Tasks.Item { }", domain);
+        constraintIds.Should().Equal(ArchitectureRules.NoDomainTypeInApiSurface);
+    }
+
+    [Fact]
+    public async Task Dmarch004_McpAssemblyIsAnApiSurface()
+    {
+        var domain = AnalyzerHarness.BuildDependency("DomusMind.Domain", "namespace DomusMind.Domain.Tasks { public class Item { } }");
+        var ids = await AnalyzerHarness.RunAsync<DomainTypeExposureAnalyzer>("DomusMind.Mcp",
+            "public sealed class Tool { public DomusMind.Domain.Tasks.Item Get() => null!; }", domain);
+        ids.Should().Equal(ArchitectureRules.NoDomainTypeInApiSurface);
+    }
+
+    [Fact]
+    public async Task Harness_RejectsFixturesThatDoNotCompile()
+    {
+        var act = () => AnalyzerHarness.RunAsync<MessageAndHandlerVisibilityAnalyzer>(Module, "internal sealed class X : Missing { }");
+        await act.Should().ThrowAsync<Exception>();
     }
 
     // ---- DMARCH002: modules reference other modules only through .Contracts ----
@@ -148,7 +242,7 @@ public sealed class RuleFixtureTests
     private const string DomainTypes = """
         namespace DomusMind.Domain.Family
         {
-            public sealed class Member : DomusMind.Domain.Abstractions.Entity<int> { }
+            public class Member : DomusMind.Domain.Abstractions.Entity<int> { }
         }
         """;
 

@@ -23,7 +23,7 @@ public sealed class ModuleBaselineTests
     }
 
     [Fact]
-    public void Modules_not_yet_moved_only_shrinks()
+    public void Baseline_equals_the_feature_folders_still_in_Application()
     {
         var baseline = Baseline();
         var current = CurrentUnmoved();

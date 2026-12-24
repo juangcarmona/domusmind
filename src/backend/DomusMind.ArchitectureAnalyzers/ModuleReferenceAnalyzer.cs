@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 
@@ -14,7 +15,8 @@ public sealed class ModuleReferenceAnalyzer : DiagnosticAnalyzer
         messageFormat: "{0}",
         category: ArchitectureRules.Category,
         defaultSeverity: DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ImmutableArray.Create(Rule);
 
@@ -33,6 +35,8 @@ public sealed class ModuleReferenceAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        var tree = context.Compilation.SyntaxTrees.OrderBy(t => t.FilePath, System.StringComparer.Ordinal).FirstOrDefault();
+        var location = tree is null ? Location.None : Location.Create(tree, default);
         var ownModule = TypeFacts.ModuleName(self!);
         foreach (var reference in context.Compilation.ReferencedAssemblyNames)
         {
@@ -46,7 +50,7 @@ public sealed class ModuleReferenceAnalyzer : DiagnosticAnalyzer
 
             context.ReportDiagnostic(Diagnostic.Create(
                 Rule,
-                Location.None,
+                location,
                 $"'{self}' references '{name}'; reference '{name}.Contracts' instead."));
         }
     }

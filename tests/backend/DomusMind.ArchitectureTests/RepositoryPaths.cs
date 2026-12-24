@@ -21,11 +21,21 @@ internal static class RepositoryPaths
     }
 
     public static IEnumerable<string> SourceFiles(string root) =>
-        Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
-                     && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"));
+        Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories).Where(f => !IsExcluded(f));
 
     /// <summary>Backend and module projects (every csproj under src/backend).</summary>
     public static IEnumerable<string> BackendProjects() =>
         Directory.EnumerateFiles(Backend, "*.csproj", SearchOption.AllDirectories);
+
+    /// <summary>True for build output, dependency folders and agent worktrees that are not part of the repository sources.</summary>
+    public static bool IsExcluded(string path)
+    {
+        var sep = Path.DirectorySeparatorChar;
+        return new[] { "obj", "bin", "node_modules", ".claude", ".git" }
+            .Any(segment => path.Contains($"{sep}{segment}{sep}", StringComparison.Ordinal));
+    }
+
+    /// <summary>Source files in the repository that the architecture rules govern, minus excluded folders.</summary>
+    public static IEnumerable<string> RepositorySourceFiles() =>
+        Directory.EnumerateFiles(Root, "*.cs", SearchOption.AllDirectories).Where(f => !IsExcluded(f));
 }

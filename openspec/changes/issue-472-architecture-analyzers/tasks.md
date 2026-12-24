@@ -33,7 +33,7 @@
 
 ## 4. Existing violations
 
-- [x] 4.1 Build with the rules enabled and list every violation.
+- [x] 4.1 Build with the rules enabled and list every violation. Result: the full solution build reports none, because the module-scoped rules do not run on layer projects. A regex scan of `DomusMind.Application` finds about 173 public handlers, 187 public commands and queries and a few multi-handler files; these are recorded as debt in section 11 and fixed per module on move.
 - [x] 4.2 Fix each violation, or add a narrow suppression with rule, reason, owner and review date in the suppression register.
 - [x] 4.3 Test that no blanket suppression (`NoWarn`, severity downgrade) exists for `DMARCH*` and that no suppression is past its review date.
 

@@ -34,7 +34,7 @@ public sealed class DomainEntityVisibilityAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SymbolAnalysisContext context)
     {
         var type = (INamedTypeSymbol)context.Symbol;
-        if (type.DeclaredAccessibility == Accessibility.Public
+        if (TypeFacts.IsExternallyVisible(type)
             && !TypeFacts.IsDomainAbstraction(type)
             && TypeFacts.IsEntity(type))
         {
