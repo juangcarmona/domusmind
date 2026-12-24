@@ -12,6 +12,10 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
 
     public DbSet<WorkItem> WorkItems => Set<WorkItem>();
 
+    public DbSet<WorkBudget> WorkBudgets => Set<WorkBudget>();
+
+    public DbSet<WorkContribution> WorkContributions => Set<WorkContribution>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

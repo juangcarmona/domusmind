@@ -49,3 +49,13 @@ Platform tests use PostgreSQL (Testcontainers pgvector or `DOMUSMIND_TEST_POSTGR
 - `MapAgentRoutes` and its work-item filter are internal to Platform because the Contracts assembly must reference nothing (`The_Platform_Contracts_assembly_references_nothing`). Platform routes use them; the Knowledge and ModelGateway agent routes still bind `AgentWorkAccess.Policy` and resolve the requester through `IWorkRequesters`. Moving them onto `IAgentAuthority` is open and belongs to slice 3 (model endpoint) and slice 4 (Knowledge search).
 - The lease check also refuses a claim the reaper already returned to the queue or failed (`outcome_code = lease_lost`, same generation). A host that itself reports `lease_lost` and repeats the call gets 409 on the repeat.
 - `RequestGrant` allows every catalogue tool of the family agents; the intersection with the agent's own tools is what the principal carries.
+
+## Slice 2 notes (as built)
+
+- Contribution status is not stored: `work_contributions` holds root, child, ordinal, agent, part label and time, and the status is read from the child item with a join, so it cannot disagree with it. The ordinal orders the parts and numbers the default label `part-N`.
+- Budget defaults are 6 model calls, 20000 tokens and 2 children (`Agents:Budget`). They are a recorded gap: the docs name one shared limit but no figures. `TrySpendAsync` is the only way a counter changes; a check constraint keeps used within limit.
+- `DelegateAsync` runs in one transaction: lock the root row, insert the child (unique key `delegation:{root}:{key}`), spend one child, insert the contribution. A repeat returns the first child and spends nothing; a refused spend rolls the child back. `CancelTreeAsync` locks the same root row first, so a delegation cannot slip a child past a cancel.
+- Cancelling marks every live item of the tree with `cancelled_at`. Queued parts become `cancelled`; running parts stay `claimed`, every call they make is refused with 409 (the item check in `WorkCall`), claim skips them, heartbeat, complete and fail refuse them in SQL, and the reaper ends a cancelled claim when its lease lapses.
+- `CancelWork` is a member endpoint (`POST /api/agent-requests/{id}/cancel`, 204, 404 for another member or a part, 409 when already finished). `GetAgentRequest` answers 404 for a delegated part, so a member never reads a specialist's raw output, and reports `cancelled` and the contributions.
+- New requests are stored `routing = local_only` until slice 3 decides routing at creation; the fail-closed default means no hosted call can happen in the meantime.
+- Open: `GetAgentRequest` shows contribution statuses of the stored rows; the root answer text that names agents is Owl's (slice 4).

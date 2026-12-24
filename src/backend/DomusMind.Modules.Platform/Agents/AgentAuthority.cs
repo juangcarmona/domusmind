@@ -24,8 +24,8 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (AgentRequestPayload.RequestedBy(item.Payload) is not { } member)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 
-        // The root is the item itself until delegation exists (change issue-450, slice 2).
-        var rootId = item.Id.Value;
+        // Budget, grant and cancellation live on the root; a delegated part resolves to the request it belongs to.
+        var rootId = item.RootId;
         if (await grants.GrantForAsync(rootId, member, cancellationToken) is not { } grant)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 

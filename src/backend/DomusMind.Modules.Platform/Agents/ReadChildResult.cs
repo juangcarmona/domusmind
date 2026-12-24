@@ -1,7 +1,9 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -29,10 +31,22 @@ internal static class ReadChildResult
 
     internal sealed class Handler(WorkQueue queue) : IQueryHandler<Query, CallResult<ChildResultResponse>>
     {
-        public Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
+        public async Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
-            _ = queue;
-            throw new NotImplementedException();
+            var principal = query.Principal;
+            if (principal.ItemId != principal.RootId)
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Forbidden);
+
+            // The request must still be live when the part is read: a cancelled request shows no part, finished or not.
+            if (await queue.GetAsync(new WorkItemId(principal.RootId), cancellationToken) is not { CancelledAt: null, Status: WorkStatus.Queued or WorkStatus.Claimed })
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Conflict);
+
+            var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
+            if (parts.FirstOrDefault(p => string.Equals(p.Key, query.Key, StringComparison.Ordinal)) is not { } part)
+                return CallResult<ChildResultResponse>.Failed(CallStatus.NotFound);
+
+            var answer = part.Status == ContributionStatuses.Completed ? AgentRequestPayload.AnswerOf(part.Outcome) : null;
+            return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));
         }
     }
 }

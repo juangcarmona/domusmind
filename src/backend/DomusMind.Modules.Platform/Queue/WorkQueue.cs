@@ -13,7 +13,7 @@ namespace DomusMind.Modules.Platform.Queue;
 /// already open on the context, so a caller can enqueue in the same transaction as its own change. Payload and
 /// outcome text are parameters and are never logged.
 /// </summary>
-internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options)
+internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options, IOptions<AgentBudgetOptions> budget)
 {
     private const string Notify = "pg_notify('platform_work', '')";
 
@@ -28,15 +28,22 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         await using var insert = Command($"""
             WITH ins AS (
                 INSERT INTO platform.work_items
-                    (id, kind, agent, payload, status, attempts, max_attempts, deadline_at, lease_generation, idempotency_key, created_at, updated_at)
-                VALUES (@id, @kind, @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now)
+                    (id, kind, agent, payload, status, attempts, max_attempts, deadline_at, lease_generation, idempotency_key, created_at, updated_at,
+                     root_id, requester, routing)
+                VALUES (@id, @kind, @agent, @payload, 'queued', 0, @max, @deadline, 0, @key, @now, @now, @id, @requester, 'local_only')
                 ON CONFLICT (idempotency_key) DO NOTHING
-                RETURNING id)
+                RETURNING id),
+            bud AS (
+                INSERT INTO platform.work_budgets
+                    (root_id, model_calls_limit, model_calls_used, tokens_limit, tokens_used, children_limit, children_used)
+                SELECT id, @calls, 0, @tokens, 0, @children, 0 FROM ins)
             SELECT id, {Notify}::text FROM ins
             """,
             P("id", id.Value), P("kind", request.Kind), P("agent", request.Agent),
             Json("payload", request.PayloadJson), P("max", request.MaxAttempts),
-            P("deadline", request.DeadlineAt), P("key", request.IdempotencyKey), P("now", now));
+            P("deadline", request.DeadlineAt), P("key", request.IdempotencyKey), P("now", now),
+            new NpgsqlParameter("requester", (object?)(request.Requester ?? Requests.AgentRequestPayload.RequestedBy(request.PayloadJson)) ?? DBNull.Value),
+            P("calls", budget.Value.ModelCalls), P("tokens", budget.Value.Tokens), P("children", budget.Value.Children));
         await using (var reader = await insert.ExecuteReaderAsync(ct))
         {
             if (await reader.ReadAsync(ct)) return new WorkItemId(reader.GetGuid(0));
@@ -57,11 +64,11 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
                 lease_expires_at = @until, claimed_by = @by, outcome_code = NULL, updated_at = @now
             WHERE id = (
                 SELECT id FROM platform.work_items
-                WHERE status = 'queued' AND deadline_at > @now
+                WHERE status = 'queued' AND deadline_at > @now AND cancelled_at IS NULL
                 ORDER BY created_at, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1)
-            RETURNING id, kind, agent, payload::text, lease_generation, attempts, max_attempts, deadline_at, lease_expires_at
+            RETURNING id, kind, agent, payload::text, lease_generation, attempts, max_attempts, deadline_at, lease_expires_at, root_id
             """,
             P("until", now + Lease), P("by", claimedBy), P("now", now));
         await using var reader = await command.ExecuteReaderAsync(ct);
@@ -69,7 +76,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         return new WorkLease(
             new WorkItemId(reader.GetGuid(0)), reader.GetString(1), reader.GetString(2), reader.GetString(3),
             reader.GetInt32(4), reader.GetInt32(5), reader.GetInt32(6),
-            reader.GetFieldValue<DateTimeOffset>(7), reader.GetFieldValue<DateTimeOffset>(8));
+            reader.GetFieldValue<DateTimeOffset>(7), reader.GetFieldValue<DateTimeOffset>(8), reader.GetGuid(9));
     }
 
     /// <summary>Renews the lease of the current claim.</summary>
@@ -79,7 +86,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         var now = clock.GetUtcNow();
         await using var command = Command("""
             UPDATE platform.work_items SET lease_expires_at = @until, updated_at = @now
-            WHERE id = @id AND lease_generation = @gen AND status = 'claimed'
+            WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
             """,
             P("until", now + Lease), P("now", now), P("id", id.Value), P("gen", generation));
         return await command.ExecuteNonQueryAsync(ct) == 1 ? LeaseResult.Applied : LeaseResult.Stale;
@@ -93,7 +100,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         await using var command = Command("""
             UPDATE platform.work_items
             SET status = 'completed', outcome_code = NULL, outcome = @outcome, lease_expires_at = NULL, completed_at = @now, updated_at = @now
-            WHERE id = @id AND lease_generation = @gen AND status = 'claimed'
+            WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
             """,
             Json("outcome", outcomeJson), P("now", now), P("id", id.Value), P("gen", generation));
         if (await command.ExecuteNonQueryAsync(ct) == 1) return LeaseResult.Applied;
@@ -115,7 +122,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             SET status = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN 'queued' ELSE 'failed' END,
                 outcome_code = @code, outcome = @outcome, lease_expires_at = NULL, claimed_by = NULL, updated_at = @now,
                 completed_at = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN NULL ELSE @now END
-            WHERE id = @id AND lease_generation = @gen AND status = 'claimed'
+            WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
             RETURNING CASE WHEN status = 'queued' THEN {Notify}::text END
             """,
             P("retry", retryable), P("now", now), P("code", code), Json("outcome", outcomeJson),
@@ -151,7 +158,7 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             WITH r AS (
                 UPDATE platform.work_items
                 SET status = 'queued', outcome_code = 'lease_lost', lease_expires_at = NULL, claimed_by = NULL, updated_at = @now
-                WHERE status = 'claimed' AND lease_expires_at <= @now AND attempts < max_attempts
+                WHERE status = 'claimed' AND lease_expires_at <= @now AND attempts < max_attempts AND cancelled_at IS NULL
                 RETURNING id)
             SELECT count(*) FROM r
             """, now, ct);
@@ -160,7 +167,16 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             WITH r AS (
                 UPDATE platform.work_items
                 SET status = 'failed', outcome_code = 'lease_lost', lease_expires_at = NULL, completed_at = @now, updated_at = @now
-                WHERE status = 'claimed' AND lease_expires_at <= @now AND attempts >= max_attempts
+                WHERE status = 'claimed' AND lease_expires_at <= @now AND attempts >= max_attempts AND cancelled_at IS NULL
+                RETURNING id)
+            SELECT count(*) FROM r
+            """, now, ct);
+        // A cancelled claim that stopped heartbeating is over: it is neither requeued nor failed.
+        await CountAsync("""
+            WITH r AS (
+                UPDATE platform.work_items
+                SET status = 'cancelled', outcome_code = 'cancelled', lease_expires_at = NULL, completed_at = @now, updated_at = @now
+                WHERE status = 'claimed' AND lease_expires_at <= @now AND cancelled_at IS NOT NULL
                 RETURNING id)
             SELECT count(*) FROM r
             """, now, ct);

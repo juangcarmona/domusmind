@@ -3,7 +3,9 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -57,10 +59,36 @@ internal static partial class DelegateWork
 
     internal sealed class Handler(WorkQueue queue) : ICommandHandler<Command, CallResult<DelegatedWorkResponse>>
     {
-        public Task<CallResult<DelegatedWorkResponse>> Handle(Command command, CancellationToken cancellationToken)
+        public async Task<CallResult<DelegatedWorkResponse>> Handle(Command command, CancellationToken cancellationToken)
         {
-            _ = queue;
-            throw new NotImplementedException();
+            var principal = command.Principal;
+            if (await queue.GetAsync(new WorkItemId(principal.ItemId), cancellationToken) is not { } parent)
+                return CallResult<DelegatedWorkResponse>.Failed(CallStatus.NotFound);
+
+            // Depth is one: only the request itself delegates, and only to an agent its catalogue entry names. An unknown
+            // agent and a forbidden one answer alike.
+            if (parent.ParentId is not null || parent.Depth != 0
+                || AgentCatalogue.Find(principal.Agent) is not { } self || !self.Delegates.Contains(command.Agent, StringComparer.Ordinal)
+                || AgentRequestPayload.FamilyIdOf(parent.Payload) is not { } household)
+                return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Forbidden);
+
+            var result = await queue.DelegateAsync(
+                new DelegationRequest(
+                    principal.RootId, principal.ItemId, command.Agent,
+                    AgentRequestPayload.Create(command.Question, principal.MemberId, household), command.Key, command.Part),
+                cancellationToken);
+            switch (result.Outcome)
+            {
+                case DelegationOutcome.RootNotLive:
+                    return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Conflict);
+                case DelegationOutcome.BudgetExhausted:
+                    return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Exhausted);
+            }
+
+            var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
+            return parts.FirstOrDefault(p => p.ChildId == result.ChildId) is { } part
+                ? CallResult<DelegatedWorkResponse>.Ok(new DelegatedWorkResponse(command.Key, part.Agent, part.Part, part.Status))
+                : CallResult<DelegatedWorkResponse>.Failed(CallStatus.Conflict);
         }
     }
 }

@@ -8,6 +8,7 @@ internal static class WorkStatus
     public const string Completed = "completed";
     public const string Failed = "failed";
     public const string Expired = "expired";
+    public const string Cancelled = "cancelled";
 }
 
 /// <summary>Outcome codes the queue itself writes. Callers add their own (for example model_unavailable).</summary>

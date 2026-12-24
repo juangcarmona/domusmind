@@ -52,7 +52,7 @@ internal static class ClaimWork
         private async Task<string[]> AllowedToolsAsync(WorkLease lease, CancellationToken cancellationToken)
         {
             if (AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
-            var grant = await grants.GrantForAsync(lease.Id.Value, member, cancellationToken);
+            var grant = await grants.GrantForAsync(lease.RootId, member, cancellationToken);
             return grant is null ? [] : [.. agent.Tools.Where(grant.Tools.Contains)];
         }
     }

@@ -22,6 +22,13 @@ internal static class AgentRequestPayload
     public static Guid? RequestedBy(string payloadJson) =>
         Guid.TryParse(JsonNode.Parse(payloadJson)?["requestedBy"]?.GetValue<string>(), out var id) ? id : null;
 
+    public static Guid? FamilyIdOf(string payloadJson) =>
+        Guid.TryParse(JsonNode.Parse(payloadJson)?["familyId"]?.GetValue<string>(), out var id) ? id : null;
+
+    /// <summary>The answer text of a stored outcome, or null when there is none.</summary>
+    public static string? AnswerOf(string? outcomeJson) =>
+        outcomeJson is null ? null : JsonNode.Parse(outcomeJson)?["answer"]?.GetValue<string>();
+
     public static string Outcome(string answer, string? endpoint, string? kind) =>
         new JsonObject
         {

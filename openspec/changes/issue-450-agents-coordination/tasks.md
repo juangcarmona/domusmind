@@ -14,8 +14,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. Work tree, shared budget, cancellation, attribution
 
-- [ ] 2.1 Red: migration test (`HasPendingModelChanges` false); concurrent budget spend admits exactly the limit; same delegation key twice yields one child; depth limit; cancel root refuses running children and cancels queued ones; child inherits requester and routing; contributions store no text.
-- [ ] 2.2 Green: migration adding tree columns, `work_budgets`, `work_contributions`; `DelegateWork`, `ReadChildResult` and `CancelWork` use cases (one file each with its endpoint); `GetAgentRequest` returns contributions; root `CompleteWork` checks the root is live.
+- [x] 2.1 Red: migration test (`HasPendingModelChanges` false); concurrent budget spend admits exactly the limit; same delegation key twice yields one child; depth limit; cancel root refuses running children and cancels queued ones; child inherits requester and routing; contributions store no text.
+- [x] 2.2 Green: migration adding tree columns, `work_budgets`, `work_contributions`; `DelegateWork`, `ReadChildResult` and `CancelWork` use cases (one file each with its endpoint); `GetAgentRequest` returns contributions; root `CompleteWork` checks the root is live.
 
 ## 3. Routing decision and budget charging at the model endpoint
 

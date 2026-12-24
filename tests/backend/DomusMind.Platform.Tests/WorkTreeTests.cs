@@ -213,7 +213,7 @@ public sealed class WorkTreeTests(PlatformDatabase database)
         row[4].Should().Be("hosted_allowed");
         row[5].Should().Be(true);
         row[7].Should().Be(Household.ToString("D"));
-        ((DateTimeOffset)row[6]!).Should().Be(root.DeadlineAt, "the child shares the deadline of the request");
+        new DateTimeOffset((DateTime)row[6]!).Should().Be(root.DeadlineAt, "the child shares the deadline of the request");
     }
 
     [Fact]
@@ -320,7 +320,7 @@ public sealed class WorkTreeTests(PlatformDatabase database)
             .Select(r => (string)r[0]!).ToArray();
         var stored = string.Join('\n', (await RowsAsync(host, "SELECT t::text FROM platform.work_contributions t")).Select(r => (string)r[0]!));
 
-        columns.Should().BeEquivalentTo("id", "root_id", "child_id", "agent", "part", "created_at");
+        columns.Should().BeEquivalentTo("id", "root_id", "child_id", "ordinal", "agent", "part", "created_at");
         stored.Should().NotContain("passport kept").And.NotContain("blue folder");
     }
 

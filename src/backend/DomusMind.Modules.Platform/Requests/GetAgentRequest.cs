@@ -36,13 +36,14 @@ internal static class GetAgentRequest
                 return CallResult<AgentRequestResponse>.Failed(CallStatus.Unauthorized);
 
             var item = await queue.GetAsync(new WorkItemId(query.Id), cancellationToken);
-            if (item is null || item.Kind != AgentRequestPayload.Kind || AgentRequestPayload.RequestedBy(item.Payload) != member)
+            if (item is null || item.Depth != 0 || item.Kind != AgentRequestPayload.Kind || AgentRequestPayload.RequestedBy(item.Payload) != member)
                 return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
 
-            return CallResult<AgentRequestResponse>.Ok(ToResponse(item));
+            var parts = await queue.ContributionsAsync(item.Id.Value, cancellationToken);
+            return CallResult<AgentRequestResponse>.Ok(ToResponse(item, [.. parts.Select(p => new AgentContribution(p.Agent, p.Part, p.Status))]));
         }
 
-        private static AgentRequestResponse ToResponse(WorkItem item)
+        private static AgentRequestResponse ToResponse(WorkItem item, IReadOnlyList<AgentContribution> contributions)
         {
             string? answer = null;
             AnsweredBy? answeredBy = null;
@@ -56,7 +57,8 @@ internal static class GetAgentRequest
                     answeredBy = new AnsweredBy(by.GetProperty("endpoint").GetString()!, by.GetProperty("kind").GetString()!);
             }
 
-            return new AgentRequestResponse(item.Id.Value, item.Status, item.OutcomeCode, answer, answeredBy, []);
+            var status = item.CancelledAt is null ? item.Status : AgentRequestStatuses.Cancelled;
+            return new AgentRequestResponse(item.Id.Value, status, item.OutcomeCode, answer, answeredBy, contributions);
         }
     }
 }

@@ -19,6 +19,12 @@ internal static class WorkCall
         if (item is null) return new Check(AgentRefusal.NotFound, null);
         if (item.LeaseGeneration != generation) return new Check(AgentRefusal.Conflict, item);
 
+        // A cancelled request stops every part: a running part is refused on its next call (ADR-0022 decision 5). The root is
+        // checked too, so a part is refused even if its own row was not marked.
+        if (item.CancelledAt is not null) return new Check(AgentRefusal.Conflict, item);
+        if (item.ParentId is { } parent && (await queue.GetAsync(new WorkItemId(parent), cancellationToken)) is not { CancelledAt: null })
+            return new Check(AgentRefusal.Conflict, item);
+
         // A claim whose lease ran out is no longer the claim, even before the reaper has requeued it. A completed or failed
         // item has no lease, and a repeated complete for the same generation stays idempotent.
         if (item.Status == WorkStatus.Claimed && item.LeaseExpiresAt is { } until && until <= clock.GetUtcNow())

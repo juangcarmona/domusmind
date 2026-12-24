@@ -23,6 +23,91 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkBudget", b =>
+                {
+                    b.Property<Guid>("RootId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_id");
+
+                    b.Property<int>("ChildrenLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("children_limit");
+
+                    b.Property<int>("ChildrenUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("children_used");
+
+                    b.Property<int>("ModelCallsLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("model_calls_limit");
+
+                    b.Property<int>("ModelCallsUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("model_calls_used");
+
+                    b.Property<int>("TokensLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("tokens_limit");
+
+                    b.Property<int>("TokensUsed")
+                        .HasColumnType("integer")
+                        .HasColumnName("tokens_used");
+
+                    b.HasKey("RootId");
+
+                    b.ToTable("work_budgets", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_work_budgets_within_limits", "model_calls_used BETWEEN 0 AND model_calls_limit AND tokens_used BETWEEN 0 AND tokens_limit AND children_used BETWEEN 0 AND children_limit");
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkContribution", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Agent")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("agent");
+
+                    b.Property<Guid>("ChildId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("child_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Ordinal")
+                        .HasColumnType("integer")
+                        .HasColumnName("ordinal");
+
+                    b.Property<string>("Part")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("part");
+
+                    b.Property<Guid>("RootId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChildId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_work_contributions_child_id");
+
+                    b.HasIndex("RootId", "Ordinal")
+                        .IsUnique()
+                        .HasDatabaseName("ux_work_contributions_root_id_ordinal");
+
+                    b.ToTable("work_contributions", "platform");
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -38,6 +123,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<int>("Attempts")
                         .HasColumnType("integer")
                         .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at");
 
                     b.Property<string>("ClaimedBy")
                         .HasMaxLength(128)
@@ -55,6 +144,14 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<DateTimeOffset>("DeadlineAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deadline_at");
+
+                    b.Property<int>("Depth")
+                        .HasColumnType("integer")
+                        .HasColumnName("depth");
+
+                    b.Property<bool>("DocumentDerived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("document_derived");
 
                     b.Property<string>("IdempotencyKey")
                         .IsRequired()
@@ -89,10 +186,28 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("character varying(64)")
                         .HasColumnName("outcome_code");
 
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("payload");
+
+                    b.Property<Guid?>("Requester")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requester");
+
+                    b.Property<Guid>("RootId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("root_id");
+
+                    b.Property<string>("Routing")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("routing");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -110,6 +225,12 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ux_work_items_idempotency_key");
 
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_work_items_parent_id");
+
+                    b.HasIndex("RootId")
+                        .HasDatabaseName("ix_work_items_root_id");
+
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_work_items_status_created_at");
 
@@ -120,8 +241,36 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_work_items_attempts", "attempts >= 0 AND max_attempts >= 1");
 
-                            t.HasCheckConstraint("ck_work_items_status", "status IN ('queued','claimed','completed','failed','expired')");
+                            t.HasCheckConstraint("ck_work_items_depth", "depth BETWEEN 0 AND 1");
+
+                            t.HasCheckConstraint("ck_work_items_routing", "routing IN ('local_only','hosted_allowed')");
+
+                            t.HasCheckConstraint("ck_work_items_status", "status IN ('queued','claimed','completed','failed','expired','cancelled')");
                         });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkBudget", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Platform.Persistence.WorkItem", null)
+                        .WithOne()
+                        .HasForeignKey("DomusMind.Modules.Platform.Persistence.WorkBudget", "RootId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkContribution", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Platform.Persistence.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DomusMind.Modules.Platform.Persistence.WorkItem", null)
+                        .WithMany()
+                        .HasForeignKey("RootId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

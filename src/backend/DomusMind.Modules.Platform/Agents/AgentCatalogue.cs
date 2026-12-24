@@ -9,12 +9,12 @@ namespace DomusMind.Modules.Platform.Agents;
 /// </summary>
 internal static class AgentCatalogue
 {
-    internal sealed record Entry(string Name, string[] Tools);
+    internal sealed record Entry(string Name, string[] Tools, string[] Delegates);
 
     private static readonly Entry[] Entries =
     [
-        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult]),
-        new("beaver", [ToolNames.SearchKnowledge]),
+        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult], ["beaver"]),
+        new("beaver", [ToolNames.SearchKnowledge], []),
     ];
 
     public static IReadOnlyList<string> Names => [.. Entries.Select(e => e.Name)];
