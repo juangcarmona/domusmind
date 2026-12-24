@@ -20,6 +20,12 @@ public sealed class AgentsHostOptions
     /// <summary>Time between heartbeats. Must be well below the core's lease duration (30 seconds).</summary>
     public TimeSpan HeartbeatInterval { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>Time between two reads of a delegated part while Owl waits for it.</summary>
+    public TimeSpan SpecialistPollInterval { get; set; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>Time kept before the request deadline for Owl to write its answer; Owl stops waiting for a part this long before the deadline.</summary>
+    public TimeSpan SpecialistWaitReserve { get; set; } = TimeSpan.FromSeconds(20);
+
     /// <summary>Pause after a failed call to the core before the next claim.</summary>
     public TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(2);
 }

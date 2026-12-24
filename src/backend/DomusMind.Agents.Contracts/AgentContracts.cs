@@ -33,6 +33,15 @@ public static class ToolNames
     public const string ReadSpecialistResult = "read_specialist_result";
 }
 
+/// <summary>Request body of <c>search_knowledge</c>: the words to look for. It names no member, agent or scope; the core derives them.</summary>
+public sealed record KnowledgeSearchToolRequest(string Query, int? Limit);
+
+/// <summary>One passage of the household's papers that the requester may read, with where it came from.</summary>
+public sealed record KnowledgePassage(string OwningModule, string SourceId, string Version, string Place, string Text);
+
+/// <summary>The answer of the Knowledge agent search. <paramref name="MeaningAvailable"/> is false when the meaning search could not run.</summary>
+public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);
+
 public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 
 /// <summary>The model endpoint that answered, as the core recorded it. <paramref name="Kind"/> is one of <see cref="AnsweredByKinds"/>.</summary>

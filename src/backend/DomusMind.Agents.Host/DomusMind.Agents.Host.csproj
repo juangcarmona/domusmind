@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DomusMind.Agents.Host.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="skills\**\*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

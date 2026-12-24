@@ -64,4 +64,27 @@ public sealed class AgentsHostTests
         File.Exists(Path.Combine(HostDir, "skills", "owl", "v1.md")).Should().BeTrue();
         File.ReadAllText(Path.Combine(HostDir, Host + ".csproj")).Should().Contain("skills");
     }
+
+    [Fact]
+    public void Owl_has_a_second_skill_version_and_Beaver_a_first_one_as_repository_files()
+    {
+        var skills = Path.Combine(HostDir, "skills");
+        File.Exists(Path.Combine(skills, "owl", "v1.md")).Should().BeTrue("the first version stays as history");
+        var owl = File.ReadAllText(Path.Combine(skills, "owl", "v2.md"));
+        var beaver = File.ReadAllText(Path.Combine(skills, "beaver", "v1.md"));
+
+        owl.Should().Contain("ask_specialist").And.Contain("read_specialist_result").And.Contain("missing");
+        beaver.Should().Contain("search_knowledge");
+        foreach (var skill in new[] { owl, beaver })
+            skill.Split('\n').Length.Should().BeLessThan(60, "a skill is short");
+    }
+
+    [Fact]
+    public void The_host_builds_tools_only_from_the_claim_and_names_no_household_type()
+    {
+        var sources = string.Join("\n", RepositoryPaths.SourceFiles(HostDir).Select(File.ReadAllText));
+
+        sources.Should().Contain("AllowedTools");
+        sources.Should().NotContain("DomusMind.Modules.").And.NotContain("DomusMind.Domain");
+    }
 }

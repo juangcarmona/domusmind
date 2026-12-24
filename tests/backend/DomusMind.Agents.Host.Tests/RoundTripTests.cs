@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Http.Json;
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Api.Tests.ModelGateway;
@@ -214,6 +215,34 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
         trip.HostLogs.Entries.Should().NotBeEmpty("the capture must be live");
         trip.HostLogs.AllText().Should().NotContain(marker).And.NotContain(answer.GetProperty("answer").GetString()!);
         trip.Activities.AllText().Should().Contain("chat", "the model call must have produced a span").And.NotContain(marker);
+    }
+
+    [Fact]
+    public async Task A_delegated_part_is_claimed_by_the_host_like_any_other_work_and_its_answer_is_readable_by_its_parent()
+    {
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase);
+        var rootId = await trip.Core.PostRequestAsync(trip.Member, "What do we know about the boiler?");
+        var root = (await trip.Core.ClaimAsync())!;
+        var delegated = await trip.Core.Client.SendAsync(trip.Core.WithBearer(HttpMethod.Post, $"/api/agent/work/{rootId}/delegate", root.WorkToken,
+            new DelegateWorkRequest("beaver", "Find the boiler service contract.", "boiler", null)));
+        delegated.EnsureSuccessStatusCode();
+        await trip.StartHostAsync();
+
+        ChildResultResponse? part = null;
+        var until = DateTime.UtcNow + RoundTrip.Patience;
+        while (DateTime.UtcNow < until && part?.Status != ContributionStatuses.Completed)
+        {
+            var read = await trip.Core.Client.SendAsync(trip.Core.WithBearer(HttpMethod.Get, $"/api/agent/work/{rootId}/delegations/boiler", root.WorkToken));
+            read.EnsureSuccessStatusCode();
+            part = await read.Content.ReadFromJsonAsync<ChildResultResponse>();
+            await Task.Delay(100);
+        }
+
+        part.Should().NotBeNull();
+        part!.Status.Should().Be(ContributionStatuses.Completed);
+        part.Agent.Should().Be("beaver");
+        part.Answer.Should().StartWith("STUB: ");
+        (await agentsDatabase.RunsAsync()).Should().Contain(r => (string)r["agent"]! == "beaver" && (string)r["status"]! == "completed");
     }
 
     private async Task<Dictionary<string, object?>> WaitForRunAsync(Guid id, string status)
