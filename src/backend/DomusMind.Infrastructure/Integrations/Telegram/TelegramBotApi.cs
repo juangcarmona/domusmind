@@ -2,13 +2,18 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi, ITelegramUpdates, ITelegramMessages
+public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options,
+    IHostEnvironment? environment = null) : ITelegramBotApi, ITelegramUpdates, ITelegramMessages
 {
-    public bool Enabled => options.CurrentValue.Enabled;
+    // Development safety: a development start never reaches Telegram, even with Telegram:Enabled, unless
+    // Telegram:AllowDevelopmentReceiver is set on purpose. Every Telegram worker gates on this property.
+    public bool Enabled => options.CurrentValue.Enabled
+        && (environment?.IsDevelopment() != true || options.CurrentValue.AllowDevelopmentReceiver);
 
     public async Task<TelegramBotIdentity> GetMeAsync(CancellationToken ct)
     {
@@ -90,7 +95,7 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
     private async Task<string> ReadConfiguredTokenAsync(CancellationToken ct)
     {
         var settings = options.CurrentValue;
-        if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
+        if (!Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
             throw new TelegramTransportUnavailableException();
         var file = new FileInfo(settings.BotTokenFile);
         if (!file.Exists || file.Length is < 20 or > 512) throw new TelegramTransportUnavailableException();

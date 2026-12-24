@@ -3,6 +3,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed class TelegramOptions
 {
     public bool Enabled { get; set; }
+    /// <summary>Lets a Development environment reach Telegram. Off by default so a development start never touches a real bot.</summary>
+    public bool AllowDevelopmentReceiver { get; set; }
     public bool DocumentGroupSearchEnabled { get; set; }
     public bool DocumentImportEnabled { get; set; }
     public bool RecoverVerifiedAudienceAfterRestart { get; set; }

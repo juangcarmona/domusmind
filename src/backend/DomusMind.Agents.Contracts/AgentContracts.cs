@@ -1,0 +1,77 @@
+namespace DomusMind.Agents.Contracts;
+
+// Shared wire records between the core's agent API and the agents host (ADR-0022). They carry no household types:
+// work input is opaque JSON text that only the agent and the use case that queued it understand.
+
+/// <summary>Client credentials of the agents host, exchanged for a client token that may only claim work.</summary>
+public sealed record AgentTokenRequest(string ClientId, string ClientSecret);
+
+public sealed record AgentTokenResponse(string AccessToken, int ExpiresInSeconds);
+
+/// <summary>Claim request. <paramref name="HostId"/> names the host instance for the lease record.</summary>
+public sealed record ClaimWorkRequest(string? HostId);
+
+/// <summary>A claimed item. <paramref name="Input"/> is JSON text for the agent and must never be logged.</summary>
+public sealed record WorkItemDto(
+    Guid Id,
+    string Kind,
+    string Agent,
+    string Input,
+    int Generation,
+    int Attempt,
+    int MaxAttempts,
+    DateTimeOffset DeadlineAt);
+
+/// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt);
+
+public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
+
+/// <summary>The model endpoint that answered, as the core recorded it. <paramref name="Kind"/> is one of <see cref="AnsweredByKinds"/>.</summary>
+public sealed record AnsweredBy(string Endpoint, string Kind);
+
+/// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
+public sealed record CompleteWorkRequest(string Answer);
+
+/// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
+public sealed record FailWorkRequest(string Code, bool Retryable);
+
+public static class AgentOutcomeCodes
+{
+    public const string ModelUnavailable = "model_unavailable";
+    public const string LeaseLost = "lease_lost";
+    public const string AgentsUnavailable = "agents_unavailable";
+    public const string NoAllowedEndpoint = "no_allowed_endpoint";
+}
+
+/// <summary>Limits the core enforces on what the host sends.</summary>
+public static class AgentLimits
+{
+    /// <summary>Longest answer the core accepts. The host shortens a longer one deliberately instead of losing the request.</summary>
+    public const int MaxAnswerLength = 20000;
+}
+
+public static class AnsweredByKinds
+{
+    public const string Stub = "stub";
+    public const string Real = "real";
+}
+
+public static class AgentRequestStatuses
+{
+    public const string Queued = "queued";
+    public const string Claimed = "claimed";
+    public const string Completed = "completed";
+    public const string Failed = "failed";
+    public const string Expired = "expired";
+}
+
+/// <summary>
+/// Headers the core's model endpoint adds to a successful answer (ADR-0028 decision 5): which configured endpoint answered
+/// and whether it was a development stub or a real model. They carry no content.
+/// </summary>
+public static class ModelGatewayHeaders
+{
+    public const string Endpoint = "X-DomusMind-Endpoint";
+    public const string AnsweredBy = "X-DomusMind-Answered-By";
+}

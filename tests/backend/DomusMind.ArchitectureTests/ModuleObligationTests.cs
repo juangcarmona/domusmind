@@ -11,6 +11,10 @@ public sealed partial class ModuleObligationTests
     [GeneratedRegex(@"(?:HasDefaultSchema\(\s*""([^""]+)""|ToTable\([^)]*schema\s*:\s*""([^""]+)""|\[Table\([^)]*Schema\s*=\s*""([^""]+)"")", RegexOptions.CultureInvariant)]
     private static partial Regex SchemaPattern();
 
+    /// <summary>The schema a module owns. By default the module name; a module whose ADR names another schema is listed here.</summary>
+    private static string SchemaOf(string moduleName) =>
+        moduleName == "modelgateway" ? "models" : moduleName; // ADR-0028 names the schema "models".
+
     private static string[] ModuleDirectories() =>
         Directory.GetDirectories(RepositoryPaths.Backend, "DomusMind.Modules.*")
             .Where(d => !d.EndsWith(".Contracts", StringComparison.Ordinal) && !d.EndsWith(".Tests", StringComparison.Ordinal))
@@ -50,7 +54,7 @@ public sealed partial class ModuleObligationTests
                 .Distinct()
                 .ToArray();
 
-            schemas.Should().BeSubsetOf([name], $"module {name} maps its own schema only (ADR-0023)");
+            schemas.Should().BeSubsetOf([SchemaOf(name)], $"module {name} maps its own schema only (ADR-0023)");
         }
     }
 
