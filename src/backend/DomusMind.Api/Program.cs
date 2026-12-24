@@ -1,9 +1,9 @@
 using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
+using DomusMind.Modules.Languages;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
-using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
@@ -71,6 +71,8 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddLanguagesModule();
+builder.Services.AddLanguagesPersistence(builder.Configuration);
 if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
     throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
@@ -123,12 +125,15 @@ if (Directory.Exists(webRootPath))
 }
 
 app.MapDomusMindEndpoints(webRootPath);
+app.MapLanguagesEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
     await dbContext.Database.MigrateAsync();
 }
+// Module migrations run after the core migrations: the Languages move migration needs the core table first.
+await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 if (!developmentBff)
     await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
 if (developmentBff && builder.Environment.IsDevelopment())
@@ -137,7 +142,7 @@ using (var scope = app.Services.CreateScope())
 {
     await McpOAuthSeedService.SeedClientAsync(scope.ServiceProvider, CancellationToken.None);
 }
-await LanguageSeedService.SeedAsync(app.Services, CancellationToken.None);
+await LanguagesModule.SeedLanguagesAsync(app.Services, CancellationToken.None);
 
 app.Run();
 

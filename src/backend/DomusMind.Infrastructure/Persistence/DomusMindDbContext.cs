@@ -2,7 +2,6 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Initialization;
-using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore;
@@ -50,9 +49,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<Domain.Tasks.Routine> Routines
         => Set<Domain.Tasks.Routine>();
-
-    public DbSet<SupportedLanguage> SupportedLanguages
-        => Set<SupportedLanguage>();
 
     public DbSet<SystemInitializationRecord> SystemInitialization
         => Set<SystemInitializationRecord>();

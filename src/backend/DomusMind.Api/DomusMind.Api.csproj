@@ -33,6 +33,8 @@
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
     <ProjectReference Include="..\DomusMind.Mcp\DomusMind.Mcp.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Languages\DomusMind.Modules.Languages.csproj" />
   </ItemGroup>
 
   <ItemGroup Condition="Exists('$(FrontendDistDir)')">

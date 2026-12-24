@@ -57,6 +57,13 @@ internal sealed class ValidationQueryDecorator<TQuery, TResponse>(
 /// <summary>Logging step: wraps everything inside it and writes one completion entry.</summary>
 internal static class RequestLogging
 {
+    /// <summary>
+    /// Name of a request in logs. One-file use cases (ADR-0026) nest their request as <c>Query</c> or <c>Command</c>,
+    /// so a nested type is named with its declaring use case, for example <c>GetSupportedLanguages.Query</c>.
+    /// </summary>
+    public static string NameOf(Type requestType) =>
+        requestType.DeclaringType is { } declaring ? $"{NameOf(declaring)}.{requestType.Name}" : requestType.Name;
+
     public static async Task<TResponse> Run<TResponse>(
         ILogger logger, string requestType, Func<Task<TResponse>> next)
     {
@@ -98,7 +105,7 @@ internal sealed class LoggingCommandDecorator<TCommand, TResponse>(
     where TCommand : ICommand<TResponse>
 {
     public Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken)
-        => RequestLogging.Run(logger, typeof(TCommand).Name, () => inner.Handle(command, cancellationToken));
+        => RequestLogging.Run(logger, RequestLogging.NameOf(typeof(TCommand)), () => inner.Handle(command, cancellationToken));
 }
 
 internal sealed class LoggingQueryDecorator<TQuery, TResponse>(
@@ -107,7 +114,7 @@ internal sealed class LoggingQueryDecorator<TQuery, TResponse>(
     where TQuery : IQuery<TResponse>
 {
     public Task<TResponse> Handle(TQuery query, CancellationToken cancellationToken)
-        => RequestLogging.Run(logger, typeof(TQuery).Name, () => inner.Handle(query, cancellationToken));
+        => RequestLogging.Run(logger, RequestLogging.NameOf(typeof(TQuery)), () => inner.Handle(query, cancellationToken));
 }
 
 /// <summary>Stands in for an unregistered handler so that logging still wraps the resolution failure.</summary>

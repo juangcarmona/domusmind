@@ -1,4 +1,4 @@
-using DomusMind.Application.Abstractions.Languages;
+using DomusMind.Modules.Languages.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;

@@ -154,4 +154,18 @@ public sealed class DecoratorChainTests
         h.Trace.Steps.Should().Contain("handler");
         Completion(h).State["Outcome"].Should().Be("failed");
     }
+
+    // Request names in logs (ADR-0026 one-file use cases nest Query and Command)
+
+    private static class NamedUseCase
+    {
+        public sealed record Query;
+    }
+
+    [Fact]
+    public void A_nested_request_is_logged_with_its_declaring_use_case()
+    {
+        RequestLogging.NameOf(typeof(NamedUseCase.Query)).Should().Be("DecoratorChainTests.NamedUseCase.Query");
+        RequestLogging.NameOf(typeof(ProbeCommand)).Should().Be("ProbeCommand");
+    }
 }

@@ -1,5 +1,4 @@
 using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
-using DomusMind.Application.Abstractions.Languages;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -11,7 +10,6 @@ using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
 using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Integrations.Herd;
-using DomusMind.Infrastructure.Languages;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
@@ -75,7 +73,6 @@ public static class InfrastructureServices
         services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
         services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
 
-        services.AddScoped<ISupportedLanguageReader, SupportedLanguageReader>();
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
         services.AddHerdDocumentAnswers(configuration);

@@ -52,7 +52,6 @@ using DomusMind.Application.Features.Family.DisableMemberAccess;
 using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
-using DomusMind.Application.Features.Languages.GetSupportedLanguages;
 using DomusMind.Application.Features.Setup.GetSetupStatus;
 using DomusMind.Application.Features.Setup.InitializeSystem;
 using DomusMind.Application.Features.Responsibilities.AssignPrimaryOwner;
@@ -123,7 +122,6 @@ using DomusMind.Contracts.MealPlanning;
 using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
-using DomusMind.Contracts.Languages;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Contracts.Setup;
 using DomusMind.Contracts.Tasks;
@@ -279,8 +277,6 @@ public static class ApplicationServices
         services.AddScoped<IQueryHandler<GetEnrichedTimelineQuery, EnrichedTimelineResponse>, GetEnrichedTimelineQueryHandler>();
         services.AddScoped<IQueryHandler<GetWeeklyGridQuery, WeeklyGridResponse>, GetWeeklyGridQueryHandler>();
 
-        // Languages
-        services.AddScoped<IQueryHandler<GetSupportedLanguagesQuery, SupportedLanguagesResponse>, GetSupportedLanguagesQueryHandler>();
 
         // Setup slices
         services.AddScoped<IQueryHandler<GetSetupStatusQuery, SetupStatusResponse>, GetSetupStatusQueryHandler>();

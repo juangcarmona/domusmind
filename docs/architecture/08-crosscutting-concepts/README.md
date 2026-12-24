@@ -219,7 +219,7 @@ Web app text and household language preference.
 
 ### Mechanism
 
-Interface text is localized in the client with `react-i18next`. Locale bundles live in [`src/web/app/src/i18n/locales`](../../../src/web/app/src/i18n/locales) (en, de, es, fr, it, ja, zh). The server owns the `supported_languages` catalog, which `LanguageSeedService` seeds at startup and `GET /api/languages` serves anonymously. It also validates a family's primary language against that catalog. API error messages are English and are not localized.
+Interface text is localized in the client with `react-i18next`. Locale bundles live in [`src/web/app/src/i18n/locales`](../../../src/web/app/src/i18n/locales) (en, de, es, fr, it, ja, zh). The `DomusMind.Modules.Languages` module owns the `supported_languages` catalog in its own `languages` schema (its `LanguagesDbContext` and migration history); `LanguageSeedService` seeds it at startup after the core and module migrations, and `GET /api/languages` serves it anonymously from a one-file Minimal API use case with the path and response models unchanged for the web app. It also validates a family's primary language against that catalog. API error messages are English and are not localized.
 
 ## Configuration and Secrets
 
@@ -248,7 +248,7 @@ The first migration under this policy clears legacy token-cache and access-token
 
 ## Architecture enforcement
 
-Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.
+Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, today on the `Languages` module, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.
 
 ## Production identity
 

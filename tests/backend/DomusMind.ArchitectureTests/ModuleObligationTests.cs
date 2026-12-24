@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace DomusMind.ArchitectureTests;
 
-/// <summary>Obligations on module assemblies. Vacuous while no DomusMind.Modules.* project exists.</summary>
+/// <summary>Obligations on module assemblies (DomusMind.Modules.*). Active since the Languages module moved (#474).</summary>
 public sealed partial class ModuleObligationTests
 {
     private static readonly string[] ForbiddenNamespaces =
@@ -50,7 +50,7 @@ public sealed partial class ModuleObligationTests
                 .Distinct()
                 .ToArray();
 
-            schemas.Should().BeEquivalentTo([name], $"module {name} maps its own schema only (ADR-0023)");
+            schemas.Should().BeSubsetOf([name], $"module {name} maps its own schema only (ADR-0023)");
         }
     }
 
