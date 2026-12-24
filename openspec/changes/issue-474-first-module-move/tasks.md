@@ -27,13 +27,13 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 4. Documentation and gaps
 
-- [ ] 4.1 Section 05: Languages is its own assembly with its Contracts; section 08 and architecture-enforcement: first moved module, rules now active on it, list of unmoved modules; remove the "vacuous" wording that no longer holds.
-- [ ] 4.2 Section 11: update the module-rule debt counts, keep the unmigrated-handlers and transaction-decorator debts, add the real-data copy operator step and the Testcontainers gap.
-- [ ] 4.3 Evidence note `evidence.md` with commands, results, warning count and the open gaps; check every doc claim against the code.
+- [x] 4.1 Section 05: Languages is its own assembly with its Contracts; section 08 and architecture-enforcement: first moved module, rules now active on it, list of unmoved modules; remove the "vacuous" wording that no longer holds.
+- [x] 4.2 Section 11: update the module-rule debt counts, keep the unmigrated-handlers and transaction-decorator debts, add the real-data copy operator step and the Testcontainers gap.
+- [x] 4.3 Evidence note `evidence.md` with commands, results, warning count and the open gaps; check every doc claim against the code.
 
 ## 5. Validation
 
-- [ ] 5.1 `dotnet build DomusMind.slnx --configuration Release` passes with no new warnings (count against the 18 baseline of #473).
-- [ ] 5.2 `dotnet test DomusMind.slnx` passes with PostgreSQL tests running, not skipped.
-- [ ] 5.3 `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh` pass.
-- [ ] 5.4 ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture` and `arcshape validate --links --citations` pass.
+- [x] 5.1 `dotnet build DomusMind.slnx --configuration Release` passes with no new warnings (count against the 18 baseline of #473).
+- [x] 5.2 `dotnet test DomusMind.slnx` passes with PostgreSQL tests running, not skipped.
+- [x] 5.3 `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh` pass. (the shrink script has no base file on origin/main; checked by diff against the parent branch, see evidence.md)
+- [x] 5.4 ProductShape `validate`, `citations verify --provider openspec`, `citations verify docs/architecture` and `arcshape validate --links --citations` pass.
