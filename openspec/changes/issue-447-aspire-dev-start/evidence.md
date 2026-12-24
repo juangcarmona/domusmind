@@ -164,3 +164,41 @@ The Microsoft Learn page for the OpenAI provider recommends the Responses client
 - A `LeaseGone` caused by a host shutdown is recorded as `cancelled`; the core's reaper requeues the item after the lease expires (at most 30 s).
 - The run record has no attempt number beyond the lease generation; the core owns attempts.
 - The agents host has no Dockerfile or deployment entry; slice 6 adds only the AppHost wiring.
+
+## Slice 6: AppHost wiring, real run and documentation
+
+### Red results
+
+`ProgramWiringTests` (7 tests in `DomusMind.AppHost.Tests`): with no `agents-host`, `model-stub` or health checks in the model, all 6 first tests failed on missing resources and annotations (`Sequence contains no matching element`, empty `HealthCheckAnnotation`), the right reason. After the first real run a seventh test (work token key length) failed with `Expected value!.Length to be >= 32, but found 24`.
+
+### Green results
+
+- `DomusMind.AppHost` adds `model-stub`, `agents-host` and parameters `agents-client-secret`, `agents-work-token-key` (48 characters) and `model-stub-api-key`; a health check on every program; the core selects the stub through `Models__Endpoints__0__*` with `IsStub=true`; the host gets `ConnectionStrings__agents` (role `domusmind_agents`), the core address and its client credentials only; optional second endpoint `dev-ollama` when `AppHost:AgentsOllamaModel` is set.
+- The core gained `GET /health` (anonymous, no data), needed for its health check.
+
+### Real run (AppHost started from the built DLL with Docker, `AppHost:PersistData=false`, provider `OpenAiCompatible` so no Ollama container; Keycloak, pgvector, the core, stub, host and Vite all up)
+
+The first real run found two defects that no in-memory test had shown, because the real `Program.cs` pipeline differs from the test hosts:
+
+1. The host's `POST /api/agent/token` got **403**: the BFF request boundary demands an origin and an anti-forgery token on every non-GET `/api` call, and a service client sends neither. Fixed in `BffRequestBoundary` (the `/api/agent` segment is exempt, because the `AgentHost` scheme never accepts a cookie); Red test `OnlyTheAgentHostRoutesSkipTheBrowserTokenBecauseTheyCarryNoCookie`, including `/api/agent-requests` and `/api/agentx/token` still protected.
+2. The host then got **401**: the generated work token key had 24 characters and the core requires 32, so it treated the agent API as unconfigured. Fixed by generating 48 characters; test `The_work_token_key_is_long_enough_for_the_core_to_accept_it`. An already persisted parameter keeps its old length: the local `agents-work-token-key` entry was removed from the AppHost secrets store once.
+
+After the fixes (login through Keycloak as the development member, household created, request posted to the core):
+
+- `POST /api/agent-requests` returned 202 `queued`; the next poll showed `completed`, answer `STUB: this is a development stub, not a model. It received a message of 41 characters.`, `answeredBy {"endpoint":"dev-stub","kind":"stub"}`.
+- The `model-stub` process was then stopped. A new request was claimed within 2 seconds and the poll showed `claimed` until it ended `failed` with `outcomeCode: model_unavailable`, 41 seconds after the request (two attempts, inside the 90 second deadline). The member sees the failure; nothing else answered.
+- Telegram: every program carried `Telegram__Enabled=false`; no Telegram variable, tunnel or token existed in the start.
+
+The AppHost was stopped with SIGINT after the run; its containers were removed.
+
+### Automated start test: tried and removed
+
+A `DistributedApplicationTestingBuilder` test that starts everything and waits for `Healthy` never completed in 4 to 8 minutes in three attempts (with and without the dashboard, with node and compiler server reuse disabled): the AppHost's nested `dotnet build` of the project resources stalled after six projects. The manual run above did not hit it. The test was removed rather than left skipped; the model tests assert the same wiring and the health check annotations. Recorded in section 11.
+
+### Validation
+
+- `dotnet build DomusMind.slnx --configuration Release --no-incremental`: 0 errors, 9 distinct warnings (ASPIRE004, NU1902, NU1903; baseline 18), none new.
+- `dotnet test DomusMind.slnx` with `DOMUSMIND_TEST_POSTGRES`: Agents.Host 6 (+1 skip, the real-model test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`), Api 251, AppHost 20, Application 563, Analyzers 34, Architecture 57 (+1 pre-existing skip), Domain 257, Infrastructure 414 (+10 pre-existing skips needing external services), Platform 24. The first full run showed 48 Infrastructure failures, all `53300: too many clients already` on the shared PostgreSQL container while other sessions ran tests against it; the project alone, rerun, passed 414 of 414.
+- `scripts/check-broken-architecture-fixture.sh` and `scripts/check-module-baseline-only-shrinks.sh` pass.
+- ProductShape `validate` (0 errors), `citations verify --provider openspec` (0 stale), `citations verify docs/architecture` (0 stale), `arcshape validate --links --citations`: no errors; the warnings are existing draft-confidence and unconsumed-rule notices.
+- No web project file changed; web checks not run.

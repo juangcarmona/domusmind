@@ -163,6 +163,14 @@ The development PostgreSQL server uses the `pgvector/pgvector:pg17` image and th
 
 All three passwords are secret Aspire parameters, generated on the first start and kept in the AppHost secrets store (`~/.aspire/secrets/<id>/`), never in the repository. To recreate the roles after changing the init script, delete the `domusmind-pgvector-17` volume (this deletes development data).
 
+### Agents host, model stub and one household request
+
+One command starts every program: the database server, Keycloak, the core (`api`), the model stub (`model-stub`), the agents host (`agents-host`) and the web app. Each program has a health check the dashboard shows (`/health`; Vite answers `/`). The core waits for the stub and Keycloak, the agents host waits for the `agents` database and the core. The stub and the host listen on ports Aspire assigns; the core keeps port 52250 and the web app 61546.
+
+Three more secret parameters are generated on the first start: `agents-client-secret` and `agents-work-token-key` (shared by the core and the host only) and `model-stub-api-key` (shared by the core and the stub only). The host receives no model address and no database other than `agents`; the core selects the stub through `Models__Endpoints__0__*`, so a request can only be answered by an endpoint the core allows. To let the core offer a local Ollama model as well, set `AppHost:AgentsOllamaModel` to a model name (the default provider `Ollama` must be on).
+
+To ask one question, sign in to the web app with the development member, create a household, then call `POST /api/agent-requests` with `{"text": "..."}` and poll `GET /api/agent-requests/{id}`. The answer starts with `STUB:` and `answeredBy.kind` is `stub`. Stop the `model-stub` resource and ask again: the request ends `failed` with `model_unavailable` after about 40 seconds. A test tells a stub from a real model by `answeredBy.kind`.
+
 A development start never reaches Telegram. The AppHost sets `Telegram__Enabled=false` on every project, holds no bot token, webhook or tunnel, and the Telegram transport also refuses to run in the Development environment unless `Telegram:AllowDevelopmentReceiver` is set to `true`. Never set it against a bot that serves a household.
 
 ## Installation Configuration
