@@ -21,6 +21,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\DomusMind.Agents.Contracts\DomusMind.Agents.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Platform.Tests" />
   </ItemGroup>
 

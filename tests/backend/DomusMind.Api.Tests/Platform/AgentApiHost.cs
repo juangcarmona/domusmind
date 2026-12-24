@@ -1,0 +1,206 @@
+using System.Net.Http.Json;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
+using DomusMind.Agents.Contracts;
+using DomusMind.Api.OpenApi;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Infrastructure.Auth;
+using DomusMind.Infrastructure.Messaging;
+using DomusMind.Modules.Platform;
+using DomusMind.Tests.Shared;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Time.Testing;
+using Npgsql;
+
+namespace DomusMind.Api.Tests.Platform;
+
+/// <summary>One PostgreSQL database for the agent API tests (Testcontainers or DOMUSMIND_TEST_POSTGRES).</summary>
+public sealed class AgentApiDatabase : IAsyncLifetime
+{
+    private string admin = string.Empty;
+    private readonly string name = $"agent_api_tests_{Guid.NewGuid():N}";
+
+    public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+
+    public async Task InitializeAsync()
+    {
+        admin = await DomusMind.Api.Tests.Languages.PostgreSqlServer.AdminConnectionStringAsync();
+        await using var connection = new NpgsqlConnection(admin);
+        await connection.OpenAsync();
+        await using var create = new NpgsqlCommand($"CREATE DATABASE \"{name}\"", connection);
+        await create.ExecuteNonQueryAsync();
+    }
+
+    public async Task DisposeAsync()
+    {
+        NpgsqlConnection.ClearAllPools();
+        await using var connection = new NpgsqlConnection(admin);
+        await connection.OpenAsync();
+        await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", connection);
+        await drop.ExecuteNonQueryAsync();
+    }
+}
+
+/// <summary>
+/// The Platform module composed as in Program.cs: real dispatcher chain, real queue on PostgreSQL, real OpenAPI wiring,
+/// a header-driven stand-in for the web session and a fixed household of two members. Every log entry is captured.
+/// </summary>
+internal sealed class AgentApiHost : IAsyncDisposable
+{
+    public const string ClientId = "agents-host-dev";
+    public const string ClientSecret = "dev-only-client-secret-not-used-anywhere-else";
+    public const string WorkTokenKey = "dev-only-work-token-key-with-more-than-32-bytes";
+
+    public static readonly Guid Alice = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    public static readonly Guid Brian = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    public static readonly Guid Outsider = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid Household = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+
+    private readonly WebApplication app;
+
+    private AgentApiHost(WebApplication app, CapturingLoggerProvider logs, FakeTimeProvider? clock)
+    {
+        this.app = app;
+        Logs = logs;
+        Clock = clock;
+        Client = app.GetTestClient();
+    }
+
+    public HttpClient Client { get; }
+    public CapturingLoggerProvider Logs { get; }
+    public FakeTimeProvider? Clock { get; }
+    public IServiceProvider Services => app.Services;
+
+    public static async Task<AgentApiHost> StartAsync(
+        AgentApiDatabase database,
+        bool fakeClock = false,
+        Dictionary<string, string?>? settings = null)
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.WebHost.UseTestServer();
+        var configuration = new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:domusmind"] = database.ConnectionString,
+            ["Agents:ClientId"] = ClientId,
+            ["Agents:ClientSecret"] = ClientSecret,
+            ["Agents:WorkTokenKey"] = WorkTokenKey,
+            ["Platform:Queue:ReaperInterval"] = "00:00:00.200",
+        };
+        foreach (var pair in settings ?? []) configuration[pair.Key] = pair.Value;
+        builder.Configuration.AddInMemoryCollection(configuration);
+
+        var logs = new CapturingLoggerProvider();
+        builder.Logging.ClearProviders();
+        builder.Logging.SetMinimumLevel(LogLevel.Trace);
+        builder.Logging.AddProvider(logs);
+
+        FakeTimeProvider? clock = null;
+        if (fakeClock)
+        {
+            clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
+            builder.Services.AddSingleton<TimeProvider>(clock);
+        }
+
+        builder.Services.AddHttpContextAccessor();
+        builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
+        builder.Services.AddScoped<IUserFamilyAccessReader, FixedHouseholds>();
+        builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
+        builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+        builder.Services.AddAuthentication("WebTest")
+            .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
+        builder.Services.AddAuthorization();
+        builder.Services.AddPlatformModule(builder.Configuration);
+        builder.Services.AddDomusMindOpenApi();
+
+        var app = builder.Build();
+        app.UseAuthentication();
+        app.UseAuthorization();
+        app.MapPlatformEndpoints();
+        await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
+        await using (var connection = new NpgsqlConnection(database.ConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var truncate = new NpgsqlCommand("TRUNCATE platform.work_items", connection);
+            await truncate.ExecuteNonQueryAsync();
+        }
+
+        await app.StartAsync();
+        return new AgentApiHost(app, logs, clock);
+    }
+
+    public HttpRequestMessage AsMember(HttpMethod method, string uri, Guid user, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, uri);
+        request.Headers.Add("X-Test-User", user.ToString());
+        if (body is not null) request.Content = JsonContent.Create(body);
+        return request;
+    }
+
+    public HttpRequestMessage WithBearer(HttpMethod method, string uri, string token, object? body = null)
+    {
+        var request = new HttpRequestMessage(method, uri);
+        request.Headers.Authorization = new("Bearer", token);
+        if (body is not null) request.Content = JsonContent.Create(body);
+        return request;
+    }
+
+    public async Task<Guid> PostRequestAsync(Guid member, string text)
+    {
+        var response = await Client.SendAsync(AsMember(HttpMethod.Post, "/api/agent-requests", member, new { text }));
+        response.EnsureSuccessStatusCode();
+        using var json = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("id").GetGuid();
+    }
+
+    public async Task<string> ClientTokenAsync()
+    {
+        var response = await Client.PostAsJsonAsync("/api/agent/token", new AgentTokenRequest(ClientId, ClientSecret));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AgentTokenResponse>())!.AccessToken;
+    }
+
+    /// <summary>Claims with a fresh client token. Returns null when the long poll ends with no item (204).</summary>
+    public async Task<ClaimWorkResponse?> ClaimAsync(int waitSeconds = 0, string? clientToken = null)
+    {
+        clientToken ??= await ClientTokenAsync();
+        var response = await Client.SendAsync(WithBearer(HttpMethod.Post, $"/api/agent/work/claim?wait={waitSeconds}", clientToken, new ClaimWorkRequest("host-test")));
+        if (response.StatusCode == System.Net.HttpStatusCode.NoContent) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<ClaimWorkResponse>();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await app.StopAsync();
+        await app.DisposeAsync();
+        NpgsqlConnection.ClearAllPools();
+    }
+
+    private sealed class FixedHouseholds : IUserFamilyAccessReader
+    {
+        public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : null);
+    }
+
+    private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Guid.TryParse(Request.Headers["X-Test-User"], out var user))
+                return Task.FromResult(AuthenticateResult.NoResult());
+            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], Scheme.Name);
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        }
+    }
+}

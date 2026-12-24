@@ -2,6 +2,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/backend/"> 
     <Project Path="src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj" />
+    <Project Path="src/backend/DomusMind.Agents.Contracts/DomusMind.Agents.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Api/DomusMind.Api.csproj" />
     <Project Path="src/backend/DomusMind.ArchitectureAnalyzers/DomusMind.ArchitectureAnalyzers.csproj" />
     <Project Path="src/backend/DomusMind.Application/DomusMind.Application.csproj" />

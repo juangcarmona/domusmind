@@ -1,0 +1,83 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using FluentAssertions;
+
+namespace DomusMind.Api.Tests.Platform;
+
+/// <summary>
+/// The household side of the round trip (ADR-0018, ADR-0022, ADR-0026): a signed-in member queues a request and reads
+/// it back; nobody else can. Runs on the real queue in PostgreSQL through the real dispatcher chain.
+/// </summary>
+public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+{
+    [Fact]
+    public async Task A_signed_in_member_gets_202_with_a_location_and_the_request_is_queued()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, new { text = "Which bins go out on Thursday?" }));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var id = json.RootElement.GetProperty("id").GetGuid();
+        json.RootElement.GetProperty("status").GetString().Should().Be("queued");
+        response.Headers.Location!.ToString().Should().EndWith($"/api/agent-requests/{id}");
+    }
+
+    [Fact]
+    public async Task Posting_without_a_session_is_401_and_without_a_household_is_403()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+
+        var anonymous = await host.Client.PostAsJsonAsync("/api/agent-requests", new { text = "Hello" });
+        var outsider = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Outsider, new { text = "Hello" }));
+
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        outsider.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task The_owner_reads_the_request_and_sees_it_queued()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        var id = await host.PostRequestAsync(AgentApiHost.Alice, "Plan a quiet Sunday");
+
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{id}", AgentApiHost.Alice));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        json.RootElement.GetProperty("id").GetGuid().Should().Be(id);
+        json.RootElement.GetProperty("status").GetString().Should().Be("queued");
+        json.RootElement.GetProperty("outcomeCode").ValueKind.Should().Be(JsonValueKind.Null);
+        json.RootElement.GetProperty("answer").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Another_member_and_an_unknown_id_both_get_404_and_an_anonymous_caller_gets_401()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        var id = await host.PostRequestAsync(AgentApiHost.Alice, "Plan a quiet Sunday");
+
+        var other = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{id}", AgentApiHost.Brian));
+        var unknown = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, $"/api/agent-requests/{Guid.NewGuid()}", AgentApiHost.Alice));
+        var anonymous = await host.Client.GetAsync($"/api/agent-requests/{id}");
+
+        other.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        unknown.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task An_empty_request_text_is_refused_before_anything_is_queued(string text)
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, new { text }));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await host.ClaimAsync()).Should().BeNull("a refused request must not reach the queue");
+    }
+}

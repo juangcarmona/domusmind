@@ -1,0 +1,59 @@
+namespace DomusMind.Agents.Contracts;
+
+// Shared wire records between the core's agent API and the agents host (ADR-0022). They carry no household types:
+// work input is opaque JSON text that only the agent and the use case that queued it understand.
+
+/// <summary>Client credentials of the agents host, exchanged for a client token that may only claim work.</summary>
+public sealed record AgentTokenRequest(string ClientId, string ClientSecret);
+
+public sealed record AgentTokenResponse(string AccessToken, int ExpiresInSeconds);
+
+/// <summary>Claim request. <paramref name="HostId"/> names the host instance for the lease record.</summary>
+public sealed record ClaimWorkRequest(string? HostId);
+
+/// <summary>A claimed item. <paramref name="Input"/> is JSON text for the agent and must never be logged.</summary>
+public sealed record WorkItemDto(
+    Guid Id,
+    string Kind,
+    string Agent,
+    string Input,
+    int Generation,
+    int Attempt,
+    int MaxAttempts,
+    DateTimeOffset DeadlineAt);
+
+/// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt);
+
+public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
+
+/// <summary>The model endpoint that answered. <paramref name="Kind"/> is one of <see cref="AnsweredByKinds"/>.</summary>
+public sealed record AnsweredBy(string Endpoint, string Kind);
+
+public sealed record CompleteWorkRequest(string Answer, AnsweredBy? AnsweredBy);
+
+/// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
+public sealed record FailWorkRequest(string Code, bool Retryable);
+
+public static class AgentOutcomeCodes
+{
+    public const string ModelUnavailable = "model_unavailable";
+    public const string LeaseLost = "lease_lost";
+    public const string AgentsUnavailable = "agents_unavailable";
+    public const string NoAllowedEndpoint = "no_allowed_endpoint";
+}
+
+public static class AnsweredByKinds
+{
+    public const string Stub = "stub";
+    public const string Real = "real";
+}
+
+public static class AgentRequestStatuses
+{
+    public const string Queued = "queued";
+    public const string Claimed = "claimed";
+    public const string Completed = "completed";
+    public const string Failed = "failed";
+    public const string Expired = "expired";
+}

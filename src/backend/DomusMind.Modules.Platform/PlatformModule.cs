@@ -1,5 +1,6 @@
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +27,9 @@ public static class PlatformModule
         services.AddHostedService<WorkReaper>();
         return services;
     }
+
+    /// <summary>Maps the household request routes and the agent API routes. The routes are added by the slice 3 Green step.</summary>
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes) => routes;
 
     /// <summary>Applies the module migrations. Run after the core and Languages migrations.</summary>
     public static async Task MigratePlatformAsync(IServiceProvider services, CancellationToken cancellationToken)
