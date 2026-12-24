@@ -145,6 +145,42 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
     }
 
     [Fact]
+    public async Task Passages_returned_to_an_agent_mark_the_root_document_derived_and_an_empty_result_does_not()
+    {
+        await using var host = await StartAsync();
+        var id = await host.PostRequestAsync(AgentApiHost.Alice, "What does the boiler contract say?");
+        var claim = (await host.ClaimAsync())!;
+
+        var none = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken, new SearchKnowledgeRequest("zebra", 5)));
+        (await ReadAsync(none)).Passages.Should().BeEmpty();
+        (await DocumentDerivedAsync(host, id)).Should().BeFalse();
+
+        var found = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5)));
+        (await ReadAsync(found)).Passages.Should().NotBeEmpty();
+        (await DocumentDerivedAsync(host, id)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_web_search_marks_no_request()
+    {
+        await using var host = await StartAsync();
+        var id = await host.PostRequestAsync(AgentApiHost.Alice, "What does the boiler contract say?");
+
+        (await ReadAsync(await host.Client.SendAsync(host.AsMember(HttpMethod.Post, WebPath, AgentApiHost.Alice, new SearchKnowledgeRequest("service contract warranty", 5))))).Passages.Should().NotBeEmpty();
+
+        (await DocumentDerivedAsync(host, id)).Should().BeFalse();
+    }
+
+    private async Task<bool> DocumentDerivedAsync(AgentApiHost host, Guid id)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand("SELECT document_derived FROM platform.work_items WHERE id=@id", connection);
+        command.Parameters.AddWithValue("id", id);
+        return (bool)(await command.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
     public async Task The_agent_route_searches_as_the_member_who_made_the_request_and_only_with_a_live_work_token()
     {
         await using var host = await StartAsync();
