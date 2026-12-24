@@ -31,9 +31,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 5. Agents host and the round trip (Red: end-to-end tests)
 
-- [ ] 5.1 Re-check `Microsoft.Agents.AI`, `Microsoft.Extensions.AI` and `Aspire` versions on NuGet and learn.microsoft.com; write them in the evidence note.
-- [ ] 5.2 Red: `DomusMind.Agents.Host.Tests` end to end with the core factory, the real host worker and the stub: `completed` with `answeredBy.kind == stub`; gateway down gives `failed/model_unavailable` before the deadline; no host gives `expired/agents_unavailable`; lease loss cancels the run; marker test across the agents database and telemetry; real-model test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`; architecture test that the host references only `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`.
-- [ ] 5.3 Green: `DomusMind.ServiceDefaults`, `DomusMind.Agents.Host` (worker, runner on `ChatClientAgent`, heartbeat, `AgentsDbContext` and `runs` migration, first skill file `skills/owl/v1.md`).
+- [x] 5.1 Re-check `Microsoft.Agents.AI`, `Microsoft.Extensions.AI` and `Aspire` versions on NuGet and learn.microsoft.com; write them in the evidence note.
+- [x] 5.2 Red: `DomusMind.Agents.Host.Tests` end to end with the core factory, the real host worker and the stub: `completed` with `answeredBy.kind == stub`; gateway down gives `failed/model_unavailable` before the deadline; no host gives `expired/agents_unavailable`; lease loss cancels the run; marker test across the agents database and telemetry; real-model test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`; architecture test that the host references only `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`.
+- [x] 5.3 Green: `DomusMind.ServiceDefaults`, `DomusMind.Agents.Host` (worker, runner on `ChatClientAgent`, heartbeat, `AgentsDbContext` and `runs` migration, first skill file `skills/owl/v1.md`).
 
 ## 6. AppHost wiring, dashboard, documentation and validation
 

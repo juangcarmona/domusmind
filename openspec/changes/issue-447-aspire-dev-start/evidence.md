@@ -123,3 +123,44 @@
 - The gateway does not stream, does not cap the size of an upstream answer and does not meter tokens against a budget; the call record keeps counts only.
 - A failure to write the call record fails the call (500): the record is an audit trail, so no answer is returned without one.
 - The 20 s bound is per attempt; two attempts (`max_attempts` 2) can wait up to 40 s on the endpoint inside the 90 s request deadline.
+
+## Slice 5: Agents host and the end-to-end round trip
+
+### Versions (re-read from NuGet on 2026-12-24 and from learn.microsoft.com)
+
+| Package | Version | Note |
+|---|---|---|
+| `Microsoft.Agents.AI` | 1.29.0 | latest stable; `ChatClientAgent` takes an `IChatClient`, which is the form learn.microsoft.com documents for the OpenAI Chat Completion client (`AsAIAgent` is the shortcut over the same type) |
+| `Microsoft.Extensions.AI`, `.OpenAI` | 11.1.0 | latest stable; `AsIChatClient()` on the OpenAI `ChatClient`, `UseOpenTelemetry` with `EnableSensitiveData = false` |
+| `OpenAI` | 2.15.0 | transitive of `Microsoft.Extensions.AI.OpenAI` |
+| OpenTelemetry (`Extensions.Hosting`, `Exporter.OpenTelemetryProtocol`, `Instrumentation.AspNetCore`, `.Http`, `.Runtime`) | 1.22.0 | in `DomusMind.ServiceDefaults` only; the core stays on 1.20.0 until its own upgrade |
+| `Aspire.Hosting.AppHost` | 17.0.2 | unchanged since slice 1 |
+
+The Microsoft Learn page for the OpenAI provider recommends the Responses client and keeps Chat Completion for broad compatibility. The core's gateway speaks Chat Completions only (the wire format every local server shares), so the host uses the Chat Completion client; moving to Responses is a later decision tied to hosted tools, which this change does not have.
+
+### Red results
+
+`DomusMind.Agents.Host.Tests` (7 tests; the real core composed as in the Api tests on PostgreSQL, the real stub, the real host with an in-memory network): with the host skeleton compiling and its worker claiming nothing, 5 of 6 unconditional tests failed with a timeout and the request still `queued` (right reason: nobody claims). `With_no_host_the_request_expires_as_agents_unavailable` passed as the control. The real-model test is skipped without `DOMUSMIND_REAL_MODEL_ENDPOINT`. Architecture: `AgentsHostTests` failed once (no `GetConnectionString("agents")` in the host yet); each scan asserts a non-zero project and file count.
+
+### Decisions recorded
+
+- Host wiring: `AgentsHostApp.Create` returns a `WebApplication` (health endpoints from `ServiceDefaults`, one `BackgroundService`). The core address is `Core:BaseUrl`; client credentials `Core:ClientId` and `Core:ClientSecret`; database `ConnectionStrings:agents`; options `Agents:Model`, `Agents:ClaimWait`, `Agents:HeartbeatInterval`, `Agents:RetryDelay`.
+- The `IChatClient` is an `OpenAIClient` whose endpoint is the core's `/v1`, whose key is the work token and whose transport is the host's `core` `HttpClient`, with no retries. A pipeline policy reads `X-DomusMind-Endpoint` and `X-DomusMind-Answered-By` from the response and the host passes them to `complete` as `answeredBy`.
+- Failure mapping: 502/504 and transport errors become `model_unavailable` (retryable, so the core's `max_attempts` 2 produces the second try); 503 becomes `no_allowed_endpoint` (not retryable); 401, 403, 404 and 409 mean the lease is gone and nothing is reported.
+- The heartbeat is a task started per claim. A refused heartbeat cancels the run through a linked token, the run row ends as `lease_lost`, and neither `complete` nor `fail` is called. The test steals the lease by bumping `lease_generation` while the model call is held, and observes the cancellation in the endpoint handler.
+- `runs` columns: `item_id`, `generation` (primary key), `agent`, `status` (check constraint), `started_at`, `finished_at`, `model`, `prompt_tokens`, `completion_tokens`. The marker test dumps every row of every table in the agents database and every captured log and span and finds neither the request text nor the answer.
+- The skill file `skills/owl/v1.md` is copied to the output and read per run; an agent name that is not a plain folder name, or has no file, is refused.
+- `DomusMind.ServiceDefaults` registers OpenTelemetry logs, traces and metrics, enables the OTLP exporter only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and adds no body or sensitive data.
+
+### Green results
+
+- `DomusMind.Agents.Host.Tests`: 6 pass, 1 deliberate skip (real model, needs an endpoint); the suite takes about 6 s.
+- Release build of the solution with `--no-incremental`: 0 errors, 9 distinct warnings (baseline 18), none from the new projects.
+
+### Open after slice 5
+
+- The real-model test has not been run (no endpoint available here); it asserts `kind == real` and is the only skip this slice adds.
+- The host does not cache the client token (one exchange per claim); the token lives five minutes, so this is correct but chatty.
+- A `LeaseGone` caused by a host shutdown is recorded as `cancelled`; the core's reaper requeues the item after the lease expires (at most 30 s).
+- The run record has no attempt number beyond the lease generation; the core owns attempts.
+- The agents host has no Dockerfile or deployment entry; slice 6 adds only the AppHost wiring.

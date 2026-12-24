@@ -1,4 +1,10 @@
+using DomusMind.Agents.Host.Core;
+using DomusMind.Agents.Host.Persistence;
+using DomusMind.Agents.Host.Running;
 using DomusMind.ServiceDefaults;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using OpenTelemetry.Trace;
 
 namespace DomusMind.Agents.Host;
 
@@ -11,8 +17,22 @@ public static class AgentsHostApp
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ApplicationName = SourceName });
         builder.AddServiceDefaults();
+        builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(SourceName));
         builder.Services.Configure<AgentsHostOptions>(builder.Configuration.GetSection(AgentsHostOptions.Section));
         builder.Services.Configure<CoreConnectionOptions>(builder.Configuration.GetSection(CoreConnectionOptions.Section));
+
+        builder.Services.AddHttpClient(CoreClient.HttpClientName, (services, client) =>
+        {
+            var core = services.GetRequiredService<IOptions<CoreConnectionOptions>>().Value;
+            client.BaseAddress = new Uri(core.BaseUrl.TrimEnd('/') + "/");
+            client.Timeout = Timeout.InfiniteTimeSpan;
+        });
+        builder.Services.AddSingleton<CoreClient>();
+        builder.Services.AddSingleton<SkillFiles>();
+        builder.Services.AddSingleton<AgentRunner>();
+        builder.Services.AddDbContext<AgentsDbContext>(db => db.UseNpgsql(
+            builder.Configuration.GetConnectionString("agents"),
+            npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory")));
         builder.Services.AddHostedService<AgentsWorker>();
         configure?.Invoke(builder);
 
