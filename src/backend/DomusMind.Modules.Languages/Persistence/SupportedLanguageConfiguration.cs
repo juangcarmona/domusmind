@@ -1,14 +1,13 @@
-using DomusMind.Infrastructure.Languages;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DomusMind.Infrastructure.Persistence.Configurations.Languages;
+namespace DomusMind.Modules.Languages.Persistence;
 
-public sealed class SupportedLanguageConfiguration : IEntityTypeConfiguration<SupportedLanguage>
+internal sealed class SupportedLanguageConfiguration : IEntityTypeConfiguration<SupportedLanguage>
 {
     public void Configure(EntityTypeBuilder<SupportedLanguage> builder)
     {
-        builder.ToTable("supported_languages");
+        builder.ToTable("supported_languages", LanguagesDbContext.Schema);
 
         builder.HasKey(x => x.Code);
 

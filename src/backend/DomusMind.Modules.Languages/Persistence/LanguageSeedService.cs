@@ -1,22 +1,21 @@
-using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace DomusMind.Infrastructure.Languages;
+namespace DomusMind.Modules.Languages.Persistence;
 
 /// <summary>
 /// Seeds the supported languages reference table on first startup.
 /// Must be called after migrations have run.
 /// </summary>
-public sealed class LanguageSeedService
+internal sealed class LanguageSeedService
 {
     public static async Task SeedAsync(IServiceProvider services, CancellationToken cancellationToken)
     {
         using var scope = services.CreateScope();
         var sp = scope.ServiceProvider;
 
-        var db = sp.GetRequiredService<DomusMindDbContext>();
+        var db = sp.GetRequiredService<LanguagesDbContext>();
         var logger = sp.GetRequiredService<ILogger<LanguageSeedService>>();
 
         if (await db.SupportedLanguages.AnyAsync(cancellationToken))
