@@ -10,6 +10,18 @@ using Microsoft.Extensions.Hosting;
 
 namespace DomusMind.Knowledge.Tests;
 
+/// <summary>Runs only when a real model endpoint is supplied; otherwise it is reported as Skipped.</summary>
+public sealed class RealEmbeddingFactAttribute : FactAttribute
+{
+    public const string EndpointVariable = "DOMUSMIND_REAL_MODEL_ENDPOINT";
+
+    public RealEmbeddingFactAttribute()
+    {
+        if (string.IsNullOrWhiteSpace(System.Environment.GetEnvironmentVariable(EndpointVariable)))
+            Skip = $"Set {EndpointVariable} (an OpenAI-compatible base URL ending in /v1) to run against a real embedding model.";
+    }
+}
+
 /// <summary>The core's embedding endpoint (ADR-0021 decision 3, ADR-0028): local endpoints only, no fallback, no content logged.</summary>
 public sealed class LocalEmbeddingsTests
 {
@@ -95,6 +107,36 @@ public sealed class LocalEmbeddingsTests
         upstream.Calls.Should().BeEmpty("document text never leaves the local models");
     }
 
+    /// <summary>A selection that wrongly allows every configured endpoint, as a future change to the allow rule could.</summary>
+    private sealed class HostedSelection : EndpointSelection
+    {
+        private readonly List<ModelEndpointOptions> endpoints;
+
+        public HostedSelection(Microsoft.Extensions.Options.IOptions<ModelGatewayOptions> options, IHostEnvironment environment) : base(options, environment) =>
+            endpoints = options.Value.Endpoints;
+
+        public override ModelEndpointOptions? Select(string model) => endpoints.FirstOrDefault(e => e.Models.Contains(model));
+    }
+
+    [Fact]
+    public async Task A_hosted_endpoint_is_refused_even_when_the_selection_returns_it()
+    {
+        var upstream = new Upstream((_, _) => Json(HttpStatusCode.OK, Answer((0, [0.1f]))));
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Endpoint(kind: "Hosted")).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IHostEnvironment>(new Environment("Production"));
+        services.AddModelGatewayModule(configuration);
+        services.AddScoped<EndpointSelection, HostedSelection>();
+        services.AddHttpClient("model-gateway-upstream").ConfigurePrimaryHttpMessageHandler(() => upstream);
+        var embeddings = services.BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<ILocalEmbeddings>();
+
+        var outcome = await embeddings.EmbedAsync(["household text"], CancellationToken.None);
+
+        outcome.IsAvailable.Should().BeFalse();
+        upstream.Calls.Should().BeEmpty("document text never leaves the local models");
+    }
+
     [Fact]
     public async Task An_endpoint_that_does_not_list_the_embedding_model_is_not_used()
     {
@@ -127,13 +169,12 @@ public sealed class LocalEmbeddingsTests
     /// <summary>
     /// Gated on DOMUSMIND_REAL_MODEL_ENDPOINT (an OpenAI-compatible base URL including /v1, for example a local llama.cpp
     /// server running an embedding model). DOMUSMIND_REAL_EMBEDDING_MODEL names the model (default nomic-embed-text).
-    /// Without the variable the test passes without doing anything and the evidence reports it as not run.
+    /// Without the variable the test is reported as Skipped.
     /// </summary>
-    [Fact]
+    [RealEmbeddingFact]
     public async Task A_real_local_model_returns_vectors_of_the_stored_dimension()
     {
-        var endpoint = System.Environment.GetEnvironmentVariable("DOMUSMIND_REAL_MODEL_ENDPOINT");
-        if (string.IsNullOrWhiteSpace(endpoint)) return;
+        var endpoint = System.Environment.GetEnvironmentVariable(RealEmbeddingFactAttribute.EndpointVariable)!;
         var model = System.Environment.GetEnvironmentVariable("DOMUSMIND_REAL_EMBEDDING_MODEL") ?? "nomic-embed-text";
         var settings = new Dictionary<string, string?>
         {

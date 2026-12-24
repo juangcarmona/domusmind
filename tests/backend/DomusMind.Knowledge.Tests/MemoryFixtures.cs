@@ -29,6 +29,24 @@ internal sealed class FakeSourceVersions(string owningModule) : ISourceVersions
             : Task.FromResult(Current.TryGetValue(recordId, out var version) ? version : null);
 }
 
+/// <summary>A ledger that only keeps what it is told; reconciliation is tested against the real one in <see cref="RemovalWorld"/>.</summary>
+internal sealed class InMemoryLedger : DomusMind.Modules.Removals.Contracts.IRemovalLedger
+{
+    public List<DomusMind.Modules.Removals.Contracts.RemovalRecord> Records { get; } = [];
+
+    public Task<DomusMind.Modules.Removals.Contracts.RemovalRecord> RecordAsync(DomusMind.Modules.Removals.Contracts.NewRemoval removal, CancellationToken cancellationToken)
+    {
+        var record = new DomusMind.Modules.Removals.Contracts.RemovalRecord(Records.Count + 1, removal.SourceKind, removal.SourceId, removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired);
+        Records.Add(record);
+        return Task.FromResult(record);
+    }
+
+    public Task<IReadOnlyList<DomusMind.Modules.Removals.Contracts.RemovalRecord>> ReadSinceAsync(long afterSequence, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DomusMind.Modules.Removals.Contracts.RemovalRecord>>([.. Records.Where(r => r.Sequence > afterSequence)]);
+
+    public Task<IReadOnlyList<DomusMind.Modules.Removals.Contracts.RemovalRecord>> ReadAllAsync(CancellationToken cancellationToken) => ReadSinceAsync(0, cancellationToken);
+}
+
 internal sealed class FakeAuthority(params Guid[] members) : IMemoryAcceptanceAuthority
 {
     public Task<bool> MayAcceptAsync(Guid memberId, CancellationToken cancellationToken) => Task.FromResult(members.Contains(memberId));
@@ -62,9 +80,9 @@ internal sealed class MemoryWorld : IAsyncDisposable
         return new MemoryWorld
         {
             Db = db, Clock = clock, Agenda = agenda,
-            Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice), recheck, new OpenGate()),
+            Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice), recheck, new OpenGate(), new InMemoryLedger()),
             Reader = new MemoryReader(db, recheck, clock, new OpenGate()),
-            Sender = new HandoffSender(db, clock),
+            Sender = new HandoffSender(db, clock, new OpenGate()),
             Receiver = new HandoffReceiver(db, recheck, clock, new OpenGate()),
         };
     }

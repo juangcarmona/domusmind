@@ -2,17 +2,19 @@ using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.Removal;
+using DomusMind.Modules.Removals.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Knowledge.Memory;
 
 /// <summary>Writes memory: record, edit, accept an exact version, withdraw and purge what expired. Memory authorizes nothing.</summary>
-internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, IMemoryAcceptanceAuthority authority, SourceRecheck recheck, IKnowledgeReadGate gate)
+internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, IMemoryAcceptanceAuthority authority, SourceRecheck recheck, IKnowledgeReadGate gate, IRemovalLedger ledger)
 {
     public const int MaxBodyLength = 8000;
 
     public async Task<Outcome<MemoryView>> RecordAsync(string owner, RecordMemoryRequest request, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var now = clock.GetUtcNow();
         if (Check(owner, request, now) is { } code) return Outcome<MemoryView>.Fail(Failure.Invalid, code);
         if (request.Source is { } source && await SourceIsRemovedAsync(source, cancellationToken))
@@ -32,6 +34,7 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
 
     public async Task<Outcome<MemoryView>> EditAsync(string owner, Guid id, string body, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var now = clock.GetUtcNow();
         var entry = await FindAsync(id, now, cancellationToken);
         if (entry is null || entry.Owner != owner) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
@@ -72,10 +75,14 @@ internal sealed class MemoryEntries(KnowledgeDbContext db, TimeProvider clock, I
     /// <summary>The owner may withdraw its entry; a household member may withdraw any entry they can read.</summary>
     public async Task<Outcome<bool>> WithdrawAsync(string actor, Guid id, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var entry = await FindAsync(id, clock.GetUtcNow(), cancellationToken);
         if (entry is null || !MemoryAccess.MayRead(entry, actor)) return Outcome<bool>.Fail(Failure.NotFound, "memory.not_found");
         if (entry.Owner != actor && !MemoryActors.IsMember(actor)) return Outcome<bool>.Fail(Failure.Forbidden, "memory.withdrawal_not_permitted");
 
+        // The ledger is written first (ADR-0027 decision 3): if the entry row comes back with an older backup, the next reconciliation
+        // removes it again. The identity is retired because an entry id is never reused. The record names the entry and carries no text.
+        await ledger.RecordAsync(new NewRemoval(MemoryRemoval.SourceKind, id.ToString(), RemovalReasons.Withdrawn, Retired: true), cancellationToken);
         db.MemoryEntries.Remove(entry);
         await db.SaveChangesAsync(cancellationToken);
         return Outcome<bool>.Ok(true);

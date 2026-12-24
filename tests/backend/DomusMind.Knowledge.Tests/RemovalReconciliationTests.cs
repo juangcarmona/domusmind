@@ -178,6 +178,29 @@ public sealed class RemovalReconciliationTests(TestServer server)
     }
 
     [Fact]
+    public async Task A_withdrawn_memory_entry_stays_withdrawn_after_an_older_backup_is_restored()
+    {
+        await using var world = await WorldWithTwoSourcesAsync(server);
+        await world.StartGuardAsync();
+        await world.BackUpAsync();
+        Guid entry;
+        using (var scope = world.Provider.CreateScope())
+        {
+            entry = scope.ServiceProvider.GetRequiredService<KnowledgeDbContext>().MemoryEntries.Single(e => e.SourceRecordId == "garden-plan").Id.Value;
+            var withdrawn = await scope.ServiceProvider.GetRequiredService<MemoryEntries>().WithdrawAsync(MemoryWorld.AliceActor, entry, CancellationToken.None);
+            withdrawn.IsOk.Should().BeTrue(withdrawn.Code);
+        }
+
+        await world.RestoreAsync();
+        (await world.CountAsync("memory_entries", $"id = '{entry}'")).Should().Be(1, "the restore brought the old row back");
+        await world.RestartAsync();
+        await world.StartGuardAsync();
+
+        (await world.CountAsync("memory_entries", $"id = '{entry}'")).Should().Be(0);
+        (await world.CountAsync("memory_entries", "source_record_id = 'boiler-contract'")).Should().Be(1, "other entries stay");
+    }
+
+    [Fact]
     public async Task A_retired_identity_cannot_be_published_even_before_its_first_publication()
     {
         await using var world = await RemovalWorld.CreateAsync(server);

@@ -36,16 +36,15 @@ public sealed class HandoffTests(TestServer server)
     }
 
     [Fact]
-    public async Task A_private_note_the_sender_lists_is_delivered()
+    public async Task A_private_note_cannot_be_listed_in_a_handoff()
     {
         await using var w = await MemoryWorld.CreateAsync(server);
         var note = await w.RecordAsync(MemoryWorld.SessionA, MemoryTypes.PrivateNote, MemoryWorld.SessionA, "Ask for the invoice number first.");
-        var id = await SealAsync(w, MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Chase the invoice.", note));
 
-        var opening = await w.Receiver.OpenAsync(MemoryWorld.SessionB, id, CancellationToken.None);
+        var sealedHandoff = await w.Sender.SealAsync(MemoryWorld.SessionA, For(MemoryWorld.SessionB, "Chase the invoice.", note), CancellationToken.None);
 
-        opening.Value!.Complete.Should().BeTrue();
-        opening.Value.Entries.Single().Body.Should().Be("Ask for the invoice number first.");
+        sealedHandoff.Failure.Should().Be(Failure.Invalid);
+        sealedHandoff.Code.Should().Be("handoff.private_note_not_shareable");
     }
 
     [Fact]

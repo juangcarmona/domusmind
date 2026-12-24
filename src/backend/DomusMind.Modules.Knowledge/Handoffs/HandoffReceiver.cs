@@ -59,7 +59,7 @@ internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck reche
 
     /// <summary>
     /// Complete means every listed entry is delivered. An entry is delivered when it exists, has not expired, is not to be checked
-    /// again and is readable by the recipient, or belongs to the sender who listed it. Otherwise nothing is shown, only the ids.
+    /// again, is not a private note and is readable by the recipient, or belongs to the sender who listed it. Otherwise nothing is shown, only the ids.
     /// </summary>
     private async Task<HandoffOpening> OpenAsync(Handoff handoff, CancellationToken cancellationToken)
     {
@@ -70,7 +70,7 @@ internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck reche
         await recheck.ApplyAsync(found, cancellationToken);
 
         var delivered = found
-            .Where(e => !MemoryAccess.IsExpired(e, now) && e.State != MemoryEntryStates.CheckAgain
+            .Where(e => !MemoryAccess.IsExpired(e, now) && e.State != MemoryEntryStates.CheckAgain && e.Type != MemoryTypes.PrivateNote
                         && (e.Owner == handoff.Sender || MemoryAccess.MayRead(e, handoff.Recipient)))
             .ToDictionary(e => e.Id);
         var missing = listed.Where(id => !delivered.ContainsKey(id)).Select(id => id.Value).ToList();

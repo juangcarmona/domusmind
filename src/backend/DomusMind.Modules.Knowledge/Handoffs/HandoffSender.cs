@@ -2,18 +2,20 @@ using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.Memory;
+using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Knowledge.Handoffs;
 
 /// <summary>Seals a handoff that lists exact entries for a named recipient, and replaces it with a corrected version.</summary>
-internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock)
+internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock, IKnowledgeReadGate gate)
 {
     public const int MaxObjectiveLength = 2000;
     public const int MaxEntries = 100;
 
     public async Task<Outcome<HandoffSealed>> SealAsync(string sender, SealHandoffRequest request, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         if (!MemoryActors.IsActor(sender)) return Outcome<HandoffSealed>.Fail(Failure.Invalid, "handoff.sender_invalid");
         if (!MemoryActors.IsActor(request.Recipient)) return Outcome<HandoffSealed>.Fail(Failure.Invalid, "handoff.recipient_invalid");
         if (await ProblemAsync(sender, request.Objective, request.EntryIds, cancellationToken) is { } code)
@@ -33,6 +35,7 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock)
     /// <summary>A correction is a new version of the same handoff. Acknowledgements of earlier versions no longer count.</summary>
     public async Task<Outcome<HandoffSealed>> CorrectAsync(string sender, Guid id, CorrectHandoffRequest request, CancellationToken cancellationToken)
     {
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
         var handoffId = new HandoffId(id);
         var handoff = await db.Handoffs.FirstOrDefaultAsync(h => h.Id == handoffId && h.Sender == sender, cancellationToken);
         if (handoff is null) return Outcome<HandoffSealed>.Fail(Failure.NotFound, "handoff.not_found");
@@ -51,7 +54,7 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock)
         return Outcome<HandoffSealed>.Ok(new HandoffSealed(id, handoff.Version));
     }
 
-    /// <summary>Every listed entry must exist, be unexpired and be readable by the sender. One code covers all three so nothing leaks.</summary>
+    /// <summary>Every listed entry must exist, be unexpired and be readable by the sender, and none may be a private note. One code covers the first three so nothing leaks.</summary>
     private async Task<string?> ProblemAsync(string sender, string objective, IReadOnlyList<Guid> entryIds, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(objective)) return "handoff.objective_required";
@@ -63,6 +66,11 @@ internal sealed class HandoffSender(KnowledgeDbContext db, TimeProvider clock)
         var ids = entryIds.Select(id => new MemoryEntryId(id)).ToList();
         var listable = await db.MemoryEntries.AsNoTracking().Where(MemoryAccess.ReadableBy(sender))
             .Where(e => ids.Contains(e.Id) && (e.ExpiresAt == null || e.ExpiresAt > now)).CountAsync(cancellationToken);
-        return listable == ids.Count ? null : "handoff.entry_not_listable";
+        if (listable != ids.Count) return "handoff.entry_not_listable";
+
+        // A private note stays with its owner: a handoff never carries one (FR-AGENT-MEMORY, UC-CONTINUE-AGENT-WORK). To pass the
+        // thought on, the sender records it again as session context.
+        var includesPrivateNote = await db.MemoryEntries.AsNoTracking().AnyAsync(e => ids.Contains(e.Id) && e.Type == MemoryTypes.PrivateNote, cancellationToken);
+        return includesPrivateNote ? "handoff.private_note_not_shareable" : null;
     }
 }

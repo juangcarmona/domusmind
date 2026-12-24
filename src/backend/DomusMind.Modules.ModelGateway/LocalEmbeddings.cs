@@ -8,7 +8,8 @@ namespace DomusMind.Modules.ModelGateway;
 /// <summary>
 /// Embeddings through the endpoint selection of ADR-0028: only a local endpoint that lists the configured embedding model
 /// answers, and when none qualifies or the call fails the outcome is unavailable. There is no fallback and the input text is
-/// never logged. The call is not recorded in <c>models.model_calls</c> yet because that table is keyed by work item (gap in the #448 evidence).
+/// never logged. The endpoint kind is checked here too: a hosted endpoint is refused whatever the selection returns, and an endpoint
+/// configured without a kind counts as local (<c>EndpointKind.Local</c> is the default), so an operator must set <c>Kind</c> for a hosted URL. The call is not recorded in <c>models.model_calls</c> yet because that table is keyed by work item (gap in the #448 evidence).
 /// </summary>
 internal sealed class LocalEmbeddings(EndpointSelection selection, UpstreamModelClient upstream, IOptions<ModelGatewayOptions> options) : ILocalEmbeddings
 {
@@ -17,7 +18,9 @@ internal sealed class LocalEmbeddings(EndpointSelection selection, UpstreamModel
         if (inputs.Count == 0) return new EmbeddingOutcome([]);
 
         var model = options.Value.EmbeddingModel;
-        if (selection.Select(model) is not { } endpoint) return EmbeddingOutcome.Unavailable;
+        // Household text never leaves the local models (ADR-0021 decision 3). This is checked here as well as in the selection,
+        // so a later change to what the selection allows cannot send document text to a hosted endpoint.
+        if (selection.Select(model) is not { Kind: EndpointKind.Local } endpoint) return EmbeddingOutcome.Unavailable;
 
         var request = new JsonObject
         {

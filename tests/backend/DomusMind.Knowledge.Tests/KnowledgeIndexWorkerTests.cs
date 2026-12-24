@@ -64,7 +64,7 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
     private static Stream Bytes() => new MemoryStream([1, 2, 3]);
 
     private async Task<(KnowledgeIndexWorker Worker, FakeQueue Queue, DomusMind.Modules.Knowledge.Infrastructure.KnowledgeDbContext Db, FakeEmbeddingGenerator Embeddings)> ArrangeAsync(
-        IDocumentTextExtractor extractor, Func<string, Stream?>? content = null, TimeSpan? limit = null, params IndexJob[] jobs)
+        IDocumentTextExtractor extractor, Func<string, Stream?>? content = null, TimeSpan? limit = null, long maxBytes = 1024 * 1024, params IndexJob[] jobs)
     {
         var db = await Seed.MigratedAsync(server);
         var embeddings = new FakeEmbeddingGenerator();
@@ -72,7 +72,7 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
         var worker = new KnowledgeIndexWorker(
             queue, [new FakeContent(content ?? (_ => Bytes()))], extractor, new PassageChunker(),
             new PassageIndexer(db, new PassageEmbedder(embeddings), TimeProvider.System, new OpenGate()),
-            Options.Create(new KnowledgeOptions { ExtractionTimeLimit = limit ?? TimeSpan.FromSeconds(10) }));
+            Options.Create(new KnowledgeOptions { ExtractionTimeLimit = limit ?? TimeSpan.FromSeconds(10), MaxContentBytes = maxBytes }));
         return (worker, queue, db, embeddings);
     }
 
@@ -142,18 +142,30 @@ public sealed class KnowledgeIndexWorkerTests(TestServer server)
         var fast = Job("fast");
         var (worker, queue, db, _) = await ArrangeAsync(extractor, limit: TimeSpan.FromMilliseconds(250), jobs: [slow, fast]);
         await using var _ = db;
-        var started = DateTime.UtcNow;
 
         await worker.RunOnceAsync(CancellationToken.None);
-        var tookForSlow = DateTime.UtcNow - started;
         await worker.RunOnceAsync(CancellationToken.None);
 
-        tookForSlow.Should().BeLessThan(TimeSpan.FromSeconds(1.5));
+        extractor.MaxConcurrent.Should().Be(1, "the abandoned extraction must end before the next document starts");
         queue.Failed.Should().ContainSingle().Which.Should().Be((slow, "extraction_timeout", true));
         queue.Completed.Should().ContainSingle().Which.Should().Be(fast);
     }
 
     private static int slowCalls;
+
+    [Fact]
+    public async Task Content_above_the_size_cap_fails_without_retry_and_is_never_extracted()
+    {
+        var job = Job("huge");
+        var extractor = new FakeExtractor((_, _) => Text("unused"));
+        var (worker, queue, db, _) = await ArrangeAsync(extractor, content: _ => new MemoryStream(new byte[2048]), maxBytes: 1024, jobs: job);
+        await using var _ = db;
+
+        await worker.RunOnceAsync(CancellationToken.None);
+
+        queue.Failed.Should().ContainSingle().Which.Should().Be((job, "content_too_large", false));
+        extractor.MaxConcurrent.Should().Be(0);
+    }
 
     [Fact]
     public async Task Content_that_no_longer_exists_fails_without_retry()

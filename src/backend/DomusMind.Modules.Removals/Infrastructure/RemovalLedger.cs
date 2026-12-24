@@ -6,6 +6,9 @@ namespace DomusMind.Modules.Removals.Infrastructure;
 /// <summary>Writes and reads the ledger. Records are append-only: this type offers no update and no delete.</summary>
 internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : IRemovalLedger
 {
+    /// <summary>Advisory lock key for ledger writers (the ASCII of "rmvl").</summary>
+    private const long WriterLockKey = 0x726D766C;
+
     public async Task<RemovalRecord> RecordAsync(NewRemoval removal, CancellationToken cancellationToken)
     {
         Validate(removal);
@@ -18,7 +21,13 @@ internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : 
             Retired = removal.Retired,
         };
         db.Records.Add(entity);
+
+        // Writers take one transaction-scoped lock before the identity value is drawn, so records commit in sequence order. A reader that
+        // has seen sequence N has therefore seen every record below N, and an incremental read never skips one (ADR-0027 decision 4).
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock({0})", [WriterLockKey], cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return ToRecord(entity);
     }
 

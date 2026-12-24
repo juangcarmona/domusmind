@@ -7,7 +7,8 @@ namespace DomusMind.Modules.Knowledge.Removal;
 /// <summary>
 /// The rebuild command. It deletes every passage and every source row, then applies the whole removal ledger again, so only a source
 /// the ledger does not name can be indexed afterwards (ADR-0027 decision 4: after an index rebuild). Memory derived from a removed
-/// source is purged by the same pass. The owning modules then queue their current versions for indexing again.
+/// source is purged by the same pass. The rebuild is an operator command: it must run while the API is stopped, because a running process
+/// could index a source between the delete and the full pass. The owning modules then queue their current versions for indexing again.
 /// </summary>
 internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler reconciler, ReconciliationStatus status)
 {

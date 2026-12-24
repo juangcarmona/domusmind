@@ -8,6 +8,9 @@ internal sealed class KnowledgeOptions
     /// <summary>Longest time one document may spend in extraction and indexing (ADR-0021 decision 8).</summary>
     public TimeSpan ExtractionTimeLimit { get; set; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>Largest document, in bytes, that extraction accepts. Larger content fails without retry.</summary>
+    public long MaxContentBytes { get; set; } = 50L * 1024 * 1024;
+
     /// <summary>Wait between polls of the queue when it is empty.</summary>
     public TimeSpan IdleDelay { get; set; } = TimeSpan.FromSeconds(2);
 }

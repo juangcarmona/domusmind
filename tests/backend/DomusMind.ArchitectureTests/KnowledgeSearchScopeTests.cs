@@ -1,16 +1,28 @@
-using System.Text.RegularExpressions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace DomusMind.ArchitectureTests;
 
 /// <summary>BR-SEARCH-ONLY-WITHIN-SCOPE (ADR-0021 decision 4): only the scope resolver creates a permitted scope.</summary>
-public sealed partial class KnowledgeSearchScopeTests
+public sealed class KnowledgeSearchScopeTests
 {
     private static readonly string KnowledgeDir = Path.Combine(RepositoryPaths.Backend, "DomusMind.Modules.Knowledge");
 
     private static string[] KnowledgeSources() => RepositoryPaths.SourceFiles(KnowledgeDir).ToArray();
 
-    [GeneratedRegex(@"new\s+PermittedScope\s*\(|new\s*\(\s*\w+\s*\)\s*;\s*//\s*PermittedScope")]
-    private static partial Regex ScopeCreation();
+    /// <summary>
+    /// Parsed syntax, not text: an explicit <c>new PermittedScope(...)</c>, or any target-typed <c>new(...)</c> in a file that names the
+    /// scope type. The second rule is conservative (it may flag a file that only uses <c>new()</c> for something else), which is the safe direction.
+    /// </summary>
+    private static bool CreatesScope(string file)
+    {
+        var text = File.ReadAllText(file);
+        if (!text.Contains("PermittedScope", StringComparison.Ordinal)) return false;
+        var root = CSharpSyntaxTree.ParseText(text).GetRoot();
+        var explicitNew = root.DescendantNodes().OfType<ObjectCreationExpressionSyntax>()
+            .Any(n => n.Type.ToString().EndsWith("PermittedScope", StringComparison.Ordinal));
+        return explicitNew || root.DescendantNodes().OfType<ImplicitObjectCreationExpressionSyntax>().Any();
+    }
 
     [Fact]
     public void The_scan_sees_the_module_and_the_scope_type()
@@ -24,11 +36,23 @@ public sealed partial class KnowledgeSearchScopeTests
     public void Only_the_scope_resolver_creates_a_permitted_scope()
     {
         var creators = KnowledgeSources()
-            .Where(f => ScopeCreation().IsMatch(File.ReadAllText(f)))
+            .Where(CreatesScope)
             .Select(Path.GetFileName)
             .ToArray();
 
         creators.Should().Equal(["ScopeResolver.cs"], "BR-SEARCH-ONLY-WITHIN-SCOPE: the resolver is the only creator");
+    }
+
+    [Theory]
+    [InlineData("class A { object M() { return new PermittedScope([]); } }", true)]
+    [InlineData("class A { object M() { PermittedScope s = new([]); return s; } } // PermittedScope", true)]
+    [InlineData("class A { object M() { return new Other(); } } // PermittedScope", false)]
+    public void The_creation_check_finds_explicit_and_target_typed_creation(string code, bool expected)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cs");
+        File.WriteAllText(path, code);
+        try { CreatesScope(path).Should().Be(expected); }
+        finally { File.Delete(path); }
     }
 
     [Fact]

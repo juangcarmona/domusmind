@@ -1,7 +1,10 @@
 namespace DomusMind.Modules.Knowledge.Contracts;
 
-/// <summary>Who is asking. <see cref="Subject"/> is the household member identifier the owning modules authorize against.</summary>
-public sealed record KnowledgeCaller(Guid Subject);
+/// <summary>
+/// Who is asking. <see cref="UserId"/> is the authentication identity of the signed-in user (ADR-0002), not the household member
+/// identifier. An <see cref="IPermittedVersionSource"/> maps it to a member in its own module before it decides what the caller may read.
+/// </summary>
+public sealed record KnowledgeCaller(Guid UserId);
 
 /// <summary>One exact version of one source that the caller may read (ADR-0021 decision 4).</summary>
 public sealed record PermittedVersion(string OwningModule, string SourceId, string Version);

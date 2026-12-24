@@ -101,6 +101,18 @@ internal sealed partial class RemovalReconciler(
 
     private async Task ApplyAsync(RemovalRecord record, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        if (record.SourceKind == MemoryRemoval.SourceKind)
+        {
+            // A withdrawn memory entry: purge it if an older backup brought it back. Handoffs that list it report it as missing.
+            if (Guid.TryParse(record.SourceId, out var entry))
+            {
+                var id = new MemoryEntryId(entry);
+                await db.MemoryEntries.Where(e => e.Id == id).ExecuteDeleteAsync(cancellationToken);
+            }
+
+            return;
+        }
+
         var blocked = record.Retired ? KnowledgeSourceStates.Retired : KnowledgeSourceStates.Withdrawn;
         var source = await db.Sources.SingleOrDefaultAsync(s => s.OwningModule == record.SourceKind && s.SourceId == record.SourceId, cancellationToken);
         if (source is null)

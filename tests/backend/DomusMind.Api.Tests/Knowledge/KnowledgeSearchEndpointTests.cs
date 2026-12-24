@@ -48,7 +48,7 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
         public string OwningModule => "documents";
 
         public Task<IReadOnlyList<PermittedVersion>> PermittedVersionsAsync(KnowledgeCaller caller, CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyList<PermittedVersion>>(caller.Subject == AgentApiHost.Alice
+            Task.FromResult<IReadOnlyList<PermittedVersion>>(caller.UserId == AgentApiHost.Alice
                 ? [new("documents", "boiler-contract", "v1")]
                 : [new("documents", "dishwasher-warranty", "v1")]);
     }

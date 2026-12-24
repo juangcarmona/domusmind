@@ -56,6 +56,30 @@ public sealed class RemovalLedgerTests(TestServer server)
     }
 
     [Fact]
+    public async Task A_writer_waits_while_another_ledger_writer_is_in_its_transaction()
+    {
+        var (provider, ledgerConnection, _) = await StartedAsync();
+        await using var _p = provider;
+        using var scope = provider.CreateScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<IRemovalLedger>();
+
+        await using var holder = new Npgsql.NpgsqlConnection(ledgerConnection);
+        await holder.OpenAsync();
+        await using var transaction = await holder.BeginTransactionAsync();
+        await using (var command = new Npgsql.NpgsqlCommand("SELECT pg_advisory_xact_lock(@key)", holder, transaction))
+        {
+            command.Parameters.AddWithValue("key", 0x726D766CL);
+            await command.ExecuteNonQueryAsync();
+        }
+
+        var write = ledger.RecordAsync(new NewRemoval("document-version", "doc-1", RemovalReasons.Withdrawn, Retired: false), CancellationToken.None);
+        (await Task.WhenAny(write, Task.Delay(TimeSpan.FromMilliseconds(700)))).Should().NotBe(write, "records must commit in sequence order");
+
+        await transaction.CommitAsync();
+        (await write.WaitAsync(TimeSpan.FromSeconds(10))).SourceId.Should().Be("doc-1");
+    }
+
+    [Fact]
     public async Task A_record_stamps_the_removal_time_from_the_clock()
     {
         var (provider, _, _) = await StartedAsync();

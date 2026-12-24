@@ -258,7 +258,7 @@ Everything the Knowledge module serves (passages, memory entries, handoffs), und
 - The removal ledger is a separate database. A removal writes the ledger first, then commits; Knowledge applies records at start (`RemovalGuard`), after a restore or rebuild, and on every read (`KnowledgeReadGate` reads records since the last applied sequence). Search, memory and handoffs return 503 while the gate is closed, which includes an unreadable ledger. A ledger record names a source and grants nothing.
 - A retired source identity cannot be published again, even before its first publication. Memory derived from a removed source is blocked with it.
 - Memory is never authority: an entry has an owner, an audience, a lifetime and a source; a decision or result is usable only after an accepted exact version; a changed or removed source marks the entry "check again" (read-time comparison through `ISourceVersions`; with no registered version source the entry fails closed).
-- A handoff lists exact entry ids and is delivered complete or reported incomplete; the sender's private notes are excluded; an acknowledgement is not an approval.
+- A handoff lists exact entry ids and is delivered complete or reported incomplete; a private note can never be listed in one; an acknowledgement is not an approval. Withdrawing a memory entry writes the ledger first (source kind `knowledge-memory`, the entry id, retired), so an older backup cannot bring it back.
 
 ### Evidence
 

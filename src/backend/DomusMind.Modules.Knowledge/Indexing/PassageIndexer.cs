@@ -24,7 +24,11 @@ internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embe
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var source = await db.Sources.SingleOrDefaultAsync(s => s.OwningModule == owningModule && s.SourceId == sourceId, cancellationToken);
+            // The row is locked for the transaction, so a removal applied by the reconciler either commits before this read (and refuses the
+            // write) or waits until the passages are committed (and then deletes them). No passage outlives its source's removal.
+            var source = await db.Sources
+                .FromSqlInterpolated($"SELECT * FROM knowledge.sources WHERE owning_module = {owningModule} AND source_id = {sourceId} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken);
             if (source is null)
             {
                 source = new KnowledgeSource

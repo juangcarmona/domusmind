@@ -57,7 +57,7 @@ Agent memory SHALL be stored by type (private note, session context, handoff, de
 
 ### Requirement: Handoffs are complete, exact and finite
 
-A handoff SHALL list the exact entries it needs, be addressed to a named recipient and be sealed. Opening it SHALL deliver every listed entry by identifier, never a selection of similar passages, and none of the sender's private notes unless the sender listed them. If a listed entry expired, was withdrawn or cannot be read by the recipient, the handoff SHALL be reported as incomplete and the unreadable entries SHALL NOT be shown. Receiving a handoff SHALL NOT approve its proposals or perform its pending work. A corrected handoff SHALL be a new version that must be received again.
+A handoff SHALL list the exact entries it needs, be addressed to a named recipient and be sealed. Opening it SHALL deliver every listed entry by identifier, never a selection of similar passages, and none of the sender's private notes: a private note SHALL NOT be listed in a handoff, and a sender who wants to pass the thought on records it again as session context. If a listed entry expired, was withdrawn or cannot be read by the recipient, the handoff SHALL be reported as incomplete and the unreadable entries SHALL NOT be shown. Receiving a handoff SHALL NOT approve its proposals or perform its pending work. A corrected handoff SHALL be a new version that must be received again.
 
 <!-- pdac:cite id="UC-CONTINUE-AGENT-WORK" digest="sha256:c4be8a37f14a678ee37e5d046a9303b8a85880710d8240915ebcea017d604402" -->
 
