@@ -2,6 +2,7 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.Platform;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Messaging;
@@ -73,6 +74,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddLanguagesModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
+builder.Services.AddPlatformModule(builder.Configuration);
 if (builder.Environment.IsProduction() && builder.Configuration["Authentication:Mode"] != "oidc-bff")
     throw new InvalidOperationException("Production requires Authentication:Mode=oidc-bff; local-password authentication is unavailable.");
 builder.Services.AddDomusMindAuthentication(builder.Configuration);
@@ -134,6 +136,7 @@ using (var scope = app.Services.CreateScope())
 }
 // Module migrations run after the core migrations: the Languages move migration needs the core table first.
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
+await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
 if (!developmentBff)
     await AuthSeedService.SeedAdminAsync(app.Services, CancellationToken.None);
 if (developmentBff && builder.Environment.IsDevelopment())

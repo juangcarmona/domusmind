@@ -39,3 +39,31 @@
 - Ollama runtime under Aspire 17 unverified (see table).
 - `DomusMind.Deployment` still on Aspire 13.6.1.
 - Persisted passwords stay in the AppHost secrets store; deleting that store without deleting the volume leaves roles with the old passwords (documented in `docs/devops.md`).
+
+## Slice 2: Platform module (queue, leases, LISTEN/NOTIFY)
+
+### Red results
+
+`DomusMind.Platform.Tests` (24 tests, none skipped, `DOMUSMIND_TEST_POSTGRES` or a pgvector Testcontainer): with the module skeleton in place, all 22 tests of the first Red commit failed with `42P01: relation "platform.work_items" does not exist` (no migration) behind stubbed queue types. Two more tests (transaction rollback, migration Down) were added with Green.
+
+### Decisions recorded
+
+- Queue operations are single Npgsql statements on the context's connection and transaction (not EF `SqlQuery`): data-modifying CTEs must be top level in PostgreSQL, and a statement that runs inside the caller's open transaction is what lets a command enqueue and change its aggregate atomically (ADR-0018 decision 4). EF is used for the migration and for reads.
+- Time comes from `TimeProvider`; the lease, reaper and poll intervals are `Platform:Queue:*` options. Long-poll waiting uses the real clock.
+- The long poll reads a signal version before each claim attempt and waits on that version, so a notification between "no work" and "start waiting" is not lost. The listener pulses on connect and on every reconnect, and the 5 s polling fallback covers the time before the first connection.
+- `FailAsync(retryable)` requeues while attempts remain and the deadline has not passed, else fails with the caller's code. This is how `model_unavailable` after `max_attempts` 2 will be produced in slice 5.
+- Migration `Down` drops `work_items` and keeps the schema: the EF history table lives inside `platform` and must outlive `Down` so EF can delete its own history row. The design note "Down drops the schema" is corrected here.
+- `Microsoft.EntityFrameworkCore.Relational` is pinned to 10.0.11 in the module project: `Npgsql.EntityFrameworkCore.PostgreSQL` 10.0.1 otherwise resolved Relational 10.0.4 next to EF Core 10.0.11 and produced MSB3277 in every consumer.
+
+### Green results
+
+- `DomusMind.Platform.Tests`: 24 of 24 pass on the shared pgvector server and on a fresh Testcontainer; three consecutive runs were stable (about 6 s).
+- Architecture: `PlatformModuleTests` (scan finds more than 10 files and both modules; only `platform` mapped; no other module implementation, no Infrastructure, Domain or core Contracts; `PlatformModule` is the only public type outside migrations; migration has a `Down`; Program.cs migrates core, Languages, Platform in that order). DMARCH001 to 006 report nothing on the module.
+- Release build of the solution: 0 errors, 9 distinct warnings (baseline 18), none from the new projects.
+
+### Open after slice 2
+
+- Nothing calls the queue from the core yet: `CreateAgentRequest` and the claim endpoints arrive in slice 3, so the reaper and listener run in the API host with an empty table.
+- The queue is not yet the delivery path for domain events (ADR-0008, ADR-0018 decision 4, ADR-0027); only agent work is planned for it in this ticket.
+- The transaction decorator of ADR-0025 does not exist yet; `EnqueueAsync` joins a transaction only when the caller opens one on the same `PlatformDbContext`. Cross-context atomicity with the core context needs a shared connection and is part of the decorator work.
+- The reaper and listener run in every API process; with a second core process each would LISTEN and the reaper statements are idempotent but redundant (ADR-0018 decision 6 reopens this only for a second consumer).

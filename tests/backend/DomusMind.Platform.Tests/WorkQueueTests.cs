@@ -1,4 +1,9 @@
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Platform.Tests;
 
@@ -225,5 +230,48 @@ public sealed class WorkQueueTests(PlatformDatabase database)
         var tables = (string)(await command.ExecuteScalarAsync())!;
 
         tables.Should().Contain("work_items").And.Contain("__EFMigrationsHistory");
+    }
+
+    [Fact]
+    public async Task Enqueue_joins_the_open_transaction_so_a_rollback_leaves_no_work()
+    {
+        await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        using var scope = h.Scope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var queue = scope.ServiceProvider.GetRequiredService<WorkQueue>();
+
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await queue.EnqueueAsync(new EnqueueRequest("agent-request", "owl", "{}", "rolled-back", h.Clock.GetUtcNow().AddMinutes(1), 2), default);
+            await transaction.RollbackAsync();
+        }
+
+        (await h.ClaimAsync()).Should().BeNull();
+        await using var connection = new Npgsql.NpgsqlConnection(h.ConnectionString);
+        await connection.OpenAsync();
+        await using var count = new Npgsql.NpgsqlCommand("SELECT count(*) FROM platform.work_items", connection);
+        (await count.ExecuteScalarAsync()).Should().Be(0L);
+    }
+
+    [Fact]
+    public async Task The_migration_Down_removes_the_queue_table_and_Up_restores_it()
+    {
+        await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        using var scope = h.Scope();
+        var migrator = scope.ServiceProvider.GetRequiredService<PlatformDbContext>().GetService<IMigrator>();
+
+        await migrator.MigrateAsync("0");
+        (await TableExistsAsync(h.ConnectionString)).Should().BeFalse();
+
+        await migrator.MigrateAsync();
+        (await TableExistsAsync(h.ConnectionString)).Should().BeTrue();
+    }
+
+    private static async Task<bool> TableExistsAsync(string connectionString)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand("SELECT to_regclass('platform.work_items') IS NOT NULL", connection);
+        return (bool)(await command.ExecuteScalarAsync())!;
     }
 }

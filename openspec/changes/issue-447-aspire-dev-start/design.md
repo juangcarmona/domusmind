@@ -93,4 +93,4 @@ Programs added with `AddProject`, `WithHttpHealthCheck("/health")` and `WaitFor`
 
 ## Migration plan
 
-Nothing in production changes: no production deployment, host or secret is touched. New schemas `platform` and `models` appear in the core database on the next startup; they are created by migrations with working Down (drop schema). Rollback is to revert the pull request and drop the two schemas; the AppHost version change only affects development.
+Nothing in production changes: no production deployment, host or secret is touched. New schemas `platform` and `models` appear in the core database on the next startup; they are created by migrations whose Down drops the tables (the history table keeps the schema alive). Rollback is to revert the pull request and drop the two schemas; the AppHost version change only affects development.

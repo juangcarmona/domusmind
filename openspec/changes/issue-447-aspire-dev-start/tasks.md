@@ -13,9 +13,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. Platform module: queue, leases, notify (Red: PostgreSQL tests)
 
-- [ ] 2.1 Red: `DomusMind.Platform.Tests` for concurrent claim, generation checks, heartbeat, expiry requeue, attempt limit, deadline `expired`, idempotent complete and fail, and `NOTIFY` wake of a waiter, empty poll timeout, listener reconnect.
-- [ ] 2.2 Green: `DomusMind.Modules.Platform` (assembly, `PlatformDbContext`, schema `platform`, migration with Down, `work_items`, claim and lease services, reaper, listener) with DMARCH rules clean.
-- [ ] 2.3 Architecture test: the module passes the analyzer rules and `platform` is mapped only by its context; register it in `Program.cs` (migrate order: core, Languages, Platform).
+- [x] 2.1 Red: `DomusMind.Platform.Tests` for concurrent claim, generation checks, heartbeat, expiry requeue, attempt limit, deadline `expired`, idempotent complete and fail, and `NOTIFY` wake of a waiter, empty poll timeout, listener reconnect.
+- [x] 2.2 Green: `DomusMind.Modules.Platform` (assembly, `PlatformDbContext`, schema `platform`, migration with Down, `work_items`, claim and lease services, reaper, listener) with DMARCH rules clean.
+- [x] 2.3 Architecture test: the module passes the analyzer rules and `platform` is mapped only by its context; register it in `Program.cs` (migrate order: core, Languages, Platform).
 
 ## 3. Agent API, request use cases and principal (Red: endpoint, auth and OpenAPI tests)
 
