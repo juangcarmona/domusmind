@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Validation;
@@ -13,8 +14,9 @@ namespace DomusMind.Modules.Knowledge.Endpoints;
 
 /// <summary>
 /// Searches the passages the caller may read (BR-SEARCH-ONLY-WITHIN-SCOPE). Two routes share one handler (ADR-0026 decision 4):
-/// the web route searches as the signed-in member, the agent route as the member whose request the live work token serves.
-/// An agent never names a member, so it cannot search as anybody else.
+/// the web route searches as the signed-in member, the agent route as the member whose request the live work token serves,
+/// read from the principal the core derives on every call (ADR-0022 decision 3). An agent never names a member, so it
+/// cannot search as anybody else, and only an agent granted <c>search_knowledge</c> may search at all.
 /// </summary>
 internal static class SearchKnowledge
 {
@@ -37,10 +39,21 @@ internal static class SearchKnowledge
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status503ServiceUnavailable);
 
-        routes.MapPost(AgentPath, async (SearchKnowledgeRequest body, ClaimsPrincipal user, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
-                await dispatcher.Dispatch(new Query(AgentWorkAccess.SubjectOf(user), body.Query, body.Limit), cancellationToken) is { } result
+        routes.MapPost(AgentPath, async (
+                SearchKnowledgeRequest body, ClaimsPrincipal user, IAgentAuthority authority, IWorkLeases leases, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+            {
+                var derived = await authority.DeriveAsync(AgentWorkAccess.SubjectOf(user), cancellationToken);
+                if (derived.Principal is not { } principal) return Refusal(derived.Refusal);
+
+                // A tool that is not granted is refused with an empty 403, whether or not the tool exists.
+                if (!principal.MayUse(ToolNames.SearchKnowledge)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+
+                // Only a claim that is still running searches: a finished part's token grants nothing.
+                if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
+                return await dispatcher.Dispatch(new Query(principal, body.Query, body.Limit), cancellationToken) is { } result
                     ? Answer(result)
-                    : Results.Conflict())
+                    : Results.Conflict();
+            })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")
             .Produces<SearchResult>(StatusCodes.Status200OK)
@@ -48,15 +61,24 @@ internal static class SearchKnowledge
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
     }
+
+    private static IResult Refusal(AgentRefusal? refusal) => refusal switch
+    {
+        AgentRefusal.Unauthorized => Results.Unauthorized(),
+        AgentRefusal.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
+        AgentRefusal.NotFound => Results.NotFound(),
+        _ => Results.Conflict(),
+    };
 
     /// <summary>Knowledge reads closed by the removal gate answer 503; every other answer, including "meaning unavailable", is a 200 with its flags.</summary>
     private static IResult Answer(SearchResult result) =>
         result.ReadsOpen ? Results.Ok(result) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
 
-    /// <summary>A null <paramref name="Work"/> means the web route: the caller is the signed-in member.</summary>
-    internal sealed record Query(WorkTokenSubject? Work, string Text, int? Limit) : IQuery<SearchResult?>;
+    /// <summary>A null <paramref name="Agent"/> means the web route: the caller is the signed-in member.</summary>
+    internal sealed record Query(AgentPrincipal? Agent, string Text, int? Limit) : IQuery<SearchResult?>;
 
     internal sealed class Validator : IValidator<Query>
     {
@@ -70,22 +92,20 @@ internal static class SearchKnowledge
         }
     }
 
-    /// <summary>Returns null when no member can be named: no signed-in member, or a work token that is no longer the live claim.</summary>
-    internal sealed class Handler(ICurrentUser currentUser, IWorkRequesters requesters, IWorkModelCalls modelCalls, ScopeResolver resolver, KnowledgeSearch search)
+    /// <summary>Returns null when no member can be named: no signed-in member on the web route.</summary>
+    internal sealed class Handler(ICurrentUser currentUser, IWorkModelCalls modelCalls, ScopeResolver resolver, KnowledgeSearch search)
         : IQueryHandler<Query, SearchResult?>
     {
         public async Task<SearchResult?> Handle(Query query, CancellationToken cancellationToken)
         {
-            var member = query.Work is { } work
-                ? await requesters.RequesterOfAsync(work.ItemId, work.Generation, cancellationToken)
-                : currentUser.UserId;
+            var member = query.Agent?.MemberId ?? currentUser.UserId;
             if (member is not { } id) return null;
 
             var scope = await resolver.ResolveAsync(new KnowledgeCaller(id), cancellationToken);
             var result = await search.SearchAsync(scope, query.Text, query.Limit ?? DefaultLimit, cancellationToken);
 
             // Passages are document content: from now on every call of the request is local only (ADR-0028 decision 4).
-            if (query.Work is { } live && result.Passages.Count > 0)
+            if (query.Agent is { } live && result.Passages.Count > 0)
                 await modelCalls.MarkDocumentDerivedAsync(live.ItemId, live.Generation, cancellationToken);
             return result;
         }

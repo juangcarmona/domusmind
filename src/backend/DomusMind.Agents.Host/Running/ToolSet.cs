@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Security.Cryptography;
+using System.Text;
 using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Core;
 using Microsoft.Extensions.AI;
@@ -18,8 +21,111 @@ internal sealed class RunState(CancellationTokenSource run)
     }
 }
 
+/// <summary>
+/// The typed tools of one run (ADR-0022 decisions 2, 6 and 8). Only the names in the claim's <c>AllowedTools</c> become
+/// functions; the core enforces the same allowlist on every call. Each tool is one call to an agent endpoint with the work
+/// token. No tool takes a member, an agent identity or a scope: the core derives them. A refusal of the claim (409, 401 or
+/// 404) cancels the run; any other refusal is a short plain answer to the model.
+/// </summary>
 internal static class ToolSet
 {
-    public static IReadOnlyList<AIFunction> Build(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state) =>
-        throw new NotImplementedException();
+    private const int MaxPassageText = 800;
+
+    public static IReadOnlyList<AIFunction> Build(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state)
+    {
+        var tools = new List<AIFunction>();
+        foreach (var name in claim.AllowedTools.Distinct(StringComparer.Ordinal))
+        {
+            switch (name)
+            {
+                case ToolNames.SearchKnowledge:
+                    tools.Add(AIFunctionFactory.Create(
+                        async ([Description("Words to look for in the household's papers.")] string query, CancellationToken cancellationToken) =>
+                            SearchText(Live(await core.SearchKnowledgeAsync(claim.WorkToken, query, cancellationToken), state)),
+                        ToolNames.SearchKnowledge,
+                        "Search the household's papers the requester may read. Returns passages with their source and place."));
+                    break;
+                case ToolNames.AskSpecialist:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("The specialist to ask, for example beaver.")] string agent,
+                            [Description("The question for the specialist, complete in itself.")] string question,
+                            [Description("Optional short label for this part, lowercase words.")] string? part = null,
+                            CancellationToken cancellationToken = default) =>
+                        {
+                            var key = DelegationKey(claim.Item.Id, agent, question);
+                            var call = await core.DelegateAsync(claim.WorkToken, claim.Item.Id, new DelegateWorkRequest(agent, question, key, part), cancellationToken);
+                            return DelegatedText(Live(call, state), key);
+                        },
+                        ToolNames.AskSpecialist,
+                        "Ask a specialist agent for one part of the answer. Returns a key to read the result with."));
+                    break;
+                case ToolNames.ReadSpecialistResult:
+                    tools.Add(AIFunctionFactory.Create(
+                        async ([Description("The key returned by ask_specialist.")] string key, CancellationToken cancellationToken) =>
+                            await ReadAsync(claim, core, options, state, key, cancellationToken),
+                        ToolNames.ReadSpecialistResult,
+                        "Wait for a specialist's part and return its answer, or say that the part is missing."));
+                    break;
+            }
+        }
+
+        return tools;
+    }
+
+    /// <summary>The same delegation always has the same key, so a retried call creates one child (ADR-0022).</summary>
+    internal static string DelegationKey(Guid itemId, string agent, string question) =>
+        "d" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{itemId:N}|{agent}|{question}")))[..32];
+
+    private static ToolCall<T> Live<T>(ToolCall<T> call, RunState state) where T : class
+    {
+        if (call.Outcome != ToolOutcome.LeaseLost) return call;
+        state.MarkLeaseGone();
+        throw new OperationCanceledException(state.Token);
+    }
+
+    private static string? Refusal<T>(ToolCall<T> call) where T : class => call.Outcome switch
+    {
+        ToolOutcome.NotAvailable => "That tool is not available for this request.",
+        ToolOutcome.BudgetExhausted => "The budget of this request is used up. Answer with what you already have.",
+        ToolOutcome.Invalid => "The input was not accepted. Check it and try again once.",
+        ToolOutcome.Unavailable => "That tool cannot answer right now. Say so in your answer.",
+        _ => null,
+    };
+
+    private static string SearchText(ToolCall<KnowledgeSearchToolResponse> call)
+    {
+        if (Refusal(call) is { } refusal) return refusal;
+        var result = call.Value!;
+        if (!result.MeaningAvailable) return "Search is not available right now. Say so in your answer.";
+        if (result.Passages.Count == 0) return "Nothing was found in what you can read.";
+        var text = new StringBuilder();
+        foreach (var p in result.Passages)
+        {
+            var body = p.Text.Length <= MaxPassageText ? p.Text : p.Text[..MaxPassageText] + "...";
+            text.AppendLine($"- [{p.SourceId} {p.Version}, {p.Place}] {body}");
+        }
+
+        return text.ToString().TrimEnd();
+    }
+
+    private static string DelegatedText(ToolCall<DelegatedWorkResponse> call, string key) =>
+        Refusal(call) ?? $"Asked {call.Value!.Agent} (part {call.Value.Part}), status {call.Value.Status}. Key: {key}. Read the result with read_specialist_result using this key.";
+
+    private static async Task<string> ReadAsync(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state, string key, CancellationToken cancellationToken)
+    {
+        // Waiting is bounded by the request's deadline, minus the time Owl needs to write the answer.
+        var stopAt = claim.Item.DeadlineAt - options.SpecialistWaitReserve;
+        while (true)
+        {
+            var call = Live(await core.ReadChildResultAsync(claim.WorkToken, claim.Item.Id, key, cancellationToken), state);
+            if (Refusal(call) is { } refusal) return refusal;
+            var part = call.Value!;
+            if (part.Status == ContributionStatuses.Completed && !string.IsNullOrWhiteSpace(part.Answer))
+                return $"Result from {part.Agent} ({part.Part}): {part.Answer}";
+            if (part.Status != ContributionStatuses.Pending || DateTimeOffset.UtcNow + options.SpecialistPollInterval >= stopAt)
+                return $"The {part.Agent} part ({part.Part}) is missing: it did not finish. Say in your answer which part is missing and do not present the answer as complete.";
+            await Task.Delay(options.SpecialistPollInterval, cancellationToken);
+        }
+    }
 }

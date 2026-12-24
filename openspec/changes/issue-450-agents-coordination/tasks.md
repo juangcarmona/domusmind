@@ -24,8 +24,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 4. Typed tools and delegation in the agents host
 
-- [ ] 4.1 Red: host tests that the tool set holds only granted tools with short descriptions, `search_knowledge` calls the Knowledge agent search as the requester, `ask_specialist` and `read_specialist_result` use idempotency keys, the host stops on 409, Owl waits for a child within the root deadline and reports a missing part.
-- [ ] 4.2 Green: tool and contract records in `DomusMind.Agents.Contracts`, `ToolSet`, core client methods, Beaver skill and Owl skill version 2 as repository files, child runs claimed like other work; Knowledge agent search resolves scope for the requester through the derived principal.
+- [x] 4.1 Red: host tests that the tool set holds only granted tools with short descriptions, `search_knowledge` calls the Knowledge agent search as the requester, `ask_specialist` and `read_specialist_result` use idempotency keys, the host stops on 409, Owl waits for a child within the root deadline and reports a missing part.
+- [x] 4.2 Green: tool and contract records in `DomusMind.Agents.Contracts`, `ToolSet`, core client methods, Beaver skill and Owl skill version 2 as repository files, child runs claimed like other work; Knowledge agent search resolves scope for the requester through the derived principal.
 
 ## 5. End to end, documentation, evidence and validation
 

@@ -15,6 +15,29 @@ internal enum LeaseCall
     Lost,
 }
 
+/// <summary>How the core answered a tool call. Only <see cref="LeaseLost"/> stops the run; every other refusal is a plain answer to the model.</summary>
+internal enum ToolOutcome
+{
+    Ok,
+
+    /// <summary>401, 404 or 409: the token, the item, the lease or the request is no longer live.</summary>
+    LeaseLost,
+
+    /// <summary>403: the tool is not granted. The core says nothing more, and neither does the host.</summary>
+    NotAvailable,
+
+    /// <summary>429: the shared budget of the request is spent.</summary>
+    BudgetExhausted,
+
+    /// <summary>400: the core did not accept the input.</summary>
+    Invalid,
+
+    /// <summary>503: the core cannot answer this tool now (for example, knowledge reads are closed).</summary>
+    Unavailable,
+}
+
+internal sealed record ToolCall<T>(ToolOutcome Outcome, T? Value = default) where T : class;
+
 /// <summary>The host's only outbound dependency (ADR-0022): the core's agent API. It never calls a model directly.</summary>
 internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnectionOptions> core, IOptions<AgentsHostOptions> host)
 {
@@ -49,6 +72,40 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
 
     public Task<LeaseCall> FailAsync(string workToken, Guid itemId, string code, bool retryable, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/fail", JsonContent.Create(new FailWorkRequest(code, retryable)), cancellationToken);
+
+    public Task<ToolCall<KnowledgeSearchToolResponse>> SearchKnowledgeAsync(string workToken, string query, CancellationToken cancellationToken) =>
+        ToolAsync<KnowledgeSearchToolResponse>(
+            HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);
+
+    public Task<ToolCall<DelegatedWorkResponse>> DelegateAsync(string workToken, Guid itemId, DelegateWorkRequest body, CancellationToken cancellationToken) =>
+        ToolAsync<DelegatedWorkResponse>(HttpMethod.Post, $"api/agent/work/{itemId}/delegate", workToken, JsonContent.Create(body), cancellationToken);
+
+    public Task<ToolCall<ChildResultResponse>> ReadChildResultAsync(string workToken, Guid itemId, string key, CancellationToken cancellationToken) =>
+        ToolAsync<ChildResultResponse>(HttpMethod.Get, $"api/agent/work/{itemId}/delegations/{Uri.EscapeDataString(key)}", workToken, null, cancellationToken);
+
+    private async Task<ToolCall<T>> ToolAsync<T>(HttpMethod method, string path, string workToken, HttpContent? content, CancellationToken cancellationToken)
+        where T : class
+    {
+        using var request = Authorized(method, path, workToken);
+        request.Content = content;
+        using var response = await Http.SendAsync(request, cancellationToken);
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.Conflict or HttpStatusCode.Unauthorized or HttpStatusCode.NotFound:
+                return new ToolCall<T>(ToolOutcome.LeaseLost);
+            case HttpStatusCode.Forbidden:
+                return new ToolCall<T>(ToolOutcome.NotAvailable);
+            case HttpStatusCode.TooManyRequests:
+                return new ToolCall<T>(ToolOutcome.BudgetExhausted);
+            case HttpStatusCode.BadRequest:
+                return new ToolCall<T>(ToolOutcome.Invalid);
+            case HttpStatusCode.ServiceUnavailable:
+                return new ToolCall<T>(ToolOutcome.Unavailable);
+        }
+
+        response.EnsureSuccessStatusCode();
+        return new ToolCall<T>(ToolOutcome.Ok, await response.Content.ReadFromJsonAsync<T>(cancellationToken));
+    }
 
     private async Task<LeaseCall> SendAsync(string workToken, string path, HttpContent? content, CancellationToken cancellationToken)
     {

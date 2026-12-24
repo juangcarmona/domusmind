@@ -69,3 +69,14 @@ Platform tests use PostgreSQL (Testcontainers pgvector or `DOMUSMIND_TEST_POSTGR
 - Knowledge agent search marks the root and the part `document_derived` when it returns at least one passage and the claim is live.
 - Migration `AllowBudgetExhaustedOnModelCalls` widens the status check of `models.model_calls`.
 - Not covered by a test: an agent search that returns no passages leaves the mark unset (the fake embeddings in the endpoint test return a passage for any query).
+
+## Slice 4 notes (as built)
+
+- `ToolSet.Build(claim, core, options, state)` creates a function only for a name in `claim.AllowedTools`; an unknown name is ignored. Descriptions are one line under 140 characters. No tool takes a member, an agent or a scope.
+- Key of `ask_specialist`: `d` plus 32 hex characters of SHA-256 over item id, agent and question, so the same delegation is always the same key and a retry creates one child. The answer to the model carries the key; `read_specialist_result` takes it.
+- `read_specialist_result` polls every `Agents:SpecialistPollInterval` (2 s) and stops waiting `Agents:SpecialistWaitReserve` (20 s) before the claim's deadline. A part still pending, failed or cancelled is reported as "missing" to the model, which the Owl skill version 2 turns into a visible gap. The deadline is the child's own claim deadline as the claim states it; it equals the root deadline for a root claim, which is the only claim that reads.
+- 401, 404 and 409 from any tool call cancel the run (`RunState.MarkLeaseGone`) and the runner returns `LeaseGone`, so the host reports nothing. 403, 429, 400 and 503 are short plain answers to the model and the run goes on.
+- Skills: Owl is `skills/owl/v2.md` (v1 kept as history), Beaver `skills/beaver/v1.md`; `SkillFiles` maps the version per agent in code until a skill store exists (#449).
+- The Knowledge agent search now derives the principal through `IAgentAuthority` instead of `IWorkRequesters`: the member is `principal.MemberId`, a tool that is not `search_knowledge` is refused with an empty 403, and a claim that is not running (`IWorkLeases`) is refused with 409. `IWorkRequesters` is still used by the memory and handoff routes (open: move them onto the principal in a later ticket).
+- A delegated part is claimed by the host like any other item (no change to claim); the round-trip test shows Beaver running a part under the development stub. The stub does not call tools, so the end-to-end tool loop with a model that calls `search_knowledge` is slice 5 (a scripted upstream).
+
