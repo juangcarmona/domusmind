@@ -25,7 +25,8 @@ internal static class CorrectHandoff
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
-            .Produces(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
 
     internal sealed record Command(WorkTokenSubject? Work, Guid Id, CorrectHandoffRequest Request) : ICommand<Outcome<HandoffSealed>>;
 
@@ -33,7 +34,7 @@ internal static class CorrectHandoff
     {
         public async Task<Outcome<HandoffSealed>> Handle(Command command, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await sender.CorrectAsync(actor, command.Id, command.Request, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => sender.CorrectAsync(actor, command.Id, command.Request, cancellationToken))
                 : OutcomeHttp.NoActor<HandoffSealed>();
     }
 }

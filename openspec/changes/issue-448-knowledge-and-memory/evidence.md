@@ -45,7 +45,7 @@ Open decision of the issue ("durable denial/refresh mechanism"): **decided from 
 
 | Obligation | Status | Evidence |
 | --- | --- | --- |
-| ADR-0021 decisions 1, 4: pgvector exact search and full-text | Met on synthetic English | `Search/` in the Knowledge module; Knowledge tests (129 passed) |
+| ADR-0021 decisions 1, 4: pgvector exact search and full-text | Met on synthetic English | `Search/` in the Knowledge module; Knowledge tests (132 passed, 1 skipped) |
 | ADR-0021 decision 2: passages replaced in the transaction that records the version | Met | Indexer in the Knowledge module; Knowledge tests |
 | ADR-0021 decision 3 and ADR-0028 decision 3: embeddings through the core local endpoint | Met, real-model run **not** done | `LocalEmbeddingsTests` real-model test is Skipped without the endpoint; `LocalEmbeddings` also refuses any endpoint whose kind is not Local, tested with a selection that wrongly allows a hosted one |
 | ADR-0021 decision 5: memory and handoffs in the core | Met | Knowledge schema `knowledge` (ADR-0023) |
@@ -57,7 +57,7 @@ Open decision of the issue ("durable denial/refresh mechanism"): **decided from 
 | ADR-0025 transaction decorator across two DbContexts | **Open** | Carried from #473; not built. Indexing uses one Knowledge transaction |
 | ADR-0026 decision 4: agent route group | Met (plain route paths) | Knowledge endpoints, one file per use case |
 | ADR-0027 decision 1: separate cluster or logical dump in production | Operator step | Code refuses a ledger connection whose host, port and database equal the core's by literal string comparison; `localhost` against `127.0.0.1` is not caught, so this is a weak guard and not proof of separation (slice 4 gap 5). Production backup not executed |
-| ADR-0027 consequence: architecture test lists reconciling modules | Met | Enabled architecture test, `DomusMind.ArchitectureTests` (83 passed) |
+| ADR-0027 consequence: architecture test lists reconciling modules | Met | Enabled architecture test, `DomusMind.ArchitectureTests` (86 passed) |
 | Product model `BR-SEARCH-ONLY-WITHIN-SCOPE`, `BR-MEMORY-IS-NOT-AUTHORITY`, `BR-REMOVAL-SURVIVES-RESTORE`, `FR-AGENT-MEMORY` | Met on the tested behaviour; citations verified (963 current) | `openspec/changes/issue-448-knowledge-and-memory/proposal.md` |
 | QR-KNOWLEDGE-RELEVANCE (Spanish and paraphrase thresholds) | **Not met, not claimed** | Measured on synthetic English only |
 
@@ -82,11 +82,13 @@ Open decision of the issue ("durable denial/refresh mechanism"): **decided from 
 4. ADR-0025 transaction decorator not built (carried from #473).
 5. No module registers `IPermittedVersionSource`, `IDocumentContentSource` or a production `IIndexJobQueue`; rebuild has no re-index queue.
 6. Open XML and Tesseract extractors not built (PdfPig only).
-7. Architecture scan non-zero file-count check (lesson from #474) not re-verified in this stage.
+7. Closed: the non-zero file-count check of the scans holds (`KnowledgeSearchScopeTests.The_scan_sees_the_module_and_the_scope_type`).
 8. Approval authority for memory: `AnyMemberAuthority` lets any signed-in member accept (slice 3 gap 1).
 9. Handoff recipient naming for a session that does not exist yet (slice 3 gap 3).
 10. Deviation: a withdrawn (not retired) source cannot be indexed again. BR-REMOVAL-SURVIVES-RESTORE allows a new version after ordinary withdrawal, but the ledger has no lifting record, and a lifting design must survive a full reconciliation. Until ADR-0027 adds a lifting kind, a corrected document uses a new source id (section 11).
 11. ADR-0028 embedding calls are not recorded in `models.model_calls` (that table is keyed by work item). Stays an open gap.
 12. `KnowledgeCaller.UserId` is the authentication identity (renamed from `Subject`); the first `IPermittedVersionSource` must map it to a member. The `household` memory audience is readable by every session actor, whichever member requested the work: taken as the meaning of "household", to be confirmed by a product decision.
-13. Extraction cannot be killed: the timeout records the failure at once and the worker keeps its slot until the abandoned extraction ends; content above `Knowledge:MaxContentBytes` is refused. A stuck extraction blocks the queue until restart. The rebuild command must run with the API stopped.
+13. Extraction cannot be killed: the timeout records the failure at once and the worker keeps its slot until the abandoned extraction ends; content above `Knowledge:MaxContentBytes` is refused. A stuck extraction blocks the queue until restart, and a clean host shutdown waits for it until the host shutdown timeout ends. The rebuild command must run with the API stopped.
 14. The indexer locks the source row (`FOR UPDATE`) so a reconciler removal cannot leave orphan passages; no test forces that interleaving.
+
+Write routes (record, edit, withdraw, seal, correct) answer 503 `knowledge.reads_closed` while the gate is closed, like the reads; `KnowledgeMemoryEndpointTests.Memory_and_handoff_reads_and_writes_answer_503_while_the_removal_ledger_is_unreadable` covers them.

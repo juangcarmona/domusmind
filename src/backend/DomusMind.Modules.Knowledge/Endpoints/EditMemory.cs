@@ -24,7 +24,8 @@ internal static class EditMemory
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
-            .Produces(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
 
     internal sealed record Command(WorkTokenSubject? Work, Guid Id, string Body) : ICommand<Outcome<MemoryView>>;
 
@@ -32,7 +33,7 @@ internal static class EditMemory
     {
         public async Task<Outcome<MemoryView>> Handle(Command command, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await entries.EditAsync(actor, command.Id, command.Body, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => entries.EditAsync(actor, command.Id, command.Body, cancellationToken))
                 : OutcomeHttp.NoActor<MemoryView>();
     }
 }

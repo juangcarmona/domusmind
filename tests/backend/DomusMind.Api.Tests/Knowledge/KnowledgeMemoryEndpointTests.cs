@@ -86,7 +86,7 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
     }
 
     [Fact]
-    public async Task Memory_and_handoff_reads_answer_503_while_the_removal_ledger_is_unreadable()
+    public async Task Memory_and_handoff_reads_and_writes_answer_503_while_the_removal_ledger_is_unreadable()
     {
         await using var host = await StartAsync(ledgerUnreadable: true);
         var session = await NewSessionAsync(host, AgentApiHost.Alice, "Compare the boiler quotes.");
@@ -98,6 +98,21 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
         list.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         web.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
         handoff.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+
+        var id = Guid.NewGuid();
+        var writes = new[]
+        {
+            Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.Result, "household", "Quote is 420 euros.")),
+            Agent(host, HttpMethod.Put, $"{AgentMemory}/{id}", session, new EditMemoryRequest("Quote is 410 euros.")),
+            Agent(host, HttpMethod.Delete, $"{AgentMemory}/{id}", session),
+            host.AsMember(HttpMethod.Delete, $"{WebMemory}/{id}", AgentApiHost.Alice),
+            Agent(host, HttpMethod.Post, AgentHandoffs, session, new SealHandoffRequest(session.Actor, "Check the warranty.", [id])),
+            Agent(host, HttpMethod.Put, $"{AgentHandoffs}/{id}", session, new CorrectHandoffRequest("Check the warranty.", [id])),
+        };
+        foreach (var write in writes)
+        {
+            (await host.Client.SendAsync(write)).StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable, $"{write.Method} {write.RequestUri}");
+        }
     }
 
     [Fact]

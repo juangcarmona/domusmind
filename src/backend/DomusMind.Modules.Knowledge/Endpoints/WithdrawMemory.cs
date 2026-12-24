@@ -22,7 +22,8 @@ internal static class WithdrawMemory
             .WithTags("Knowledge")
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
 
         routes.MapDelete(AgentPath, async (Guid id, ClaimsPrincipal user, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(AgentWorkAccess.SubjectOf(user), id), cancellationToken)).ToHttp(true, _ => Results.NoContent()))
@@ -32,7 +33,8 @@ internal static class WithdrawMemory
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
-            .Produces(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status503ServiceUnavailable);
     }
 
     internal sealed record Command(WorkTokenSubject? Work, Guid Id) : ICommand<Outcome<bool>>;
@@ -41,7 +43,7 @@ internal static class WithdrawMemory
     {
         public async Task<Outcome<bool>> Handle(Command command, CancellationToken cancellationToken) =>
             await actors.ResolveAsync(command.Work, cancellationToken) is { } actor
-                ? await entries.WithdrawAsync(actor, command.Id, cancellationToken)
+                ? await OutcomeHttp.WhenOpen(() => entries.WithdrawAsync(actor, command.Id, cancellationToken))
                 : OutcomeHttp.NoActor<bool>();
     }
 }
