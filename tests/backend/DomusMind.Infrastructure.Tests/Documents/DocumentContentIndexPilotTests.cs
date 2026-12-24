@@ -10,6 +10,7 @@ using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -266,8 +267,7 @@ public sealed partial class DocumentContentIndexPilotTests
 
     private sealed class Pilot : IAsyncDisposable
     {
-        private readonly string _admin = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
-        private readonly string _schema = $"documents_index_{Guid.NewGuid():N}";
+        private MigratedTestDatabase _database = null!;
         private readonly string _volume = Path.Combine(Path.GetTempPath(), $"documents-index-{Guid.NewGuid():N}");
         private readonly PdfDocumentTextExtractor _extractor = new();
         public Guid FamilyId { get; } = Guid.NewGuid();
@@ -282,7 +282,7 @@ public sealed partial class DocumentContentIndexPilotTests
             if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
             var pilot = new Pilot();
             Directory.CreateDirectory(pilot._volume, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-            await pilot.SchemaAsync($"CREATE SCHEMA \"{pilot._schema}\"");
+            pilot._database = await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
             try
             {
                 await pilot.SeedAsync();
@@ -298,7 +298,6 @@ public sealed partial class DocumentContentIndexPilotTests
         private async Task SeedAsync()
         {
             await using var db = OpenDb();
-            await db.Database.MigrateAsync();
             var now = DateTime.UtcNow;
             var family = Family.Create(new(FamilyId), FamilyName.Create("Synthetic documents"), "es", now);
             family.AddMember(MemberId.New(), MemberName.Create("Owner"), MemberRole.Adult, true, null, now, Owner);
@@ -313,7 +312,7 @@ public sealed partial class DocumentContentIndexPilotTests
         }
 
         public DomusMindDbContext OpenDb() => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseNpgsql(new NpgsqlConnectionStringBuilder(_admin) { SearchPath = _schema }.ConnectionString).Options);
+            .UseNpgsql(_database.ConnectionString).Options);
 
         public DocumentAccess Access(DomusMindDbContext db) =>
             new(db, new FamilyAuthorizationService(db), new AuthUserRepository(db), Storage);
@@ -370,17 +369,9 @@ public sealed partial class DocumentContentIndexPilotTests
                 .Select(row => row.SourceRevision).SingleOrDefaultAsync(ct);
         }
 
-        private async Task SchemaAsync(string sql)
-        {
-            await using var conn = new NpgsqlConnection(_admin);
-            await conn.OpenAsync();
-            await using var command = new NpgsqlCommand(sql, conn);
-            await command.ExecuteNonQueryAsync();
-        }
-
         public async ValueTask DisposeAsync()
         {
-            await SchemaAsync($"DROP SCHEMA IF EXISTS \"{_schema}\" CASCADE");
+            if (_database is not null) await _database.DisposeAsync();
             Directory.Delete(_volume, recursive: true);
         }
     }

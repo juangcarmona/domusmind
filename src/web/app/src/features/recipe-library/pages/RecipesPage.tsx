@@ -66,6 +66,7 @@ export function RecipesPage() {
   // Close delete confirm and de-select after successful delete
   useEffect(() => {
     if (deleteStatus === "idle" && showDeleteConfirm) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setShowDeleteConfirm(false);
       setSelectedId(null);
       dispatch(clearSelectedRecipe());
