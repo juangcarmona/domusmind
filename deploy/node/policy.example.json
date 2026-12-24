@@ -1,0 +1,13 @@
+{
+  "version": "1",
+  "readings": [
+    { "id": "service-state", "arguments": { "unit": "media-sync.service" } },
+    { "id": "uptime" },
+    { "id": "load" },
+    { "id": "memory" },
+    { "id": "disk", "arguments": { "mount": "/srv/data" } }
+  ],
+  "actions": [
+    { "id": "restart-service", "arguments": { "unit": "media-sync.service" } }
+  ]
+}
