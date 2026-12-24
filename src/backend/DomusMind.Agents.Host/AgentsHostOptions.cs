@@ -8,6 +8,9 @@ public sealed class AgentsHostOptions
     /// <summary>Name of the host instance, written into the lease record by the core.</summary>
     public string HostId { get; set; } = Environment.MachineName;
 
+    /// <summary>Folder of the skill files; empty means the <c>skills</c> folder next to the host.</summary>
+    public string SkillsRoot { get; set; } = string.Empty;
+
     /// <summary>Model id sent to the core's model endpoint.</summary>
     public string Model { get; set; } = "dev-stub-1";
 

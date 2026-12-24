@@ -123,7 +123,7 @@ internal sealed class AgentsWorker(
                 run.Status = await ReportAsync(claim, outcome, run, stoppingToken);
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
         {
             run.Status = RunStatuses.Failed;
             logger.LogWarning("The core did not accept the report for work item {ItemId} ({ErrorType}).", item.Id, ex.GetType().Name);

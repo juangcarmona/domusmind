@@ -8,7 +8,10 @@ internal sealed class SkillFiles
 {
     public const string Version = "v1";
 
-    private readonly string root = Path.Combine(AppContext.BaseDirectory, "skills");
+    private readonly string root;
+
+    public SkillFiles(Microsoft.Extensions.Options.IOptions<AgentsHostOptions> options) =>
+        root = string.IsNullOrWhiteSpace(options.Value.SkillsRoot) ? Path.Combine(AppContext.BaseDirectory, "skills") : options.Value.SkillsRoot;
 
     public string Read(string agent)
     {

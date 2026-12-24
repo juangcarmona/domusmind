@@ -85,7 +85,8 @@ internal sealed record RoundTripOptions(
     TimeSpan? RequestDeadline = null,
     EndpointSetting? Endpoint = null,
     string Model = "dev-stub-1",
-    Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null);
+    Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null,
+    string? SkillsRoot = null);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -154,6 +155,7 @@ internal sealed class RoundTrip : IAsyncDisposable
                 ["Agents:HeartbeatInterval"] = "00:00:00.200",
                 ["Agents:ClaimWait"] = "00:00:02",
                 ["Agents:RetryDelay"] = "00:00:00.200",
+                ["Agents:SkillsRoot"] = options.SkillsRoot ?? string.Empty,
             });
             builder.Services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => options.CoreFilter is { } filter ? new FilteringHandler(filter, Core.CreateHandler()) : Core.CreateHandler()));
             builder.Logging.ClearProviders();

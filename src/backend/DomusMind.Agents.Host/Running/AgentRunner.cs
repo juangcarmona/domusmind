@@ -53,6 +53,11 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
         {
             return new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true);
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // A missing skill file, an invalid agent name, an input without text or any other framework failure ends the run with a code the member can read.
+            return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+        }
     }
 
     private AIAgent Build(string workToken, string agentName)

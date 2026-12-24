@@ -135,6 +135,27 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
     }
 
     [Fact]
+    public async Task An_agent_without_a_skill_file_ends_the_run_row_and_the_item_with_a_visible_code()
+    {
+        var emptySkills = Directory.CreateTempSubdirectory("no-skills-").FullName;
+        try
+        {
+            await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(SkillsRoot: emptySkills));
+            var id = await trip.Core.PostRequestAsync(trip.Member, "Plan a quiet Sunday");
+            await trip.StartHostAsync();
+
+            var answer = await trip.WaitForStatusAsync(id, "failed");
+
+            answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.AgentsUnavailable);
+            (await WaitForRunAsync(id, "failed"))["finished_at"].Should().NotBeNull();
+        }
+        finally
+        {
+            Directory.Delete(emptySkills, true);
+        }
+    }
+
+    [Fact]
     public async Task With_no_host_the_request_expires_as_agents_unavailable()
     {
         await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(RequestDeadline: TimeSpan.FromSeconds(2)));

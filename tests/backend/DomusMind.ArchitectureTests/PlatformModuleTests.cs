@@ -103,7 +103,7 @@ public sealed class PlatformModuleTests
         // every route there is bound to an AgentHost policy, so a cookie-authenticated route cannot be added without failing here.
         var routes = RepositoryPaths.SourceFiles(RepositoryPaths.Backend)
             .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
-            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed )[\s\S])*)"))
+            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed |\.Map)[\s\S])*)"))
             .Select(m => (Route: m.Groups["route"].Value, Statement: m.Groups["statement"].Value))
             .ToArray();
 
