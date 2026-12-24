@@ -79,4 +79,15 @@ public sealed class ProgramWiringTests
         environment["Stub__ApiKey"].Should().Be("parameter:model-stub-api-key");
         environment["Telegram__Enabled"].Should().Be("false");
     }
+
+    [Fact]
+    public async Task The_work_token_key_is_long_enough_for_the_core_to_accept_it()
+    {
+        // The core refuses every agent call while the key is shorter than 32 characters (AgentHostOptions.MinimumKeyLength).
+        await using var model = await AppHostModel.BuildAsync();
+        var key = model.Resources.OfType<ParameterResource>().Single(p => p.Name == "agents-work-token-key");
+        var value = await key.GetValueAsync(CancellationToken.None);
+        value.Should().NotBeNull();
+        value!.Length.Should().BeGreaterThanOrEqualTo(32);
+    }
 }
