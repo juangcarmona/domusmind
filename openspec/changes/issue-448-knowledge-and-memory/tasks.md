@@ -20,9 +20,9 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 3. Memory types and handoffs
 
-- [ ] 3.1 Red: memory type rules (owner, audience, lifetime, source, private note visibility, proposal then accepted exact version), expiry purge, recheck marking on source change, listing without a model.
-- [ ] 3.2 Red: handoff complete or incomplete (expired, withdrawn, unreadable entry), exact entry ids, sender private notes excluded, acknowledgement is not approval or execution, corrected version must be received again, two sessions with different models (two fake identities).
-- [ ] 3.3 Green: implement the entities, handlers and endpoints; memory never returned as authority.
+- [x] 3.1 Red: memory type rules (owner, audience, lifetime, source, private note visibility, proposal then accepted exact version), expiry purge, recheck marking on source change, listing without a model.
+- [x] 3.2 Red: handoff complete or incomplete (expired, withdrawn, unreadable entry), exact entry ids, sender private notes excluded, acknowledgement is not approval or execution, corrected version must be received again, two sessions with different models (two fake identities).
+- [x] 3.3 Green: implement the entities, handlers and endpoints; memory never returned as authority.
 
 ## 4. Removal guard and reconciliation
 

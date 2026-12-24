@@ -27,7 +27,9 @@ At start (hosted service, before reads open), after a restore (detected when the
 
 ## Memory and handoffs
 
-Handoff open: load the exact entry ids, drop none silently; each entry must be unexpired, not `check_again`, not purged, and readable by the recipient (audience); any miss returns `Incomplete(missing ids)` without the unreadable entry content. Sender private notes are never listed unless named. Acknowledge writes a receipt only. Recheck: on read, `IPermittedVersionSource.CurrentVersionAsync` for the entry source; a difference sets `check_again`.
+Handoff open: load the exact entry ids, drop none silently; each entry must be unexpired, not `check_again`, not purged, and readable by the recipient (audience); any miss returns `Incomplete(missing ids)` without the unreadable entry content. Sender private notes are never listed unless named. Acknowledge writes a receipt only. Recheck: on every list, read, handoff open and accept, `SourceRecheck` asks the owning module's `ISourceVersions.CurrentVersionAsync` (a separate contract, so existing `IPermittedVersionSource` implementers do not change) for the entry source; a different or removed version sets `check_again` and stores it, and a module that cannot answer or has no contract makes the entry unusable for that read only. A `check_again` entry is listed without its text.
+
+Actors: a member is `member:{id}`, an agent session is `session:{work item id}` taken from the live work claim, never from the request. Readable means owner, named audience, or `household`; a private note is owner only. A handoff delivers an entry when the recipient may read it or when the sender owns it (listing it is the sender's decision to share it). A decision or result is accepted only on the web route by a member for whom `IMemoryAcceptanceAuthority` says yes, for the exact current version; an edit by the owner returns it to `proposal`. A corrected handoff increments `handoffs.version` in place (receipts are keyed by version), so an old acknowledgement does not count.
 
 ## Extraction
 

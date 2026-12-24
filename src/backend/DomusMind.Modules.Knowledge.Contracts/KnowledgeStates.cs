@@ -15,3 +15,9 @@ public static class MemoryEntryStates
     public const string Accepted = "accepted";
     public const string CheckAgain = "check_again";
 }
+
+/// <summary>States of a handoff. A handoff is sealed once; a correction makes a new version of the same handoff.</summary>
+public static class HandoffStates
+{
+    public const string Sealed = "sealed";
+}

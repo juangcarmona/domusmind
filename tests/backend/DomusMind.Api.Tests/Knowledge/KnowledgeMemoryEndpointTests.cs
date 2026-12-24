@@ -102,7 +102,8 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
         var read = await ReadAsync<MemoryView>(await host.Client.SendAsync(Agent(host, HttpMethod.Get, $"{AgentMemory}/{recorded.Id}", session)));
 
         recorded.Should().BeEquivalentTo(new { Owner = session.Actor, State = MemoryEntryStates.Proposal });
-        listed.Select(e => e.Id).Should().Equal(recorded.Id);
+        listed.Select(e => e.Id).Should().Contain(recorded.Id, "the database is shared by the tests of this class");
+        listed.Should().OnlyContain(e => e.Audience == MemoryActors.Household || e.Owner == session.Actor);
         read.Body.Should().Be("Quote is 420 euros.");
     }
 
@@ -123,12 +124,13 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
     {
         await using var host = await StartAsync();
         var session = await NewSessionAsync(host, AgentApiHost.Alice, "Compare the boiler quotes.");
-        await host.Client.SendAsync(Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.Result, "household", "Quote is 420 euros.")));
-        await host.Client.SendAsync(Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.PrivateNote, session.Actor, "Scratch work.")));
+        await host.Client.SendAsync(Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.Result, "household", "Visible quote is 420 euros.")));
+        await host.Client.SendAsync(Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.PrivateNote, session.Actor, "Hidden scratch work.")));
 
         var listed = await ReadAsync<List<MemoryView>>(await host.Client.SendAsync(host.AsMember(HttpMethod.Get, WebMemory, AgentApiHost.Brian)));
 
-        listed.Should().ContainSingle().Which.Body.Should().Be("Quote is 420 euros.");
+        listed.Should().Contain(e => e.Body == "Visible quote is 420 euros.");
+        listed.Should().NotContain(e => e.Type == MemoryTypes.PrivateNote);
     }
 
     [Fact]

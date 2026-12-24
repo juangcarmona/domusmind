@@ -4,7 +4,9 @@ using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Endpoints;
 using DomusMind.Modules.Knowledge.Extraction;
 using DomusMind.Modules.Knowledge.Indexing;
+using DomusMind.Modules.Knowledge.Handoffs;
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.Memory;
 using DomusMind.Modules.Knowledge.Search;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -41,13 +43,45 @@ public static class KnowledgeModule
         services.AddHostedService<KnowledgeIndexHostedService>();
         services.AddScoped<IQueryHandler<SearchKnowledge.Query, SearchResult?>, SearchKnowledge.Handler>();
         services.AddScoped<IValidator<SearchKnowledge.Query>, SearchKnowledge.Validator>();
+        AddMemory(services);
         return services;
     }
 
-    /// <summary>Maps the search endpoints (web and agent route group).</summary>
+    private static void AddMemory(IServiceCollection services)
+    {
+        services.TryAddSingleton<IMemoryAcceptanceAuthority, AnyMemberAuthority>();
+        services.AddScoped<SourceRecheck>();
+        services.AddScoped<MemoryEntries>();
+        services.AddScoped<MemoryReader>();
+        services.AddScoped<HandoffSender>();
+        services.AddScoped<HandoffReceiver>();
+        services.AddScoped<MemoryActorResolver>();
+        services.AddScoped<ICommandHandler<RecordMemory.Command, Outcome<MemoryView>>, RecordMemory.Handler>();
+        services.AddScoped<ICommandHandler<EditMemory.Command, Outcome<MemoryView>>, EditMemory.Handler>();
+        services.AddScoped<ICommandHandler<AcceptMemory.Command, Outcome<MemoryView>>, AcceptMemory.Handler>();
+        services.AddScoped<ICommandHandler<WithdrawMemory.Command, Outcome<bool>>, WithdrawMemory.Handler>();
+        services.AddScoped<IQueryHandler<ListMemory.Query, Outcome<IReadOnlyList<MemoryView>>>, ListMemory.Handler>();
+        services.AddScoped<IQueryHandler<ReadMemory.Query, Outcome<MemoryView>>, ReadMemory.Handler>();
+        services.AddScoped<ICommandHandler<SealHandoff.Command, Outcome<HandoffSealed>>, SealHandoff.Handler>();
+        services.AddScoped<ICommandHandler<CorrectHandoff.Command, Outcome<HandoffSealed>>, CorrectHandoff.Handler>();
+        services.AddScoped<IQueryHandler<OpenHandoff.Query, Outcome<HandoffOpening>>, OpenHandoff.Handler>();
+        services.AddScoped<ICommandHandler<AcknowledgeHandoff.Command, Outcome<bool>>, AcknowledgeHandoff.Handler>();
+    }
+
+    /// <summary>Maps the search, memory and handoff endpoints (web and agent route group).</summary>
     public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes)
     {
         SearchKnowledge.MapEndpoint(routes);
+        RecordMemory.MapEndpoint(routes);
+        ListMemory.MapEndpoint(routes);
+        ReadMemory.MapEndpoint(routes);
+        EditMemory.MapEndpoint(routes);
+        AcceptMemory.MapEndpoint(routes);
+        WithdrawMemory.MapEndpoint(routes);
+        SealHandoff.MapEndpoint(routes);
+        CorrectHandoff.MapEndpoint(routes);
+        OpenHandoff.MapEndpoint(routes);
+        AcknowledgeHandoff.MapEndpoint(routes);
         return routes;
     }
 

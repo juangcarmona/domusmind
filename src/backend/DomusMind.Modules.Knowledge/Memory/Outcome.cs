@@ -7,6 +7,7 @@ internal enum Failure
     NotFound,
     Conflict,
     Forbidden,
+    NoActor,
 }
 
 /// <summary>The result of a memory or handoff operation: a value, or a failure with a stable code the endpoints map to a status.</summary>

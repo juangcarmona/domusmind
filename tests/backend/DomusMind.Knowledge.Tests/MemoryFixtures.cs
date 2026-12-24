@@ -62,7 +62,7 @@ internal sealed class MemoryWorld : IAsyncDisposable
         return new MemoryWorld
         {
             Db = db, Clock = clock, Agenda = agenda,
-            Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice)),
+            Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice), recheck),
             Reader = new MemoryReader(db, recheck, clock),
             Sender = new HandoffSender(db, clock),
             Receiver = new HandoffReceiver(db, recheck, clock),
