@@ -13,6 +13,7 @@
     <Project Path="src/backend/DomusMind.Node/DomusMind.Node.csproj" />
     <Project Path="src/backend/DomusMind.Node.Protocol/DomusMind.Node.Protocol.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages/DomusMind.Modules.Languages.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Operation/DomusMind.Modules.Operation.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages.Contracts/DomusMind.Modules.Languages.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/" />

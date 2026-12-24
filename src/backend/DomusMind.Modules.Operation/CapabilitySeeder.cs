@@ -1,0 +1,48 @@
+using DomusMind.Modules.Operation.Domain;
+using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Node.Protocol;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Operation;
+
+/// <summary>A catalogue entry as the core reviews it: kind and the argument names it accepts.</summary>
+internal sealed record CapabilityDefinition(string Id, CapabilityKind Kind, string[] ArgumentNames)
+{
+    /// <summary>SHA-256 over everything a review covers. A different hash means a different thing was reviewed.</summary>
+    public string Hash() =>
+        OperationHash.Sha256($"{Id}|{Kind}|{string.Join(',', ArgumentNames.Order(StringComparer.Ordinal))}");
+}
+
+/// <summary>Keeps the stored capabilities equal to the closed catalogue of the node protocol. A changed definition gets a new version and hash.</summary>
+internal static class CapabilitySeeder
+{
+    public static IReadOnlyList<CapabilityDefinition> Definitions { get; } =
+    [
+        .. NodeCatalogue.Readings.Select(id => new CapabilityDefinition(id, CapabilityKind.Reading, [.. NodeCatalogue.ArgumentNames(id)])),
+        .. NodeCatalogue.Actions.Select(id => new CapabilityDefinition(id, CapabilityKind.Action, [.. NodeCatalogue.ArgumentNames(id)]))
+    ];
+
+    public static Task SeedAsync(OperationDbContext db, CancellationToken cancellationToken) =>
+        SeedAsync(db, Definitions, cancellationToken);
+
+    public static async Task SeedAsync(OperationDbContext db, IEnumerable<CapabilityDefinition> definitions, CancellationToken cancellationToken)
+    {
+        var stored = await db.Capabilities.ToDictionaryAsync(c => c.Id, cancellationToken);
+        foreach (var definition in definitions)
+        {
+            var hash = definition.Hash();
+            if (!stored.TryGetValue(definition.Id, out var row))
+            {
+                db.Capabilities.Add(new Capability { Id = definition.Id, Kind = definition.Kind, DefinitionHash = hash, Version = 1 });
+            }
+            else if (!string.Equals(row.DefinitionHash, hash, StringComparison.Ordinal))
+            {
+                row.DefinitionHash = hash;
+                row.Kind = definition.Kind;
+                row.Version++;
+            }
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+    }
+}

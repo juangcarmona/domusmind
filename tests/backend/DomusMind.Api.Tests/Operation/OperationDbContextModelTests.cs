@@ -32,11 +32,11 @@ public sealed class OperationDbContextModelTests
         var tokens = db.Model.FindEntityType(typeof(DomusMind.Modules.Operation.Domain.EnrolmentToken))!;
 
         nodes.FindProperty("State")!.GetProviderClrType().Should().Be(typeof(string));
-        nodes.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.GetColumnName())))
-            .Should().Contain(["name", "certificate_fingerprint"]);
-        requests.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.GetColumnName())))
-            .Should().Contain("idempotency_key");
-        tokens.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.GetColumnName())))
-            .Should().Contain("token_hash");
+        nodes.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.Name)))
+            .Should().Contain(["Name", "CertificateFingerprint"]);
+        requests.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.Name)))
+            .Should().Contain("IdempotencyKey");
+        tokens.GetIndexes().Where(i => i.IsUnique).Select(i => string.Join(",", i.Properties.Select(p => p.Name)))
+            .Should().Contain("TokenHash");
     }
 }

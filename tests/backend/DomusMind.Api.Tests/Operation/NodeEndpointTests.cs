@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Domain;
+using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Protocol;
 using DomusMind.Node.Tests.Support;
 using Microsoft.AspNetCore.Authorization;

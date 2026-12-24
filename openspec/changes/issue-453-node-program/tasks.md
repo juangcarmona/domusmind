@@ -34,9 +34,14 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 4. Core module: registry, grants, requests, observations
 
-- [ ] 4.1 Red: architecture tests (Operation assembly exists, DMARCH001 to 006 clean, DbContext maps only schema `operation`, `modules-not-yet-moved` unaffected); PostgreSQL-gated migration test (up, down, no pending model changes); handler tests for registry, enrolment token single use and expiry, grant review and definition-hash invalidation, request queueing rules, claim only with usable grant, revocation before claim, lease expiry (reading returns to queue, action becomes Unknown), result idempotency, freshness labels (Unknown, Configured, LastSeen, Observed).
-- [ ] 4.2 Create `DomusMind.Modules.Operation`, DbContext, migration, entities and the one-file use cases for operator and node groups; add the module composition call to `Program.cs` and the project lines to `DomusMind.slnx`.
-- [ ] 4.3 Mutual TLS endpoint: Kestrel client-certificate endpoint for the node group only, chain to the configured anchor, fingerprint to node mapping, unknown or disabled certificate refused before any handler.
+- [x] 4.1 Red: architecture tests (Operation assembly exists, DMARCH001 to 006 clean, DbContext maps only schema `operation`, `modules-not-yet-moved` unaffected); PostgreSQL-gated migration test (up, down, no pending model changes); handler tests for registry, enrolment token single use and expiry, grant review and definition-hash invalidation, request queueing rules, claim only with usable grant, revocation before claim, lease expiry (reading returns to queue, action becomes Unknown), result idempotency, freshness labels (Unknown, Configured, LastSeen, Observed).
+- [x] 4.2 Create `DomusMind.Modules.Operation`, DbContext, migration, entities and the one-file use cases for operator and node groups; add the module composition call to `Program.cs` and the project lines to `DomusMind.slnx`.
+- [x] 4.3 Mutual TLS endpoint: Kestrel client-certificate endpoint for the node group only, chain to the configured anchor, fingerprint to node mapping, unknown or disabled certificate refused before any handler.
+  - Result (slice 4): 89 Operation tests in `DomusMind.Api.Tests` (handlers on an in-memory store, migration up/down/model parity and unique constraints on PostgreSQL, mutual TLS endpoint on two loopback listeners with a runtime-generated CA) plus 10 architecture tests. Red was commit `test: Operation module ...` (architecture tests failing on the missing assembly; Api tests not compiling).
+  - Route groups: operator `/api/operation/*` (policy `OperationOperator`, role claim `operator`; the docs name no operator role, so this is the smallest reversible choice and a gap), node group `/node/*` bound with `RequireHost` to the node listener port only. `RequestReading` has a handler here; its agent endpoint arrives with slice 5.
+  - Lease expiry is swept when a node claims and when nodes are listed; there is no background service. `RenewLease` is not built: the lease is fixed at 5 minutes by `Operation:LeaseDuration`. Gap.
+  - Enabling `Operation:NodeEndpoint:Port` adds an explicit Kestrel `Listen`; in a host that binds its household endpoints through `ASPNETCORE_URLS` the operator must also list those endpoints in Kestrel configuration, because explicit `Listen` replaces URL binding. Off by default. Gap for the deployment change.
+  - Observations are kept without retention. Gap.
 
 ## 5. Operator and agent paths, end to end, docs and validation
 

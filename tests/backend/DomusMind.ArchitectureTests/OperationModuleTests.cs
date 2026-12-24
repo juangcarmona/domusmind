@@ -16,8 +16,7 @@ public sealed class OperationModuleTests
 
     private static string[] UseCaseFiles() =>
         RepositoryPaths.SourceFiles(ModuleDir)
-            .Where(f => File.ReadAllText(f).Contains("IQueryHandler<", StringComparison.Ordinal)
-                     || File.ReadAllText(f).Contains("ICommandHandler<", StringComparison.Ordinal))
+            .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"class\s+Handler\b"))
             .ToArray();
 
     [Fact]
