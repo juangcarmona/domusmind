@@ -4,7 +4,7 @@ The `engineering-site` workflow runs the selected browser journey on pull
 requests, manual dispatch, and nightly. The nightly gate skips when the current
 `main` commit already has a published report. Manual dispatch always reruns it.
 The workflow starts an ephemeral PostgreSQL service, runs the API and Vite app,
-and uses only generated household names and credentials in that disposable
+picks free loopback ports right before starting them, and uses only generated household names and credentials in that disposable
 database.
 
 The household job explicitly selects `e2e/household-onboarding.e2e.ts`; the

@@ -8,7 +8,6 @@ on:
   # relevant the job is skipped, and a skipped check run satisfies the
   # requirement.
   pull_request:
-    branches: [main, 'lighthouse/epic-*']
   push:
     branches: [main, 'lighthouse/epic-*', 'lighthouse/verification-*']
   workflow_dispatch:
