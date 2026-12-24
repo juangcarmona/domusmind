@@ -11,6 +11,9 @@ internal sealed class ModelGatewayOptions
     /// <summary>Configured endpoints in order of preference. The first allowed one that lists the requested model answers.</summary>
     public List<ModelEndpointOptions> Endpoints { get; set; } = [];
 
+    /// <summary>The embedding model Knowledge asks for (ADR-0021 decision 3). A local endpoint must list it; a different model needs a new vector size.</summary>
+    public string EmbeddingModel { get; set; } = "nomic-embed-text";
+
     /// <summary>Longest wait for an upstream answer. There is no retry: a slow or failing endpoint is a visible outcome.</summary>
     public TimeSpan UpstreamTimeout { get; set; } = TimeSpan.FromSeconds(20);
 }

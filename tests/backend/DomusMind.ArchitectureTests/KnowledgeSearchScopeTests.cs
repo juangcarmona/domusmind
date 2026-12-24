@@ -16,7 +16,7 @@ public sealed partial class KnowledgeSearchScopeTests
     public void The_scan_sees_the_module_and_the_scope_type()
     {
         KnowledgeSources().Length.Should().BeGreaterThan(10, "a scan over zero files would pass vacuously");
-        KnowledgeSources().Should().Contain(f => f.EndsWith("PermittedScope.cs", StringComparison.Ordinal));
+        KnowledgeSources().Should().Contain(f => Path.GetFileName(f) == "PermittedScope.cs");
         KnowledgeSources().Should().Contain(f => f.EndsWith("ScopeResolver.cs", StringComparison.Ordinal));
     }
 
@@ -43,18 +43,18 @@ public sealed partial class KnowledgeSearchScopeTests
     }
 
     [Fact]
-    public void The_scope_constructor_is_internal_and_the_type_is_sealed()
+    public void The_scope_type_and_its_constructor_are_internal_and_the_type_is_sealed()
     {
-        var text = File.ReadAllText(KnowledgeSources().Single(f => f.EndsWith("PermittedScope.cs", StringComparison.Ordinal)));
+        var text = File.ReadAllText(KnowledgeSources().Single(f => Path.GetFileName(f) == "PermittedScope.cs"));
 
-        text.Should().Contain("public sealed class PermittedScope").And.Contain("internal PermittedScope(");
+        text.Should().Contain("internal sealed class PermittedScope").And.Contain("internal PermittedScope(");
         text.Should().NotContain("public PermittedScope(").And.NotContain("protected PermittedScope(");
     }
 
     [Fact]
     public void Search_accepts_only_a_scope_not_a_caller_or_a_list_of_sources()
     {
-        var search = File.ReadAllText(KnowledgeSources().Single(f => f.EndsWith("KnowledgeSearch.cs", StringComparison.Ordinal)));
+        var search = File.ReadAllText(KnowledgeSources().Single(f => Path.GetFileName(f) == "KnowledgeSearch.cs"));
 
         search.Should().Contain("SearchAsync(PermittedScope scope");
     }

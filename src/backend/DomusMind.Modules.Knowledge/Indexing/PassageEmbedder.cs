@@ -8,15 +8,21 @@ namespace DomusMind.Modules.Knowledge.Indexing;
 /// </summary>
 internal sealed class PassageEmbedder(IEmbeddingGenerator<string, Embedding<float>> generator)
 {
+    private const int BatchSize = 32;
+
     public async Task<float[][]?> EmbedAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
     {
-        if (inputs.Count == 0) return [];
+        var vectors = new List<float[]>(inputs.Count);
         try
         {
-            var result = await generator.GenerateAsync(inputs, cancellationToken: cancellationToken);
-            if (result.Count != inputs.Count) return null;
-            var vectors = result.Select(e => e.Vector.ToArray()).ToArray();
-            return vectors.All(v => v.Length == Infrastructure.KnowledgeDbContext.EmbeddingDimensions) ? vectors : null;
+            foreach (var batch in inputs.Chunk(BatchSize))
+            {
+                var result = await generator.GenerateAsync(batch, cancellationToken: cancellationToken);
+                if (result.Count != batch.Length) return null;
+                vectors.AddRange(result.Select(e => e.Vector.ToArray()));
+            }
+
+            return vectors.All(v => v.Length == Infrastructure.KnowledgeDbContext.EmbeddingDimensions) ? [.. vectors] : null;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

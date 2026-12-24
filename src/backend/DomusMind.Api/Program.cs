@@ -140,6 +140,7 @@ app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
 app.MapPlatformEndpoints();
 app.MapModelGatewayEndpoints();
+app.MapKnowledgeEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {

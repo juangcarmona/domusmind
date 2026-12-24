@@ -88,4 +88,21 @@ public sealed class PassageIndexerTests(TestServer server)
         (await db.Sources.AsNoTracking().SingleAsync()).CurrentVersion.Should().Be("v1");
         (await db.Passages.AsNoTracking().SingleAsync()).Text.Should().Be("Old one.");
     }
+
+    [Theory]
+    [InlineData("withdrawn")]
+    [InlineData("retired")]
+    public async Task A_withdrawn_or_retired_source_is_not_indexed_again(string state)
+    {
+        var (indexer, db, _) = await ArrangeAsync();
+        await using var _ = db;
+        await indexer.IndexAsync("documents", "boiler-contract", "v1", Drafts("Old one."), CancellationToken.None);
+        db.Sources.Single().State = state;
+        await db.SaveChangesAsync();
+
+        var act = () => indexer.IndexAsync("documents", "boiler-contract", "v2", Drafts("New one."), CancellationToken.None);
+
+        await act.Should().ThrowAsync<SourceNotPublishableException>();
+        (await db.Passages.AsNoTracking().SingleAsync()).Text.Should().Be("Old one.");
+    }
 }

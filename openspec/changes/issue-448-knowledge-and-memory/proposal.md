@@ -55,8 +55,8 @@ None.
 
 - Memory refresh: read-time source comparison (above). Event-driven or periodic refresh can be added later without changing the stored shape (source module, record, version).
 - Home of the ledger: a new module `Removals` (ADR-0027 says core-wide, no module named); reversible by moving the contract.
-- Chunk size (800 characters, 100 overlap), full-text configuration (`simple`), embedding dimension (set by the configured model, default 768), rank fusion (reciprocal rank fusion, no collection-wide statistics so scope cannot leak): the component view leaves these to this issue; each is configuration and measured, not fixed, in evidence.
-- Extraction time limit default 60 seconds, configurable.
+- Chunk size (at most 1000 characters, cut at sentence ends, no overlap: a smaller first step, changed by configuration of the chunker only), full-text configuration (`simple`), embedding dimension (set by the configured model, default 768), rank fusion (reciprocal rank fusion, no collection-wide statistics so scope cannot leak): the component view leaves these to this issue; each is configuration and measured, not fixed, in evidence.
+- Extraction time limit default 60 seconds, configurable (`Knowledge:ExtractionTimeLimit`); the limit holds even when an extractor ignores cancellation, and a run that outlived it never writes.
 - Ledger backup: development uses a separate database and role; production needs a separate cluster or a logical dump taken apart (operator step, ADR-0027 decision 1), not executed here.
 - Testcontainers (pgvector image) by default for module tests, `DOMUSMIND_TEST_POSTGRES` when set, with a throwaway database per test and a separate throwaway ledger database. Each agent should give its test run its own server or database names (lesson from #447).
 
@@ -68,6 +68,7 @@ None.
 - ADR-0021 decision 7 (agent context providers): built in #449 and #450; here only the core endpoints they call.
 - ADR-0026 decision 4 agent route group: Knowledge maps one for passages, memory and handoffs.
 - Real-model embedding quality (QR-KNOWLEDGE-RELEVANCE): measured on synthetic English text only; the Spanish and paraphrase thresholds are not met and are not claimed. The real-model round trip counts as done only if `DOMUSMIND_REAL_MODEL_ENDPOINT` actually ran it.
+- Slice 2 gaps: the production `IIndexJobQueue` over the Platform queue is not wired (the Platform queue is internal to its module and exposes no enqueue or claim contract for other modules); the hosted service idles with an Information log until it exists. No module registers an `IPermittedVersionSource` or `IDocumentContentSource` yet, so production scope is empty until Documents moves. Open XML and Tesseract extractors are not built (PdfPig only). Embedding calls through `ILocalEmbeddings` are not recorded in `models.model_calls` (keyed by work item); the call is local-only and bounded. The real-model embedding test returns early without `DOMUSMIND_REAL_MODEL_ENDPOINT` and has not been run.
 - Acceptance item 4 (retention, approval authority, backup before real content): not agreed in the docs; no real content is admitted.
 
 ## Impact

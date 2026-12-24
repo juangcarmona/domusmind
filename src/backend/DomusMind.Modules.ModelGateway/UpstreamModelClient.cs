@@ -23,13 +23,20 @@ internal sealed class UpstreamModelClient(IHttpClientFactory clients, IOptions<M
 {
     public const string ClientName = "model-gateway-upstream";
 
-    public async Task<UpstreamResult> CompleteAsync(ModelEndpointOptions endpoint, JsonObject request, CancellationToken cancellationToken)
+    public Task<UpstreamResult> CompleteAsync(ModelEndpointOptions endpoint, JsonObject request, CancellationToken cancellationToken) =>
+        PostAsync(endpoint, "/chat/completions", request, cancellationToken);
+
+    /// <summary>One embeddings call to the same kind of endpoint, bound and keyed in the same way.</summary>
+    public Task<UpstreamResult> EmbedAsync(ModelEndpointOptions endpoint, JsonObject request, CancellationToken cancellationToken) =>
+        PostAsync(endpoint, "/embeddings", request, cancellationToken);
+
+    private async Task<UpstreamResult> PostAsync(ModelEndpointOptions endpoint, string path, JsonObject request, CancellationToken cancellationToken)
     {
         using var bound = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         bound.CancelAfter(options.Value.UpstreamTimeout);
         try
         {
-            using var message = new HttpRequestMessage(HttpMethod.Post, endpoint.BaseUrl.TrimEnd('/') + "/chat/completions")
+            using var message = new HttpRequestMessage(HttpMethod.Post, endpoint.BaseUrl.TrimEnd('/') + path)
             {
                 Content = new StringContent(request.ToJsonString(), Encoding.UTF8, "application/json"),
             };

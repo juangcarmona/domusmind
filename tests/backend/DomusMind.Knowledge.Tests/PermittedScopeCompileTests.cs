@@ -25,13 +25,13 @@ public sealed class PermittedScopeCompileTests
     }
 
     [Fact]
-    public void Another_assembly_can_name_and_pass_a_scope_but_not_construct_one()
+    public void Another_assembly_can_use_the_public_contracts_but_cannot_name_or_construct_a_scope()
     {
         var control = Errors("""
-            using DomusMind.Modules.Knowledge.Search;
-            public static class Control { public static int Count(PermittedScope scope) => scope.Versions.Count; }
+            using DomusMind.Modules.Knowledge.Contracts;
+            public static class Control { public static PermittedVersion Make() => new("documents", "boiler-contract", "v1"); }
             """);
-        control.Should().BeEmpty("the control must compile, or the next assertion proves nothing");
+        control.Should().BeEmpty("the control must compile, or the next assertions prove nothing");
 
         var forged = Errors("""
             using System.Collections.Generic;
@@ -39,10 +39,10 @@ public sealed class PermittedScopeCompileTests
             using DomusMind.Modules.Knowledge.Search;
             public static class Forge
             {
-                public static PermittedScope Make() => new PermittedScope(new List<PermittedVersion> { new("documents", "salary-slip", "v1") });
+                public static object Make() => new PermittedScope(new List<PermittedVersion> { new("documents", "salary-slip", "v1") });
             }
             """);
-        forged.Should().Contain(id => id == "CS0122" || id == "CS1729", "the only constructor is internal to the Knowledge assembly");
+        forged.Should().Contain(id => id == "CS0122" || id == "CS1729", "the type and its only constructor are internal to the Knowledge assembly");
     }
 
     [Fact]

@@ -13,10 +13,10 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. Scoped search and indexing
 
-- [ ] 2.1 Red: `PermittedScope` creatable only by `ScopeResolver` (architecture test and compile-fail fixture); hidden-document test; empty and missing scope; replaced version; meaning-unavailable result; exact vector plus full-text ranking over synthetic passages.
-- [ ] 2.2 Green: `IPermittedVersionSource`, `ScopeResolver`, `KnowledgeSearch`, `PassageIndexer` replacing passages in one transaction with the source version, projections with `AsNoTracking()`.
-- [ ] 2.3 Red then Green: extraction worker one at a time with time limit, chunker, PdfPig extractor on a synthetic PDF, local embedding generator via the core endpoint; one real-model test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`.
-- [ ] 2.4 Endpoints (web and agent route group) as one file per use case (ADR-0026) behind the ADR-0025 chain.
+- [x] 2.1 Red: `PermittedScope` creatable only by `ScopeResolver` (architecture test and compile-fail fixture); hidden-document test; empty and missing scope; replaced version; meaning-unavailable result; exact vector plus full-text ranking over synthetic passages.
+- [x] 2.2 Green: `IPermittedVersionSource`, `ScopeResolver`, `KnowledgeSearch`, `PassageIndexer` replacing passages in one transaction with the source version, projections with `AsNoTracking()`.
+- [x] 2.3 Red then Green (real-model test not run, see proposal gaps): extraction worker one at a time with time limit, chunker, PdfPig extractor on a synthetic PDF, local embedding generator via the core endpoint; one real-model test gated on `DOMUSMIND_REAL_MODEL_ENDPOINT`.
+- [x] 2.4 Endpoints (web and agent route group) as one file per use case (ADR-0026) behind the ADR-0025 chain.
 
 ## 3. Memory types and handoffs
 
