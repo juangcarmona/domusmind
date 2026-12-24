@@ -120,6 +120,8 @@ public sealed class NodeMetrics
         else
         {
             Directory.CreateDirectory(directory, DirectoryMode);
+            // mkdir applies the umask (UMask=0077 turns 0750 into 0700) and never corrects an existing directory; chmod does neither.
+            File.SetUnixFileMode(directory, DirectoryMode);
         }
 
         var temp = Path.Combine(directory, "." + TextfileName + ".tmp");

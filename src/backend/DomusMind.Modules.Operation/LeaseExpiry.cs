@@ -44,7 +44,10 @@ internal static class LeaseExpiry
         catch (DbUpdateConcurrencyException)
         {
             // A claim or a result changed the same request first; the sweep is best effort and the next call repeats it.
-            db.ChangeTracker.Clear();
+            foreach (var request in expired)
+            {
+                db.Entry(request).State = EntityState.Detached;
+            }
         }
     }
 }

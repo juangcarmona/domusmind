@@ -79,6 +79,8 @@ public sealed class MetricsTextTests : IDisposable
         }
 
         var directory = Path.Combine(_dir, "metrics");
+        Directory.CreateDirectory(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        File.SetUnixFileMode(directory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         Sample().WriteTextfile(directory);
 
         File.GetUnixFileMode(Path.Combine(directory, NodeMetrics.TextfileName)).Should().Be(NodeMetrics.FileMode);

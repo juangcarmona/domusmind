@@ -85,7 +85,7 @@ public sealed partial class DeployFilesTests
         parts.Should().HaveCountGreaterThan(1);
         var error = new StringWriter();
 
-        var code = await DomusMind.Node.Hosting.NodeHost.RunAsync(parts[1..], new StringWriter(), error, CancellationToken.None);
+        var code = await DomusMind.Node.Hosting.NodeHost.RunAsync(parts[1..], new StringWriter(), error, new CancellationToken(true));
 
         code.Should().NotBe(2, error.ToString());
         error.ToString().Should().NotContain("usage:");
