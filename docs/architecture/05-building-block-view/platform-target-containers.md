@@ -36,7 +36,7 @@ flowchart TB
     webapp -- "HTTPS" --> core
     telegram <-- "Bot API" --> core
     core -- "sign-in" --> idp
-    agents -- "claims work, typed tools,<br/>service identity" --> core
+    agents -- "claims work, typed tools, models,<br/>token bound to the work item" --> core
     core --> coredb
     agents --> agentsdb
     core --> ledgerdb

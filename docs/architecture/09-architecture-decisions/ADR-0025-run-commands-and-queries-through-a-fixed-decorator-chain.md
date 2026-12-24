@@ -24,7 +24,7 @@ The dispatchers resolve a handler and call it directly. There is no pipeline, so
 2. **The chain is built by the dispatchers in our own code.** Each decorator is an internal class that wraps `ICommandHandler<,>` or `IQueryHandler<,>`. No package is added.
 3. **The order is fixed and tested.** A test proves that an invalid command never reaches its handler and that logging wraps everything.
 4. **Authorization stays in the handler,** because household permissions depend on the records the handler loads.
-5. **Telemetry carries no household content.** EF Core sensitive-data logging stays off, query strings are redacted, Agent Framework telemetry runs without sensitive data, and model endpoints are configured to store no prompts.
+5. **Telemetry carries no household content.** EF Core sensitive-data logging stays off, query strings are redacted, Agent Framework telemetry runs without sensitive data, and local model endpoints keep no prompts ([ADR-0028](ADR-0028-route-every-model-call-through-the-core.md)).
 6. **A new decorator needs an ADR.** For example, a caching decorator is added only when a measured need appears.
 
 ## Alternatives considered

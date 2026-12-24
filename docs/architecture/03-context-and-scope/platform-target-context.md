@@ -11,7 +11,7 @@ description: Accepted C4 landscape and context of DomusMind as one platform, dec
 
 DomusMind is one software system. Its agents and its knowledge are parts of it, not neighbouring systems.
 
-Monitoring, backups, VPN and the machines' own setup belong to the deployment, not to the product. Where DomusMind is reachable from, for example through a public edge, is a deployment choice too: the software only requires that it runs behind an HTTPS proxy.
+Monitoring, backups, VPN and the machines' own setup belong to the deployment, not to the product. Where DomusMind is reachable from, for example through a public edge, is a deployment choice too: the software only requires that it runs behind an HTTPS proxy, and that the proxy passes TLS through, by hostname, for the node program's endpoint ([ADR-0019](../09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md)).
 
 ## Context (C4 level 1)
 

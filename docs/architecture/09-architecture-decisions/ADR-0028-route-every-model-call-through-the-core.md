@@ -19,8 +19,9 @@ The product allows a hosted model only when a manager selected that provider, an
 
 1. **The core is the only caller of models.** It exposes an OpenAI-compatible endpoint to the agents host, so agents use an ordinary `IChatClient`.
 2. **Models are configured endpoints, not a product.** The deployment configures OpenAI-compatible endpoints; for each, DomusMind records only its name, its models and whether it is local or hosted. Whether a gateway, llama.cpp or several sit behind them is the deployment's concern.
-3. **The core decides each call.** It knows the work item, the providers a manager allowed and whether the run has received document content. Once a run has received any, every later call of that run uses a local endpoint; if none can answer, the call is refused.
-4. **Endpoints accept calls only from the core** and are configured to store no prompts.
+3. **The core decides before the first call of a run.** A run uses only local endpoints when its agent may use any document tool or search, or when its request or loaded history contains document content. Otherwise it may use a hosted provider that a manager allowed. If no allowed endpoint can answer, the call is refused; the product never falls back to another provider.
+4. **Document content is marked where it is stored.** A message, answer or memory that was built from document content is marked when the core stores it. A hosted run never receives marked messages: they are left out of its history, or the run is processed locally, as the product allows.
+5. **Endpoints accept calls only from the core.** Local endpoints are configured to keep no prompts. A hosted provider's retention is its own terms; the manager sees the provider before selecting it.
 
 ## Alternatives considered
 

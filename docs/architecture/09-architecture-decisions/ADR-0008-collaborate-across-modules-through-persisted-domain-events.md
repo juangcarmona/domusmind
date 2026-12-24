@@ -13,6 +13,8 @@ tags: [backend, messaging, persistence]
 
 Renumbered on 23 December 2026; formerly ADR-0008 (`docs/adr/0008-collaborate-across-modules-through-persisted-domain-events.md`). Content unchanged.
 
+[ADR-0018](ADR-0018-durable-work-in-postgresql.md) and [ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md) amend this decision on 24 December 2026: events that other modules react to are delivered from the queue in the core database, written in the same transaction as the change, instead of in memory. The rest of this record stays in force.
+
 ## Context
 
 This record is written retroactively. The legacy event-processing and data-model documents and `CLAUDE.md` state the rule as mandatory, but no decision record existed for it.

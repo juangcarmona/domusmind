@@ -12,7 +12,7 @@ flowchart TB
     accTitle: Components of the knowledge module
     docs["Household Documents module<br/>publishes and removes versions"]
     others["Other modules<br/>Agenda, assets, lists"]
-    api["Core API<br/>controllers for agents and the web app"]
+    api["Module endpoints<br/>for the web app and for agents"]
     queue["Core queue"]
     gateway["Model endpoint<br/>local embedding model"]
     coredb[("Core database<br/>knowledge schema, pgvector")]

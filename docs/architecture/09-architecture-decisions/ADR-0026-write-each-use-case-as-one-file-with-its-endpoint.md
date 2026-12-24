@@ -22,7 +22,7 @@ Every handler must also change for the decorator chain ([ADR-0025](ADR-0025-run-
 1. **One use case, one file, one handler.** The file holds the endpoint, the command or query, its validator and its handler. Request and response types used outside the module live in the module's `.Contracts` assembly; the others stay in the file.
 2. **Endpoints are ASP.NET Core Minimal API endpoints declared in the use-case file.** Each module maps its own endpoints; `DomusMind.Api` only composes the modules and holds HTTP policy: authentication, ProblemDetails, OpenAPI and the web app fallback.
 3. **What ADR-0005 required still holds:** a stateless REST API with JSON bodies, explicit request and response models, an OpenAPI document, and endpoints that only bind the request, dispatch one command or query and translate the result. Endpoints contain no domain or persistence logic.
-4. **Handlers stay independent of HTTP.** Agent endpoints are separate use cases under an agent route group ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)).
+4. **Handlers stay independent of HTTP.** A use-case file may also map an agent endpoint under the agent route group, sharing the same handler ([ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)).
 5. **The change happens module by module,** in the same change that moves the module to its own assembly. Until then, the module's controllers keep working under ADR-0005.
 
 ## Alternatives considered

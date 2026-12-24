@@ -11,7 +11,7 @@ tags: [backend, api]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0005: Expose a REST API through ASP.NET Core controllers
 
-Renumbered on 23 December 2026; formerly ADR-0005 (`docs/adr/0005-expose-a-rest-api-through-aspnet-core-controllers.md`). Content unchanged.
+Renumbered on 23 December 2026; formerly ADR-0005 (`docs/adr/0005-expose-a-rest-api-through-aspnet-core-controllers.md`). Content unchanged apart from the note below.
 
 Superseded module by module from 24 December 2026 by [ADR-0026](ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md): each module moves to one-file use cases with Minimal API endpoints when it moves to its own assembly. Until then, this record governs that module's controllers.
 

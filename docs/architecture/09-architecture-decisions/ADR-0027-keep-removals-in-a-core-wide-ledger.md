@@ -17,13 +17,14 @@ The product requires that a deletion, restriction, withdrawal, expiry or revocat
 
 ## Decision
 
-1. **One removal ledger for the whole core,** in its own database with its own backup, never restored together with the core database.
-2. **The command that removes writes the ledger first,** then commits its own change. If the commit fails, the extra record only keeps something closed that should be open; the next reconciliation reopens nothing by itself and reports it to the operator.
-3. **Every module that holds removable content reconciles against the ledger** when the core starts, after a restore and after an index rebuild: it purges or blocks every record named in the ledger. Reads of that module stay closed until it has applied the latest record; if the ledger cannot be read, they stay closed and the operator is told.
-4. **A ledger record names what was removed, never its content.** It grants no access.
-5. **Derived data follows its source.** The knowledge module purges passages, summaries and memory derived from a removed source as part of its reconciliation ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)).
-6. **Cross-module reactions travel through the queue** in the core database, written in the same transaction as the change ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)), not through in-memory dispatch.
-7. **Restore order:** ledger untouched, then the core database, then the agents database. After the agents database is restored, a skill version that waits for a person is checked against the approvals recorded in the core before it is activated.
+1. **One removal ledger for the whole core,** in its own database with its own logical backup, never restored together with the core database. A cluster-level or point-in-time restore of the core database server must not roll the ledger back: the ledger runs on a separate PostgreSQL cluster, or that kind of restore is not used.
+2. **A removal takes effect at once.** The owning module stops serving the content in the same transaction that removes it, and every derived read, such as knowledge search, checks the owning module's current permitted versions through its contracts on each request.
+3. **The command that removes writes the ledger first,** then commits its own change. If the commit fails, the extra record only keeps something closed that should be open; the next reconciliation reopens nothing by itself and reports it to the operator.
+4. **Every module that holds removable content reconciles against the ledger** when the core starts, after a restore and after an index rebuild: it purges or blocks every record named in the ledger. Reads of that module stay closed until it has applied the latest record; if the ledger cannot be read, they stay closed and the operator is told.
+5. **A ledger record names what was removed, never its content.** It grants no access.
+6. **Derived data follows its source.** The knowledge module purges passages, summaries and memory derived from a removed source as part of its reconciliation ([ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md)).
+7. **Cross-module reactions travel through the queue** in the core database, written in the same transaction as the change ([ADR-0018](ADR-0018-durable-work-in-postgresql.md)), not through in-memory dispatch.
+8. **Restore order:** ledger untouched, then the core database, then the agents database. After the agents database is restored, a skill version that waits for a person is checked against the approvals recorded in the core before it is activated.
 
 ## Alternatives considered
 
