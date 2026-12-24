@@ -9,5 +9,7 @@ namespace DomusMind.Node.Reporting;
 public sealed class RequestExecutor(ReadingRunner readings, ActionRunner actions)
 {
     public Task<NodeResult> ExecuteAsync(NodeRequest request, PolicyState policy, CancellationToken cancellationToken) =>
-        throw new NotImplementedException();
+        NodeCatalogue.IsAction(request.CapabilityId)
+            ? actions.RunAsync(request, policy, cancellationToken)
+            : readings.ReadAsync(request, policy, cancellationToken);
 }

@@ -2,12 +2,26 @@ using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Node.Telemetry;
 
-/// <summary>Every log line the node writes. Fields are limited to request id, capability id, outcome and reason code.</summary>
-public static class NodeLog
+/// <summary>
+/// Every log line the node writes (section 08: source-generated, unique event IDs, 5300 to 5399 for the node).
+/// Fields are limited to request id, capability id, outcome, reason code and an exception type name. Never a request payload,
+/// policy content, path, unit name or exception message (QR-PLATFORM-TELEMETRY-PRIVACY).
+/// </summary>
+public static partial class NodeLog
 {
-    public static void RequestCompleted(ILogger logger, string requestId, string capabilityId, string outcome, string reasonCode) =>
-        throw new NotImplementedException();
+    [LoggerMessage(EventId = 5301, EventName = "RequestCompleted", Level = LogLevel.Information,
+        Message = "Request {RequestId} for {CapabilityId} completed: {Outcome}, reason {ReasonCode}")]
+    public static partial void RequestCompleted(ILogger logger, string requestId, string capabilityId, string outcome, string reasonCode);
 
-    public static void RequestRefused(ILogger logger, string requestId, string capabilityId, string reasonCode) =>
-        throw new NotImplementedException();
+    [LoggerMessage(EventId = 5302, EventName = "RequestRefused", Level = LogLevel.Warning,
+        Message = "Request {RequestId} for {CapabilityId} refused: {ReasonCode}")]
+    public static partial void RequestRefused(ILogger logger, string requestId, string capabilityId, string reasonCode);
+
+    [LoggerMessage(EventId = 5303, EventName = "ActionOutcomeUnknown", Level = LogLevel.Warning,
+        Message = "Request {RequestId} for {CapabilityId} has an unknown outcome: {ReasonCode}; it will not be retried")]
+    public static partial void ActionOutcomeUnknown(ILogger logger, string requestId, string capabilityId, string reasonCode);
+
+    [LoggerMessage(EventId = 5304, EventName = "RequestFailureType", Level = LogLevel.Error,
+        Message = "Request {RequestId} for {CapabilityId} hit {FailureType}")]
+    public static partial void RequestFailureType(ILogger logger, string requestId, string capabilityId, string failureType);
 }

@@ -53,3 +53,46 @@ public sealed class ProcParserTests
     [InlineData("MemTotal: lots kB\nMemAvailable: 5 kB\n")]
     public void Malformed_or_incomplete_memory_gives_nothing(string text) => ProcParsers.ParseMemory(text).Should().BeNull();
 }
+
+public sealed class ProcHostProbeTests
+{
+    [Fact]
+    public void The_real_probe_reads_proc_and_a_mount_on_linux()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var probe = new ProcHostProbe();
+
+        ProcParsers.ParseUptime(probe.ReadUptime()!).Should().NotBeNull();
+        ProcParsers.ParseLoad(probe.ReadLoadAverage()!).Should().NotBeNull();
+        ProcParsers.ParseMemory(probe.ReadMemoryInfo()!).Should().NotBeNull();
+        probe.ReadDisk("/")!.TotalBytes.Should().BeGreaterThan(0);
+        probe.ReadDisk("/no/such/mount").Should().BeNull();
+    }
+}
+
+public sealed class SystemctlUnitControlTests
+{
+    [Fact]
+    public async Task A_missing_executable_throws_so_the_runners_report_unknown_not_success()
+    {
+        var control = new DomusMind.Node.Actions.SystemctlUnitControl("/nonexistent/systemctl");
+
+        var act = () => control.RestartAsync("media-sync.service", default);
+
+        await act.Should().ThrowAsync<System.ComponentModel.Win32Exception>();
+    }
+
+    [Fact]
+    public async Task An_invalid_unit_never_starts_a_process()
+    {
+        var control = new DomusMind.Node.Actions.SystemctlUnitControl("/nonexistent/systemctl");
+
+        var act = () => control.RestartAsync("x.service; reboot", default);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
+}

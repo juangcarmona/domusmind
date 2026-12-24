@@ -64,7 +64,7 @@ public static class PolicyGuard
         return NodeCatalogue.IsAction(capabilityId) ? policy.Actions : null;
     }
 
-    private static bool Matches(PolicyEntry entry, Dictionary<string, string> requested)
+    internal static bool Matches(PolicyEntry entry, Dictionary<string, string> requested)
     {
         var listed = entry.Arguments ?? [];
         return listed.Count == requested.Count

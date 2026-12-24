@@ -14,9 +14,13 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. Readers, action runner, reporter and operating records
 
-- [ ] 2.1 Red: reader parsers from fixture `/proc` text, action runner with a fake unit control (runs once per idempotency key, repeated key returns stored result, unconfirmed state gives Unknown and no retry, arguments come only from policy), reporter shape with source and time, telemetry marker-text test (no log line and no metric contains it), Prometheus text and JSON log format tests, unique `LoggerMessage` event IDs.
-- [ ] 2.2 Implement readers (real `/proc` adapters), `IUnitControl` (fixed process start, no shell), idempotency store, reporter, JSON logs and textfile metrics.
-- [ ] 2.3 Add `deploy/node/` unit file, polkit template and example policy and config; test that the unit file has the ADR-0019 directives and holds no secrets.
+- [x] 2.1 Red: reader parsers from fixture `/proc` text, action runner with a fake unit control (runs once per idempotency key, repeated key returns stored result, unconfirmed state gives Unknown and no retry, arguments come only from policy), reporter shape with source and time, telemetry marker-text test (no log line and no metric contains it), Prometheus text and JSON log format tests, unique `LoggerMessage` event IDs.
+- [x] 2.2 Implement readers (real `/proc` adapters), `IUnitControl` (fixed process start, no shell), idempotency store, reporter, JSON logs and textfile metrics.
+- [x] 2.3 Add `deploy/node/` unit file, polkit template and example policy and config; test that the unit file has the ADR-0019 directives and holds no secrets.
+  - Result (slice 2): the polkit rule and the unit file are tested as text only; neither has been loaded by systemd or polkit on a machine (no real machine in this change). `/proc` stays fully visible in the unit (no `ProcSubset=pid`) because the readers need `/proc/meminfo` and `/proc/loadavg`. `SystemCallFilter` is set twice (allow `@system-service`, deny `@privileged @resources`) and only checked structurally; the filter is not exercised by a real run. `SystemctlUnitControl` is tested for argument building and failure paths, not against a live service manager.
+  - Event IDs for the node are 5301 to 5304; the existing solution-wide uniqueness test covers them and `NodeTelemetryTests` guards against a vacuous scan.
+  - The JSON log provider is a small own `ILoggerProvider` (not the console JSON formatter) so the format is testable against a `TextWriter` and carries only closed fields.
+  - The reporter builds, counts and logs results; posting them to the core arrives with the poller (slice 3).
 
 ## 3. Identity, enrolment and request poller (mutual TLS)
 

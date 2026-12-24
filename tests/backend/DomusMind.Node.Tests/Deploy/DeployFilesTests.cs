@@ -63,7 +63,8 @@ public sealed partial class DeployFilesTests
         Value("ProtectHome").Should().Be("yes");
         Value("PrivateTmp").Should().Be("yes");
         Value("PrivateDevices").Should().Be("yes");
-        Value("SystemCallFilter").Should().Contain("@system-service").And.Contain("~@privileged");
+        var filters = Directives(Unit()).Where(d => d.Key == "SystemCallFilter").Select(d => d.Value).ToArray();
+        filters.Should().Contain("@system-service").And.Contain(f => f.StartsWith("~@privileged"));
         Value("SystemCallArchitectures").Should().Be("native");
         Value("CapabilityBoundingSet").Should().BeEmpty();
         Value("MemoryDenyWriteExecute").Should().Be("yes");
@@ -99,10 +100,11 @@ public sealed partial class DeployFilesTests
         var rules = File.ReadAllText(DeployPath("50-domusmind-node.rules"));
 
         rules.Should().Contain("org.freedesktop.systemd1.manage-units")
-            .And.Contain("subject.user == \"domusmind-node\"")
-            .And.Contain("\"restart\"")
+            .And.Contain("subject.user !== \"domusmind-node\"")
+            .And.Contain("verb === \"restart\"")
+            .And.Contain("allowedUnits.indexOf(unit) !== -1")
             .And.Contain("polkit.Result.NO");
-        rules.Should().NotContain("polkit.Result.YES;\n});", "the allow is conditional on the unit list");
+        rules.Split("polkit.Result.YES").Should().HaveCount(2, "there is exactly one allow, and it is conditional on the unit list");
     }
 
     [Fact]
