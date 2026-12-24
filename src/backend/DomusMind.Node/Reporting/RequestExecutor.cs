@@ -5,8 +5,8 @@ using DomusMind.Node.Readers;
 
 namespace DomusMind.Node.Reporting;
 
-/// <summary>Takes one request through guard, run and report. Called by the poller (slice 3).</summary>
-public sealed class RequestExecutor(ReadingRunner readings, ActionRunner actions)
+/// <summary>Takes one request through guard and run. Called by the poller.</summary>
+public sealed class RequestExecutor(ReadingRunner readings, ActionRunner actions) : IRequestHandler
 {
     public Task<NodeResult> ExecuteAsync(NodeRequest request, PolicyState policy, CancellationToken cancellationToken) =>
         NodeCatalogue.IsAction(request.CapabilityId)
