@@ -48,8 +48,8 @@ public sealed class GlobalExceptionHandlingTests
         builder.Services.AddTransient<IValidator<ProbeCommand>, RejectingValidator>();
         await using var app = builder.Build();
         app.UseDomusMindExceptionHandler();
-        app.MapPost("/probe", (HttpContext context) =>
-            new CommandDispatcher(context.RequestServices).Dispatch(new ProbeCommand(text)));
+        app.MapPost("/probe", async (HttpContext context) =>
+            await new CommandDispatcher(context.RequestServices).Dispatch(new ProbeCommand(text)));
         await app.StartAsync();
 
         using var client = app.GetTestClient();

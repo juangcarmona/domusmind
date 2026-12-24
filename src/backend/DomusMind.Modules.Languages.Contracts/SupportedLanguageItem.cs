@@ -1,4 +1,4 @@
-namespace DomusMind.Contracts.Languages;
+namespace DomusMind.Modules.Languages.Contracts;
 
 public sealed record SupportedLanguageItem(
     string Code,
@@ -7,6 +7,3 @@ public sealed record SupportedLanguageItem(
     string NativeDisplayName,
     bool IsDefault,
     int SortOrder);
-
-public sealed record SupportedLanguagesResponse(
-    IReadOnlyCollection<SupportedLanguageItem> Languages);
