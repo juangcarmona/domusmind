@@ -6,10 +6,10 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Module assemblies, schema and removal ledger store
 
-- [ ] 1.1 Red: architecture tests (non-zero scan counts) that `Knowledge` and `Removals` exist, have no controller, pass DMARCH rules, map only their schema; PostgreSQL migration tests for both contexts (`HasPendingModelChanges` false, `vector` extension, history table in schema).
-- [ ] 1.2 Create `DomusMind.Modules.Knowledge(.Contracts)` and `DomusMind.Modules.Removals(.Contracts)`, add to `DomusMind.slnx`; entities `sources`, `passages`, `memory_entries`, `handoffs`, `reconciliation_state`; `RemovalLedger` entity and `IRemovalLedger` implementation on database `removals`.
-- [ ] 1.3 Compose in `Program.cs` (register, migrate, map); AppHost and `infra/dev-postgres` add database and role `removals`; configuration key `ConnectionStrings:removals`.
-- [ ] 1.4 Red then Green: ledger writes name no content, record and read back by sequence, and the ledger database is not the core database.
+- [x] 1.1 Red: architecture tests (non-zero scan counts) that `Knowledge` and `Removals` exist, have no controller, pass DMARCH rules, map only their schema; PostgreSQL migration tests for both contexts (`HasPendingModelChanges` false, `vector` extension, history table in schema).
+- [x] 1.2 Create `DomusMind.Modules.Knowledge(.Contracts)` and `DomusMind.Modules.Removals(.Contracts)`, add to `DomusMind.slnx`; entities `sources`, `passages`, `memory_entries`, `handoffs`, `reconciliation_state`; `RemovalLedger` entity and `IRemovalLedger` implementation on database `removals`.
+- [x] 1.3 Compose in `Program.cs` (register, migrate, map); AppHost and `infra/dev-postgres` add database and role `removals`; configuration key `ConnectionStrings:removals`.
+- [x] 1.4 Red then Green: ledger writes name no content, record and read back by sequence, and the ledger database is not the core database.
 
 ## 2. Scoped search and indexing
 
