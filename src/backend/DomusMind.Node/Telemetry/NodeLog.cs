@@ -24,4 +24,12 @@ public static partial class NodeLog
     [LoggerMessage(EventId = 5304, EventName = "RequestFailureType", Level = LogLevel.Error,
         Message = "Request {RequestId} for {CapabilityId} hit {FailureType}")]
     public static partial void RequestFailureType(ILogger logger, string requestId, string capabilityId, string failureType);
+
+    [LoggerMessage(EventId = 5305, EventName = "PollFailed", Level = LogLevel.Warning,
+        Message = "Poll failed with {FailureType}; the node will back off and retry")]
+    public static partial void PollFailed(ILogger logger, string failureType);
+
+    [LoggerMessage(EventId = 5306, EventName = "NodeEnrolled", Level = LogLevel.Information,
+        Message = "Node {NodeName} enrolled with the core")]
+    public static partial void NodeEnrolled(ILogger logger, string nodeName);
 }

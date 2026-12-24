@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.NetworkInformation;
 using DomusMind.Node.Actions;
 using DomusMind.Node.Policy;
 using DomusMind.Node.Polling;
@@ -12,6 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DomusMind.Node.Tests.Polling;
 
+[Collection("node-core")]
 public sealed class RequestPollerTests : IAsyncLifetime
 {
     private readonly TestCa _ca = TestCa.Create("Test Operator CA");
@@ -173,7 +173,13 @@ public sealed class RequestPollerTests : IAsyncLifetime
     [Fact]
     public async Task The_node_opens_no_listening_socket()
     {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
         var before = Listeners();
+        before.Should().NotBeEmpty("the test core listens in this process, so the probe must see it");
         _core.Pending.Enqueue(Samples.Request("uptime", key: "k1"));
         var poller = Poller(new CoreClient(_files.CreateClient()), new RecordingHandler(), new NodeMetrics());
 
@@ -196,5 +202,13 @@ public sealed class RequestPollerTests : IAsyncLifetime
         hits.Should().BeEmpty();
     }
 
-    private static IPEndPoint[] Listeners() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().OrderBy(e => e.ToString()).ToArray();
+    /// <summary>Inodes of the sockets this process holds in the LISTEN state (Linux). Other processes on the machine do not count.</summary>
+    private static string[] Listeners()
+    {
+        var owned = Directory.EnumerateFiles("/proc/self/fd").Select(f => new FileInfo(f).LinkTarget).Where(t => t?.StartsWith("socket:[", StringComparison.Ordinal) == true)
+            .Select(t => t!["socket:[".Length..^1]).ToHashSet();
+        return new[] { "/proc/net/tcp", "/proc/net/tcp6" }.SelectMany(File.ReadAllLines).Skip(0)
+            .Select(line => line.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            .Where(f => f.Length > 9 && f[3] == "0A" && owned.Contains(f[9])).Select(f => f[1] + "/" + f[9]).Order().ToArray();
+    }
 }

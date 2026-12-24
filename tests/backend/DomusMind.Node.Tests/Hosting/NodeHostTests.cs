@@ -4,6 +4,7 @@ using DomusMind.Node.Tests.Support;
 
 namespace DomusMind.Node.Tests.Hosting;
 
+[Collection("node-core")]
 public sealed class NodeHostTests : IAsyncLifetime
 {
     private readonly TestCa _ca = TestCa.Create("Test Operator CA");

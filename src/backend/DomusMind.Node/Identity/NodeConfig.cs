@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace DomusMind.Node.Identity;
@@ -21,7 +22,24 @@ internal sealed partial class NodeConfigJson : JsonSerializerContext
 {
 }
 
+/// <summary>Reads the configuration read-only. A missing, malformed or incomplete file, or a core address that is not https, gives null.</summary>
 public static class NodeConfigLoader
 {
-    public static NodeConfig? Load(string path) => throw new NotImplementedException();
+    public static NodeConfig? Load(string path)
+    {
+        try
+        {
+            var config = JsonSerializer.Deserialize(File.ReadAllBytes(path), NodeConfigJson.Default.NodeConfig);
+            return config is not null && IsComplete(config) ? config : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static bool IsComplete(NodeConfig config) =>
+        Uri.TryCreate(config.CoreUrl, UriKind.Absolute, out var core) && core.Scheme == Uri.UriSchemeHttps
+        && new[] { config.NodeName, config.TrustAnchorPath, config.CertificatePath, config.PrivateKeyPath, config.PolicyPath, config.StateDirectory, config.MetricsDirectory }
+            .All(value => !string.IsNullOrWhiteSpace(value));
 }

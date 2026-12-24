@@ -1,12 +1,17 @@
-using DomusMind.Node.Policy;
+using System.Runtime.InteropServices;
+using DomusMind.Node.Hosting;
 
-// Slice 1: the program only checks a policy file and reports its version and hash. The poller arrives in slice 3.
-if (args.Length == 2 && args[0] == "check-policy")
+// Ctrl+C and the SIGTERM that systemd sends on stop both end the loop cleanly. The source lives as long as the process.
+var stop = new CancellationTokenSource();
+Console.CancelKeyPress += (_, e) =>
 {
-    var state = PolicyLoader.Load(args[1]);
-    Console.WriteLine($"policy version={state.Info.Version} hash={state.Info.Hash} usable={state.Policy is not null}");
-    return state.Policy is null ? 1 : 0;
-}
+    e.Cancel = true;
+    stop.Cancel();
+};
+using var terminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+{
+    context.Cancel = true;
+    stop.Cancel();
+});
 
-Console.Error.WriteLine("usage: domusmind-node check-policy <path>");
-return 2;
+return await NodeHost.RunAsync(args, Console.Out, Console.Error, stop.Token);
