@@ -40,7 +40,7 @@ public sealed class SkillDatabaseTests(AgentsDatabase database) : IClassFixture<
         await using var scope = host.Scope();
 
         scope.ServiceProvider.GetRequiredService<AgentsDbContext>().Database.HasPendingModelChanges().Should().BeFalse();
-        foreach (var table in new[] { "skills", "skill_versions", "skill_events" })
+        foreach (var table in new[] { "skills", "skill_versions", "skill_events", "skill_evaluations" })
             (await host.ScalarAsync<long>("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = @t", ("t", table)))
                 .Should().Be(1, $"table {table} must exist");
     }

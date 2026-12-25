@@ -23,11 +23,17 @@ internal sealed class SkillStoreHost : IAsyncDisposable
     }
 
     public SkillStore Store => provider.GetRequiredService<SkillStore>();
+    public SkillVerifier Verifier => provider.GetRequiredService<SkillVerifier>();
+    public SkillCaseLoader Cases => provider.GetRequiredService<SkillCaseLoader>();
     public SkillSeeder Seeder => provider.GetRequiredService<SkillSeeder>();
     public string SkillsRoot => tempRoot ?? string.Empty;
 
     /// <summary>Starts on the database. With <paramref name="files"/> the seed root is a temporary folder holding exactly those files (relative path, text).</summary>
-    public static async Task<SkillStoreHost> StartAsync(AgentsDatabase database, params (string Path, string Text)[] files)
+    public static Task<SkillStoreHost> StartAsync(AgentsDatabase database, params (string Path, string Text)[] files) =>
+        StartAsync(database, new ScriptedVerifierModel(), files);
+
+    /// <summary>As above, with the scripted model the verifier runs its cases on. Nothing in this host can reach a core.</summary>
+    public static async Task<SkillStoreHost> StartAsync(AgentsDatabase database, IVerifierModel model, params (string Path, string Text)[] files)
     {
         string? root = null;
         if (files.Length > 0)
@@ -48,6 +54,9 @@ internal sealed class SkillStoreHost : IAsyncDisposable
         services.AddDbContext<AgentsDbContext>(db => db.UseNpgsql(database.ConnectionString, n => n.MigrationsHistoryTable("__EFMigrationsHistory")));
         services.AddSingleton<SkillStore>();
         services.AddSingleton<SkillSeeder>();
+        services.AddSingleton<SkillCaseLoader>();
+        services.AddSingleton(model);
+        services.AddSingleton<SkillVerifier>();
         var provider = services.BuildServiceProvider();
         await using (var scope = provider.CreateAsyncScope())
             await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().Database.MigrateAsync();
