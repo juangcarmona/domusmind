@@ -29,6 +29,11 @@ namespace DomusMind.Modules.Chats.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("AgentName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("agent_name");
+
                     b.Property<Guid?>("AuthorMemberId")
                         .HasColumnType("uuid")
                         .HasColumnName("author_member_id");

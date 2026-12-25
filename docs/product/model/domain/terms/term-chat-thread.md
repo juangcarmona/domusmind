@@ -20,4 +20,4 @@ A private conversation in the web app between one household member and the house
 
 ## Usage
 
-A member may keep several threads, continue any of them later and ask for the changes that are supported there.
+A member may keep several threads, continue any of them later and ask for the changes that are supported there. DomusMind also keeps one Notices thread for each member (TERM-NOTICES-THREAD), which that member did not start.

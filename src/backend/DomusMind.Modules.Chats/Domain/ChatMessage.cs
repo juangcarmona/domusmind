@@ -16,6 +16,8 @@ internal sealed class ChatMessage : AggregateRoot<ChatMessageId>
     public string? ProviderName { get; private set; }
     public string? ProviderHosting { get; private set; }
     public bool FallbackOccurred { get; private set; }
+    /// <summary>The agent that wrote a notice into a Notices thread; null for a member message or a response to one.</summary>
+    public string? AgentName { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
     private ChatMessage(ChatMessageId id, Guid chatThreadId, FamilyId familyId, Guid? authorMemberId,
@@ -40,6 +42,14 @@ internal sealed class ChatMessage : AggregateRoot<ChatMessageId>
         Guid memberId, string text, DateTime createdAtUtc)
         => Create(id, threadId, familyId, memberId, "Member", text, null, createdAtUtc);
 
+    public static ChatMessage PostNotice(ChatMessageId id, Guid threadId, FamilyId familyId,
+        string agentName, string text, DateTime createdAtUtc)
+    {
+        if (string.IsNullOrWhiteSpace(agentName) || agentName.Trim().Length > 60)
+            throw new ArgumentException("A notice names the agent that wrote it, in at most 60 characters.", nameof(agentName));
+        return Create(id, threadId, familyId, null, "Assistant", text, null, createdAtUtc, agentName: agentName.Trim());
+    }
+
     public static ChatMessage PostAssistant(ChatMessageId id, Guid threadId, FamilyId familyId,
         string text, Guid replyToMessageId, DateTime createdAtUtc, string? providerName = null,
         string? providerHosting = null, bool fallbackOccurred = false, Guid? requestingUserId = null,
@@ -50,18 +60,19 @@ internal sealed class ChatMessage : AggregateRoot<ChatMessageId>
     private static ChatMessage Create(ChatMessageId id, Guid threadId, FamilyId familyId,
         Guid? memberId, string authorType, string text, Guid? replyToMessageId, DateTime createdAtUtc,
         string? providerName = null, string? providerHosting = null, bool fallbackOccurred = false,
-        Guid? requestingUserId = null, AssistantProposalDraft? proposal = null)
+        Guid? requestingUserId = null, AssistantProposalDraft? proposal = null, string? agentName = null)
     {
         if (threadId == Guid.Empty) throw new ArgumentException("Chat thread id is required.", nameof(threadId));
         if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("Message text is required.", nameof(text));
         if (text.Trim().Length > 4000) throw new ArgumentException("Message text cannot exceed 4000 characters.", nameof(text));
         if (authorType == "Member" && (!memberId.HasValue || replyToMessageId.HasValue))
             throw new ArgumentException("A member message requires its author and cannot reply to another message.", nameof(memberId));
-        if (authorType == "Assistant" && (memberId.HasValue || !replyToMessageId.HasValue))
+        if (authorType == "Assistant" && (memberId.HasValue || (!replyToMessageId.HasValue && agentName is null)))
             throw new ArgumentException("An assistant response must reference the member message it answers.", nameof(replyToMessageId));
 
         var message = new ChatMessage(id, threadId, familyId, memberId, authorType,
             text.Trim(), replyToMessageId, createdAtUtc, providerName, providerHosting, fallbackOccurred);
+        message.AgentName = agentName;
         message.RaiseDomainEvent(new ChatMessagePosted(Guid.NewGuid(), id.Value, threadId,
             familyId.Value, authorType, memberId, createdAtUtc, providerName, providerHosting, fallbackOccurred));
         if (proposal is not null)
