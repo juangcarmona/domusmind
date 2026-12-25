@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;

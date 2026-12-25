@@ -1,3 +1,5 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Herd;
@@ -66,7 +68,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Contains("búsqueda de contenido no está disponible", receipt.Text);
         Assert.Contains("sin subir el PDF otra vez", receipt.Text);
         Assert.DoesNotContain("sigue pendiente", receipt.Text);
-        await using var readerPdf = (await harness.Fixture.Query(new DownloadDocumentQuery(harness.Fixture.FamilyId,
+        await using var readerPdf = (await harness.Fixture.Query(new DownloadDocument.Query(harness.Fixture.FamilyId,
             harness.Fixture.MemberId, document.Id.Value))).Content;
         using var buffer = new MemoryStream();
         await readerPdf.CopyToAsync(buffer);
@@ -120,7 +122,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal(1, harness.Files.Calls);
         var receipt = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.DoesNotContain(imported.Title, receipt.Text);
-        var denied = await Assert.ThrowsAsync<DocumentException>(() => harness.Fixture.Query(new DownloadDocumentQuery(
+        var denied = await Assert.ThrowsAsync<DocumentException>(() => harness.Fixture.Query(new DownloadDocument.Query(
             harness.Fixture.FamilyId, harness.Fixture.MemberId, imported.Id.Value)));
         Assert.Equal(404, denied.Status);
     }
@@ -263,6 +265,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         services.TryAddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         services.TryAddScoped<ManageDocumentContentIndex>();
         services.TryAddScoped<DocumentKnowledgeWork>();
+        services.TryAddScoped<IDocumentFamilyIndexEnroller>(provider => provider.GetRequiredService<DocumentKnowledgeWork>());
         services.TryAddSingleton<IHerdDocumentAnswersClient>(new GroupAnswerHerd(input =>
         {
             var evidence = Assert.Single(input.Evidence);

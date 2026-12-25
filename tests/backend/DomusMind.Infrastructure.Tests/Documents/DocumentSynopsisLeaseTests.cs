@@ -1,4 +1,6 @@
 using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Documents;
 using DomusMind.Infrastructure.Documents;
 using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Tests.Documents;
@@ -68,7 +70,7 @@ public sealed partial class DocumentContentIndexPilotTests
             var id = (await db.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).DocumentId.Value;
             var pdf = pdf1.Id == id ? pdf1 : pdf2;
             var before = await Synopsis(p, p.Owner, pdf.Id);
-            await SynopsisManager(p, db).Handle(new UpdateDocumentSynopsisCommand(p.FamilyId, p.Owner, pdf.Id,
+            await SynopsisManager(p, db).Handle(new UpdateDocumentSynopsis.Command(p.FamilyId, p.Owner, pdf.Id,
                 new(1, pdf.Version, before.Version, "human correction")), default);
         }
         oldRelease.SetResult();

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -15,10 +16,11 @@ namespace DomusMind.Application.Features.Documents;
 public sealed record SearchDocumentContentQuery(Guid FamilyId, Guid UserId, string Query, string Mode)
     : IQuery<DocumentContentSearchModel>;
 
+internal sealed record DocumentQuestionSearchRequest(Guid FamilyId, Guid UserId, Guid? DocumentId, int? FileRevision);
+internal sealed record DocumentQuestionScope(MemberId Member, Guid? DocumentId, int? FileRevision);
+
 public sealed record GroupDocumentSearchScope(Guid FamilyId, Guid PairingId, long PairingGeneration,
     IReadOnlyList<MemberId> Roster, bool IncludeFamilyKnowledge = false);
-
-public sealed record GroupDocumentEvidence(Guid DocumentId, string SourceRevision, int FileRevision);
 
 public sealed record GroupDocumentPassage(DocumentContentPassageModel Passage, GroupDocumentEvidence Evidence);
 
@@ -60,7 +62,7 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
         }
     }
 
-    internal async Task<DocumentQuestionScope> ResolveQuestionScopeAsync(AskDocumentQuestionQuery query, CancellationToken ct)
+    internal async Task<DocumentQuestionScope> ResolveQuestionScopeAsync(DocumentQuestionSearchRequest query, CancellationToken ct)
     {
         if (query.DocumentId is null && query.FileRevision is not null ||
             query.DocumentId is not null && query.FileRevision is not > 0)
@@ -80,7 +82,7 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
         return new(member, query.DocumentId, query.FileRevision);
     }
 
-    internal async Task<IReadOnlyList<GroupDocumentPassage>> SearchForQuestionAsync(AskDocumentQuestionQuery query,
+    internal async Task<IReadOnlyList<GroupDocumentPassage>> SearchForQuestionAsync(DocumentQuestionSearchRequest query,
         DocumentQuestionScope scope, string question, CancellationToken ct)
     {
         if (yaker is null) throw Unavailable();
@@ -94,7 +96,7 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
             }, ct, queryEmptyScope: false);
     }
 
-    internal async Task RequireCurrentQuestionEvidenceAsync(AskDocumentQuestionQuery query, DocumentQuestionScope scope,
+    internal async Task RequireCurrentQuestionEvidenceAsync(DocumentQuestionSearchRequest query, DocumentQuestionScope scope,
         IReadOnlyList<GroupDocumentEvidence> evidence, CancellationToken ct)
     {
         var current = await ResolveQuestionScopeAsync(query, ct);
@@ -244,13 +246,15 @@ public sealed class SearchDocumentContent(IDomusMindDbContext db, DocumentAccess
     {
         var roster = scope.Roster.ToArray();
         var family = FamilyId.From(scope.FamilyId);
+        var known = access.ReadMembers(scope.FamilyId).Where(member => roster.Any(id => id.Value == member.Id)).ToArray();
+        var fullRosterKnown = known.Length == roster.Length;
+        var membersNeedingGrants = known.Where(member => !member.IsAdultManager)
+            .Select(member => new MemberId(member.Id)).ToArray();
         return from document in access.ApplyGroupRestrictions(access.Active(scope.FamilyId).AsNoTracking(), scope.FamilyId, roster)
                where document.FamilyId == family
                     && (document.IsFamilyDocument
-                        ? scope.IncludeFamilyKnowledge && (document.ShareWithWholeFamily || db.Set<Domain.Family.Family>()
-                            .Where(home => home.Id == family).SelectMany(home => home.Members)
-                            .Count(member => roster.Contains(member.Id) && (member.IsManager && member.Role == MemberRole.Adult
-                                || document.Grants.Any(grant => grant.MemberId == member.Id))) == roster.Length)
+                        ? scope.IncludeFamilyKnowledge && (document.ShareWithWholeFamily || fullRosterKnown
+                            && document.Grants.Count(grant => membersNeedingGrants.Contains(grant.MemberId)) == membersNeedingGrants.Length)
                         : document.TelegramPairingId == scope.PairingId && document.TelegramPairingGeneration == scope.PairingGeneration
                             && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId != null
                             && document.TelegramShareFileRevisionId == document.Revisions.OrderByDescending(row => row.Number)

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Api.Auth;
 using System.Text.Json.Serialization;
 using DomusMind.Application.Abstractions.Messaging;
@@ -41,13 +42,6 @@ public sealed class DocumentsContentIndexController(ICurrentUser currentUser, IC
     public Task<IActionResult> Search(Guid familyId, SearchDocumentContentRequest request, CancellationToken ct) =>
         Run(async () => Ok(await queries.Dispatch(new SearchDocumentContentQuery(familyId, UserId,
             request.Query, request.Mode), ct)));
-
-    [HttpPost("questions")]
-    [RequestSizeLimit(16 * 1024)]
-    [ProducesResponseType<DocumentQuestionModel>(StatusCodes.Status200OK)]
-    public Task<IActionResult> Ask(Guid familyId, DocumentQuestionRequest request, CancellationToken ct) =>
-        Run(async () => Ok(await queries.Dispatch(new AskDocumentQuestionQuery(familyId, UserId, request.Question,
-            request.Locale, request.DocumentId, request.FileRevision), ct)));
 
     private async Task<IActionResult> Run(Func<Task<IActionResult>> action)
     {

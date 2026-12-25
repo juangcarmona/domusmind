@@ -1,4 +1,5 @@
 using DomusMind.Domain.Documents;
+using DomusMind.Contracts.Documents;
 
 namespace DomusMind.Application.Features.Documents;
 
@@ -19,16 +20,8 @@ public sealed class DocumentSynopsis
     public DateTime NextAttemptAtUtc { get; set; }
 }
 
-public sealed record DocumentSynopsisInput(string? Text, IReadOnlyList<string> PngPages);
-public sealed record GeneratedDocumentSynopsis(string Status, string? Text, string Profile);
-
-public interface IDocumentSynopsisInput
+internal static class DocumentSynopsisMapping
 {
-    Task<DocumentSynopsisInput> ReadAsync(Stream pdf, CancellationToken ct);
-}
-
-public interface IDocumentSynopsisGenerator
-{
-    Task<GeneratedDocumentSynopsis?> GenerateAsync(Guid familyId, Guid documentId, Guid fileId,
-        DocumentSynopsisInput input, CancellationToken ct);
+    internal static DocumentSynopsisModel Map(DocumentSynopsis row) =>
+        new(row.State, row.Text, row.Source, row.FileRevision, row.Version, row.GeneratedAtUtc);
 }

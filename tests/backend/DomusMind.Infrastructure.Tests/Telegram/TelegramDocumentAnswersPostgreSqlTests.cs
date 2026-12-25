@@ -1,3 +1,5 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
@@ -323,6 +325,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
             services.AddScoped<ManageDocumentContentIndex>();
             services.AddScoped<DocumentKnowledgeWork>();
+            services.AddScoped<IDocumentFamilyIndexEnroller>(provider => provider.GetRequiredService<DocumentKnowledgeWork>());
             services.AddScoped<TelegramGroupDocumentAnswers>();
         });
     }

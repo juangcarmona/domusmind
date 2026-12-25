@@ -1,3 +1,5 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
@@ -6,6 +8,9 @@ using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Domain.HouseholdAssets;
+using DomusMind.Application.Features.HouseholdAssets;
+using DomusMind.Application.Features.Family;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +19,38 @@ namespace DomusMind.Infrastructure.Tests.Documents;
 
 public sealed partial class DocumentContentIndexPilotTests
 {
+    [DocumentQuestionPostgreSqlFact]
+    public async Task DocumentFamilyMemberPortReturnsOnlyTheHouseholdRosterAndManagerRole()
+    {
+        await using var p = await Pilot.CreateAsync();
+        await using var db = p.OpenDb();
+        var port = new DocumentFamilyMembers(db);
+
+        var members = port.GetMembers(p.FamilyId);
+        Assert.Equal(2, members.Count);
+        Assert.Contains(members, member => member.AuthUserId == p.Owner && member.IsAdultManager);
+        Assert.Contains(members, member => member.AuthUserId == p.Reader && !member.IsAdultManager);
+        Assert.Empty(port.GetMembers(Guid.NewGuid()));
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task DocumentAssetPortFindsOnlyActiveAssetsInTheSameHousehold()
+    {
+        await using var p = await Pilot.CreateAsync();
+        var active = Asset.Create(AssetId.New(), FamilyId.From(p.FamilyId), "Synthetic asset", "Other");
+        var archived = Asset.Create(AssetId.New(), FamilyId.From(p.FamilyId), "Archived asset", "Other");
+        archived.Archive();
+        await using var db = p.OpenDb();
+        db.Set<Asset>().AddRange(active, archived);
+        await db.SaveChangesAsync();
+
+        var port = new DocumentAssetAvailability(db);
+        Assert.True(await port.IsActiveAsync(p.FamilyId, active.Id.Value, default));
+        Assert.False(await port.IsActiveAsync(p.FamilyId, archived.Id.Value, default));
+        Assert.False(await port.IsActiveAsync(Guid.NewGuid(), active.Id.Value, default));
+        Assert.False(await port.IsActiveAsync(p.FamilyId, Guid.NewGuid(), default));
+    }
+
     [DocumentQuestionPostgreSqlFact]
     public async Task FamilyUploadIndexesWithoutCheckboxAndIncludesNewMembersButNotOldPrivateFiles()
     {
@@ -38,8 +75,8 @@ public sealed partial class DocumentContentIndexPilotTests
             Assert.Empty(await search.SearchForGroupAsync("menú", scope, _ => Task.FromResult<GroupDocumentSearchScope?>(narrow), default));
             Assert.Equal(familyPdf.Id, Assert.Single(await search.SearchForGroupAsync("menú", scope,
                 _ => Task.FromResult<GroupDocumentSearchScope?>(scope), default)).Passage.DocumentId);
-            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, p.Reader, privatePdf.Id), default))).Status);
+            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, p.Reader, privatePdf.Id), default))).Status);
         }
         await using (var db = p.OpenDb())
         {
@@ -49,8 +86,8 @@ public sealed partial class DocumentContentIndexPilotTests
             db.AuthUsers.Add(new DomusMind.Infrastructure.Auth.AuthUser { UserId = user, Email = "new-child@fixture.invalid", PasswordHash = "fixture", CreatedAtUtc = DateTime.UtcNow });
             db.UserFamilyAccesses.Add(new DomusMind.Infrastructure.Persistence.UserFamilyAccess { UserId = user, FamilyId = p.FamilyId, GrantedAtUtc = DateTime.UtcNow });
             await db.SaveChangesAsync();
-            Assert.Equal(familyPdf.Id, (await new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, user, familyPdf.Id), default)).Id);
+            Assert.Equal(familyPdf.Id, (await new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, user, familyPdf.Id), default)).Id);
         }
     }
 
@@ -66,8 +103,8 @@ public sealed partial class DocumentContentIndexPilotTests
         await using (var db = p.OpenDb())
         {
             Assert.Equal("unavailable", (await db.Set<DocumentIndexWork>().SingleAsync()).State);
-            Assert.Equal(pdf.Id, (await new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default)).Id);
+            Assert.Equal(pdf.Id, (await new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, p.Reader, pdf.Id), default)).Id);
         }
         index.Available = true;
         index.LoseNextPublicationReceipt = true;
@@ -98,12 +135,12 @@ public sealed partial class DocumentContentIndexPilotTests
             Assert.False(restricted.ShareWithWholeFamily);
             Assert.Equal(p.ReaderMember, restricted.OwnerId);
             Assert.True(restricted.CanManage);
-            var detail = await new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, p.Owner, pdf.Id), default);
+            var detail = await new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, p.Owner, pdf.Id), default);
             Assert.True(detail.CanManage);
             Assert.Empty(detail.ReaderIds);
-            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default))).Status);
+            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, p.Reader, pdf.Id), default))).Status);
             Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => writer.Handle(
                 new SetDocumentReadersCommand(p.FamilyId, p.Reader, pdf.Id, restricted.Version, []), default))).Status);
             Assert.Equal(409, (await Assert.ThrowsAsync<DocumentException>(() => writer.Handle(
@@ -183,9 +220,9 @@ public sealed partial class DocumentContentIndexPilotTests
             return Answer(new(input.Evidence[0].Id, input.Evidence[0].Text));
         });
         await using var db = p.OpenDb();
-        var ask = new AskDocumentQuestion(Search(p, db, index), herd);
+        var ask = new AskDocumentQuestion.Handler(Search(p, db, index), herd);
         Assert.Equal(409, (await Assert.ThrowsAsync<DocumentException>(() => ask.Handle(
-            new AskDocumentQuestionQuery(p.FamilyId, p.Reader, "¿Qué dice el menú?", "es", null, null), default))).Status);
+            new AskDocumentQuestion.Query(p.FamilyId, p.Reader, "¿Qué dice el menú?", "es", null, null), default))).Status);
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -211,8 +248,8 @@ public sealed partial class DocumentContentIndexPilotTests
                     .SetProperty(document => document.Version, pdf.Version));
         await using (var db = p.OpenDb())
         {
-            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new ReadDocument(p.Access(db), p.Storage)
-                .Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default))).Status);
+            Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new GetDocument.Handler(p.Access(db))
+                .Handle(new GetDocument.Query(p.FamilyId, p.Reader, pdf.Id), default))).Status);
             var scope = await FamilyScope(p);
             Assert.Empty(await Search(p, db, index).SearchForGroupAsync("menu", scope,
                 _ => Task.FromResult<GroupDocumentSearchScope?>(scope), default));
@@ -231,7 +268,8 @@ public sealed partial class DocumentContentIndexPilotTests
         await using var db = p.OpenDb();
         var manager = new ManageDocumentContentIndex(db, p.Access(db), p.Storage, new PdfDocumentTextExtractor(), new DocumentIndexWriteLock(db), index);
         Assert.Equal("no_text", (await manager.Handle(new GetDocumentContentIndexQuery(p.FamilyId, p.Reader, imageOnly.Id), default)).State);
-        using var downloaded = (await new ReadDocument(p.Access(db), p.Storage).Handle(new DownloadDocumentQuery(p.FamilyId, p.Reader, imageOnly.Id), default)).Content;
+        using var downloaded = (await new DownloadDocument.Handler(p.Access(db), p.Storage)
+            .Handle(new DownloadDocument.Query(p.FamilyId, p.Reader, imageOnly.Id), default)).Content;
         Assert.True(downloaded.Length > 0);
         var reference = await Writer(p, db).Handle(new RegisterDocumentReferenceCommand(p.FamilyId, p.Reader, Guid.NewGuid(),
             "External school menu", "Provider link", "https://provider.example.invalid/menu", FamilyDocument: true), default);
@@ -273,12 +311,12 @@ public sealed partial class DocumentContentIndexPilotTests
             await using var revoke = p.OpenDb();
             await revoke.UserFamilyAccesses.Where(x => x.UserId == p.Owner && x.FamilyId == p.FamilyId).ExecuteDeleteAsync();
         });
-        var error = await Assert.ThrowsAsync<DocumentException>(() => new DeleteDocument(db, p.Access(db), locks,
+        var error = await Assert.ThrowsAsync<DocumentException>(() => new DeleteDocument.Handler(db, p.Access(db), locks,
             p.Storage, new EventLogWriter(db), TimeProvider.System)
             .Handle(new(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default));
         Assert.Equal(403, error.Status);
         Assert.Empty(p.Storage.Deletions());
-        Assert.NotNull(await new ReadDocument(p.Access(db), p.Storage).Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default));
+        Assert.NotNull(await new GetDocument.Handler(p.Access(db)).Handle(new GetDocument.Query(p.FamilyId, p.Reader, pdf.Id), default));
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -371,15 +409,17 @@ public sealed partial class DocumentContentIndexPilotTests
     private static async Task Delete(Pilot p, DocumentModel pdf)
     {
         await using var db = p.OpenDb();
-        await new DeleteDocument(db, p.Access(db), new DocumentWriteLock(db), p.Storage, new EventLogWriter(db), TimeProvider.System)
+        await new DeleteDocument.Handler(db, p.Access(db), new DocumentWriteLock(db), p.Storage, new EventLogWriter(db), TimeProvider.System)
             .Handle(new(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default);
     }
     private static async Task AssertUnavailable(Pilot p, IYakerClient index, DocumentModel pdf)
     {
-        await using var db = p.OpenDb(); var reader = new ReadDocument(p.Access(db), p.Storage);
-        Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => reader.Handle(new GetDocumentQuery(p.FamilyId, p.Reader, pdf.Id), default))).Status);
-        Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => reader.Handle(new DownloadDocumentQuery(p.FamilyId, p.Owner, pdf.Id), default))).Status);
-        Assert.Empty((await reader.Handle(new ListDocumentsQuery(p.FamilyId, p.Reader, null, 0), default)).Documents);
+        await using var db = p.OpenDb(); var reader = new GetDocument.Handler(p.Access(db));
+        Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => reader.Handle(new GetDocument.Query(p.FamilyId, p.Reader, pdf.Id), default))).Status);
+        Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => new DownloadDocument.Handler(p.Access(db), p.Storage)
+            .Handle(new DownloadDocument.Query(p.FamilyId, p.Owner, pdf.Id), default))).Status);
+        Assert.Empty((await new ListDocuments.Handler(p.Access(db))
+            .Handle(new ListDocuments.Query(p.FamilyId, p.Reader, null, 0), default)).Documents);
         if (index is FamilyIndex { Available: true }) Assert.Empty((await p.Search(index, new(p.FamilyId, p.Reader, "menu", "text"), default)).Passages);
     }
     private static async Task<GroupDocumentSearchScope> FamilyScope(Pilot p)

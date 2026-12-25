@@ -1,3 +1,5 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Documents;
@@ -84,9 +86,9 @@ public sealed partial class DocumentContentIndexPilotTests
             Assert.Empty((await pilot.Search(revoked, readerQuery, ct)).Passages);
             await using (var db = pilot.OpenDb())
             {
-                var reader = new ReadDocument(pilot.Access(db), pilot.Storage);
+                var reader = new DownloadDocument.Handler(pilot.Access(db), pilot.Storage);
                 Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() =>
-                    reader.Handle(new DownloadDocumentQuery(pilot.FamilyId, pilot.Reader, doc.Id), ct))).Status);
+                    reader.Handle(new DownloadDocument.Query(pilot.FamilyId, pilot.Reader, doc.Id), ct))).Status);
             }
 
             var changed = MenuPdf("Lunes: garbanzos y naranjas.", "Martes: pescado con arroz.");
@@ -105,8 +107,8 @@ public sealed partial class DocumentContentIndexPilotTests
                 [new(sourceKey, revision)], ct));
             await using (var db = pilot.OpenDb())
             {
-                var reader = new ReadDocument(pilot.Access(db), pilot.Storage);
-                var download = await reader.Handle(new DownloadDocumentQuery(pilot.FamilyId, pilot.Owner, doc.Id), ct);
+                var reader = new DownloadDocument.Handler(pilot.Access(db), pilot.Storage);
+                var download = await reader.Handle(new DownloadDocument.Query(pilot.FamilyId, pilot.Owner, doc.Id), ct);
                 await using var stream = download.Content;
                 using var buffer = new MemoryStream();
                 await stream.CopyToAsync(buffer, ct);

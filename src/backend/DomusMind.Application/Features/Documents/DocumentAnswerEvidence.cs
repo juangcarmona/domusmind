@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Text;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Herd;

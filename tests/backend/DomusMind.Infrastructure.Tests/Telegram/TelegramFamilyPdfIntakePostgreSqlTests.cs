@@ -1,5 +1,6 @@
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 
@@ -167,7 +168,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal("unavailable", intent.IndexState);
         Assert.Contains("búsqueda de contenido no está disponible", Assert.Single(f.Messages.Sent).Text);
         Assert.Equal(1, index.Publications);
-        await using var reader = (await f.Query(new DownloadDocumentQuery(f.FamilyId, f.MemberId, saved.Id.Value))).Content;
+        await using var reader = (await f.Query(new DownloadDocument.Query(f.FamilyId, f.MemberId, saved.Id.Value))).Content;
         using var buffer = new MemoryStream();
         await reader.CopyToAsync(buffer);
         Assert.Equal(import.Files.Bytes, buffer.ToArray());

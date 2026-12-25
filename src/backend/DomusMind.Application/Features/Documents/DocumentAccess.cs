@@ -1,15 +1,16 @@
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Family.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
 
 public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationService authorization,
-    IAuthUserRepository users, IDocumentStorage storage)
+    IAuthUserRepository users, IDocumentStorage storage, IDocumentFamilyMembers? familyMembers = null)
+    : IDocumentImportReceiptReader, IDocumentTelegramIndexReader
 {
     internal async Task<MemberId> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct, bool requirePilot = true)
     {
@@ -20,9 +21,9 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         if (!statuses.TryGetValue(userId, out var status) || status.IsDisabled)
             throw new DocumentException(403, "document_access_denied");
 
-        var memberId = await Members(familyId).Where(x => x.AuthUserId == userId)
-            .Select(x => (MemberId?)x.Id).SingleOrDefaultAsync(ct)
+        var member = ReadMembers(familyId).SingleOrDefault(x => x.AuthUserId == userId)
             ?? throw new DocumentException(403, "document_access_denied");
+        var memberId = new MemberId(member.Id);
 
         if (requirePilot && !storage.IsEnabled)
             throw new DocumentException(503, "documents_unavailable");
@@ -41,6 +42,37 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         return true;
     }
 
+    public async Task<DocumentTelegramIndexConsent?> GetConsentAsync(Guid documentId, Guid pairingId,
+        long pairingGeneration, CancellationToken ct)
+    {
+        var consent = await db.Set<HouseholdDocument>().AsNoTracking()
+            .Where(document => document.Id == new DocumentId(documentId)
+                && document.TelegramPairingId == pairingId
+                && document.TelegramPairingGeneration == pairingGeneration
+                && document.TelegramGroupSearchAllowed)
+            .Select(document => new { document.TelegramShareFileRevisionId, document.IsFamilyDocument })
+            .SingleOrDefaultAsync(ct);
+        return consent?.TelegramShareFileRevisionId is { } revision
+            ? new DocumentTelegramIndexConsent(revision, consent.IsFamilyDocument) : null;
+    }
+
+    public async Task<string> GetAdmittedStateAsync(Guid familyId, Guid documentId, Guid pairingId,
+        long pairingGeneration, CancellationToken ct)
+    {
+        var id = new DocumentId(documentId);
+        var family = new FamilyId(familyId);
+        var state = await (from document in db.Set<HouseholdDocument>().AsNoTracking()
+            join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
+            where document.Id == id && document.FamilyId == family && index.FamilyId == familyId
+                && document.TelegramPairingId == pairingId && document.TelegramPairingGeneration == pairingGeneration
+                && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
+                && document.Revisions.OrderByDescending(file => file.Number).Take(1).Any(file => file.Id == index.FileId)
+                && index.OperationId != null && (index.State == "pending" || index.State == "failed"
+                    || index.State == "ready" && index.ActiveSourceRevision == index.SourceRevision)
+            select index.State).SingleOrDefaultAsync(ct);
+        return state ?? "unavailable";
+    }
+
     internal IQueryable<HouseholdDocument> Active(Guid familyId)
     {
         var deleted = storage.DeletedDocuments(familyId).Select(id => new DocumentId(id)).ToArray();
@@ -50,16 +82,16 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
 
     internal IQueryable<HouseholdDocument> Readable(Guid familyId, MemberId memberId)
     {
-        var managers = Members(familyId).Where(member => member.Id == memberId && member.IsManager && member.Role == MemberRole.Adult);
+        var manager = ReadMembers(familyId).Any(member => member.Id == memberId.Value && member.IsAdultManager);
         var query = Active(familyId).AsNoTracking().Where(x => !x.IsFamilyDocument && x.OwnerId == memberId
-            || x.IsFamilyDocument && (x.ShareWithWholeFamily || managers.Any())
+            || x.IsFamilyDocument && (x.ShareWithWholeFamily || manager)
             || x.Grants.Any(grant => grant.MemberId == memberId));
         foreach (var snapshot in storage.AccessSnapshots(familyId))
         {
             var id = new DocumentId(snapshot.DocumentId);
             var allowed = snapshot.WholeFamily || snapshot.ReaderIds.Contains(memberId.Value);
             query = query.Where(document => document.Id != id || !document.IsFamilyDocument && document.OwnerId == memberId
-                || document.IsFamilyDocument && managers.Any()
+                || document.IsFamilyDocument && manager
                 || allowed && document.Version >= snapshot.MinimumDatabaseVersion);
         }
         return query;
@@ -68,16 +100,20 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
     internal IQueryable<HouseholdDocument> ApplyGroupRestrictions(IQueryable<HouseholdDocument> query,
         Guid familyId, MemberId[] roster)
     {
-        var members = Members(familyId);
+        var members = ReadMembers(familyId).Where(member => roster.Any(id => id.Value == member.Id)).ToArray();
         foreach (var snapshot in storage.AccessSnapshots(familyId))
         {
             var id = new DocumentId(snapshot.DocumentId);
-            var readers = snapshot.ReaderIds.Select(member => new MemberId(member)).ToArray();
+            var covered = members.Where(member => snapshot.ReaderIds.Contains(member.Id)).ToArray();
+            var uncovered = members.Where(member => !snapshot.ReaderIds.Contains(member.Id)).ToArray();
+            var familyAllowed = members.Count(member => member.IsAdultManager || snapshot.ReaderIds.Contains(member.Id)) == roster.Length;
+            var privateAllowed = covered.Length == roster.Length;
+            var privateOwner = covered.Length == roster.Length - 1 && uncovered.Length == 1
+                ? new MemberId(uncovered[0].Id) : (MemberId?)null;
             query = query.Where(document => document.Id != id || snapshot.AllowGroupSearch
                 && document.Version >= snapshot.MinimumDatabaseVersion
-                && (snapshot.WholeFamily || members.Count(member => roster.Contains(member.Id)
-                    && (!document.IsFamilyDocument && member.Id == document.OwnerId || document.IsFamilyDocument && member.IsManager && member.Role == MemberRole.Adult
-                        || readers.Contains(member.Id))) == roster.Length));
+                && (snapshot.WholeFamily || document.IsFamilyDocument && familyAllowed
+                    || !document.IsFamilyDocument && (privateAllowed || privateOwner == document.OwnerId)));
         }
         return query;
     }
@@ -111,12 +147,12 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
 
     internal IQueryable<HouseholdDocument> Administrable(Guid familyId, MemberId memberId)
     {
-        var managers = Members(familyId).Where(member => member.Id == memberId && member.IsManager && member.Role == MemberRole.Adult);
-        return Active(familyId).Where(x => x.IsFamilyDocument ? managers.Any() : x.OwnerId == memberId).AsTracking();
+        var manager = ReadMembers(familyId).Any(member => member.Id == memberId.Value && member.IsAdultManager);
+        return Active(familyId).Where(x => x.IsFamilyDocument ? manager : x.OwnerId == memberId).AsTracking();
     }
 
     internal Task<bool> IsManagerAsync(Guid familyId, MemberId memberId, CancellationToken ct) =>
-        Members(familyId).AnyAsync(member => member.Id == memberId && member.IsManager && member.Role == MemberRole.Adult, ct);
+        Task.FromResult(ReadMembers(familyId).Any(member => member.Id == memberId.Value && member.IsAdultManager));
 
     internal async Task<HashSet<MemberId>> ResolveReadersAsync(Guid familyId,
         IReadOnlyList<Guid>? ids, MemberId? owner, CancellationToken ct)
@@ -125,17 +161,16 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
             throw new DocumentException(400, "invalid_document_readers");
 
         var desired = ids.Select(id => new MemberId(id)).ToHashSet();
-        var members = await Members(familyId).Where(x => x.AuthUserId != null && desired.Contains(x.Id))
-            .Select(x => new { x.Id, UserId = x.AuthUserId!.Value }).ToListAsync(ct);
-        var statuses = await users.GetStatusByIdsAsync(members.Select(x => x.UserId).ToArray(), ct);
-        if (members.Count != desired.Count || members.Any(x =>
-            !statuses.TryGetValue(x.UserId, out var status) || status.IsDisabled))
+        var members = ReadMembers(familyId).Where(x => x.AuthUserId != null && desired.Contains(new MemberId(x.Id))).ToArray();
+        var statuses = await users.GetStatusByIdsAsync(members.Select(x => x.AuthUserId!.Value).ToArray(), ct);
+        if (members.Length != desired.Count || members.Any(x =>
+            !statuses.TryGetValue(x.AuthUserId!.Value, out var status) || status.IsDisabled))
             throw new DocumentException(400, "invalid_document_readers");
         return desired;
     }
 
-    private IQueryable<FamilyMember> Members(Guid familyId) => db.Set<Domain.Family.Family>().AsNoTracking()
-        .Where(x => x.Id == FamilyId.From(familyId)).SelectMany(x => x.Members);
+    internal IReadOnlyList<DocumentFamilyMember> ReadMembers(Guid familyId) =>
+        (familyMembers ?? new DomusMind.Application.Features.Family.DocumentFamilyMembers(db)).GetMembers(familyId);
 
     internal static DocumentModel Map(HouseholdDocument document, MemberId member, bool manager = false)
     {

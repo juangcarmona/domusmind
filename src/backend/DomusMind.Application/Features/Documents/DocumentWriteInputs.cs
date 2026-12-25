@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Domain.Documents;
 
 namespace DomusMind.Application.Features.Documents;

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Buffers.Binary;
 using DomusMind.Application.Features.Documents;
 using DomusMind.Infrastructure.Persistence;

@@ -1,9 +1,7 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Family;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Documents;
 
@@ -11,15 +9,13 @@ internal sealed record ResolvedDocumentQuestion(string Text, string? DateLabel =
 
 internal static partial class DocumentQuestionDates
 {
-    internal static async Task<ResolvedDocumentQuestion> ResolveAsync(IDomusMindDbContext? db, Guid familyId,
+    internal static async Task<ResolvedDocumentQuestion> ResolveAsync(IDocumentFamilyTimeZoneReader? zones, Guid familyId,
         string question, string locale, DateTimeOffset askedAtUtc, CancellationToken ct)
     {
         if (!DocumentAnswerEvidence.RequiresConcreteDate(question)) return new(question);
-        if (db is null || askedAtUtc == default) throw DateRequired();
+        if (zones is null || askedAtUtc == default) throw DateRequired();
 
-        var id = FamilyId.From(familyId);
-        var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking().Where(family => family.Id == id)
-            .Select(family => family.TimeZoneId).SingleOrDefaultAsync(ct);
+        var zoneId = await zones.GetTimeZoneIdAsync(familyId, ct);
         if (string.IsNullOrWhiteSpace(zoneId)) throw DateRequired();
         TimeZoneInfo zone;
         try { zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId); }

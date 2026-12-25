@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
@@ -14,7 +15,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
     SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
-    IHerdDocumentAnswersClient? herd = null)
+    IHerdDocumentAnswersClient? herd = null, IDocumentFamilyTimeZoneReader? zones = null)
 {
     internal const string Producer = "DomusMind · Documentos";
     public const string ComposedProducer = "Herd · Documentos";
@@ -54,7 +55,8 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         {
             try
             {
-                resolved = await DocumentQuestionDates.ResolveAsync(db, scope.FamilyId, question, "es",
+                resolved = await DocumentQuestionDates.ResolveAsync(
+                    zones ?? new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db), scope.FamilyId, question, "es",
                     new DateTimeOffset(DateTime.SpecifyKind(execution.SourceSentAtUtc, DateTimeKind.Utc)), ct);
                 question = resolved.Text;
             }

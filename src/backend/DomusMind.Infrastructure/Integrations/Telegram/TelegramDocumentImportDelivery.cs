@@ -1,8 +1,8 @@
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Features.Documents;
-using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +12,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
     SaveTelegramDocumentImport storage, TelegramDocumentImports imports, TelegramSendPacer pacer,
-    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, DocumentAccess access, DocumentKnowledgeWork? familyIndexing = null)
+    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, IDocumentImportReceiptReader access, IDocumentTelegramIndexReader indexReader, IDocumentFamilyIndexEnroller? familyIndexing = null)
 {
     public async Task ProcessOneAsync(CancellationToken ct)
     {
@@ -52,7 +52,9 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         {
             // The import's claim is not a Yaker receipt. Confirm an admitted, current revision
             // before promising progress or search availability in the group.
-            var observed = await AdmittedIndexStateAsync(stored, indexedId, ct);
+            var observed = configuration.GetValue<bool>("Telegram:DocumentGroupSearchEnabled")
+                ? await indexReader.GetAdmittedStateAsync(stored.FamilyId, indexedId, stored.PairingId,
+                    stored.PairingGeneration, ct) : "unavailable";
             if (observed != indexState)
             {
                 await db.Set<TelegramDocumentImportRecord>().Where(x => x.Id == stored.Id
@@ -118,21 +120,16 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         {
             if (configuration.GetValue<bool>("Telegram:DocumentGroupSearchEnabled") && await MaySendAsync(row, documentId, ct))
             {
-                var consent = await db.Set<HouseholdDocument>().AsNoTracking()
-                    .Where(x => x.Id == new DocumentId(documentId) && x.TelegramPairingId == row.PairingId
-                        && x.TelegramPairingGeneration == row.PairingGeneration && x.TelegramGroupSearchAllowed)
-                    .Select(x => x.TelegramShareFileRevisionId).SingleOrDefaultAsync(ct);
-                if (consent is { } fileRevision)
+                var consent = await indexReader.GetConsentAsync(documentId, row.PairingId,
+                    row.PairingGeneration, ct);
+                if (consent is { } accepted)
                 {
-                    var source = new TelegramDocumentIndexConsent(row.PairingId, row.PairingGeneration, fileRevision);
-                    var familyDocument = await db.Set<HouseholdDocument>().AsNoTracking()
-                        .AnyAsync(document => document.Id == new DocumentId(documentId) && document.IsFamilyDocument, ct);
-                    if (familyDocument && familyIndexing is null) throw new DocumentException(503, "document_index_unavailable");
-                    var response = familyDocument
-                        ? await familyIndexing!.EnrollAsync(row.FamilyId, new DocumentId(documentId), fileRevision, ct)
-                        : await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
-                            documentId, true, source), ct);
-                    state = response.State;
+                    var source = new TelegramDocumentIndexConsent(row.PairingId, row.PairingGeneration, accepted.FileRevisionId);
+                    if (accepted.IsFamilyDocument && familyIndexing is null) throw new DocumentException(503, "document_index_unavailable");
+                    state = accepted.IsFamilyDocument
+                        ? await familyIndexing!.EnrollAsync(row.FamilyId, documentId, accepted.FileRevisionId, ct)
+                        : (await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
+                            documentId, true, source), ct)).State;
                 }
             }
         }
@@ -149,29 +146,14 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
         {
             // A lookup can fail after the exact publish operation has been persisted.
             // Keep observing that receipt without submitting the document again.
-            state = await AdmittedIndexStateAsync(row, documentId, ct);
+            state = configuration.GetValue<bool>("Telegram:DocumentGroupSearchEnabled")
+                ? await indexReader.GetAdmittedStateAsync(row.FamilyId, documentId, row.PairingId,
+                    row.PairingGeneration, ct) : "unavailable";
         }
         catch (Exception) { /* PDF custody is already durable and independent of the index. */ }
         await db.Set<TelegramDocumentImportRecord>().Where(x => x.Id == row.Id && x.IndexState == "pending")
             .ExecuteUpdateAsync(set => set.SetProperty(x => x.IndexState, state), ct);
         return state;
-    }
-
-    private async Task<string> AdmittedIndexStateAsync(TelegramDocumentImportRecord row, Guid documentId, CancellationToken ct)
-    {
-        if (!configuration.GetValue<bool>("Telegram:DocumentGroupSearchEnabled")) return "unavailable";
-        var id = new DocumentId(documentId);
-        var family = new FamilyId(row.FamilyId);
-        var state = await (from document in db.Set<HouseholdDocument>().AsNoTracking()
-            join index in db.Set<DocumentContentIndex>().AsNoTracking() on document.Id equals index.DocumentId
-            where document.Id == id && document.FamilyId == family && index.FamilyId == row.FamilyId
-                && document.TelegramPairingId == row.PairingId && document.TelegramPairingGeneration == row.PairingGeneration
-                && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == index.FileId
-                && document.Revisions.OrderByDescending(file => file.Number).Take(1).Any(file => file.Id == index.FileId)
-                && index.OperationId != null && (index.State == "pending" || index.State == "failed"
-                    || index.State == "ready" && index.ActiveSourceRevision == index.SourceRevision)
-            select index.State).SingleOrDefaultAsync(ct);
-        return state ?? "unavailable";
     }
 
     private async Task<bool> MaySendAsync(TelegramDocumentImportRecord intent, Guid? documentId, CancellationToken ct)

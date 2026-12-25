@@ -2,6 +2,7 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.Documents;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Knowledge;
 using DomusMind.Modules.Platform;
@@ -77,6 +78,7 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddDocumentsModule(builder.Configuration);
 builder.Services.AddLanguagesModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
@@ -140,6 +142,7 @@ if (Directory.Exists(webRootPath))
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
+app.MapDocumentsEndpoints();
 app.MapPlatformEndpoints();
 app.MapModelGatewayEndpoints();
 app.MapKnowledgeEndpoints();

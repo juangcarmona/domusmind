@@ -158,6 +158,8 @@ public static class ApplicationServices
         services.AddScoped<DomusMind.Modules.Platform.Contracts.IJobSource, Features.Calendar.AgendaJobSource>();
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
         Features.Documents.DocumentsApplicationRegistration.AddDocumentsApplication(services);
+        services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentTelegramImportActivity,
+            Features.Chats.Telegram.DocumentTelegramImportActivity>();
         services.AddScoped<ICommandHandler<CaptureInboxItemCommand, InboxItemModel>, CaptureInboxItemHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemsQuery, IReadOnlyList<InboxItemModel>>, GetInboxItemsHandler>();
         services.AddScoped<IQueryHandler<GetInboxItemQuery, InboxItemModel?>, GetInboxItemHandler>();

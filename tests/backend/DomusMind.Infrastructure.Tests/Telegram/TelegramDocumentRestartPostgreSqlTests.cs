@@ -1,3 +1,5 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
@@ -97,7 +99,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var count = fixture.Messages.Sent.Count;
         await RestartDeliver(services, withheld);
         Assert.Equal(count, fixture.Messages.Sent.Count);
-        var denied = await Assert.ThrowsAsync<DocumentException>(() => fixture.Query(new DownloadDocumentQuery(
+        var denied = await Assert.ThrowsAsync<DocumentException>(() => fixture.Query(new DownloadDocument.Query(
             fixture.FamilyId, fixture.MemberId, original.Id.Value)));
         Assert.Equal(404, denied.Status);
         await using var verify = fixture.Open();

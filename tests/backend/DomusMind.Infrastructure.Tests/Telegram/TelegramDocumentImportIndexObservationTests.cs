@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents;
 using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Chats.Telegram;
