@@ -33,6 +33,13 @@ public static class AgentsHostApp
         builder.Services.TryAddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<SkillStore>();
         builder.Services.AddSingleton<SkillSeeder>();
+        builder.Services.AddSingleton<SkillCaseLoader>();
+        // No verifier model is wired in production yet (recorded gap): proposals stay unverified and nothing activates.
+        builder.Services.AddSingleton<IVerifierModel, UnavailableVerifierModel>();
+        builder.Services.AddSingleton<SkillVerifier>();
+        builder.Services.AddSingleton<ISkillNotices, CoreSkillNotices>();
+        builder.Services.AddSingleton<SkillWork>();
+        builder.Services.AddSingleton<SkillWorkRunner>();
         builder.Services.AddSingleton<AgentRunner>();
         builder.Services.AddDbContext<AgentsDbContext>(db => db.UseNpgsql(
             builder.Configuration.GetConnectionString("agents"),

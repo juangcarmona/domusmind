@@ -127,7 +127,7 @@ public sealed class SkillProposalEndpointTests(AgentApiDatabase database) : ICla
         var operatorSession = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, uri, AgentApiHost.Operator, body));
 
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        client.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        client.StatusCode.Should().Be(HttpStatusCode.Forbidden, "a client token may only claim");
         web.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         operatorSession.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await host.ClaimAsync()).Should().BeNull();

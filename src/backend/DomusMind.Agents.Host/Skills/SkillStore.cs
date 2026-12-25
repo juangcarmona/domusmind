@@ -43,6 +43,16 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? null : ToView(row);
     }
 
+    /// <summary>The proposed, waiting or active version of this skill with exactly this digest, or null. A replayed proposal resumes it instead of storing another.</summary>
+    public async Task<SkillVersionView?> FindOpenAsync(string skill, string sha256, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().SkillVersions.AsNoTracking()
+            .Where(v => v.Skill == skill && v.Sha256 == sha256 && (v.State == SkillStates.Proposed || v.State == SkillStates.Waiting || v.State == SkillStates.Active))
+            .OrderBy(v => v.Number).FirstOrDefaultAsync(cancellationToken);
+        return row is null ? null : ToView(row);
+    }
+
     /// <summary>Stores a proposed version, inactive. Nothing about the text can activate it or grant anything.</summary>
     public async Task<ProposalOutcome> ProposeAsync(string skill, string format, string content, string summary, Actor proposer, CancellationToken cancellationToken = default)
     {

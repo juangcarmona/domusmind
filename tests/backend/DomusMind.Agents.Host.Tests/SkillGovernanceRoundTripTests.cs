@@ -131,6 +131,11 @@ public sealed class SkillAutomaticActivationRoundTripTests(AgentApiDatabase core
         (await SkillTrip.ActorOfAsync(agents, 2, "ACTIVE")).Should().Be("verifier:skill-verifier");
     }
 
+}
+
+/// <summary>A wide proposal waits for a person even with the switch on. Own class, so it has its own agents database.</summary>
+public sealed class SkillWideRoundTripTests(AgentApiDatabase core, AgentsDatabase agents) : IClassFixture<AgentApiDatabase>, IClassFixture<AgentsDatabase>
+{
     [Fact]
     public async Task A_wide_proposal_waits_even_with_the_switch_on()
     {

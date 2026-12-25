@@ -1,0 +1,65 @@
+using System.Text.RegularExpressions;
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Skills;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace DomusMind.Modules.Platform.Agents;
+
+/// <summary>
+/// The agents host tells the operator about a skill version while it applies skill work. Only skill work may write a notice. The
+/// notice carries the version, the digest and the reach codes; the core derives the audience that may decide, so the host cannot widen it.
+/// </summary>
+internal static partial class WriteOperatorNotice
+{
+    public const int MaxReasons = 20;
+
+    public static void MapEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapAgentRoutes().MapWorkItemRoutes().MapPost("/operator-notices", async (
+                Guid id, HttpContext http, OperatorNoticeRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body), cancellationToken)).ToHttp(_ => Results.Ok()))
+            .Produces(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status401Unauthorized)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict);
+
+    [GeneratedRegex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant)]
+    private static partial Regex Digest();
+
+    [GeneratedRegex("^[a-z0-9_]{1,32}(:[a-z0-9 ]{1,32})?$", RegexOptions.CultureInvariant)]
+    private static partial Regex Reason();
+
+    internal sealed record Command(AgentPrincipal Principal, OperatorNoticeRequest Notice) : ICommand<CallResult<bool>>;
+
+    internal sealed class Validator : IValidator<Command>
+    {
+        public Task<ValidationResult> Validate(Command instance, CancellationToken cancellationToken)
+        {
+            var notice = instance.Notice;
+            var errors = new List<string>();
+            if (!OperatorNoticeKinds.All.Contains(notice.Kind)) errors.Add("notice.kind_unknown");
+            if (notice.Reach is not ("Small" or "Wide")) errors.Add("notice.reach_unknown");
+            if (notice.VersionId == Guid.Empty) errors.Add("notice.version_required");
+            if (notice.Digest is null || !Digest().IsMatch(notice.Digest)) errors.Add("notice.digest_invalid");
+            if (notice.Reasons is null || notice.Reasons.Count > MaxReasons || notice.Reasons.Any(r => r is null || !Reason().IsMatch(r))) errors.Add("notice.reasons_invalid");
+            return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
+        }
+    }
+
+    internal sealed class Handler(OperatorNotices notices) : ICommandHandler<Command, CallResult<bool>>
+    {
+        public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
+        {
+            if (!SkillWorkKinds.Is(command.Principal.Kind)) return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            var notice = command.Notice;
+            await notices.WriteAsync(notice.Kind, command.Principal.Agent, notice.VersionId, notice.Digest, notice.Reach, notice.Reasons, cancellationToken);
+            return CallResult<bool>.Ok(true);
+        }
+    }
+}

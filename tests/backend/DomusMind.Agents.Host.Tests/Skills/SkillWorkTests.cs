@@ -341,4 +341,39 @@ public sealed class SkillWorkTests(AgentsDatabase database) : IClassFixture<Agen
         outcome.Should().Be(SkillWorkOutcomes.Waiting);
         (await s.Host.Store.GetActiveAsync(s.Skill)).Number.Should().Be(1);
     }
+
+    private sealed class FailsOnceNotices : ISkillNotices
+    {
+        public int Attempts { get; private set; }
+
+        public List<OperatorNoticeRequest> Written { get; } = [];
+
+        public Task WriteAsync(string workToken, Guid itemId, OperatorNoticeRequest notice, CancellationToken cancellationToken)
+        {
+            if (++Attempts == 1) throw new HttpRequestException("The core was not reachable.");
+            Written.Add(notice);
+            return Task.CompletedTask;
+        }
+    }
+
+    [Theory]
+    [InlineData(false, SkillWorkOutcomes.Waiting, SkillStates.Waiting, OperatorNoticeKinds.SkillWaiting)]
+    [InlineData(true, SkillWorkOutcomes.Activated, SkillStates.Active, OperatorNoticeKinds.SkillAutoActivated)]
+    public async Task A_replayed_proposal_resumes_the_stored_version_when_the_notice_could_not_be_written(
+        bool switchOn, string expectedOutcome, string expectedState, string expectedNotice)
+    {
+        await using var s = await StartAsync();
+        var flaky = new FailsOnceNotices();
+        var work = new SkillWork(s.Host.Store, s.Host.Verifier, flaky);
+        var input = new SkillWorkInput(SkillActions.Propose, s.Skill, null, null, SkillFormats.Markdown, SmallImprovement, "Clearer wording", SkillActorKinds.Agent, s.Skill, switchOn);
+
+        var first = async () => await work.HandleAsync(SkillWorkKinds.Proposal, input, "t", Guid.NewGuid(), CancellationToken.None);
+        await first.Should().ThrowAsync<HttpRequestException>();
+        var replay = await work.HandleAsync(SkillWorkKinds.Proposal, input, "t", Guid.NewGuid(), CancellationToken.None);
+
+        replay.Should().Be(expectedOutcome);
+        (await s.VersionCountAsync()).Should().Be(2, "the replay found the stored version instead of storing another");
+        (await s.VersionAsync(2)).State.Should().Be(expectedState);
+        flaky.Written.Should().ContainSingle().Which.Kind.Should().Be(expectedNotice);
+    }
 }

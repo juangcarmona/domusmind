@@ -17,6 +17,7 @@ internal sealed class AgentsWorker(
     IServiceScopeFactory scopes,
     CoreClient core,
     AgentRunner runner,
+    SkillWorkRunner skillWork,
     SkillSeeder seeder,
     IOptions<AgentsHostOptions> options,
     ILogger<AgentsWorker> logger) : BackgroundService
@@ -109,7 +110,9 @@ internal sealed class AgentsWorker(
         RunOutcome outcome;
         try
         {
-            outcome = await runner.RunAsync(claim, runCts.Token);
+            outcome = SkillWorkKinds.Is(item.Kind)
+                ? await skillWork.RunAsync(claim, runCts.Token)
+                : await runner.RunAsync(claim, runCts.Token);
         }
         catch (OperationCanceledException) when (runCts.IsCancellationRequested)
         {

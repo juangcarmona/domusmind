@@ -18,8 +18,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 3. Proposal intake, activation policy and decisions
 
-- [ ] 3.1 Red: agent proposal endpoint (agent route group, only a skill the agent uses, no activation field); `ActivationPolicy` table-driven tests (switch off waits, on activates, wide waits, failing or invalid rejected); stale and edited versions refused; operator and household-manager decision endpoints (manager only for family-only reach, non-manager changes nothing, an agent principal refused); only the operator can turn the switch on, default off; a decision arrives as work and the host rechecks exact version and digest; operator notice written on automatic activation.
-- [ ] 3.2 Green: `ProposeSkillVersion`, `DecideSkillVersion`, `SetAutoActivation`, `ListOperatorNotices` use cases (one file each with its endpoint) in Platform, `skill_decision` work kind, host handler, `ActivationPolicy`, settings and notices migration in the `platform` schema.
+- [x] 3.1 Red: agent proposal endpoint (agent route group, only a skill the agent uses, no activation field); `ActivationPolicy` table-driven tests (switch off waits, on activates, wide waits, failing or invalid rejected); stale and edited versions refused; operator and household-manager decision endpoints (manager only for family-only reach, non-manager changes nothing, an agent principal refused); only the operator can turn the switch on, default off; a decision arrives as work and the host rechecks exact version and digest; operator notice written on automatic activation.
+- [x] 3.2 Green: `ProposeSkillVersion`, `DecideSkillVersion`, `SetAutoActivation`, `ListOperatorNotices` use cases (one file each with its endpoint) in Platform, `skill_decision` work kind, host handler, `ActivationPolicy`, settings and notices migration in the `platform` schema.
 
 ## 4. Rollback and post-activation check
 

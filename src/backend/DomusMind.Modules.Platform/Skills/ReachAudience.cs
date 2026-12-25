@@ -1,0 +1,17 @@
+namespace DomusMind.Modules.Platform.Skills;
+
+/// <summary>
+/// Who may decide a waiting version. A household manager may when the verifier's reach shows only the family is affected; a change
+/// to a tool, a grant, a limit, the cases, the verifier or the policy is platform business and needs the operator (BR-SKILL-ACTIVATION).
+/// The core decides from the reach codes; the host cannot name the audience.
+/// </summary>
+internal static class ReachAudience
+{
+    public const string Family = "family";
+    public const string Operator = "operator";
+
+    private static readonly HashSet<string> OperatorOnly =
+        ["tool_change", "topic:grant", "topic:limit", "topic:cases", "topic:verifier", "topic:policy"];
+
+    public static string Of(IEnumerable<string> reasons) => reasons.Any(OperatorOnly.Contains) ? Operator : Family;
+}
