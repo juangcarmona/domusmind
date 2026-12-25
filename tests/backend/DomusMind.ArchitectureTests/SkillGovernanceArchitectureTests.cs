@@ -94,4 +94,31 @@ public sealed class SkillGovernanceArchitectureTests
 
         offenders.Should().BeEmpty("family use holds no development power: no git, GitHub or deployment client (BR-NO-CIRCULAR-AUTOMATION)");
     }
+
+    [Fact]
+    public void Cases_verifier_and_policy_have_no_runtime_write_path()
+    {
+        var governed = new[] { "SkillCases.cs", "SkillVerifier.cs", "ActivationPolicy.cs", "ReachEstimator.cs" };
+        var files = RepositoryPaths.SourceFiles(HostDir).Where(f => governed.Contains(Path.GetFileName(f))).ToArray();
+        files.Length.Should().Be(governed.Length, "a scan over fewer files than the governed set would pass vacuously");
+
+        var writers = files
+            .Where(f => Regex.IsMatch(File.ReadAllText(f),
+                @"File\.(Write|Append|Create|Delete|Move|Copy|Replace)|Directory\.(Create|Delete|Move)|StreamWriter|FileMode\.(Create|Append|Truncate|OpenOrCreate)|FileAccess\.Write|SaveChanges|ExecuteUpdate|ExecuteDelete|ExecuteSql|NpgsqlCommand"))
+            .Select(Path.GetFileName)
+            .Where(n => n != "SkillVerifier.cs")
+            .ToArray();
+
+        writers.Should().BeEmpty("cases, policy and reach rules change only through a pull request (ADR-0022 decision 9)");
+    }
+
+    [Fact]
+    public void The_verifier_writes_only_its_own_evaluation_and_nothing_under_the_shipped_skills_folder()
+    {
+        var verifier = File.ReadAllText(RepositoryPaths.SourceFiles(HostDir).Single(f => Path.GetFileName(f) == "SkillVerifier.cs"));
+
+        verifier.Should().NotMatch("*File.Write*").And.NotContain("StreamWriter").And.NotContain("Directory.Create");
+        File.ReadAllText(Path.Combine(HostDir, "Persistence", "AgentsDbContext.cs")).Should().NotContain("skill_cases", "cases are repository files, not rows");
+        Directory.EnumerateFiles(Path.Combine(HostDir, "skills"), "*.yaml", SearchOption.AllDirectories).Count().Should().BeGreaterThanOrEqualTo(6);
+    }
 }
