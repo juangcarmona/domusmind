@@ -299,7 +299,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
         Assert.DoesNotContain("?", text); Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
         await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
-        Assert.Equal(1, await db.Tasks.CountAsync());
+        Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM tasks.household_tasks").SingleAsync());
     }
 
     [TelegramPostgreSqlFact]

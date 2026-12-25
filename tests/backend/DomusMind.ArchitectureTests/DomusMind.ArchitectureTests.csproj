@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks\DomusMind.Modules.Tasks.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Inbox\DomusMind.Modules.Inbox.csproj" />
   </ItemGroup>
 

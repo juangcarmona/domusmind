@@ -3,14 +3,10 @@ using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.Enums;
-using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using SystemDayOfWeek = System.DayOfWeek;
 
 namespace DomusMind.Infrastructure.Tests.Persistence;
 
@@ -61,48 +57,6 @@ public sealed class CollectionValueComparerTests
         saved.Tags.Should().Equal("quick");
     }
 
-    [Fact]
-    public async Task RoutineDaysOfWeekMutationIsDetectedAndPersisted()
-    {
-        await using var db = CreateDbContext();
-        await db.Database.EnsureCreatedAsync();
-
-        var routine = CreateRoutine(RoutineSchedule.Weekly([SystemDayOfWeek.Monday]));
-        db.Add(routine);
-        await db.SaveChangesAsync();
-
-        ((SystemDayOfWeek[])routine.Schedule.DaysOfWeek)[0] = SystemDayOfWeek.Wednesday;
-        db.ChangeTracker.DetectChanges();
-
-        db.Entry(routine.Schedule).Property(x => x.DaysOfWeek).IsModified.Should().BeTrue();
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-
-        var saved = await db.Routines.SingleAsync(x => x.Id == routine.Id);
-        saved.Schedule.DaysOfWeek.Should().Equal(SystemDayOfWeek.Wednesday);
-    }
-
-    [Fact]
-    public async Task RoutineDaysOfMonthMutationIsDetectedAndPersisted()
-    {
-        await using var db = CreateDbContext();
-        await db.Database.EnsureCreatedAsync();
-
-        var routine = CreateRoutine(RoutineSchedule.Monthly([5]));
-        db.Add(routine);
-        await db.SaveChangesAsync();
-
-        ((int[])routine.Schedule.DaysOfMonth)[0] = 12;
-        db.ChangeTracker.DetectChanges();
-
-        db.Entry(routine.Schedule).Property(x => x.DaysOfMonth).IsModified.Should().BeTrue();
-        await db.SaveChangesAsync();
-        db.ChangeTracker.Clear();
-
-        var saved = await db.Routines.SingleAsync(x => x.Id == routine.Id);
-        saved.Schedule.DaysOfMonth.Should().Equal(12);
-    }
-
     private static DomusMindDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<DomusMindDbContext>()
@@ -112,15 +66,4 @@ public sealed class CollectionValueComparerTests
 
         return new DomusMindDbContext(options);
     }
-
-    private static Routine CreateRoutine(RoutineSchedule schedule)
-        => Routine.Create(
-            RoutineId.New(),
-            FamilyId.New(),
-            RoutineName.Create("Test routine"),
-            RoutineScope.Household,
-            RoutineKind.Scheduled,
-            HexColor.From("#336699"),
-            schedule,
-            Array.Empty<MemberId>());
 }

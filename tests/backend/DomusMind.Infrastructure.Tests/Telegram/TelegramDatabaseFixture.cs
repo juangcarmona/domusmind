@@ -82,6 +82,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddApplication();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
+        services.AddDbContext<DomusMind.Modules.Tasks.Persistence.TasksDbContext>(options =>
+            DomusMind.Modules.Tasks.Persistence.TasksPersistence.Configure(options, fixture._connection));
+        services.AddScoped<DomusMind.Modules.Tasks.Contracts.ITaskReader, DomusMind.Modules.Tasks.Persistence.TaskReader>();
         services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
             options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
         services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());
@@ -159,6 +162,8 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public DomusMindDbContext Open() => new(Options);
+    public DomusMind.Modules.Tasks.Persistence.TasksDbContext OpenTasks() => new(
+        new DbContextOptionsBuilder<DomusMind.Modules.Tasks.Persistence.TasksDbContext>().UseNpgsql(_connection).Options);
     public DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext OpenAssets() => new(
         new DbContextOptionsBuilder<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>()
             .UseNpgsql(_connection).Options);

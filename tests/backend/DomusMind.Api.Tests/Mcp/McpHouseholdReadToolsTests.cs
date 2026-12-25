@@ -6,7 +6,7 @@ using DomusMind.Application.Features.Lists.GetListDetail;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
 using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
-using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Lists;
 using DomusMind.Contracts.MealPlanning;
@@ -129,7 +129,7 @@ public sealed class McpHouseholdReadToolsTests
     {
         var dispatcher = new HouseholdReadDispatcher();
         var routines = await DomusMindHouseholdReadTools.RoutinesGet(
-            new StubIdentityAccessor(), dispatcher,
+            new StubIdentityAccessor(), new StubRoutineQueries(),
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         var areas = await DomusMindHouseholdReadTools.AreasGet(
             new StubIdentityAccessor(), dispatcher,
@@ -151,6 +151,13 @@ public sealed class McpHouseholdReadToolsTests
         }
     }
 
+    private sealed class StubRoutineQueries : IRoutineQueries
+    {
+        public Task<RoutineListResponse> ListAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken)
+            => Task.FromResult(new RoutineListResponse([
+                new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]));
+    }
+
     private sealed class HouseholdReadDispatcher : IQueryDispatcher
     {
         public Guid ListId { get; } = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
@@ -170,8 +177,6 @@ public sealed class McpHouseholdReadToolsTests
                 GetMealPlanQuery => new GetMealPlanResponse(new MealPlanDetail(
                     Guid.NewGuid(), HouseholdId, new DateOnly(2026, 10, 18), new DateOnly(2026, 10, 24),
                     "Draft", null, null, 0, null, MealSlots)),
-                GetRoutinesByFamilyQuery => new RoutineListResponse([
-                    new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]),
                 GetHouseholdAreasQuery => new HouseholdAreasResponse([
                     new HouseholdAreaItem(Guid.NewGuid(), "Food", "green", UserId, "Alex", [], false)]),
                 _ => throw new InvalidOperationException($"Unsupported query: {query.GetType().Name}")

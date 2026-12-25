@@ -1,10 +1,9 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.RescheduleTask;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.RescheduleTask;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,17 +11,17 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class RescheduleTaskCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static RescheduleTaskCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
 
-    private static async Task<(DomusMindDbContext Db, HouseholdTask Task)> BuildWithTaskAsync()
+    private static async Task<(TasksDbContext Db, HouseholdTask Task)> BuildWithTaskAsync()
     {
         var db = CreateDb();
         var task = TaskTestHelpers.MakeTask(

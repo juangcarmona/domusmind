@@ -1,9 +1,8 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.CreateRoutine;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.CreateRoutine;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,18 +10,18 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class CreateRoutineCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static CreateRoutineCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+        TasksDbContext? db = null,
         StubTasksAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
         return new CreateRoutineCommandHandler(
-            context, new EventLogWriter(context),
+            context, new TasksEventLogWriter(context),
             auth ?? new StubTasksAuthorizationService());
     }
 

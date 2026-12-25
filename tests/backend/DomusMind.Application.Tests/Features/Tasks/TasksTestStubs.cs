@@ -5,6 +5,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Tasks.Persistence;
 
 namespace DomusMind.Application.Tests.Features.Tasks;
 
@@ -17,17 +18,26 @@ internal sealed class StubTasksAuthorizationService : IFamilyAuthorizationServic
         => Task.FromResult(CanAccess);
 }
 
-internal sealed class StubTasksEventLogWriter : IEventLogWriter
-{
-    public List<IDomainEvent> WrittenEvents { get; } = [];
+internal sealed record TaskLogEntry(string EventType);
 
-    public Task WriteAsync(
+/// <summary>Event log stand-in: saves the Tasks context and records the persisted event types.</summary>
+internal sealed class TasksEventLogWriter(TasksDbContext db) : IEventLogWriter
+{
+    public async Task WriteAsync(
         IReadOnlyCollection<IAggregateRoot> aggregates,
         CancellationToken cancellationToken = default)
     {
-        WrittenEvents.AddRange(aggregates.SelectMany(aggregate => aggregate.DomainEvents));
-        return Task.CompletedTask;
+        await db.SaveChangesAsync(cancellationToken);
+        db.EventLog().AddRange(aggregates.SelectMany(aggregate => aggregate.DomainEvents)
+            .Select(domainEvent => new TaskLogEntry(domainEvent.GetType().Name)));
     }
+}
+
+internal static class TasksTestLog
+{
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TasksDbContext, List<TaskLogEntry>> Logs = new();
+
+    public static List<TaskLogEntry> EventLog(this TasksDbContext db) => Logs.GetOrCreateValue(db);
 }
 
 /// <summary>Helpers for building HouseholdTask domain objects in tests.</summary>
