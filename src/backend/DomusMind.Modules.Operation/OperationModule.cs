@@ -68,6 +68,7 @@ public static class OperationModule
 
         // Homes: the disclosure and opening by a manager, and the read through the public port (BR-HOME-ACCESS).
         services.AddScoped<IQueryHandler<ListHomes.Query, ListHomes.Response>, ListHomes.Handler>();
+        services.AddScoped<ICommandHandler<AssignHomeConnection.Command, Done>, AssignHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<OpenHome.Command, Done>, OpenHome.Handler>();
         services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
@@ -131,6 +132,7 @@ public static class OperationModule
         ListNodes.MapEndpoint(operatorGroup);
         ListCapabilities.MapEndpoint(operatorGroup);
         ConfirmChange.MapEndpoint(operatorGroup);
+        AssignHomeConnection.MapEndpoint(operatorGroup);
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
         var agentGroup = routes.MapGroup("/api/agent/operation")
