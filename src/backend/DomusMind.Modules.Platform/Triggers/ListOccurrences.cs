@@ -48,7 +48,10 @@ internal static class ListOccurrences
                 rows = [.. rows.Where(o => o.OwnerId == caller.UserId && NeedsAttention(o, retried))];
             }
 
-            return CallResult<IReadOnlyList<OccurrenceView>>.Ok([.. rows.Select(OccurrenceView.From)]);
+            // The text of a draft is household content: only the owner it was made for, and the trigger's current owner, read it.
+            var owners = await db.WorkTriggers.AsNoTracking().Where(t => t.HouseholdId == caller.HouseholdId).ToDictionaryAsync(t => t.Id, t => t.OwnerId, cancellationToken);
+            return CallResult<IReadOnlyList<OccurrenceView>>.Ok([.. rows.Select(o =>
+                OccurrenceView.From(o, o.OwnerId == caller.UserId || owners.GetValueOrDefault(o.TriggerId) == caller.UserId))]);
         }
 
         private static bool NeedsAttention(TriggerOccurrence o, List<Guid> retried) =>
@@ -56,13 +59,13 @@ internal static class ListOccurrences
     }
 }
 
-/// <summary>What the operator sees of one occurrence: result and delivery apart, the owner it ran under and the grants in force. <c>CauseKnown</c> is false when the product can only say that it did not start in time.</summary>
+/// <summary>What the operator sees of one occurrence: result and delivery apart, the owner it ran under and the grants in force. <c>CauseKnown</c> is false when the product can only say that it did not start in time. The draft text is shown only to its owners; others see <c>HasDraft</c>.</summary>
 internal sealed record OccurrenceView(
     Guid Id, Guid TriggerId, string Origin, string? LocalDate, DateTimeOffset DueAt, string Status, string? Result, string? Cause,
-    Guid Owner, TriggerGrantsView Grants, string Delivery, string? DeliveryCause, string? Draft, Guid? RetryOf, DateTimeOffset? CompletedAt, bool CauseKnown)
+    Guid Owner, TriggerGrantsView Grants, string Delivery, string? DeliveryCause, string? Draft, Guid? RetryOf, DateTimeOffset? CompletedAt, bool CauseKnown, bool HasDraft)
 {
-    public static OccurrenceView From(TriggerOccurrence o) => new(
+    public static OccurrenceView From(TriggerOccurrence o, bool showDraft) => new(
         o.Id.Value, o.TriggerId.Value, o.Origin, o.LocalDate?.ToString("yyyy-MM-dd"), o.DueAt, o.Status, o.Result, o.Cause, o.OwnerId,
-        new TriggerGrantsView(o.SourceGranted, o.ExecutionGranted, o.PublicationGranted), o.Delivery, o.DeliveryCause, o.Draft, o.RetryOf, o.CompletedAt,
-        o.Cause is not null && o.Cause != OccurrenceCauses.StartWindowPassed);
+        new TriggerGrantsView(o.SourceGranted, o.ExecutionGranted, o.PublicationGranted), o.Delivery, o.DeliveryCause, showDraft ? o.Draft : null, o.RetryOf, o.CompletedAt,
+        o.Cause is not null && o.Cause != OccurrenceCauses.StartWindowPassed, o.Draft is not null);
 }

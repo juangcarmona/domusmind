@@ -217,18 +217,38 @@ public sealed class WorkTriggerScheduleTests(AgentApiDatabase database) : IClass
         (await Work()).Should().Be(1);
     }
 
-    private async Task InsertPendingAsync(Guid trigger, string key, long definitionRevision)
+    [Fact]
+    public async Task A_pending_occurrence_found_after_its_window_is_not_run_late()
     {
+        var source = new FakeJobSource();
+        await using var host = await StartAsync(source);
+        var id = await host.ReadyTriggerAsync(Alice);
+        await InsertPendingAsync(id, "s:2027-01-15", 0, new DateTimeOffset(2027, 1, 15, 8, 0, 0, TimeSpan.Zero));
+
+        host.Clock!.SetUtcNow(new DateTimeOffset(2027, 1, 15, 9, 0, 0, TimeSpan.Zero));
+        await host.TickAsync();
+
+        var occurrence = (await host.OccurrencesAsync(Alice, id)).Single();
+        occurrence.GetProperty("status").GetString().Should().Be("did_not_run");
+        occurrence.GetProperty("cause").GetString().Should().Be("start_window_passed");
+        (await Work()).Should().Be(0);
+        source.Reads.Should().Be(0);
+    }
+
+    private async Task InsertPendingAsync(Guid trigger, string key, long definitionRevision, DateTimeOffset? dueAt = null)
+    {
+        var due = dueAt ?? new DateTimeOffset(2027, 1, 15, 8, 0, 0, TimeSpan.Zero);
         await using var connection = new Npgsql.NpgsqlConnection(database.ConnectionString);
         await connection.OpenAsync();
         await using var command = new Npgsql.NpgsqlCommand("""
             INSERT INTO platform.trigger_occurrences
                 (id, trigger_id, household_id, origin, key, local_date, due_at, status, owner_id, definition_revision, source_granted, execution_granted,
                  publication_granted, delivery, revision, created_at, updated_at)
-            SELECT gen_random_uuid(), id, household_id, 'scheduled', @key, DATE '2027-01-15', now(), 'pending', owner_id, @revision, false, false, false, 'none', 0, now(), now()
+            SELECT gen_random_uuid(), id, household_id, 'scheduled', @key, DATE '2027-01-15', @due, 'pending', owner_id, @revision, false, false, false, 'none', 0, now(), now()
             FROM platform.work_triggers WHERE id = @id
             """, connection);
         command.Parameters.AddWithValue("key", key);
+        command.Parameters.AddWithValue("due", due);
         command.Parameters.AddWithValue("id", trigger);
         command.Parameters.AddWithValue("revision", definitionRevision);
         await command.ExecuteNonQueryAsync();

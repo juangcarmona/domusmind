@@ -61,10 +61,14 @@ internal sealed class FakeJobSource : DomusMind.Modules.Platform.Contracts.IJobS
 
     public Exception? Failure { get; set; }
 
-    public Task<DomusMind.Modules.Platform.Contracts.JobSourceReading> ReadAsync(Guid householdId, string recordId, CancellationToken cancellationToken)
+    /// <summary>Runs while the source is being read, so a test can change something at that moment.</summary>
+    public Func<Task>? DuringRead { get; set; }
+
+    public async Task<DomusMind.Modules.Platform.Contracts.JobSourceReading> ReadAsync(Guid householdId, string recordId, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref reads);
-        return Failure is null ? Task.FromResult(Reading) : Task.FromException<DomusMind.Modules.Platform.Contracts.JobSourceReading>(Failure);
+        if (DuringRead is { } during) await during();
+        return Failure is null ? Reading : throw Failure;
     }
 }
 

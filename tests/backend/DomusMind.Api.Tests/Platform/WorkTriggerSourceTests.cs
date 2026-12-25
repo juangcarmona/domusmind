@@ -163,4 +163,38 @@ public sealed class WorkTriggerSourceTests(AgentApiDatabase database) : IClassFi
         first.GetProperty("cause").GetString().Should().Be("model_unavailable");
         days.Single(o => o.GetProperty("localDate").GetString() == "2027-01-16").GetProperty("status").GetString().Should().Be("running");
     }
+
+    [Fact]
+    public async Task Revoking_the_source_grant_while_the_source_is_being_read_stops_the_run()
+    {
+        var source = new FakeJobSource();
+        await using var host = await TriggerEngineDriver.StartTriggerHostAsync(database, source, Morning);
+        var id = await host.ReadyTriggerAsync(Alice);
+        source.DuringRead = async () => await host.PostAsync($"/api/platform/triggers/{id}/grants", Alice, new { source = false });
+        host.Clock!.SetUtcNow(Due);
+
+        await host.TickAsync();
+
+        var occurrence = Only(await host.OccurrencesAsync(Alice, id));
+        occurrence.GetProperty("result").GetString().Should().Be("not_allowed");
+        occurrence.GetProperty("cause").GetString().Should().Be("source_not_granted");
+        (await Work()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task The_draft_text_is_shown_to_its_owners_and_other_members_only_see_that_one_exists()
+    {
+        var source = new FakeJobSource();
+        var (host, id) = await RunSlotAsync(source);
+        await using var _h = host;
+        await host.AnswerNextAsync("The dentist visit moved to Monday.");
+        await host.TickAsync();
+
+        var owner = Only(await host.OccurrencesAsync(Alice, id));
+        var other = Only(await host.OccurrencesAsync(AgentApiHost.Brian, id));
+
+        owner.GetProperty("draft").GetString().Should().Be("The dentist visit moved to Monday.");
+        other.GetProperty("draft").ValueKind.Should().Be(JsonValueKind.Null);
+        other.GetProperty("hasDraft").GetBoolean().Should().BeTrue();
+    }
 }

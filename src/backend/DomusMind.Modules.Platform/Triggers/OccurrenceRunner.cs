@@ -37,6 +37,11 @@ internal sealed class OccurrenceRunner(
         {
             TriggerStore.Close(occurrence, OccurrenceStatuses.Skipped, null, stop, now);
         }
+        else if (occurrence.Origin == OccurrenceOrigins.Scheduled && now > occurrence.DueAt + options.Value.StartWindow)
+        {
+            // Left pending by a stop or a failing pass: it is never run late.
+            TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.StartWindowPassed, now);
+        }
         else if (await Refusal(trigger, occurrence, cancellationToken) is { } refusal)
         {
             TriggerStore.Close(occurrence, OccurrenceStatuses.Completed, OccurrenceResults.NotAllowed, refusal, now);
