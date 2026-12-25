@@ -1,3 +1,4 @@
+using DomusMind.Modules.HouseholdAssets;
 using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
@@ -78,6 +79,7 @@ builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddLanguagesModule();
+builder.Services.AddHouseholdAssetsModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
 builder.Services.AddPlatformModule(builder.Configuration);
 builder.Services.AddModelGatewayModule(builder.Configuration);
@@ -140,6 +142,7 @@ if (Directory.Exists(webRootPath))
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
 app.MapLanguagesEndpoints();
+app.MapHouseholdAssetsEndpoints();
 app.MapPlatformEndpoints();
 app.MapModelGatewayEndpoints();
 app.MapKnowledgeEndpoints();
@@ -151,6 +154,11 @@ using (var scope = app.Services.CreateScope())
     await dbContext.Database.MigrateAsync();
 }
 // Module migrations run after the core migrations: the Languages move migration needs the core table first.
+using (var scope = app.Services.CreateScope())
+{
+    var assets = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>();
+    await assets.Database.MigrateAsync();
+}
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 await OperationModule.MigrateOperationAsync(app.Services, CancellationToken.None);
 await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);

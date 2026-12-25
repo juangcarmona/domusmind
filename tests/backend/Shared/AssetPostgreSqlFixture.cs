@@ -5,6 +5,7 @@ using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.HouseholdAssets.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -28,6 +29,11 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
     public ResponsibilityDomainId ForeignAreaId { get; } = ResponsibilityDomainId.New();
 
     public DomusMindDbContext CreateContext() => new(Options);
+
+    public HouseholdAssetsDbContext CreateModuleContext(DomusMindDbContext core) => new(
+        new DbContextOptionsBuilder<HouseholdAssetsDbContext>()
+            .UseNpgsql(core.Database.GetDbConnection(), npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)).Options);
 
     public Task InitializeAsync() => InitializeAtMigrationAsync();
 

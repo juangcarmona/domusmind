@@ -1,8 +1,10 @@
+using DomusMind.Modules.HouseholdAssets;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using DomusMind.Api.Controllers;
+using DomusMind.Api.OpenApi;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -15,20 +17,24 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Tests.HouseholdAssets;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Hosting;
+using Swashbuckle.AspNetCore.Swagger;
 
 namespace DomusMind.Api.Tests.HouseholdAssets;
 
-public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IClassFixture<AssetPostgreSqlFixture>
+public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IClassFixture<AssetPostgreSqlFixture>
 {
     private string Assets => $"/api/families/{fixture.FamilyId.Value}/assets";
     private string Locations => $"/api/families/{fixture.FamilyId.Value}/asset-locations";
@@ -92,9 +98,10 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
         var foreignLocation = AssetLocationId.New();
         await using (var db = fixture.CreateContext())
         {
-            db.Set<Asset>().Add(Asset.Create(foreignAsset, fixture.ForeignFamilyId, "Private", "Other"));
-            db.Set<AssetLocation>().Add(AssetLocation.Create(foreignLocation, fixture.ForeignFamilyId, "Private location"));
-            await db.SaveChangesAsync();
+            await using var assets = fixture.CreateModuleContext(db);
+            assets.Set<Asset>().Add(Asset.Create(foreignAsset, fixture.ForeignFamilyId, "Private", "Other"));
+            assets.Set<AssetLocation>().Add(AssetLocation.Create(foreignLocation, fixture.ForeignFamilyId, "Private location"));
+            await assets.SaveChangesAsync();
         }
         var original = await Register(client, new("Tool", "Other"));
         var invalid = new[]
@@ -249,23 +256,28 @@ public sealed class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixture) : IC
         services.AddHttpContextAccessor();
         services.AddSingleton(fixture.Options);
         services.AddScoped<DomusMindDbContext>();
+        services.AddDbContext<HouseholdAssetsDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
         services.AddScoped<IDomusMindDbContext>(sp => sp.GetRequiredService<DomusMindDbContext>());
         services.AddApplication();
+        services.AddHouseholdAssetsModule();
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
+        services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<ICurrentUser, CurrentUserAccessor>();
         services.AddAuthentication("AssetTest").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("AssetTest", _ => { });
         services.AddAuthorization();
-        services.AddControllers().AddApplicationPart(typeof(HouseholdAssetsController).Assembly);
+        services.AddDomusMindOpenApi();
+        services.AddControllers().AddApplicationPart(typeof(DomusMind.Api.Controllers.FamiliesController).Assembly);
     }).Configure(app =>
     {
         app.UseRouting();
         app.UseAuthentication();
         app.UseAuthorization();
-        app.UseEndpoints(endpoints => endpoints.MapControllers());
+        app.UseEndpoints(endpoints => { endpoints.MapControllers(); endpoints.MapHouseholdAssetsEndpoints(); });
     })).StartAsync();
 
     private sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
