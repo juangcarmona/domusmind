@@ -70,6 +70,8 @@ public static class PlatformModule
         PauseTrigger.MapEndpoint(group);
         ResumeTrigger.MapEndpoint(group);
         RemoveTrigger.MapEndpoint(group);
+        RunTriggerOnce.MapEndpoint(group);
+        ListOccurrences.MapEndpoint(group);
     }
 
     private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
@@ -89,6 +91,13 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<PauseTrigger.Command, CallResult<bool>>, PauseTrigger.Handler>();
         services.AddScoped<ICommandHandler<ResumeTrigger.Command, CallResult<bool>>, ResumeTrigger.Handler>();
         services.AddScoped<ICommandHandler<RemoveTrigger.Command, CallResult<bool>>, RemoveTrigger.Handler>();
+        services.AddScoped<ICommandHandler<RunTriggerOnce.Command, CallResult<StartedOccurrence>>, RunTriggerOnce.Handler>();
+        services.AddScoped<IQueryHandler<ListOccurrences.Query, CallResult<IReadOnlyList<OccurrenceView>>>, ListOccurrences.Handler>();
+        services.AddScoped<OccurrenceScanner>();
+        services.AddScoped<OccurrenceRunner>();
+        services.AddScoped<OccurrenceCompletion>();
+        services.AddScoped<TriggerEngine>();
+        services.AddHostedService<TriggerScheduler>();
     }
 
     private static void AddAgentApi(this IServiceCollection services, IConfiguration configuration)

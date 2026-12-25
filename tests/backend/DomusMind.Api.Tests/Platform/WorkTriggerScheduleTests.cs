@@ -52,8 +52,8 @@ public sealed class WorkTriggerScheduleTests(AgentApiDatabase database) : IClass
     {
         var source = new FakeJobSource();
         await using var first = await StartAsync(source);
-        var id = await first.ReadyTriggerAsync(Alice);
         await using var second = await StartAsync(source);
+        var id = await first.ReadyTriggerAsync(Alice);
         first.Clock!.SetUtcNow(Morning.AddHours(2).AddMinutes(1));
         second.Clock!.SetUtcNow(Morning.AddHours(2).AddMinutes(1));
 

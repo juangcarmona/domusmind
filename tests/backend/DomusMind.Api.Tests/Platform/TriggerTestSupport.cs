@@ -101,7 +101,7 @@ internal static class TriggerEngineDriver
         var host = await AgentApiHost.StartAsync(database, fakeClock: true,
             settings: new()
             {
-                ["Platform:Triggers:TickInterval"] = hostedTick ? "00:00:00.100" : "365.00:00:00",
+                ["Platform:Triggers:TickInterval"] = hostedTick ? "00:00:00.100" : "30.00:00:00",
                 ["Platform:Triggers:RunDeadline"] = runDeadline,
             },
             configureServices: services => services.AddSingleton<DomusMind.Modules.Platform.Contracts.IJobSource>(source));

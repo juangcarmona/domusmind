@@ -67,6 +67,7 @@ internal sealed class WorkTrigger
     {
         if (State != TriggerStates.Paused) return false;
         State = TriggerStates.Enabled;
+        EnabledAt = now; // what fell due while paused is not run late
         return Touch(now);
     }
 

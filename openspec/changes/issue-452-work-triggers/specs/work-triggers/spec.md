@@ -38,7 +38,7 @@ A trigger SHALL hold three separate grants: to read its source, to run its job a
 
 ### Requirement: Each occurrence runs at most once
 
-A scheduled occurrence SHALL be identified by its trigger and local calendar slot, so it SHALL run once across restarts, several processes and a change of owner. A repeated local time SHALL run once, at the first instant, and a nonexistent local time SHALL be skipped. Two occurrences of one trigger SHALL never run together. An occurrence not started within 30 minutes of its time SHALL NOT run late by itself. A manual run SHALL be a separate occurrence and SHALL NOT use a scheduled slot.
+A scheduled occurrence SHALL be identified by its trigger and local calendar slot, so it SHALL run once across restarts, several processes and a change of owner. A repeated local time SHALL run once, at the first instant, and a nonexistent local time SHALL be recorded as skipped and run nothing. Two occurrences of one trigger SHALL never run together. An occurrence not started within 30 minutes of its time SHALL NOT run late by itself. A manual run SHALL be a separate occurrence and SHALL NOT use a scheduled slot.
 
 <!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:00" -->
 <!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
@@ -51,7 +51,7 @@ A scheduled occurrence SHALL be identified by its trigger and local calendar slo
 #### Scenario: Clocks change
 
 - **WHEN** a local time occurs twice, or does not occur, on the day of a clock change
-- **THEN** the repeated time yields one occurrence and the nonexistent time yields none
+- **THEN** the repeated time yields one occurrence and the nonexistent time is recorded as skipped and runs nothing
 
 #### Scenario: Manual before scheduled
 

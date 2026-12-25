@@ -74,6 +74,7 @@ internal static class OccurrenceCauses
     public const string SourceNotGranted = "source_not_granted";
     public const string ExecutionNotGranted = "execution_not_granted";
     public const string OwnerNotInHousehold = "owner_not_in_household";
+    public const string GrantRevoked = "grant_revoked";
 }
 
 internal static class OccurrenceDeliveries

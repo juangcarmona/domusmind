@@ -1,5 +1,7 @@
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Triggers;
 using DomusMind.Modules.Platform.Requests;
 
 namespace DomusMind.Modules.Platform.Agents;
@@ -19,6 +21,7 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (check.Refusal is { } refusal) return AgentDerivation.Refused(refusal);
 
         var item = check.Item!;
+        if (item.Kind == TriggerRunPayload.Kind) return TriggerRun(item, subject);
         if (item.Kind != AgentRequestPayload.Kind || AgentCatalogue.Find(item.Agent) is not { } agent)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
         if (AgentRequestPayload.RequestedBy(item.Payload) is not { } member)
@@ -32,4 +35,16 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         var tools = agent.Tools.Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, subject.Generation, rootId, agent.Name, member, grant, tools));
     }
+
+    /// <summary>
+    /// A scheduled run acts for no member and holds no tool: it summarises the text the core put in its input and reaches the
+    /// model only through the core. Every typed tool route refuses it (BR-AGENT-WORK-IS-GRANTED: an enabled trigger covers
+    /// nothing beyond that input).
+    /// </summary>
+    private static AgentDerivation TriggerRun(WorkItem item, WorkTokenSubject subject) =>
+        AgentCatalogue.Find(item.Agent) is not { } agent
+            ? AgentDerivation.Refused(AgentRefusal.Forbidden)
+            : AgentDerivation.Allowed(new AgentPrincipal(
+                item.Id.Value, subject.Generation, item.RootId, agent.Name, Guid.Empty,
+                new RequestGrant(item.RootId, Guid.Empty, new HashSet<string>(StringComparer.Ordinal)), new HashSet<string>(StringComparer.Ordinal)));
 }

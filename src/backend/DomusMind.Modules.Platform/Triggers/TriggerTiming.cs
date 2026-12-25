@@ -34,11 +34,11 @@ internal static class TriggerTiming
         {
             // The clock jumps over this time: the slot exists only to be recorded as skipped.
             var before = zone.GetUtcOffset(local.AddHours(-4));
-            return new TriggerSlot(date, new DateTimeOffset(local, before), OccurrenceCauses.NonexistentLocalTime);
+            return new TriggerSlot(date, new DateTimeOffset(local, before).ToUniversalTime(), OccurrenceCauses.NonexistentLocalTime);
         }
 
         var offset = zone.IsAmbiguousTime(local) ? zone.GetAmbiguousTimeOffsets(local).Max() : zone.GetUtcOffset(local);
-        return new TriggerSlot(date, new DateTimeOffset(local, offset), null);
+        return new TriggerSlot(date, new DateTimeOffset(local, offset).ToUniversalTime(), null);
     }
 
     /// <summary>The slots a preview shows: the next <paramref name="count"/> after <paramref name="now"/>. Nothing is stored.</summary>
