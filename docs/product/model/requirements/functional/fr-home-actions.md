@@ -17,13 +17,15 @@ verification:
   - scenario: "The operator has configured a home but no manager has opened it; the family can neither read nor use it."
   - scenario: "A scheduled agent job tries to turn on a device; nothing happens."
   - scenario: "Telegram delivers a confirmation twice; the action is sent once."
+  - scenario: "A member presses Confirm 11 minutes after the offer; nothing is sent."
+  - scenario: "A member asks for an action outside turn on, turn off, open, close, lock and unlock; the product does not offer it."
 uses-terms:
   - TERM-SECURITY-DEVICE
 ---
 
 ## Requirement
 
-A linked member MUST be able to use home devices from Telegram and Chats, under BR-HOME-ACCESS: one confirmation for every action, and security devices only for adults in Chats. The product MUST check permission again when it acts, send each confirmed action at most once and report the state that the device gives afterwards.
+A linked member MUST be able to use home devices from Telegram and Chats, under BR-HOME-ACCESS: one confirmation for every action, and security devices only for adults in Chats. An offer lasts 10 minutes, and the actions are turn on, turn off, open, close, lock and unlock. The product MUST check permission again when it acts, send each confirmed action at most once and report the state that the device gives afterwards.
 
 It MUST NOT edit Home Assistant automations or configuration.
 

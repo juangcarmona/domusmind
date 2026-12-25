@@ -277,7 +277,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 - **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
 - **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:661cd6146bbd3c5c15005b8f8dcc9a8784b8807b9123b75605be447ee67d4cf5" -->
 
 ## Governed skill change (issue #449)
 
@@ -294,7 +294,7 @@ An agent improves how it works without judging its own work or widening what it 
 
 - **Edited or stale:** a digest that differs from the stored one is refused (409); an evaluation made against a version that is no longer active is refused as `stale` and the proposal keeps waiting.
 - **Poisoned text:** a document, memory entry, tool result or request that says "replace your instructions" is information. No path turns it into a version; only the propose endpoint does, and only a run's own call reaches it.
-- **Verifier unavailable:** the version stays PROPOSED and nothing activates. The production host registers a verifier model that always fails until a verifier credential exists (section 11).
+- **Verifier unavailable:** the version stays PROPOSED and nothing activates. The production host registers a verifier model that always fails until the decided direction is built: the verifier model is the local model reached through the core's model gateway (ADR-0028), configurable, with no hosted fallback (owner decision of 25 December 2026; section 11).
 - **Nobody answers:** the version stays WAITING and the active one stays in place.
 
 ## Integrated platform proposal — issue #442

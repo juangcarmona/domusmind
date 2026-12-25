@@ -177,7 +177,7 @@ Triggers live in the Platform module, beside the queue they use ([ADR-0018](../0
 
 The existing family Telegram publication schedules, the calendar refresh worker and routines are not moved and not read; they keep their own authority, fences and occurrence keys. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452).
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:661cd6146bbd3c5c15005b8f8dcc9a8784b8807b9123b75605be447ee67d4cf5" -->
 
 ### Built in #448: knowledge and the removal ledger
 
