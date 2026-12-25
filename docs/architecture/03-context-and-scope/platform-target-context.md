@@ -64,6 +64,6 @@ flowchart LR
 | Machines | Observations and listed actions, through the node program | The machine |
 
 <!-- pdac:cite id="CON-PRODUCTION-OIDC-SIGN-IN" digest="sha256:eb9059ccb8ca63b54036bb940fc2b5c472e06357b2e2084a9ad7900c88b490a3" -->
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
 <!-- pdac:cite id="BR-MACHINE-CHANGES" digest="sha256:6539b699e0f505e07a405174d6de0f73c2dc824b04471c9429d3a66595119252" -->
