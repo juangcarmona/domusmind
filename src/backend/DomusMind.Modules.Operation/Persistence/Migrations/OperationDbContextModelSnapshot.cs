@@ -155,6 +155,9 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<bool>("OpenedToFamily")
+                        .HasColumnType("boolean");
+
                     b.Property<long>("Revision")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");

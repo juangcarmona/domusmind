@@ -12,6 +12,8 @@ internal sealed class HomeAssistantConnection
     public string Name { get; private set; } = string.Empty;
     public bool Configured { get; private set; }
     public bool Enabled { get; private set; }
+    // A household manager opens the home to linked members (BR-HOME-ACCESS); closing it withdraws every read.
+    public bool OpenedToFamily { get; private set; }
     public long Revision { get; private set; }
     public IReadOnlyCollection<HomeAssistantOperation> Operations => operations;
     public IReadOnlyCollection<HomeAssistantEntity> Entities => entities;
@@ -26,6 +28,8 @@ internal sealed class HomeAssistantConnection
 
     public void SetConfigured(bool value) { Configured = value; Revision++; }
     public void SetEnabled(bool value) { Enabled = value; Revision++; }
+    public void OpenToFamily() { OpenedToFamily = true; Revision++; }
+    public void CloseToFamily() { OpenedToFamily = false; Revision++; }
     public void ObserveOperation(string key, string definitionHash, bool verified)
     {
         var operation = GetOrCreate(key);
