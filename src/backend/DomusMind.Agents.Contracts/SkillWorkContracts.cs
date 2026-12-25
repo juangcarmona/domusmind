@@ -18,6 +18,8 @@ public static class SkillActions
     public const string Propose = "propose";
     public const string Approve = "approve";
     public const string Reject = "reject";
+    public const string Rollback = "rollback";
+    public const string Check = "check";
 }
 
 /// <summary>Who or what made a change. A kind and an identifier, never a family member's name.</summary>
@@ -27,6 +29,7 @@ public static class SkillActorKinds
     public const string Operator = "operator";
     public const string Manager = "manager";
     public const string Verifier = "verifier";
+    public const string Product = "product";
 }
 
 /// <summary>The declared formats of a skill text. A skill is text for the model; it never carries a tool or a permission.</summary>
@@ -76,8 +79,9 @@ public static class OperatorNoticeKinds
 {
     public const string SkillWaiting = "skill_waiting";
     public const string SkillAutoActivated = "skill_auto_activated";
+    public const string SkillRolledBack = "skill_rolled_back";
 
-    public static readonly string[] All = [SkillWaiting, SkillAutoActivated];
+    public static readonly string[] All = [SkillWaiting, SkillAutoActivated, SkillRolledBack];
 }
 
 /// <summary>
@@ -94,5 +98,7 @@ public static class SkillWorkOutcomes
     public const string Activated = "activated";
     public const string Rejected = "rejected";
     public const string Unverified = "unverified";
+    public const string Checked = "checked";
+    public const string RolledBack = "rolled_back";
     public const string RefusedPrefix = "refused:";
 }
