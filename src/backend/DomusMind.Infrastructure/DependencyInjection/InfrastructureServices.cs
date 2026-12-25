@@ -16,10 +16,8 @@ using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
-using DomusMind.Application.Features.Inbox;
 using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Infrastructure.Chats;
-using DomusMind.Infrastructure.Inbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -35,6 +33,8 @@ public static class InfrastructureServices
     {
         Integrations.Telegram.TelegramInfrastructureRegistration.AddTelegramInfrastructure(services, configuration);
         Documents.DocumentsInfrastructureRegistration.AddDocumentsInfrastructure(services, configuration);
+        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalSources, DomusMind.Infrastructure.Inbox.InboxProposalSources>();
+        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalExecutor, DomusMind.Infrastructure.Inbox.InboxProposalExecutor>();
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
         services.AddDbContext<HouseholdAssetsDbContext>((sp, options) =>
@@ -63,10 +63,6 @@ public static class InfrastructureServices
         services.AddHostedService<McpConfirmedWriteCleanupService>();
         services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
-        services.AddHttpClient(nameof(OllamaInboxInterpreter)).ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OpenAiCompatibleInboxInterpreter)).ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OllamaChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
@@ -76,8 +72,6 @@ public static class InfrastructureServices
         if (!string.IsNullOrWhiteSpace(keyPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
         services.AddScoped<IAssistantProviderRouteStore, AssistantProviderRouteStore>();
-        services.AddScoped<IInboxInterpreterProvider, OllamaInboxInterpreter>();
-        services.AddScoped<IInboxInterpreterProvider, OpenAiCompatibleInboxInterpreter>();
         services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
         services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
 
