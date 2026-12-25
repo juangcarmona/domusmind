@@ -208,6 +208,15 @@ public sealed class NodeEndpointTests
     }
 
     [Fact]
+    public async Task Home_assignment_requires_operator_policy()
+    {
+        await using var host = await NodeEndpointHost.StartAsync();
+        var endpoints = host.App.Services.GetServices<EndpointDataSource>().SelectMany(d => d.Endpoints).OfType<RouteEndpoint>();
+        var assignment = endpoints.Single(e => e.RoutePattern.RawText!.Contains("/homes/{connectionId:guid}/assignment", StringComparison.Ordinal));
+        assignment.Metadata.GetOrderedMetadata<IAuthorizeData>().Should().Contain(a => a.Policy == OperationPolicies.Operator);
+    }
+
+    [Fact]
     public async Task Every_operator_endpoint_requires_the_operator_policy_and_no_node_endpoint_does()
     {
         await using var host = await NodeEndpointHost.StartAsync();

@@ -37,7 +37,7 @@ internal static class OpenHome
                 throw new OperationException(OperationCodes.DisclosureNotAcknowledged);
 
             var connection = await db.HomeAssistantConnections.SingleOrDefaultAsync(x => x.Id == command.ConnectionId, cancellationToken);
-            if (connection is null || connection.OpenedToFamily && connection.OpenedFamilyId != command.FamilyId)
+            if (connection is null || connection.AssignedFamilyId != command.FamilyId)
                 throw new OperationException(OperationCodes.HomeNotFound);
 
             connection.OpenToFamily(command.FamilyId, member.MemberId, time.GetUtcNow());

@@ -159,6 +159,7 @@ public sealed class PersistedHomeReadingTests
         home.ReviewOperation("read-state", "v1");
         home.ObserveEntity(entityId);
         home.ClassifyEntity(entityId, "Kitchen", "temperature", false);
+        home.AssignToFamily(Caller.FamilyId);
         home.OpenToFamily(Caller.FamilyId, Guid.NewGuid(), DateTimeOffset.UtcNow);
         return home;
     }

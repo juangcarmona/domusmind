@@ -14,8 +14,8 @@ internal sealed class HomeAssistantConnection
     public bool Enabled { get; private set; }
     // A household manager opens the home to linked members (BR-HOME-ACCESS); closing it withdraws every read.
     public bool OpenedToFamily { get; private set; }
-    // Which household opened it, who did and when. The docs name no operator-side assignment of a home to a household, so the
-    // first manager to open an unopened home claims it; until it is closed, no other household can open or read it.
+    public Guid? AssignedFamilyId { get; private set; }
+    // The operator assigns the connection; opening never claims it.
     public Guid? OpenedFamilyId { get; private set; }
     public Guid? OpenedByMemberId { get; private set; }
     public DateTimeOffset? OpenedAt { get; private set; }
@@ -33,9 +33,16 @@ internal sealed class HomeAssistantConnection
 
     public void SetConfigured(bool value) { Configured = value; Revision++; }
     public void SetEnabled(bool value) { Enabled = value; Revision++; }
+    public void AssignToFamily(Guid familyId)
+    {
+        if (familyId == Guid.Empty) throw new ArgumentException("The household is required.");
+        AssignedFamilyId = familyId;
+        Revision++;
+    }
     public void OpenToFamily(Guid familyId, Guid openedByMemberId, DateTimeOffset at)
     {
         if (familyId == Guid.Empty || openedByMemberId == Guid.Empty) throw new ArgumentException("The household and the manager are required.");
+        if (AssignedFamilyId != familyId) throw new InvalidOperationException("The connection is not assigned to this household.");
         if (OpenedToFamily && OpenedFamilyId != familyId) throw new InvalidOperationException("The home is open to another household.");
         OpenedToFamily = true;
         OpenedFamilyId = familyId;
