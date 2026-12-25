@@ -132,7 +132,7 @@ jobs:
 
 This looks redundant next to a `paths:` filter, but it is not. A path-filtered workflow reports **no check run at all**, and a required status check that never reports leaves the pull request blocked forever, so a docs-only change could never go green. A job skipped by an `if:` condition does report a check run, with conclusion `skipped`, and that **satisfies** the requirement.
 
-So the `pull_request` triggers carry no `paths:` filter, and the `changes` job reproduces the filter instead. `push` triggers keep their filters, since required checks do not apply there.
+So the `pull_request` triggers carry no `paths:` filter, and the `changes` job reproduces the filter instead. `push` triggers keep their filters, since required checks do not apply there. They also carry no `branches:` filter, so a pull request stacked on another feature branch runs the same checks as one into `main`; `push` triggers keep their branch filters.
 
 Preserve these three consequences:
 
@@ -204,6 +204,8 @@ All installation-specific values live in a host-side `.env` next to the compose 
 | `MICROSOFT_GRAPH_TENANT_ID` | Optional tenant ID or `common` (default) for Outlook authorization |
 
 When Outlook is enabled, the API fails before database migrations if its client credentials, exact callback URI or 32-byte Base64 encryption key are invalid. Keep the encryption key stable across restarts and back it up with the database. Changing it makes existing Outlook token caches unreadable and requires each affected member to reconnect.
+
+PostgreSQL requirements of the Knowledge and Removals modules: the server must offer the `vector` extension ([ADR-0021](architecture/09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)), and the removal ledger needs a database named `removals` of its own ([ADR-0027](architecture/09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)), given to the API as `ConnectionStrings__removals`; the API refuses to start without it. `deploy/docker-compose.yml` therefore uses the `pgvector/pgvector:pg17` image (the same PostgreSQL major as before, but Debian-based rather than Alpine, so a volume created by `postgres:17-alpine` should be checked for collation changes with `REINDEX DATABASE` after the switch) and creates `removals` on first initialisation. On an existing data volume run once: `docker compose exec postgres psql -U "$DB_USER" -d domusmind -c 'CREATE DATABASE removals'`. CI runs its PostgreSQL services on the same image.
 
 The Outlook OAuth hardening migration clears token caches and cached access tokens created by older versions, which stored them without authenticated encryption. The connection records, selected calendars and imported entries remain. After upgrading, each member must authorize the same Microsoft account again; DomusMind replaces credentials on the existing connection and preserves its calendar data. This is a one-time reconnect requirement, not a database restore requirement.
 

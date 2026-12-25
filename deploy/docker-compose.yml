@@ -1,7 +1,8 @@
 services:
 
   postgres:
-    image: postgres:17-alpine
+    # pgvector is required by the Knowledge module (ADR-0021); same PostgreSQL major as before.
+    image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
       POSTGRES_USER:     ${DB_USER}
@@ -9,6 +10,8 @@ services:
       POSTGRES_DB:       domusmind
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # ADR-0027: creates the removals database on first initialisation only; see docs/devops.md for existing volumes.
+      - ./postgres-init-removals.sql:/docker-entrypoint-initdb.d/20-removals.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d domusmind"]
       interval: 10s
@@ -44,6 +47,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__domusmind: "Host=postgres;Database=domusmind;Username=${DB_USER};Password=${DB_PASSWORD}"
+      ConnectionStrings__removals: "Host=postgres;Database=removals;Username=${DB_USER};Password=${DB_PASSWORD}"
       DataProtection__KeysPath: /var/lib/domusmind/data-protection-keys
       Inbox__Interpreter__Provider: ${INBOX_INTERPRETER_PROVIDER:-Ollama}
       Inbox__Interpreter__Endpoint: ${INBOX_INTERPRETER_ENDPOINT:-}

@@ -6,7 +6,6 @@ on:
   # See the note in backend-ci.yml: no path filter on pull requests, gated on
   # `changes` instead, so the required Analyze checks always report.
   pull_request:
-    branches: [main, 'lighthouse/epic-*']
   schedule:
     - cron: '30 6 * * 1'
   workflow_dispatch:

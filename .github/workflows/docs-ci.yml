@@ -8,7 +8,6 @@ name: docs-ci
 # filter on pull_request, gated on `changes` instead, so the check always reports.
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
     paths:
