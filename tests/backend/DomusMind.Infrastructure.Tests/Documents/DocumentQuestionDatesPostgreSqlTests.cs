@@ -1,5 +1,5 @@
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Tests.Documents;
@@ -23,7 +23,7 @@ public sealed partial class DocumentContentIndexPilotTests
         await SetQuestionZone(pilot, zone, at, ct);
         var herd = new QuestionHerd(input => Task.FromResult<DomusMind.Application.Abstractions.Integrations.Herd.HerdDocumentAnswer?>(
             Answer(new(input.Evidence.Single().Id, "Primaria come a las 13:30."))));
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, question, locale, null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, question, locale, null, null);
         var result = await AskAt(pilot, yaker, herd, query, at, ct);
 
         Assert.Equal(expected, result.DateLabel);
@@ -88,8 +88,8 @@ public sealed partial class DocumentContentIndexPilotTests
         var herd = new QuestionHerd(_ => throw new InvalidOperationException("Disabled personal surface called inference"))
             { PersonalQuestionsEnabled = false };
         await using var db = pilot.OpenDb();
-        var status = await new ReadDocument(pilot.Access(db), pilot.Storage, yaker, herd)
-            .Handle(new GetDocumentsPilotStatusQuery(pilot.FamilyId, pilot.Reader), CancellationToken.None);
+        var status = await new GetDocumentsPilotStatus.Handler(pilot.Access(db), pilot.Storage, yaker, herd)
+            .Handle(new GetDocumentsPilotStatus.Query(pilot.FamilyId, pilot.Reader), CancellationToken.None);
         Assert.False(status.QuestionsConfigured);
         Assert.True(status.ContentSearchConfigured);
         var error = await Assert.ThrowsAsync<DocumentException>(() => AskAt(pilot, yaker, herd,
@@ -110,12 +110,13 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     private static async Task<DocumentQuestionModel> AskAt(Pilot pilot, QuestionIndex yaker, QuestionHerd herd,
-        AskDocumentQuestionQuery query, DateTimeOffset at, CancellationToken ct)
+        AskDocumentQuestion.Query query, DateTimeOffset at, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
-        var search = new SearchDocumentContent(db, pilot.Access(db),
-            new DomusMind.Infrastructure.Documents.PdfDocumentTextExtractor(), yaker);
-        return await new AskDocumentQuestion(search, herd, db, new DocumentQuestionClock(at)).Handle(query, ct);
+        var zones = new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db);
+        var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
+            new PdfDocumentTextExtractor(), zones, yaker);
+        return await new AskDocumentQuestion.Handler(search, herd, new DocumentQuestionClock(at), zones).Handle(query, ct);
     }
 
     private sealed class DocumentQuestionClock(DateTimeOffset at) : TimeProvider

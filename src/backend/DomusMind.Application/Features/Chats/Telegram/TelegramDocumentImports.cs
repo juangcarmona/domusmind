@@ -1,7 +1,8 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;

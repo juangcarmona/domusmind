@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Modules.Tasks.Persistence;
@@ -54,8 +55,9 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
             var assetsModule = typeof(HouseholdAssetsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var tasksModule = typeof(TasksDbContext).Assembly.ManifestModule.ModuleVersionId;
+            var documentsModule = typeof(DocumentsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var responsibilitiesModule = typeof(ResponsibilitiesDbContext).Assembly.ManifestModule.ModuleVersionId;
-            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{responsibilitiesModule}:{tasksModule}")))[..16].ToLowerInvariant();
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{documentsModule}:{responsibilitiesModule}:{tasksModule}")))[..16].ToLowerInvariant();
             // The advisory lock also serializes other test processes that share this server.
             await using var lockConnection = new NpgsqlConnection(admin);
             await lockConnection.OpenAsync();
@@ -88,6 +90,9 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
         await using (var assets = new HouseholdAssetsDbContext(new DbContextOptionsBuilder<HouseholdAssetsDbContext>()
             .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)).Options))
             await assets.Database.MigrateAsync();
+        await using (var documents = new DocumentsDbContext(new DbContextOptionsBuilder<DocumentsDbContext>()
+            .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", DocumentsDbContext.Schema)).Options))
+            await documents.Database.MigrateAsync();
         await using (var responsibilities = new ResponsibilitiesDbContext(ResponsibilitiesPersistence.Options(connection)))
             await responsibilities.Database.MigrateAsync();
         await using (var tasks = new TasksDbContext(new DbContextOptionsBuilder<TasksDbContext>()

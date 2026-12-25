@@ -1,4 +1,4 @@
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;

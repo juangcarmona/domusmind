@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Documents;
@@ -40,7 +41,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await harness.Answers.Deliver(execution.Id);
         }
         await harness.ProcessAsync();
-        Assert.Empty(await db.Set<HouseholdDocument>().ToListAsync());
+        Assert.Empty(await db.Docs().Set<HouseholdDocument>().ToListAsync());
         Assert.Empty(await db.Set<TelegramDocumentImportRecord>().ToListAsync());
         Assert.Empty(Directory.GetFiles(harness.Root, "*", SearchOption.AllDirectories));
         Assert.Equal(0, harness.Files.Calls);
@@ -60,7 +61,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ReceiveAsync("@fixture_bot guarda en privado: Contrato sintético", 21);
         await harness.ProcessAsync();
         Assert.Equal(1, harness.Files.Calls);
-        var document = await db.Set<HouseholdDocument>().AsNoTracking().SingleAsync();
+        var document = await db.Docs().Set<HouseholdDocument>().AsNoTracking().SingleAsync();
         Assert.Equal("Contrato sintético", document.Title);
         Assert.Empty(document.Grants);
         Assert.Equal(21, harness.Fixture.Messages.Sent[^1].Reply);

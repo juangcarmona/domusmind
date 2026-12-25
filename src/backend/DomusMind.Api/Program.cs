@@ -3,6 +3,7 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.Documents;
 using DomusMind.Modules.Inbox;
 using DomusMind.Modules.Tasks;
 using DomusMind.Modules.Responsibilities;
@@ -82,6 +83,7 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddDocumentsModule(builder.Configuration);
 builder.Services.AddSetupModule(builder.Configuration);
 builder.Services.AddLanguagesModule();
 builder.Services.AddInboxInterpretation();
@@ -155,6 +157,7 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
 app.MapSetupEndpoints();
 app.MapLanguagesEndpoints();
+app.MapDocumentsEndpoints();
 app.MapInboxEndpoints();
 app.MapHouseholdAssetsEndpoints();
 app.MapTasksEndpoints();
@@ -175,6 +178,7 @@ using (var scope = app.Services.CreateScope())
     var assets = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>();
     await assets.Database.MigrateAsync();
 }
+await DomusMind.Modules.Documents.DocumentsModule.MigrateDocumentsAsync(app.Services, CancellationToken.None);
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 await InboxModule.MigrateInboxAsync(app.Services, CancellationToken.None);
 await TasksModule.MigrateTasksAsync(app.Services, CancellationToken.None);

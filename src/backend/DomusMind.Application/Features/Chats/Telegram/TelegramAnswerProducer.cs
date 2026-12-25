@@ -2,7 +2,7 @@ using System.Data.Common;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Assistant;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Application.Features.Chats.Telegram;

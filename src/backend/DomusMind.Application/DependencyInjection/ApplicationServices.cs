@@ -117,7 +117,11 @@ public static class ApplicationServices
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IHomeMembers, Features.Family.HomeMembers.HomeMemberDirectory>();
         services.AddScoped<DomusMind.Modules.Platform.Contracts.IJobSource, Features.Calendar.AgendaJobSource>();
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
-        Features.Documents.DocumentsApplicationRegistration.AddDocumentsApplication(services);
+        services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentFamilyTimeZoneReader, Features.Family.DocumentFamilyTimeZoneReader>();
+        services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentFamilyMembers, Features.Family.DocumentFamilyMembers>();
+        services.AddScoped<Features.Chats.Telegram.SaveTelegramDocumentImport>();
+        services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentTelegramImportActivity,
+            Features.Chats.Telegram.DocumentTelegramImportActivity>();
         services.AddScoped<ICommandHandler<AddTimelineNoteCommand, TimelineNoteItem>, AddTimelineNoteCommandHandler>();
         services.AddScoped<ICommandHandler<CreateChatThreadCommand, ChatThreadModel>, CreateChatThreadHandler>();
         services.AddScoped<IQueryHandler<GetChatThreadsQuery, IReadOnlyList<ChatThreadModel>>, GetChatThreadsHandler>();
