@@ -1,7 +1,8 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Lists.CreateShoppingListFromMealPlan;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
@@ -44,10 +45,12 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connectionString }).Build());
         if (failingReaction) services.AddScoped<IShoppingListSourceReader, FailingSource>();
         else services.AddScoped<IShoppingListSourceReader, ShoppingListSourceReader>();
-        services.AddScoped<IShoppingListItemCounter, ShoppingListItemCounter>();
+        services.AddListsPersistence(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connectionString }).Build());
+        services.AddScoped<IListItemCountReader, ListItemCountReader>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
-        services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
+        services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlan>();
         services.AddScoped<IFamilyAuthorizationService, AllowAll>();
         return services.BuildServiceProvider();
     }
@@ -75,7 +78,7 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
 
     private static RequestShoppingList.RequestShoppingListCommandHandler Handler(IServiceProvider scope) =>
         new(scope.GetRequiredService<MealPlanningDbContext>(), scope.GetRequiredService<IEventLogWriter>(),
-            scope.GetRequiredService<IFamilyAuthorizationService>(), scope.GetRequiredService<IShoppingListItemCounter>());
+            scope.GetRequiredService<IFamilyAuthorizationService>(), scope.GetRequiredService<IListItemCountReader>());
 
     [Fact]
     public async Task Request_persists_the_plan_the_event_log_and_the_Lists_reaction_together()
@@ -92,7 +95,7 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         response.ItemCount.Should().Be(2);
         (await database.CountAsync($"SELECT count(*) FROM mealplanning.meal_plans WHERE id = '{planId}' AND shopping_list_id = '{response.ShoppingListId}' AND shopping_list_version = 1"))
             .Should().Be(1);
-        (await database.CountAsync($"SELECT count(*) FROM public.shared_lists WHERE id = '{response.ShoppingListId}' AND linked_entity_type = 'MealPlan'"))
+        (await database.CountAsync($"SELECT count(*) FROM lists.shared_lists WHERE id = '{response.ShoppingListId}' AND linked_entity_type = 'MealPlan'"))
             .Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM public.event_log WHERE \"EventType\" = 'ShoppingListRequested' AND \"Module\" = 'MealPlanning'"))
             .Should().Be(1);
@@ -100,14 +103,14 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
             .Should().Be(1);
 
         // Flour: 500 g for Pasta plus 1 g for Bread (the unit matches case-insensitively).
-        (await database.CountAsync($"SELECT count(*) FROM public.shared_list_items i JOIN public.shared_lists l ON l.id = i.shared_list_id WHERE l.id = '{response.ShoppingListId}' AND lower(i.name) = 'flour' AND lower(i.quantity) = '501 g'"))
+        (await database.CountAsync($"SELECT count(*) FROM lists.shared_list_items i JOIN lists.shared_lists l ON l.id = i.shared_list_id WHERE l.id = '{response.ShoppingListId}' AND lower(i.name) = 'flour' AND lower(i.quantity) = '501 g'"))
             .Should().Be(1);
 
         var redelivered = new ShoppingListRequested(Guid.NewGuid(), planId, familyId, response.ShoppingListId,
             "Groceries", DateTime.UtcNow);
         await scope.ServiceProvider.GetRequiredService<IDomainEventHandler<ShoppingListRequested>>()
             .Handle(redelivered, CancellationToken.None);
-        (await database.CountAsync("SELECT count(*) FROM public.shared_lists")).Should().Be(1);
+        (await database.CountAsync("SELECT count(*) FROM lists.shared_lists")).Should().Be(1);
     }
 
     [Fact]
@@ -126,6 +129,6 @@ public sealed class MealPlanningShoppingListPostgreSqlTests
         (await database.CountAsync($"SELECT count(*) FROM mealplanning.meal_plans WHERE id = '{planId}' AND shopping_list_id IS NULL AND shopping_list_version = 0"))
             .Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM public.event_log")).Should().Be(0);
-        (await database.CountAsync("SELECT count(*) FROM public.shared_lists")).Should().Be(0);
+        (await database.CountAsync("SELECT count(*) FROM lists.shared_lists")).Should().Be(0);
     }
 }

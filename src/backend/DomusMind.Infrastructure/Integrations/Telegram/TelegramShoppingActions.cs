@@ -5,13 +5,8 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists.CreateList;
-using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
-using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -19,7 +14,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
-    ICommandDispatcher commands, ITelegramPublicLinks links, TimeProvider clock,
+    ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ITelegramPublicLinks links, TimeProvider clock,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
     ITelegramOwlCoordinator? owl = null, TelegramOwlReceipts? owlReceipts = null, TelegramAudienceContext? readContext = null) : ITelegramShoppingActions
 {
@@ -46,35 +41,32 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var current = await LockAndCheckAsync(execution, proof, ct);
         if (current is null) return null;
-        var lists = ShoppingLists(execution.FamilyId);
+        string? exactName = null;
         if (request.List is not null)
         {
-            if (request.List.Length is 0 or > ListName.MaxLength)
+            if (request.List.Length is 0 or > ListLimits.NameMaxLength)
                 return Reply("El nombre de la lista no es válido.");
-            var name = ListName.Create(request.List);
-            lists = lists.Where(x => x.Name == name);
+            exactName = request.List;
         }
-        var matches = await lists.OrderBy(x => x.Id).Take(2)
-            .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
+        var matches = await FindShoppingAsync(execution.FamilyId, ct, exact: exactName, take: 2);
         if (matches.Count != 1)
         {
-            var options = await ShoppingLists(execution.FamilyId).OrderBy(x => x.Id).Take(11)
-                .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
+            var options = await FindShoppingAsync(execution.FamilyId, ct, take: 11);
             if (options.Count == 0) return Reply("No hay listas de compra compartidas activas.");
             var labels = string.Join("\n", options.Take(10).Select(option => "• " + SingleLine(option.Name)));
             var more = options.Count > 10 ? "\nConsulta las restantes en DomusMind." : "";
             return Reply($"Elige una lista de compra por su nombre exacto. Si hay nombres repetidos, distingue las listas en DomusMind.\n"
                 + labels + more + $"\nEscribe: @{proof.Pairing.BotUsername} añade leche a \"Compra semanal\"",
-                evidence: options.Take(10).Select(option => new TelegramShoppingEvidence(option.Id.Value, option.Name)).ToArray());
+                evidence: options.Take(10).Select(option => new TelegramShoppingEvidence(option.Id, option.Name)).ToArray());
         }
         var list = matches[0];
         var item = request.Item!;
-        var (code, expires) = await RecordOfferAsync(tx, execution, current, list.Id.Value, new(item, list.Name), ct);
+        var (code, expires) = await RecordOfferAsync(tx, execution, current, list.Id, new(item, list.Name), ct);
 
         return Reply($"Propuesta: añadir «{item}» a «{SingleLine(list.Name)}».\n"
             + $"Tu confirmación, válida durante 10 minutos: @{proof.Pairing.BotUsername} confirma compra {code}\n"
             + $"Para cancelarla: @{proof.Pairing.BotUsername} cancela compra {code}",
-            evidence: [new(list.Id.Value, list.Name, expires)]);
+            evidence: [new(list.Id, list.Name, expires)]);
     }
 
     private async Task<(string Code, DateTime Expires)> RecordOfferAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
@@ -141,8 +133,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             if (proposal.CreatedPlanId is not null) return await RecoverAgendaAsync(proposal, ct);
             if (proposal.IsFamilyAction)
                 return proposal.ListId == Guid.Empty ? FamilyReply("La propuesta se canceló.")
-                    : ListCreated(proposal.ListId, (await ShoppingLists(proposal.FamilyId)
-                        .Where(x => x.Id == ListId.From(proposal.ListId)).Select(x => x.Name).SingleOrDefaultAsync(ct))?.Value);
+                    : ListCreated(proposal.ListId, await ShoppingListNameAsync(proposal.FamilyId, proposal.ListId, ct));
             return proposal.AddedItemId is not null
                 ? Reply("El artículo quedó añadido a la lista de compra.", ListUrl(proposal.ListId), [new(proposal.ListId, null)])
                 : Reply("La propuesta se canceló.");
@@ -206,8 +197,8 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
             }
             else if (proposal.IsFamilyAction && proposed.ListName is { } name)
             {
-                var created = await commands.Dispatch(new CreateListCommand(execution.FamilyId, name,
-                    "shopping", null, null, current.Binding.UserId), ct);
+                var created = await listWriter.CreateListAsync(execution.FamilyId, name, "shopping",
+                    current.Binding.UserId, ct);
                 proposal.ListId = created.ListId;
                 proposal.ShoppingResult = "created";
                 answer = ListCreated(proposal.ListId, created.Name);
@@ -243,18 +234,16 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     private async Task<TelegramProducedAnswer?> AddItemAsync(TelegramExecutionRecord execution,
         AuthorizedTelegramShopping current, TelegramShoppingProposal proposal, ProposalBody proposed, CancellationToken ct)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM shared_lists WHERE id = {proposal.ListId} FOR UPDATE", ct);
-        var listId = ListId.From(proposal.ListId);
-        var list = await ShoppingLists(execution.FamilyId).Where(x => x.Id == listId)
-            .Select(x => x.Name.Value).SingleOrDefaultAsync(ct);
+        await shopping.LockAsync(ListsSession() ?? throw new InvalidOperationException("A shopping decision needs an open transaction."),
+            proposal.ListId, null, ct);
+        var list = await ShoppingListNameAsync(execution.FamilyId, proposal.ListId, ct);
         if (list is null || list != proposed.ListName)
             return Reply("Esa lista de compra cambió o ya no está disponible. Pide una nueva propuesta.");
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime
             || await authority.CurrentAsync(execution, false, ct) is null) return null;
 
-        var added = await commands.Dispatch(new AddItemToListCommand(proposal.ListId, proposed.Item!, null, null,
-            current.Binding.PersonId, current.Binding.UserId, execution.FamilyId), ct);
+        var added = await listWriter.AddItemAsync(proposal.ListId, proposed.Item!, null, null,
+            current.Binding.PersonId, current.Binding.UserId, execution.FamilyId, ct);
         proposal.AddedItemId = added.ItemId;
         return Reply($"Añadí «{SingleLine(added.Name)}» a «{SingleLine(list)}».", ListUrl(proposal.ListId),
             [new(proposal.ListId, list)]);
@@ -286,10 +275,9 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (evidence is null || evidence.Count == 0) return true;
         var now = clock.GetUtcNow().UtcDateTime;
         if (evidence.Any(x => x.OfferExpiresAtUtc <= now)) return false;
-        var ids = evidence.Select(x => ListId.From(x.ListId)).ToArray();
-        var rows = await ShoppingLists(execution.FamilyId).Where(x => ids.Contains(x.Id))
-            .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
-        var names = rows.ToDictionary(x => x.Id.Value, x => x.Name);
+        var ids = evidence.Select(x => x.ListId).Distinct().ToArray();
+        var rows = await FindShoppingAsync(execution.FamilyId, ct, allowed: ids);
+        var names = rows.ToDictionary(x => x.Id, x => x.Name);
         if (evidence.Any(x => !names.TryGetValue(x.ListId, out var name)
             || x.DisplayName is not null && x.DisplayName != name)) return false;
         if (evidence.Any(x => x.RequiresListsRead))
@@ -299,23 +287,23 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         }
         foreach (var item in evidence.Where(x => x.ItemIds is { Count: > 0 }))
         {
-            var listId = ListId.From(item.ListId);
-            var expected = item.ItemIds!.Select(ListItemId.From).ToArray();
-            var present = await ShoppingLists(execution.FamilyId).Where(l => l.Id == listId).SelectMany(l => l.Items)
-                .CountAsync(p => expected.Contains(p.Id) && (!item.Purchased || p.Checked), ct);
+            var expected = item.ItemIds!.ToArray();
+            var present = await shopping.CountItemsAsync(execution.FamilyId, item.ListId, expected, item.Purchased, ct);
             if (present != expected.Length) return false;
         }
         return true;
     }
 
-    private IQueryable<SharedList> ShoppingLists(Guid familyId, string? requestedName = null)
-    {
-        var lists = db.Set<SharedList>();
-        // Keep all case-insensitive matches. A stored name is not a unique identifier.
-        var candidates = requestedName is null ? lists
-            : lists.FromSqlInterpolated($"SELECT * FROM shared_lists WHERE lower(name) = lower({requestedName.Trim()})");
-        return candidates.ForHouseholdGroup(FamilyId.From(familyId)).OfShoppingKind().Where(x => !x.IsArchived);
-    }
+    private ListsSession? ListsSession() => db.Database.CurrentTransaction is { } transaction
+        ? new ListsSession(db.Database.GetDbConnection(), transaction.GetDbTransaction()) : null;
+
+    private async Task<IReadOnlyList<ShoppingListSummary>> FindShoppingAsync(Guid familyId, CancellationToken ct,
+        string? exact = null, string? name = null, IReadOnlyCollection<Guid>? allowed = null, Guid? only = null,
+        int take = int.MaxValue) =>
+        await shopping.FindAsync(new ShoppingListQuery(familyId, exact, name, allowed, only, take), ListsSession(), ct);
+
+    private async Task<string?> ShoppingListNameAsync(Guid familyId, Guid listId, CancellationToken ct) =>
+        (await FindShoppingAsync(familyId, ct, only: listId, take: 1)).SingleOrDefault()?.Name;
 
     private static string Digest(string code) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
     private static string SingleLine(string value) => TelegramAnswerText.SingleLine(value).Replace('\u2028', ' ').Replace('\u2029', ' ');

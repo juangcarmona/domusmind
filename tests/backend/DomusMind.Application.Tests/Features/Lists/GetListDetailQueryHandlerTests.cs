@@ -1,9 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.GetListDetail;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Modules.MealPlanning.Contracts;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -12,21 +12,21 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class GetListDetailQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetListDetailQueryHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static GetListDetail.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new GetListDetailQueryHandler(
-            context, auth ?? new StubListAuthorizationService(), new NoMealPlanWeeks());
+        return new GetListDetail.Handler(
+            context, auth ?? new StubListAuthorizationService(), new StubListReferenceReader(), new NoMealPlanWeeks());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list)> SeedListAsync(
+    private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync(
         Action<SharedList>? configure = null)
     {
         var db = CreateDb();
@@ -45,7 +45,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListId.Should().Be(list.Id.Value);
@@ -65,7 +65,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Items.Should().HaveCount(3);
@@ -88,7 +88,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Items.Single().Checked.Should().BeTrue();
@@ -104,7 +104,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var item = result.Items.Single();
@@ -119,7 +119,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Items.Should().BeEmpty();
@@ -131,7 +131,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new GetListDetailQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetListDetail.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -146,7 +146,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = () => handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -160,7 +160,7 @@ public sealed class GetListDetailQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = () => handler.Handle(
-            new GetListDetailQuery(list.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
+            new GetListDetail.Query(list.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

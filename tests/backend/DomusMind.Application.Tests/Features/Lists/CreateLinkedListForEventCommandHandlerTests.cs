@@ -1,11 +1,10 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.CreateLinkedListForEvent;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Application.Tests.Features.Calendar;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,40 +12,42 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class CreateLinkedListForEventCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static CreateLinkedListForEventCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
-        StubListAuthorizationService? auth = null)
+    private static CreateLinkedListForEvent.Handler BuildHandler(
+        ListsDbContext? db = null,
+        StubListAuthorizationService? auth = null,
+        StubListReferenceReader? references = null)
     {
         var context = db ?? CreateDb();
-        return new CreateLinkedListForEventCommandHandler(
-            context, new EventLogWriter(context),
-            auth ?? new StubListAuthorizationService());
+        return new CreateLinkedListForEvent.Handler(
+            context, new StubListEventLogWriter(),
+            auth ?? new StubListAuthorizationService(),
+            references ?? new StubListReferenceReader());
     }
 
-    private static async Task<(DomusMindDbContext db, CalendarEvent calendarEvent, Guid familyId)> SeedEventAsync()
+    private static async Task<(ListsDbContext db, CalendarEvent calendarEvent, Guid familyId, StubListReferenceReader references)> SeedEventAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
         var calendarEvent = CalendarTestHelpers.MakeEvent(familyId, "Birthday Party", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7)));
-        db.Set<CalendarEvent>().Add(calendarEvent);
+        var references = new StubListReferenceReader();
+        references.Events[calendarEvent.Id.Value] = new(familyId.Value, calendarEvent.Title.Value);
         await db.SaveChangesAsync();
-        calendarEvent.ClearDomainEvents();
-        return (db, calendarEvent, familyId.Value);
+        return (db, calendarEvent, familyId.Value, references);
     }
 
     [Fact]
     public async Task Handle_CreatesLinkedList_WithDefaultName()
     {
-        var (db, evt, familyId) = await SeedEventAsync();
-        var handler = BuildHandler(db: db);
+        var (db, evt, familyId, references) = await SeedEventAsync();
+        var handler = BuildHandler(db: db, references: references);
 
         var result = await handler.Handle(
-            new CreateLinkedListForEventCommand(evt.Id.Value, familyId, null, Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(evt.Id.Value, familyId, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Name.Should().Be("Birthday Party checklist");
@@ -56,11 +57,11 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
     [Fact]
     public async Task Handle_CreatesLinkedList_WithCustomName()
     {
-        var (db, evt, familyId) = await SeedEventAsync();
-        var handler = BuildHandler(db: db);
+        var (db, evt, familyId, references) = await SeedEventAsync();
+        var handler = BuildHandler(db: db, references: references);
 
         var result = await handler.Handle(
-            new CreateLinkedListForEventCommand(evt.Id.Value, familyId, "Things to bring", Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(evt.Id.Value, familyId, "Things to bring", Guid.NewGuid()),
             CancellationToken.None);
 
         result.Name.Should().Be("Things to bring");
@@ -69,11 +70,11 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
     [Fact]
     public async Task Handle_PersistsListToDatabase()
     {
-        var (db, evt, familyId) = await SeedEventAsync();
-        var handler = BuildHandler(db: db);
+        var (db, evt, familyId, references) = await SeedEventAsync();
+        var handler = BuildHandler(db: db, references: references);
 
         var result = await handler.Handle(
-            new CreateLinkedListForEventCommand(evt.Id.Value, familyId, null, Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(evt.Id.Value, familyId, null, Guid.NewGuid()),
             CancellationToken.None);
 
         var saved = await db.Set<SharedList>()
@@ -90,7 +91,7 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new CreateLinkedListForEventCommand(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(Guid.NewGuid(), Guid.NewGuid(), null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -100,12 +101,12 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
     [Fact]
     public async Task Handle_CalendarEventFromDifferentFamily_ThrowsListException()
     {
-        var (db, evt, _) = await SeedEventAsync();
-        var handler = BuildHandler(db: db);
+        var (db, evt, _, references) = await SeedEventAsync();
+        var handler = BuildHandler(db: db, references: references);
 
         // Use a different familyId
         var act = async () => await handler.Handle(
-            new CreateLinkedListForEventCommand(evt.Id.Value, Guid.NewGuid(), null, Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(evt.Id.Value, Guid.NewGuid(), null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -115,12 +116,12 @@ public sealed class CreateLinkedListForEventCommandHandlerTests
     [Fact]
     public async Task Handle_AccessDenied_ThrowsListException()
     {
-        var (db, evt, familyId) = await SeedEventAsync();
+        var (db, evt, familyId, references) = await SeedEventAsync();
         var auth = new StubListAuthorizationService { CanAccess = false };
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = async () => await handler.Handle(
-            new CreateLinkedListForEventCommand(evt.Id.Value, familyId, null, Guid.NewGuid()),
+            new CreateLinkedListForEvent.Command(evt.Id.Value, familyId, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

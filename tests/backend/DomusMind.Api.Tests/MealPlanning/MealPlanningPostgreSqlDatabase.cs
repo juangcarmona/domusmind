@@ -1,5 +1,6 @@
 using DomusMind.Api.Tests.Languages;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Modules.MealPlanning.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -30,8 +31,12 @@ internal sealed class MealPlanningPostgreSqlDatabase : IAsyncDisposable
         await using (var core = CreateCore(connectionString))
             await core.Database.MigrateAsync();
         if (migrateModule)
+        {
             await using (var module = CreateModule(connectionString))
                 await module.Database.MigrateAsync();
+            await using (var lists = new ListsDbContext(ListsPersistence.Options(connectionString)))
+                await lists.Database.MigrateAsync();
+        }
         return new MealPlanningPostgreSqlDatabase(admin, name, connectionString);
     }
 

@@ -17,6 +17,6 @@ The event keeps its `DomusMind.Domain.MealPlanning.Events` namespace inside the 
 
 Persistence follows Inbox. `MealPlanningDbContext` opens its own connection from the `domusmind` connection string. `MealPlanningEventCommitParticipant` joins the core connection and transaction opened by `EventLogWriter`, saves the module aggregates, then the event-log rows and the dispatched reactions commit together. A failed reaction rolls both contexts back. A later unit of work in the same scope drops the finished transaction and joins the next one.
 
-Meal Planning needs the item count of the shopping list that the reaction creates. `IShoppingListItemCounter` is defined by the module and implemented by Infrastructure against the core lists tables until Lists exposes a port.
+Meal Planning needs the item count of the shopping list that the reaction creates. It reads it through the Lists port `IListItemCountReader`.
 
 The core migration removes the six EF mappings without dropping their tables. The module migration creates the schema and moves each table with `ALTER TABLE ... SET SCHEMA`, so rows, constraints and indexes move with it. The reverse migration returns the tables to `public`. A PostgreSQL test exercises Up and Down with rows in all six tables and checks the foreign keys.

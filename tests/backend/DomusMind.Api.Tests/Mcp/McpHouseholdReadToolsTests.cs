@@ -1,13 +1,10 @@
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
-using DomusMind.Application.Features.Lists.GetListDetail;
-using DomusMind.Application.Features.Lists;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Contracts.Family;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Contracts.Tasks;
@@ -162,7 +159,7 @@ public sealed class McpHouseholdReadToolsTests
             CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    private sealed class HouseholdReadDispatcher : IQueryDispatcher, IMealPlanQueries
+    private sealed class HouseholdReadDispatcher : IQueryDispatcher, IListQueries, IMealPlanQueries
     {
         public Task<GetMealPlanResponse> GetMealPlanByWeekAsync(Guid familyId, DateOnly weekStart,
             Guid requestedByUserId, CancellationToken cancellationToken) =>
@@ -180,9 +177,6 @@ public sealed class McpHouseholdReadToolsTests
         {
             object response = query switch
             {
-                GetFamilyListsQuery => new GetFamilyListsResponse([
-                    new ListSummary(ListId, "Groceries", "Shopping", null, null, 1)]),
-                GetListDetailQuery detail => Detail(detail),
                 GetFamilyQuery => Family,
                 GetRoutinesByFamilyQuery => new RoutineListResponse([
                     new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]),
@@ -191,9 +185,16 @@ public sealed class McpHouseholdReadToolsTests
             return Task.FromResult((TResponse)response);
         }
 
-        private GetListDetailResponse Detail(GetListDetailQuery query)
+        public Task<GetFamilyListsResponse> GetFamilyListsAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => Task.FromResult(new GetFamilyListsResponse([
+                new ListSummary(ListId, "Groceries", "Shopping", null, null, 1)]));
+
+        public Task<GetListDetailResponse> GetListDetailAsync(Guid listId, Guid requestedByUserId,
+            Guid? expectedFamilyId, CancellationToken cancellationToken) => Task.FromResult(Detail(expectedFamilyId));
+
+        private GetListDetailResponse Detail(Guid? expectedFamilyId)
         {
-            ExpectedDetailFamilyId = query.ExpectedFamilyId;
+            ExpectedDetailFamilyId = expectedFamilyId;
             if (MissingList)
                 throw new ListException(ListErrorCode.ListNotFound, "synthetic list detail");
             return new GetListDetailResponse(

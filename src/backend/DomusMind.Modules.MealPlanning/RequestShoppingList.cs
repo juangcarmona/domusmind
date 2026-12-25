@@ -5,6 +5,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.MealPlanning.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -41,13 +42,13 @@ internal static class RequestShoppingList
         private readonly MealPlanningDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
-        private readonly IShoppingListItemCounter _listItems;
+        private readonly IListItemCountReader _listItems;
 
         public RequestShoppingListCommandHandler(
             MealPlanningDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
-            IShoppingListItemCounter listItems)
+            IListItemCountReader listItems)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
@@ -89,7 +90,7 @@ internal static class RequestShoppingList
             await _eventLogWriter.WriteAsync([plan], cancellationToken);
             plan.ClearDomainEvents();
 
-            var itemCount = await _listItems.CountItemsAsync(listId, cancellationToken);
+            var itemCount = await _listItems.CountAsync(listId, cancellationToken);
 
             return new RequestShoppingListResponse(
                 plan.Id.Value,

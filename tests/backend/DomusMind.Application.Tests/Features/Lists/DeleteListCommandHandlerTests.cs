@@ -1,10 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.DeleteList;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,22 +11,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class DeleteListCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static DeleteListCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static DeleteList.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new DeleteListCommandHandler(
-            context, new EventLogWriter(context),
+        return new DeleteList.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list)> SeedListAsync(
+    private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync(
         Action<SharedList>? configure = null)
     {
         var db = CreateDb();
@@ -46,7 +45,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new DeleteListCommand(list.Id.Value, Guid.NewGuid()),
+            new DeleteList.Command(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Should().BeTrue();
@@ -59,7 +58,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new DeleteListCommand(list.Id.Value, Guid.NewGuid()),
+            new DeleteList.Command(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var remaining = await db.Set<SharedList>().CountAsync();
@@ -77,7 +76,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new DeleteListCommand(list.Id.Value, Guid.NewGuid()),
+            new DeleteList.Command(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Should().BeTrue();
@@ -97,7 +96,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new DeleteListCommand(list.Id.Value, Guid.NewGuid()),
+            new DeleteList.Command(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var remaining = await db.Set<SharedList>()
@@ -112,7 +111,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = async () => await handler.Handle(
-            new DeleteListCommand(Guid.NewGuid(), Guid.NewGuid()),
+            new DeleteList.Command(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -127,7 +126,7 @@ public sealed class DeleteListCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = async () => await handler.Handle(
-            new DeleteListCommand(list.Id.Value, Guid.NewGuid()),
+            new DeleteList.Command(list.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

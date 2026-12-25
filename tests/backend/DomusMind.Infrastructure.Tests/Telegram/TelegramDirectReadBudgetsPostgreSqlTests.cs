@@ -20,7 +20,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await using var db = f.Open();
         var seeded = await db.Lists.SingleAsync(item => item.Id == ListId.From(h.SharedListId));
         seeded.Archive(f.Clock.Now.UtcDateTime);
-        await db.SaveChangesAsync();
+        await db.SaveListsAsync();
         Assert.Contains("No hay listas compartidas activas", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 111));
 
         await using var assetDb = f.OpenAssets();
@@ -57,8 +57,9 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var hidden = ShoppingList(f, "COMPRA PRIVADA");
         hidden.AddItem(ListItemId.New(), ListItemName.Create("PRODUCTO PRIVADO"), null, null, f.Clock.Now.UtcDateTime);
         db.Lists.AddRange(weekly, hidden);
-        db.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+        db.ListsContext.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
         await db.SaveChangesAsync();
+        await db.SaveListsAsync();
 
         var reply = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 100);
         Assert.Contains("Compra semanal", reply);
@@ -71,7 +72,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         Assert.DoesNotContain("/lists", reply);
 
         AddProducts(f, weekly, 41, 70);
-        await db.SaveChangesAsync();
+        await db.SaveListsAsync();
         var partial = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 101);
         Assert.Equal(63, ProductLines(partial));
         Assert.Contains("Vista parcial", partial);
@@ -111,6 +112,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         AddProducts(f, weekly, 1, 40);
         db.Lists.Add(weekly);
         await db.SaveChangesAsync();
+        await db.SaveListsAsync();
 
         var reply = await AskAsync(harness, "@fixture_bot ¿Qué falta por comprar?", 100);
         Assert.Equal(19, ProductLines(reply));

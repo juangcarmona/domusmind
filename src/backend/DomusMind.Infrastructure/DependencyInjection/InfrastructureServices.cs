@@ -49,9 +49,9 @@ public static class InfrastructureServices
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
-        services.AddScoped<DomusMind.Modules.MealPlanning.IShoppingListItemCounter, ShoppingListItemCounter>();
         services.AddScoped<IAssetReader, AssetReader>();
         services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
+        services.AddScoped<DomusMind.Modules.Lists.IListReferenceReader, ListReferenceReader>();
         services.AddOptions<McpConfirmedWriteOptions>()
             .Bind(configuration.GetSection(McpConfirmedWriteOptions.SectionName))
             .Validate(o => o.ApprovalLifetimeSeconds is >= 60 and <= 3600)

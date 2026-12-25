@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using System.Data.Common;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -152,7 +153,7 @@ public sealed class TelegramShoppingPostgreSqlTests
             var id = ListId.From(list);
             var row = await db.Lists.SingleAsync(x => x.Id == id);
             row.Archive(h.Fixture.Clock.Now.UtcDateTime);
-            await db.SaveChangesAsync();
+            await db.SaveListsAsync();
         }
         var sends = h.Fixture.Messages.Sent.Count;
         await h.Deliver(ambiguous);
@@ -236,8 +237,11 @@ public sealed class TelegramShoppingPostgreSqlTests
         var original = await Snapshot();
         await using (var db = f.Open())
         {
+            // Rolling core back needs the Documents tables in public again, then they return.
+            await db.Docs().GetService<IMigrator>().MigrateAsync("0");
             await db.GetService<IMigrator>().MigrateAsync("20261222000359_ObserveAdmittedDocumentIndexes");
             await db.Database.MigrateAsync();
+            await db.Docs().Database.MigrateAsync();
         }
         Assert.Equal(original, await Snapshot());
         await scenario.SetConsent(false);
@@ -318,8 +322,9 @@ public sealed class TelegramShoppingPostgreSqlTests
             var list = SharedList.Create(ListId.New(), FamilyId.From(Fixture.FamilyId), ListName.Create(name),
                 ListKind.Create(kind), null, null, null, Fixture.Clock.Now.UtcDateTime);
             db.Lists.Add(list);
-            if (privateList) db.Entry(list).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+            if (privateList) db.ListsContext.Entry(list).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
             await db.SaveChangesAsync();
+            await db.SaveListsAsync();
             return list.Id.Value;
         }
 

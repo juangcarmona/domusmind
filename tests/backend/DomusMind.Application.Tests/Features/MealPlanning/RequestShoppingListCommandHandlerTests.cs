@@ -3,6 +3,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.MealPlanning.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -77,8 +78,8 @@ public sealed class RequestShoppingListCommandHandlerTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private sealed class FixedItemCounter : IShoppingListItemCounter
+    private sealed class FixedItemCounter : IListItemCountReader
     {
-        public Task<int> CountItemsAsync(Guid shoppingListId, CancellationToken cancellationToken) => Task.FromResult(0);
+        public Task<int> CountAsync(Guid listId, CancellationToken cancellationToken) => Task.FromResult(0);
     }
 }

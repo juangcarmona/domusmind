@@ -17,13 +17,18 @@ internal static class TelegramSharedInterceptors
 
     internal static IInterceptor[] Shared { get; } = [new Commands(), new Transactions(), new Saves()];
 
-    internal static void Register(string connection, params IInterceptor[] interceptors) => Routes[connection] = interceptors;
-    internal static void Unregister(string connection) => Routes.TryRemove(connection, out _);
+    // Npgsql drops the password from a live connection's string, so a context joined to another connection (a module
+    // context on the core transaction) reports a different string than the one registered. Route without the password.
+    private static string Key(string connection) =>
+        new Npgsql.NpgsqlConnectionStringBuilder(connection) { Password = null }.ConnectionString;
+
+    internal static void Register(string connection, params IInterceptor[] interceptors) => Routes[Key(connection)] = interceptors;
+    internal static void Unregister(string connection) => Routes.TryRemove(Key(connection), out _);
 
     private static IEnumerable<T> For<T>(DbContext? context) where T : class
     {
         var connection = context?.Database.GetConnectionString();
-        return connection is not null && Routes.TryGetValue(connection, out var set) ? set.OfType<T>() : [];
+        return connection is not null && Routes.TryGetValue(Key(connection), out var set) ? set.OfType<T>() : [];
     }
 
     private sealed class Commands : DbCommandInterceptor

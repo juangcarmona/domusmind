@@ -3,7 +3,5 @@
 Auth
 Calendar
 Chats
-Documents
 Family
-Lists
 Tasks

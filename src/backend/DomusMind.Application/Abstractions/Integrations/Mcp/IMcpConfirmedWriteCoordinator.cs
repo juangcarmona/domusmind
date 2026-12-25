@@ -1,4 +1,4 @@
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using System.Text.Json.Serialization;
 
 namespace DomusMind.Application.Abstractions.Integrations.Mcp;

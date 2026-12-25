@@ -6,11 +6,7 @@ using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists;
-using DomusMind.Contracts.Lists;
-using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using Microsoft.EntityFrameworkCore;
@@ -25,32 +21,35 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
 {
     private const string OperationNamespace = "mcp:list_item_add:v1";
     private readonly DomusMindDbContext _db;
-    private readonly ICommandDispatcher _commands;
+    private readonly IListWriter _listWriter;
     private readonly IFamilyAuthorizationService _familyAuthorization;
     private readonly IAuthUserRepository _users;
     private readonly IListChangePublisher _listChanges;
     private readonly TimeProvider _clock;
     private readonly McpConfirmedWriteOptions _options;
     private readonly ILogger<ConfirmedWriteCoordinator> _logger;
+    private readonly IListPresenceReader _lists;
 
     public ConfirmedWriteCoordinator(
         DomusMindDbContext db,
-        ICommandDispatcher commands,
+        IListWriter listWriter,
         IFamilyAuthorizationService familyAuthorization,
         IAuthUserRepository users,
         IListChangePublisher listChanges,
         TimeProvider clock,
         IOptions<McpConfirmedWriteOptions> options,
-        ILogger<ConfirmedWriteCoordinator> logger)
+        ILogger<ConfirmedWriteCoordinator> logger,
+        IListPresenceReader lists)
     {
         _db = db;
-        _commands = commands;
+        _listWriter = listWriter;
         _familyAuthorization = familyAuthorization;
         _users = users;
         _listChanges = listChanges;
         _clock = clock;
         _options = options.Value;
         _logger = logger;
+        _lists = lists;
     }
 
     public async Task<McpConfirmedWriteOutcome> ExecuteListItemAddAsync(
@@ -215,15 +214,14 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         AddItemToListResponse result;
         try
         {
-            result = await _commands.Dispatch(
-                new AddItemToListCommand(
-                    request.ListId,
-                    request.Name.Trim(),
-                    NormalizeOptional(request.Quantity),
-                    NormalizeOptional(request.Note),
-                    null,
-                    request.UserId,
-                    request.HouseholdId),
+            result = await _listWriter.AddItemAsync(
+                request.ListId,
+                request.Name.Trim(),
+                NormalizeOptional(request.Quantity),
+                NormalizeOptional(request.Note),
+                null,
+                request.UserId,
+                request.HouseholdId,
                 cancellationToken);
         }
         catch (ListException exception)
@@ -315,9 +313,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
              !string.Equals(context.ClientId, approval.ClientId, StringComparison.Ordinal) ||
              context.HouseholdId != approval.FamilyId))
             return Error("AUTHORIZATION_DENIED", "The approval grant is no longer valid.");
-        if (!await _db.Lists.AsNoTracking().AnyAsync(
-                x => x.Id == ListId.From(approval.ListId) && x.FamilyId == FamilyId.From(approval.FamilyId),
-                cancellationToken))
+        if (!await _lists.ExistsInFamilyAsync(approval.FamilyId, approval.ListId, cancellationToken))
             return Error("AUTHORIZATION_DENIED", "The target list is outside the granted household.");
 
         var now = UtcNow();
@@ -419,7 +415,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         {
             var result = idempotency.ResultJson is null
                 ? null
-                : JsonSerializer.Deserialize<DomusMind.Contracts.Lists.AddItemToListResponse>(idempotency.ResultJson);
+                : JsonSerializer.Deserialize<DomusMind.Modules.Lists.Contracts.AddItemToListResponse>(idempotency.ResultJson);
             return result is null
                 ? Error("OPERATION_STATUS_UNKNOWN", "The completed operation result is unavailable.")
                 : new McpConfirmedWriteOutcome(

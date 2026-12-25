@@ -1,3 +1,4 @@
+using DomusMind.Modules.Lists;
 using Microsoft.Extensions.Configuration;
 using DomusMind.Modules.Inbox;
 using DomusMind.Modules.MealPlanning;
@@ -20,6 +21,7 @@ using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Operation;
+using DomusMind.Modules.Documents;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +87,17 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
+        services.AddDocumentsModule(new ConfigurationBuilder().Build());
+        services.AddDocumentsPersistence(provider => provider.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection());
+        services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentWriteLock, DomusMind.Infrastructure.Documents.DocumentWriteLock>();
+        services.AddListsHandlers();
+        services.AddDbContext<DomusMind.Modules.Lists.Persistence.ListsDbContext>(options =>
+        {
+            DomusMind.Modules.Lists.Persistence.ListsPersistence.Configure(options, fixture._connection);
+            options.AddInterceptors(TelegramSharedInterceptors.Shared);
+        });
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
+            DomusMind.Modules.Lists.Persistence.ListsEventCommitParticipant>();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());

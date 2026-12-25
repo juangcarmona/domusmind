@@ -1,10 +1,8 @@
-using DomusMind.Api.Controllers;
-using DomusMind.Api.Realtime;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Lists;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 
 namespace DomusMind.Api.Tests.Realtime;
 
@@ -26,19 +24,15 @@ public sealed class ListChangeNotifierTests
     }
 
     [Fact]
-    public async Task StreamListChanges_WhenFamilyAccessIsDenied_ReturnsForbiddenBeforeStreaming()
+    public async Task Stream_WhenFamilyAccessIsDenied_ReturnsForbiddenBeforeStreaming()
     {
         var context = new DefaultHttpContext();
-        var controller = new ListsController(
-            new StubCurrentUser(Guid.NewGuid()),
-            new ListChangeNotifier())
-        {
-            ControllerContext = new ControllerContext { HttpContext = context },
-        };
-
-        await controller.StreamListChanges(
+        await StreamListChanges.Stream(
             Guid.NewGuid(),
+            context,
+            new StubCurrentUser(Guid.NewGuid()),
             new DenyingQueryDispatcher(),
+            new ListChangeNotifier(),
             CancellationToken.None);
 
         Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);

@@ -1,9 +1,8 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.AddItemToList;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,22 +10,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class AddItemToListCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static AddItemToListCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static AddItemToList.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new AddItemToListCommandHandler(
-            context, new EventLogWriter(context),
+        return new AddItemToList.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list)> SeedListAsync()
+    private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
@@ -44,7 +43,7 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Milk", "2L", "whole milk", null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Milk", "2L", "whole milk", null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ItemId.Should().NotBeEmpty();
@@ -63,7 +62,7 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Eggs", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Eggs", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         var savedList = await db.Set<SharedList>()
@@ -80,10 +79,10 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Bread", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Bread", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
         var result = await handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Butter", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Butter", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Order.Should().Be(2);
@@ -98,7 +97,7 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new AddItemToListCommand(list.Id.Value, name, null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, name, null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -112,7 +111,7 @@ public sealed class AddItemToListCommandHandlerTests
         var missingListId = Guid.NewGuid();
 
         var act = () => handler.Handle(
-            new AddItemToListCommand(missingListId, "Item", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(missingListId, "Item", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -127,7 +126,7 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = () => handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Item", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Item", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -142,7 +141,7 @@ public sealed class AddItemToListCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = () => handler.Handle(
-            new AddItemToListCommand(
+            new AddItemToList.Command(
                 list.Id.Value,
                 "Item",
                 null,
@@ -161,10 +160,10 @@ public sealed class AddItemToListCommandHandlerTests
     {
         var (db, list) = await SeedListAsync();
         var eventLog = new StubListEventLogWriter();
-        var handler = new AddItemToListCommandHandler(db, eventLog, new StubListAuthorizationService());
+        var handler = new AddItemToList.Handler(db, eventLog, new StubListAuthorizationService());
 
         await handler.Handle(
-            new AddItemToListCommand(list.Id.Value, "Tomatoes", null, null, null, Guid.NewGuid()),
+            new AddItemToList.Command(list.Id.Value, "Tomatoes", null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         eventLog.WrittenEvents.Should().HaveCount(1);
