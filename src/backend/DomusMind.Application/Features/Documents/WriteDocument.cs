@@ -3,7 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.HouseholdAssets;
+using DomusMind.Modules.HouseholdAssets.Contracts;
 using Microsoft.EntityFrameworkCore;
 using static DomusMind.Application.Features.Documents.DocumentWriteInputs;
 
@@ -28,7 +28,7 @@ public sealed record RevokeDocumentTelegramSearchCommand(Guid FamilyId, Guid Use
     : ICommand<DocumentModel>;
 
 public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
-    IDocumentStorage storage, IEventLogWriter events, TimeProvider time, IngestDocumentPdf pdf)
+    IDocumentStorage storage, IEventLogWriter events, TimeProvider time, IngestDocumentPdf pdf, IAssetReader assets)
     : ICommandHandler<RegisterPdfCommand, DocumentModel>,
       ICommandHandler<RegisterDocumentReferenceCommand, DocumentModel>,
       ICommandHandler<ReplaceDocumentPdfCommand, DocumentModel>,
@@ -142,9 +142,7 @@ public sealed class WriteDocument(IDomusMindDbContext db, DocumentAccess access,
         RequireVersion(document, command.ExpectedVersion);
         if (command.AssetId is { } assetId)
         {
-            var id = AssetId.From(assetId);
-            var active = await db.Set<Asset>().AsNoTracking()
-                .AnyAsync(asset => asset.Id == id && asset.FamilyId == document.FamilyId && !asset.IsArchived, ct);
+            var active = await assets.IsActiveAsync(command.FamilyId, assetId, ct);
             if (!active) throw new DocumentException(404, "document_asset_not_available");
         }
         document.AssociateAsset(command.AssetId, time.GetUtcNow().UtcDateTime);

@@ -1,3 +1,6 @@
+using DomusMind.Modules.HouseholdAssets.Contracts;
+using DomusMind.Modules.HouseholdAssets;
+using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
@@ -34,6 +37,9 @@ public static class InfrastructureServices
         services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalExecutor, DomusMind.Infrastructure.Inbox.InboxProposalExecutor>();
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
+        services.AddDbContext<HouseholdAssetsDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection(),
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)));
 
         services.AddScoped<IDomusMindDbContext>(sp =>
             sp.GetRequiredService<DomusMindDbContext>());
@@ -42,6 +48,8 @@ public static class InfrastructureServices
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
+        services.AddScoped<IAssetReader, AssetReader>();
+        services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
         services.AddOptions<McpConfirmedWriteOptions>()
             .Bind(configuration.GetSection(McpConfirmedWriteOptions.SectionName))
             .Validate(o => o.ApprovalLifetimeSeconds is >= 60 and <= 3600)

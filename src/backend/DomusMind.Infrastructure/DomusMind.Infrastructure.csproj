@@ -9,6 +9,8 @@
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets\DomusMind.Modules.HouseholdAssets.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets.Contracts\DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

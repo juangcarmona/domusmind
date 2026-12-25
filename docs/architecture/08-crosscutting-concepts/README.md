@@ -323,7 +323,7 @@ Work that starts at a local time on behalf of no request: the work triggers of t
 
 ## Architecture enforcement
 
-Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, today on the `Languages` and `Setup` modules, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.
+Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, on the moved module assemblies, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.
 
 ## Production identity
 

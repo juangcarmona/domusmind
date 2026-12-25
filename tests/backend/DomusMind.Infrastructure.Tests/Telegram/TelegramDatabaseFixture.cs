@@ -80,7 +80,10 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
+        services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
+        services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
         services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
@@ -156,6 +159,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public DomusMindDbContext Open() => new(Options);
+    public DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext OpenAssets() => new(
+        new DbContextOptionsBuilder<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>()
+            .UseNpgsql(_connection).Options);
     public async Task<T> Send<T>(ICommand<T> command)
     {
         await using var scope = Services.CreateAsyncScope();

@@ -152,7 +152,9 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         car.UpdateDetails(car.Name, car.Category, null, null, "SYNTHETIC-SERIAL-NOT-DISCLOSED");
         var archived = Asset.Create(AssetId.New(), family, "ARCHIVED-SYNTHETIC-ASSET", "Property");
         archived.Archive();
-        db.Set<Asset>().AddRange(car, archived);
+        await using var assetDb = f.OpenAssets();
+        assetDb.Set<Asset>().AddRange(car, archived);
+        await assetDb.SaveChangesAsync();
         db.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
         var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
             RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),

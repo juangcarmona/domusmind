@@ -4,6 +4,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.HouseholdAssets.Persistence;
+using DomusMind.Domain.HouseholdAssets;
 using EventLogRecord = DomusMind.Infrastructure.Persistence.EventLogEntry;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -13,17 +15,20 @@ namespace DomusMind.Infrastructure.Events;
 public sealed class EventLogWriter : IEventLogWriter
 {
     private readonly DomusMindDbContext _dbContext;
+    private readonly HouseholdAssetsDbContext? _assets;
     private readonly IDomainEventDispatcher? _domainEventDispatcher;
     private readonly IEnumerable<IEventLogCommitParticipant> _participants;
 
     public EventLogWriter(
         DomusMindDbContext dbContext,
         IDomainEventDispatcher? domainEventDispatcher = null,
-        IEnumerable<IEventLogCommitParticipant>? participants = null)
+        IEnumerable<IEventLogCommitParticipant>? participants = null,
+        HouseholdAssetsDbContext? assets = null)
     {
         _dbContext = dbContext;
         _domainEventDispatcher = domainEventDispatcher;
         _participants = participants ?? [];
+        _assets = assets;
     }
 
     public async Task WriteAsync(
@@ -59,6 +64,11 @@ public sealed class EventLogWriter : IEventLogWriter
                 foreach (var participant in activeParticipants)
                     await participant.SaveAsync(_dbContext.Database.GetDbConnection(),
                         current.GetDbTransaction(), cancellationToken);
+            }
+            if (aggregates.Any(aggregate => aggregate is Asset or AssetLocation))
+            {
+                if (_assets is null) throw new InvalidOperationException("HouseholdAssetsDbContext is required for asset events.");
+                await _assets.SaveChangesAsync(cancellationToken);
             }
             _dbContext.EventLog.AddRange(entries);
             await _dbContext.SaveChangesAsync(cancellationToken);
