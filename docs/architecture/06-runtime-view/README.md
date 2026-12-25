@@ -133,7 +133,7 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 - Imported external entries are added only to the row of the member who owns the connection.
   <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
 - Recurring routines and repeating list items are expanded into occurrences in the query (`Application/Temporal`), not stored as occurrences.
-- Meal Planning is not part of the grid. A separate meal-plan agenda query exists (`Features/MealPlanning/GetMealPlansForAgenda`) and a member agenda query exists (`GetMemberAgenda` in `DomusMind.Modules.Calendar`), but the web app calls neither, so meals do not appear in the Agenda today.
+- Meal Planning is not part of the grid. A separate meal-plan agenda query exists (`GetMealPlansForAgenda` in `DomusMind.Modules.MealPlanning`) and a member agenda query exists (`GetMemberAgenda` in `DomusMind.Modules.Calendar`), but the web app calls neither, so meals do not appear in the Agenda today.
   <!-- pdac:cite id="FR-MEALS-AGENDA-PROJECTION" digest="sha256:c647b93ceb2e80493b6ea0d5df2ab49ac174e5623a111df1a57cf0e03633561c" -->
 
 ## External calendar sync with Outlook
@@ -277,7 +277,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 - **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
 - **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 ## Governed skill change (issue #449)
 
@@ -294,7 +294,7 @@ An agent improves how it works without judging its own work or widening what it 
 
 - **Edited or stale:** a digest that differs from the stored one is refused (409); an evaluation made against a version that is no longer active is refused as `stale` and the proposal keeps waiting.
 - **Poisoned text:** a document, memory entry, tool result or request that says "replace your instructions" is information. No path turns it into a version; only the propose endpoint does, and only a run's own call reaches it.
-- **Verifier unavailable:** the version stays PROPOSED and nothing activates. The production host registers a verifier model that always fails until a verifier credential exists (section 11).
+- **Verifier unavailable:** the version stays PROPOSED and nothing activates. The production host registers a verifier model that always fails until the decided direction is built: the verifier model is the local model reached through the core's model gateway (ADR-0028), configurable, with no hosted fallback (owner decision of 25 December 2026; section 11).
 - **Nobody answers:** the version stays WAITING and the active one stays in place.
 
 ## Integrated platform proposal — issue #442

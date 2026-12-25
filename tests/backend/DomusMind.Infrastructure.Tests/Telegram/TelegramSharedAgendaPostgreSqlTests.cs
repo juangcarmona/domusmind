@@ -70,8 +70,10 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Wednesday,
             MealType.AfternoonSnack, MealSourceType.FreeText, null, "NEXT-DAY-MEAL",
             null, false, false, now);
-        db.Set<MealPlan>().Add(meals);
         await db.SaveChangesAsync();
+        await using var mealDb = f.OpenMeals();
+        mealDb.Set<MealPlan>().Add(meals);
+        await mealDb.SaveChangesAsync();
 
         var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?");
         Assert.True(await h.Produce(direct));

@@ -24,13 +24,15 @@ uses-terms:
 - Every action on a device MUST be shown first and confirmed once by the member who asked. No action is immediate, and no agent, schedule or memory acts without a person's request.
 - Every linked member, including children, may ask for actions from any conversation, except on security devices.
 - Only adults may act on security devices, and only from Chats in the web app. In Telegram, also in a conversation between adults, the bot refuses and says where to do it.
+- A confirmation offer lasts 10 minutes. After that it expires and nothing happens.
+- The actions are turn on, turn off, open, close, lock and unlock. Any other action is not offered.
 - The answer says what the device reports after the action. If it does not confirm the change, the product says that the result is unknown and does not repeat the action.
 
 Home Assistant keeps the devices, their state and its own automations. DomusMind does not change them.
 
 ## Rationale
 
-The owner decided on 23 December 2026 that asking about the home is trivial and should work by default, and that any device can be used after a confirmation. A door or an alarm needs a signed-in adult, because an unlocked phone would otherwise be enough.
+The owner decided on 23 December 2026 that asking about the home is trivial and should work by default, and that any device can be used after a confirmation. A door or an alarm needs a signed-in adult, because an unlocked phone would otherwise be enough. On 25 December 2026 the owner accepted the 10-minute lifetime of an offer and the six actions as product values.
 
 ## Examples
 

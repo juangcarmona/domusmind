@@ -2,6 +2,9 @@ using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Lists;
 using Microsoft.Extensions.Configuration;
 using DomusMind.Modules.Inbox;
+using DomusMind.Modules.MealPlanning;
+using DomusMind.Modules.MealPlanning.Contracts;
+using DomusMind.Modules.MealPlanning.Persistence;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -106,6 +109,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             DomusMind.Modules.Calendar.Persistence.CalendarEventCommitParticipant>();
         services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader, DomusMind.Infrastructure.Persistence.CalendarHouseholdReader>();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
+        services.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());
+        services.AddScoped<IMealPlanAgendaReader, MealPlanAgendaReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
         services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
             options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
@@ -190,6 +196,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext OpenAssets() => new(
         new DbContextOptionsBuilder<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>()
             .UseNpgsql(_connection).Options);
+    public MealPlanningDbContext OpenMeals() => new(MealPlanningPersistence.Options(_connection));
     public async Task<T> Send<T>(ICommand<T> command)
     {
         await using var scope = Services.CreateAsyncScope();

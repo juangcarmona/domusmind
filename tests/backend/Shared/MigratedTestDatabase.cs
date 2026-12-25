@@ -4,6 +4,7 @@ using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Modules.Calendar;
+using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.Extensions.Configuration;
@@ -61,7 +62,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             var listsModule = typeof(ListsModule).Assembly.ManifestModule.ModuleVersionId;
             var calendarModule = typeof(CalendarModule).Assembly.ManifestModule.ModuleVersionId;
             var responsibilitiesModule = typeof(ResponsibilitiesDbContext).Assembly.ManifestModule.ModuleVersionId;
-            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{documentsModule}:{listsModule}:{calendarModule}:{responsibilitiesModule}")))[..16].ToLowerInvariant();
+            var mealsModule = typeof(MealPlanningModule).Assembly.ManifestModule.ModuleVersionId;
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{documentsModule}:{listsModule}:{calendarModule}:{responsibilitiesModule}:{mealsModule}")))[..16].ToLowerInvariant();
             // The advisory lock also serializes other test processes that share this server.
             await using var lockConnection = new NpgsqlConnection(admin);
             await lockConnection.OpenAsync();
@@ -109,6 +111,11 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             await CalendarModule.MigrateCalendarAsync(provider, CancellationToken.None);
         await using (var responsibilities = new ResponsibilitiesDbContext(ResponsibilitiesPersistence.Options(connection)))
             await responsibilities.Database.MigrateAsync();
+        var mealServices = new ServiceCollection();
+        mealServices.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());
+        await using (var mealProvider = mealServices.BuildServiceProvider())
+            await MealPlanningModule.MigrateMealPlanningAsync(mealProvider, CancellationToken.None);
         NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
         await ExecuteAsync(control, $"ALTER DATABASE \"{scratch}\" RENAME TO \"{name}\"");
     }

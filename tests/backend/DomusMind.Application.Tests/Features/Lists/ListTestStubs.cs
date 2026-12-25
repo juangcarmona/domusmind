@@ -29,15 +29,6 @@ internal sealed class StubListEventLogWriter : IEventLogWriter
     }
 }
 
-internal sealed class StubListReferenceReader : DomusMind.Modules.Lists.IListReferenceReader
-{
-    public Dictionary<Guid, DateOnly> MealPlanWeeks { get; } = [];
-
-    public Task<DateOnly?> FindMealPlanWeekStartAsync(Guid familyId, Guid mealPlanId,
-        CancellationToken cancellationToken)
-        => Task.FromResult<DateOnly?>(MealPlanWeeks.TryGetValue(mealPlanId, out var week) ? week : null);
-}
-
 /// <summary>Knows the Plans a test registers; the Lists module reads Plans only through the Calendar port.</summary>
 internal sealed class StubCalendarPlanReader : DomusMind.Modules.Calendar.Contracts.ICalendarPlanReader
 {

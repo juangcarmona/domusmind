@@ -8,8 +8,8 @@ Calendar now lives in `DomusMind.Modules.Calendar` with its public ports and tra
 
 ## Migrations
 
-- Core `MIGRATION_CORE`: releases EF ownership of the seven tables; the body is a deliberate no-op and no row is dropped.
-- Module `MIGRATION_MODULE`: creates schema `calendar` and moves `calendar_events`, `calendar_subscriptions`, `calendar_timeline_notes`, `external_calendar_connections`, `external_calendar_feeds`, `external_calendar_entries` and `external_calendar_oauth_transactions` with `ALTER TABLE ... SET SCHEMA`; Down moves them back in reverse order.
+- Core `20261225222259_MoveCalendarToCalendarModule`: releases EF ownership of the seven tables; the body is a deliberate no-op and no row is dropped.
+- Module `20261225214908_MoveCalendarToCalendarSchema`: creates schema `calendar` and moves `calendar_events`, `calendar_subscriptions`, `calendar_timeline_notes`, `external_calendar_connections`, `external_calendar_feeds`, `external_calendar_entries` and `external_calendar_oauth_transactions` with `ALTER TABLE ... SET SCHEMA`; Down moves them back in reverse order.
 
 ## What changed outside the module
 

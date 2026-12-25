@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Lists;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Lists.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -40,16 +41,16 @@ internal static class GetListDetail
     {
         private readonly ListsDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
-        private readonly IListReferenceReader _references;
         private readonly ICalendarPlanReader _plans;
+        private readonly IMealPlanWeekReader _mealPlanWeeks;
 
         public Handler(
             ListsDbContext dbContext,
             IFamilyAuthorizationService authorizationService,
-            IListReferenceReader references,
+            IMealPlanWeekReader mealPlanWeeks,
             ICalendarPlanReader plans)
         {
-            _references = references;
+            _mealPlanWeeks = mealPlanWeeks;
             _plans = plans;
             _dbContext = dbContext;
             _authorizationService = authorizationService;
@@ -107,7 +108,7 @@ internal static class GetListDetail
 
             if (list.LinkedEntityType == "MealPlan" && list.LinkedEntityId is { } mealPlanId)
             {
-                linkedMealPlanWeekStart = await _references.FindMealPlanWeekStartAsync(list.FamilyId.Value, mealPlanId, cancellationToken);
+                linkedMealPlanWeekStart = await _mealPlanWeeks.FindWeekStartAsync(list.FamilyId.Value, mealPlanId, cancellationToken);
             }
 
             return new GetListDetailResponse(

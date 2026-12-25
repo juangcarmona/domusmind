@@ -37,7 +37,7 @@ Every handler filters by household; the Agenda source refuses a record that is n
 
 ## Gaps
 
-Listed in `docs/architecture/11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452`: no delivery channel, no web screen, only daily schedules and one job, no push to the person responsible, no live model run, retention, the transaction decorator.
+Listed in `docs/architecture/11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452`: no delivery channel (the owner decided on 25 December 2026 that results are delivered in the internal chat and in Telegram; implementation pending), no web screen, only daily schedules and one job, no push to the person responsible, no live model run, retention, the transaction decorator.
 
 ## Operator steps
 

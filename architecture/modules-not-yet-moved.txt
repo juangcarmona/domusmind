@@ -3,5 +3,4 @@
 Auth
 Chats
 Family
-MealPlanning
 Tasks

@@ -6,7 +6,7 @@
 
 A new trigger SHALL be saved disabled. A preview SHALL show the next occurrences of a schedule and time zone and SHALL NOT create an occurrence, queue work or call a model. Changing the job, schedule or time zone of a saved trigger SHALL disable it. Only supported jobs SHALL be accepted.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 <!-- pdac:cite id="LC-WORK-TRIGGER" digest="sha256:ed9596817a2a9efc410245f7e22e150b6c4c77588c328d925c197f43125fe81d" -->
 
 #### Scenario: Preview then save
@@ -23,7 +23,7 @@ A new trigger SHALL be saved disabled. A preview SHALL show the next occurrences
 
 A trigger SHALL hold three separate grants: to read its source, to run its job and to publish its result. Enabling a trigger SHALL change none of them. An occurrence SHALL run only under the grants current when it starts, and SHALL record them.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 
 #### Scenario: Enabled without a source grant
@@ -41,7 +41,7 @@ A trigger SHALL hold three separate grants: to read its source, to run its job a
 A scheduled occurrence SHALL be identified by its trigger and local calendar slot, so it SHALL run once across restarts, several processes and a change of owner. A repeated local time SHALL run once, at the first instant, and a nonexistent local time SHALL be recorded as skipped and run nothing. Two occurrences of one trigger SHALL never run together. An occurrence not started within 30 minutes of its time SHALL NOT run late by itself. A manual run SHALL be a separate occurrence and SHALL NOT use a scheduled slot.
 
 <!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 #### Scenario: Restart at the scheduled minute
 
@@ -84,7 +84,7 @@ When an occurrence cannot run in time, the product SHALL show it to the person r
 
 An occurrence SHALL record "nothing new", "source unavailable" or "not allowed" as different outcomes. When the source has nothing new, no model SHALL be called and nothing SHALL be sent.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 #### Scenario: Nothing new
 
@@ -111,7 +111,7 @@ A trigger SHALL have one owner who is a member of its household. Transferring or
 
 A result SHALL be a draft until a person chooses to publish that occurrence and the trigger holds a publication grant. A publication SHALL be claimed before it is sent and SHALL NOT be sent again. When the outcome of a send is uncertain, it SHALL be checked before anything else is sent.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 #### Scenario: Uncertain delivery
 

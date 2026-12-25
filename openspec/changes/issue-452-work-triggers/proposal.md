@@ -6,7 +6,7 @@
 
 Issue #452 lets the operator decide when a supported agent job runs and see what each run did, without starting, reading and publishing ever being granted together. The product model already states the behaviour (UC-MANAGE-WORK-TRIGGER, FR-WORK-TRIGGERS, LC-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION); ADR-0018 puts scheduled triggers in the durable work of the Platform module. No Product Change is needed. This change adds the trigger, its occurrences and their delivery to the Platform module, and the first supported job.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 <!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
 
@@ -16,7 +16,7 @@ Issue #452 lets the operator decide when a supported agent job runs and see what
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 
 ## The open decision of the issue, resolved from the documents
 
