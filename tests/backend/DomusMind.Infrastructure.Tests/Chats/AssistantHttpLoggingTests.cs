@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using DomusMind.Infrastructure.Chats;
+using DomusMind.Modules.Chats;
 using DomusMind.Infrastructure.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +16,7 @@ public sealed class AssistantHttpLoggingTests
     {
         var capture = new Capture(); var services = new ServiceCollection();
         services.AddLogging(x => x.SetMinimumLevel(LogLevel.Trace).AddProvider(capture));
+        services.AddChatsHandlers();
         services.AddInfrastructure(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["ConnectionStrings:domusmind"] = "Host=127.0.0.1;Database=synthetic;Username=synthetic" }).Build());
         services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => new Failure());

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Application.Features.Inbox;
 
 namespace DomusMind.Modules.Inbox.Interpretation;

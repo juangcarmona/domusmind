@@ -23,13 +23,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<UserFamilyAccess> UserFamilyAccesses => Set<UserFamilyAccess>();
 
-    public DbSet<Domain.Chats.ChatThread> ChatThreads => Set<Domain.Chats.ChatThread>();
-
-    public DbSet<Domain.Chats.ChatMessage> ChatMessages => Set<Domain.Chats.ChatMessage>();
-
-    public DbSet<AssistantProviderRouteRecord> AssistantProviderRoutes => Set<AssistantProviderRouteRecord>();
-
-
     public DbSet<McpWriteApprovalRecord> McpWriteApprovals => Set<McpWriteApprovalRecord>();
 
     public DbSet<McpIdempotencyRecord> McpIdempotency => Set<McpIdempotencyRecord>();
