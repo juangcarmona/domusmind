@@ -101,6 +101,53 @@ public sealed class PersistedHomeReadingTests
         Assert.Equal(HomeReadStatus.Unavailable, (await future.ReadAsync(Guid.NewGuid(), home.HomeId, "Kitchen", "temperature", CancellationToken.None)).Status);
     }
 
+    [Fact]
+    public async Task Home_not_opened_by_a_manager_is_not_readable()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        var home = Ready(Guid.NewGuid(), "sensor.kitchen_temperature");
+        home.CloseToFamily();
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        var service = new PersistedHomeReadingService(fixture.Fresh, new Adapter((_, entity) =>
+            new HomeObservation("21", "°C", entity, fixture.Time.GetUtcNow())), new Grant(), fixture.Time);
+
+        var result = await service.ReadAsync(Guid.NewGuid(), home.HomeId, "Kitchen", "temperature", CancellationToken.None);
+
+        Assert.Equal(HomeReadStatus.Unavailable, result.Status);
+    }
+
+    [Fact]
+    public async Task Closing_the_home_during_a_read_withholds_the_result()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        var home = Ready(Guid.NewGuid(), "sensor.kitchen_temperature");
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        var service = new PersistedHomeReadingService(fixture.Fresh, new Adapter((_, entity) =>
+        {
+            using var db = fixture.Fresh();
+            db.HomeAssistantConnections.Single(x => x.Id == home.Id).CloseToFamily();
+            db.SaveChanges();
+            return new HomeObservation("21", "°C", entity, fixture.Time.GetUtcNow());
+        }), new Grant(), fixture.Time);
+
+        var result = await service.ReadAsync(Guid.NewGuid(), home.HomeId, "Kitchen", "temperature", CancellationToken.None);
+
+        Assert.Equal(HomeReadStatus.Unavailable, result.Status);
+    }
+
+    [Fact]
+    public async Task Opening_state_survives_reload()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        var home = Ready(Guid.NewGuid(), "sensor.kitchen_temperature");
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        await using var db = fixture.Fresh();
+        Assert.True(db.HomeAssistantConnections.Single(x => x.Id == home.Id).OpenedToFamily);
+    }
+
     private static HomeAssistantConnection Ready(Guid homeId, string entityId)
     {
         var home = HomeAssistantConnection.Create(Guid.NewGuid(), homeId, "Example home");
@@ -110,6 +157,7 @@ public sealed class PersistedHomeReadingTests
         home.ReviewOperation("read-state", "v1");
         home.ObserveEntity(entityId);
         home.ClassifyEntity(entityId, "Kitchen", "temperature", false);
+        home.OpenToFamily();
         return home;
     }
 
