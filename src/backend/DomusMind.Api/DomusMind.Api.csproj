@@ -50,4 +50,5 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup\DomusMind.Modules.Setup.csproj" /></ItemGroup>
 </Project>

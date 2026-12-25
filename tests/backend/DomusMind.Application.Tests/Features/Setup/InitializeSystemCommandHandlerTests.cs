@@ -1,7 +1,6 @@
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
-using DomusMind.Application.Features.Setup;
-using DomusMind.Application.Features.Setup.InitializeSystem;
+using DomusMind.Modules.Setup.Contracts;
+using DomusMind.Modules.Setup;
 using FluentAssertions;
 
 namespace DomusMind.Application.Tests.Features.Setup;

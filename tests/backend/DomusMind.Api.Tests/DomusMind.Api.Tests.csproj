@@ -50,4 +50,4 @@
     <Compile Include="../DomusMind.Node.Tests/Support/NodeFiles.cs" Link="Operation/NodeFiles.cs" />
   </ItemGroup>
 
-</Project>
+<ItemGroup><ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Setup\DomusMind.Modules.Setup.csproj" /></ItemGroup></Project>
