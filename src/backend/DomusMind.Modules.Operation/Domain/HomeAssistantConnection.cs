@@ -156,7 +156,10 @@ internal sealed class HomeAssistantEntity
     // A manager flags security devices. Kinds whose wrong use lets someone in, or whose effects are not known, count as security
     // devices whatever the flag says (TERM-SECURITY-DEVICE: locks, doors, gates, alarms, camera controls, gas, scenes, scripts, groups).
     private static readonly string[] SecurityKinds = ["lock", "door", "gate", "garage", "alarm", "siren", "camera", "gas", "scene", "script", "group", "automation"];
-    public bool IsSecurity => SecurityDevice || Kind is not null && SecurityKinds.Contains(Kind, StringComparer.OrdinalIgnoreCase);
+    // The Home Assistant domain counts too, so a mislabelled lock or alarm is still a security device.
+    private static readonly string[] SecurityDomains = ["lock.", "alarm_control_panel.", "camera.", "siren.", "scene.", "script.", "automation.", "group."];
+    public bool IsSecurity => SecurityDevice || Kind is not null && SecurityKinds.Contains(Kind, StringComparer.OrdinalIgnoreCase)
+        || SecurityDomains.Any(d => EntityId.StartsWith(d, StringComparison.OrdinalIgnoreCase));
     internal void SetPresent(bool value) => Present = value;
     internal void SetRestricted(bool value) => Restricted = value;
     internal void Classify(string room, string kind, bool securityDevice)

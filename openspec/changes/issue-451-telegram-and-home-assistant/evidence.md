@@ -2,7 +2,7 @@
 
 ## Scope and acceptance
 
-Slices 1 and 2 are complete. Operation now persists an independent record per Home Assistant connection and a reviewed operation record per connection in its own schema. Configured, enabled, authorized and verified remain separate facts. An unreviewed, changed or revoked operation is refused. The existing synthetic reading prototype remains for later slices; no Telegram or Chats path uses these records yet. No five-slice acceptance claim is made.
+Slices 1 to 5 are implemented (see the Slice 4 and 5 verification below); the sentence that follows describes slices 1 and 2. Operation now persists an independent record per Home Assistant connection and a reviewed operation record per connection in its own schema. Configured, enabled, authorized and verified remain separate facts. An unreviewed, changed or revoked operation is refused. Telegram and the Chats tools now use these records through `IHomeConversations` and `IHomeActions`. Everything runs against the simulated adapter only; no live Home Assistant was tested.
 
 | Acceptance item | Evidence | Status |
 | --- | --- | --- |
@@ -78,3 +78,37 @@ The architecture documents say the core holds access to Home Assistant (`platfor
 ## Final validation (this revision)
 
 Release build: 0 warnings, 0 errors. Full solution tests against local PostgreSQL on port 55451: 2,172 passed, 12 skipped, 0 failed across 11 projects (Api.Tests 411). ProductShape: 0 errors, 4 existing warnings. OpenSpec citations: 981 current. Architecture citations: 187 current. `openspec validate --all`: 31 passed, 0 failed. Markdown lint: 0 issues.
+
+## Slice 4 and 5 verification
+
+Both slices follow Red then Green (commits "test: Red, home reads reach members..." then "feat: read homes from Telegram and Chats through a public Operation port", and "test: Red, confirmed home actions..." then "feat: confirmed home actions, sent at most once..."). #450 / PR #487 was merged into this branch first (merge commit "merge: bring in typed agent tools from #450"), so this branch must be merged after #487.
+
+### Slice 4: members read homes from Telegram and Chats
+
+- Public port: `DomusMind.Modules.Operation.Contracts/HomeConversationContracts.cs` (`IHomeConversations`) and `IHomeMembers.cs`. The core implements `IHomeMembers` in `HomeMemberDirectory.cs` (Family feature); Operation never reads family tables.
+- Production member grant: `FamilyMemberReadGrant.cs` (linked member of the asking household and a home opened to that household) used by `PersistedHomeReadingService.cs`; reading is filtered on the household that opened the home and rechecked after the adapter returns.
+- Manager opening with disclosure: `ListHomes.cs`, `OpenHome.cs`, `CloseHome.cs`, `HomeDisclosure.cs` (seven statements from BR-HOME-ACCESS; a stale revision is refused), migration `AddHomeOpeningHousehold`. Tests: `HomeOpeningTests.cs`.
+- Chats: typed tool `read_home` in `ReadHome.cs` (work token policy, tool allowlist, live lease, household derived by the core), catalogue entry in `AgentCatalogue.cs`, host tool in `ToolSet.cs`, owl skill `v3.md`. Tests: `HomeAgentToolTests.cs`, `ToolSetTests.cs`.
+- Telegram: `TelegramHomeRequest.cs`, `TelegramHomeAnswers.cs`, admission in `TelegramInvocationAdmission.cs`, answer in `TelegramAnswerProducer.cs`; verified pairing, bound member and one current read grant are required and checked by `TelegramReadAuthority.cs`. Opening the home is the consent, so no new read capability was added to `TelegramReadScope`. Tests: `TelegramHomeReadPostgreSqlTests.cs` (real PostgreSQL), `HomeConversationReadTests.cs`.
+
+### Slice 5: confirmed actions
+
+- Persisted, single-use record: `Domain/HomeActionRecord.cs`, `Persistence/HomeActionConfiguration.cs`, migration `AddHomeActionOffers`. The revision is a concurrency token, so only one confirmation can claim an offer, in any process; the claim is saved before anything is sent.
+- Behaviour: `HomeActions.cs`. An offer is shown first (nothing sent); only the requesting member confirms, in the same channel and conversation; authority (linked member, home opened, operations reviewed, entity present, classified, unrestricted, security rule) is checked again at confirmation and again after the claim; the home must answer a read before the offer is spent; a lost reply or a missing report is `Unknown` and never sent again; after a send the device-reported state is read and shown, never the requested state.
+- Security devices: `HomeAssistantEntity.IsSecurity` (manager flag, security kinds, and the Home Assistant domain) refuses Telegram with a pointer to Chats in the web app and refuses non-adults; the agent route group has no confirm route (`OfferHomeAction.cs`); web confirm and cancel are in `HomeActionOffers.cs` and need the member's own session.
+- Telegram: `confirm home action <code>` and `cancel home action <code>` by the same bound member in the same group, in `TelegramHomeRequest.cs` and `TelegramHomeAnswers.cs`.
+- Tests: `HomeActionTests.cs`, `HomeActionPostgreSqlTests.cs` (six concurrent confirmations, exactly one send), `HomeAgentToolTests.cs`, `TelegramHomeActionPostgreSqlTests.cs`, `ToolSetTests.cs`, `OperationDbContextModelTests.cs`.
+
+### Gaps recorded, not invented
+
+- No operator step assigns a connection to a household: the first manager of a household that opens a home claims it. Connection creation, credential custody, discovery trigger and the real Home Assistant HTTP adapter do not exist; the default adapter is unreachable and the simulated adapter is opt in (`Operation:HomeAssistant:Adapter=simulated`).
+- No screen or endpoint to classify or restrict entities, and no Chats screen listing offers with Confirm and Cancel (the endpoints exist under `/api/home/action-offers`).
+- Camera images are not implemented. Only English phrases are matched in Telegram ("what is the temperature in the kitchen", "turn off the living room lights"); other languages fall through to the existing paths.
+- The documents do not give the offer lifetime, the report wait or the verbs: 10 minutes, five reads one second apart and turn on/off, open, close, lock, unlock are the smallest choices (`HomeActionOptions.cs`). No set-value verb and no one-confirmation group of devices.
+- Telegram home questions still need an existing read grant on the pairing for admission; a grant for homes alone is not specified.
+- Expired offers are kept (history); retention is not defined. A crash after the claim leaves the record claimed, which is treated as unknown.
+- Model routing of home data is not specified; Owl is local only.
+
+### Adversarial self-review
+
+At-most-once: the claim is a compare-and-swap on the revision, saved before the send; a second claimer fails and answers already used; there is no retry path after a send. Adult-only: checked at offer and at confirmation, and a device that becomes a security device in between is refused; Telegram is refused at both points. Audience: an offer is bound to household, account, channel and conversation, so another member, another group or the web cannot confirm it. A finding fixed during review: a mislabelled lock or alarm (Home Assistant domain `lock.`, `alarm_control_panel.`, `camera.`, ...) now counts as a security device whatever its label.
