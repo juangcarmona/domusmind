@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using DomusMind.Modules.Inbox;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -71,6 +73,11 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         var fixture = new TelegramDatabaseFixture(
             await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
         await fixture.SeedAsync();
+        var inboxServices = new ServiceCollection();
+        inboxServices.AddInboxPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());
+        await using (var inboxProvider = inboxServices.BuildServiceProvider())
+            await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));

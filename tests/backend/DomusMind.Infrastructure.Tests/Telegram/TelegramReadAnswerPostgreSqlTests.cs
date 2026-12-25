@@ -50,7 +50,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             await using var db = f.Open(); var row = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == id);
             Assert.Equal("Confirmed", row.State); Assert.Null(row.InputCiphertext); Assert.Null(row.ResultCiphertext);
             Assert.All(await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == id).ToListAsync(), x => Assert.Equal("Confirmed", x.State));
-            Assert.Empty(await db.ChatMessages.ToListAsync()); Assert.Empty(await db.InboxItems.ToListAsync()); Assert.Empty(await db.EventLog.ToListAsync());
+            Assert.Empty(await db.ChatMessages.ToListAsync()); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         }
         Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => { Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId); Assert.Equal(20, x.Reply); });
@@ -296,7 +296,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("No se ha guardado ningún cambio", text);
         Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
         Assert.DoesNotContain("?", text); Assert.DoesNotContain("token", text, StringComparison.OrdinalIgnoreCase);
-        await using var db = f.Open(); Assert.Empty(await db.InboxItems.ToListAsync()); Assert.Empty(await db.EventLog.ToListAsync());
+        await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         Assert.Equal(1, await db.Tasks.CountAsync());
     }
 
@@ -313,7 +313,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.True(await h.Produce(second)); await h.Deliver(second);
         var text = f.Messages.Sent[^1].Text; Assert.Contains("no está disponible", text);
         Assert.DoesNotContain("fixture error", text); Assert.DoesNotContain("provider.fixture", text);
-        await using var db = f.Open(); Assert.Empty(await db.InboxItems.ToListAsync()); Assert.Equal(2, await db.CalendarEvents.CountAsync());
+        await using var db = f.Open(); Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync()); Assert.Equal(2, await db.CalendarEvents.CountAsync());
     }
 
     [TelegramPostgreSqlFact]
