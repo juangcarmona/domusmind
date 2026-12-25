@@ -1,11 +1,10 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.TransferResponsibility;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,17 +12,14 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class TransferResponsibilityCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static TransferResponsibilityCommandHandler BuildHandler(
-        DomusMindDbContext db,
+    private static TransferResponsibility.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, new SavingEventLogWriter(db), auth ?? new StubResponsibilitiesAuthorizationService());
 
-    private static async Task<(DomusMindDbContext Db, ResponsibilityDomain Domain)> BuildWithDomainAsync()
+    private static async Task<(ResponsibilitiesDbContext Db, ResponsibilityDomain Domain)> BuildWithDomainAsync()
     {
         var db = CreateDb();
         var domain = ResponsibilityDomain.Create(
@@ -32,7 +28,7 @@ public sealed class TransferResponsibilityCommandHandlerTests
             ResponsibilityAreaName.Create("Education"),
             HexColor.From("#6A4C93"),
             DateTime.UtcNow);
-        db.Set<ResponsibilityDomain>().Add(domain);
+        db.Areas.Add(domain);
         await db.SaveChangesAsync();
         domain.ClearDomainEvents();
         return (db, domain);
@@ -46,7 +42,7 @@ public sealed class TransferResponsibilityCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new TransferResponsibilityCommand(domain.Id.Value, newOwnerId, Guid.NewGuid()),
+            new TransferResponsibility.Command(domain.Id.Value, newOwnerId, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ResponsibilityDomainId.Should().Be(domain.Id.Value);
@@ -61,10 +57,10 @@ public sealed class TransferResponsibilityCommandHandlerTests
         var handler = BuildHandler(db);
 
         await handler.Handle(
-            new TransferResponsibilityCommand(domain.Id.Value, newOwnerId, Guid.NewGuid()),
+            new TransferResponsibility.Command(domain.Id.Value, newOwnerId, Guid.NewGuid()),
             CancellationToken.None);
 
-        var saved = await db.Set<ResponsibilityDomain>()
+        var saved = await db.Areas
             .SingleOrDefaultAsync(d => d.Id == domain.Id);
         saved.Should().NotBeNull();
         saved!.PrimaryOwnerId.Should().Be(MemberId.From(newOwnerId));
@@ -77,7 +73,7 @@ public sealed class TransferResponsibilityCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new TransferResponsibilityCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new TransferResponsibility.Command(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -92,7 +88,7 @@ public sealed class TransferResponsibilityCommandHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new TransferResponsibilityCommand(domain.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
+            new TransferResponsibility.Command(domain.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
