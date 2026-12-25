@@ -10,7 +10,7 @@ internal static class GetInboxInterpreter
 {
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapGet("/api/inbox/interpreter", async (Guid familyId, ICurrentUser user,
-            IAssistantProviderRouteReader routes, CancellationToken ct) =>
+            [Microsoft.AspNetCore.Mvc.FromServices] IAssistantProviderRouteReader routes, CancellationToken ct) =>
         {
             try
             {
