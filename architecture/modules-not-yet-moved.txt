@@ -6,5 +6,4 @@ Chats
 Documents
 Family
 Lists
-Responsibilities
 Tasks

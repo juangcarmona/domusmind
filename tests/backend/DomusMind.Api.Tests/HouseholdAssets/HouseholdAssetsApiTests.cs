@@ -1,4 +1,6 @@
 using DomusMind.Modules.HouseholdAssets;
+using DomusMind.Modules.Responsibilities;
+using Microsoft.Extensions.Configuration;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -261,6 +263,9 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
         services.AddScoped<IDomusMindDbContext>(sp => sp.GetRequiredService<DomusMindDbContext>());
         services.AddApplication();
         services.AddHouseholdAssetsModule();
+        services.AddResponsibilitiesHandlers();
+        services.AddResponsibilitiesPersistence(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = fixture.ConnectionString }).Build());
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();

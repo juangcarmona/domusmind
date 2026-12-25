@@ -1,11 +1,11 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.SuggestResponsibilityOwner;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +13,12 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class SuggestResponsibilityOwnerQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static SuggestResponsibilityOwnerQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static SuggestResponsibilityOwner.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, db.Families(), auth ?? new StubResponsibilitiesAuthorizationService());
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId id, string name)[] members)
     {
@@ -50,7 +47,7 @@ public sealed class SuggestResponsibilityOwnerQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new SuggestResponsibilityOwnerQuery(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new SuggestResponsibilityOwner.Query(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -63,12 +60,12 @@ public sealed class SuggestResponsibilityOwnerQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var family = MakeFamily(familyId, (MemberId.New(), "Alice"));
-        db.Set<Domain.Family.Family>().Add(family);
+        db.Families().Add(family);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new SuggestResponsibilityOwnerQuery(familyId.Value, Guid.NewGuid(), Guid.NewGuid()),
+            new SuggestResponsibilityOwner.Query(familyId.Value, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -84,17 +81,17 @@ public sealed class SuggestResponsibilityOwnerQueryHandlerTests
         var member2 = MemberId.New();
 
         var family = MakeFamily(familyId, (member1, "Alice"), (member2, "Bob"));
-        db.Set<Domain.Family.Family>().Add(family);
+        db.Families().Add(family);
 
         // member1 already owns one domain
         var existingDomain = MakeDomain(familyId, "Finance", member1);
         var targetDomain = MakeDomain(familyId, "Maintenance");
-        db.Set<ResponsibilityDomain>().AddRange(existingDomain, targetDomain);
+        db.Areas.AddRange(existingDomain, targetDomain);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new SuggestResponsibilityOwnerQuery(familyId.Value, targetDomain.Id.Value, Guid.NewGuid()),
+            new SuggestResponsibilityOwner.Query(familyId.Value, targetDomain.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Should().HaveCount(2);

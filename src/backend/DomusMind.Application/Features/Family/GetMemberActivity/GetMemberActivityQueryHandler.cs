@@ -5,7 +5,7 @@ using DomusMind.Application.Temporal;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,13 +16,16 @@ public sealed class GetMemberActivityQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly IResponsibilityAreaReader _areas;
 
     public GetMemberActivityQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        IResponsibilityAreaReader areas)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _areas = areas;
     }
 
     public async Task<MemberActivityResponse> Handle(
@@ -85,21 +88,8 @@ public sealed class GetMemberActivityQueryHandler
             .ToList();
 
         // Responsibility domains where member is primary or secondary owner (load all, filter in-memory)
-        var allDomains = await _dbContext.Set<ResponsibilityDomain>()
-            .AsNoTracking()
-            .Where(d => d.FamilyId == familyId)
-            .ToListAsync(cancellationToken);
-
-        var responsibilityActivities = allDomains
-            .Where(d => (d.PrimaryOwnerId.HasValue && d.PrimaryOwnerId.Value.Value == memberId.Value)
-                     || d.SecondaryOwnerIds.Any(s => s.Value == memberId.Value))
-            .Select(d =>
-            {
-                var role = d.PrimaryOwnerId.HasValue && d.PrimaryOwnerId.Value.Value == memberId.Value
-                    ? "PrimaryOwner"
-                    : "SecondaryOwner";
-                return new MemberResponsibilityActivity(d.Id.Value, d.Name.Value, role);
-            })
+        var responsibilityActivities = (await _areas.GetAssignmentsAsync(query.FamilyId, query.MemberId, cancellationToken))
+            .Select(d => new MemberResponsibilityActivity(d.AreaId, d.Name, d.Role))
             .OrderBy(r => r.DomainName)
             .ToList();
 
