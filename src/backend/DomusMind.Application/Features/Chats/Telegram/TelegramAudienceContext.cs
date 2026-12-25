@@ -4,6 +4,7 @@ using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.HouseholdAssets.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Responsibilities;
@@ -14,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader assets)
+public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader assets, IMealPlanAgendaReader meals)
 {
     private const int ScopedReadLimit = 20;
     private const int HouseholdDirectLimit = 64;
@@ -70,7 +71,7 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader
                 null, null, null, null, null, null, null, null, null, asset.Category)));
         }
         if (householdDay)
-            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, family, question.From, rows, limit, ct);
+            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, meals, family, question.From, rows, limit, ct);
         var ordered = question.PendingShopping || question.ListCatalog
             ? rows.ToArray()
             : rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();

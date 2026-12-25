@@ -4,8 +4,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Lists;
-using DomusMind.Domain.MealPlanning.Entities;
-using DomusMind.Domain.MealPlanning.ValueObjects;
+using DomusMind.Modules.MealPlanning.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Lists.GetListDetail;
@@ -15,13 +14,16 @@ public sealed class GetListDetailQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly IMealPlanWeekReader _mealPlanWeeks;
 
     public GetListDetailQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        IMealPlanWeekReader mealPlanWeeks)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _mealPlanWeeks = mealPlanWeeks;
     }
 
     public async Task<GetListDetailResponse> Handle(
@@ -79,10 +81,8 @@ public sealed class GetListDetailQueryHandler
 
         if (list.LinkedEntityType == "MealPlan" && list.LinkedEntityId is { } mealPlanId)
         {
-            var id = MealPlanId.From(mealPlanId);
-            linkedMealPlanWeekStart = await _dbContext.Set<MealPlan>().AsNoTracking()
-                .Where(plan => plan.Id == id && plan.FamilyId == list.FamilyId)
-                .Select(plan => (DateOnly?)plan.WeekStart).SingleOrDefaultAsync(cancellationToken);
+            linkedMealPlanWeekStart = await _mealPlanWeeks.FindWeekStartAsync(
+                list.FamilyId.Value, mealPlanId, cancellationToken);
         }
 
         return new GetListDetailResponse(
