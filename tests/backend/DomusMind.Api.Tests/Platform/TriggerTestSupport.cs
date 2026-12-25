@@ -96,7 +96,8 @@ internal static class TriggerEngineDriver
 
     /// <summary>Starts a host with a fake clock at <paramref name="now"/> and the given source. Ticks happen only when the test asks, unless <paramref name="hostedTick"/> is set.</summary>
     public static async Task<AgentApiHost> StartTriggerHostAsync(
-        AgentApiDatabase database, FakeJobSource source, DateTimeOffset now, bool hostedTick = false, string runDeadline = "00:10:00")
+        AgentApiDatabase database, FakeJobSource source, DateTimeOffset now, bool hostedTick = false, string runDeadline = "00:10:00",
+        Action<IServiceCollection>? configure = null)
     {
         var host = await AgentApiHost.StartAsync(database, fakeClock: true,
             settings: new()
@@ -104,7 +105,11 @@ internal static class TriggerEngineDriver
                 ["Platform:Triggers:TickInterval"] = hostedTick ? "00:00:00.100" : "30.00:00:00",
                 ["Platform:Triggers:RunDeadline"] = runDeadline,
             },
-            configureServices: services => services.AddSingleton<DomusMind.Modules.Platform.Contracts.IJobSource>(source));
+            configureServices: services =>
+            {
+                services.AddSingleton<DomusMind.Modules.Platform.Contracts.IJobSource>(source);
+                configure?.Invoke(services);
+            });
         host.Clock!.SetUtcNow(now);
         return host;
     }
@@ -117,4 +122,29 @@ internal static class TriggerEngineDriver
         (await host.PostAsync($"/api/platform/triggers/{id}/enable", user)).EnsureSuccessStatusCode();
         return id;
     }
+}
+
+/// <summary>A delivery channel the test controls. It counts sends and answers checks as scripted.</summary>
+internal sealed class FakeSink : DomusMind.Modules.Platform.Contracts.IPublicationSink
+{
+    private int sends;
+
+    public int Sends => Volatile.Read(ref sends);
+
+    public string? LastText { get; private set; }
+
+    public DomusMind.Modules.Platform.Contracts.DeliveryReport Next { get; set; } = new(DomusMind.Modules.Platform.Contracts.DeliveryOutcome.Delivered);
+
+    public DomusMind.Modules.Platform.Contracts.DeliveryCheck Check { get; set; } = DomusMind.Modules.Platform.Contracts.DeliveryCheck.Unknown;
+
+    public async Task<DomusMind.Modules.Platform.Contracts.DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref sends);
+        LastText = text;
+        await Task.Delay(30, cancellationToken);
+        return Next;
+    }
+
+    public Task<DomusMind.Modules.Platform.Contracts.DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, CancellationToken cancellationToken) =>
+        Task.FromResult(Check);
 }
