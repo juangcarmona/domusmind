@@ -42,7 +42,7 @@ For lists, adding an item is one command whose only required value is the name, 
 
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
-Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Modules.Lists/AddItemToList.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
+Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Modules.Lists/AddItemToList.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEvent.cs`](../../../src/backend/DomusMind.Modules.Calendar/ScheduleEvent.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
 
 ### List changes reach the whole household
 
