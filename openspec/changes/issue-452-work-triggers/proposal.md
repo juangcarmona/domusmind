@@ -8,15 +8,15 @@ Issue #452 lets the operator decide when a supported agent job runs and see what
 
 <!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
 
-<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:00" -->
+<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
 
-<!-- pdac:cite id="UC-MANAGE-WORK-TRIGGER" digest="sha256:00" -->
+<!-- pdac:cite id="UC-MANAGE-WORK-TRIGGER" digest="sha256:399ce276b70612f2fb707d42a58e95cc60763f755e555047ae17139812868583" -->
 
-<!-- pdac:cite id="LC-WORK-TRIGGER" digest="sha256:00" -->
+<!-- pdac:cite id="LC-WORK-TRIGGER" digest="sha256:ed9596817a2a9efc410245f7e22e150b6c4c77588c328d925c197f43125fe81d" -->
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:00" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
 
 ## The open decision of the issue, resolved from the documents
 

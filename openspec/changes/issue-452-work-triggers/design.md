@@ -44,3 +44,10 @@ Publishing one occurrence is a person's request (`POST .../publish`), needs the 
 ## Rollback
 
 Pause or remove one trigger; others are unaffected. The Telegram receiver and the existing schedulers are not touched. Schema rollback needs the reviewed migration and a backup.
+
+## Rules settled during review
+
+- A pending occurrence whose start window has passed is recorded as `did_not_run` with `start_window_passed`; it is never run late.
+- Resuming a trigger sets its enable time to now, so slots that fell while it was paused are not run.
+- The source grant is checked again after the source is read; a grant revoked during the read stops the run.
+- Draft text is shown to the occurrence owner and the trigger owner only; other household operators see that a draft exists.

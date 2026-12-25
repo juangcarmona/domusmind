@@ -283,6 +283,26 @@ Every call an agent makes to the core, under [ADR-0022](../09-architecture-decis
 
 [`AgentAuthority.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/AgentAuthority.cs), [`DelegateWork.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/DelegateWork.cs), [`ModelRouting.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/ModelRouting.cs), [`AgentAuthorityTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/AgentAuthorityTests.cs), [`WorkTreeTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/WorkTreeTests.cs), [`ModelRoutingTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/ModelRoutingTests.cs), [`CoordinationEndToEndTests.cs`](../../../tests/backend/DomusMind.Agents.Host.Tests/CoordinationEndToEndTests.cs) (the real `Program.cs` with the agents host in process).
 
+## Scheduled work and occurrence identity
+
+### Scope
+
+Work that starts at a local time on behalf of no request: the work triggers of the Platform module (issue #452). The family Telegram publication schedules, the calendar refresh and routines have their own mechanisms and are not covered here.
+
+### Mechanism
+
+- An occurrence is identified by its trigger and a key: `s:<local calendar date>` for a scheduled slot, `m:<id>` for a manual run, `r:<retried occurrence id>` for a retry. A unique index on both makes the once-only rule hold across restarts, processes and owners; none of them is part of the key.
+- Every creator of an occurrence (scheduler, manual run, retry) takes the trigger row lock first, so the check for an active occurrence and the insert are one step. A partial unique index allows one `pending` or `running` occurrence per trigger as the last word.
+- Time rules live in `TriggerTiming`: the zone is named and never inferred, a repeated local time is one slot at its first instant, a nonexistent one is recorded as skipped, and only the latest due slot after the date fence and the enable time is recorded after a stop.
+- Authority is checked when an occurrence starts and again after the source is read; the owner must still belong to the household and the source, execution and publication grants are three separate flags. A scheduled run's principal has no member and no tool.
+- Publication is claimed with a revision check before anything is sent, an uncertain result is checked before a new send, and a claim without an outcome becomes uncertain. Draft text, source text and agent answers are household content and are never logged.
+
+### Evidence
+
+[`OccurrenceScanner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceScanner.cs), [`OccurrenceRunner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceRunner.cs), [`TriggerTiming.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/TriggerTiming.cs), [`PublishOccurrence.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/PublishOccurrence.cs), [`TriggerConfigurations.cs`](../../../src/backend/DomusMind.Modules.Platform/Persistence/TriggerConfigurations.cs).
+
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+
 ## Architecture enforcement
 
 Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, today on the `Languages` module, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.

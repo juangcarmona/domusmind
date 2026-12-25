@@ -7,7 +7,7 @@
 A new trigger SHALL be saved disabled. A preview SHALL show the next occurrences of a schedule and time zone and SHALL NOT create an occurrence, queue work or call a model. Changing the job, schedule or time zone of a saved trigger SHALL disable it. Only supported jobs SHALL be accepted.
 
 <!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
-<!-- pdac:cite id="LC-WORK-TRIGGER" digest="sha256:00" -->
+<!-- pdac:cite id="LC-WORK-TRIGGER" digest="sha256:ed9596817a2a9efc410245f7e22e150b6c4c77588c328d925c197f43125fe81d" -->
 
 #### Scenario: Preview then save
 
@@ -40,7 +40,7 @@ A trigger SHALL hold three separate grants: to read its source, to run its job a
 
 A scheduled occurrence SHALL be identified by its trigger and local calendar slot, so it SHALL run once across restarts, several processes and a change of owner. A repeated local time SHALL run once, at the first instant, and a nonexistent local time SHALL be recorded as skipped and run nothing. Two occurrences of one trigger SHALL never run together. An occurrence not started within 30 minutes of its time SHALL NOT run late by itself. A manual run SHALL be a separate occurrence and SHALL NOT use a scheduled slot.
 
-<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:00" -->
+<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
 <!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
 
 #### Scenario: Restart at the scheduled minute
@@ -67,8 +67,8 @@ A scheduled occurrence SHALL be identified by its trigger and local calendar slo
 
 When an occurrence cannot run in time, the product SHALL show it to the person responsible with the cause or that the cause is not known, and SHALL offer a retry. A retry SHALL run once, after the current state and grants are checked again. Pressing it twice SHALL run once.
 
-<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:00" -->
-<!-- pdac:cite id="UC-MANAGE-WORK-TRIGGER" digest="sha256:00" -->
+<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
+<!-- pdac:cite id="UC-MANAGE-WORK-TRIGGER" digest="sha256:399ce276b70612f2fb707d42a58e95cc60763f755e555047ae17139812868583" -->
 
 #### Scenario: Retry twice
 
@@ -100,7 +100,7 @@ An occurrence SHALL record "nothing new", "source unavailable" or "not allowed" 
 
 A trigger SHALL have one owner who is a member of its household. Transferring or rolling back ownership SHALL NOT create, repeat or cancel an occurrence, and every occurrence SHALL record the one owner it was created under.
 
-<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:00" -->
+<!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
 
 #### Scenario: Transfer and rollback
 
