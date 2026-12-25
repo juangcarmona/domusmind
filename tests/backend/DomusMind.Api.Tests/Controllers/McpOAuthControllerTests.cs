@@ -1012,6 +1012,8 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(McpOAuthController).Assembly);
             builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+            builder.Services.AddScoped<DomusMind.Modules.Lists.Contracts.ITemporalListReader,
+                DomusMind.Api.Tests.EmptyTemporalListReader>();
             builder.Services.AddScoped<
                 IQueryHandler<GetFamilyTimelineQuery, FamilyTimelineResponse>,
                 GetFamilyTimelineQueryHandler>();

@@ -77,9 +77,9 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         var hidden = SharedList.Create(ListId.New(), family, ListName.Create("PRIVATE-LIST-SENTINEL"), ListKind.Create("general"), null, null, null, now);
         var privateItem = hidden.AddItem(ListItemId.New(), ListItemName.Create("PRIVATE-ITEM-SENTINEL"), null, null, now);
         hidden.SetItemTemporal(privateItem.Id, Day, null, null, now); PrivateListId = hidden.Id.Value;
-        db.Lists.Add(hidden); db.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+        db.Lists.Add(hidden); db.ListsContext.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
         var unknown = SharedList.Create(ListId.New(), family, ListName.Create("UNKNOWN-LIST-SENTINEL"), ListKind.Create("general"), null, null, null, now);
-        db.Lists.Add(unknown); db.Entry(unknown).Property(x => x.Visibility).CurrentValue = ListVisibility.Unknown;
+        db.Lists.Add(unknown); db.ListsContext.Entry(unknown).Property(x => x.Visibility).CurrentValue = ListVisibility.Unknown;
         var area = ResponsibilityDomain.Create(ResponsibilityDomainId.New(), family, ResponsibilityAreaName.Create("Área compartida"), color, now);
         area.AssignPrimaryOwner(MemberId.From(f.ManagerPersonId)); AreaId = area.Id.Value;
         await using (var areas = new ResponsibilitiesDbContext(ResponsibilitiesPersistence.Options(f.ConnectionString)))
@@ -93,7 +93,8 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
             Provider = "microsoft", ExternalEventId = "synthetic-event", Title = "OWNER-ONLY-EXTERNAL-SENTINEL", StartsAtUtc = now,
             EndsAtUtc = now.AddHours(1), Status = "busy", LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now });
         await db.SaveChangesAsync();
+        await db.SaveListsAsync();
         // Unknown persisted visibility must be filtered before enum/domain materialization.
-        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE shared_lists SET visibility = {"Future"} WHERE id = {unknown.Id.Value}");
+        await db.ListsContext.Database.ExecuteSqlInterpolatedAsync($"UPDATE lists.shared_lists SET visibility = {"Future"} WHERE id = {unknown.Id.Value}");
     }
 }

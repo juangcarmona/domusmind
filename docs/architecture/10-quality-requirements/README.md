@@ -42,7 +42,7 @@ For lists, adding an item is one command whose only required value is the name, 
 
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
-Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Application/Features/Lists/AddItemToList/AddItemToListCommand.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
+Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Modules.Lists/AddItemToList.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
 
 ### List changes reach the whole household
 
@@ -50,7 +50,7 @@ The API exposes an authenticated server-sent-events stream for an open list. Aft
 
 <!-- pdac:cite id="QR-LISTS-REAL-TIME-SHARING" digest="sha256:f6395989e6f67550ef00dca8128c89a18c06d7f918afd3c90d3300b5e2c64b9e" -->
 
-Evidence: [`ListsController.cs`](../../../src/backend/DomusMind.Api/Controllers/ListsController.cs), [`ListChangeNotifier.cs`](../../../src/backend/DomusMind.Api/Realtime/ListChangeNotifier.cs), [`useListChangeStream.ts`](../../../src/web/app/src/features/lists/useListChangeStream.ts). The in-process notifier supports the documented single-application-instance deployment; a multi-instance deployment would need a shared notification channel. The product requirement defines no latency SLO, so verification asserts eventual propagation without a manual refresh and sets no product latency target.
+Evidence: [`ListsController.cs`](../../../src/backend/DomusMind.Modules.Lists/ListEndpoints.cs), [`ListChangeNotifier.cs`](../../../src/backend/DomusMind.Modules.Lists/ListChangeNotifier.cs), [`useListChangeStream.ts`](../../../src/web/app/src/features/lists/useListChangeStream.ts). The in-process notifier supports the documented single-application-instance deployment; a multi-instance deployment would need a shared notification channel. The product requirement defines no latency SLO, so verification asserts eventual propagation without a manual refresh and sets no product latency target.
 
 ### Low-effort meal planning
 

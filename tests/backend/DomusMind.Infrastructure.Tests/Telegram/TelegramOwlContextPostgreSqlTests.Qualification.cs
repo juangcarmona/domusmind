@@ -1,8 +1,6 @@
 using System.Text.Json.Nodes;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Lists.ArchiveList;
-using DomusMind.Application.Features.Lists.CreateList;
-using DomusMind.Application.Features.Lists.RenameList;
+using DomusMind.Modules.Lists;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Tests.Integrations.Herd;
 using Microsoft.EntityFrameworkCore;
@@ -73,7 +71,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.True(await receipts.ServiceProvider.GetRequiredService<TelegramOwlReceipts>().ReconcileAsync(null, default));
         await using var db = f.Open();
         var list = await db.Lists.SingleAsync();
-        await f.Send(new ArchiveListCommand(list.Id.Value, f.ManagerId));
+        await f.Send(new ArchiveList.Command(list.Id.Value, f.ManagerId));
         owl.Choices = [new(Guid.NewGuid(), list.Id.Value, "Navidad")];
         var keyboards = f.Messages.Keyboards.Count;
         Assert.Contains("Indica el nombre de la lista", await Reply(h, "@fixture_bot Añade pan", 562));
@@ -81,7 +79,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         var choice = await db.Set<TelegramExecutionRecord>().SingleAsync(row => row.UpdateId == 562);
         Assert.False(await db.Set<TelegramOwlReceipt>().AnyAsync(r => r.ExecutionId == choice.Id));
 
-        var fresh = await f.Send(new CreateListCommand(f.FamilyId, "Compra semanal", "shopping", null, null, f.ManagerId));
+        var fresh = await f.Send(new CreateList.Command(f.FamilyId, "Compra semanal", "shopping", null, null, f.ManagerId));
         Assert.Contains("Compra semanal", await Reply(h, "@fixture_bot Añade pan a Compra semanal", 563));
         await ButtonReply(h, 564, "Activar y añadir");
         Assert.Empty(await scenario.Items(list.Id.Value));
@@ -101,8 +99,8 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.True(await receipts.ServiceProvider.GetRequiredService<TelegramOwlReceipts>().ReconcileAsync(null, default));
         await using var db = f.Open();
         var original = await db.Lists.SingleAsync();
-        await f.Send(new RenameListCommand(original.Id.Value, "Fiesta anterior", f.ManagerId));
-        var replacement = await f.Send(new CreateListCommand(f.FamilyId, "Navidad", "shopping", null, null, f.ManagerId));
+        await f.Send(new RenameList.Command(original.Id.Value, "Fiesta anterior", f.ManagerId));
+        var replacement = await f.Send(new CreateList.Command(f.FamilyId, "Navidad", "shopping", null, null, f.ManagerId));
 
         Assert.Contains("Navidad", await Reply(h, "@fixture_bot Añade pan a Navidad", 572));
         Assert.True(await db.Set<TelegramOwlReceipt>().AnyAsync(r => r.ResourceId == original.Id.Value

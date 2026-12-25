@@ -1,4 +1,4 @@
-﻿using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Domain.Family;
@@ -27,6 +27,20 @@ internal sealed class StubListEventLogWriter : IEventLogWriter
         WrittenEvents.AddRange(aggregates.SelectMany(aggregate => aggregate.DomainEvents));
         return Task.CompletedTask;
     }
+}
+
+internal sealed class StubListReferenceReader : DomusMind.Modules.Lists.IListReferenceReader
+{
+    public Dictionary<Guid, DomusMind.Modules.Lists.ListCalendarEventReference> Events { get; } = [];
+    public Dictionary<Guid, DateOnly> MealPlanWeeks { get; } = [];
+
+    public Task<DomusMind.Modules.Lists.ListCalendarEventReference?> FindCalendarEventAsync(Guid eventId,
+        CancellationToken cancellationToken)
+        => Task.FromResult(Events.TryGetValue(eventId, out var found) ? found : null);
+
+    public Task<DateOnly?> FindMealPlanWeekStartAsync(Guid familyId, Guid mealPlanId,
+        CancellationToken cancellationToken)
+        => Task.FromResult<DateOnly?>(MealPlanWeeks.TryGetValue(mealPlanId, out var week) ? week : null);
 }
 
 internal static class ListTestHelpers

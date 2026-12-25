@@ -4,6 +4,5 @@ Auth
 Calendar
 Chats
 Family
-Lists
 MealPlanning
 Tasks

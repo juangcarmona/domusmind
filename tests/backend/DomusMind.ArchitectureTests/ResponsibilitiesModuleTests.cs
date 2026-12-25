@@ -55,8 +55,9 @@ public sealed class ResponsibilitiesModuleTests
     {
         var id = File.ReadAllText(Path.Combine(RepositoryPaths.Backend, "DomusMind.Domain", "Responsibilities", "ResponsibilityDomainId.cs"));
         id.Should().Contain("record struct ResponsibilityDomainId").And.Contain("IAggregateIdentifier");
-        foreach (var file in new[] { "Calendar/CalendarEvent.cs", "Lists/SharedList.cs", "Tasks/HouseholdTask.cs", "Tasks/Routine.cs" })
-            File.ReadAllText(Path.Combine(RepositoryPaths.Backend, "DomusMind.Domain", file))
+        foreach (var file in new[] { "DomusMind.Domain/Calendar/CalendarEvent.cs", "DomusMind.Modules.Lists/Domain/Lists/SharedList.cs",
+            "DomusMind.Domain/Tasks/HouseholdTask.cs", "DomusMind.Domain/Tasks/Routine.cs" })
+            File.ReadAllText(Path.Combine(RepositoryPaths.Backend, file))
                 .Should().Contain("ResponsibilityDomainId? AreaId", $"{file} keeps the typed Area id (ADR-0009)");
     }
 }

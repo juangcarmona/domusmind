@@ -6,7 +6,7 @@ using DomusMind.Contracts.Calendar;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Calendar.GetMemberAgenda;
@@ -16,13 +16,16 @@ public sealed class GetMemberAgendaQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ITemporalListReader _lists;
 
     public GetMemberAgendaQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        ITemporalListReader lists)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _lists = lists;
     }
 
     public async Task<MemberAgendaResponse> Handle(
@@ -162,27 +165,12 @@ public sealed class GetMemberAgendaQueryHandler
         var windowStartOffset = new DateTimeOffset(windowStart, TimeSpan.Zero);
         var windowEndOffset = new DateTimeOffset(windowEnd, TimeSpan.Zero);
 
-        var temporalListData = await _dbContext
-            .Set<SharedList>()
-            .AsNoTracking()
-            .Where(l => l.FamilyId == FamilyId.From(query.FamilyId))
-            .SelectMany(l => l.Items, (l, i) => new
-            {
-                ListId = l.Id.Value,
-                ListName = l.Name.Value,
-                ItemId = i.Id.Value,
-                ItemName = i.Name.Value,
-                i.DueDate,
-                i.Reminder,
-                i.Repeat,
-                i.Importance,
-                i.Checked
-            })
+        var temporalListData = (await _lists.ReadAsync(query.FamilyId, cancellationToken))
             .Where(i =>
                 (i.DueDate.HasValue && i.DueDate >= windowStartDate && i.DueDate <= windowEndDate) ||
                 (i.Reminder.HasValue && i.Reminder >= windowStartOffset && i.Reminder <= windowEndOffset) ||
                 (!i.DueDate.HasValue && !i.Reminder.HasValue && i.Repeat != null))
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         foreach (var td in temporalListData)
         {
@@ -211,7 +199,7 @@ public sealed class GetMemberAgendaQueryHandler
             var status = td.Checked ? "done" : "pending";
             items.Add(new MemberAgendaItem(
                 "list-item",
-                td.ItemName,
+                td.Title,
                 startsAt,
                 null,
                 allDay,

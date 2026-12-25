@@ -5,6 +5,8 @@
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets.Contracts\DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Documents.Contracts\DomusMind.Modules.Documents.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />

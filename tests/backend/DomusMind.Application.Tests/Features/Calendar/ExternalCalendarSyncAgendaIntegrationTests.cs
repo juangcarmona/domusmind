@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Application.Abstractions.Integrations.Calendar;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection;
@@ -79,7 +80,8 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
 
         var agendaHandler = new GetMemberAgendaQueryHandler(
             db,
-            new StubCalendarAuthorizationService());
+            new StubCalendarAuthorizationService(),
+            TestLists.Reader(db));
 
         var from = now.ToString("yyyy-MM-dd");
         var to = now.ToString("yyyy-MM-dd");

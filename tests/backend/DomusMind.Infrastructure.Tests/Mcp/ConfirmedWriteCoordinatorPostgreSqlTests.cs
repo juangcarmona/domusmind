@@ -3,8 +3,9 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Persistence;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Lists;
@@ -246,9 +247,11 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IDomusMindDbContext>(db);
-        services.AddSingleton<IEventLogWriter>(new EventLogWriter(db));
+        services.AddSingleton(db.ListsContext);
+        services.AddSingleton<IEventLogWriter>(new EventLogWriter(db, null,
+            [new ListsEventCommitParticipant(db.ListsContext)]));
         services.AddSingleton<IFamilyAuthorizationService, AllowFamilyAuthorization>();
-        services.AddSingleton<ICommandHandler<AddItemToListCommand, AddItemToListResponse>, AddItemToListCommandHandler>();
+        services.AddSingleton<ICommandHandler<AddItemToList.Command, AddItemToListResponse>, AddItemToList.Handler>();
         services.AddSingleton<ICommandDispatcher, CommandDispatcher>();
         return services.BuildServiceProvider();
     }
@@ -260,13 +263,14 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
     {
         return new ConfirmedWriteCoordinator(
             db,
-            dispatcher,
+            new ListWriter(dispatcher),
             new AllowFamilyAuthorization(),
             new ActiveUserRepository(),
             publisher ?? new RecordingPublisher(),
             TimeProvider.System,
             Options.Create(new McpConfirmedWriteOptions()),
-            NullLogger<ConfirmedWriteCoordinator>.Instance);
+            NullLogger<ConfirmedWriteCoordinator>.Instance,
+            new ListPresenceReader(db.ListsContext));
     }
 
     private sealed class FailingDispatcher(ICommandDispatcher inner) : ICommandDispatcher
@@ -381,6 +385,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
                 null,
                 DateTime.UtcNow));
             await db.SaveChangesAsync();
+            await db.SaveListsAsync();
         }
 
         public ValueTask DisposeAsync() => _database.DisposeAsync();

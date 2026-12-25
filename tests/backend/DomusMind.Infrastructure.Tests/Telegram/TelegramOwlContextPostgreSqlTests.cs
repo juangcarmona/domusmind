@@ -1,6 +1,5 @@
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Lists.ArchiveList;
-using DomusMind.Application.Features.Lists.CreateList;
+using DomusMind.Modules.Lists;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -54,7 +53,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Contains("Navidad", await Reply(successor, "@fixture_bot Añade 2 litros de leche", 454));
         await ButtonReply(successor, 455, "Cancelar");
         Assert.Empty(await scenario.Items(list.Id.Value));
-        await f.Send(new ArchiveListCommand(list.Id.Value, f.ManagerId));
+        await f.Send(new ArchiveList.Command(list.Id.Value, f.ManagerId));
         Assert.Contains("No encuentro esa lista", await Reply(successor, "@fixture_bot Volvamos a Navidad", 456));
         Assert.Empty(await scenario.Items(list.Id.Value));
         Assert.Equal(2, (await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync()).FamilyActionDisclosureRevision);
@@ -131,7 +130,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
                 ResourceName = name, Closed = true, AcknowledgedAtUtc = now, ExpiresAtUtc = now.AddMinutes(10),
             });
             topics.Add(new(Guid.NewGuid(), listId, name));
-            if (index >= 2) await f.Send(new ArchiveListCommand(listId, f.ManagerId));
+            if (index >= 2) await f.Send(new ArchiveList.Command(listId, f.ManagerId));
         }
         await db.SaveChangesAsync();
         owl.Choices = topics.ToArray();
@@ -141,7 +140,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Equal(["1. Compra 1", "2. Compra 2", "Cancelar"], labels);
         var next = await h.Mention("@fixture_bot Añade pan", 531);
         Assert.True(await h.Produce(next));
-        await f.Send(new ArchiveListCommand(topics[1].ResourceId, f.ManagerId));
+        await f.Send(new ArchiveList.Command(topics[1].ResourceId, f.ManagerId));
         var sent = f.Messages.Sent.Count;
         await h.Deliver(next);
         Assert.Equal(sent, f.Messages.Sent.Count);
@@ -155,14 +154,14 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         await using var scenario = await TelegramOwlTranscript.OpenAsync(owl);
         var h = scenario.Answers;
         var f = h.Fixture;
-        var first = await f.Send(new CreateListCommand(f.FamilyId, "Navidad", "shopping", null, null, f.ManagerId));
+        var first = await f.Send(new CreateList.Command(f.FamilyId, "Navidad", "shopping", null, null, f.ManagerId));
         await using var db = f.Open();
         Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
         Assert.Contains("Seguimos con «Navidad»", await Reply(h, "@fixture_bot Volvamos a navidad", 550));
         Assert.Single(await db.Lists.ToListAsync());
         Assert.Empty(await scenario.Items(first.ListId));
 
-        var duplicate = await f.Send(new CreateListCommand(f.FamilyId, "NAVIDAD", "shopping", null, null, f.ManagerId));
+        var duplicate = await f.Send(new CreateList.Command(f.FamilyId, "NAVIDAD", "shopping", null, null, f.ManagerId));
         var ambiguous = await Reply(h, "@fixture_bot Volvamos a Navidad", 551);
         Assert.Contains("varias listas", ambiguous);
         Assert.Equal(3, f.Messages.Keyboards.Last().Buttons.Count);

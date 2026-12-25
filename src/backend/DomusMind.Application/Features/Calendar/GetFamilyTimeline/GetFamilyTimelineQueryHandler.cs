@@ -6,7 +6,7 @@ using DomusMind.Application.Temporal;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Calendar.GetFamilyTimeline;
@@ -16,13 +16,16 @@ public sealed class GetFamilyTimelineQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ITemporalListReader _lists;
 
     public GetFamilyTimelineQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        ITemporalListReader lists)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _lists = lists;
     }
 
     public async Task<FamilyTimelineResponse> Handle(
@@ -89,23 +92,7 @@ public sealed class GetFamilyTimelineQueryHandler
 
         // Temporal list items: items with dueDate, reminder, or repeat-only in the requested window.
         // Repeat-only items are filtered in memory using RepeatExpansion.
-        var listItemsQuery = _dbContext
-            .Set<SharedList>()
-            .AsNoTracking()
-            .Where(l => l.FamilyId == familyId)
-            .SelectMany(l => l.Items, (l, i) => new
-            {
-                ListId = l.Id.Value,
-                ListName = l.Name.Value,
-                ItemId = i.Id.Value,
-                ItemName = i.Name.Value,
-                i.DueDate,
-                i.Reminder,
-                i.Repeat,
-                i.Importance,
-                i.Checked
-            })
-            .Where(i => i.DueDate.HasValue || i.Reminder.HasValue || i.Repeat != null);
+        var listItemsQuery = (await _lists.ReadAsync(query.FamilyId, cancellationToken)).AsEnumerable();
 
         if (query.From.HasValue)
         {
@@ -127,10 +114,10 @@ public sealed class GetFamilyTimelineQueryHandler
                 (!i.DueDate.HasValue && !i.Reminder.HasValue && i.Repeat != null));
         }
 
-        var allListItems = await listItemsQuery
+        var allListItems = listItemsQuery
             .OrderBy(i => i.DueDate)
             .ThenBy(i => i.Reminder)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var windowFrom = query.From ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var windowTo = query.To ?? windowFrom;
@@ -146,7 +133,7 @@ public sealed class GetFamilyTimelineQueryHandler
                 i.ListId,
                 i.ListName,
                 i.ItemId,
-                i.ItemName,
+                i.Title,
                 i.DueDate?.ToString("yyyy-MM-dd"),
                 i.Reminder?.ToString("o"),
                 i.Checked,

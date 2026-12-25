@@ -7,6 +7,7 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Shared;
@@ -29,7 +30,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
     private static GetWeeklyGridQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()));
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(),
+            TestLists.Reader(db), new ResponsibilityAreaReader(db.Areas()));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId Id, string Name)[] members)
     {
@@ -372,7 +374,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var itemId = ListItemId.New();
         list.AddItem(itemId, ListItemName.Create("Permission slip"), null, null, DateTime.UtcNow);
         list.SetItemTemporal(itemId, dueDate, null, null, DateTime.UtcNow);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var handler = BuildHandler(db);
@@ -414,7 +416,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         repeatOnlyList.AddItem(repeatItemId, ListItemName.Create("Water plants"), null, null, DateTime.UtcNow);
         repeatOnlyList.SetItemTemporal(repeatItemId, null, null, "Weekly:4", DateTime.UtcNow);
 
-        db.Set<SharedList>().AddRange(reminderList, repeatOnlyList);
+        TestLists.Add(db, reminderList, repeatOnlyList);
         await db.SaveChangesAsync();
 
         var handler = BuildHandler(db);
@@ -446,7 +448,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         list.SetItemTemporal(itemId, dueDate, null, null, DateTime.UtcNow);
         list.ToggleItem(itemId, null, DateTime.UtcNow);
 
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var handler = BuildHandler(db);

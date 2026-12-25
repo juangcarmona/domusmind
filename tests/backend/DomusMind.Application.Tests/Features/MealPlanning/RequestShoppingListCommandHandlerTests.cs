@@ -1,6 +1,9 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Lists.CreateShoppingListFromMealPlan;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Persistence;
+using DomusMind.Application.Features.MealPlanning;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Application.Features.MealPlanning.RequestShoppingList;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
@@ -22,11 +25,12 @@ public sealed class RequestShoppingListCommandHandlerTests
     public async Task Handle_PersistsMealPlanAndDispatchesShoppingListCreationToLists()
     {
         await using var db = CreateDb();
-        var provider = CreateEventServices(db, out var writer);
+        await using var lists = CreateLists();
+        var provider = CreateEventServices(db, lists, out var writer);
         using (provider)
         {
             var (plan, _, familyId) = await SeedPlanWithRecipe(db);
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(lists));
 
             var response = await handler.Handle(
                 new RequestShoppingListCommand(plan.Id.Value, familyId.Value, "Groceries", Guid.NewGuid()),
@@ -40,7 +44,7 @@ public sealed class RequestShoppingListCommandHandlerTests
             Assert.Equal(response.ShoppingListId, updatedPlan.ShoppingListId);
             Assert.Equal(1, updatedPlan.ShoppingListVersion);
 
-            var list = await db.Set<SharedList>()
+            var list = await lists.Set<SharedList>()
                 .Include(item => item.Items)
                 .SingleAsync(item => item.Id.Value == response.ShoppingListId);
             Assert.Equal(familyId, list.FamilyId);
@@ -69,7 +73,7 @@ public sealed class RequestShoppingListCommandHandlerTests
             await provider.GetRequiredService<IDomainEventHandler<ShoppingListRequested>>()
                 .Handle(requestEvent, CancellationToken.None);
 
-            Assert.Equal(1, await db.Set<SharedList>().CountAsync(item => item.Id.Value == response.ShoppingListId));
+            Assert.Equal(1, await lists.Set<SharedList>().CountAsync(item => item.Id.Value == response.ShoppingListId));
             Assert.Equal(beforeRedelivery, await db.EventLog.CountAsync());
             Assert.Equal(2, await db.Set<Recipe>().CountAsync());
         }
@@ -79,18 +83,19 @@ public sealed class RequestShoppingListCommandHandlerTests
     public async Task Handle_WhenAccessIsDenied_DoesNotMutateTheMealPlanOrCreateEvents()
     {
         await using var db = CreateDb();
+        await using var lists = CreateLists();
         var (plan, _, familyId) = await SeedPlanWithRecipe(db);
         var handler = new RequestShoppingListCommandHandler(
             db,
             new EventLogWriter(db),
-            new StubMealPlanningAuthService { CanAccess = false });
+            new StubMealPlanningAuthService { CanAccess = false }, new ListItemCountReader(lists));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => handler.Handle(
             new RequestShoppingListCommand(plan.Id.Value, familyId.Value, null, Guid.NewGuid()),
             CancellationToken.None));
 
         Assert.Empty(db.EventLog);
-        Assert.Empty(db.Set<SharedList>());
+        Assert.Empty(lists.Set<SharedList>());
         Assert.Equal(0, (await db.Set<MealPlan>().SingleAsync(item => item.Id == plan.Id)).ShoppingListVersion);
     }
 
@@ -98,22 +103,23 @@ public sealed class RequestShoppingListCommandHandlerTests
     public async Task Handle_WhenRequestedAgain_CreatesANewListAndKeepsThePreviousList()
     {
         await using var db = CreateDb();
-        var provider = CreateEventServices(db, out var writer);
+        await using var lists = CreateLists();
+        var provider = CreateEventServices(db, lists, out var writer);
         using (provider)
         {
             var (plan, _, familyId) = await SeedPlanWithRecipe(db);
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(lists));
             var command = new RequestShoppingListCommand(plan.Id.Value, familyId.Value, null, Guid.NewGuid());
 
             var first = await handler.Handle(command, CancellationToken.None);
             var second = await handler.Handle(command, CancellationToken.None);
 
             Assert.NotEqual(first.ShoppingListId, second.ShoppingListId);
-            Assert.Equal(2, await db.Set<SharedList>().CountAsync());
+            Assert.Equal(2, await lists.Set<SharedList>().CountAsync());
             Assert.Equal(second.ShoppingListId, (await db.Set<MealPlan>().SingleAsync(item => item.Id == plan.Id)).ShoppingListId);
             Assert.Equal(2, (await db.Set<MealPlan>().SingleAsync(item => item.Id == plan.Id)).ShoppingListVersion);
-            Assert.Contains(await db.Set<SharedList>().ToListAsync(), list => list.Id.Value == first.ShoppingListId);
-            Assert.Contains(await db.Set<SharedList>().ToListAsync(), list => list.Id.Value == second.ShoppingListId);
+            Assert.Contains(await lists.Set<SharedList>().ToListAsync(), list => list.Id.Value == first.ShoppingListId);
+            Assert.Contains(await lists.Set<SharedList>().ToListAsync(), list => list.Id.Value == second.ShoppingListId);
         }
     }
 
@@ -121,28 +127,34 @@ public sealed class RequestShoppingListCommandHandlerTests
     public async Task RepeatedRecipeContributesOncePerAssignedSlot()
     {
         await using var db = CreateDb();
-        var provider = CreateEventServices(db, out var writer);
+        await using var lists = CreateLists();
+        var provider = CreateEventServices(db, lists, out var writer);
         using (provider)
         {
             var (plan, recipes, familyId) = await SeedPlanWithRecipe(db);
             plan.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday,
                 MealType.Dinner, MealSourceType.Recipe, recipes[0].Id, null, null, false, false, DateTime.UtcNow);
             await db.SaveChangesAsync();
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(lists));
             var response = await handler.Handle(new RequestShoppingListCommand(plan.Id.Value,
                 familyId.Value, "Two portions of the same recipe", Guid.NewGuid()), CancellationToken.None);
-            var list = await db.Set<SharedList>().Include(x => x.Items).SingleAsync(x => x.Id.Value == response.ShoppingListId);
+            var list = await lists.Set<SharedList>().Include(x => x.Items).SingleAsync(x => x.Id.Value == response.ShoppingListId);
             Assert.Contains(list.Items, item => item.Name.Value == "Flour" && item.Quantity == "1000 g");
         }
     }
 
-    private static ServiceProvider CreateEventServices(DomusMindDbContext db, out IEventLogWriter writer)
+    private static ListsDbContext CreateLists()
+        => new(new DbContextOptionsBuilder<ListsDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+    private static ServiceProvider CreateEventServices(DomusMindDbContext db, ListsDbContext lists, out IEventLogWriter writer)
     {
         IEventLogWriter? scopedWriter = null;
         var services = new ServiceCollection();
         services.AddSingleton<IDomusMindDbContext>(db);
+        services.AddSingleton(lists);
         services.AddSingleton<IDomainEventDispatcher, DomainEventDispatcher>();
-        services.AddSingleton<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
+        services.AddSingleton<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlan>();
+        services.AddSingleton<IShoppingListSourceReader>(new ShoppingListSourceReader(db));
         services.AddSingleton<IEventLogWriter>(_ => scopedWriter!);
 
         var provider = services.BuildServiceProvider();

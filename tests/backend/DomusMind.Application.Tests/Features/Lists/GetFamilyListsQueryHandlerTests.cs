@@ -1,9 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,17 +11,17 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class GetFamilyListsQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetFamilyListsQueryHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static GetFamilyLists.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new GetFamilyListsQueryHandler(
+        return new GetFamilyLists.Handler(
             context, auth ?? new StubListAuthorizationService());
     }
 
@@ -38,7 +38,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetFamilyListsQuery(familyId.Value, Guid.NewGuid()),
+            new GetFamilyLists.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Lists.Should().HaveCount(1);
@@ -61,7 +61,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetFamilyListsQuery(familyA.Value, Guid.NewGuid()),
+            new GetFamilyLists.Query(familyA.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Lists.Should().HaveCount(1);
@@ -86,7 +86,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetFamilyListsQuery(familyId.Value, Guid.NewGuid()),
+            new GetFamilyLists.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var summary = result.Lists[0];
@@ -99,7 +99,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler();
 
         var result = await handler.Handle(
-            new GetFamilyListsQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetFamilyLists.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Lists.Should().BeEmpty();
@@ -112,7 +112,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler(auth: auth);
 
         var act = () => handler.Handle(
-            new GetFamilyListsQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetFamilyLists.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -137,7 +137,7 @@ public sealed class GetFamilyListsQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetFamilyListsQuery(familyId.Value, Guid.NewGuid()),
+            new GetFamilyLists.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var summary = result.Lists[0];

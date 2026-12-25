@@ -3,13 +3,13 @@ using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Chats;
 using DomusMind.Domain.Chats.ValueObjects;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Inbox.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalSources(IDomusMindDbContext db) : IInboxProposalSources
+internal sealed class InboxProposalSources(IDomusMindDbContext db, IListProposalReader lists) : IInboxProposalSources
 {
     public async Task<bool> IsHouseholdThreadAsync(Guid threadId, CancellationToken ct)
     {
@@ -33,13 +33,12 @@ internal sealed class InboxProposalSources(IDomusMindDbContext db) : IInboxPropo
     public async Task<InboxListItemDraft?> GetListItemDraftAsync(Guid listId, Guid itemId, Guid familyId,
         CancellationToken ct)
     {
-        var list = await db.Set<SharedList>().AsNoTracking().Include(x => x.Items)
-            .SingleOrDefaultAsync(x => x.Id == ListId.From(listId) && x.FamilyId == FamilyId.From(familyId), ct);
+        var list = await lists.FindAsync(familyId, listId, true, ct);
         if (list is null)
             throw new InvalidOperationException("The List selected for an assistant proposal no longer exists.");
-        var item = list.Items.SingleOrDefault(x => x.Id.Value == itemId);
+        var item = list.Items.SingleOrDefault(x => x.Id == itemId);
         if (item is null)
             throw new InvalidOperationException("The List Item selected for an assistant proposal no longer exists.");
-        return new InboxListItemDraft(item.Name.Value, item.Note);
+        return new InboxListItemDraft(item.Name, item.Note);
     }
 }

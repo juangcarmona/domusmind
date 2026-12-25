@@ -7,7 +7,7 @@ using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
@@ -20,15 +20,18 @@ public sealed class GetWeeklyGridQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ITemporalListReader _lists;
     private readonly IResponsibilityAreaReader _areas;
 
     public GetWeeklyGridQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
+        ITemporalListReader lists,
         IResponsibilityAreaReader areas)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _lists = lists;
         _areas = areas;
     }
 
@@ -78,28 +81,7 @@ public sealed class GetWeeklyGridQueryHandler
                      && t.Status == HouseholdTaskStatus.Pending)
             .ToListAsync(cancellationToken);
 
-        var temporalListItems = await _dbContext
-            .Set<SharedList>()
-            .AsNoTracking()
-            .Where(l => l.FamilyId == familyId)
-            .SelectMany(l => l.Items, (l, i) => new
-            {
-                ListId = l.Id.Value,
-                ListName = l.Name.Value,
-                ListColor = l.Color,
-                ItemId = i.Id.Value,
-                Title = i.Name.Value,
-                i.Note,
-                i.Checked,
-                i.Importance,
-                i.DueDate,
-                i.Reminder,
-                i.Repeat,
-                i.ItemAreaId,
-                i.TargetMemberId,
-            })
-            .Where(i => i.DueDate.HasValue || i.Reminder.HasValue || i.Repeat != null)
-            .ToListAsync(cancellationToken);
+        var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken);
 
         var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
