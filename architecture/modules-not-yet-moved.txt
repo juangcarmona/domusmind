@@ -5,7 +5,6 @@ Calendar
 Chats
 Documents
 Family
-Lists
 MealPlanning
 Responsibilities
 Tasks

@@ -15,6 +15,7 @@ public sealed class ListsOpenApiContractTests(AgentApiDatabase database) : IClas
     public async Task Public_list_paths_and_verbs_are_unchanged_by_the_module_move()
     {
         await using var host = await AgentApiHost.StartAsync(database,
+            configureServices: services => services.AddListsRealtime(),
             configureApp: app => { app.MapListsEndpoints(); return Task.CompletedTask; });
         var swagger = host.Services.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
 
