@@ -18,7 +18,7 @@
   - [x] HTTP models moved into module Contracts.
 - [x] Generate the core and Documents migrations; test synthetic rows through Up and Down on PostgreSQL.
   - [x] Documents migration `20261225115216_MoveDocumentsIntoTheModuleSchema` tested through Up and Down with rows in six tables.
-  - [x] Core mappings removed; no-op core migration `20261225161155_MoveDocumentsToDocumentsModule`.
+  - [x] Core mappings removed; no-op core migration `20261225194934_MoveDocumentsToDocumentsModule`.
 - [x] Register, migrate and map Documents in the host; remove the unmoved-module line.
 - [x] Update architecture sections 05, 08 and 11.
 - [x] Pass the Release solution build and all solution tests.

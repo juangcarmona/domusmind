@@ -6,5 +6,4 @@ Chats
 Family
 Lists
 MealPlanning
-Responsibilities
 Tasks

@@ -100,7 +100,7 @@ The Documents pilot status query, handler and GET endpoint now live in one modul
 
 The sections above record the staging history; where they describe the module as staging, this section supersedes them. The aggregate, use cases, persistence and workers now live in `DomusMind.Modules.Documents`, and HTTP models and cross-module ports live in `DomusMind.Modules.Documents.Contracts`. `DomusMind.Application/Features/Documents`, `DomusMind.Domain/Documents`, the two Documents controllers and the Infrastructure persistence configurations are gone. Documents is no longer in `architecture/modules-not-yet-moved.txt`.
 
-Migrations: module `20261225115216_MoveDocumentsIntoTheModuleSchema` (six `ALTER TABLE ... SET SCHEMA` statements, reversed in Down) and core `20261225161155_MoveDocumentsToDocumentsModule` (no-op body that releases EF ownership; the snapshot no longer maps the tables). The host runs the core migrations, then `MigrateDocumentsAsync`.
+Migrations: module `20261225115216_MoveDocumentsIntoTheModuleSchema` (six `ALTER TABLE ... SET SCHEMA` statements, reversed in Down) and core `20261225194934_MoveDocumentsToDocumentsModule` (no-op body that releases EF ownership; the snapshot no longer maps the tables). The host runs the core migrations, then `MigrateDocumentsAsync`.
 
 Changes made to the earlier asset port: Codex's `IDocumentAssetAvailability` is replaced by main's `IAssetReader`. The write lock begins its transaction on `DocumentsDbContext` and enlists the core context; commit resets the core transaction so later core use does not see a completed transaction. The migration-history test for the Shopping Telegram scenario rolls the module back before rolling core back.
 

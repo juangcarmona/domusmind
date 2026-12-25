@@ -43,6 +43,7 @@ public static class InfrastructureServices
 
         services.AddScoped<IDomusMindDbContext>(sp =>
             sp.GetRequiredService<DomusMindDbContext>());
+        services.AddScoped<DomusMind.Modules.Responsibilities.IHouseholdMemberReader, HouseholdMemberReader>();
 
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
