@@ -1,7 +1,7 @@
 ---
 id: CHG-OWNER-DECISIONS-TELEGRAM-AND-HOME
 type: product-change
-title: 'Publish work results to Telegram, answer in the household language and fix the home action values'
+title: 'Publish work results to the internal chat and Telegram, answer in the household language and fix the home action values'
 status: applied
 base-revision: '1177819451d55acd840efd8e0d4037729d10fd3a'
 operations:
@@ -112,7 +112,7 @@ Three things the epic's build left open had no answer in the model. The document
 
 ## Intended Product Outcome
 
-A work trigger's result that a person chooses to publish goes to Telegram, to the audience the existing Telegram rules allow. Telegram answers, home questions included, are understood and given in the household's primary language, not by fixed phrases. An action offer at home lasts 10 minutes, and the actions are turn on, turn off, open, close, lock and unlock.
+A work trigger's result that a person chooses to publish goes to the internal chat and to Telegram, to the audience the existing rules allow. The result of an operator-only job goes to the operator in the internal chat, and to the operator's private Telegram chat if one is paired. Telegram answers, home questions included, are understood and given in the household's primary language, not by fixed phrases. An action offer at home lasts 10 minutes, and the actions are turn on, turn off, open, close, lock and unlock.
 
 ## Rationale
 
@@ -120,11 +120,11 @@ The owner decided these points on 25 December 2026, answering the gaps left by t
 
 | Question | Answer | What it changed |
 | --- | --- | --- |
-| Where are work trigger results published? | Telegram | BR-TRIGGER-IS-NOT-PUBLICATION |
+| Where are work trigger results published? | Telegram, and also the internal chat (refined by the owner on 25 December 2026) | BR-TRIGGER-IS-NOT-PUBLICATION |
 | In which language do Telegram answers work? | The household's, with the request interpreted in the household's primary language rather than by fixed English phrases | BR-TELEGRAM-CONVERSATIONS, FR-HOME-READINGS |
 | Do the 10-minute offer lifetime and the verb set stay? | Yes; they become accepted product values | BR-HOME-ACCESS, FR-HOME-ACTIONS |
 
-The recipient is not invented here. It follows from rules already accepted: family publications go to the family group under a manager's explicit job authorization (BR-TELEGRAM-JOB-POLICY), and a personal agent writes only to its owner in private (BR-TELEGRAM-CONVERSATIONS).
+The recipient is not invented here. It follows from rules already accepted: family publications go to the family group under a manager's explicit job authorization (BR-TELEGRAM-JOB-POLICY), and a personal agent writes only to its owner in private (BR-TELEGRAM-CONVERSATIONS). The same audiences apply in the internal chat. The owner also decided on 25 December 2026 that the result of an operator-only job goes to the operator in the internal chat (the operator's own conversation in Chats) and to the operator's private Telegram chat if one is paired.
 
 ## Affected Product Areas
 
@@ -132,11 +132,12 @@ Agents (work triggers), Telegram conversations, and Homes and platform operation
 
 ## Open Questions
 
-The owner decided the channel, not the recipient of every kind of job. The model gives the family group for family publications and the owner's private conversation for a personal agent. It does not say where the result of an operator-only job with no family audience and no personal agent goes. This change adds no rule for that case.
+None. The point left open earlier, where the result of an operator-only job with no family audience goes, was resolved by the owner on 25 December 2026: to the operator in the internal chat, and to the operator's private Telegram chat if one is paired.
 
 ## Product Acceptance
 
-- A published work trigger result is sent only to Telegram, to a conversation whose audience is verified at that moment, and never to a conversation the Telegram rules do not allow.
+- A published work trigger result is delivered in the internal chat and in Telegram, only to the audience the existing rules allow, and in Telegram only to a conversation whose audience is verified at that moment.
+- The result of an operator-only job appears in the operator's own conversation in Chats, and in the operator's private Telegram chat if one is paired, and reaches nobody else.
 - A home question in the household's primary language, worded without any fixed phrase, is understood and answered in that language.
 - An action offer confirmed after 10 minutes does nothing, and no action outside the six verbs is offered.
 
@@ -144,4 +145,4 @@ The owner decided the channel, not the recipient of every kind of job. The model
 
 - The architecture decision on the skill verifier model (#449), which is not a product rule.
 - Delivery: today the publication sink reports no channel, and home questions match English phrases only. Applying this definition does not change that.
-- Other channels, other languages beyond the household's primary language, and further home verbs.
+- Channels other than the internal chat and Telegram, other languages beyond the household's primary language, and further home verbs.
