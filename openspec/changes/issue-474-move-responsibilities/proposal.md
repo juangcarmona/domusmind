@@ -15,23 +15,16 @@ When an Area is archived, referenced Tasks and Routines must lose their Area ref
 ## Scope
 
 - Move the Area aggregate, events, use cases, persistence, and thirteen HTTP operations to `DomusMind.Modules.Responsibilities`.
-- Introduce `DomusMind.Modules.Responsibilities.Contracts` for the Area ID and read ports used by other modules.
+- Introduce `DomusMind.Modules.Responsibilities.Contracts` for the Area read ports, the exception and the archived event used by other modules. The Area ID stays a shared strongly typed identifier in `DomusMind.Domain` (ADR-0009).
 - Move `public.responsibility_domains` to `responsibilities.responsibility_domains` with `ALTER TABLE SET SCHEMA`, preserving rows and a tested Down.
 - Keep paths, verbs, authorization, error mapping, and JSON request and response models.
 - Remove Responsibilities from the not-yet-moved list only when the move builds and passes tests.
 
-## Open gaps at proposal time
+## Open gaps
 
-- All thirteen controller actions must become one-file Minimal API use cases, including exact OpenAPI equivalence.
-- The core and module EF migrations, schema history, synthetic-row Up and Down tests, and startup ordering do not yet exist.
-- Chats, Family, and Household Assets read the core Area table directly; they need Contracts read ports. Calendar, Lists, and Tasks store Area IDs through the shared domain type and need a Contracts ID. Meal Planning and the MCP host also reference Responsibilities command and query types.
-- Calendar, Household Assets, Lists, and Tasks persist `ResponsibilityDomainId` in their own aggregates. The stable ID must live in Contracts without leaking the Area aggregate.
-- Responsibilities handlers read Family aggregates and members from the shared context. A Family contract port is required before the new module can comply with ADR-0023.
-- The cross-schema foreign-key inventory and migration behavior need to be tested before selecting keep or drop for each relationship.
-- Architecture analyzer, schema, registration, domain-folder and endpoint tests still need implementation.
-- ADR-0025 transaction decorator and platform event-log obligations remain open where a command writes across contexts.
-- The archive handler currently writes Tasks and Routines directly. An event-based Tasks reaction and atomic cross-context save are required to keep the archived-Area clearing rule.
 - The production backup and copy rehearsal remain operator work.
+- Family has no Contracts assembly yet, so household members are read through a module-owned port implemented by Infrastructure (section 11).
+- The ADR-0025 transaction decorator does not exist; the archive reaction relies on the event log writer sharing one transaction between the module and core contexts, which is tested (section 11).
 
 ## Impact
 
