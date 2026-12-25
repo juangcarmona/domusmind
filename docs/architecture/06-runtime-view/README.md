@@ -133,7 +133,7 @@ The Agenda is assembled at read time; it has no stored projection and no event s
 - Imported external entries are added only to the row of the member who owns the connection.
   <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
 - Recurring routines and repeating list items are expanded into occurrences in the query (`Application/Temporal`), not stored as occurrences.
-- Meal Planning is not part of the grid. A separate meal-plan agenda query exists (`Features/MealPlanning/GetMealPlansForAgenda`) and a member agenda query exists (`Features/Calendar/GetMemberAgenda`), but the web app calls neither, so meals do not appear in the Agenda today.
+- Meal Planning is not part of the grid. A separate meal-plan agenda query exists (`GetMealPlansForAgenda` in `DomusMind.Modules.MealPlanning`) and a member agenda query exists (`Features/Calendar/GetMemberAgenda`), but the web app calls neither, so meals do not appear in the Agenda today.
   <!-- pdac:cite id="FR-MEALS-AGENDA-PROJECTION" digest="sha256:c647b93ceb2e80493b6ea0d5df2ab49ac174e5623a111df1a57cf0e03633561c" -->
 
 ## External calendar sync with Outlook

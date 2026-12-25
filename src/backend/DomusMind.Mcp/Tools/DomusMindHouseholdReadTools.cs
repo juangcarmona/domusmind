@@ -8,8 +8,7 @@ using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Features.Tasks;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
-using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Contracts.MealPlanning;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Mcp.Authorization;
 using DomusMind.Contracts.Auth;
 using Microsoft.Extensions.Logging;
@@ -113,6 +112,7 @@ public sealed class DomusMindHouseholdReadTools
         string weekStart,
         IMcpRequestIdentityAccessor identityAccessor,
         IQueryDispatcher dispatcher,
+        IMealPlanQueries mealPlans,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -132,11 +132,8 @@ public sealed class DomusMindHouseholdReadTools
             if (date.DayOfWeek != firstDay)
                 return Audited(logger, "meal_plan_get", Error("INVALID_INPUT", "weekStart must match the household's configured first day of week."), identityAccessor, identity);
 
-            var response = await dispatcher.Dispatch(new GetMealPlanQuery(
-                null,
-                identity.HouseholdId,
-                date,
-                identity.UserId), cancellationToken);
+            var response = await mealPlans.GetMealPlanByWeekAsync(
+                identity.HouseholdId, date, identity.UserId, cancellationToken);
             var detail = response.MealPlan;
             var output = detail is null
                 ? new MealPlanGetOutput(null)

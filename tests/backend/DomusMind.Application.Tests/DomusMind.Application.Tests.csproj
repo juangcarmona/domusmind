@@ -27,6 +27,7 @@
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.MealPlanning\DomusMind.Modules.MealPlanning.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Responsibilities\DomusMind.Modules.Responsibilities.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />

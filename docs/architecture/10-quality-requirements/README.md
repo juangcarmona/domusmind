@@ -58,7 +58,7 @@ Reuse and derivation are single server-side commands rather than client-side seq
 
 <!-- pdac:cite id="QR-MEALS-LOW-EFFORT-PLANNING" digest="sha256:4791efc078efb88dccaddd5efad2ef16055fe6c61c8bd618f7c331bf3d0ec3da" -->
 
-Evidence: [`CopyMealPlanFromPreviousWeek`](../../../src/backend/DomusMind.Application/Features/MealPlanning/CopyMealPlanFromPreviousWeek/), [`ApplyWeeklyTemplate`](../../../src/backend/DomusMind.Application/Features/MealPlanning/ApplyWeeklyTemplate/), [`RequestShoppingListCommandHandler.cs`](../../../src/backend/DomusMind.Application/Features/MealPlanning/RequestShoppingList/RequestShoppingListCommandHandler.cs). Gap: the shopping-list command changes two aggregates in two modules (see [11 Risks and technical debt](../11-risks-and-technical-debt/README.md)).
+Evidence: [`CopyMealPlanFromPreviousWeek`](../../../src/backend/DomusMind.Modules.MealPlanning/CopyMealPlanFromPreviousWeek.cs), [`ApplyWeeklyTemplate`](../../../src/backend/DomusMind.Modules.MealPlanning/ApplyWeeklyTemplate.cs), [`RequestShoppingList.cs`](../../../src/backend/DomusMind.Modules.MealPlanning/RequestShoppingList.cs). Gap: the shopping-list command changes two aggregates in two modules (see [11 Risks and technical debt](../11-risks-and-technical-debt/README.md)).
 
 ### Ownership gaps at a glance
 
