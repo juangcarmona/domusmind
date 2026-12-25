@@ -121,6 +121,8 @@ using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Responsibilities;
+using DomusMind.Application.Features.Tasks.OnAreaArchived;
+using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Contracts.Lists;
 using DomusMind.Application.Features.Inbox.Capture;
@@ -291,6 +293,7 @@ public static class ApplicationServices
         services.AddScoped<ICommandHandler<UnlinkListCommand, bool>, UnlinkListCommandHandler>();
         services.AddScoped<ICommandHandler<CreateLinkedListForEventCommand, CreateListResponse>, CreateLinkedListForEventCommandHandler>();
         services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
+        services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
         services.AddScoped<IQueryHandler<GetListByLinkedEntityQuery, GetListByLinkedEntityResponse>, GetListByLinkedEntityQueryHandler>();
         services.AddScoped<ICommandHandler<RenameListCommand, RenameListResponse>, RenameListCommandHandler>();
         services.AddScoped<IValidator<RenameListCommand>, RenameListCommandValidator>();

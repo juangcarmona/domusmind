@@ -6,7 +6,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.HouseholdAssets;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db)
+public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas)
 {
     private const int ScopedReadLimit = 20;
     private const int HouseholdDirectLimit = 64;
@@ -56,11 +56,10 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db)
         if (capability is "Agenda" or "Lists") sourceTruncated = await AddLists(rows, family, scope, question, limit, ct);
         if (capability == "Areas")
         {
-            var ids = scope.ResourceIds.Select(ResponsibilityDomainId.From).ToArray();
-            rows.AddRange(await db.Set<ResponsibilityDomain>().AsNoTracking().Where(x => x.FamilyId == family
-                && !x.IsArchived && (all || ids.Contains(x.Id))).OrderBy(x => x.Id).Take(limit + 1)
-                .Select(x => new TelegramReadRow(x.Id.Value, "Área", x.Name.Value, null, null, null, null,
-                    null, null, x.PrimaryOwnerId.HasValue ? x.PrimaryOwnerId.Value.Value : null, null)).ToListAsync(ct));
+            var selectedAreas = await areas.GetActiveAsync(authorization.Pairing.FamilyId,
+                all ? null : scope.ResourceIds, limit + 1, ct);
+            rows.AddRange(selectedAreas.Select(x => new TelegramReadRow(x.Id, "Área", x.Name,
+                null, null, null, null, null, null, x.PrimaryOwnerId, null)));
         }
         if (capability == "Assets")
         {

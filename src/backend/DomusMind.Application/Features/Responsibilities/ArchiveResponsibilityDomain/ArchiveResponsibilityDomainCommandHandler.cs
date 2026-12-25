@@ -3,7 +3,6 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Domain.Responsibilities;
-using DomusMind.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Responsibilities.ArchiveResponsibilityDomain;
@@ -42,23 +41,10 @@ public sealed class ArchiveResponsibilityDomainCommandHandler
         if (area.IsArchived)
             throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AlreadyArchived, "Area is already archived.");
 
-        var areaId = area.Id;
-        var tasks = await _dbContext.Set<HouseholdTask>()
-            .Where(t => t.FamilyId == area.FamilyId && t.AreaId == areaId)
-            .ToListAsync(cancellationToken);
-        var routines = await _dbContext.Set<Routine>()
-            .Where(r => r.FamilyId == area.FamilyId && r.AreaId == areaId)
-            .ToListAsync(cancellationToken);
-
         area.Archive();
-        foreach (var task in tasks) task.ClearArea();
-        foreach (var routine in routines) routine.ClearArea();
-
-        await _eventLogWriter.WriteAsync([area, .. tasks, .. routines], cancellationToken);
+        await _eventLogWriter.WriteAsync([area], cancellationToken);
 
         area.ClearDomainEvents();
-        foreach (var task in tasks) task.ClearDomainEvents();
-        foreach (var routine in routines) routine.ClearDomainEvents();
 
         return new ArchiveResponsibilityDomainResponse(area.Id.Value);
     }

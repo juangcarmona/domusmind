@@ -25,7 +25,7 @@ public sealed class GetMemberActivityQueryHandlerTests
     private static GetMemberActivityQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string memberName = "Alice")
     {

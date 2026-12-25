@@ -12,6 +12,7 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Tests;
@@ -75,6 +76,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddApplication();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
         services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());
+        services.AddScoped<IResponsibilityAreaReader, ResponsibilityAreaReader>();
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();

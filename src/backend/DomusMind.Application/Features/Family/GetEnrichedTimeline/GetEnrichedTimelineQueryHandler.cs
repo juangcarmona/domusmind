@@ -88,7 +88,7 @@ public sealed class GetEnrichedTimelineQueryHandler
                 null,
                 participants.Count > 0 ? participants : null,
                 e.Color.Value,
-                e.AreaId?.Value);
+                e.AreaId);
         });
 
         var taskEntries = tasks.Select(t =>
@@ -107,7 +107,7 @@ public sealed class GetEnrichedTimelineQueryHandler
                 t.AssigneeId?.Value,
                 null,
                 t.Color.Value,
-                t.AreaId?.Value);
+                t.AreaId);
         });
 
         var routineEntries = routines.Select(r => new EnrichedTimelineEntry(
@@ -123,7 +123,7 @@ public sealed class GetEnrichedTimelineQueryHandler
             null,
             null,
             r.Color.Value,
-            r.AreaId?.Value));
+            r.AreaId));
 
         var allEntries = calendarEntries.Concat(taskEntries).Concat(routineEntries).ToList();
 

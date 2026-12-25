@@ -21,6 +21,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using DomusMind.Modules.Responsibilities.Contracts;
 
 namespace DomusMind.Infrastructure.DependencyInjection;
 
@@ -37,6 +38,7 @@ public static class InfrastructureServices
 
         services.AddScoped<IDomusMindDbContext>(sp =>
             sp.GetRequiredService<DomusMindDbContext>());
+        services.AddScoped<IResponsibilityAreaReader, ResponsibilityAreaReader>();
 
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();

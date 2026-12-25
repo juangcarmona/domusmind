@@ -3,6 +3,9 @@ using DomusMind.Application.Features.Responsibilities.ArchiveResponsibilityDomai
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
+using DomusMind.Domain.Responsibilities.Events;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Features.Tasks.OnAreaArchived;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
@@ -10,8 +13,10 @@ using DomusMind.Domain.Tasks.Events;
 using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Infrastructure.Messaging;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Application.Tests.Features.Responsibilities;
 
@@ -21,6 +26,15 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         => new(new DbContextOptionsBuilder<DomusMindDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
+
+    private static EventLogWriter CreateWriter(DomusMindDbContext db)
+    {
+        var services = new ServiceCollection()
+            .AddSingleton<IDomainEventHandler<ResponsibilityDomainArchived>>(
+                new ClearArchivedAreaReferences(db, new EventLogWriter(db)))
+            .BuildServiceProvider();
+        return new EventLogWriter(db, new DomainEventDispatcher(services));
+    }
 
     [Fact]
     public async Task Handle_ArchivesAreaAndClearsTaskAndRoutineReferences()
@@ -45,7 +59,7 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         task.ClearDomainEvents();
         routine.ClearDomainEvents();
         var handler = new ArchiveResponsibilityDomainCommandHandler(
-            db, new EventLogWriter(db), new StubResponsibilitiesAuthorizationService());
+            db, CreateWriter(db), new StubResponsibilitiesAuthorizationService());
 
         var result = await handler.Handle(
             new ArchiveResponsibilityDomainCommand(area.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -70,7 +84,7 @@ public sealed class ArchiveResponsibilityDomainCommandHandlerTests
         await db.SaveChangesAsync();
         area.ClearDomainEvents();
         var handler = new ArchiveResponsibilityDomainCommandHandler(
-            db, new EventLogWriter(db), new StubResponsibilitiesAuthorizationService { CanAccess = false });
+            db, CreateWriter(db), new StubResponsibilitiesAuthorizationService { CanAccess = false });
 
         var act = () => handler.Handle(
             new ArchiveResponsibilityDomainCommand(area.Id.Value, Guid.NewGuid()), CancellationToken.None);
