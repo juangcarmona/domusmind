@@ -150,3 +150,18 @@ The agents database holds every stored skill version, its evaluations and its hi
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.
+
+## Proposed: Nextcloud as the store for family files — issue #248
+
+**Proposed, not deployed.** [ADR-0029](../09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md) is Proposed. Hostnames, addresses, paths and capacity figures belong to the owner's private infrastructure repository.
+
+| Element | Proposed placement |
+| --- | --- |
+| Nextcloud | One instance in the main home, with its own database and cache, reachable by the core and by members over the private network; no public exposure |
+| Technical account | One account whose app password is a deployment secret of the core; it owns the managed area and is a group administrator of the family groups only |
+| Private document volume | Retired. The new storage starts empty and nothing is migrated |
+| Backups | Encrypted and versioned, covering Nextcloud data, its database and its configuration, the DomusMind databases, and the removals ledger on its own cluster. The copy goes to the second home over the private network and the keys are held outside both homes |
+| Restore order | Ledger untouched, DomusMind databases, Nextcloud, then the reconciliation scan; document reads stay closed until the scan has finished |
+| Change notices | The `webhook_listeners` app may call the core as a hint; correctness does not depend on it |
+
+A real restore on another machine, with an older DomusMind database and a newer Nextcloud, is run and timed before the family depends on the storage.

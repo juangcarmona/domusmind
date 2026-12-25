@@ -283,3 +283,20 @@ Gaps recorded when the Knowledge module and the removal ledger were built. The A
 | --- | --- | --- |
 | The documents place access to Home Assistant in the core (platform containers) but name no module for it. Connections, per-home entity catalogue and bounded readings live in `DomusMind.Modules.Operation`, which already owns outbound connections, capability grants and confirmations. If a Home module is wanted later, the move is one assembly and schema. | ADR-0023, ADR-0017 | An owner decision on module placement |
 | Members read and act on homes through `IHomeConversations` and `IHomeActions` (Operation.Contracts), with the production grant `FamilyMemberReadGrant`. There is still no real Home Assistant transport (the default adapter is unreachable; the simulated adapter is opt in), no credential custody, no connection creation or discovery trigger, no screens to classify or restrict entities, and no Chats screen listing offers to confirm (only endpoints). The offer lifetime (10 minutes) and the verb set (turn on, turn off, open, close, lock, unlock) were decided by the owner on 25 December 2026 as accepted product values (BR-HOME-ACCESS, FR-HOME-ACTIONS); the report wait is still a smallest choice. Home questions in Telegram match English phrases only; the owner decided on 25 December 2026 that the core interprets them in the household's primary language (BR-TELEGRAM-CONVERSATIONS). Both decisions are made and implementation is pending. | BR-HOME-ACCESS, FR-HOME-READINGS, FR-HOME-ACTIONS | A credential decision, the Settings and Chats screens |
+
+## Proposed: Nextcloud storage for family files (issue #248)
+
+**Proposed, nothing built.** These are the risks and gaps the refinement found. They belong to [ADR-0029](../09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md), which is Proposed.
+
+| Gap or risk | Source | Waits for |
+| --- | --- | --- |
+| The model forbids upload and DomusMind-owned sharing on the Documents screen, while the running module has both. The managed area keeps them until known folders exist | FR-DOCUMENTS-SCREEN, BR-DOCUMENT-WHO-MAY-ASK | Decided 25 December 2026: kept during the transition; removed with known folders |
+| No documented Nextcloud call gives a third party the effective rights of a member. The audience is computed from shares and can differ from Nextcloud's own evaluation; unknown cases fail closed | BR-DOCUMENT-WHO-MAY-ASK | The qualification table of slice 6 |
+| A file shared by public link, e-mail, federation or Talk has an audience that cannot be confirmed, so it would not be used | BR-DOCUMENT-WHO-MAY-ASK | Decided 25 December 2026: ignored, never used |
+| Member credentials are not used; the technical account can move or rename only files it holds a share on, so a member's personal files need a share with update rights | FR-DOCUMENTS-ONE-ACCOUNT, FR-DOCUMENTS-ORGANIZE-ON-REQUEST | Decided 25 December 2026: the technical account; delete on request is not covered |
+| `webhook_listeners` documents no authentication, retry or share events, and `notify_push` is best effort and per user; correctness rests on the scan | BR-DOCUMENT-FOLLOWS-ITS-FILE | Slice 7 |
+| Whether a file restored from the trash keeps its file id, whether `X-Hash-SHA256` is honoured and how reshares appear to a recipient are undocumented | Nextcloud documentation | Slices 3 and 6, against a pinned version |
+| No documented way for a client to learn that a file was scanned for malware | QR-DOCUMENTS-FILE-SAFETY | Known-folder work and the infrastructure choice of scanner |
+| Retention of the Nextcloud trash and old versions is not set; the backup copies them, so they count in its size and in what an older restore could show | QR-DOCUMENTS-RECOVERY | Decided 25 December 2026: Nextcloud defaults, to be written down in slice 8 |
+| The Documents deletion ledger still lives in the private volume and does not feed the removals ledger | ADR-0027 | Slice 2 |
+| Each document use adds one or two calls to Nextcloud, and an outage makes documents unavailable | BR-DOCUMENT-FOLLOWS-ITS-FILE | The latency budget of slice 6 |
