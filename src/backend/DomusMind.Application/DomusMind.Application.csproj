@@ -10,6 +10,7 @@
     <ProjectReference Include="..\DomusMind.Modules.Documents.Contracts\DomusMind.Modules.Documents.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Operation.Contracts\DomusMind.Modules.Operation.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
   </ItemGroup>

@@ -4,8 +4,6 @@ namespace DomusMind.Modules.Lists;
 public interface IListReferenceReader
 {
     Task<ListCalendarEventReference?> FindCalendarEventAsync(Guid eventId, CancellationToken cancellationToken);
-
-    Task<DateOnly?> FindMealPlanWeekStartAsync(Guid familyId, Guid mealPlanId, CancellationToken cancellationToken);
 }
 
 public sealed record ListCalendarEventReference(Guid FamilyId, string Title);
