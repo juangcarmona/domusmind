@@ -72,11 +72,15 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
         services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
+        services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
+        services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
+        services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
         services.AddHomeConversations();
         if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
         {
             services.AddSingleton<SimulatedHomeAssistant>();
             services.Replace(ServiceDescriptor.Singleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>()));
+            services.Replace(ServiceDescriptor.Singleton<IHomeActionAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>()));
         }
 
         return services;
@@ -95,7 +99,10 @@ public static class OperationModule
             var options = sp.GetRequiredService<DbContextOptions<OperationDbContext>>();
             return () => new OperationDbContext(options);
         });
+        services.TryAddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<IHomeReadingAdapter>() as IHomeActionAdapter ?? new UnreachableHomeAssistant());
+        services.AddOptions<HomeActionOptions>();
         services.TryAddScoped<IHomeConversations, HomeConversations>();
+        services.TryAddScoped<IHomeActions, HomeActions>();
         return services;
     }
 
@@ -150,6 +157,8 @@ public static class OperationModule
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
+        OfferHomeAction.MapAgentEndpoint(routes);
+        HomeActionOffers.MapEndpoints(routes);
 
         var options = routes.ServiceProvider.GetRequiredService<IOptions<OperationOptions>>().Value;
         if (options.NodeEndpoint.Enabled)

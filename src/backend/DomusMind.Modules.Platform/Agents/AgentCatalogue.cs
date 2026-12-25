@@ -13,7 +13,7 @@ internal static class AgentCatalogue
 
     private static readonly Entry[] Entries =
     [
-        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome], ["beaver"]),
+        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver"]),
         new("beaver", [ToolNames.SearchKnowledge], []),
     ];
 

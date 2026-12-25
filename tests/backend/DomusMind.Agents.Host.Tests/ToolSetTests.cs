@@ -91,6 +91,24 @@ public sealed class ToolSetTests
     }
 
     [Fact]
+    public async Task Offer_home_action_prepares_the_action_and_tells_the_model_it_is_not_done()
+    {
+        var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,
+            """{"status":"Offered","description":"Turn off Living room light in Main house","code":"0123456789abcdef","expiresAt":"2027-01-15T09:10:00+00:00"}"""));
+        var tools = new ToolFixture(core, "owl", [ToolNames.OfferHomeAction]);
+
+        var answer = await tools.InvokeAsync(ToolNames.OfferHomeAction, ("room", "Living room"), ("kind", "light"), ("verb", "turn_off"));
+
+        var call = core.Calls.Should().ContainSingle().Subject;
+        call.Path.Should().Be("/api/agent/home/offer");
+        call.Bearer.Should().Be(ToolFixture.WorkToken);
+        using var body = JsonDocument.Parse(call.Body);
+        body.RootElement.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).Should().BeSubsetOf(["room", "kind", "verb", "home"]);
+        answer.Should().Contain("not done").And.Contain("must confirm").And.Contain("cannot confirm");
+        answer.Should().NotContain("0123456789abcdef", "the code is for the member's confirmation in Chats, not for the model");
+    }
+
+    [Fact]
     public async Task Search_knowledge_with_no_passage_says_nothing_was_found_and_never_hints_at_withheld_papers()
     {
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK, """{"meaningAvailable":true,"passages":[]}"""));

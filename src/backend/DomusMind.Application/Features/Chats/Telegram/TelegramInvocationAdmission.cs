@@ -8,7 +8,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ITelegramShoppingActions? shopping = null,
     TelegramShoppingAuthority? shoppingAuthority = null, TelegramHelp? help = null,
-    TelegramFamilyActionPlanning? familyActions = null, ITelegramOwlCoordinator? owl = null, IHomeConversations? homes = null)
+    TelegramFamilyActionPlanning? familyActions = null, ITelegramOwlCoordinator? owl = null, IHomeConversations? homes = null, IHomeActions? homeActions = null)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -71,7 +71,7 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         }
 
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
-        if (homes is not null && message.IsMention && TelegramHomeRequest.Parse(message.Text) is not null)
+        if (homes is not null && message.IsMention && TelegramHomeRequest.Parse(message.Text, homeActions is not null) is not null)
             return await AdmitHomeAsync(execution, pairing, binding, epoch, now, ct);
         var documentConsent = TelegramDocumentAnswerConsent.CurrentRevision(pairing);
         var documentQuestion = !question.IsAction

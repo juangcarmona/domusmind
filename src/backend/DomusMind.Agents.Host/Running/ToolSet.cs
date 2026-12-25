@@ -56,6 +56,18 @@ internal static class ToolSet
                         ToolNames.ReadHome,
                         "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
                     break;
+                case ToolNames.OfferHomeAction:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("The room, for example Living room.")] string room,
+                            [Description("The kind of device, for example light.")] string kind,
+                            [Description("One of turn_on, turn_off, open, close, lock, unlock.")] string verb,
+                            [Description("Optional name of the home when the member named one.")] string? home = null,
+                            CancellationToken cancellationToken = default) =>
+                            OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, room, kind, verb, home, cancellationToken), state)),
+                        ToolNames.OfferHomeAction,
+                        "Prepare an action on a device for the requester to confirm in Chats. It sends nothing: the member must confirm it themselves."));
+                    break;
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(
                         async (
@@ -104,6 +116,20 @@ internal static class ToolSet
         ToolOutcome.Unavailable => "That tool cannot answer right now. Say so in your answer.",
         _ => null,
     };
+
+    private static string OfferText(ToolCall<HomeActionToolResponse> call)
+    {
+        if (Refusal(call) is { } refusal) return refusal;
+        var r = call.Value!;
+        return r.Status switch
+        {
+            "Offered" => $"Prepared, not done: \"{r.Description}\". The member sees it in Chats and must confirm it there before it is sent, valid until {r.ExpiresAt:u}. Tell them it is waiting for their confirmation. You cannot confirm it.",
+            "Ambiguous" => "More than one device matches. Ask the member which one.",
+            "SecurityOnlyForAdults" => "Security devices can only be used by adults. Say so and do nothing else.",
+            "SecurityOnlyInWebChats" => "Security devices can only be used from Chats in the web app. Say so.",
+            _ => "That device is not available to you. Say so in your answer.",
+        };
+    }
 
     private static string SearchText(ToolCall<KnowledgeSearchToolResponse> call)
     {

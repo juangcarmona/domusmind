@@ -16,7 +16,7 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
     bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
-    ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null, IHomeConversations? homes = null)
+    ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null, IHomeConversations? homes = null, IHomeActions? homeActions = null)
 {
     public Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct) =>
         ProduceAsync(authorization, original, TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow()), ct);
@@ -32,8 +32,8 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
                 readUrl is null ? "Consulta DomusMind" : readLabel), producer);
         // Opening a home is the consent for reading it (BR-HOME-ACCESS), so a home question needs no read capability; it still needs
         // the verified audience, a bound member and a current grant, which authorized this call.
-        if (homes is not null && TelegramHomeRequest.Parse(original) is { } homeRequest)
-            return Direct(await new TelegramHomeAnswers(homes).AnswerAsync(authorization, homeRequest, ct), "DomusMind · home", appendLink: false);
+        if (homes is not null && TelegramHomeRequest.Parse(original, homeActions is not null) is { } homeRequest)
+            return Direct(await new TelegramHomeAnswers(homes, homeActions).AnswerAsync(authorization, homeRequest, ct), "DomusMind · home", appendLink: false);
         if (question.IsAction) return Direct(ActionUnavailable);
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))
