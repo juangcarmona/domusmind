@@ -1,9 +1,9 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.GetFamilyPlans;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,15 +11,15 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class GetFamilyPlansQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetFamilyPlansQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetFamilyPlans.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, auth ?? new StubCalendarAuthorizationService());
+        => new(db, TestCalendar.Household(db), auth ?? new StubCalendarAuthorizationService());
 
     [Fact]
     public async Task Handle_AccessDenied_ThrowsCalendarException()
@@ -29,7 +29,7 @@ public sealed class GetFamilyPlansQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new GetFamilyPlansQuery(Guid.NewGuid(), null, null, null, Guid.NewGuid()),
+            new GetFamilyPlans.Query(Guid.NewGuid(), null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -48,7 +48,7 @@ public sealed class GetFamilyPlansQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyPlansQuery(familyId.Value, null, null, null, Guid.NewGuid()),
+            new GetFamilyPlans.Query(familyId.Value, null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Plans.Should().HaveCount(2);
@@ -71,7 +71,7 @@ public sealed class GetFamilyPlansQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyPlansQuery(familyId.Value, member.Value, null, null, Guid.NewGuid()),
+            new GetFamilyPlans.Query(familyId.Value, member.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Plans.Should().ContainSingle()
@@ -90,7 +90,7 @@ public sealed class GetFamilyPlansQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyPlansQuery(familyId.Value, null, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 5), Guid.NewGuid()),
+            new GetFamilyPlans.Query(familyId.Value, null, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 5), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Plans.Should().ContainSingle()
@@ -110,7 +110,7 @@ public sealed class GetFamilyPlansQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyPlansQuery(familyA.Value, null, null, null, Guid.NewGuid()),
+            new GetFamilyPlans.Query(familyA.Value, null, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Plans.Should().ContainSingle()

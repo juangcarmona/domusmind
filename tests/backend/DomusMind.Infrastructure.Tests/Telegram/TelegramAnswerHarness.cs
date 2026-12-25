@@ -89,11 +89,12 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         var connection = ExternalCalendarConnection.Connect(ExternalCalendarConnectionId.New(), family, MemberId.From(f.ManagerPersonId),
             ExternalCalendarProvider.Microsoft, "synthetic-account", "private@fixture.invalid", null, null, now);
         connection.AddOrUpdateFeed("synthetic-feed", "Private feed", true, true, now); db.ExternalCalendarConnections.Add(connection);
-        db.Set<ExternalCalendarEntry>().Add(new() { Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id,
+        db.CalendarContext.Set<ExternalCalendarEntry>().Add(new() { Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id,
             Provider = "microsoft", ExternalEventId = "synthetic-event", Title = "OWNER-ONLY-EXTERNAL-SENTINEL", StartsAtUtc = now,
             EndsAtUtc = now.AddHours(1), Status = "busy", LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now });
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
+        await db.SaveCalendarAsync();
         // Unknown persisted visibility must be filtered before enum/domain materialization.
         await db.ListsContext.Database.ExecuteSqlInterpolatedAsync($"UPDATE lists.shared_lists SET visibility = {"Future"} WHERE id = {unknown.Id.Value}");
     }

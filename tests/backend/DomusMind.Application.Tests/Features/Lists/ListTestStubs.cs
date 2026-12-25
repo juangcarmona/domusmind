@@ -31,16 +31,36 @@ internal sealed class StubListEventLogWriter : IEventLogWriter
 
 internal sealed class StubListReferenceReader : DomusMind.Modules.Lists.IListReferenceReader
 {
-    public Dictionary<Guid, DomusMind.Modules.Lists.ListCalendarEventReference> Events { get; } = [];
     public Dictionary<Guid, DateOnly> MealPlanWeeks { get; } = [];
-
-    public Task<DomusMind.Modules.Lists.ListCalendarEventReference?> FindCalendarEventAsync(Guid eventId,
-        CancellationToken cancellationToken)
-        => Task.FromResult(Events.TryGetValue(eventId, out var found) ? found : null);
 
     public Task<DateOnly?> FindMealPlanWeekStartAsync(Guid familyId, Guid mealPlanId,
         CancellationToken cancellationToken)
         => Task.FromResult<DateOnly?>(MealPlanWeeks.TryGetValue(mealPlanId, out var week) ? week : null);
+}
+
+/// <summary>Knows the Plans a test registers; the Lists module reads Plans only through the Calendar port.</summary>
+internal sealed class StubCalendarPlanReader : DomusMind.Modules.Calendar.Contracts.ICalendarPlanReader
+{
+    private readonly Dictionary<Guid, DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord> _plans = [];
+
+    public void Add(Guid familyId, Guid planId, string title) => _plans[planId] = new(
+        planId, familyId, title, null, "Scheduled", "#3B82F6", null, DateOnly.FromDateTime(DateTime.UtcNow), null, null,
+        null, [], [], DateTime.UtcNow);
+
+    public Task<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord?> FindAnyAsync(Guid planId, CancellationToken cancellationToken) =>
+        Task.FromResult(_plans.GetValueOrDefault(planId));
+
+    public Task<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord?> FindAsync(Guid familyId, Guid planId, CancellationToken cancellationToken) =>
+        Task.FromResult(_plans.GetValueOrDefault(planId) is { } plan && plan.FamilyId == familyId ? plan : null);
+
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord>> GetPlansAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord>> GetActivePlansOverlappingAsync(Guid familyId, DateOnly start, DateOnly endExclusive, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<bool> IsActiveAsync(Guid familyId, Guid planId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanRecord>> GetScheduledAsync(Guid familyId, IReadOnlyCollection<Guid>? onlyIds, DateOnly from, DateOnly to, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarPlanOption>> GetScheduledOptionsAsync(Guid familyId, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyCollection<Guid>> GetExistingIdsAsync(Guid familyId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<bool> HasContainingPlanAsync(Guid familyId, Guid memberId, DateOnly date, TimeOnly time, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarTimelineNoteRecord>> GetNotesAsync(Guid familyId, DateOnly day, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal static class ListTestHelpers

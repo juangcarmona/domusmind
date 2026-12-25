@@ -63,6 +63,7 @@ public sealed class TelegramHerdSpecialistLiveTests
                 CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Videollamada remota desde casa"),
                     null, EventTime.Moment(day, new TimeOnly(12, 0)), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
             await seed.SaveChangesAsync();
+            await seed.SaveCalendarAsync();
         }
 
         const string question = "@fixture_bot Shepherd, ¿Qué compromiso de hoy parece requerir desplazamiento?";

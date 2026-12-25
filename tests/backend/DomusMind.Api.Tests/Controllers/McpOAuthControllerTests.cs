@@ -7,8 +7,8 @@ using System.Text;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetMyFamily;
@@ -16,7 +16,6 @@ using DomusMind.Api.Controllers;
 using DomusMind.Api.Auth;
 using Microsoft.AspNetCore.Authentication;
 using System.Security.Claims;
-using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
@@ -1015,11 +1014,11 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<DomusMind.Modules.Lists.Contracts.ITemporalListReader,
                 DomusMind.Api.Tests.EmptyTemporalListReader>();
             builder.Services.AddScoped<
-                IQueryHandler<GetFamilyTimelineQuery, FamilyTimelineResponse>,
-                GetFamilyTimelineQueryHandler>();
+                IQueryHandler<GetFamilyTimeline.Query, FamilyTimelineResponse>,
+                GetFamilyTimeline.Handler>();
             builder.Services.AddScoped<
-                IQueryHandler<GetMemberAgendaQuery, MemberAgendaResponse>,
-                GetMemberAgendaQueryHandler>();
+                IQueryHandler<GetMemberAgenda.Query, MemberAgendaResponse>,
+                GetMemberAgenda.Handler>();
             builder.Services.AddScoped<
                 IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
                 GetFamilyMembersQueryHandler>();

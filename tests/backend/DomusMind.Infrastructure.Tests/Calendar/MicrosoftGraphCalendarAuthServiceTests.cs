@@ -1,6 +1,7 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Calendar.Integrations.Microsoft;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -132,13 +133,13 @@ public sealed class MicrosoftGraphCalendarAuthServiceTests
         MicrosoftGraphScopePolicy.HasOnlyCalendarRead(["Calendars.Read", "User.Read"]).Should().BeFalse();
     }
 
-    private static DomusMindDbContext CreateDbContext() => new(
-        new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDbContext() => new(
+        new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static MicrosoftGraphCalendarAuthService CreateService(
-        DomusMindDbContext dbContext,
+        CalendarDbContext dbContext,
         MicrosoftGraphOptions options) => new(
             dbContext,
             Options.Create(options),

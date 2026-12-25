@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Platform.Contracts;
@@ -14,7 +13,7 @@ namespace DomusMind.Modules.Calendar;
 /// is a hash of that text, so any change inside the window is news and a change outside it is not. Cancelled plans are left out.
 /// Only titles and times are read; the text is household content and is never logged.
 /// </summary>
-internal sealed class AgendaJobSource(IDomusMindDbContext db, TimeProvider clock) : IJobSource
+internal sealed class AgendaJobSource(Persistence.CalendarDbContext db, TimeProvider clock) : IJobSource
 {
     public const int HorizonDays = 14;
     public const int MaxContentLength = 3500;

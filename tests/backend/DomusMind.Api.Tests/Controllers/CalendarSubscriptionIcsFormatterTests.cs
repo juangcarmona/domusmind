@@ -1,5 +1,5 @@
-using DomusMind.Api.Calendar;
-using DomusMind.Application.Features.Calendar.CalendarSubscriptions;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using FluentAssertions;
 
 namespace DomusMind.Api.Tests.Controllers;
@@ -9,8 +9,8 @@ public sealed class CalendarSubscriptionIcsFormatterTests
     [Fact]
     public void Format_UsesExclusiveEndForAllDayPlanAndEscapesTitle()
     {
-        var feed = new CalendarSubscriptionFeed(Guid.NewGuid(), "Family, Calendar", [
-            new CalendarSubscriptionFeedPlan(Guid.NewGuid(), "School;\nTrip", new DateOnly(2026, 10, 18), null,
+        var feed = new ReadCalendarSubscriptionFeed.CalendarSubscriptionFeed(Guid.NewGuid(), "Family, Calendar", [
+            new ReadCalendarSubscriptionFeed.CalendarSubscriptionFeedPlan(Guid.NewGuid(), "School;\nTrip", new DateOnly(2026, 10, 18), null,
                 null, null, false, true, new DateTime(2026, 10, 1, 10, 5, 0, DateTimeKind.Utc))
         ]);
 
@@ -28,8 +28,8 @@ public sealed class CalendarSubscriptionIcsFormatterTests
     [Fact]
     public void Format_FoldsLongUtf8LinesWithoutSplittingCharacters()
     {
-        var feed = new CalendarSubscriptionFeed(Guid.NewGuid(), new string('家', 40), [
-            new CalendarSubscriptionFeedPlan(Guid.NewGuid(), new string('é', 60), new DateOnly(2026, 10, 18),
+        var feed = new ReadCalendarSubscriptionFeed.CalendarSubscriptionFeed(Guid.NewGuid(), new string('家', 40), [
+            new ReadCalendarSubscriptionFeed.CalendarSubscriptionFeedPlan(Guid.NewGuid(), new string('é', 60), new DateOnly(2026, 10, 18),
                 null, null, null, false, true, DateTime.UtcNow)
         ]);
 

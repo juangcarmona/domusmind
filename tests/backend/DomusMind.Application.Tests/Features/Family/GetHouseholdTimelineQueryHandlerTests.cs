@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Calendar;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetHouseholdTimeline;
 using DomusMind.Domain.Calendar;
@@ -23,7 +24,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     private static GetHouseholdTimelineQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), TestCalendar.Plans(db));
 
     private static Domain.Calendar.CalendarEvent MakeCalendarEvent(
         FamilyId familyId,
@@ -102,7 +103,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var evt = MakeCalendarEvent(familyId, "School Play", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3)));
-        db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
+        TestCalendar.Add(db, evt);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
@@ -157,7 +158,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
-        db.Set<Domain.Calendar.CalendarEvent>().Add(
+        TestCalendar.Add(db, 
             MakeCalendarEvent(familyId, "Family Dinner", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2))));
         db.Set<HouseholdTask>().Add(
             MakeTask(familyId, "Fix the sink", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
@@ -184,7 +185,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
-        db.Set<Domain.Calendar.CalendarEvent>().Add(
+        TestCalendar.Add(db, 
             MakeCalendarEvent(familyId, "Later Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5))));
         db.Set<HouseholdTask>().Add(
             MakeTask(familyId, "Earlier Task", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
@@ -205,7 +206,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
-        db.Set<Domain.Calendar.CalendarEvent>().Add(
+        TestCalendar.Add(db, 
             MakeCalendarEvent(familyId, "Dentist Appointment", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3))));
         db.Set<Routine>().Add(
             MakeRoutine(familyId, "Daily Standup"));
@@ -249,9 +250,9 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var db = CreateDb();
         var familyA = FamilyId.New();
         var familyB = FamilyId.New();
-        db.Set<Domain.Calendar.CalendarEvent>().Add(
+        TestCalendar.Add(db, 
             MakeCalendarEvent(familyA, "Family A Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
-        db.Set<Domain.Calendar.CalendarEvent>().Add(
+        TestCalendar.Add(db, 
             MakeCalendarEvent(familyB, "Family B Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
         db.Set<HouseholdTask>().Add(MakeTask(familyB, "Family B Task"));
         db.Set<Routine>().Add(MakeRoutine(familyB, "Family B Routine"));
@@ -275,7 +276,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         var startDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
         var evt = MakeCalendarEvent(familyId, "School Concert", startDate);
-        db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
+        TestCalendar.Add(db, evt);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 

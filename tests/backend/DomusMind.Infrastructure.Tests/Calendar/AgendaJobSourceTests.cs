@@ -1,9 +1,10 @@
-using DomusMind.Application.Features.Calendar;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -18,8 +19,8 @@ public sealed class AgendaJobSourceTests
     private readonly FakeTimeProvider clock = new(Now);
     private readonly Guid household = Guid.NewGuid();
 
-    private DomusMindDbContext Open(string name) =>
-        new(new DbContextOptionsBuilder<DomusMindDbContext>().UseInMemoryDatabase(name).Options);
+    private CalendarDbContext Open(string name) =>
+        new(new DbContextOptionsBuilder<CalendarDbContext>().UseInMemoryDatabase(name).Options);
 
     private CalendarEvent Plan(Guid family, string title, DateOnly date, bool cancelled = false)
     {

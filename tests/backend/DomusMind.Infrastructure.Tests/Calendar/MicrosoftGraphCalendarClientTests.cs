@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
+using DomusMind.Modules.Calendar.Integrations.Microsoft;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -121,7 +121,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -339,7 +339,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -377,7 +377,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -417,7 +417,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -456,7 +456,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),

@@ -1,9 +1,9 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.ProposeAlternativeTimes;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,13 +11,13 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class ProposeAlternativeTimesQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ProposeAlternativeTimesQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static ProposeAlternativeTimes.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
         => new(db, auth ?? new StubCalendarAuthorizationService());
 
@@ -29,7 +29,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new ProposeAlternativeTimesQuery(Guid.NewGuid(), Guid.NewGuid(), 3, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(Guid.NewGuid(), Guid.NewGuid(), 3, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -43,7 +43,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new ProposeAlternativeTimesQuery(Guid.NewGuid(), Guid.NewGuid(), 3, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(Guid.NewGuid(), Guid.NewGuid(), 3, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -63,7 +63,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new ProposeAlternativeTimesQuery(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Should().BeEmpty();
@@ -84,7 +84,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new ProposeAlternativeTimesQuery(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Count.Should().BeGreaterThan(0);
@@ -105,7 +105,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new ProposeAlternativeTimesQuery(familyId.Value, evt.Id.Value, 2, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(familyId.Value, evt.Id.Value, 2, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Count.Should().BeLessThanOrEqualTo(2);
@@ -127,7 +127,7 @@ public sealed class ProposeAlternativeTimesQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new ProposeAlternativeTimesQuery(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
+            new ProposeAlternativeTimes.Query(familyId.Value, evt.Id.Value, 3, Guid.NewGuid()),
             CancellationToken.None);
 
         // All suggestions should be on days strictly after the event date

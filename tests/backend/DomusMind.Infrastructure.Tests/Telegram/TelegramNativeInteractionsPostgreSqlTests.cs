@@ -182,6 +182,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
             System.Text.Encoding.UTF8.GetBytes(legacy)));
         await db.SaveChangesAsync();
 
+        await db.SaveCalendarAsync();
         var command = $"@fixture_bot confirma acción {legacy}";
         Assert.Contains("He creado", await Reply(h, command, 251));
         await Reply(h, command, 252);

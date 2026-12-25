@@ -1,3 +1,4 @@
+using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Lists;
 using Microsoft.Extensions.Configuration;
 using DomusMind.Modules.Inbox;
@@ -95,6 +96,15 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         });
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
             DomusMind.Modules.Lists.Persistence.ListsEventCommitParticipant>();
+        services.AddCalendarHandlers(new ConfigurationBuilder().Build());
+        services.AddDbContext<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>(options =>
+        {
+            DomusMind.Modules.Calendar.Persistence.CalendarPersistence.Configure(options, fixture._connection);
+            options.AddInterceptors(TelegramSharedInterceptors.Shared);
+        });
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
+            DomusMind.Modules.Calendar.Persistence.CalendarEventCommitParticipant>();
+        services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader, DomusMind.Infrastructure.Persistence.CalendarHouseholdReader>();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
         services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
