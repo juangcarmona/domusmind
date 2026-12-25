@@ -3,7 +3,7 @@ using DomusMind.Application.Temporal;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.HouseholdAssets;
+using DomusMind.Modules.HouseholdAssets.Contracts;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Modules.Responsibilities.Contracts;
@@ -14,7 +14,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas)
+public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas, IAssetReader assets)
 {
     private const int ScopedReadLimit = 20;
     private const int HouseholdDirectLimit = 64;
@@ -63,13 +63,10 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibil
         }
         if (capability == "Assets")
         {
-            var ids = scope.ResourceIds.Select(AssetId.From).ToArray();
-            rows.AddRange(await db.Set<Asset>().AsNoTracking()
-                .Where(asset => asset.FamilyId == family && !asset.IsArchived && (all || ids.Contains(asset.Id))
-                    && (!question.PropertiesOnly || asset.Category == "Property"))
-                .OrderBy(asset => asset.Name).ThenBy(asset => asset.Id).Take(limit + 1)
-                .Select(asset => new TelegramReadRow(asset.Id.Value, "Activo", asset.Name,
-                    null, null, null, null, null, null, null, null, null, asset.Category)).ToListAsync(ct));
+            var overview = await assets.ListActiveAsync(authorization.Pairing.FamilyId, scope.ResourceIds,
+                all, question.PropertiesOnly, limit + 1, ct);
+            rows.AddRange(overview.Select(asset => new TelegramReadRow(asset.Id, "Activo", asset.Name,
+                null, null, null, null, null, null, null, null, null, asset.Category)));
         }
         if (householdDay)
             sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, family, question.From, rows, limit, ct);

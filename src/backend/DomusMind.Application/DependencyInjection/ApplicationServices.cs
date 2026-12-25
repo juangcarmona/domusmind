@@ -1,5 +1,3 @@
-using DomusMind.Application.Features.HouseholdAssets;
-using DomusMind.Contracts.HouseholdAssets;
 ﻿using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Application.Features.Auth.ChangePassword;
@@ -125,13 +123,7 @@ using DomusMind.Application.Features.Tasks.OnAreaArchived;
 using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Contracts.Lists;
-using DomusMind.Application.Features.Inbox.Capture;
-using DomusMind.Application.Features.Inbox;
-using DomusMind.Application.Features.Inbox.Get;
-using DomusMind.Application.Features.Inbox.Interpret;
-using DomusMind.Application.Features.Inbox.Decide;
-using DomusMind.Application.Features.Inbox.Execute;
-using DomusMind.Contracts.Inbox;
+using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Application.Features.Chats.CreateChatThread;
 using DomusMind.Application.Features.Chats.GetChatThreads;
 using DomusMind.Application.Features.Chats.GetChatMessages;
@@ -139,11 +131,9 @@ using DomusMind.Application.Features.Chats.PostChatMessage;
 using DomusMind.Application.Features.Chats.AnswerAssistant;
 using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Application.Features.Chats.ConfigureAssistantProviders;
-using DomusMind.Application.Features.Inbox.FromAssistant;
 using DomusMind.Domain.Chats.Events;
 using DomusMind.Contracts.Chats;
 using DomusMind.Domain.MealPlanning.Events;
-using DomusMind.Domain.Inbox.Events;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Application.DependencyInjection;
@@ -157,18 +147,7 @@ public static class ApplicationServices
         services.AddScoped<DomusMind.Modules.Platform.Contracts.IJobSource, Features.Calendar.AgendaJobSource>();
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
         Features.Documents.DocumentsApplicationRegistration.AddDocumentsApplication(services);
-        services.AddScoped<ICommandHandler<CaptureInboxItemCommand, InboxItemModel>, CaptureInboxItemHandler>();
-        services.AddScoped<IQueryHandler<GetInboxItemsQuery, IReadOnlyList<InboxItemModel>>, GetInboxItemsHandler>();
-        services.AddScoped<IQueryHandler<GetInboxItemQuery, InboxItemModel?>, GetInboxItemHandler>();
-        services.AddScoped<ICommandHandler<InterpretInboxItemCommand, InboxItemModel>, InterpretInboxItemHandler>();
-        services.AddScoped<IInboxInterpreter, InboxInterpreterRouter>();
-        services.AddScoped<ICommandHandler<RefineInboxProposalCommand, InboxItemModel>, DecideInboxProposalHandler>();
-        services.AddScoped<ICommandHandler<RejectInboxProposalCommand, InboxItemModel>, DecideInboxProposalHandler>();
-        services.AddScoped<ICommandHandler<MarkInboxProposalAppliedCommand, InboxItemModel>, DecideInboxProposalHandler>();
         services.AddScoped<ICommandHandler<AddTimelineNoteCommand, TimelineNoteItem>, AddTimelineNoteCommandHandler>();
-        services.AddScoped<ICommandHandler<ApproveInboxProposalCommand, InboxItemModel>, ApproveInboxProposalHandler>();
-        services.AddScoped<IDomainEventHandler<InboxProposalApproved>, ExecuteApprovedInboxProposalHandler>();
-        services.AddScoped<IDomainEventHandler<AssistantProposalRequested>, StageAssistantProposalHandler>();
         services.AddScoped<ICommandHandler<CreateChatThreadCommand, ChatThreadModel>, CreateChatThreadHandler>();
         services.AddScoped<IQueryHandler<GetChatThreadsQuery, IReadOnlyList<ChatThreadModel>>, GetChatThreadsHandler>();
         services.AddScoped<IQueryHandler<GetChatMessagesQuery, IReadOnlyList<ChatMessageModel>>, GetChatMessagesHandler>();
@@ -326,15 +305,6 @@ public static class ApplicationServices
         services.AddScoped<IQueryHandler<GetRecipeDetailQuery, GetRecipeDetailResponse?>, GetRecipeDetailQueryHandler>();
 
         // Household asset identity, organization and lifecycle.
-        services.AddScoped<ICommandHandler<RegisterAssetCommand, AssetResponse>, RegisterAssetCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateAssetCommand, AssetResponse>, UpdateAssetCommandHandler>();
-        services.AddScoped<ICommandHandler<ArchiveAssetCommand, AssetResponse>, ArchiveAssetCommandHandler>();
-        services.AddScoped<ICommandHandler<RestoreAssetCommand, AssetResponse>, RestoreAssetCommandHandler>();
-        services.AddScoped<ICommandHandler<RegisterAssetLocationCommand, AssetLocationResponse>, RegisterAssetLocationCommandHandler>();
-        services.AddScoped<IQueryHandler<GetAssetQuery, AssetResponse>, GetAssetQueryHandler>();
-        services.AddScoped<IQueryHandler<GetAssetsQuery, IReadOnlyList<AssetResponse>>, GetAssetsQueryHandler>();
-        services.AddScoped<IQueryHandler<GetAssetLocationsQuery, IReadOnlyList<AssetLocationResponse>>, GetAssetLocationsQueryHandler>();
-        services.AddScoped<IQueryHandler<GetAssetCategoriesQuery, IReadOnlyList<string>>, GetAssetCategoriesQueryHandler>();
 
         return services;
     }

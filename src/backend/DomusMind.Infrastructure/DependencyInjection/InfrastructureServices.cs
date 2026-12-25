@@ -1,3 +1,6 @@
+using DomusMind.Modules.HouseholdAssets.Contracts;
+using DomusMind.Modules.HouseholdAssets;
+using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
@@ -13,10 +16,8 @@ using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
-using DomusMind.Application.Features.Inbox;
 using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Infrastructure.Chats;
-using DomusMind.Infrastructure.Inbox;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -33,8 +34,13 @@ public static class InfrastructureServices
     {
         Integrations.Telegram.TelegramInfrastructureRegistration.AddTelegramInfrastructure(services, configuration);
         Documents.DocumentsInfrastructureRegistration.AddDocumentsInfrastructure(services, configuration);
+        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalSources, DomusMind.Infrastructure.Inbox.InboxProposalSources>();
+        services.AddScoped<DomusMind.Modules.Inbox.Contracts.IInboxProposalExecutor, DomusMind.Infrastructure.Inbox.InboxProposalExecutor>();
         services.AddDbContext<DomusMindDbContext>(options =>
             options.UseNpgsql(configuration.GetConnectionString("domusmind")));
+        services.AddDbContext<HouseholdAssetsDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection(),
+                npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)));
 
         services.AddScoped<IDomusMindDbContext>(sp =>
             sp.GetRequiredService<DomusMindDbContext>());
@@ -44,6 +50,8 @@ public static class InfrastructureServices
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         services.AddScoped<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddScoped<IEventLogWriter, EventLogWriter>();
+        services.AddScoped<IAssetReader, AssetReader>();
+        services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
         services.AddOptions<McpConfirmedWriteOptions>()
             .Bind(configuration.GetSection(McpConfirmedWriteOptions.SectionName))
             .Validate(o => o.ApprovalLifetimeSeconds is >= 60 and <= 3600)
@@ -57,10 +65,6 @@ public static class InfrastructureServices
         services.AddHostedService<McpConfirmedWriteCleanupService>();
         services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
-        services.AddHttpClient(nameof(OllamaInboxInterpreter)).ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OpenAiCompatibleInboxInterpreter)).ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OllamaChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
         services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
@@ -70,8 +74,6 @@ public static class InfrastructureServices
         if (!string.IsNullOrWhiteSpace(keyPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
         services.AddScoped<IAssistantProviderRouteStore, AssistantProviderRouteStore>();
-        services.AddScoped<IInboxInterpreterProvider, OllamaInboxInterpreter>();
-        services.AddScoped<IInboxInterpreterProvider, OpenAiCompatibleInboxInterpreter>();
         services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
         services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
 
