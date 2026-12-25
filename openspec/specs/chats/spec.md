@@ -89,8 +89,6 @@ Chats SHALL invoke the assistant only when a member message begins with an expli
 - WHEN the member opens Chats
 - THEN the surface identifies that assistant questions and their household context are sent to that provider
 
-
-
 ### Requirement: Configure provider targets and disclose routing
 
 The household manager SHALL be able to configure and order one to three hosted or local assistant targets. Credentials SHALL remain secret. The product SHALL disclose what text and authorized context each target receives and identify which target handled a request and whether fallback occurred. Fallback SHALL be limited to retryable provider availability or capability failures.

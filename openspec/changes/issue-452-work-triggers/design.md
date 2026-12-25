@@ -39,7 +39,7 @@ A unique index on (trigger, key) is the once-only rule: it holds across restarts
 
 ## Publication
 
-Publishing one occurrence is a person's request (`POST .../publish`), needs the publication grant, a completed draft and a delivery that is not claimed. The claim is a conditional update before the send; `IPublicationSink` reports delivered, failed or uncertain. An uncertain delivery is checked with `CheckAsync` before a new send; if the check cannot tell, nothing is sent. The default sink reports that no channel is configured; no delivery channel is defined for work triggers by the documents (gap).
+Publishing one occurrence is a person's request (`POST .../publish`), needs the publication grant, a completed draft and a delivery that is not claimed. The claim is a conditional update before the send; `IPublicationSink` reports delivered, failed or uncertain. An uncertain delivery is checked with `CheckAsync` before a new send; if the check cannot tell, nothing is sent. The default sink sends to every registered publication channel with the audience of the job; the follow-up change `issue-452-trigger-delivery` adds the internal chat channel (the creator's Notices thread). A host with no channel reports that none is configured.
 
 ## Rollback
 

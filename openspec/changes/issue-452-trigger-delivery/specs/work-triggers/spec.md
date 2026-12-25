@@ -1,3 +1,5 @@
+<!-- pdac-scope: cited -->
+
 ## ADDED Requirements
 
 ### Requirement: The result of an operator-only job reaches only the member who created the trigger

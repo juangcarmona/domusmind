@@ -1,3 +1,5 @@
+<!-- pdac-scope: cited -->
+
 ## ADDED Requirements
 
 ### Requirement: Each member has one Notices thread written by agents
