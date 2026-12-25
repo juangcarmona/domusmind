@@ -18,7 +18,8 @@ internal static class DocumentTestContexts
 
     internal static DocumentsDbContext Docs(this DomusMindDbContext core) => Contexts.GetValue(core, context =>
         new DocumentsDbContext(new DbContextOptionsBuilder<DocumentsDbContext>()
-            .UseNpgsql(context.Database.GetDbConnection()).Options));
+            .UseNpgsql(context.Database.GetDbConnection(), npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", DocumentsDbContext.Schema)).Options));
 
     internal static IDocumentWriteLock DocLock(this DomusMindDbContext core) =>
         new DomusMind.Infrastructure.Documents.DocumentWriteLock(core, core.Docs());

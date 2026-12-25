@@ -96,4 +96,16 @@ The document deletion command, handler and DELETE endpoint now live in one modul
 
 The Documents pilot status query, handler and GET endpoint now live in one module file. It retains the existing pilot, storage, search and personal-answer flags. The red route test now verifies authorization. All seven OpenAPI baseline tests pass, as do 46 focused Documents PostgreSQL tests with two existing external-service skips. The Release solution build passed with zero warnings and zero errors. Thirteen controller actions remain.
 
+## Module move complete
+
+The sections above record the staging history; where they describe the module as staging, this section supersedes them. The aggregate, use cases, persistence and workers now live in `DomusMind.Modules.Documents`, and HTTP models and cross-module ports live in `DomusMind.Modules.Documents.Contracts`. `DomusMind.Application/Features/Documents`, `DomusMind.Domain/Documents`, the two Documents controllers and the Infrastructure persistence configurations are gone. Documents is no longer in `architecture/modules-not-yet-moved.txt`.
+
+Migrations: module `20261225115216_MoveDocumentsIntoTheModuleSchema` (six `ALTER TABLE ... SET SCHEMA` statements, reversed in Down) and core `20261225161155_MoveDocumentsToDocumentsModule` (no-op body that releases EF ownership; the snapshot no longer maps the tables). The host runs the core migrations, then `MigrateDocumentsAsync`.
+
+Changes made to the earlier asset port: Codex's `IDocumentAssetAvailability` is replaced by main's `IAssetReader`. The write lock begins its transaction on `DocumentsDbContext` and enlists the core context; commit resets the core transaction so later core use does not see a completed transaction. The migration-history test for the Shopping Telegram scenario rolls the module back before rolling core back.
+
+Verification on this branch: Release build with zero warnings and zero errors. Serial test runs with `DOTNET_USE_POLLING_FILE_WATCHER=1`: Architecture 136, Domain 257, ArchitectureAnalyzers 34, Node 136, Application 563, AppHost 24, Knowledge 132 (one skip), Api 622, Infrastructure 432 (ten existing skips), Platform 60, Agents.Host 201 (one skip); zero failures. A concurrent run produced PostgreSQL `53300` and host timeouts only, which the serial reruns cleared.
+
+Open gaps (also section 11): the write lock and actor fence use the core connection and Auth and Family tables; three adapters remain in Application; the production rehearsal is an operator step; the ADR-0025 decorator is not built.
+
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:8ec0e67e13db0a321701c8415e5a6b5fa41366fd7c8aef317c38f7a0b80d7ea3" -->

@@ -79,7 +79,7 @@ public sealed partial class DocumentContentIndexPilotTests
         freshRelease.SetResult();
         await fresh;
         await using var check = p.OpenDb();
-        var final = await check.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target);
+        var final = await check.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target);
         Console.WriteLine($"human={humanCorrection}; textWhileFreshLeaseActive={duringNewLease}; final={final.Text}; attempts={final.Attempts}");
         Assert.Equal(humanCorrection ? "human correction" : null, duringNewLease);
         Assert.Equal(humanCorrection ? "human correction" : "fresh lease owner", final.Text);

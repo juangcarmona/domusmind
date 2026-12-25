@@ -100,7 +100,7 @@ public sealed partial class DocumentContentIndexPilotTests
         }));
         Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => Synopsis(p, p.Owner, pdf.Id))).Status);
         await using var check = p.OpenDb();
-        Assert.Empty(await check.Set<DocumentSynopsis>().ToListAsync());
+        Assert.Empty(await check.Docs().Set<DocumentSynopsis>().ToListAsync());
     }
 
     [DocumentQuestionPostgreSqlFact]

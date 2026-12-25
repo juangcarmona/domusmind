@@ -212,7 +212,8 @@ public sealed class DocumentsOpenApiBaselineTests
         using var app = builder.Build();
         app.MapDocumentsEndpoints();
         var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
-            .OfType<RouteEndpoint>().Where(endpoint => new[]
+            .OfType<RouteEndpoint>().Where(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!
+                .HttpMethods.Contains("GET") && new[]
             {
                 "/api/families/{familyId:guid}/documents",
                 "/api/families/{familyId:guid}/documents/{documentId:guid}",

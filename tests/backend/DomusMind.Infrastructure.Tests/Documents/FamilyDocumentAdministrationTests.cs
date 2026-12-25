@@ -93,8 +93,8 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Single(index.Publications);
         Assert.Equal(pdf.Id, (await FamilyPdf(p, p.Owner, "Menú familiar", request, bytes)).Id);
         await using var check = p.OpenDb();
-        Assert.Equal("ready", (await check.Set<DocumentIndexWork>().SingleAsync()).State);
-        Assert.Single(await check.Set<HouseholdDocument>().ToListAsync());
+        Assert.Equal("ready", (await check.Docs().Set<DocumentIndexWork>().SingleAsync()).State);
+        Assert.Single(await check.Docs().Set<HouseholdDocument>().ToListAsync());
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -273,7 +273,7 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Equal(2, index.Publications.Count);
         Assert.Single(index.WithdrawnRevisions);
         await using var check = p.OpenDb();
-        Assert.Equal("ready", (await check.Set<DocumentIndexWork>().SingleAsync()).State);
+        Assert.Equal("ready", (await check.Docs().Set<DocumentIndexWork>().SingleAsync()).State);
         Assert.Equal(pdf.Id, Assert.Single((await p.Search(index, new(p.FamilyId, p.Reader, "menu", "text"), default)).Passages).DocumentId);
     }
 

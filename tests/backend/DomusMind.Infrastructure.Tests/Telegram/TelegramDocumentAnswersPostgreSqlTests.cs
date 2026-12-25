@@ -164,12 +164,12 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await using (var legacyDb = import.Fixture.Open())
         {
             await legacyDb.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {legacyId}");
-            var legacy = await legacyDb.Set<HouseholdDocument>().SingleAsync(x => x.Id == new DocumentId(legacyId));
+                $"UPDATE documents.household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {legacyId}");
+            var legacy = await legacyDb.Docs().Set<HouseholdDocument>().SingleAsync(x => x.Id == new DocumentId(legacyId));
             var reader = await legacyDb.Set<TelegramIdentityBindingRecord>().Where(binding => binding.UserId == import.Fixture.MemberId)
                 .Select(binding => binding.PersonId).SingleAsync();
             legacy.SetReaders(new HashSet<MemberId> { new(reader) }, DateTime.UtcNow);
-            await legacyDb.SaveChangesAsync();
+            await legacyDb.Docs().SaveChangesAsync();
         }
         await SetCurrentDocumentAnswerConsent(import.Fixture, false);
 

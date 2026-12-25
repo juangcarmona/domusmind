@@ -46,7 +46,12 @@ internal sealed class DocumentWriteLock(DomusMindDbContext core, DocumentsDbCont
 
     private sealed class Transaction(DomusMindDbContext core, int household, IDbContextTransaction tx) : IDocumentWriteTransaction
     {
-        public Task CommitAsync(CancellationToken ct) => tx.CommitAsync(ct);
+        public async Task CommitAsync(CancellationToken ct)
+        {
+            await tx.CommitAsync(ct);
+            // Later reads on the core context in this request must not reuse the completed transaction.
+            await core.Database.UseTransactionAsync(null, ct);
+        }
         public async ValueTask DisposeAsync()
         {
             try

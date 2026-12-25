@@ -29,7 +29,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             var pending = await pendingDb.Set<TelegramDocumentImportRecord>().SingleAsync();
             Assert.Equal("Delivered", pending.State);
             Assert.Equal("pending", pending.IndexState);
-            Assert.Equal("pending", (await pendingDb.Set<DocumentContentIndex>().SingleAsync()).State);
+            Assert.Equal("pending", (await pendingDb.Docs().Set<DocumentContentIndex>().SingleAsync()).State);
         }
         Assert.Contains("sigue pendiente", Assert.Single(harness.Fixture.Messages.Sent).Text);
 
@@ -83,10 +83,10 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             // Legacy import-only search followed per-document consent. New family indexing is independent
             // of a Telegram channel, while current group disclosure is still fenced separately.
             await pendingDb.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {document}");
+                $"UPDATE documents.household_documents SET is_family_document = false, share_with_whole_family = false WHERE id = {document}");
             await pendingDb.Database.ExecuteSqlInterpolatedAsync(
-                $"UPDATE household_document_content_index SET requires_telegram_search_consent = true WHERE document_id = {document}");
-            await pendingDb.Set<DocumentIndexWork>().Where(x => x.DocumentId == new DocumentId(document)).ExecuteDeleteAsync();
+                $"UPDATE documents.household_document_content_index SET requires_telegram_search_consent = true WHERE document_id = {document}");
+            await pendingDb.Docs().Set<DocumentIndexWork>().Where(x => x.DocumentId == new DocumentId(document)).ExecuteDeleteAsync();
         }
 
         await harness.Fixture.Send(new RevokeDocumentTelegramSearch.Command(harness.Fixture.FamilyId,

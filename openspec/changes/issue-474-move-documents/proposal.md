@@ -22,9 +22,9 @@ Move the Household Documents bounded context to the assembly and schema required
 
 No product model or OpenSpec behavioural requirement changes. No spec delta is proposed.
 
-## Open gaps at proposal time
+## Gaps recorded at proposal time
 
-All of these depend on code and verification not yet written:
+The move closes all of these except the operator rehearsal, the shared-connection lock and fence, the Application-hosted adapters and the ADR-0025 decorator, which `tasks.md` and section 11 keep open:
 
 - Inventory every Documents-owned table and every foreign key to another module. Decide and test the cross-schema relationship for each one.
 - Replace Telegram and other modules' direct Documents implementation references with Contracts ports or events. Keep Knowledge's version-source and removal-ledger collaborations behind Contracts or events.
