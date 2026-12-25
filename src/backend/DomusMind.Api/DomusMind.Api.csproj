@@ -51,6 +51,8 @@
     <ProjectReference Include="..\DomusMind.Modules.Knowledge\DomusMind.Modules.Knowledge.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Platform\DomusMind.Modules.Platform.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Removals\DomusMind.Modules.Removals.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Tasks\DomusMind.Modules.Tasks.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Operation\DomusMind.Modules.Operation.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.ModelGateway\DomusMind.Modules.ModelGateway.csproj" />
   </ItemGroup>

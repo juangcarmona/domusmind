@@ -2,7 +2,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Responsibilities;
 using DomusMind.Modules.Responsibilities.Persistence;
-using DomusMind.Application.Features.Tasks.OnAreaArchived;
+using DomusMind.Modules.Tasks;
+using DomusMind.Modules.Tasks.Persistence;
 using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
@@ -56,7 +57,7 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
     {
         var taskId = TaskId.New();
         var routineId = RoutineId.New();
-        await using (var seed = fixture.CreateContext())
+        await using (var seed = fixture.CreateTasksContext())
         {
             var task = HouseholdTask.Create(taskId, fixture.FamilyId, TaskTitle.Create("Pay invoice"),
                 null, TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), fixture.AreaId);
@@ -72,10 +73,12 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
 
         await using (var db = fixture.CreateContext())
         await using (var areas = fixture.CreateResponsibilitiesContext())
+        await using (var tasks = fixture.CreateTasksContext())
         {
             using var services = new ServiceCollection()
                 .AddSingleton<IDomainEventHandler<ResponsibilityDomainArchived>>(
-                    new ClearArchivedAreaReferences(db, new EventLogWriter(db)))
+                    new ClearArchivedAreaReferences(tasks,
+                        new EventLogWriter(db, null, [new TasksEventCommitParticipant(tasks)])))
                 .BuildServiceProvider();
             var writer = new EventLogWriter(db, new DomainEventDispatcher(services),
                 [new ResponsibilitiesEventCommitParticipant(areas)]);
@@ -86,9 +89,10 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
 
         await using var verify = fixture.CreateContext();
         await using var verifyAreas = fixture.CreateResponsibilitiesContext();
+        await using var verifyTasks = fixture.CreateTasksContext();
         Assert.True((await verifyAreas.Areas.SingleAsync(x => x.Id == fixture.AreaId)).IsArchived);
-        Assert.Null((await verify.Set<HouseholdTask>().SingleAsync(x => x.Id == taskId)).AreaId);
-        Assert.Null((await verify.Set<Routine>().SingleAsync(x => x.Id == routineId)).AreaId);
+        Assert.Null((await verifyTasks.Set<HouseholdTask>().SingleAsync(x => x.Id == taskId)).AreaId);
+        Assert.Null((await verifyTasks.Set<Routine>().SingleAsync(x => x.Id == routineId)).AreaId);
         Assert.Equal(1, await verify.EventLog.CountAsync(x => x.EventType == "TaskAreaCleared"));
         Assert.Equal(1, await verify.EventLog.CountAsync(x => x.EventType == "RoutineAreaCleared"));
     }

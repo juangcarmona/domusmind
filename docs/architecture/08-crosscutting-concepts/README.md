@@ -321,7 +321,7 @@ Work that starts at a local time on behalf of no request: the work triggers of t
 
 [`OccurrenceScanner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceScanner.cs), [`OccurrenceRunner.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/OccurrenceRunner.cs), [`TriggerTiming.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/TriggerTiming.cs), [`PublishOccurrence.cs`](../../../src/backend/DomusMind.Modules.Platform/Triggers/PublishOccurrence.cs), [`TriggerConfigurations.cs`](../../../src/backend/DomusMind.Modules.Platform/Persistence/TriggerConfigurations.cs).
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
 
 ## Architecture enforcement
 

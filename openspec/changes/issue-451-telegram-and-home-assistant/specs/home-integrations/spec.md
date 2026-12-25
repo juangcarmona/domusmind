@@ -17,7 +17,7 @@ Each Home Assistant connection SHALL have its own identity and reviewed operatio
 
 A platform operator SHALL assign a configured connection to one household before its manager may open it. An unassigned connection or one assigned to another household SHALL be refused for opening, closing, reading and actions. Assignment to another household SHALL be refused once assigned.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 
 #### Scenario: Another manager tries to open an assigned connection
 
@@ -33,8 +33,8 @@ A platform operator SHALL assign a configured connection to one household before
 
 A reading SHALL resolve one authorized home, room and entity. Ambiguous or unavailable readings SHALL be reported as such, with no outside weather or guessed presence. A successful reading SHALL include value, unit, source and observation time; no fixed age threshold makes a value stale. Each home SHALL expose coverage and reasons for gaps.
 
-<!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:ed74ccc6146a3b18ee170d0894e768dc42fa901a4fc13eaf278c8c6ce22804e7" -->
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+<!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 
 #### Scenario: Two matching rooms
 
@@ -50,7 +50,7 @@ A reading SHALL resolve one authorized home, room and entity. Ambiguous or unava
 
 The core SHALL remain the only Telegram receiver and SHALL check actor and audience before home data is disclosed. Agents SHALL use only work-bound typed core tools; the core SHALL recheck their grant on every operation. Device actions SHALL require the requesting member's confirmation and uncertain outcomes SHALL not trigger a repeat.
 
-<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 
 #### Scenario: Repeated Telegram confirmation
 

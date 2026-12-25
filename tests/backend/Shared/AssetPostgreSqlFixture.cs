@@ -8,6 +8,7 @@ using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Modules.Chats.Persistence;
 using DomusMind.Modules.Responsibilities.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -40,6 +41,9 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
     internal ResponsibilitiesDbContext CreateResponsibilitiesContext() => new(ResponsibilitiesPersistence.Options(ConnectionString));
 
     internal ChatsDbContext CreateChatsContext() => new(ChatsPersistence.Options(ConnectionString));
+
+    internal TasksDbContext CreateTasksContext() => new(new DbContextOptionsBuilder<TasksDbContext>()
+        .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TasksDbContext.Schema)).Options);
 
     public string ConnectionString { get; private set; } = string.Empty;
 

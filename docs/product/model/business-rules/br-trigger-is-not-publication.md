@@ -16,15 +16,18 @@ uses-terms:
 - Each occurrence runs at most once, also after a restart or a change of owner. An occurrence that cannot run within its time limit does not run late by itself. The product tells the person responsible for the job that it did not run, says why or that the cause is not known, and offers to retry. Retrying runs it once, after the current permission is checked again. Two occurrences of one job never run together. A repeated local time runs once and a nonexistent one is skipped.
 - "Nothing new", "source unavailable" and "not allowed" are different outcomes. When a source has nothing new, no model is called and no message is sent.
 - If a delivery is uncertain, it is checked before anything is sent again.
+- A result that a person has chosen to publish goes to the internal chat (Chats, the web app's household conversations) and to Telegram, and nowhere else. Each delivery reaches only the conversation that the existing rules allow for it: the family group for a family publication (BR-TELEGRAM-JOB-POLICY), or the private conversation of the person responsible for a personal agent's job (BR-TELEGRAM-CONVERSATIONS), in Telegram and in the matching household conversation of the internal chat. Closed-audience and delivery checks apply immediately before every send (BR-TELEGRAM-CLOSED-AUDIENCE, BR-TELEGRAM-DELIVERY).
+- The result of an operator-only job, which has no family audience and no personal agent, goes to the operator in the internal chat (the operator's own conversation in Chats), and to the operator's private Telegram conversation if one is paired. It reaches nobody else.
 
 ## Rationale
 
-A schedule can repeat a mistake every day, so starting, reading and publishing need separate decisions.
+A schedule can repeat a mistake every day, so starting, reading and publishing need separate decisions. The owner decided on 25 December 2026 that Telegram is a channel for published results, and refined the same day that the internal chat is one too. Who may receive them stays as the existing rules say; an operator-only job reaches only its operator.
 
 ## Examples
 
 - The Friday research could not run because the local model was down. The person responsible is told, and chooses Retry on Saturday.
-- The weekly research draft is ready on Friday. It stays a draft until someone chooses to publish that edition.
+- The weekly research draft is ready on Friday. It stays a draft until someone chooses to publish that edition. When they do, it is sent to the family group in Telegram, if the group's audience is currently verified, and appears in the household conversation of the internal chat.
+- A source-health check that only the operator runs finishes. Its result appears in the operator's own conversation in Chats, and in the operator's private Telegram chat if one is paired. No family member sees it.
 
 ## Exceptions
 

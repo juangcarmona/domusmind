@@ -7,6 +7,7 @@ using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Chats.Persistence;
 using DomusMind.Modules.Responsibilities.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -58,12 +59,13 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             if (_template is not null) return _template;
             var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
             var assetsModule = typeof(HouseholdAssetsDbContext).Assembly.ManifestModule.ModuleVersionId;
+            var tasksModule = typeof(TasksDbContext).Assembly.ManifestModule.ModuleVersionId;
             var documentsModule = typeof(DocumentsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var listsModule = typeof(ListsModule).Assembly.ManifestModule.ModuleVersionId;
             var responsibilitiesModule = typeof(ResponsibilitiesDbContext).Assembly.ManifestModule.ModuleVersionId;
             var chatsModule = typeof(ChatsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var mealsModule = typeof(MealPlanningModule).Assembly.ManifestModule.ModuleVersionId;
-            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{documentsModule}:{listsModule}:{responsibilitiesModule}:{chatsModule}:{mealsModule}")))[..16].ToLowerInvariant();
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{documentsModule}:{listsModule}:{responsibilitiesModule}:{tasksModule}:{chatsModule}:{mealsModule}")))[..16].ToLowerInvariant();
             // The advisory lock also serializes other test processes that share this server.
             await using var lockConnection = new NpgsqlConnection(admin);
             await lockConnection.OpenAsync();
@@ -108,6 +110,9 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             await responsibilities.Database.MigrateAsync();
         await using (var chats = new ChatsDbContext(ChatsPersistence.Options(connection)))
             await chats.Database.MigrateAsync();
+        await using (var tasks = new TasksDbContext(new DbContextOptionsBuilder<TasksDbContext>()
+            .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TasksDbContext.Schema)).Options))
+            await tasks.Database.MigrateAsync();
         var mealServices = new ServiceCollection();
         mealServices.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());

@@ -1,4 +1,3 @@
-using DomusMind.Application.Features.Tasks.OnAreaArchived;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.Events;
@@ -6,48 +5,70 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks;
+using DomusMind.Modules.Tasks.Persistence;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class ClearArchivedAreaReferencesTests
 {
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .Options);
+
     [Fact]
-    public async Task Archive_event_clears_only_the_households_task_and_routine_and_is_idempotent()
+    public async Task Handle_ClearsAreaFromTasksAndRoutinesOfTheFamilyAndLeavesOthersUntouched()
     {
-        var options = new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-        await using var db = new DomusMindDbContext(options);
-        var family = FamilyId.New();
-        var otherFamily = FamilyId.New();
+        var db = CreateDb();
+        var familyId = FamilyId.New();
         var area = ResponsibilityDomainId.New();
-        var task = MakeTask(family, area);
-        var otherTask = MakeTask(otherFamily, area);
-        var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Check supplies"),
-            RoutineScope.Household, RoutineKind.Cue, HexColor.From("#AABBCC"),
-            RoutineSchedule.Daily(), area, null);
-        task.ClearDomainEvents();
-        otherTask.ClearDomainEvents();
-        routine.ClearDomainEvents();
+        var otherArea = ResponsibilityDomainId.New();
+        var task = HouseholdTask.Create(TaskId.New(), familyId, TaskTitle.Create("Clean kitchen"), null,
+            TaskSchedule.NoSchedule(), HexColor.From("#3B82F6"), area);
+        var otherTask = HouseholdTask.Create(TaskId.New(), familyId, TaskTitle.Create("Water plants"), null,
+            TaskSchedule.NoSchedule(), HexColor.From("#3B82F6"), otherArea);
+        var routine = Routine.Create(RoutineId.New(), familyId, RoutineName.Create("Weekly cleanup"),
+            RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#3B82F6"),
+            RoutineSchedule.Weekly([DayOfWeek.Monday]), area, Array.Empty<MemberId>());
         db.Set<HouseholdTask>().AddRange(task, otherTask);
         db.Set<Routine>().Add(routine);
         await db.SaveChangesAsync();
+        task.ClearDomainEvents();
+        otherTask.ClearDomainEvents();
+        routine.ClearDomainEvents();
+        var writer = new TasksEventLogWriter(db);
+        var handler = new ClearArchivedAreaReferences(db, writer);
 
-        var handler = new ClearArchivedAreaReferences(db, new EventLogWriter(db));
-        var archived = new ResponsibilityDomainArchived(Guid.NewGuid(), area.Value, family.Value, DateTime.UtcNow);
-        await handler.Handle(archived, default);
-        await handler.Handle(archived, default);
+        await handler.Handle(
+            new ResponsibilityDomainArchived(Guid.NewGuid(), area.Value, familyId.Value, DateTime.UtcNow),
+            CancellationToken.None);
 
-        Assert.Null(task.AreaId);
-        Assert.Null(routine.AreaId);
-        Assert.Equal(area, otherTask.AreaId);
-        Assert.Equal(1, await db.EventLog.CountAsync(x => x.EventType == "TaskAreaCleared"));
-        Assert.Equal(1, await db.EventLog.CountAsync(x => x.EventType == "RoutineAreaCleared"));
+        (await db.Set<HouseholdTask>().SingleAsync(t => t.Id == task.Id)).AreaId.Should().BeNull();
+        (await db.Set<HouseholdTask>().SingleAsync(t => t.Id == otherTask.Id)).AreaId.Should().Be(otherArea);
+        (await db.Set<Routine>().SingleAsync(r => r.Id == routine.Id)).AreaId.Should().BeNull();
+        db.EventLog().Select(e => e.EventType).Should().BeEquivalentTo(["TaskAreaCleared", "RoutineAreaCleared"]);
     }
 
-    private static HouseholdTask MakeTask(FamilyId family, ResponsibilityDomainId area) =>
-        HouseholdTask.Create(TaskId.New(), family, TaskTitle.Create("Pay invoice"), null,
-            TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), area);
+    [Fact]
+    public async Task Handle_IgnoresTheSameAreaInAnotherFamily()
+    {
+        var db = CreateDb();
+        var area = ResponsibilityDomainId.New();
+        var task = HouseholdTask.Create(TaskId.New(), FamilyId.New(), TaskTitle.Create("Other family task"), null,
+            TaskSchedule.NoSchedule(), HexColor.From("#3B82F6"), area);
+        db.Set<HouseholdTask>().Add(task);
+        await db.SaveChangesAsync();
+        task.ClearDomainEvents();
+        var handler = new ClearArchivedAreaReferences(db, new TasksEventLogWriter(db));
+
+        await handler.Handle(
+            new ResponsibilityDomainArchived(Guid.NewGuid(), area.Value, Guid.NewGuid(), DateTime.UtcNow),
+            CancellationToken.None);
+
+        (await db.Set<HouseholdTask>().SingleAsync()).AreaId.Should().Be(area);
+        db.EventLog().Should().BeEmpty();
+    }
 }

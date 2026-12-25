@@ -10,7 +10,7 @@ The Chats core is moved; Telegram is not. `DomusMind.Modules.Chats` owns `ChatTh
 
 ## Migrations
 
-- Core: `20261225221035_MoveChatsToModule` (no-op body in both directions; does not drop the tables).
+- Core: `20261225222713_MoveChatsToModule` (no-op body in both directions; does not drop the tables).
 - Module: `20261225214418_MoveChatsIntoModuleSchema` (`CREATE SCHEMA IF NOT EXISTS chats`, then `ALTER TABLE ... SET SCHEMA chats` for `chat_threads`, `chat_thread_participants`, `chat_messages`, `assistant_provider_routes`; Down moves them back).
 
 ## Tests

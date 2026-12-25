@@ -34,12 +34,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
         => Set<Domain.Calendar.CalendarSubscription>();
 
 
-    public DbSet<Domain.Tasks.HouseholdTask> Tasks
-        => Set<Domain.Tasks.HouseholdTask>();
-
-    public DbSet<Domain.Tasks.Routine> Routines
-        => Set<Domain.Tasks.Routine>();
-
     public DbSet<ExternalCalendarConnection> ExternalCalendarConnections
         => Set<ExternalCalendarConnection>();
 

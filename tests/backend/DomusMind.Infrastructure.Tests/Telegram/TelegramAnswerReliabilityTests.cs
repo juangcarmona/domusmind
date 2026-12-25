@@ -98,9 +98,9 @@ public sealed class TelegramAnswerReliabilityTests
     public async Task RevocationBetweenUnicodePartsPreservesAcknowledgedPrefixAndCancelsTheRest()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        await using (var seed = f.Open())
+        await using (var seed = f.OpenTasks())
         {
-            for (var n = 0; n < 20; n++) seed.Tasks.Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId),
+            for (var n = 0; n < 20; n++) seed.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId),
                 TaskTitle.Create(n.ToString("D2") + new string('x', 195)), null, TaskSchedule.WithDueDate(h.Day), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
             await seed.SaveChangesAsync();
         }

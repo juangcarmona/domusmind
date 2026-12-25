@@ -14,9 +14,9 @@ public sealed class TelegramTemporalQualificationTests
     public async Task ExplicitTaskPeriodExcludesUndatedWhileGeneralPendingReadRetainsThem()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); await TelegramAnswerHarness.CreateAsync(f);
-        await using (var seed = f.Open())
+        await using (var seed = f.OpenTasks())
         {
-            seed.Tasks.Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId), TaskTitle.Create("UNDATED-TASK-SENTINEL"),
+            seed.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId), TaskTitle.Create("UNDATED-TASK-SENTINEL"),
                 null, TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime)); await seed.SaveChangesAsync();
         }
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
