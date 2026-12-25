@@ -20,7 +20,11 @@ Calendar now lives in `DomusMind.Modules.Calendar` with its public ports and tra
 
 ## Measured checks
 
-MEASURED_CHECKS
+Measured on the merge with main including Chats (#503), against PostgreSQL:
+
+- Release build: 0 warnings, 0 errors.
+- Tests passed: Domain 257, ArchitectureTests 175, ArchitectureAnalyzers 34, Node 136, Application 570, Platform 60, AppHost 24, Api 651, Agents.Host 201 (1 skipped), Knowledge 132 (1 skipped), Infrastructure 441 (10 skipped). No failures.
+- ProductShape validate: 0 errors; citations (openspec): 1049 current, 0 stale, 0 unresolved (PRODUCT069 is environmental); citations (docs/architecture): 190 current; OpenSpec validate --all: 45 passed; arcshape validate --links: valid; markdownlint: 0 issues.
 
 ## Open gaps
 

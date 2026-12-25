@@ -28,9 +28,9 @@
 ## 4. Documentation and gates
 
 - [x] Update architecture sections 03, 05, 06, 08, 10 and 11.
-- [ ] Run zero-warning Release build and the complete PostgreSQL test suite.
-- [ ] Run ProductShape, citations, OpenSpec, arcshape and markdownlint checks.
-- [ ] Record measured evidence and the unresolved gaps.
+- [x] Run zero-warning Release build and the complete PostgreSQL test suite.
+- [x] Run ProductShape, citations, OpenSpec, arcshape and markdownlint checks.
+- [x] Record measured evidence and the unresolved gaps.
 
 ## Operator follow-up
 
