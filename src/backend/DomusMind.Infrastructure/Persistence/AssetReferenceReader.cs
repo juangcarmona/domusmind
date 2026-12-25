@@ -1,16 +1,14 @@
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Responsibilities;
 using DomusMind.Modules.HouseholdAssets;
+using DomusMind.Modules.Responsibilities.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Persistence;
 
-public sealed class AssetReferenceReader(DomusMindDbContext db) : IAssetReferenceReader
+public sealed class AssetReferenceReader(DomusMindDbContext db, IResponsibilityAreaReader areas) : IAssetReferenceReader
 {
     public Task<bool> AreaExistsAsync(Guid familyId, Guid areaId, CancellationToken cancellationToken)
-        => db.Set<ResponsibilityDomain>().AsNoTracking().AnyAsync(
-            area => area.FamilyId == FamilyId.From(familyId) && area.Id == ResponsibilityDomainId.From(areaId),
-            cancellationToken);
+        => areas.ExistsAsync(familyId, areaId, cancellationToken);
 
     public Task<bool> MemberExistsAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken)
         => db.Set<Domain.Family.Family>().AsNoTracking().AnyAsync(

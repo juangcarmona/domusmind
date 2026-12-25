@@ -15,6 +15,7 @@
     <Project Path="src/backend/DomusMind.Modules.HouseholdAssets.Contracts/DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages/DomusMind.Modules.Languages.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages.Contracts/DomusMind.Modules.Languages.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Responsibilities/DomusMind.Modules.Responsibilities.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Responsibilities.Contracts/DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Inbox.Contracts/DomusMind.Modules.Inbox.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Inbox/DomusMind.Modules.Inbox.csproj" />
