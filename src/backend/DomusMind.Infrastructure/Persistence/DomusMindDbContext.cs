@@ -40,11 +40,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<AssistantProviderRouteRecord> AssistantProviderRoutes => Set<AssistantProviderRouteRecord>();
 
-    public DbSet<Domain.Tasks.HouseholdTask> Tasks
-        => Set<Domain.Tasks.HouseholdTask>();
-
-    public DbSet<Domain.Tasks.Routine> Routines
-        => Set<Domain.Tasks.Routine>();
 
     public DbSet<ExternalCalendarConnection> ExternalCalendarConnections
         => Set<ExternalCalendarConnection>();

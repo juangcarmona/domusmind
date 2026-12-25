@@ -4,4 +4,3 @@ Auth
 Calendar
 Chats
 Family
-Tasks

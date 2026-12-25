@@ -1662,91 +1662,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("family_members", (string)null);
                 });
 
-            modelBuilder.Entity("DomusMind.Domain.Tasks.HouseholdTask", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("AreaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("area_id");
-
-                    b.Property<Guid?>("AssigneeId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("assignee_id");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(2000)
-                        .HasColumnType("character varying(2000)")
-                        .HasColumnName("description");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("status");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("title");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("household_tasks", (string)null);
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Tasks.Routine", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("AreaId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("area_id");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("kind");
-
-                    b.Property<string>("Scope")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("scope");
-
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FamilyId");
-
-                    b.HasIndex("FamilyId", "Status");
-
-                    b.ToTable("routines", (string)null);
-                });
-
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.AuthUser", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -2562,25 +2477,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DomusMind.Domain.Calendar.CalendarEvent", b =>
                 {
-                    b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
-                        {
-                            b1.Property<Guid>("CalendarEventId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(7)
-                                .HasColumnType("character varying(7)")
-                                .HasColumnName("color");
-
-                            b1.HasKey("CalendarEventId");
-
-                            b1.ToTable("calendar_events");
-
-                            b1.WithOwner()
-                                .HasForeignKey("CalendarEventId");
-                        });
-
                     b.OwnsOne("DomusMind.Domain.Calendar.ValueObjects.EventTime", "Time", b1 =>
                         {
                             b1.Property<Guid>("CalendarEventId")
@@ -2607,6 +2503,25 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                             b1.Property<TimeOnly?>("Time")
                                 .HasColumnType("time without time zone")
                                 .HasColumnName("event_time");
+
+                            b1.HasKey("CalendarEventId");
+
+                            b1.ToTable("calendar_events");
+
+                            b1.WithOwner()
+                                .HasForeignKey("CalendarEventId");
+                        });
+
+                    b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
+                        {
+                            b1.Property<Guid>("CalendarEventId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Value")
+                                .IsRequired()
+                                .HasMaxLength(7)
+                                .HasColumnType("character varying(7)")
+                                .HasColumnName("color");
 
                             b1.HasKey("CalendarEventId");
 
@@ -2688,177 +2603,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FamilyId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Tasks.HouseholdTask", b =>
-                {
-                    b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
-                        {
-                            b1.Property<Guid>("HouseholdTaskId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(7)
-                                .HasColumnType("character varying(7)")
-                                .HasColumnName("color");
-
-                            b1.HasKey("HouseholdTaskId");
-
-                            b1.ToTable("household_tasks");
-
-                            b1.WithOwner()
-                                .HasForeignKey("HouseholdTaskId");
-                        });
-
-                    b.OwnsOne("DomusMind.Domain.Tasks.ValueObjects.TaskSchedule", "Schedule", b1 =>
-                        {
-                            b1.Property<Guid>("HouseholdTaskId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<DateOnly?>("Date")
-                                .HasColumnType("date")
-                                .HasColumnName("due_date");
-
-                            b1.Property<string>("Kind")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("task_schedule_kind");
-
-                            b1.Property<TimeOnly?>("Time")
-                                .HasColumnType("time without time zone")
-                                .HasColumnName("due_time");
-
-                            b1.HasKey("HouseholdTaskId");
-
-                            b1.ToTable("household_tasks");
-
-                            b1.WithOwner()
-                                .HasForeignKey("HouseholdTaskId");
-                        });
-
-                    b.Navigation("Color")
-                        .IsRequired();
-
-                    b.Navigation("Schedule")
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Tasks.Routine", b =>
-                {
-                    b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
-                        {
-                            b1.Property<Guid>("RoutineId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(7)
-                                .HasColumnType("character varying(7)")
-                                .HasColumnName("color");
-
-                            b1.HasKey("RoutineId");
-
-                            b1.ToTable("routines");
-
-                            b1.WithOwner()
-                                .HasForeignKey("RoutineId");
-                        });
-
-                    b.OwnsOne("DomusMind.Domain.Tasks.ValueObjects.RoutineName", "Name", b1 =>
-                        {
-                            b1.Property<Guid>("RoutineId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(200)
-                                .HasColumnType("character varying(200)")
-                                .HasColumnName("name");
-
-                            b1.HasKey("RoutineId");
-
-                            b1.ToTable("routines");
-
-                            b1.WithOwner()
-                                .HasForeignKey("RoutineId");
-                        });
-
-                    b.OwnsOne("DomusMind.Domain.Tasks.ValueObjects.RoutineSchedule", "Schedule", b1 =>
-                        {
-                            b1.Property<Guid>("RoutineId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("DaysOfMonth")
-                                .IsRequired()
-                                .HasColumnType("text")
-                                .HasColumnName("schedule_days_of_month");
-
-                            b1.Property<string>("DaysOfWeek")
-                                .IsRequired()
-                                .HasColumnType("text")
-                                .HasColumnName("schedule_days_of_week");
-
-                            b1.Property<TimeOnly?>("EndTime")
-                                .HasColumnType("time without time zone")
-                                .HasColumnName("schedule_end_time");
-
-                            b1.Property<string>("Frequency")
-                                .IsRequired()
-                                .HasMaxLength(20)
-                                .HasColumnType("character varying(20)")
-                                .HasColumnName("schedule_frequency");
-
-                            b1.Property<int?>("MonthOfYear")
-                                .HasColumnType("integer")
-                                .HasColumnName("schedule_month_of_year");
-
-                            b1.Property<TimeOnly?>("Time")
-                                .HasColumnType("time without time zone")
-                                .HasColumnName("schedule_time");
-
-                            b1.HasKey("RoutineId");
-
-                            b1.ToTable("routines");
-
-                            b1.WithOwner()
-                                .HasForeignKey("RoutineId");
-                        });
-
-                    b.OwnsMany("DomusMind.Domain.Tasks.RoutineTargetMember", "_targetMembers", b1 =>
-                        {
-                            b1.Property<Guid>("routine_id")
-                                .HasColumnType("uuid")
-                                .HasColumnName("routine_id");
-
-                            b1.Property<Guid>("Id")
-                                .HasColumnType("uuid")
-                                .HasColumnName("member_id");
-
-                            b1.HasKey("routine_id", "Id");
-
-                            b1.HasIndex("Id");
-
-                            b1.HasIndex("routine_id", "Id")
-                                .IsUnique();
-
-                            b1.ToTable("routine_target_members", (string)null);
-
-                            b1.WithOwner()
-                                .HasForeignKey("routine_id");
-                        });
-
-                    b.Navigation("Color")
-                        .IsRequired();
-
-                    b.Navigation("Name")
-                        .IsRequired();
-
-                    b.Navigation("Schedule")
-                        .IsRequired();
-
-                    b.Navigation("_targetMembers");
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.ExternalAccessInvitation", b =>

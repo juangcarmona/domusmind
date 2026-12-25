@@ -9,8 +9,7 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Family.GetWeeklyGrid;
@@ -22,17 +21,20 @@ public sealed class GetWeeklyGridQueryHandler
     private readonly IFamilyAuthorizationService _authorizationService;
     private readonly ITemporalListReader _lists;
     private readonly IResponsibilityAreaReader _areas;
+    private readonly ITaskReader _taskReader;
 
     public GetWeeklyGridQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
         ITemporalListReader lists,
+        ITaskReader taskReader,
         IResponsibilityAreaReader areas)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _lists = lists;
         _areas = areas;
+        _taskReader = taskReader;
     }
 
     public async Task<WeeklyGridResponse> Handle(
@@ -72,25 +74,16 @@ public sealed class GetWeeklyGridQueryHandler
                      && e.Status != EventStatus.Cancelled)
             .ToListAsync(cancellationToken);
 
-        var tasks = await _dbContext.Set<HouseholdTask>()
-            .AsNoTracking()
-            .Where(t => t.FamilyId == familyId
-                     && t.Schedule.Kind != Domain.Tasks.ValueObjects.TaskScheduleKind.None
-                     && t.Schedule.Date >= weekStart
-                     && t.Schedule.Date < weekEnd
-                     && t.Status == HouseholdTaskStatus.Pending)
-            .ToListAsync(cancellationToken);
+        var tasks = await _taskReader.ListAsync(
+            query.FamilyId,
+            new TaskListFilter(PendingOnly: true, DueFrom: weekStart, DueTo: weekEnd.AddDays(-1)),
+            cancellationToken);
 
         var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken);
 
         var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
-        var routines = await _dbContext.Set<Routine>()
-            .AsNoTracking()
-            .Include("_targetMembers")
-            .Where(r => r.FamilyId == familyId
-                     && r.Status == RoutineStatus.Active)
-            .ToListAsync(cancellationToken);
+        var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, true, null, cancellationToken);
 
         var memberIds = family.Members.Select(m => m.Id.Value).ToList();
         var memberIdValues = family.Members.Select(m => m.Id).ToList();
@@ -131,23 +124,23 @@ public sealed class GetWeeklyGridQueryHandler
             .Select(i => weekStart.AddDays(i))
             .ToList();
 
-        var householdRoutines = routines.Where(r => r.Scope == RoutineScope.Household).ToList();
-        var memberRoutines = routines.Where(r => r.Scope == RoutineScope.Members).ToList();
+        var householdRoutines = routines.Where(r => r.Scope == "Household").ToList();
+        var memberRoutines = routines.Where(r => r.Scope == "Members").ToList();
 
         var sharedCells = days
             .Select(day =>
             {
                 var dayRoutines = householdRoutines
-                    .Where(r => r.Schedule.OccursOn(day))
+                    .Where(r => r.OccursOn(day))
                     .Select(r => new WeeklyGridRoutineItem(
-                        r.Id.Value,
-                        r.Name.Value,
-                        r.Kind.ToString(),
-                        r.Color.Value,
-                        r.Schedule.Frequency.ToString(),
-                        r.Schedule.Time.HasValue ? r.Schedule.Time.Value.ToString("HH:mm") : null,
-                        r.Schedule.EndTime.HasValue ? r.Schedule.EndTime.Value.ToString("HH:mm") : null,
-                        r.Scope.ToString()))
+                        r.Id,
+                        r.Name,
+                        r.Kind,
+                        r.Color,
+                        r.Frequency,
+                        r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,
+                        r.EndTime.HasValue ? r.EndTime.Value.ToString("HH:mm") : null,
+                        r.Scope))
                     .ToList();
 
                 // Include calendar events that have no participants (household-wide)
@@ -179,17 +172,17 @@ public sealed class GetWeeklyGridQueryHandler
                     .ToList();
 
                 var unassignedTasks = tasks
-                    .Where(t => t.AssigneeId == null && t.Schedule.Date == day)
+                    .Where(t => t.AssigneeId == null && t.DueDate == day)
                     .Select(t =>
                     {
-                        var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.Schedule);
+                        var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
                         return new WeeklyGridTaskItem(
-                            t.Id.Value,
-                            t.Title.Value,
+                            t.Id,
+                            t.Title,
                             dueDate,
                             dueTime,
-                            t.Status.ToString(),
-                            t.Color.Value);
+                            t.Status,
+                            t.Color);
                     })
                     .ToList();
 
@@ -321,32 +314,32 @@ public sealed class GetWeeklyGridQueryHandler
                             .ToList();
 
                         var memberTasks = tasks
-                            .Where(t => t.AssigneeId?.Value == member.Id.Value
-                                     && t.Schedule.Date == day)
+                            .Where(t => t.AssigneeId == member.Id.Value
+                                     && t.DueDate == day)
                             .Select(t =>
                             {
-                                var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.Schedule);
+                                var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
                                 return new WeeklyGridTaskItem(
-                                    t.Id.Value,
-                                    t.Title.Value,
+                                    t.Id,
+                                    t.Title,
                                     dueDate,
                                     dueTime,
-                                    t.Status.ToString(),
-                                    t.Color.Value);
+                                    t.Status,
+                                    t.Color);
                             })
                             .ToList();
 
                         var cellRoutines = memberRoutines
-                            .Where(r => r.AppliesTo(member.Id) && r.Schedule.OccursOn(day))
+                            .Where(r => r.AppliesTo(member.Id.Value) && r.OccursOn(day))
                             .Select(r => new WeeklyGridRoutineItem(
-                                r.Id.Value,
-                                r.Name.Value,
-                                r.Kind.ToString(),
-                                r.Color.Value,
-                                r.Schedule.Frequency.ToString(),
-                                r.Schedule.Time.HasValue ? r.Schedule.Time.Value.ToString("HH:mm") : null,
-                                r.Schedule.EndTime.HasValue ? r.Schedule.EndTime.Value.ToString("HH:mm") : null,
-                                r.Scope.ToString()))
+                                r.Id,
+                                r.Name,
+                                r.Kind,
+                                r.Color,
+                                r.Frequency,
+                                r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,
+                                r.EndTime.HasValue ? r.EndTime.Value.ToString("HH:mm") : null,
+                                r.Scope))
                             .ToList();
 
                         return new WeeklyGridCell(

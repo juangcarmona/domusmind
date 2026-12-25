@@ -23,7 +23,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     private static GetHouseholdTimelineQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), db.TaskReader());
 
     private static Domain.Calendar.CalendarEvent MakeCalendarEvent(
         FamilyId familyId,
@@ -103,7 +103,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         var evt = MakeCalendarEvent(familyId, "School Play", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3)));
         db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -120,8 +120,8 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var task = MakeTask(familyId, "Buy milk", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)));
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -138,8 +138,8 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var routine = MakeRoutine(familyId, "Evening Cleanup");
-        db.Set<Routine>().Add(routine);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(routine);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -159,11 +159,11 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         db.Set<Domain.Calendar.CalendarEvent>().Add(
             MakeCalendarEvent(familyId, "Family Dinner", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2))));
-        db.Set<HouseholdTask>().Add(
+        db.Tasks().Set<HouseholdTask>().Add(
             MakeTask(familyId, "Fix the sink", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
-        db.Set<Routine>().Add(
+        db.Tasks().Set<Routine>().Add(
             MakeRoutine(familyId, "Morning Workout"));
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -186,9 +186,9 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         db.Set<Domain.Calendar.CalendarEvent>().Add(
             MakeCalendarEvent(familyId, "Later Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5))));
-        db.Set<HouseholdTask>().Add(
+        db.Tasks().Set<HouseholdTask>().Add(
             MakeTask(familyId, "Earlier Task", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -207,9 +207,9 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         db.Set<Domain.Calendar.CalendarEvent>().Add(
             MakeCalendarEvent(familyId, "Dentist Appointment", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(3))));
-        db.Set<Routine>().Add(
+        db.Tasks().Set<Routine>().Add(
             MakeRoutine(familyId, "Daily Standup"));
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -227,9 +227,9 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
-        db.Set<HouseholdTask>().Add(MakeTask(familyId, "Undated Task", null));
-        db.Set<HouseholdTask>().Add(MakeTask(familyId, "Dated Task", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(MakeTask(familyId, "Undated Task", null));
+        db.Tasks().Set<HouseholdTask>().Add(MakeTask(familyId, "Dated Task", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -253,9 +253,9 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
             MakeCalendarEvent(familyA, "Family A Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
         db.Set<Domain.Calendar.CalendarEvent>().Add(
             MakeCalendarEvent(familyB, "Family B Event", DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1))));
-        db.Set<HouseholdTask>().Add(MakeTask(familyB, "Family B Task"));
-        db.Set<Routine>().Add(MakeRoutine(familyB, "Family B Routine"));
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(MakeTask(familyB, "Family B Task"));
+        db.Tasks().Set<Routine>().Add(MakeRoutine(familyB, "Family B Routine"));
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -276,7 +276,7 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var startDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(4));
         var evt = MakeCalendarEvent(familyId, "School Concert", startDate);
         db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -298,8 +298,8 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         var dueDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2));
         var task = MakeTask(familyId, "Water plants", dueDate);
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -320,8 +320,8 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var routine = MakeRoutine(familyId, "Evening Walk");
-        db.Set<Routine>().Add(routine);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(routine);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(

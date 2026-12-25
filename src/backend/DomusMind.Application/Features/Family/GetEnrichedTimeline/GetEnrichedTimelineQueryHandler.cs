@@ -6,9 +6,7 @@ using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.Enums;
-using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Family.GetEnrichedTimeline;
@@ -18,13 +16,16 @@ public sealed class GetEnrichedTimelineQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ITaskReader _taskReader;
 
     public GetEnrichedTimelineQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        ITaskReader taskReader)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _taskReader = taskReader;
     }
 
     public async Task<EnrichedTimelineResponse> Handle(
@@ -45,15 +46,8 @@ public sealed class GetEnrichedTimelineQueryHandler
             .Where(e => e.FamilyId == familyId)
             .ToListAsync(cancellationToken);
 
-        var tasks = await _dbContext.Set<HouseholdTask>()
-            .AsNoTracking()
-            .Where(t => t.FamilyId == familyId)
-            .ToListAsync(cancellationToken);
-
-        var routines = await _dbContext.Set<Routine>()
-            .AsNoTracking()
-            .Where(r => r.FamilyId == familyId)
-            .ToListAsync(cancellationToken);
+        var tasks = await _taskReader.ListAsync(query.FamilyId, new TaskListFilter(), cancellationToken);
+        var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, false, null, cancellationToken);
 
         // Resolve member names for participant projection
         var familyForNames = await _dbContext
@@ -93,37 +87,37 @@ public sealed class GetEnrichedTimelineQueryHandler
 
         var taskEntries = tasks.Select(t =>
         {
-            var (dueDate, _) = TemporalParser.FormatTaskSchedule(t.Schedule);
+            var (dueDate, _) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
             return new EnrichedTimelineEntry(
-                t.Id.Value,
+                t.Id,
                 "Task",
-                t.Title.Value,
+                t.Title,
                 dueDate,
-                t.Status.ToString(),
-                ComputePriority(t.Schedule.Date, today),
-                ComputeGroup(t.Schedule.Date, today),
-                t.Schedule.Date.HasValue && t.Schedule.Date.Value < today && t.Status == HouseholdTaskStatus.Pending,
+                t.Status,
+                ComputePriority(t.DueDate, today),
+                ComputeGroup(t.DueDate, today),
+                t.DueDate.HasValue && t.DueDate.Value < today && t.Status == "Pending",
                 !t.AssigneeId.HasValue,
-                t.AssigneeId?.Value,
+                t.AssigneeId,
                 null,
-                t.Color.Value,
-                t.AreaId?.Value);
+                t.Color,
+                t.AreaId);
         });
 
         var routineEntries = routines.Select(r => new EnrichedTimelineEntry(
-            r.Id.Value,
+            r.Id,
             "Routine",
-            r.Name.Value,
+            r.Name,
             null,
-            r.Status.ToString(),
+            r.Status,
             "Low",
             "Undated",
             false,
             false,
             null,
             null,
-            r.Color.Value,
-            r.AreaId?.Value));
+            r.Color,
+            r.AreaId));
 
         var allEntries = calendarEntries.Concat(taskEntries).Concat(routineEntries).ToList();
 
