@@ -3,9 +3,11 @@
   <ItemGroup>
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets.Contracts\DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Operation.Contracts\DomusMind.Modules.Operation.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
   </ItemGroup>
@@ -13,6 +15,10 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.4" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DomusMind.Modules.HouseholdAssets" />
   </ItemGroup>
 
   <PropertyGroup>

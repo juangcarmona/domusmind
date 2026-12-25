@@ -5,8 +5,6 @@ Calendar
 Chats
 Documents
 Family
-HouseholdAssets
-Inbox
 Lists
 MealPlanning
 Responsibilities

@@ -115,20 +115,23 @@ public sealed class BffRequestBoundaryTests
     }
 
     [Theory]
-    [InlineData("https://other.test", true)]
-    [InlineData("https://domusmind.test", false)]
-    [InlineData("", true)]
-    public async Task MutationRejectsInvalidOriginOrToken(string origin, bool validToken)
+    [InlineData("/api/families", "https://other.test", true)]
+    [InlineData("/api/families", "https://domusmind.test", false)]
+    [InlineData("/api/families", "", true)]
+    [InlineData("/api/families/00000000-0000-0000-0000-000000000001/assets", "https://domusmind.test", false)]
+    public async Task MutationRejectsInvalidOriginOrToken(string path, string origin, bool validToken)
     {
-        var context = Context("POST", "/api/families", origin);
+        var context = Context("POST", path, origin);
         await Boundary().InvokeAsync(context, new FakeAntiforgery(validToken));
         Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
     }
 
-    [Fact]
-    public async Task ValidSameOriginMutationReachesController()
+    [Theory]
+    [InlineData("/api/families")]
+    [InlineData("/api/families/00000000-0000-0000-0000-000000000001/assets")]
+    public async Task ValidSameOriginMutationReachesController(string path)
     {
-        var context = Context("POST", "/api/families", "https://domusmind.test");
+        var context = Context("POST", path, "https://domusmind.test");
         await Boundary().InvokeAsync(context, new FakeAntiforgery(true));
         Assert.Equal(StatusCodes.Status204NoContent, context.Response.StatusCode);
     }

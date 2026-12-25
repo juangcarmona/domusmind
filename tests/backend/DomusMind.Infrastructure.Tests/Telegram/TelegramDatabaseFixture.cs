@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using DomusMind.Modules.Inbox;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -71,9 +73,17 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         var fixture = new TelegramDatabaseFixture(
             await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
         await fixture.SeedAsync();
+        var inboxServices = new ServiceCollection();
+        inboxServices.AddInboxPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());
+        await using (var inboxProvider = inboxServices.BuildServiceProvider())
+            await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
+        services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
+        services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>
+            options.UseNpgsql(sp.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection()));
         services.AddScoped<IDomusMindDbContext>(p => p.GetRequiredService<DomusMindDbContext>());
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
@@ -149,6 +159,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public DomusMindDbContext Open() => new(Options);
+    public DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext OpenAssets() => new(
+        new DbContextOptionsBuilder<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>()
+            .UseNpgsql(_connection).Options);
     public async Task<T> Send<T>(ICommand<T> command)
     {
         await using var scope = Services.CreateAsyncScope();
