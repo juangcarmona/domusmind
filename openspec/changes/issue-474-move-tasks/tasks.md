@@ -12,5 +12,5 @@
 - [x] Test routes, verbs, models and authorization, the migration Up and Down on PostgreSQL, atomic commit and rollback, the readers and the Area reaction.
 - [x] Add architecture tests for the module boundary; remove Tasks from `architecture/modules-not-yet-moved.txt`.
 - [x] Update architecture sections 05, 08 and 11.
-- [ ] Merge `main` again before the pull request is merged if other module moves landed; keep the core migration and snapshot of `main`, regenerate the Tasks core migration and restore its empty body.
+- [x] Merge `main` again before the pull request is merged if other module moves landed; keep the core migration and snapshot of `main`, regenerate the Tasks core migration and restore its empty body.
 - [ ] Release gate outside this worktree: rehearse the schema Up and Down on an operator-owned copy of production data before deployment.

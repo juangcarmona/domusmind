@@ -7,4 +7,3 @@ Documents
 Family
 Lists
 MealPlanning
-Responsibilities

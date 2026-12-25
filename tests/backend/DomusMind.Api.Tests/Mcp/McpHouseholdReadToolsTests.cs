@@ -5,7 +5,7 @@ using DomusMind.Application.Features.Lists.GetFamilyLists;
 using DomusMind.Application.Features.Lists.GetListDetail;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Lists;
@@ -132,7 +132,7 @@ public sealed class McpHouseholdReadToolsTests
             new StubIdentityAccessor(), new StubRoutineQueries(),
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         var areas = await DomusMindHouseholdReadTools.AreasGet(
-            new StubIdentityAccessor(), dispatcher,
+            new StubIdentityAccessor(), new HouseholdAreasStub(),
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
 
         Assert.NotEqual(true, routines.IsError);
@@ -158,6 +158,16 @@ public sealed class McpHouseholdReadToolsTests
                 new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]));
     }
 
+    private sealed class HouseholdAreasStub : IHouseholdResponsibilityReader
+    {
+        public Task<HouseholdAreasResponse> GetAreasAsync(Guid familyId, Guid requestedByUserId, bool archivedOnly,
+            CancellationToken cancellationToken) => Task.FromResult(new HouseholdAreasResponse([
+                new HouseholdAreaItem(Guid.NewGuid(), "Food", "green", UserId, "Alex", [], false)]));
+
+        public Task<ResponsibilityVisibilityResponse> GetVisibilityAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private sealed class HouseholdReadDispatcher : IQueryDispatcher
     {
         public Guid ListId { get; } = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
@@ -177,8 +187,6 @@ public sealed class McpHouseholdReadToolsTests
                 GetMealPlanQuery => new GetMealPlanResponse(new MealPlanDetail(
                     Guid.NewGuid(), HouseholdId, new DateOnly(2026, 10, 18), new DateOnly(2026, 10, 24),
                     "Draft", null, null, 0, null, MealSlots)),
-                GetHouseholdAreasQuery => new HouseholdAreasResponse([
-                    new HouseholdAreaItem(Guid.NewGuid(), "Food", "green", UserId, "Alex", [], false)]),
                 _ => throw new InvalidOperationException($"Unsupported query: {query.GetType().Name}")
             };
             return Task.FromResult((TResponse)response);

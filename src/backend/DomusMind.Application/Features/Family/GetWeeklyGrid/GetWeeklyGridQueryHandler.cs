@@ -9,6 +9,7 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,15 +20,18 @@ public sealed class GetWeeklyGridQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly IResponsibilityAreaReader _areas;
     private readonly ITaskReader _taskReader;
 
     public GetWeeklyGridQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
+        IResponsibilityAreaReader areas,
         ITaskReader taskReader)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _areas = areas;
         _taskReader = taskReader;
     }
 
@@ -96,10 +100,7 @@ public sealed class GetWeeklyGridQueryHandler
             .Where(i => i.DueDate.HasValue || i.Reminder.HasValue || i.Repeat != null)
             .ToListAsync(cancellationToken);
 
-        var areaNameMap = await _dbContext.Set<ResponsibilityDomain>()
-            .AsNoTracking()
-            .Where(a => a.FamilyId == familyId)
-            .ToDictionaryAsync(a => a.Id.Value, a => a.Name.Value, cancellationToken);
+        var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
         var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, true, null, cancellationToken);
 

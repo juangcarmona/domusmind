@@ -5,12 +5,13 @@ using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed class TelegramResourceOptions(IDomusMindDbContext db, ITaskReader taskReader)
+public sealed class TelegramResourceOptions(IDomusMindDbContext db, IResponsibilityAreaReader areaReader, ITaskReader taskReader)
 {
     public async Task<(IReadOnlyList<TelegramResourceOption> Options, bool Truncated)> ReadAsync(Guid familyId, CancellationToken ct)
     {
@@ -21,8 +22,7 @@ public sealed class TelegramResourceOptions(IDomusMindDbContext db, ITaskReader 
             .Select(x => new { x.Id, Name = x.Title }).ToList();
         var lists = await db.Set<SharedList>().ForHouseholdGroup(family).Where(x => !x.IsArchived)
             .OrderBy(x => x.Id).Take(limit + 1).Select(x => new { Id = x.Id.Value, Name = x.Name.Value }).ToListAsync(ct);
-        var areas = await db.Set<ResponsibilityDomain>().AsNoTracking().Where(x => x.FamilyId == family && !x.IsArchived)
-            .OrderBy(x => x.Id).Take(limit + 1).Select(x => new { Id = x.Id.Value, Name = x.Name.Value }).ToListAsync(ct);
+        var areas = await areaReader.GetActiveAsync(familyId, null, limit + 1, ct);
         return (plans.Take(limit).Select(x => new TelegramResourceOption(x.Id, x.Name, ["Agenda"]))
             .Concat(tasks.Take(limit).Select(x => new TelegramResourceOption(x.Id, x.Name, ["Agenda", "Tasks"])))
             .Concat(lists.Take(limit).Select(x => new TelegramResourceOption(x.Id, x.Name, ["Agenda", "Lists"])))

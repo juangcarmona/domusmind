@@ -13,6 +13,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Infrastructure.Integrations.Telegram;
+using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -84,7 +85,9 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         var unknown = SharedList.Create(ListId.New(), family, ListName.Create("UNKNOWN-LIST-SENTINEL"), ListKind.Create("general"), null, null, null, now);
         db.Lists.Add(unknown); db.Entry(unknown).Property(x => x.Visibility).CurrentValue = ListVisibility.Unknown;
         var area = ResponsibilityDomain.Create(ResponsibilityDomainId.New(), family, ResponsibilityAreaName.Create("Área compartida"), color, now);
-        area.AssignPrimaryOwner(MemberId.From(f.ManagerPersonId)); AreaId = area.Id.Value; db.ResponsibilityDomains.Add(area);
+        area.AssignPrimaryOwner(MemberId.From(f.ManagerPersonId)); AreaId = area.Id.Value;
+        await using (var areas = new ResponsibilitiesDbContext(ResponsibilitiesPersistence.Options(f.ConnectionString)))
+        { areas.Areas.Add(area); await areas.SaveChangesAsync(); }
         var otherFamily = Family.Create(FamilyId.New(), FamilyName.Create("Other fixture"), "es", now); db.Families.Add(otherFamily);
         db.CalendarEvents.Add(CalendarEvent.Create(CalendarEventId.New(), otherFamily.Id, EventTitle.Create("CROSS-HOUSEHOLD-SENTINEL"), null, EventTime.Day(Day), color, now));
         var connection = ExternalCalendarConnection.Connect(ExternalCalendarConnectionId.New(), family, MemberId.From(f.ManagerPersonId),

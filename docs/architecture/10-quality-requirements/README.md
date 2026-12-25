@@ -42,7 +42,7 @@ For lists, adding an item is one command whose only required value is the name, 
 
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
-Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Application/Features/Lists/AddItemToList/AddItemToListCommand.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
+Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Application/Features/Lists/AddItemToList/AddItemToListCommand.cs), [`CreateTask.cs`](../../../src/backend/DomusMind.Modules.Tasks/CreateTask.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
 
 ### List changes reach the whole household
 
@@ -66,7 +66,7 @@ The Areas surface reads one projection query that returns every area with its pr
 
 <!-- pdac:cite id="QR-AREAS-GAPS-AT-A-GLANCE" digest="sha256:f1a55dc43455210a0ed6dd85f11f80d67e68d984acd0d84e65e8f392fce5829f" -->
 
-Evidence: [`GetHouseholdAreasQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Responsibilities/GetHouseholdAreas/GetHouseholdAreasQueryHandler.cs), [`AssignPrimaryOwner`](../../../src/backend/DomusMind.Application/Features/Responsibilities/AssignPrimaryOwner/).
+Evidence: [`GetHouseholdAreas.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/GetHouseholdAreas.cs), [`AssignPrimaryOwner.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/AssignPrimaryOwner.cs).
 
 ## Quality Scenarios
 

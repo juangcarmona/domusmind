@@ -6,6 +6,8 @@ using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
+using DomusMind.Modules.Responsibilities.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -35,6 +37,13 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
             .UseNpgsql(core.Database.GetDbConnection(), npgsql =>
                 npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)).Options);
 
+    internal ResponsibilitiesDbContext CreateResponsibilitiesContext() => new(ResponsibilitiesPersistence.Options(ConnectionString));
+
+    internal TasksDbContext CreateTasksContext() => new(new DbContextOptionsBuilder<TasksDbContext>()
+        .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TasksDbContext.Schema)).Options);
+
+    public string ConnectionString { get; private set; } = string.Empty;
+
     public Task InitializeAsync() => InitializeAtMigrationAsync();
 
     public async Task InitializeAtMigrationAsync(string? targetMigration = null)
@@ -58,6 +67,7 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
             await create.ExecuteNonQueryAsync();
             connection = new NpgsqlConnectionStringBuilder(adminConnection) { SearchPath = schema }.ConnectionString;
         }
+        ConnectionString = connection;
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options;
         await using var db = CreateContext();
         if (targetMigration is not null) await db.GetService<IMigrator>().MigrateAsync(targetMigration);
@@ -68,10 +78,13 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
         db.Families.AddRange(family, other);
         db.AuthUsers.Add(new AuthUser { UserId = UserId, Email = $"{UserId:N}@test.invalid", PasswordHash = "Test-only", CreatedAtUtc = DateTime.UtcNow });
         db.UserFamilyAccesses.Add(new UserFamilyAccess { UserId = UserId, FamilyId = FamilyId.Value, GrantedAtUtc = DateTime.UtcNow });
-        db.ResponsibilityDomains.AddRange(
+        await db.SaveChangesAsync();
+        if (targetMigration is not null) return;
+        await using var areas = CreateResponsibilitiesContext();
+        areas.Areas.AddRange(
             ResponsibilityDomain.Create(AreaId, FamilyId, ResponsibilityAreaName.Create("Maintenance"), HexColor.From("#6A4C93"), DateTime.UtcNow),
             ResponsibilityDomain.Create(ForeignAreaId, ForeignFamilyId, ResponsibilityAreaName.Create("Other area"), HexColor.From("#6A4C93"), DateTime.UtcNow));
-        await db.SaveChangesAsync();
+        await areas.SaveChangesAsync();
     }
 
     public async Task DisposeAsync()
