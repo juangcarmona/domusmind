@@ -68,3 +68,13 @@ The Release solution build completed with 0 warnings and 0 errors. After removin
 ## Module placement review
 
 The architecture documents say the core holds access to Home Assistant (`platform-target-containers.md:56`) but assign no module. ADR-0017, ADR-0019, ADR-0022, ADR-0023 and ADR-0026 do not name Home Assistant either. The work stays in `DomusMind.Modules.Operation` (outbound connections, grants, confirmations); the gap is recorded in `docs/architecture/11-risks-and-technical-debt/README.md`. Review found no private data in code or tests (synthetic identifiers only), English only, every file under 300 lines.
+
+## Slice 4 core-side part and what is left
+
+- Red: `PersistedHomeReadingTests` (commit "test: Red, homes must be opened to the family before reading") failed compilation because `OpenToFamily` and `CloseToFamily` did not exist. Green: `HomeAssistantConnection.OpenedToFamily` with migration `AddHomeOpenedToFamily`; `PersistedHomeReadingService` filters on it and rechecks it after the adapter returns, so closing a home mid-read withholds the result. The Operation filter passed 137 tests against local PostgreSQL on port 55451. This implements the first bullet of BR-HOME-ACCESS (a manager opens the home).
+- Not done, and why: (1) the production `IHomeMemberReadGrant` needs the family module's member link and the conversation audience (group versus private), and no public port exists between Family and Operation; (2) `TelegramReadScope.SupportedCapabilities` allows only Agenda, Tasks, Lists and Areas, and adding `Home` changes the grant schema and its consent text, which the documents do not specify; (3) the Chats router has no home intent, and routing questions to home tools is the typed-tool work of #450 (PR #487, not in main); (4) the manager's disclosure screen in Settings (what can be read, by whom, that answers sent to Telegram are kept) is not built. No behaviour was invented for these.
+- Slice 5 is not started. It needs a persisted, uniquely claimed confirmation tied to the requesting member (an in-memory prototype was rejected earlier because it cannot give at-most-once across processes), the adult-only web-Chats rule for security devices, and Slice 4's grant lookup. Not ticked.
+
+## Final validation (this revision)
+
+Release build: 0 warnings, 0 errors. Full solution tests against local PostgreSQL on port 55451: 2,172 passed, 12 skipped, 0 failed across 11 projects (Api.Tests 411). ProductShape: 0 errors, 4 existing warnings. OpenSpec citations: 981 current. Architecture citations: 187 current. `openspec validate --all`: 31 passed, 0 failed. Markdown lint: 0 issues.

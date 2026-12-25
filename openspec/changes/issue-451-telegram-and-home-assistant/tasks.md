@@ -5,5 +5,5 @@
 - [x] Slice 1: Add independent connection contracts and synthetic tests for reviewed operations, state and revocation.
 - [x] Slice 2: Add per-home entity classification and coverage persistence with simulated Home Assistant discovery.
 - [x] Slice 3: Add bounded reading resolution, freshness and authorization recheck with synthetic adapter tests.
-- [ ] Slice 4: Connect authorized read results to the existing Telegram and Chats paths, preserving receiver and audience checks.
+- [ ] Slice 4: Connect authorized read results to the existing Telegram and Chats paths, preserving receiver and audience checks. Core-side part done: a home must be opened to the family by a manager before any read (`OpenedToFamily`, rechecked after the adapter returns). Left: the production `IHomeMemberReadGrant` (linked member, conversation audience), a public port for Chats and Telegram, a `Home` read capability in `TelegramReadScope` and a home intent in the Chats router; see evidence.md.
 - [ ] Slice 5: Add confirmed actions and at-most-once uncertain-result handling; publish evidence and adversarial review.
