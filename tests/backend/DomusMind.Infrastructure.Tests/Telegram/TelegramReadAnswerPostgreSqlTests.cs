@@ -74,9 +74,13 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             null, EventTime.Day(date.AddDays(1)), color, f.Clock.Now.UtcDateTime);
         await using var db = f.Open();
         db.CalendarEvents.AddRange(allowed, excluded, nextDay);
-        db.Set<Routine>().Add(Routine.Create(RoutineId.New(), family, RoutineName.Create("ROUTINE-OUTSIDE-SELECTED-GRANT"),
-            RoutineScope.Members, RoutineKind.Scheduled, color, RoutineSchedule.Daily(), [MemberId.From(f.ManagerPersonId)]));
         await db.SaveChangesAsync();
+        await using (var tasksDb = f.OpenTasks())
+        {
+            tasksDb.Set<Routine>().Add(Routine.Create(RoutineId.New(), family, RoutineName.Create("ROUTINE-OUTSIDE-SELECTED-GRANT"),
+                RoutineScope.Members, RoutineKind.Scheduled, color, RoutineSchedule.Daily(), [MemberId.From(f.ManagerPersonId)]));
+            await tasksDb.SaveChangesAsync();
+        }
 
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
@@ -162,7 +166,11 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var memberRoutine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Uniforme del gestor"),
             RoutineScope.Members, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
             RoutineSchedule.Daily(new TimeOnly(19, 30)), targetMembers: [MemberId.From(f.ManagerPersonId)]);
-        db.Set<Routine>().AddRange(routine, memberRoutine);
+        await using (var tasksDb = f.OpenTasks())
+        {
+            tasksDb.Set<Routine>().AddRange(routine, memberRoutine);
+            await tasksDb.SaveChangesAsync();
+        }
         var meals = MealPlan.Create(MealPlanId.New(), family, day.AddDays(-1), true, f.Clock.Now.UtcDateTime);
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
             null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);

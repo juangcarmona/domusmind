@@ -42,7 +42,8 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
                 RoutineKind.Scheduled, HexColor.From("#AABBCC"), schedule, targets, now);
         var paused = MemberRoutine("PAUSED-ROUTINE", RoutineSchedule.Daily(), child.Id);
         paused.Pause();
-        db.Set<Routine>().AddRange(
+        var routines = new[]
+        {
             MemberRoutine("Uniforme de prueba", RoutineSchedule.Weekly([DayOfWeek.Tuesday], new TimeOnly(7, 30)),
                 secondChild.Id, child.Id, foreignMember.Id, MemberId.New()),
             MemberRoutine("Merienda de prueba", RoutineSchedule.Monthly([22], new TimeOnly(17, 0), new TimeOnly(17, 30)), child.Id),
@@ -52,7 +53,8 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             Routine.Create(RoutineId.New(), family, RoutineName.Create("Reciclaje del hogar"),
                 RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
             Routine.Create(RoutineId.New(), otherHome.Id, RoutineName.Create("FOREIGN-ROUTINE"),
-                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now));
+                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
+        };
 
         var meals = MealPlan.Create(MealPlanId.New(), family, new DateOnly(2026, 12, 21),
             affectsWholeHousehold: false, now);
@@ -72,6 +74,11 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             null, false, false, now);
         db.Set<MealPlan>().Add(meals);
         await db.SaveChangesAsync();
+        await using (var tasksDb = f.OpenTasks())
+        {
+            tasksDb.Set<Routine>().AddRange(routines);
+            await tasksDb.SaveChangesAsync();
+        }
 
         var direct = await h.Mention("@fixture_bot ¿Qué hay hoy?");
         Assert.True(await h.Produce(direct));
