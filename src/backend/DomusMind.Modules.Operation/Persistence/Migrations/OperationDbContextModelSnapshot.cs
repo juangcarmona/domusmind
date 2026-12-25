@@ -225,6 +225,9 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssignedFamilyId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("Configured")
                         .HasColumnType("boolean");
 
@@ -256,6 +259,8 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AssignedFamilyId");
 
                     b.HasIndex("HomeId");
 
