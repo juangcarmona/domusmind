@@ -186,3 +186,10 @@ Gaps recorded when the Knowledge module and the removal ledger were built. The A
 | A recipient session that does not exist yet cannot be named: a handoff is addressed to an actor string the sender knows. An entry marked "check again" stays marked (no re-check action). Expired entries are purged by memory reads and the explicit purge, not by a periodic job. Remembered facts and contacts are not built. | UC-CONTINUE-AGENT-WORK | Product decisions and #449, #450 |
 | Retention, approval authority and backup obligations are not agreed, so no real household content is admitted: only synthetic content is indexed. | Issue #448 acceptance 4 | The owner |
 | A search checks the ledger once per request. That is negligible at household volume and makes a removal effective before the next read; a high-volume change would need a cache with the same guarantee. | ADR-0027 decision 4 | Not needed now |
+
+## Home Assistant integration slice (issue #451)
+
+| Gap | Decision it belongs to | Waits for |
+| --- | --- | --- |
+| The documents place access to Home Assistant in the core (platform containers) but name no module for it. Connections, per-home entity catalogue and bounded readings live in `DomusMind.Modules.Operation`, which already owns outbound connections, capability grants and confirmations. If a Home module is wanted later, the move is one assembly and schema. | ADR-0023, ADR-0017 | An owner decision on module placement |
+| `IHomeMemberReadGrant` and `IHomeReadingAdapter` have no production registration, so no read reaches a live installation. The manager-opened home grant, credential custody and HTTP adapter are not built. | BR-HOME-ACCESS, FR-HOME-READINGS | A grant lookup and credential decision |

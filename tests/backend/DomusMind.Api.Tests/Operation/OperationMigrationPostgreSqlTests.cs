@@ -64,15 +64,49 @@ public sealed class OperationMigrationPostgreSqlTests
         "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name <> '__EFMigrationsHistory'";
 
     [Fact]
-    public async Task Up_creates_the_seven_tables_in_the_operation_schema_and_the_history_table_lives_there()
+    public async Task Up_creates_the_ten_tables_in_the_operation_schema_and_the_history_table_lives_there()
     {
         await using var database = await TestDatabase.CreateAsync();
 
         await using (var db = database.Context()) await db.Database.MigrateAsync();
 
-        (await database.CountAsync(TablesInSchema)).Should().Be(7);
+        (await database.CountAsync(TablesInSchema)).Should().Be(10);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = '__EFMigrationsHistory'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Separate_home_connections_keep_review_and_revocation_after_postgresql_reload()
+    {
+        await using var database = await TestDatabase.CreateAsync();
+        var firstId = Guid.NewGuid();
+        var secondId = Guid.NewGuid();
+        await using (var db = database.Context())
+        {
+            await db.Database.MigrateAsync();
+            foreach (var id in new[] { firstId, secondId })
+            {
+                var connection = HomeAssistantConnection.Create(id, Guid.NewGuid(), "Example home");
+                connection.SetConfigured(true);
+                connection.SetEnabled(true);
+                connection.ObserveOperation("read-state", "v1", true);
+                connection.ReviewOperation("read-state", "v1");
+                db.HomeAssistantConnections.Add(connection);
+            }
+            await db.SaveChangesAsync();
+        }
+        await using (var db = database.Context())
+        {
+            var first = await db.HomeAssistantConnections.Include(x => x.Operations).SingleAsync(x => x.Id == firstId);
+            first.RevokeOperation("read-state");
+            await db.SaveChangesAsync();
+        }
+        await using (var db = database.Context())
+        {
+            var connections = await db.HomeAssistantConnections.Include(x => x.Operations).ToListAsync();
+            connections.Single(x => x.Id == firstId).CanUse("read-state").Should().BeFalse();
+            connections.Single(x => x.Id == secondId).CanUse("read-state").Should().BeTrue();
+        }
     }
 
     [Fact]
