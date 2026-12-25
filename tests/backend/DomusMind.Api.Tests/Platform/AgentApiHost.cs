@@ -144,8 +144,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
         {
             await connection.OpenAsync();
             await using var truncate = new NpgsqlCommand(gateway
-                ? "TRUNCATE platform.work_items; DO $$ BEGIN IF to_regclass('models.model_calls') IS NOT NULL THEN TRUNCATE models.model_calls; END IF; END $$"
-                : "TRUNCATE platform.work_items", connection);
+                ? "TRUNCATE platform.work_items CASCADE; DO $$ BEGIN IF to_regclass('models.model_calls') IS NOT NULL THEN TRUNCATE models.model_calls; END IF; END $$"
+                : "TRUNCATE platform.work_items CASCADE", connection);
             await truncate.ExecuteNonQueryAsync();
         }
 

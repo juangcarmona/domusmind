@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using DomusMind.Api.Tests.Languages;
 using DomusMind.Modules.Operation;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Actions;
@@ -31,7 +32,7 @@ public sealed class NodeCoreEndToEndPostgreSqlTests
 
     private sealed class AllowGate : IOperatorAgentGate
     {
-        public ValueTask<string?> OperatorAgentAsync(HttpContext context, CancellationToken cancellationToken) =>
+        public ValueTask<string?> OperatorAgentAsync(WorkTokenSubject? subject, CancellationToken cancellationToken) =>
             ValueTask.FromResult<string?>("operator-agent");
     }
 
@@ -91,7 +92,7 @@ public sealed class NodeCoreEndToEndPostgreSqlTests
 
         public async Task<HttpResponseMessage> AgentPostAsync(string path, object body)
         {
-            using var client = new HttpClient { BaseAddress = Host.MainBase };
+            using var client = Host.WorkClient();
             return await client.PostAsJsonAsync($"{Base}/nodes/{NodeId}/{path}", body);
         }
 
@@ -110,7 +111,7 @@ public sealed class NodeCoreEndToEndPostgreSqlTests
 
         public async Task<JsonElement> NodeSummaryAsync()
         {
-            using var client = new HttpClient { BaseAddress = Host.MainBase };
+            using var client = Host.WorkClient();
             var nodes = JsonDocument.Parse(await client.GetStringAsync($"{Base}/nodes")).RootElement.GetProperty("nodes");
             return nodes.EnumerateArray().Single().Clone();
         }

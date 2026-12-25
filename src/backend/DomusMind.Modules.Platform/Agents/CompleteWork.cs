@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Modules.Platform.Persistence;
@@ -18,19 +19,17 @@ internal static class CompleteWork
     public const int MaxAnswerLength = AgentLimits.MaxAnswerLength;
 
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
-        routes.MapPost("/api/agent/work/{id:guid}/complete", async (
-                Guid id, ClaimsPrincipal user, CompleteWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
-                (await dispatcher.Dispatch(new Command(AgentCaller.From(user), id, body.Answer), cancellationToken))
+        routes.MapAgentRoutes().MapWorkItemRoutes().MapPost("/complete", async (
+                Guid id, HttpContext http, CompleteWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer), cancellationToken))
                     .ToHttp(_ => Results.Ok()))
-            .RequireAuthorization(AgentHostAuth.WorkPolicy)
-            .WithTags("Agent host")
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Command(AgentCaller Caller, Guid ItemId, string Answer) : ICommand<CallResult<bool>>;
+    internal sealed record Command(AgentPrincipal Principal, string Answer) : ICommand<CallResult<bool>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -47,14 +46,13 @@ internal static class CompleteWork
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
-            var check = await WorkCall.CheckAsync(queue, command.Caller, command.ItemId, cancellationToken);
-            if (check.Refusal is { } refusal) return CallResult<bool>.Failed(refusal);
-
+            var itemId = command.Principal.ItemId;
+            var generation = command.Principal.Generation;
             // Who answered is what the core recorded for the model calls of this claim, never what the host says (ADR-0022 decision 3).
-            var origin = await modelAnswers.LastAnswerAsync(command.ItemId, check.Generation, cancellationToken);
+            var origin = await modelAnswers.LastAnswerAsync(itemId, generation, cancellationToken);
             var outcome = AgentRequestPayload.Outcome(
                 command.Answer, origin?.Endpoint, origin is null ? null : origin.IsStub ? AnsweredByKinds.Stub : AnsweredByKinds.Real);
-            var result = await queue.CompleteAsync(new WorkItemId(command.ItemId), check.Generation, outcome, cancellationToken);
+            var result = await queue.CompleteAsync(new WorkItemId(itemId), generation, outcome, cancellationToken);
             return result == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
         }
     }

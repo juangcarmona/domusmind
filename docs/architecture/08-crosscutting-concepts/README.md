@@ -264,6 +264,25 @@ Everything the Knowledge module serves (passages, memory entries, handoffs), und
 
 [`KnowledgeSearch.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Search/KnowledgeSearch.cs), [`ScopeResolver.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Search/ScopeResolver.cs), [`KnowledgeReadGate.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Removal/KnowledgeReadGate.cs), [`RemovalReconciler.cs`](../../../src/backend/DomusMind.Modules.Knowledge/Removal/RemovalReconciler.cs), [`DeferredObligationTests.cs`](../../../tests/backend/DomusMind.ArchitectureTests/DeferredObligationTests.cs) (reconciling modules), [`KnowledgeRemovalEndToEndTests`](../../../tests/backend/DomusMind.Api.Tests/Knowledge/KnowledgeRemovalEndToEndTests.cs) (the real `Program.cs`, both databases, restore of an older schema).
 
+## Agent authority, budget and routing
+
+### Scope
+
+Every call an agent makes to the core, under [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md), [ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md) and [ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md).
+
+### Mechanism
+
+- A work token names a work item and a lease generation and nothing else. On each call `IAgentAuthority.DeriveAsync` reads the stored item and derives agent (from the code catalogue), member (the requester stored on the root), grant (`IAgentGrants`, the single seam for named grants later), allowed tools and budget. A name, header or body field sent by the host never widens it.
+- Refusals: item differs from the token 403, item missing 404, generation or lease expired 409, root cancelled or deadline passed 409, tool not allowed 403 without saying whether the tool exists, budget spent 429 (model calls and delegation only), grant gone 403.
+- Agent endpoints exist only through `MapAgentRoutes` (internal to Platform). Web endpoints refuse a work token and agent endpoints refuse a web principal; architecture tests assert a non-zero number of agent routes.
+- One budget per request in `work_budgets`, changed only by one conditional `UPDATE ... WHERE used + n <= limit`; a check constraint keeps used within limit.
+- Routing is decided when the root is created and stored (`local_only` or `hosted_allowed`); children can only tighten it; endpoint selection takes it and there is no fallback. The member's own text never marks a request document-derived, only passages the core returned.
+- A contribution row holds no text; who answered is read from core records, never from the host's words.
+
+### Evidence
+
+[`AgentAuthority.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/AgentAuthority.cs), [`DelegateWork.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/DelegateWork.cs), [`ModelRouting.cs`](../../../src/backend/DomusMind.Modules.Platform/Agents/ModelRouting.cs), [`AgentAuthorityTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/AgentAuthorityTests.cs), [`WorkTreeTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/WorkTreeTests.cs), [`ModelRoutingTests.cs`](../../../tests/backend/DomusMind.Platform.Tests/ModelRoutingTests.cs), [`CoordinationEndToEndTests.cs`](../../../tests/backend/DomusMind.Agents.Host.Tests/CoordinationEndToEndTests.cs) (the real `Program.cs` with the agents host in process).
+
 ## Architecture enforcement
 
 Own Roslyn analyzers (rule IDs `DMARCH001` to `DMARCH006`) and an architecture test project fail the build on violations of the accepted architecture, today on the `Languages` module, under [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md). See [architecture enforcement](architecture-enforcement.md) for the rules, tests, suppression policy and rollout.

@@ -101,11 +101,19 @@ public sealed class PlatformModuleTests
     {
         // The anti-forgery boundary exempts /api/agent/* because the AgentHost scheme never accepts a cookie. That holds only while
         // every route there is bound to an AgentHost policy, so a cookie-authenticated route cannot be added without failing here.
-        var routes = RepositoryPaths.SourceFiles(RepositoryPaths.Backend)
+        var sources = RepositoryPaths.SourceFiles(RepositoryPaths.Backend)
             .Where(f => !f.Contains("/Migrations/", StringComparison.Ordinal))
-            .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed |\.Map)[\s\S])*)"))
-            .Select(m => (Route: m.Groups["route"].Value, Statement: m.Groups["statement"].Value))
+            .Select(File.ReadAllText)
             .ToArray();
+        var literal = sources
+            .SelectMany(t => System.Text.RegularExpressions.Regex.Matches(t, @"\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/api/agent/[^""]*)""(?<statement>(?:(?!internal sealed |\.Map)[\s\S])*)"))
+            .Select(m => (Route: m.Groups["route"].Value, Statement: m.Groups["statement"].Value));
+        // Routes mapped through the agent route group: the work item group carries the work policy itself.
+        var grouped = sources
+            .SelectMany(t => System.Text.RegularExpressions.Regex.Matches(t, @"MapAgentRoutes\(\)(?<chain>\.MapWorkItemRoutes\(\))?\s*\.Map(?:Get|Post|Put|Patch|Delete)\(\s*""(?<route>/[^""]*)""(?<statement>(?:(?!internal sealed |\.Map)[\s\S])*)"))
+            .Select(m => (Route: "/api/agent" + m.Groups["route"].Value,
+                Statement: m.Groups["statement"].Value + (m.Groups["chain"].Success ? "RequireAuthorization(AgentHostAuth.WorkPolicy)" : string.Empty)));
+        var routes = literal.Concat(grouped).ToArray();
 
         routes.Length.Should().BeGreaterThanOrEqualTo(5, "token, claim, heartbeat, complete and fail exist; a scan over none would pass vacuously");
         foreach (var (route, statement) in routes)

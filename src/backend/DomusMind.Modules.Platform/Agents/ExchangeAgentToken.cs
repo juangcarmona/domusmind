@@ -10,10 +10,9 @@ namespace DomusMind.Modules.Platform.Agents;
 internal static class ExchangeAgentToken
 {
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
-        routes.MapPost("/api/agent/token", async (AgentTokenRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
+        routes.MapAgentRoutes().MapPost("/token", async (AgentTokenRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(body.ClientId, body.ClientSecret), cancellationToken)).ToHttp(Results.Ok))
             .AllowAnonymous()
-            .WithTags("Agent host")
             .Produces<AgentTokenResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized);
 

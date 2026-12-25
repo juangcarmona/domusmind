@@ -44,7 +44,7 @@ Architecture: the removal-ledger reconciliation test (waits for the ADR-0027 led
 
 | Claim | Evidence |
 | --- | --- |
-| Three route groups: `/api/operation` (policy `OperationOperator`, role claim `operator`), `/api/agent/operation` (gate), `/node/*` (mutual TLS listener) | `OperationModule.MapOperationEndpoints`, `OperationPolicies`, `NodeBoundaryStartupFilter`; `AgentEndpointTests`, `NodeEndpointTests` |
+| Three route groups: `/api/operation` (policy `OperationOperator`, role claim `operator`), `/api/agent/operation` (work token, then gate), `/node/*` (mutual TLS listener) | `OperationModule.MapOperationEndpoints`, `OperationPolicies`, `NodeBoundaryStartupFilter`; `AgentEndpointTests`, `NodeEndpointTests` |
 | The agent group has no route that confirms; confirming is operator-only | `AgentEndpointTests.Confirming_is_an_operator_call_and_the_agent_group_cannot_confirm` |
 | An unrecognised caller gets `can_only_observe` and no handler runs | `OperatorAgentGateFilter`; default gate test over all four agent routes |
 | Proposal stores nothing; confirmation recorded only for the same text; request needs a live, unused confirmation and a usable grant; confirmation used in the same save | `AgentPathTests`; `RequestChange.Handler` |
@@ -63,7 +63,7 @@ Architecture: the removal-ledger reconciliation test (waits for the ADR-0027 led
 All are recorded in section 11 of the architecture documentation.
 
 - Certificate renewal is not built.
-- `IOperatorAgentGate` is default-deny; the real gate arrives with the agents host (ADR-0022).
+- The agent group `/api/agent/operation` requires the work token policy (`AgentWorkAccess.Policy`). `IOperatorAgentGate` decides from the token subject (`AgentWorkAccess.SubjectOf`): the registered `AuthorityOperatorAgentGate` re-derives the principal through `IAgentAuthority` on every call and admits only a live claim whose tools hold `operate_nodes`. No catalogue agent holds that tool yet, so every caller is refused until the operator's agent is defined. Open gap: the requesting member is not checked for the operator role (the role is a login claim, not a member record).
 - The operator role claim `operator` is a choice; the product model names no role.
 - No operator screens; the change text is English only.
 - Confirmation lifetime is an assumption (ten minutes); no test races two concurrent requests with one confirmation.

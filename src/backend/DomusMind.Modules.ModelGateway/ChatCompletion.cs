@@ -30,6 +30,7 @@ internal static class ChatCompletion
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status429TooManyRequests)
             .Produces(StatusCodes.Status502BadGateway)
             .Produces(StatusCodes.Status503ServiceUnavailable)
             .Produces(StatusCodes.Status504GatewayTimeout);
@@ -53,6 +54,7 @@ internal static class ChatCompletion
 
     internal sealed class Handler(
         IWorkLeases leases,
+        IWorkModelCalls calls,
         EndpointSelection selection,
         UpstreamModelClient upstream,
         ModelGatewayDbContext db,
@@ -65,13 +67,25 @@ internal static class ChatCompletion
 
             var model = command.Body["model"]!.GetValue<string>();
             var started = Stopwatch.GetTimestamp();
-            if (selection.Select(model) is not { } endpoint)
+
+            // The routing was decided when the request was created and is read from the root, never from the host. An
+            // unreadable routing is a stale claim, so no model is called.
+            if (await calls.RoutingOfAsync(subject.ItemId, subject.Generation, cancellationToken) is not { } routing) return GatewayResult.StaleLease();
+            if (selection.Select(model, routing) is not { } endpoint)
             {
                 await RecordAsync(subject, null, model, ModelCallStatuses.NoAllowedEndpoint, null, started, cancellationToken);
                 return GatewayResult.NoAllowedEndpoint();
             }
 
+            // One conditional UPDATE admits the call or refuses it before any model is reached. No endpoint means no charge.
+            if (!await calls.TryChargeCallAsync(subject.ItemId, subject.Generation, cancellationToken))
+            {
+                await RecordAsync(subject, null, model, ModelCallStatuses.BudgetExhausted, null, started, cancellationToken);
+                return GatewayResult.BudgetExhausted();
+            }
+
             var result = await upstream.CompleteAsync(endpoint, command.Body, cancellationToken);
+            await calls.RecordTokensAsync(subject.ItemId, (result.PromptTokens ?? 0) + (result.CompletionTokens ?? 0), CancellationToken.None);
             if (result.Outcome == UpstreamOutcome.Answered)
             {
                 await RecordAsync(subject, endpoint, model, ModelCallStatuses.Ok, result, started, cancellationToken);

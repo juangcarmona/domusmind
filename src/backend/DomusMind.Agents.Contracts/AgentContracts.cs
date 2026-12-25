@@ -23,7 +23,27 @@ public sealed record WorkItemDto(
     DateTimeOffset DeadlineAt);
 
 /// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
-public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt);
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools);
+
+/// <summary>Names of the typed tools an agent may be given (ADR-0028). The core decides which of them a claim may use.</summary>
+public static class ToolNames
+{
+    public const string SearchKnowledge = "search_knowledge";
+    public const string AskSpecialist = "ask_specialist";
+    public const string ReadSpecialistResult = "read_specialist_result";
+
+    /// <summary>Reads and requests changes on the operator's nodes (Operation, BR-MACHINE-CHANGES). No catalogue agent holds it yet, so the Operation agent group refuses every caller.</summary>
+    public const string OperateNodes = "operate_nodes";
+}
+
+/// <summary>Request body of <c>search_knowledge</c>: the words to look for. It names no member, agent or scope; the core derives them.</summary>
+public sealed record KnowledgeSearchToolRequest(string Query, int? Limit);
+
+/// <summary>One passage of the household's papers that the requester may read, with where it came from.</summary>
+public sealed record KnowledgePassage(string OwningModule, string SourceId, string Version, string Place, string Text);
+
+/// <summary>The answer of the Knowledge agent search. <paramref name="MeaningAvailable"/> is false when the meaning search could not run.</summary>
+public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);
 
 public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 
@@ -42,6 +62,7 @@ public static class AgentOutcomeCodes
     public const string LeaseLost = "lease_lost";
     public const string AgentsUnavailable = "agents_unavailable";
     public const string NoAllowedEndpoint = "no_allowed_endpoint";
+    public const string BudgetExhausted = "budget_exhausted";
 }
 
 /// <summary>Limits the core enforces on what the host sends.</summary>
@@ -64,6 +85,33 @@ public static class AgentRequestStatuses
     public const string Completed = "completed";
     public const string Failed = "failed";
     public const string Expired = "expired";
+    public const string Cancelled = "cancelled";
+}
+
+/// <summary>What the specialist is asked and under which key. The key makes a retried delegation create one child (ADR-0022).</summary>
+public sealed record DelegateWorkRequest(string Agent, string Question, string Key, string? Part);
+
+/// <summary>The child of a delegation. <paramref name="Status"/> is one of <see cref="ContributionStatuses"/>.</summary>
+public sealed record DelegatedWorkResponse(string Key, string Agent, string Part, string Status);
+
+/// <summary>The outcome of a delegated part. <paramref name="Answer"/> is set only when the part completed and the request is still live.</summary>
+public sealed record ChildResultResponse(string Key, string Agent, string Part, string Status, string? Answer);
+
+/// <summary>Who did which part of a request, without any text. Shown to the member who asked.</summary>
+public sealed record AgentContribution(string Agent, string Part, string Status);
+
+public static class ContributionStatuses
+{
+    public const string Pending = "pending";
+    public const string Completed = "completed";
+    public const string Failed = "failed";
+    public const string Cancelled = "cancelled";
+}
+
+public static class AgentLabels
+{
+    /// <summary>Longest label of a delegated part. A label names the part; it never carries request text.</summary>
+    public const int MaxPartLength = 48;
 }
 
 /// <summary>

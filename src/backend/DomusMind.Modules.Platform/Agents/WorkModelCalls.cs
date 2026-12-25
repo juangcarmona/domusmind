@@ -1,0 +1,29 @@
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+
+namespace DomusMind.Modules.Platform.Agents;
+
+/// <summary>Answers the model endpoint and Knowledge for a live claim. Liveness is the derivation every agent call makes (lease, generation, cancellation, catalogue, requester) through <see cref="IAgentAuthority"/>, plus status claimed.</summary>
+internal sealed class WorkModelCalls(WorkQueue queue, IAgentAuthority authority) : IWorkModelCalls
+{
+    public async Task<string?> RoutingOfAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
+        await IsLiveAsync(itemId, generation, cancellationToken) ? await queue.EffectiveRoutingAsync(itemId, cancellationToken) : null;
+
+    public async Task<bool> TryChargeCallAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
+        await IsLiveAsync(itemId, generation, cancellationToken) && await queue.TryChargeCallAsync(itemId, cancellationToken);
+
+    public Task RecordTokensAsync(Guid itemId, int tokens, CancellationToken cancellationToken) =>
+        queue.AddTokensAsync(itemId, tokens, cancellationToken);
+
+    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken cancellationToken)
+    {
+        if (!await IsLiveAsync(itemId, generation, cancellationToken)) return false;
+        await queue.MarkDocumentDerivedAsync(itemId, cancellationToken);
+        return true;
+    }
+
+    private async Task<bool> IsLiveAsync(Guid itemId, int generation, CancellationToken cancellationToken) =>
+        (await authority.DeriveAsync(new WorkTokenSubject(itemId, generation), cancellationToken)).Principal is not null
+        && await queue.GetAsync(new WorkItemId(itemId), cancellationToken) is { Status: WorkStatus.Claimed };
+}

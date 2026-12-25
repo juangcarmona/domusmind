@@ -236,6 +236,28 @@ A signed-in member asks the agents something and gets the answer back through th
 
 The agent routes bypass the browser request boundary (cookie, origin and anti-forgery token checks) because they never accept a cookie: the `AgentHost` scheme rejects a web session there.
 
+## Coordinated request: Owl asks Beaver (issue #450)
+
+The first bounded collaboration is Owl delegating parts of a family request to Beaver and giving the member one answer ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md), [ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). It extends the round trip above.
+
+1. `CreateAgentRequest` stores the root item with its requester, a routing decision made before the first model call (`local_only` for Owl, because it may delegate to a document tool) and a budget row (12 model calls, 20000 tokens, 2 children by default, `Agents:Budget`).
+2. A claim returns the work token and the names of the tools the agent may use. The host builds only those tools. Owl's first model call asks for `ask_specialist` once per part; each call is `POST /api/agent/work/{id}/delegate` with a key derived from item, agent and question, so a retried call creates one child.
+3. The core inserts each child in one transaction (lock the root row, insert the child, spend one child from the budget, insert the contribution). The child inherits requester, routing and root.
+4. A second claim loop of the host claims the child like any other item and runs Beaver. Beaver's `search_knowledge` resolves its scope for the requester, derived by the core, never for the agent. Passages returned mark the root and the part `document_derived`.
+5. Owl calls `read_specialist_result` for each key. The host polls `GET /api/agent/work/{id}/delegations/{key}` every `Agents:SpecialistPollInterval` and stops waiting `Agents:SpecialistWaitReserve` before the claim deadline. A part still pending, failed or cancelled is reported to the model as missing.
+6. Owl writes one answer and the host completes the root. The member reads `GET /api/agent-requests/{id}`: the answer, `answeredBy` and `contributions` (agent, part label, status).
+
+Every agent call, including model calls, re-derives the principal from the stored item (lease generation and expiry, cancellation, deadline, grant) and charges the shared budget atomically.
+
+### Failure behaviour
+
+- **One part fails:** after the child's own attempts the contribution is `failed`; Owl's answer says the part is missing and that the answer is not complete. A child that retries spends another model call from the shared budget.
+- **Cancel:** `POST /api/agent-requests/{id}/cancel` marks the whole tree cancelled. Queued parts become `cancelled`; a running part is refused on its next call with 409 and nothing completes. The request reads `cancelled` with no answer.
+- **Same request twice:** the same `Idempotency-Key` returns the first request; the same delegation key returns the first child.
+- **Grant revoked while Owl works:** the next call is refused (403) and the root is not completed; the request ends by its deadline and shows no answer.
+- **Budget spent:** a tool that delegates or reads is answered 429 and the host tells the model to answer with what it has; a model call over budget is answered 429 `budget_exhausted` by the model endpoint, which the host reports as a retryable `model_unavailable` failure. Two children spending the last call at once admit exactly one.
+- **No endpoint for the routing:** 503 `no_allowed_endpoint`, no call is made and no budget is charged. Every request is `local_only` today.
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

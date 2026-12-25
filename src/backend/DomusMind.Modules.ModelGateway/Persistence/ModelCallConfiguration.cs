@@ -8,7 +8,7 @@ internal sealed class ModelCallConfiguration : IEntityTypeConfiguration<ModelCal
     public void Configure(EntityTypeBuilder<ModelCall> builder)
     {
         builder.ToTable("model_calls", t =>
-            t.HasCheckConstraint("ck_model_calls_status", "status IN ('ok','model_unavailable','no_allowed_endpoint')"));
+            t.HasCheckConstraint("ck_model_calls_status", "status IN ('ok','model_unavailable','no_allowed_endpoint','budget_exhausted')"));
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         builder.Property(x => x.ItemId).HasColumnName("item_id");
