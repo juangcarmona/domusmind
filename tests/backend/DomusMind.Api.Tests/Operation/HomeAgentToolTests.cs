@@ -48,6 +48,7 @@ public sealed class HomeAgentToolTests
             services.AddSingleton<IWorkLeases>(new Leases(leaseCurrent));
             services.AddSingleton<SimulatedHomeAssistant>(sp => simulated ?? HomeSeed.Simulated(sp.GetRequiredService<TimeProvider>()));
             services.AddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>());
+            services.AddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>());
         });
         await using var scope = host.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
@@ -119,5 +120,59 @@ public sealed class HomeAgentToolTests
         var response = await client.PostAsJsonAsync(ReadPath, new { room = "Kitchen", kind = "temperature", familyId = FakeMembers.FamilyId, userId = FakeMembers.AdultUser });
 
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.GetProperty("outcome").GetString().Should().Be("Unavailable");
+    }
+
+    private const string OfferPath = "/api/agent/home/offer";
+
+    [Fact]
+    public async Task An_agent_with_the_offer_tool_prepares_an_action_for_the_member_and_nothing_is_sent()
+    {
+        var simulated = HomeSeed.Simulated(TimeProvider.System);
+        await using var host = await HostAsync(FakeMembers.ChildUser, [ToolNames.OfferHomeAction], simulated);
+        using var client = host.WorkClient();
+
+        var response = await client.PostAsJsonAsync(OfferPath, new { room = "Living room", kind = "light", verb = "turn_off" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        body.GetProperty("status").GetString().Should().Be("Offered");
+        body.GetProperty("code").GetString().Should().MatchRegex("^[0-9a-f]{16}$");
+        simulated.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_agent_without_the_offer_tool_cannot_prepare_an_action()
+    {
+        await using var host = await HostAsync(FakeMembers.AdultUser, [ToolNames.ReadHome]);
+        using var client = host.WorkClient();
+
+        var response = await client.PostAsJsonAsync(OfferPath, new { room = "Living room", kind = "light", verb = "turn_off" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
+    public async Task The_agent_route_group_has_no_way_to_confirm()
+    {
+        await using var host = await HostAsync(FakeMembers.AdultUser, [ToolNames.OfferHomeAction, ToolNames.ReadHome]);
+        using var client = host.WorkClient();
+        var offer = JsonDocument.Parse(await (await client.PostAsJsonAsync(OfferPath, new { room = "Living room", kind = "light", verb = "turn_off" })).Content.ReadAsStringAsync()).RootElement.GetProperty("code").GetString();
+
+        foreach (var path in new[] { $"/api/agent/home/confirm/{offer}", $"/api/agent/home/action-offers/{offer}/confirm", $"/api/home/action-offers/{offer}/confirm" })
+            (await client.PostAsync(path, null)).StatusCode.Should().BeOneOf(HttpStatusCode.NotFound, HttpStatusCode.Unauthorized, HttpStatusCode.MethodNotAllowed);
+    }
+
+    [Fact]
+    public async Task An_agent_asking_for_a_security_device_gets_an_offer_only_for_an_adult_and_a_child_is_refused()
+    {
+        await using var childHost = await HostAsync(FakeMembers.ChildUser, [ToolNames.OfferHomeAction]);
+        using var child = childHost.WorkClient();
+        var refused = await child.PostAsJsonAsync(OfferPath, new { room = "Garage", kind = "door", verb = "open" });
+        JsonDocument.Parse(await refused.Content.ReadAsStringAsync()).RootElement.GetProperty("status").GetString().Should().Be("SecurityOnlyForAdults");
+
+        await using var adultHost = await HostAsync(FakeMembers.AdultUser, [ToolNames.OfferHomeAction]);
+        using var adult = adultHost.WorkClient();
+        var offered = await adult.PostAsJsonAsync(OfferPath, new { room = "Garage", kind = "door", verb = "open" });
+        JsonDocument.Parse(await offered.Content.ReadAsStringAsync()).RootElement.GetProperty("status").GetString().Should().Be("Offered");
     }
 }
