@@ -166,8 +166,10 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var meals = MealPlan.Create(MealPlanId.New(), family, day.AddDays(-1), true, f.Clock.Now.UtcDateTime);
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
             null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);
-        db.Set<MealPlan>().Add(meals);
         await db.SaveChangesAsync();
+        await using var mealDb = f.OpenMeals();
+        mealDb.Set<MealPlan>().Add(meals);
+        await mealDb.SaveChangesAsync();
         await f.Send(new PauseTelegramPublicationCommand(f.FamilyId, f.ManagerId, job.Id, configured.JobRevision!.Value));
         var paused = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
         Assert.True(paused.ConsentCurrent);

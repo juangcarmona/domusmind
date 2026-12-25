@@ -4,15 +4,13 @@ using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Lists.GetFamilyLists;
 using DomusMind.Application.Features.Lists.GetListDetail;
 using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.MealPlanning.GetMealPlan;
 using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Lists;
-using DomusMind.Contracts.MealPlanning;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Contracts.Tasks;
-using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Mcp.Authorization;
 using DomusMind.Mcp.Tools;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -70,13 +68,13 @@ public sealed class McpHouseholdReadToolsTests
         };
 
         var invalid = await DomusMindHouseholdReadTools.MealPlanGet(
-            "2026-10-19", new StubIdentityAccessor(), dispatcher,
+            "2026-10-19", new StubIdentityAccessor(), dispatcher, dispatcher,
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         Assert.True(invalid.IsError);
         Assert.Equal("INVALID_INPUT", invalid.StructuredContent!.Value.GetProperty("code").GetString());
 
         var valid = await DomusMindHouseholdReadTools.MealPlanGet(
-            "2026-10-18", new StubIdentityAccessor(), dispatcher,
+            "2026-10-18", new StubIdentityAccessor(), dispatcher, dispatcher,
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         Assert.NotEqual(true, valid.IsError);
         var slots = valid.StructuredContent!.Value.GetProperty("mealPlan").GetProperty("slots");
@@ -85,12 +83,12 @@ public sealed class McpHouseholdReadToolsTests
         dispatcher.Family = dispatcher.Family with { FirstDayOfWeek = "monday" };
         dispatcher.MealSlots = Enumerable.Range(0, 35)
             .Select(index => new MealSlotDetail(
-                ((DomusMind.Domain.MealPlanning.Enums.DayOfWeek)(index / 5)).ToString(),
-                ((MealType)(index % 5)).ToString(),
+                Days[index / 5],
+                Meals[index % 5],
                 "Unplanned", null, null, null, false, false))
             .ToArray();
         var monday = await DomusMindHouseholdReadTools.MealPlanGet(
-            "2026-10-19", new StubIdentityAccessor(), dispatcher,
+            "2026-10-19", new StubIdentityAccessor(), dispatcher, dispatcher,
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         Assert.NotEqual(true, monday.IsError);
         Assert.Equal(35, monday.StructuredContent!.Value.GetProperty("mealPlan").GetProperty("slots").GetArrayLength());
@@ -99,11 +97,14 @@ public sealed class McpHouseholdReadToolsTests
 
         dispatcher.Family = dispatcher.Family with { FirstDayOfWeek = null };
         var unset = await DomusMindHouseholdReadTools.MealPlanGet(
-            "2026-10-19", new StubIdentityAccessor(), dispatcher,
+            "2026-10-19", new StubIdentityAccessor(), dispatcher, dispatcher,
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         Assert.True(unset.IsError);
         Assert.Equal("INVALID_INPUT", unset.StructuredContent!.Value.GetProperty("code").GetString());
     }
+
+    private static readonly string[] Days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    private static readonly string[] Meals = ["Breakfast", "MidMorningSnack", "Lunch", "AfternoonSnack", "Dinner"];
 
     private static void AssertMealSequence(JsonElement slots, IReadOnlyList<string> days)
     {
@@ -119,8 +120,8 @@ public sealed class McpHouseholdReadToolsTests
     private static IReadOnlyList<MealSlotDetail> CreateMealSlots()
         => Enumerable.Range(0, 35)
             .Select(index => new MealSlotDetail(
-                ((DomusMind.Domain.MealPlanning.Enums.DayOfWeek)(index / 5)).ToString(),
-                ((MealType)(index % 5)).ToString(),
+                Days[index / 5],
+                Meals[index % 5],
                 "Unplanned", null, null, null, false, false))
             .ToArray();
 
@@ -151,8 +152,14 @@ public sealed class McpHouseholdReadToolsTests
         }
     }
 
-    private sealed class HouseholdReadDispatcher : IQueryDispatcher
+    private sealed class HouseholdReadDispatcher : IQueryDispatcher, IMealPlanQueries
     {
+        public Task<GetMealPlanResponse> GetMealPlanByWeekAsync(Guid familyId, DateOnly weekStart,
+            Guid requestedByUserId, CancellationToken cancellationToken) =>
+            Task.FromResult(new GetMealPlanResponse(new MealPlanDetail(
+                Guid.NewGuid(), HouseholdId, new DateOnly(2026, 10, 18), new DateOnly(2026, 10, 24),
+                "Draft", null, null, 0, null, MealSlots)));
+
         public Guid ListId { get; } = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
         public Guid? ExpectedDetailFamilyId { get; private set; }
         public bool MissingList { get; init; }
@@ -167,9 +174,6 @@ public sealed class McpHouseholdReadToolsTests
                     new ListSummary(ListId, "Groceries", "Shopping", null, null, 1)]),
                 GetListDetailQuery detail => Detail(detail),
                 GetFamilyQuery => Family,
-                GetMealPlanQuery => new GetMealPlanResponse(new MealPlanDetail(
-                    Guid.NewGuid(), HouseholdId, new DateOnly(2026, 10, 18), new DateOnly(2026, 10, 24),
-                    "Draft", null, null, 0, null, MealSlots)),
                 GetRoutinesByFamilyQuery => new RoutineListResponse([
                     new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]),
                 GetHouseholdAreasQuery => new HouseholdAreasResponse([
