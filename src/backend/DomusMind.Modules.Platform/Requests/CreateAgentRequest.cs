@@ -75,7 +75,7 @@ internal static class CreateAgentRequest
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,
-                    Routing: ModelRouting.Decide(AgentRequestPayload.DefaultAgent, command.Text)),
+                    Routing: ModelRouting.Decide(AgentRequestPayload.DefaultAgent)),
                 cancellationToken);
             return CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(id.Value, AgentRequestStatuses.Queued));
         }

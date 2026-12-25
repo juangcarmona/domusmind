@@ -67,14 +67,14 @@ public sealed class ModelRoutingTests(PlatformDatabase database)
     [Fact]
     public void An_agent_with_a_document_tool_is_local_only_and_so_is_the_agent_that_delegates_to_it()
     {
-        ModelRouting.Decide("beaver", "What do we know about the boiler?").Should().Be(WorkRoutings.LocalOnly);
-        ModelRouting.Decide("owl", "What do we know about the boiler?").Should().Be(WorkRoutings.LocalOnly, "Owl hands the document part to Beaver");
+        ModelRouting.Decide("beaver").Should().Be(WorkRoutings.LocalOnly);
+        ModelRouting.Decide("owl").Should().Be(WorkRoutings.LocalOnly, "Owl hands the document part to Beaver");
     }
 
     [Fact]
     public void An_unknown_agent_and_a_document_marked_input_are_local_only()
     {
-        ModelRouting.Decide("unknown-agent", "Hello").Should().Be(WorkRoutings.LocalOnly);
+        ModelRouting.Decide("unknown-agent").Should().Be(WorkRoutings.LocalOnly);
         ModelRouting.Decide(agentHasDocumentTools: false, documentMarked: true).Should().Be(WorkRoutings.LocalOnly);
     }
 

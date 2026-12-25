@@ -88,6 +88,7 @@ internal static class ToolSet
     {
         ToolOutcome.NotAvailable => "That tool is not available for this request.",
         ToolOutcome.BudgetExhausted => "The budget of this request is used up. Answer with what you already have.",
+        ToolOutcome.NoSuchPart => "There is no such part. Use a key returned by ask_specialist.",
         ToolOutcome.Invalid => "The input was not accepted. Check it and try again once.",
         ToolOutcome.Unavailable => "That tool cannot answer right now. Say so in your answer.",
         _ => null,

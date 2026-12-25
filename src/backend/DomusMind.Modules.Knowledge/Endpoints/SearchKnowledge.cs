@@ -40,7 +40,7 @@ internal static class SearchKnowledge
             .Produces(StatusCodes.Status503ServiceUnavailable);
 
         routes.MapPost(AgentPath, async (
-                SearchKnowledgeRequest body, ClaimsPrincipal user, IAgentAuthority authority, IWorkLeases leases, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
+                SearchKnowledgeRequest body, ClaimsPrincipal user, IAgentAuthority authority, IWorkLeases leases, IWorkModelCalls modelCalls, IQueryDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
                 var derived = await authority.DeriveAsync(AgentWorkAccess.SubjectOf(user), cancellationToken);
                 if (derived.Principal is not { } principal) return Refusal(derived.Refusal);
@@ -50,9 +50,14 @@ internal static class SearchKnowledge
 
                 // Only a claim that is still running searches: a finished part's token grants nothing.
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                return await dispatcher.Dispatch(new Query(principal, body.Query, body.Limit), cancellationToken) is { } result
-                    ? Answer(result)
-                    : Results.Conflict();
+                if (await dispatcher.Dispatch(new Query(principal, body.Query, body.Limit), cancellationToken) is not { } result)
+                    return Results.Conflict();
+
+                // Passages are document content: from now on every call of the request is local only (ADR-0028 decision 4).
+                // The mark is a write, so it lives in this route and not in the query handler (ADR-0001).
+                if (result.Passages.Count > 0)
+                    await modelCalls.MarkDocumentDerivedAsync(principal.ItemId, principal.Generation, cancellationToken);
+                return Answer(result);
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")
@@ -93,7 +98,7 @@ internal static class SearchKnowledge
     }
 
     /// <summary>Returns null when no member can be named: no signed-in member on the web route.</summary>
-    internal sealed class Handler(ICurrentUser currentUser, IWorkModelCalls modelCalls, ScopeResolver resolver, KnowledgeSearch search)
+    internal sealed class Handler(ICurrentUser currentUser, ScopeResolver resolver, KnowledgeSearch search)
         : IQueryHandler<Query, SearchResult?>
     {
         public async Task<SearchResult?> Handle(Query query, CancellationToken cancellationToken)
@@ -104,9 +109,6 @@ internal static class SearchKnowledge
             var scope = await resolver.ResolveAsync(new KnowledgeCaller(id), cancellationToken);
             var result = await search.SearchAsync(scope, query.Text, query.Limit ?? DefaultLimit, cancellationToken);
 
-            // Passages are document content: from now on every call of the request is local only (ADR-0028 decision 4).
-            if (query.Agent is { } live && result.Passages.Count > 0)
-                await modelCalls.MarkDocumentDerivedAsync(live.ItemId, live.Generation, cancellationToken);
             return result;
         }
     }

@@ -222,7 +222,7 @@ The agent routes bypass the browser request boundary (cookie, origin and anti-fo
 
 The first bounded collaboration is Owl delegating parts of a family request to Beaver and giving the member one answer ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md), [ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). It extends the round trip above.
 
-1. `CreateAgentRequest` stores the root item with its requester, a routing decision made before the first model call (`local_only` for Owl, because it may delegate to a document tool) and a budget row (6 model calls, 20000 tokens, 2 children by default, `Agents:Budget`).
+1. `CreateAgentRequest` stores the root item with its requester, a routing decision made before the first model call (`local_only` for Owl, because it may delegate to a document tool) and a budget row (12 model calls, 20000 tokens, 2 children by default, `Agents:Budget`).
 2. A claim returns the work token and the names of the tools the agent may use. The host builds only those tools. Owl's first model call asks for `ask_specialist` once per part; each call is `POST /api/agent/work/{id}/delegate` with a key derived from item, agent and question, so a retried call creates one child.
 3. The core inserts each child in one transaction (lock the root row, insert the child, spend one child from the budget, insert the contribution). The child inherits requester, routing and root.
 4. A second claim loop of the host claims the child like any other item and runs Beaver. Beaver's `search_knowledge` resolves its scope for the requester, derived by the core, never for the agent. Passages returned mark the root and the part `document_derived`.

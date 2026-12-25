@@ -77,3 +77,12 @@ Status: **covered** = met in code and a test that runs; **partial** = met in par
 - `citations verify docs/architecture`: 182 current, 0 stale, 0 unresolved.
 - `arcshape validate --links --citations`: "Valid arc42 documentation: 12 sections"; 182 citations verified.
 - Scan counts: non-zero assertions guard the agent route and host scans (`tests/backend/DomusMind.ArchitectureTests/AgentRouteGroupTests.cs:17,32`; `AgentsHostTests.cs:20-21`), so they cannot pass over zero files.
+
+## Fix round 1
+
+- Unknown delegation key now answers 422 (`CallStatus.Unprocessable`); the host maps it to `ToolOutcome.NoSuchPart` and tells the model "no such part". 404 still means a lost item and stops the run. Tests: `ToolSetTests.An_unknown_delegation_key_is_a_plain_answer_to_the_model_and_does_not_stop_the_run`, `WorkTreeTests` read of `no-such-key`.
+- Default model-call budget raised from 6 to 12 (a two-part run with tool-using Beavers needs about 7); reasoning in section 11.
+- The document mark moved out of the `SearchKnowledge` query handler into the agent route, after dispatch (ADR-0001).
+- New architecture test `Module_agent_routes_require_the_work_token_policy_and_read_the_subject_from_the_token` covers every `/api/agent/` route in all non-Platform modules (non-vacuous count asserted).
+- Refused children-budget spend now deletes the inserted child row, so an ambient transaction leaves nothing behind. `ModelRouting.Decide` lost its unused `input`. Cancellation test asserts no child created after `cancelled_at`; revocation test renamed to say it drives the seam. Section 11 updated (token metering sentence, parts running after a terminal root, host clock skew).
+- Verified: `dotnet build DomusMind.slnx -c Release` 0 warnings, 0 errors; full `dotnet test` passed with `DOMUSMIND_TEST_POSTGRES` set (Platform.Tests re-run after the budget assertion update: 60/60); prodshape validate (0 errors), both citation checks and arcshape validate clean of errors.

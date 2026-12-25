@@ -25,7 +25,8 @@ internal static class ReadChildResult
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound)
-            .Produces(StatusCodes.Status409Conflict);
+            .Produces(StatusCodes.Status409Conflict)
+            .Produces(StatusCodes.Status422UnprocessableEntity);
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
@@ -43,7 +44,7 @@ internal static class ReadChildResult
 
             var parts = await queue.ContributionsAsync(principal.RootId, cancellationToken);
             if (parts.FirstOrDefault(p => string.Equals(p.Key, query.Key, StringComparison.Ordinal)) is not { } part)
-                return CallResult<ChildResultResponse>.Failed(CallStatus.NotFound);
+                return CallResult<ChildResultResponse>.Failed(CallStatus.Unprocessable);
 
             var answer = part.Status == ContributionStatuses.Completed ? AgentRequestPayload.AnswerOf(part.Outcome) : null;
             return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));

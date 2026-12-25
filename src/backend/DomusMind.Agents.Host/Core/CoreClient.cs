@@ -29,6 +29,9 @@ internal enum ToolOutcome
     /// <summary>429: the shared budget of the request is spent.</summary>
     BudgetExhausted,
 
+    /// <summary>422: the call is live but names a part that does not exist (a made-up delegation key). The model is told; the run goes on.</summary>
+    NoSuchPart,
+
     /// <summary>400: the core did not accept the input.</summary>
     Invalid,
 
@@ -97,6 +100,8 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
                 return new ToolCall<T>(ToolOutcome.NotAvailable);
             case HttpStatusCode.TooManyRequests:
                 return new ToolCall<T>(ToolOutcome.BudgetExhausted);
+            case HttpStatusCode.UnprocessableEntity:
+                return new ToolCall<T>(ToolOutcome.NoSuchPart);
             case HttpStatusCode.BadRequest:
                 return new ToolCall<T>(ToolOutcome.Invalid);
             case HttpStatusCode.ServiceUnavailable:

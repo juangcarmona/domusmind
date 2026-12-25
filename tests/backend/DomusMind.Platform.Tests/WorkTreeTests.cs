@@ -109,7 +109,7 @@ public sealed class WorkTreeTests(PlatformDatabase database)
         using var scope = host.Scope();
         var budget = await scope.ServiceProvider.GetRequiredService<WorkQueue>().GetBudgetAsync(root.Id.Value, CancellationToken.None);
 
-        budget.Should().Be(new BudgetState(6, 0, 20000, 0, 2, 0));
+        budget.Should().Be(new BudgetState(12, 0, 20000, 0, 2, 0));
         (await ScalarAsync<Guid>(host, "SELECT root_id FROM platform.work_items WHERE id=@id", ("id", root.Id.Value))).Should().Be(root.Id.Value);
         (await ScalarAsync<int>(host, "SELECT depth FROM platform.work_items WHERE id=@id", ("id", root.Id.Value))).Should().Be(0);
         (await ScalarAsync<Guid>(host, "SELECT requester FROM platform.work_items WHERE id=@id", ("id", root.Id.Value))).Should().Be(Alice);
@@ -275,7 +275,7 @@ public sealed class WorkTreeTests(PlatformDatabase database)
         var pending = await Read("passport");
         pending.Value!.Status.Should().Be(ContributionStatuses.Pending);
         pending.Value.Answer.Should().BeNull();
-        (await Read("no-such-key")).Status.Should().Be(CallStatus.NotFound);
+        (await Read("no-such-key")).Status.Should().Be(CallStatus.Unprocessable, "an unknown key is not a lost item");
 
         var child = (await host.ClaimAsync("host-2"))!;
         await host.WithQueueAsync(q => q.CompleteAsync(child.Id, child.Generation,

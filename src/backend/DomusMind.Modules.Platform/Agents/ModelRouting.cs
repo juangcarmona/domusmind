@@ -14,16 +14,13 @@ internal static class ModelRouting
     private static readonly string[] DocumentTools = [ToolNames.SearchKnowledge];
 
     /// <summary>
-    /// Decides for the agent that starts a request. The member's text is never itself a document mark: marks come from
+    /// Decides for the agent that starts a request. The member's text takes no part: marks come from
     /// passages the core returned, not from what a member typed.
     /// </summary>
-    public static string Decide(string agent, string input, bool documentMarked = false)
-    {
-        ArgumentNullException.ThrowIfNull(input);
-        return AgentCatalogue.Find(agent) is { } entry
+    public static string Decide(string agent, bool documentMarked = false) =>
+        AgentCatalogue.Find(agent) is { } entry
             ? Decide(HasDocumentTools(entry), documentMarked)
             : WorkRoutings.LocalOnly;
-    }
 
     public static string Decide(bool agentHasDocumentTools, bool documentMarked) =>
         agentHasDocumentTools || documentMarked ? WorkRoutings.LocalOnly : WorkRoutings.HostedAllowed;

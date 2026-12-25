@@ -60,7 +60,7 @@ None.
 
 ## Docs silent: smallest reversible option, recorded as gaps
 
-- Default budget per root: 6 model calls, 20000 tokens, 2 children, depth 1, deadline of the root item. The docs name one shared limit but no figures. Configuration `Agents:Budget`; measured, not fixed, in the evidence.
+- Default budget per root: 12 model calls, 20000 tokens, 2 children, depth 1, deadline of the root item. The docs name one shared limit but no figures. Configuration `Agents:Budget`; measured, not fixed, in the evidence.
 - Lease expiry versus deadline: a call after `lease_expires_at` is refused with 409 even when the generation matches; the host heartbeats to keep it (ADR-0022 decision 3 "a token from an expired lease is refused"). How a running run learns of expiry is left open by the L3 view ("Not decided here"); the host learns by the 409 on its next call and stops (decided here, reversible).
 - Attribution storage: the core stores for each root a list of contributions (agent, part label, status) with no text; Owl's answer text carries the prose. The wire shape is a small record list, not a new domain term.
 - Grant: no named-agent-grant model exists yet (risk table: "The grant model"). The derived grant is "the admitted request of the requester", which covers only reads the requester can read. A named grant cannot be created until that model exists. The derivation has one seam (`IAgentGrants`) that returns the request grant.

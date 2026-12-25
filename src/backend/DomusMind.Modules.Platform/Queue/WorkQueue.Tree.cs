@@ -111,6 +111,8 @@ internal sealed partial class WorkQueue
         {
             if (await spend.ExecuteScalarAsync(ct) is not int used)
             {
+                // Under an ambient transaction nobody here may roll back, so the row inserted above is removed explicitly.
+                await using (var undo = Command("DELETE FROM platform.work_items WHERE id = @id", P("id", childId))) await undo.ExecuteNonQueryAsync(ct);
                 if (own is not null) await own.RollbackAsync(ct);
                 return new DelegationResult(DelegationOutcome.BudgetExhausted);
             }

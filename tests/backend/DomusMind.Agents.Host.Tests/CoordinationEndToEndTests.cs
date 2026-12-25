@@ -62,7 +62,8 @@ public sealed class CoordinationEndToEndTests(AgentsDatabase agentsDatabase) : I
         answer.GetProperty("answer").ValueKind.Should().Be(JsonValueKind.Null);
         (await trip.CountAsync($"SELECT count(*) FROM platform.work_items WHERE root_id = '{id}' AND status = 'completed'"))
             .Should().Be(0, "no part and no root completes after the cancel");
-        (await trip.CountAsync($"SELECT count(*) FROM platform.work_items WHERE parent_id = '{id}'")).Should().BeLessThanOrEqualTo(2, "no new child starts");
+        (await trip.CountAsync($"SELECT count(*) FROM platform.work_items c JOIN platform.work_items r ON r.id = c.parent_id WHERE r.id = '{id}' AND c.created_at > r.cancelled_at"))
+            .Should().Be(0, "no child is created after the request was cancelled");
     }
 
     [Fact]
@@ -82,7 +83,7 @@ public sealed class CoordinationEndToEndTests(AgentsDatabase agentsDatabase) : I
     }
 
     [Fact]
-    public async Task A_grant_revoked_before_the_answer_means_no_answer_is_shown()
+    public async Task A_grant_revoked_on_the_seam_before_the_answer_means_no_answer_is_shown()
     {
         var model = new ScriptedModel { HoldOwlAfterDelegation = new(TaskCreationOptions.RunContinuationsAsynchronously), OwlAfterDelegation = new(TaskCreationOptions.RunContinuationsAsynchronously) };
         await using var trip = await CoordinationTrip.StartAsync(agentsDatabase, model, new() { ["Platform:Queue:RequestDeadline"] = "00:00:12" });

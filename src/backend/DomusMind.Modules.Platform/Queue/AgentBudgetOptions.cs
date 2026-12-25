@@ -8,7 +8,7 @@ internal sealed class AgentBudgetOptions
 {
     public const string Section = "Agents:Budget";
 
-    public int ModelCalls { get; set; } = 6;
+    public int ModelCalls { get; set; } = 12;
 
     public int Tokens { get; set; } = 20000;
 

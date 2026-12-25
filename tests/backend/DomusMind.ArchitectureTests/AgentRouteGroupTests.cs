@@ -61,4 +61,29 @@ public sealed class AgentRouteGroupTests
         text.Should().Contain("MapEndpoint(").And.Contain(route).And.Contain("internal sealed class Handler");
         System.Text.RegularExpressions.Regex.Matches(text, "internal sealed class Handler").Count.Should().Be(1);
     }
+
+    /// <summary>
+    /// ADR-0022 decision 3 for module routes: a module outside Platform cannot use the Platform route group, so every file that maps
+    /// an <c>/api/agent/</c> path must at least require the work-token policy and read its subject from the validated token.
+    /// </summary>
+    [Fact]
+    public void Module_agent_routes_require_the_work_token_policy_and_read_the_subject_from_the_token()
+    {
+        var modules = Directory.GetDirectories(RepositoryPaths.Backend, "DomusMind.Modules.*")
+            .Where(d => !d.EndsWith("DomusMind.Modules.Platform", StringComparison.Ordinal))
+            .Where(d => !d.EndsWith(".Contracts", StringComparison.Ordinal))
+            .ToArray();
+        var routeFiles = modules
+            .SelectMany(RepositoryPaths.SourceFiles)
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"""/api/agent/"))
+            .ToArray();
+
+        routeFiles.Length.Should().BeGreaterThanOrEqualTo(8, "the knowledge module maps at least eight agent routes; a scan over none would pass vacuously");
+        foreach (var file in routeFiles)
+        {
+            var text = File.ReadAllText(file);
+            text.Should().Contain("RequireAuthorization(AgentWorkAccess.Policy)", $"{file} maps an agent route, which only a live work token may call");
+            text.Should().Contain("AgentWorkAccess.SubjectOf(", $"{file} reads the acting member from the validated token, never from the request body");
+        }
+    }
 }

@@ -191,4 +191,17 @@ public sealed class ToolSetTests
         tools.State.LeaseGone.Should().BeFalse();
         tools.Run.IsCancellationRequested.Should().BeFalse();
     }
+
+    [Fact]
+    public async Task An_unknown_delegation_key_is_a_plain_answer_to_the_model_and_does_not_stop_the_run()
+    {
+        var core = Core(_ => new HttpResponseMessage(HttpStatusCode.UnprocessableEntity));
+        var tools = new ToolFixture(core, "owl", [ToolNames.ReadSpecialistResult]);
+
+        var answer = await tools.InvokeAsync(ToolNames.ReadSpecialistResult, ("key", "made-up-key"));
+
+        answer.Should().Contain("no such part");
+        tools.State.LeaseGone.Should().BeFalse();
+        tools.Run.IsCancellationRequested.Should().BeFalse();
+    }
 }

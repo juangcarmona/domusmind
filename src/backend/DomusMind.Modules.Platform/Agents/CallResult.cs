@@ -10,6 +10,9 @@ internal enum CallStatus
     NotFound,
     Conflict,
     Exhausted,
+
+    /// <summary>The call is live but names something that does not exist (an unknown delegation key). Not a lost lease.</summary>
+    Unprocessable,
 }
 
 /// <summary>What a use case of this module tells its endpoint. Handlers decide; endpoints only translate to HTTP.</summary>
@@ -26,6 +29,7 @@ internal sealed record CallResult<T>(CallStatus Status, T? Value = default)
         CallStatus.Unauthorized => Results.Unauthorized(),
         CallStatus.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
         CallStatus.NotFound => Results.NotFound(),
+        CallStatus.Unprocessable => Results.UnprocessableEntity(),
         CallStatus.Exhausted => Results.StatusCode(StatusCodes.Status429TooManyRequests),
         _ => Results.Conflict(),
     };
