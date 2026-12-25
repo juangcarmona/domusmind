@@ -3,7 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Inbox;
-using DomusMind.Application.Features.Tasks;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Domain.Inbox;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Modules.Inbox.Persistence;

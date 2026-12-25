@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />

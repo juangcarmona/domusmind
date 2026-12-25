@@ -3,7 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Calendar.AddReminder;
 using DomusMind.Application.Features.Calendar.AddTimelineNote;
-using DomusMind.Application.Features.Tasks.CreateTask;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Application.Features.Lists.AddItemToList;
 using DomusMind.Application.Features.Lists.UpdateListItem;
 using DomusMind.Application.Features.Calendar.RescheduleEvent;
@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db)
+internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db, ITaskCreator tasks)
     : IInboxProposalExecutor
 {
     public async Task<Guid> ExecuteAsync(InboxProposalModel proposal, Guid familyId, Guid userId,
@@ -22,9 +22,8 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
         Guid resultId;
         if (proposal.Type == "Task")
         {
-            var result = await commands.Dispatch(new CreateTaskCommand(proposal.Title, familyId,
-                proposal.Description, proposal.DueDate, null, null, null, userId), ct);
-            resultId = result.TaskId;
+            resultId = await tasks.CreateAsync(familyId, userId, proposal.Title,
+                proposal.Description, proposal.DueDate, ct);
         }
         else if (proposal.Type == "Plan")
         {

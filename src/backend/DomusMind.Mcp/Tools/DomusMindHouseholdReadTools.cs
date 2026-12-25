@@ -9,8 +9,7 @@ using DomusMind.Application.Features.Lists.GetFamilyLists;
 using DomusMind.Application.Features.Lists.GetListDetail;
 using DomusMind.Application.Features.Responsibilities;
 using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
 using DomusMind.Contracts.MealPlanning;
 using DomusMind.Mcp.Authorization;
@@ -177,7 +176,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the authorized household routines, including schedules, status, target members, and responsibility areas.")]
     public static async Task<CallToolResult> RoutinesGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IRoutineQueries routines,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -188,7 +187,7 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetRoutinesByFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var response = await routines.ListAsync(identity.HouseholdId, identity.UserId, cancellationToken);
             var output = new RoutinesOutput(response.Routines.Select(r => new RoutineOutput(
                 r.RoutineId, r.Name, r.Scope, r.Kind, r.Frequency,
                 r.DaysOfWeek.Select(day => day.ToString()).ToArray(),

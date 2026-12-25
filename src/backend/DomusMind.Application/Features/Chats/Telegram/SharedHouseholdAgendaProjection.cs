@@ -2,8 +2,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 using MealType = DomusMind.Domain.MealPlanning.Enums.MealType;
 
@@ -13,10 +12,10 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 // Personal calendar feeds stay outside this projection.
 internal static class SharedHouseholdAgendaProjection
 {
-    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, FamilyId family, DateOnly day,
+    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, ITaskReader taskReader, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
-        var routinesTruncated = await AddRoutinesAsync(db, family, day, rows, limit, ct);
+        var routinesTruncated = await AddRoutinesAsync(db, taskReader, family, day, rows, limit, ct);
 
         var notes = await db.Set<TimelineNote>().AsNoTracking().Where(note => note.FamilyId == family && note.Date == day)
             .OrderBy(note => note.CreatedAtUtc).ThenBy(note => note.Id).Take(limit + 1)
@@ -54,15 +53,13 @@ internal static class SharedHouseholdAgendaProjection
         return routinesTruncated || notes.Count > limit;
     }
 
-    private static async Task<bool> AddRoutinesAsync(IDomusMindDbContext db, FamilyId family, DateOnly day,
+    private static async Task<bool> AddRoutinesAsync(IDomusMindDbContext db, ITaskReader taskReader, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
-        var routines = await db.Set<Routine>().AsNoTracking().Include("_targetMembers")
-            .Where(item => item.FamilyId == family && item.Status == RoutineStatus.Active)
-            .OrderBy(item => item.Id).Take(limit + 1).ToListAsync(ct);
-        var due = routines.Where(item => item.Schedule.OccursOn(day)).ToArray();
-        var targets = due.Where(item => item.Scope == RoutineScope.Members)
-            .SelectMany(item => item.TargetMemberIds).Distinct().ToArray();
+        var routines = await taskReader.ListRoutinesAsync(family.Value, true, limit + 1, ct);
+        var due = routines.Where(item => item.OccursOn(day)).ToArray();
+        var targets = due.Where(item => item.Scope == "Members")
+            .SelectMany(item => item.TargetMemberIds).Distinct().Select(MemberId.From).ToArray();
         var names = targets.Length == 0 ? new Dictionary<MemberId, string>() :
             await db.Set<Domain.Family.Family>().AsNoTracking().Where(item => item.Id == family)
                 .SelectMany(item => item.Members).Where(member => targets.Contains(member.Id))
@@ -72,17 +69,17 @@ internal static class SharedHouseholdAgendaProjection
         foreach (var routine in due)
         {
             string? people = null;
-            if (routine.Scope == RoutineScope.Members)
+            if (routine.Scope == "Members")
             {
-                var currentNames = routine.TargetMemberIds.Where(names.ContainsKey).Select(id => names[id])
+                var currentNames = routine.TargetMemberIds.Select(MemberId.From).Where(names.ContainsKey).Select(id => names[id])
                     .OrderBy(name => name, StringComparer.Ordinal).ToArray();
                 if (currentNames.Length == 0)
                     continue;
                 people = string.Join(", ", currentNames);
             }
 
-            rows.Add(new(routine.Id.Value, "Rutina", routine.Name.Value, day, routine.Schedule.Time,
-                EndTime: routine.Schedule.EndTime, PersonName: people));
+            rows.Add(new(routine.Id, "Rutina", routine.Name, day, routine.Time,
+                EndTime: routine.EndTime, PersonName: people));
         }
 
         return routines.Count > limit;

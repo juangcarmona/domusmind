@@ -6,7 +6,7 @@ using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
-using DomusMind.Domain.Tasks;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Family.GetMemberActivity;
@@ -16,13 +16,16 @@ public sealed class GetMemberActivityQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ITaskReader _taskReader;
 
     public GetMemberActivityQueryHandler(
         IDomusMindDbContext dbContext,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        ITaskReader taskReader)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
+        _taskReader = taskReader;
     }
 
     public async Task<MemberActivityResponse> Handle(
@@ -69,18 +72,16 @@ public sealed class GetMemberActivityQueryHandler
             .ToList();
 
         // Tasks assigned to the member
-        var memberTasks = await _dbContext.Set<HouseholdTask>()
-            .AsNoTracking()
-            .Where(t => t.FamilyId == familyId && t.AssigneeId == memberId)
-            .ToListAsync(cancellationToken);
+        var memberTasks = await _taskReader.ListAsync(
+            query.FamilyId, new TaskListFilter(AssigneeId: query.MemberId), cancellationToken);
 
         var taskActivities = memberTasks
-            .OrderBy(t => t.Schedule.Date)
-            .ThenBy(t => t.Schedule.Time)
+            .OrderBy(t => t.DueDate)
+            .ThenBy(t => t.DueTime)
             .Select(t =>
             {
-                var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.Schedule);
-                return new MemberTaskActivity(t.Id.Value, t.Title.Value, dueDate, dueTime, t.Status.ToString());
+                var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
+                return new MemberTaskActivity(t.Id, t.Title, dueDate, dueTime, t.Status);
             })
             .ToList();
 
