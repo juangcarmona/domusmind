@@ -22,6 +22,7 @@
     <Project Path="src/backend/DomusMind.Node/DomusMind.Node.csproj" />
     <Project Path="src/backend/DomusMind.Node.Protocol/DomusMind.Node.Protocol.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Operation/DomusMind.Modules.Operation.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Operation.Contracts/DomusMind.Modules.Operation.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway/DomusMind.Modules.ModelGateway.csproj" />
     <Project Path="src/backend/DomusMind.Modules.ModelGateway.Contracts/DomusMind.Modules.ModelGateway.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Dev.ModelStub/DomusMind.Dev.ModelStub.csproj" />

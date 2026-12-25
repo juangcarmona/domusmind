@@ -40,14 +40,15 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
     private IOperatorAgentGate? gate;
     private IAgentAuthority? authority;
     private string? postgres;
+    private Action<IServiceCollection>? configure;
 
     /// <summary>
     /// Starts the host. <paramref name="gate"/> replaces the default-deny agent gate; <paramref name="postgresConnectionString"/>
     /// swaps the in-memory store for a migrated PostgreSQL database.
     /// </summary>
-    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null)
+    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null, Action<IServiceCollection>? configure = null)
     {
-        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority };
+        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority, configure = configure };
         await host.StartCoreAsync();
         return host;
     }
@@ -96,6 +97,7 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
         builder.Services.AddSingleton(authority ?? new RefusingAuthority());
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+        configure?.Invoke(builder.Services);
         builder.Services.AddOperationModule(builder.Configuration);
         builder.WebHost.ConfigureKestrel(kestrel =>
         {

@@ -12,6 +12,8 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Operation;
+using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,6 +51,9 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     public TelegramProcessIdentity Process { get; } = new();
     public TelegramSqlTrace Sql { get; } = new();
     public DbContextOptions<DomusMindDbContext> Options { get; }
+    public string ConnectionString => _connection;
+    /// <summary>The simulated Home Assistant behind the Operation module when the fixture is created with homes.</summary>
+    public SimulatedHomeAssistant? Home { get; private set; }
     public ServiceProvider Services { get; private set; } = null!;
 
     private TelegramDatabaseFixture(MigratedTestDatabase database, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor)
@@ -61,7 +66,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
     }
 
     public static async Task<TelegramDatabaseFixture> CreateAsync(ITelegramUpdates? workerUpdates = null,
-        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null)
+        Action<IServiceCollection>? configure = null, bool recoverAfterRestart = false, Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor? interceptor = null, bool withHomes = false)
     {
         var fixture = new TelegramDatabaseFixture(
             await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!), interceptor);
@@ -104,9 +109,25 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton<ITelegramUpdates>(workerUpdates ?? fixture.Updates);
         services.AddSingleton<TimeProvider>(fixture.Clock);
         configure?.Invoke(services);
+        if (withHomes) await fixture.AddHomesAsync(services);
         fixture.Services = services.BuildServiceProvider();
         return fixture;
     }
+
+    // The real Operation module on the same PostgreSQL database, with the simulated Home Assistant as its only adapter.
+    private async Task AddHomesAsync(IServiceCollection services)
+    {
+        Home = new SimulatedHomeAssistant(Clock);
+        services.AddSingleton(Home);
+        services.AddSingleton<IHomeReadingAdapter>(Home);
+        services.AddSingleton<IHomeActionAdapter>(Home);
+        services.AddDbContext<OperationDbContext>(options => OperationPersistence.Configure(options, _connection));
+        services.AddHomeConversations();
+        await using var db = new OperationDbContext(OperationPersistence.Options(_connection));
+        await db.Database.MigrateAsync();
+    }
+
+    public OperationDbContext OpenOperation() => new(OperationPersistence.Options(_connection));
 
     private async Task SeedAsync()
     {
