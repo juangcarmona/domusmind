@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using DomusMind.Modules.Chats.Contracts;
-using DomusMind.Infrastructure.Chats;
+using DomusMind.Modules.Chats;
 
 namespace DomusMind.Infrastructure.Tests.Chats;
 

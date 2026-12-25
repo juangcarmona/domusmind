@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using DomusMind.Infrastructure.Chats;
+using DomusMind.Modules.Chats;
 using DomusMind.Infrastructure.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;

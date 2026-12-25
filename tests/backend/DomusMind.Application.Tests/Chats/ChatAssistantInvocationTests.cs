@@ -1,3 +1,4 @@
+using DomusMind.Modules.Chats;
 using DomusMind.Modules.Chats.Contracts;
 using FluentAssertions;
 
