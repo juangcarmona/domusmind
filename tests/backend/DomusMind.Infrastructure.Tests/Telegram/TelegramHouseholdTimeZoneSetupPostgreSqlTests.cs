@@ -91,6 +91,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var tracked = await db.Families.SingleAsync(x => x.Id == id);
         Assert.Null(tracked.TimeZoneId);
         tracked.UpdateSettings(FamilyName.Create("Updated family"), "es", "sunday", "dd/MM/yyyy", f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
 
         async Task<string?> Confirm(Guid user, string zone)

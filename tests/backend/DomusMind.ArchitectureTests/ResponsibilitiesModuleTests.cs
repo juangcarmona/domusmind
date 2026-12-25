@@ -23,7 +23,7 @@ public sealed class ResponsibilitiesModuleTests
             .Should().NotContain(source => source.Contains("IDomusMindDbContext", StringComparison.Ordinal)
                 || source.Contains("Domain.Family.Family>", StringComparison.Ordinal)
                 || source.Contains("DomusMind.Infrastructure", StringComparison.Ordinal));
-        File.ReadAllText(Path.Combine(Module, "AreaAccess.cs")).Should().Contain("IHouseholdMemberReader");
+        File.ReadAllText(Path.Combine(Module, "AreaAccess.cs")).Should().Contain("IHouseholdReader");
     }
 
     [Fact]

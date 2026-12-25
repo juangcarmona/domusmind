@@ -107,8 +107,10 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         });
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
             DomusMind.Modules.Calendar.Persistence.CalendarEventCommitParticipant>();
-        services.AddScoped(_ => new DomusMind.Modules.Family.Persistence.FamilyDbContext(DomusMind.Modules.Family.Persistence.FamilyPersistence.Options(fixture._connection)));
-        services.AddScoped<DomusMind.Modules.Family.Contracts.IHouseholdReader, DomusMind.Modules.Family.HouseholdReader>();
+        var familyConfig = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["ConnectionStrings:domusmind"] = fixture._connection }).Build();
+        DomusMind.Modules.Family.FamilyModule.AddFamilyModule(services);
+        DomusMind.Modules.Family.FamilyModule.AddFamilyPersistence(services, familyConfig);
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());
@@ -184,6 +186,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
                 PasswordHash = "fixture-not-a-login", CreatedAtUtc = now, MemberId = ManagerPersonId },
             new AuthUser { UserId = MemberId, Email = "member@fixture.invalid",
                 PasswordHash = "fixture-not-a-login", CreatedAtUtc = now });
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         var family = Family.Create(DomusMind.Domain.Family.FamilyId.From(FamilyId), FamilyName.Create("Telegram fixture"), "es", now);
         family.AddMember(DomusMind.Domain.Family.MemberId.From(ManagerPersonId), MemberName.Create("Manager"),
@@ -193,6 +196,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         db.Families.Add(family);
         db.UserFamilyAccesses.AddRange(new UserFamilyAccess { UserId = ManagerId, FamilyId = FamilyId, GrantedAtUtc = now },
             new UserFamilyAccess { UserId = MemberId, FamilyId = FamilyId, GrantedAtUtc = now });
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
     }
 

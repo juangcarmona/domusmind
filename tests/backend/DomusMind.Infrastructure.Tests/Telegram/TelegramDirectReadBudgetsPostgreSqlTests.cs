@@ -58,6 +58,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         hidden.AddItem(ListItemId.New(), ListItemName.Create("PRODUCTO PRIVADO"), null, null, f.Clock.Now.UtcDateTime);
         db.Lists.AddRange(weekly, hidden);
         db.ListsContext.Entry(hidden).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
 
@@ -111,6 +112,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var weekly = ShoppingList(f, "Compra semanal");
         AddProducts(f, weekly, 1, 40);
         db.Lists.Add(weekly);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
 
@@ -170,6 +172,7 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await using var db = f.Open();
         var household = await db.Families.SingleAsync(x => x.Id == FamilyId.From(f.FamilyId));
         household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         var pairing = (await f.Query(new GetTelegramIntegrationQuery(f.FamilyId, f.ManagerId))).Pairing!;
         var disclosure = (await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId))).Disclosures.Revision;

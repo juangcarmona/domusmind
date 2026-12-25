@@ -9,6 +9,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family;
 using DomusMind.Modules.Family.Persistence;
 using DomusMind.Api.Controllers;
@@ -1018,7 +1019,14 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<
                 IQueryHandler<GetMemberAgenda.Query, MemberAgendaResponse>,
                 GetMemberAgenda.Handler>();
-            builder.Services.AddFamilyModule();
+            builder.Services.AddScoped<IHouseholdReader, DomusMind.Modules.Family.HouseholdReader>();
+            builder.Services.AddScoped<IFamilyQueries, DomusMind.Modules.Family.FamilyQueries>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamily.GetFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetFamily.GetFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQuery,
+                IReadOnlyCollection<MemberDirectoryItemResponse>>, DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQueryHandler>();
             builder.Services.AddDbContext<FamilyDbContext>(options =>
                 options.UseInMemoryDatabase(databaseName + "-family", databaseRoot));
             builder.Services.AddDbContext<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>(options =>

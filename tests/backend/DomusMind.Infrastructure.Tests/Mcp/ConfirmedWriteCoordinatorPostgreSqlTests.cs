@@ -384,6 +384,7 @@ public sealed class ConfirmedWriteCoordinatorPostgreSqlTests
                 null,
                 null,
                 DateTime.UtcNow));
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
             await db.SaveListsAsync();
         }

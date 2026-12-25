@@ -64,6 +64,7 @@ public sealed partial class DocumentContentIndexPilotTests
             family.AddMember(MemberId.New(), MemberName.Create("New child"), MemberRole.Child, false, null, DateTime.UtcNow, user);
             db.AuthUsers.Add(new DomusMind.Infrastructure.Auth.AuthUser { UserId = user, Email = "new-child@fixture.invalid", PasswordHash = "fixture", CreatedAtUtc = DateTime.UtcNow });
             db.UserFamilyAccesses.Add(new DomusMind.Infrastructure.Persistence.UserFamilyAccess { UserId = user, FamilyId = p.FamilyId, GrantedAtUtc = DateTime.UtcNow });
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
             Assert.Equal(familyPdf.Id, (await new GetDocument.Handler(p.Access(db))
                 .Handle(new GetDocument.Query(p.FamilyId, user, familyPdf.Id), default)).Id);

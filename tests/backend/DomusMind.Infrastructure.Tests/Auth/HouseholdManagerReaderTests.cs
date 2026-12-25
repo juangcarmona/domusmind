@@ -24,6 +24,7 @@ public sealed class HouseholdManagerReaderTests
         family.AddMember(MemberId.New(), MemberName.Create("Second Adult"), MemberRole.Adult, false, null, DateTime.UtcNow, adult);
         db.Families.Add(family);
         await db.SaveFamiliesAsync(Ct);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync(Ct);
         var reader = new DomusMind.Modules.Family.HouseholdManagerReader(db.FamilyContext);
 

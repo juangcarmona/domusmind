@@ -308,6 +308,7 @@ public sealed partial class DocumentContentIndexPilotTests
                 db.AuthUsers.Add(new AuthUser { UserId = id, Email = $"{id:N}@example.invalid", PasswordHash = "TestOnly", CreatedAtUtc = now });
                 db.UserFamilyAccesses.Add(new UserFamilyAccess { UserId = id, FamilyId = FamilyId, GrantedAtUtc = now });
             }
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
         }
 

@@ -106,6 +106,7 @@ public sealed partial class DocumentContentIndexPilotTests
         var family = await db.Families.SingleAsync(ct);
         family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
             family.DateFormatPreference, at.UtcDateTime, zone);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync(ct);
     }
 

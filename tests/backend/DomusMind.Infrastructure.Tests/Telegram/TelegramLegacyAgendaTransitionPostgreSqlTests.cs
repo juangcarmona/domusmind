@@ -201,11 +201,13 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var journal = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == execution);
         var knownInstant = journal.DueAtUtc;
         journal.DueAtUtc = null;
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         var candidate = await ReplaceRequest(f, "21:00");
         await RefusedAsync(f, candidate, "legacy_agenda_occurrence_unknown");
         Assert.Equal("Enabled", (await Job(f, legacy)).State);
         journal.DueAtUtc = knownInstant;
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         var moved = await f.Send(candidate);
         Assert.Equal(new DateOnly(2026, 12, 21), (await Job(f, moved.Id)).LocalDateFence);
@@ -247,6 +249,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var recorded = await db.Set<TelegramExecutionRecord>().SingleAsync(x => x.Id == execution);
         var dueAtUtc = recorded.DueAtUtc;
         recorded.DueAtUtc = null;
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
 
         var preview = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId, "10:00"));
@@ -265,6 +268,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         }
 
         recorded.DueAtUtc = dueAtUtc;
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         var expectedNext = new DateTime(2026, 12, 24, 9, 0, 0, DateTimeKind.Utc);
         Assert.Equal(expectedNext,
@@ -326,6 +330,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var family = await db.Families.Include(x => x.Members).SingleAsync(x => x.Id == new FamilyId(f.FamilyId));
         var member = family.Members.Single(x => x.AuthUserId == f.MemberId);
         family.UpdateMember(member.Id, member.Name, member.Role, true, member.BirthDate, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
     }
 

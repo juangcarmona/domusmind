@@ -74,6 +74,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             null, EventTime.Day(date.AddDays(1)), color, f.Clock.Now.UtcDateTime);
         await using var db = f.Open();
         db.CalendarEvents.AddRange(allowed, excluded, nextDay);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await using (var tasksDb = f.OpenTasks())
         {
@@ -130,6 +131,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         db.CalendarEvents.AddRange(Plan("Control de todo el día", EventTime.Day(day)),
             Plan("Plan de la tarde", EventTime.Moment(day, new TimeOnly(16, 30))),
             Plan("CONTROL-DIA-SIGUIENTE", EventTime.Day(day.AddDays(1))));
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
 
         await db.SaveCalendarAsync();
@@ -138,6 +140,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         {
             var household = await settingsDb.Families.SingleAsync(x => x.Id == family);
             household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+            await settingsDb.SaveFamiliesAsync();
             await settingsDb.SaveChangesAsync();
         }
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
@@ -176,6 +179,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var meals = MealPlan.Create(MealPlanId.New(), family, day.AddDays(-1), true, f.Clock.Now.UtcDateTime);
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
             null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveCalendarAsync();
         await using var mealDb = f.OpenMeals();
@@ -237,6 +241,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         {
             seed.Lists.AddRange(supermarket, bakery, privateList);
             seed.ListsContext.Entry(privateList).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
+            await seed.SaveFamiliesAsync();
             await seed.SaveChangesAsync();
             await seed.SaveCalendarAsync();
             await seed.SaveListsAsync();
