@@ -1,8 +1,10 @@
 using DomusMind.Agents.Host.Core;
 using DomusMind.Agents.Host.Persistence;
 using DomusMind.Agents.Host.Running;
+using DomusMind.Agents.Host.Skills;
 using DomusMind.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OpenTelemetry.Trace;
 
@@ -28,7 +30,9 @@ public static class AgentsHostApp
             client.Timeout = Timeout.InfiniteTimeSpan;
         });
         builder.Services.AddSingleton<CoreClient>();
-        builder.Services.AddSingleton<SkillFiles>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<SkillStore>();
+        builder.Services.AddSingleton<SkillSeeder>();
         builder.Services.AddSingleton<AgentRunner>();
         builder.Services.AddDbContext<AgentsDbContext>(db => db.UseNpgsql(
             builder.Configuration.GetConnectionString("agents"),

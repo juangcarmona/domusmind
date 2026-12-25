@@ -53,6 +53,8 @@ internal sealed record ProposalOutcome(SkillVersionView? Version, string? Refusa
 
 internal enum SeedOutcome { Seeded, Unchanged, Differs, Refused }
 
+internal sealed record SeedResult(SeedOutcome Outcome, string? Reason = null);
+
 internal sealed record SeedConflict(string Skill, string Reason);
 
 internal sealed record SeedReport(IReadOnlyList<string> Seeded, IReadOnlyList<string> Unchanged, IReadOnlyList<SeedConflict> NotApplied);

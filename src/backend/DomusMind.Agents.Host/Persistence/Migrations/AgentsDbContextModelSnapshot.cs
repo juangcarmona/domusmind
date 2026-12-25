@@ -73,6 +73,193 @@ namespace DomusMind.Agents.Host.Persistence.Migrations
                             t.HasCheckConstraint("ck_runs_status", "status IN ('running','completed','failed','lease_lost','cancelled')");
                         });
                 });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEventRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("actor_id");
+
+                    b.Property<string>("ActorKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("actor_kind");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("FromState")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("from_state");
+
+                    b.Property<Guid?>("ResultId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("result_id");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.Property<string>("ToState")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("to_state");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersionId", "At")
+                        .HasDatabaseName("ix_skill_events_version");
+
+                    b.ToTable("skill_events", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillRow", b =>
+                {
+                    b.Property<string>("Name")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("ActiveVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_version_id");
+
+                    b.HasKey("Name");
+
+                    b.HasIndex("ActiveVersionId");
+
+                    b.ToTable("skills", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillVersionRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("content");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("format");
+
+                    b.Property<int>("Number")
+                        .HasColumnType("integer")
+                        .HasColumnName("number");
+
+                    b.Property<string>("ProposerId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("proposer_id");
+
+                    b.Property<string>("ProposerKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("proposer_kind");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.Property<string>("Skill")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("skill");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("state");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("summary");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Skill")
+                        .IsUnique()
+                        .HasDatabaseName("ux_skill_versions_one_active")
+                        .HasFilter("state = 'ACTIVE'");
+
+                    b.HasIndex("Skill", "Number")
+                        .IsUnique()
+                        .HasDatabaseName("ux_skill_versions_skill_number");
+
+                    b.ToTable("skill_versions", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_skill_versions_digest", "sha256 = encode(sha256(convert_to(content, 'UTF8')), 'hex')");
+
+                            t.HasCheckConstraint("ck_skill_versions_format", "format IN ('markdown','json','yaml')");
+
+                            t.HasCheckConstraint("ck_skill_versions_number", "number > 0");
+
+                            t.HasCheckConstraint("ck_skill_versions_size", "char_length(content) BETWEEN 1 AND 16384");
+
+                            t.HasCheckConstraint("ck_skill_versions_state", "state IN ('PROPOSED','WAITING','ACTIVE','RETIRED','REJECTED')");
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEventRow", b =>
+                {
+                    b.HasOne("DomusMind.Agents.Host.Persistence.SkillVersionRow", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillRow", b =>
+                {
+                    b.HasOne("DomusMind.Agents.Host.Persistence.SkillVersionRow", null)
+                        .WithMany()
+                        .HasForeignKey("ActiveVersionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillVersionRow", b =>
+                {
+                    b.HasOne("DomusMind.Agents.Host.Persistence.SkillRow", null)
+                        .WithMany()
+                        .HasForeignKey("Skill")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
 #pragma warning restore 612, 618
         }
     }

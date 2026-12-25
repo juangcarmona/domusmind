@@ -1,20 +1,155 @@
+using System.Security.Cryptography;
+using System.Text;
+using DomusMind.Agents.Host.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
 namespace DomusMind.Agents.Host.Skills;
 
-/// <summary>The skill store in the agents database: immutable versions, one active version per skill, a history of every move.</summary>
+/// <summary>
+/// The skill store in the agents database (ADR-0022 decision 9): immutable versions with a digest the store computes, one
+/// active version per skill, and an event for every move. The store never executes or interprets stored text and grants
+/// nothing: the tool list of a run comes only from the claim.
+/// </summary>
 internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock)
 {
-    public Task<SkillVersionView> GetActiveAsync(string skill, CancellationToken cancellationToken = default)
+    private const int MaxNumberRetries = 3;
+
+    public static string DigestOf(string content) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
+
+    public static bool IsValidName(string name) =>
+        name.Length is > 0 and <= 64 && name.All(c => char.IsAsciiLetterOrDigit(c) || c == '-');
+
+    /// <summary>The version a run starts with. A name that is not a skill name or has no active version is unavailable.</summary>
+    public async Task<SkillVersionView> GetActiveAsync(string skill, CancellationToken cancellationToken = default)
     {
-        _ = (scopes, clock);
-        throw new NotImplementedException();
+        if (!IsValidName(skill)) throw new SkillUnavailableException("invalid");
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        var row = await (
+            from s in db.Skills.AsNoTracking()
+            join v in db.SkillVersions.AsNoTracking() on s.ActiveVersionId equals v.Id
+            where s.Name == skill && v.State == SkillStates.Active
+            select v).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? throw new SkillUnavailableException(skill) : ToView(row);
     }
 
-    public Task<ProposalOutcome> ProposeAsync(string skill, string format, string content, string summary, Actor proposer, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+    /// <summary>Stores a proposed version, inactive. Nothing about the text can activate it or grant anything.</summary>
+    public async Task<ProposalOutcome> ProposeAsync(string skill, string format, string content, string summary, Actor proposer, CancellationToken cancellationToken = default)
+    {
+        if (!IsValidName(skill)) return new ProposalOutcome(null, SkillRefusals.InvalidName);
+        if (SkillContentValidator.Validate(format, content) is { } refusal) return new ProposalOutcome(null, refusal);
+        if (summary.Length > SkillLimits.MaxSummaryChars) return new ProposalOutcome(null, SkillRefusals.TooLarge);
 
-    public Task<SkillVersionView> TransitionAsync(Guid versionId, string expectedSha256, string to, Actor actor, CancellationToken cancellationToken = default) =>
-        throw new NotImplementedException();
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+            if (!await db.Skills.AnyAsync(s => s.Name == skill, cancellationToken)) return new ProposalOutcome(null, SkillRefusals.UnknownSkill);
+            var next = (await db.SkillVersions.Where(v => v.Skill == skill).MaxAsync(v => (int?)v.Number, cancellationToken) ?? 0) + 1;
+            var row = NewRow(skill, next, format, content, summary, proposer, SkillStates.Proposed);
+            db.SkillVersions.Add(row);
+            db.SkillEvents.Add(NewEvent(row, null, SkillStates.Proposed, proposer));
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                return new ProposalOutcome(ToView(row), null);
+            }
+            catch (DbUpdateException ex) when (IsUniqueViolation(ex) && attempt < MaxNumberRetries)
+            {
+                // Another proposal took the number: read it again and take the next one.
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves one version along the lifecycle. The caller names the exact digest it reviewed; a different digest, an unknown
+    /// version or a move outside the lifecycle is refused and nothing changes. Activation retires the current active
+    /// version and moves the pointer in the same transaction.
+    /// </summary>
+    public async Task<SkillVersionView> TransitionAsync(Guid versionId, string expectedSha256, string to, Actor actor, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var version = await db.SkillVersions.SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken)
+            ?? throw new SkillTransitionException(SkillTransitionCodes.UnknownVersion, "No such skill version.");
+        var skill = await db.Skills.FromSql($"SELECT * FROM skills WHERE name = {version.Skill} FOR UPDATE").SingleAsync(cancellationToken);
+        await db.Entry(version).ReloadAsync(cancellationToken);
+
+        if (!string.Equals(version.Sha256, expectedSha256, StringComparison.Ordinal))
+            throw new SkillTransitionException(SkillTransitionCodes.DigestMismatch, "The digest is not the digest of the stored version.");
+        if (!SkillLifecycle.CanMove(version.State, to))
+            throw new SkillTransitionException(SkillTransitionCodes.IllegalMove, $"A version in {version.State} cannot move to {to}.");
+
+        if (to == SkillStates.Active && skill.ActiveVersionId is { } currentId && await db.SkillVersions.SingleAsync(v => v.Id == currentId, cancellationToken) is { } current)
+        {
+            current.State = SkillStates.Retired;
+            db.SkillEvents.Add(NewEvent(current, SkillStates.Active, SkillStates.Retired, actor));
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
+        var from = version.State;
+        version.State = to;
+        db.SkillEvents.Add(NewEvent(version, from, to, actor));
+        if (to == SkillStates.Active) skill.ActiveVersionId = version.Id;
+        else if (from == SkillStates.Active) skill.ActiveVersionId = null;
+        await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return ToView(version);
+    }
 
     /// <summary>Stores the first version of a skill from a repository file, once. A skill that already has a version is never changed here.</summary>
-    public Task<SeedOutcome> SeedOneAsync(string skill, string format, string content, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+    public async Task<SeedResult> SeedOneAsync(string skill, string format, string content, CancellationToken cancellationToken = default)
+    {
+        if (!IsValidName(skill)) return new SeedResult(SeedOutcome.Refused, SkillRefusals.InvalidName);
+        if (SkillContentValidator.Validate(format, content) is { } refusal) return new SeedResult(SeedOutcome.Refused, refusal);
+
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        if (await db.Skills.AnyAsync(s => s.Name == skill, cancellationToken)) return await CompareAsync(db, skill, content, cancellationToken);
+
+        var row = NewRow(skill, 1, format, content, "First version from the repository.", Actor.Repository, SkillStates.Active);
+        try
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            db.Skills.Add(new SkillRow { Name = skill });
+            db.SkillVersions.Add(row);
+            db.SkillEvents.Add(NewEvent(row, null, SkillStates.Active, Actor.Repository));
+            await db.SaveChangesAsync(cancellationToken);
+            (await db.Skills.SingleAsync(s => s.Name == skill, cancellationToken)).ActiveVersionId = row.Id;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new SeedResult(SeedOutcome.Seeded);
+        }
+        catch (DbUpdateException ex) when (IsUniqueViolation(ex))
+        {
+            // Another host seeded the same skill at the same moment: compare with what it stored.
+            await using var again = scopes.CreateAsyncScope();
+            return await CompareAsync(again.ServiceProvider.GetRequiredService<AgentsDbContext>(), skill, content, cancellationToken);
+        }
+    }
+
+    private static async Task<SeedResult> CompareAsync(AgentsDbContext db, string skill, string content, CancellationToken cancellationToken)
+    {
+        var first = await db.SkillVersions.AsNoTracking().Where(v => v.Skill == skill && v.Number == 1).Select(v => v.Sha256).SingleOrDefaultAsync(cancellationToken);
+        return first == DigestOf(content) ? new SeedResult(SeedOutcome.Unchanged) : new SeedResult(SeedOutcome.Differs, "differs_from_stored_first_version");
+    }
+
+    private SkillVersionRow NewRow(string skill, int number, string format, string content, string summary, Actor proposer, string state) => new()
+    {
+        Id = Guid.NewGuid(), Skill = skill, Number = number, Format = format, Content = content, Sha256 = DigestOf(content),
+        Summary = summary, ProposerKind = proposer.Kind, ProposerId = proposer.Id, CreatedAt = clock.GetUtcNow(), State = state,
+    };
+
+    private SkillEventRow NewEvent(SkillVersionRow version, string? from, string to, Actor actor) => new()
+    {
+        Id = Guid.NewGuid(), VersionId = version.Id, FromState = from, ToState = to, ActorKind = actor.Kind, ActorId = actor.Id,
+        At = clock.GetUtcNow(), Sha256 = version.Sha256,
+    };
+
+    private static bool IsUniqueViolation(DbUpdateException ex) => ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static SkillVersionView ToView(SkillVersionRow v) =>
+        new(v.Id, v.Skill, v.Number, v.Format, v.Content, v.Sha256, v.State, v.ProposerKind, v.ProposerId, v.Summary);
 }

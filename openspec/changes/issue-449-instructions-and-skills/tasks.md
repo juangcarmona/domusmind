@@ -8,8 +8,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 1. Skill store: immutable versions, seeding, loading
 
-- [ ] 1.1 Red: tests for migration (`HasPendingModelChanges` false), UPDATE of content or digest and DELETE refused by the database, one active version per skill, store-computed digest, invalid JSON, YAML, oversize or binary content refused, repository seed idempotent and a differing repository file reported not applied, runner loads the active version and a running run keeps its version, an active skill naming a tool adds no tool, a poisoned document text produces no version.
-- [ ] 1.2 Green: `skills`, `skill_versions`, `skill_events` migration in the agents database, `SkillStore`, lifecycle state guard, seeder, `SkillFiles` replaced by the store.
+- [x] 1.1 Red: tests for migration (`HasPendingModelChanges` false), UPDATE of content or digest and DELETE refused by the database, one active version per skill, store-computed digest, invalid JSON, YAML, oversize or binary content refused, repository seed idempotent and a differing repository file reported not applied, runner loads the active version and a running run keeps its version, an active skill naming a tool adds no tool, a poisoned document text produces no version.
+- [x] 1.2 Green: `skills`, `skill_versions`, `skill_events` migration in the agents database, `SkillStore`, lifecycle state guard, seeder, `SkillFiles` replaced by the store.
 
 ## 2. Named cases, verifier and reach
 

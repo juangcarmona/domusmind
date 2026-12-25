@@ -2,6 +2,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Core;
 using DomusMind.Agents.Host.Persistence;
 using DomusMind.Agents.Host.Running;
+using DomusMind.Agents.Host.Skills;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -16,6 +17,7 @@ internal sealed class AgentsWorker(
     IServiceScopeFactory scopes,
     CoreClient core,
     AgentRunner runner,
+    SkillSeeder seeder,
     IOptions<AgentsHostOptions> options,
     ILogger<AgentsWorker> logger) : BackgroundService
 {
@@ -57,6 +59,7 @@ internal sealed class AgentsWorker(
             {
                 using var scope = scopes.CreateScope();
                 await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().Database.MigrateAsync(cancellationToken);
+                await seeder.SeedAsync(cancellationToken);
                 return;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
