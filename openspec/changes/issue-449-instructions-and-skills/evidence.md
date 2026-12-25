@@ -97,7 +97,7 @@ These are listed in `docs/architecture/11-risks-and-technical-debt/README.md` un
 - **G5. Operator identity by configuration.** The model names the operator but not how a signed-in user becomes one.
 - **G6. Unverified proposals are silent.** A proposal the verifier could not evaluate stays `PROPOSED` and the operator is not told.
 - **G7. Reach is rule-based** over the changed lines: a keyword denylist (the twelve topics plus share, send, tell, files, delete, pay, house, override) and a wording allowlist, so an unrecognised line is wide. Still a heuristic. No production quality signal exists to judge "worse in practice" and the post-activation check cannot detect it (G2). No approval deadline or expiry.
-- **G12. Audience comes from host reason codes.** The core cannot recompute them; the host can narrow the audience. A decision still needs a person and the exact digest.
+- **G12. Audience comes from host reason codes.** The topics `share`, `send`, `tell`, `files`, `override` and `not wording` are operator-only, so a manager cannot approve text that crosses the family boundary. The core cannot recompute them; the host can narrow the audience. A decision still needs a person and the exact digest.
 - **G13. Any manager of any family may decide** a family-only version (skills apply to the whole installation; assumption under ACT-PLATFORM-OPERATOR).
 - **G14. Switch snapshot and seeded files.** The switch is read at claim time; a newer repository skill file has no effect on a database that already holds a version (operator step 5). The two unshipped Platform migrations are not squashed.
 - **G8. No backup tooling** for the agents database.
@@ -110,3 +110,8 @@ These are listed in `docs/architecture/11-risks-and-technical-debt/README.md` un
 `done = false`. Everything in the validation commands passes, but no production path starts the governed change (G3), the production verifier is missing (G1) and the post-activation check is neither scheduled nor able to detect a worse version (G2, G7). Acceptance items 2 and 3 are exercised only by tests. Task 4.2b is unticked.
 
 Fix round 1 fixed: the stale-activation race (refused under the row lock), the vacuous stale test, the replay match, approve from WAITING only, the rollback notice reach, and the reach estimate (allowlist added).
+
+
+## Fix round 2
+
+ReachAudience now treats `topic:share`, `topic:send`, `topic:tell`, `topic:files`, `topic:override` and `topic:not wording` as operator-only (tested in SkillDecisionEndpointTests). Full solution after this change: Release build 0 warnings, 0 errors; `dotnet test DomusMind.slnx` all projects passed (Agents.Host 198, Api 356, AppHost 24, Application 563, Analyzers 34, Architecture 117, Domain 257, Infrastructure 415, Knowledge 132, Platform 60). B1 stays open (G3): nothing in production starts UC-CHANGE-AGENT-SKILL, so the PR does not deliver the governed change end to end. SkillPoisonedRequestEndToEndTests stays deferred until a propose tool exists.

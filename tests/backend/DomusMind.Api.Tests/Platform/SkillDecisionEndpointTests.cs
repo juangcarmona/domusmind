@@ -61,6 +61,12 @@ public sealed class SkillDecisionEndpointTests(AgentApiDatabase database) : ICla
     [InlineData("topic:cases")]
     [InlineData("topic:verifier")]
     [InlineData("topic:policy")]
+    [InlineData("topic:share")]
+    [InlineData("topic:send")]
+    [InlineData("topic:tell")]
+    [InlineData("topic:files")]
+    [InlineData("topic:override")]
+    [InlineData("topic:not wording")]
     public async Task A_manager_cannot_decide_a_change_that_reaches_beyond_the_family_and_nothing_changes(string reason)
     {
         await using var host = await AgentApiHost.StartAsync(database);
