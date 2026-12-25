@@ -26,4 +26,10 @@ internal sealed class WorkQueueOptions
 
     /// <summary>Claims a household request gets before a retryable failure becomes final.</summary>
     public int RequestMaxAttempts { get; set; } = 2;
+
+    /// <summary>Time a skill proposal or decision has to be applied by the agents host before it expires.</summary>
+    public TimeSpan SkillWorkDeadline { get; set; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>Claims a skill proposal or decision gets before a retryable failure becomes final.</summary>
+    public int SkillWorkMaxAttempts { get; set; } = 3;
 }

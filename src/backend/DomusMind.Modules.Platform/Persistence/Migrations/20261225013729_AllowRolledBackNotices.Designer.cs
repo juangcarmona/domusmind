@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Modules.Platform.Persistence.Migrations
 {
     [DbContext(typeof(PlatformDbContext))]
-    [Migration("20261225040706_AddWorkTriggers")]
-    partial class AddWorkTriggers
+    [Migration("20261225013729_AllowRolledBackNotices")]
+    partial class AllowRolledBackNotices
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -26,147 +26,101 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.TriggerOccurrence", b =>
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.OperatorNotice", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Cause")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("cause");
-
-                    b.Property<DateTimeOffset?>("CompletedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("completed_at");
+                    b.Property<string>("Audience")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("audience");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<long>("DefinitionRevision")
-                        .HasColumnType("bigint")
-                        .HasColumnName("definition_revision");
-
-                    b.Property<string>("Delivery")
+                    b.Property<string>("Kind")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("delivery");
-
-                    b.Property<string>("DeliveryCause")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("delivery_cause");
-
-                    b.Property<string>("Draft")
-                        .HasColumnType("text")
-                        .HasColumnName("draft");
-
-                    b.Property<DateTimeOffset>("DueAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("due_at");
-
-                    b.Property<bool>("ExecutionGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("execution_granted");
-
-                    b.Property<Guid>("HouseholdId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("household_id");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(80)
-                        .HasColumnType("character varying(80)")
-                        .HasColumnName("key");
-
-                    b.Property<DateOnly?>("LocalDate")
-                        .HasColumnType("date")
-                        .HasColumnName("local_date");
-
-                    b.Property<string>("Origin")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("origin");
-
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
-
-                    b.Property<bool>("PublicationGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("publication_granted");
-
-                    b.Property<Guid?>("RequestedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("requested_by");
-
-                    b.Property<string>("Result")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasColumnName("result");
+                        .HasColumnName("kind");
 
-                    b.Property<Guid?>("RetryOf")
-                        .HasColumnType("uuid")
-                        .HasColumnName("retry_of");
-
-                    b.Property<long>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint")
-                        .HasColumnName("revision");
-
-                    b.Property<bool>("SourceGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("source_granted");
-
-                    b.Property<string>("SourceVersion")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("source_version");
-
-                    b.Property<string>("Status")
+                    b.Property<string>("Reach")
                         .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("status");
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("reach");
 
-                    b.Property<Guid>("TriggerId")
+                    b.Property<string>("Reasons")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)")
+                        .HasColumnName("reasons");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("sha256");
+
+                    b.Property<string>("Skill")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("skill");
+
+                    b.Property<Guid>("VersionId")
                         .HasColumnType("uuid")
-                        .HasColumnName("trigger_id");
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_operator_notices_created_at");
+
+                    b.HasIndex("Kind", "VersionId", "Sha256")
+                        .IsUnique()
+                        .HasDatabaseName("ux_operator_notices_kind_version_sha256");
+
+                    b.ToTable("operator_notices", "platform", t =>
+                        {
+                            t.HasCheckConstraint("ck_operator_notices_audience", "audience IN ('family','operator')");
+
+                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back')");
+
+                            t.HasCheckConstraint("ck_operator_notices_reach", "reach IN ('Small','Wide')");
+
+                            t.HasCheckConstraint("ck_operator_notices_sha256", "length(sha256) = 64");
+                        });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.PlatformSetting", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("key");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
-                    b.Property<Guid?>("WorkItemId")
+                    b.Property<Guid?>("UpdatedBy")
                         .HasColumnType("uuid")
-                        .HasColumnName("work_item_id");
+                        .HasColumnName("updated_by");
 
-                    b.HasKey("Id");
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("value");
 
-                    b.HasIndex("TriggerId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_trigger_occurrences_one_active")
-                        .HasFilter("status IN ('pending','running')");
+                    b.HasKey("Key");
 
-                    b.HasIndex("HouseholdId", "Status")
-                        .HasDatabaseName("ix_trigger_occurrences_household_status");
-
-                    b.HasIndex("TriggerId", "Key")
-                        .IsUnique()
-                        .HasDatabaseName("ux_trigger_occurrences_trigger_key");
-
-                    b.ToTable("trigger_occurrences", "platform", t =>
-                        {
-                            t.HasCheckConstraint("ck_trigger_occurrences_delivery", "delivery IN ('none','claimed','delivered','failed','uncertain')");
-
-                            t.HasCheckConstraint("ck_trigger_occurrences_origin", "origin IN ('scheduled','manual','retry')");
-
-                            t.HasCheckConstraint("ck_trigger_occurrences_status", "status IN ('pending','running','completed','did_not_run','skipped')");
-                        });
+                    b.ToTable("settings", "platform");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkBudget", b =>
@@ -393,124 +347,6 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_work_items_status", "status IN ('queued','claimed','completed','failed','expired','cancelled')");
                         });
-                });
-
-            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkTrigger", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<TimeOnly>("AtLocal")
-                        .HasColumnType("time without time zone")
-                        .HasColumnName("at_local");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<Guid>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<long>("DefinitionRevision")
-                        .HasColumnType("bigint")
-                        .HasColumnName("definition_revision");
-
-                    b.Property<DateTimeOffset?>("EnabledAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("enabled_at");
-
-                    b.Property<bool>("ExecutionGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("execution_granted");
-
-                    b.Property<Guid>("HouseholdId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("household_id");
-
-                    b.Property<string>("Job")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("job");
-
-                    b.Property<DateOnly?>("LocalDateFence")
-                        .HasColumnType("date")
-                        .HasColumnName("local_date_fence");
-
-                    b.Property<Guid>("OwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("owner_id");
-
-                    b.Property<Guid?>("PreviousOwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("previous_owner_id");
-
-                    b.Property<bool>("PublicationGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("publication_granted");
-
-                    b.Property<long>("Revision")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint")
-                        .HasColumnName("revision");
-
-                    b.Property<bool>("SourceGranted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("source_granted");
-
-                    b.Property<string>("SourceModule")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
-                        .HasColumnName("source_module");
-
-                    b.Property<string>("SourceRecordId")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("source_record_id");
-
-                    b.Property<string>("State")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("state");
-
-                    b.Property<string>("SummarisedVersion")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("summarised_version");
-
-                    b.Property<string>("TimeZoneId")
-                        .IsRequired()
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("time_zone_id");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("HouseholdId", "State")
-                        .HasDatabaseName("ix_work_triggers_household_state");
-
-                    b.ToTable("work_triggers", "platform", t =>
-                        {
-                            t.HasCheckConstraint("ck_work_triggers_state", "state IN ('disabled','enabled','paused','removed')");
-                        });
-                });
-
-            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.TriggerOccurrence", b =>
-                {
-                    b.HasOne("DomusMind.Modules.Platform.Persistence.WorkTrigger", null)
-                        .WithMany()
-                        .HasForeignKey("TriggerId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.WorkBudget", b =>

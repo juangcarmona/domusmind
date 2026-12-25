@@ -29,7 +29,7 @@ Production path: `WorkTriggerProductionHostTests` starts the real `Program.cs` h
 
 ## Code
 
-`src/backend/DomusMind.Modules.Platform/Triggers/`, `src/backend/DomusMind.Modules.Platform/Persistence/WorkTrigger.cs`, `TriggerOccurrence.cs`, `TriggerConfigurations.cs`, migration `20261225040706_AddWorkTriggers`, `src/backend/DomusMind.Application/Features/Calendar/AgendaJobSource.cs`, `src/backend/DomusMind.Modules.Platform.Contracts/TriggerContracts.cs`.
+`src/backend/DomusMind.Modules.Platform/Triggers/`, `src/backend/DomusMind.Modules.Platform/Persistence/WorkTrigger.cs`, `TriggerOccurrence.cs`, `TriggerConfigurations.cs`, migration `20261225090441_AddWorkTriggers`, `src/backend/DomusMind.Application/Features/Calendar/AgendaJobSource.cs`, `src/backend/DomusMind.Modules.Platform.Contracts/TriggerContracts.cs`.
 
 ## Adversarial review
 

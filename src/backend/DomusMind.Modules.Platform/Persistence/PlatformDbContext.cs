@@ -20,6 +20,10 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
 
     public DbSet<TriggerOccurrence> TriggerOccurrences => Set<TriggerOccurrence>();
 
+    public DbSet<OperatorNotice> OperatorNotices => Set<OperatorNotice>();
+
+    public DbSet<PlatformSetting> Settings => Set<PlatformSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

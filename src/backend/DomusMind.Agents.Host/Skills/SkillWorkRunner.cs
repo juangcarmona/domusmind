@@ -1,0 +1,41 @@
+using System.Text.Json;
+using DomusMind.Agents.Contracts;
+using DomusMind.Agents.Host.Running;
+
+namespace DomusMind.Agents.Host.Skills;
+
+/// <summary>
+/// Runs one claimed skill work item: reads its input, applies it through <see cref="SkillWork"/> and completes with the outcome word.
+/// It never calls a model for the household and never logs the input, which holds skill text.
+/// </summary>
+internal sealed class SkillWorkRunner(SkillWork work)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public async Task<RunOutcome> RunAsync(ClaimWorkResponse claim, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var input = JsonSerializer.Deserialize<SkillWorkInput>(claim.Item.Input, Json);
+            if (input is null) return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+            var outcome = await work.HandleAsync(claim.Item.Kind, input, claim.WorkToken, claim.Item.Id, cancellationToken);
+            return new RunOutcome.Completed(outcome, 0, 0);
+        }
+        catch (JsonException)
+        {
+            return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or InvalidOperationException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            // The core or the agents database was not reachable: the work is tried again while attempts remain.
+            return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: true);
+        }
+    }
+}
+
+/// <summary>The verifier model of a host with none configured. Every evaluation fails, so a proposal stays unverified and nothing activates.</summary>
+internal sealed class UnavailableVerifierModel : IVerifierModel
+{
+    public Task<VerifierReply> RunAsync(string instructions, string input, CancellationToken cancellationToken) =>
+        throw new InvalidOperationException("No verifier model is configured.");
+}

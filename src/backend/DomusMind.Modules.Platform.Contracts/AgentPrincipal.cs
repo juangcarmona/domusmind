@@ -9,7 +9,8 @@ public sealed record RequestGrant(Guid RootId, Guid MemberId, IReadOnlySet<strin
 /// <summary>
 /// What the core derives about the agent behind a live claim on every call: the item and lease generation the work token
 /// names, the agent from the stored item, the household member who made the request, the grant, and the tools the agent
-/// may use. Nothing in it comes from the request the agents host sends.
+/// may use. Nothing in it comes from the request the agents host sends. <paramref name="Kind"/> is the kind of the stored item:
+/// a household request, or skill work (a proposal or a decision), which has no member, no grant and no tools.
 /// </summary>
 public sealed record AgentPrincipal(
     Guid ItemId,
@@ -18,7 +19,8 @@ public sealed record AgentPrincipal(
     string Agent,
     Guid MemberId,
     RequestGrant Grant,
-    IReadOnlySet<string> Tools)
+    IReadOnlySet<string> Tools,
+    string Kind = "agent-request")
 {
     /// <summary>True when the agent may use <paramref name="tool"/>. An unknown tool name and a tool outside the allowlist answer the same.</summary>
     public bool MayUse(string tool) => Tools.Contains(tool);

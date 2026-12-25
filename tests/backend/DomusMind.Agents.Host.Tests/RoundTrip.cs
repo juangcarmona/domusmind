@@ -19,7 +19,7 @@ public sealed class AgentsDatabase : IAsyncLifetime
     private string admin = string.Empty;
     private readonly string name = $"agents_host_tests_{Guid.NewGuid():N}";
 
-    public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+    public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name, Pooling = false }.ConnectionString;
 
     public async Task InitializeAsync()
     {
@@ -86,7 +86,8 @@ internal sealed record RoundTripOptions(
     EndpointSetting? Endpoint = null,
     string Model = "dev-stub-1",
     Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null,
-    string? SkillsRoot = null);
+    string? SkillsRoot = null,
+    Action<IServiceCollection>? HostServices = null);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -161,6 +162,7 @@ internal sealed class RoundTrip : IAsyncDisposable
             builder.Logging.ClearProviders();
             builder.Logging.SetMinimumLevel(LogLevel.Trace);
             builder.Logging.AddProvider(HostLogs);
+            options.HostServices?.Invoke(builder.Services);
         });
         await host.StartAsync();
     }

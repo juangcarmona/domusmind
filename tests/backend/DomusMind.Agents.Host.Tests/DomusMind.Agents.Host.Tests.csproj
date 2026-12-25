@@ -39,6 +39,7 @@
     <Compile Include="../DomusMind.Api.Tests/Platform/AgentApiHost.cs" Link="Core/AgentApiHost.cs" />
     <Compile Include="../DomusMind.Api.Tests/ModelGateway/GatewayFixtures.cs" Link="Core/GatewayFixtures.cs" />
     <Compile Include="../DomusMind.Api.Tests/Languages/PostgreSqlServer.cs" Link="Core/PostgreSqlServer.cs" />
+    <Compile Include="../DomusMind.Api.Tests/Platform/SkillApi.cs" Link="Core/SkillApi.cs" />
     <Compile Include="../Shared/CapturingLoggerProvider.cs" Link="Shared/CapturingLoggerProvider.cs" />
   </ItemGroup>
 
