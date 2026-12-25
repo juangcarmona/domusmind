@@ -47,7 +47,7 @@ internal static class GetChatMessages
             var names = roster.ToDictionary(x => x.Id, x => x.DisplayName);
             return recent.OrderBy(x => x.CreatedAtUtc).Select(x => new ChatMessageModel(x.Id.Value,
                 x.ChatThreadId, x.AuthorMemberId, x.AuthorType,
-                x.AuthorType == "Assistant" ? "DomusMind" : names.GetValueOrDefault(x.AuthorMemberId!.Value, "Household member"),
+                x.AuthorType == "Assistant" ? x.AgentName ?? "DomusMind" : names.GetValueOrDefault(x.AuthorMemberId!.Value, "Household member"),
                 x.Text, x.ReplyToMessageId, x.CreatedAtUtc, x.ProviderName, x.ProviderHosting,
                 x.FallbackOccurred)).ToArray();
         }

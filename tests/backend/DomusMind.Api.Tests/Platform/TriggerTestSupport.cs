@@ -137,18 +137,21 @@ internal sealed class FakeSink : DomusMind.Modules.Platform.Contracts.IPublicati
 
     public string? LastText { get; private set; }
 
+    public DomusMind.Modules.Platform.Contracts.PublicationAudience? LastAudience { get; private set; }
+
     public DomusMind.Modules.Platform.Contracts.DeliveryReport Next { get; set; } = new(DomusMind.Modules.Platform.Contracts.DeliveryOutcome.Delivered);
 
     public DomusMind.Modules.Platform.Contracts.DeliveryCheck Check { get; set; } = DomusMind.Modules.Platform.Contracts.DeliveryCheck.Unknown;
 
-    public async Task<DomusMind.Modules.Platform.Contracts.DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, CancellationToken cancellationToken)
+    public async Task<DomusMind.Modules.Platform.Contracts.DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, DomusMind.Modules.Platform.Contracts.PublicationAudience audience, CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref sends);
         LastText = text;
+        LastAudience = audience;
         await Task.Delay(30, cancellationToken);
         return Next;
     }
 
-    public Task<DomusMind.Modules.Platform.Contracts.DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, CancellationToken cancellationToken) =>
+    public Task<DomusMind.Modules.Platform.Contracts.DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, DomusMind.Modules.Platform.Contracts.PublicationAudience audience, CancellationToken cancellationToken) =>
         Task.FromResult(Check);
 }

@@ -109,7 +109,8 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<TransferTriggerOwner.Command, CallResult<bool>>, TransferTriggerOwner.Handler>();
         services.AddScoped<ICommandHandler<RollbackTriggerOwner.Command, CallResult<bool>>, RollbackTriggerOwner.Handler>();
         services.AddScoped<ICommandHandler<PublishOccurrence.Command, CallResult<PublicationResult>>, PublishOccurrence.Handler>();
-        services.TryAddScoped<IPublicationSink, NoChannelPublicationSink>();
+        services.TryAddScoped<IPublicationSink, ChannelPublicationSink>();
+        services.AddScoped<IPublicationChannel, ChatsPublicationChannel>();
         services.AddScoped<OccurrenceScanner>();
         services.AddScoped<OccurrenceRunner>();
         services.AddScoped<OccurrenceCompletion>();

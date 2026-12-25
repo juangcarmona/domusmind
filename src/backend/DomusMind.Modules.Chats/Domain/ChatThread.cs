@@ -28,6 +28,21 @@ internal sealed class ChatThread : AggregateRoot<ChatThreadId>
 
     private ChatThread() : base(default) { }
 
+    /// <summary>
+    /// The Notices thread of one member (TERM-NOTICES-THREAD): DomusMind creates it, the member is its only participant, and agents
+    /// write results into it. It is not reachable through <see cref="Create"/>, which still needs two members.
+    /// </summary>
+    public static ChatThread CreateNotices(ChatThreadId id, FamilyId familyId, Guid memberId, DateTime createdAtUtc)
+    {
+        if (memberId == Guid.Empty) throw new ArgumentException("A Notices thread belongs to one member.", nameof(memberId));
+        var thread = new ChatThread(id, familyId, "Notices", NoticesKind, memberId, createdAtUtc);
+        thread._participants.Add(ChatThreadParticipant.Create(memberId));
+        thread.RaiseDomainEvent(new ChatThreadCreated(Guid.NewGuid(), id.Value, familyId.Value, memberId, createdAtUtc));
+        return thread;
+    }
+
+    public const string NoticesKind = "Notices";
+
     public static ChatThread Create(ChatThreadId id, FamilyId familyId, string title, string kind,
         Guid createdByMemberId, IEnumerable<Guid> participantMemberIds, DateTime createdAtUtc)
     {

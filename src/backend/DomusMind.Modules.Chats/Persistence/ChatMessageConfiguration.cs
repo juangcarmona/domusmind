@@ -21,6 +21,7 @@ internal sealed class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMe
         builder.Property(x => x.ReplyToMessageId).HasColumnName("reply_to_message_id");
         builder.Property(x => x.ProviderName).HasColumnName("provider_name").HasMaxLength(60);
         builder.Property(x => x.ProviderHosting).HasColumnName("provider_hosting").HasMaxLength(20);
+        builder.Property(x => x.AgentName).HasColumnName("agent_name").HasMaxLength(60);
         builder.Property(x => x.FallbackOccurred).HasColumnName("fallback_occurred");
         builder.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         builder.HasIndex(x => new { x.ChatThreadId, x.CreatedAtUtc });
