@@ -38,7 +38,7 @@ internal static class ListHomes
             if (member is not { IsManager: true }) throw new OperationException(OperationCodes.NotAManager);
 
             var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
-                .Where(x => !x.OpenedToFamily || x.OpenedFamilyId == query.FamilyId).OrderBy(x => x.Name).ToListAsync(cancellationToken);
+                .Where(x => x.AssignedFamilyId == query.FamilyId).OrderBy(x => x.Name).ToListAsync(cancellationToken);
             var homes = connections.Select(c => new HomeModel(c.Id, c.Name, c.OpenedToFamily, [.. c.Coverage.Join(c.Entities, k => k.EntityId, e => e.EntityId,
                 (k, e) => new EntityModel(e.EntityId, e.Room, e.Kind, e.Classified, e.Restricted, e.IsSecurity, k.Readable, k.Reason))])).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);

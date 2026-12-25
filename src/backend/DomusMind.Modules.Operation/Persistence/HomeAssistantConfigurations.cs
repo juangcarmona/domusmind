@@ -15,6 +15,7 @@ internal sealed class HomeAssistantConnectionConfiguration : IEntityTypeConfigur
         builder.Property(x => x.Revision).IsConcurrencyToken();
         builder.HasIndex(x => x.HomeId);
         builder.HasIndex(x => x.OpenedFamilyId);
+        builder.HasIndex(x => x.AssignedFamilyId);
         builder.HasMany(x => x.Entities).WithOne().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(x => x.Entities).UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany(x => x.Operations).WithOne().HasForeignKey(x => x.ConnectionId).OnDelete(DeleteBehavior.Cascade);

@@ -29,7 +29,7 @@ internal static class CloseHome
             var member = await members.FindLinkedAsync(command.FamilyId, command.UserId, cancellationToken);
             if (member is not { IsManager: true }) throw new OperationException(OperationCodes.NotAManager);
 
-            var connection = await db.HomeAssistantConnections.SingleOrDefaultAsync(x => x.Id == command.ConnectionId && x.OpenedFamilyId == command.FamilyId, cancellationToken)
+            var connection = await db.HomeAssistantConnections.SingleOrDefaultAsync(x => x.Id == command.ConnectionId && x.AssignedFamilyId == command.FamilyId && x.OpenedFamilyId == command.FamilyId, cancellationToken)
                 ?? throw new OperationException(OperationCodes.HomeNotFound);
             connection.CloseToFamily();
             await db.SaveChangesAsync(cancellationToken);
