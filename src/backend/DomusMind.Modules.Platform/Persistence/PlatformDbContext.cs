@@ -16,6 +16,10 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
 
     public DbSet<WorkContribution> WorkContributions => Set<WorkContribution>();
 
+    public DbSet<WorkTrigger> WorkTriggers => Set<WorkTrigger>();
+
+    public DbSet<TriggerOccurrence> TriggerOccurrences => Set<TriggerOccurrence>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

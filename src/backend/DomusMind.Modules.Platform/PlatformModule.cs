@@ -7,6 +7,7 @@ using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Platform.Triggers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -36,6 +37,7 @@ public static class PlatformModule
         services.AddHostedService<WorkReaper>();
         services.AddAgentApi(configuration);
         services.AddRequestHandlers();
+        services.AddTriggers(configuration);
         return services;
     }
 
@@ -52,7 +54,41 @@ public static class PlatformModule
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
+        MapTriggerEndpoints(routes);
         return routes;
+    }
+
+    private static void MapTriggerEndpoints(IEndpointRouteBuilder routes)
+    {
+        var group = routes.MapTriggerRoutes();
+        PreviewTrigger.MapEndpoint(group);
+        CreateTrigger.MapEndpoint(group);
+        ListTriggers.MapEndpoint(group);
+        ChangeTrigger.MapEndpoint(group);
+        SetTriggerGrants.MapEndpoint(group);
+        EnableTrigger.MapEndpoint(group);
+        PauseTrigger.MapEndpoint(group);
+        ResumeTrigger.MapEndpoint(group);
+        RemoveTrigger.MapEndpoint(group);
+    }
+
+    private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<TriggerOptions>(configuration.GetSection(TriggerOptions.Section));
+        services.Configure<AuthorizationOptions>(PlatformPolicies.Configure);
+        services.AddScoped<ITriggerCallers, TriggerCallers>();
+        services.AddScoped<IQueryHandler<PreviewTrigger.Query, CallResult<PreviewResponse>>, PreviewTrigger.Handler>();
+        services.AddScoped<IValidator<PreviewTrigger.Query>, PreviewTrigger.Validator>();
+        services.AddScoped<ICommandHandler<CreateTrigger.Command, CallResult<TriggerView>>, CreateTrigger.Handler>();
+        services.AddScoped<IValidator<CreateTrigger.Command>, CreateTrigger.Validator>();
+        services.AddScoped<IQueryHandler<ListTriggers.Query, CallResult<IReadOnlyList<TriggerView>>>, ListTriggers.Handler>();
+        services.AddScoped<ICommandHandler<ChangeTrigger.Command, CallResult<bool>>, ChangeTrigger.Handler>();
+        services.AddScoped<IValidator<ChangeTrigger.Command>, ChangeTrigger.Validator>();
+        services.AddScoped<ICommandHandler<SetTriggerGrants.Command, CallResult<bool>>, SetTriggerGrants.Handler>();
+        services.AddScoped<ICommandHandler<EnableTrigger.Command, CallResult<bool>>, EnableTrigger.Handler>();
+        services.AddScoped<ICommandHandler<PauseTrigger.Command, CallResult<bool>>, PauseTrigger.Handler>();
+        services.AddScoped<ICommandHandler<ResumeTrigger.Command, CallResult<bool>>, ResumeTrigger.Handler>();
+        services.AddScoped<ICommandHandler<RemoveTrigger.Command, CallResult<bool>>, RemoveTrigger.Handler>();
     }
 
     private static void AddAgentApi(this IServiceCollection services, IConfiguration configuration)
