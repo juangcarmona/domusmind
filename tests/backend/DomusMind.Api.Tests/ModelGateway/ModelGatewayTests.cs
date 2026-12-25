@@ -123,6 +123,21 @@ public sealed class ModelGatewayTests(AgentApiDatabase database) : IClassFixture
     }
 
     [Fact]
+    public async Task A_failed_local_call_never_retries_on_a_configured_hosted_endpoint()
+    {
+        var upstream = new FakeUpstream((_, _) => throw new HttpRequestException("Local endpoint unavailable"));
+        await using var host = await GatewayHost.StartAsync(database, upstream,
+            [LocalA, new("hosted-a", "http://hosted.test/v1", ["model-a"], Kind: "Hosted")]);
+        var (token, _) = await GatewayHost.ClaimedWorkAsync(host);
+
+        var response = await host.Client.SendAsync(GatewayHost.Chat(host, token, content: "What does my contract say?"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadGateway);
+        (await GatewayHost.ErrorCodeAsync(response)).Should().Be(AgentOutcomeCodes.ModelUnavailable);
+        upstream.Calls.Should().ContainSingle().Which.Uri.Host.Should().Be("upstream-a.test");
+    }
+
+    [Fact]
     public async Task No_endpoint_for_the_model_is_a_503_no_allowed_endpoint_that_is_recorded_without_an_endpoint()
     {
         var upstream = FakeUpstream.Answering();
