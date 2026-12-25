@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Azure.Identity" Version="1.14.1" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.Graph" Version="5.83.0" />
+    <PackageReference Include="Microsoft.Kiota.Abstractions" Version="1.22.0" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Application.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Domain.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
+  </ItemGroup>
+</Project>

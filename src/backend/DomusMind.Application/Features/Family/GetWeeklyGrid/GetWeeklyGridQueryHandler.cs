@@ -2,10 +2,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Temporal;
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Contracts.Family;
-using DomusMind.Domain.Calendar;
-using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
@@ -22,17 +20,23 @@ public sealed class GetWeeklyGridQueryHandler
     private readonly IFamilyAuthorizationService _authorizationService;
     private readonly ITemporalListReader _lists;
     private readonly IResponsibilityAreaReader _areas;
+    private readonly ICalendarPlanReader _plans;
+    private readonly ICalendarExternalEntryReader _externalEntries;
 
     public GetWeeklyGridQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
         ITemporalListReader lists,
-        IResponsibilityAreaReader areas)
+        IResponsibilityAreaReader areas,
+        ICalendarPlanReader plans,
+        ICalendarExternalEntryReader externalEntries)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _lists = lists;
         _areas = areas;
+        _plans = plans;
+        _externalEntries = externalEntries;
     }
 
     public async Task<WeeklyGridResponse> Handle(
@@ -62,15 +66,8 @@ public sealed class GetWeeklyGridQueryHandler
 
         var memberNameMap = family.Members.ToDictionary(m => m.Id.Value, m => m.Name.Value);
 
-        var events = await _dbContext.Set<CalendarEvent>()
-            .AsNoTracking()
-            .Where(e => e.FamilyId == familyId
-                     // Load any event whose date range overlaps the requested week.
-                     // EndDate: null means single-day / moment - treat as Date == EndDate.
-                     && e.Time.Date < weekEnd
-                     && (e.Time.EndDate == null ? e.Time.Date >= weekStart : e.Time.EndDate >= weekStart)
-                     && e.Status != EventStatus.Cancelled)
-            .ToListAsync(cancellationToken);
+        // Load any plan whose date range overlaps the requested week; cancelled plans are left out.
+        var events = await _plans.GetActivePlansOverlappingAsync(query.FamilyId, weekStart, weekEnd, cancellationToken);
 
         var tasks = await _dbContext.Set<HouseholdTask>()
             .AsNoTracking()
@@ -93,38 +90,9 @@ public sealed class GetWeeklyGridQueryHandler
             .ToListAsync(cancellationToken);
 
         var memberIds = family.Members.Select(m => m.Id.Value).ToList();
-        var memberIdValues = family.Members.Select(m => m.Id).ToList();
-        var activeConnections = await _dbContext
-            .Set<ExternalCalendarConnection>()
-            .AsNoTracking()
-            .Include(c => c.Feeds)
-            .Where(c => memberIdValues.Contains(c.MemberId) &&
-                        c.Status != ExternalCalendarConnectionStatus.Disconnected)
-            .ToListAsync(cancellationToken);
-
-        var selectedFeedIds = activeConnections
-            .SelectMany(c => c.Feeds.Where(f => f.IsSelected).Select(f => f.Id))
-            .ToHashSet();
-
-        var connectionById = activeConnections.ToDictionary(c => c.Id.Value);
-
-        var weekStartUtc = weekStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var weekEndExclusiveUtc = weekEnd.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-
-        var externalEntries = selectedFeedIds.Count == 0
-            ? []
-            : await _dbContext
-                .Set<ExternalCalendarEntry>()
-                .AsNoTracking()
-                .Where(e => selectedFeedIds.Contains(e.FeedId) &&
-                            !e.IsDeleted &&
-                            e.StartsAtUtc < weekEndExclusiveUtc &&
-                            (e.EndsAtUtc == null || e.EndsAtUtc >= weekStartUtc))
-                .ToListAsync(cancellationToken);
-
+        var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart, weekEnd, cancellationToken);
         var externalEntriesByMember = externalEntries
-            .Where(e => connectionById.ContainsKey(e.ConnectionId))
-            .GroupBy(e => connectionById[e.ConnectionId].MemberId.Value)
+            .GroupBy(e => e.MemberId)
             .ToDictionary(g => g.Key, g => g.ToList());
 
         var days = Enumerable.Range(0, 7)
@@ -154,20 +122,20 @@ public sealed class GetWeeklyGridQueryHandler
                 // and whose date range covers this day (multi-day plans appear on each day).
                 var sharedEvents = events
                     .Where(e => !e.ParticipantIds.Any()
-                             && e.Time.Date <= day
-                             && (e.Time.EndDate.HasValue ? e.Time.EndDate.Value >= day : e.Time.Date == day))
+                             && e.Date <= day
+                             && (e.EndDate.HasValue ? e.EndDate.Value >= day : e.Date == day))
                     .Select(e =>
                     {
-                        var (date, time, endDate, endTime) = TemporalParser.FormatEventTime(e.Time);
+                        var (date, time, endDate, endTime) = e.Format();
                         return new WeeklyGridEventItem(
-                            e.Id.Value,
-                            e.Title.Value,
+                            e.Id,
+                            e.Title,
                             date,
                             time,
                             endDate,
                             endTime,
-                            e.Status.ToString(),
-                            e.Color.Value,
+                            e.Status,
+                            e.Color,
                                 [],
                                 false,
                                 null,
@@ -241,27 +209,27 @@ public sealed class GetWeeklyGridQueryHandler
                     .Select(day =>
                     {
                         var memberEvents = events
-                            .Where(e => e.Time.Date <= day
-                                     && (e.Time.EndDate.HasValue ? e.Time.EndDate.Value >= day : e.Time.Date == day)
-                                     && e.ParticipantIds.Any(p => p.Value == member.Id.Value))
+                            .Where(e => e.Date <= day
+                                     && (e.EndDate.HasValue ? e.EndDate.Value >= day : e.Date == day)
+                                     && e.ParticipantIds.Any(p => p == member.Id.Value))
                             .Select(e =>
                             {
                                 var participants = e.ParticipantIds
                                     .Select(p => new ParticipantProjection(
-                                        p.Value,
-                                        memberNameMap.GetValueOrDefault(p.Value, "?")))
+                                        p,
+                                        memberNameMap.GetValueOrDefault(p, "?")))
                                     .ToList();
 
-                                var (date, time, endDate, endTime) = TemporalParser.FormatEventTime(e.Time);
+                                var (date, time, endDate, endTime) = e.Format();
                                 return new WeeklyGridEventItem(
-                                    e.Id.Value,
-                                    e.Title.Value,
+                                    e.Id,
+                                    e.Title,
                                     date,
                                     time,
                                     endDate,
                                     endTime,
-                                    e.Status.ToString(),
-                                    e.Color.Value,
+                                    e.Status,
+                                    e.Color,
                                         participants,
                                         false,
                                         null,
@@ -282,9 +250,6 @@ public sealed class GetWeeklyGridQueryHandler
                             .OrderBy(entry => entry.StartsAtUtc)
                             .Select(entry =>
                             {
-                                connectionById.TryGetValue(entry.ConnectionId, out var conn);
-                                var feedName = conn?.Feeds.FirstOrDefault(f => f.Id == entry.FeedId)?.CalendarName;
-
                                 var date = day.ToString("yyyy-MM-dd");
                                 var time = entry.IsAllDay ? null : entry.StartsAtUtc.ToString("HH:mm");
                                 var endDate = entry.EndsAtUtc.HasValue
@@ -306,9 +271,9 @@ public sealed class GetWeeklyGridQueryHandler
                                     [],
                                     true,
                                     "external_calendar",
-                                    conn is null ? null : ExternalCalendarProviderNames.ToProviderLabel(conn.Provider),
+                                    entry.ProviderLabel,
                                         entry.OpenInProviderUrl,
-                                        feedName,
+                                        entry.CalendarName,
                                         entry.Location);
                             })
                             .ToList();

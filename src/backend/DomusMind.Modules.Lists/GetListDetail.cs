@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Lists;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Lists.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -40,13 +41,16 @@ internal static class GetListDetail
         private readonly ListsDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly IListReferenceReader _references;
+        private readonly ICalendarPlanReader _plans;
 
         public Handler(
             ListsDbContext dbContext,
             IFamilyAuthorizationService authorizationService,
-            IListReferenceReader references)
+            IListReferenceReader references,
+            ICalendarPlanReader plans)
         {
             _references = references;
+            _plans = plans;
             _dbContext = dbContext;
             _authorizationService = authorizationService;
         }
@@ -97,7 +101,7 @@ internal static class GetListDetail
             if (list.LinkedEntityType == "CalendarEvent" && list.LinkedEntityId.HasValue)
             {
                 linkedPlanId = list.LinkedEntityId;
-                var calendarEvent = await _references.FindCalendarEventAsync(list.LinkedEntityId.Value, cancellationToken);
+                var calendarEvent = await _plans.FindAnyAsync(list.LinkedEntityId.Value, cancellationToken);
                 linkedEntityDisplayName = calendarEvent is not null && calendarEvent.FamilyId == list.FamilyId.Value ? calendarEvent.Title : null;
             }
 

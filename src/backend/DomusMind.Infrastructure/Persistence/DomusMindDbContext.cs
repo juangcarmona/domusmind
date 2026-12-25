@@ -1,5 +1,4 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using Microsoft.EntityFrameworkCore;
@@ -24,16 +23,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<UserFamilyAccess> UserFamilyAccesses => Set<UserFamilyAccess>();
 
-
-    public DbSet<Domain.Calendar.CalendarEvent> CalendarEvents
-        => Set<Domain.Calendar.CalendarEvent>();
-
-    public DbSet<Domain.Calendar.TimelineNote> TimelineNotes => Set<Domain.Calendar.TimelineNote>();
-
-    public DbSet<Domain.Calendar.CalendarSubscription> CalendarSubscriptions
-        => Set<Domain.Calendar.CalendarSubscription>();
-
-
     public DbSet<Domain.Chats.ChatThread> ChatThreads => Set<Domain.Chats.ChatThread>();
 
     public DbSet<Domain.Chats.ChatMessage> ChatMessages => Set<Domain.Chats.ChatMessage>();
@@ -46,18 +35,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
     public DbSet<Domain.Tasks.Routine> Routines
         => Set<Domain.Tasks.Routine>();
 
-    public DbSet<ExternalCalendarConnection> ExternalCalendarConnections
-        => Set<ExternalCalendarConnection>();
-
-    public DbSet<ExternalCalendarFeed> ExternalCalendarFeeds
-        => Set<ExternalCalendarFeed>();
-
-    public DbSet<ExternalCalendarEntry> ExternalCalendarEntries
-        => Set<ExternalCalendarEntry>();
-
-    public DbSet<ExternalCalendarOAuthTransaction> ExternalCalendarOAuthTransactions
-        => Set<ExternalCalendarOAuthTransaction>();
-
     public DbSet<McpWriteApprovalRecord> McpWriteApprovals => Set<McpWriteApprovalRecord>();
 
     public DbSet<McpIdempotencyRecord> McpIdempotency => Set<McpIdempotencyRecord>();
@@ -66,16 +43,5 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
     {
         modelBuilder.UseOpenIddict();
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(DomusMindDbContext).Assembly);
-    }
-
-    public void SetExternalCalendarConnectionAuthMaterial(
-        ExternalCalendarConnection connection,
-        string encryptedTokenCache,
-        string grantedScopes)
-    {
-        Entry(connection).Property<string?>("EncryptedRefreshToken").CurrentValue = encryptedTokenCache;
-        Entry(connection).Property<string?>("GrantedScopes").CurrentValue = grantedScopes;
-        Entry(connection).Property<string?>("CachedAccessToken").CurrentValue = null;
-        Entry(connection).Property<DateTime?>("AccessTokenExpiresAtUtc").CurrentValue = null;
     }
 }

@@ -1,20 +1,15 @@
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Calendar.GetFamilyPlans;
 using DomusMind.Application.Features.Family.GetHouseholdTimeline;
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Contracts.Family;
-using DomusMind.Domain.Calendar;
-using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Assistant;
 
-public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbContext db,
+public sealed class AssistantToolRouter(IQueryDispatcher queries, ICalendarQueries calendar, ICalendarPlanReader plans,
     IAssistantListReader lists,
     IFamilyAuthorizationService authorization,
     IHouseholdResponsibilityReader responsibilities) : IAssistantToolRouter
@@ -32,7 +27,7 @@ public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbCo
             AssistantIntent.HouseholdTimeline or AssistantIntent.TasksDueSoon => await queries.Dispatch(
                 new GetHouseholdTimelineQuery(familyId, userId), cancellationToken),
             AssistantIntent.Lists => await GetListsAsync(familyId, cancellationToken),
-            _ => await queries.Dispatch(new GetFamilyPlansQuery(familyId, null, today, today.AddDays(90), userId),
+            _ => await calendar.GetFamilyPlansAsync(familyId, null, today, today.AddDays(90), userId,
                 cancellationToken)
         };
 
@@ -49,8 +44,7 @@ public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbCo
         if (!Guid.TryParse(proposal.TargetId, out var targetId)) return false;
 
         if (proposal.Type == "UpdatePlan")
-            return await db.Set<CalendarEvent>().AsNoTracking().AnyAsync(x => x.Id.Value == targetId
-                && x.FamilyId == FamilyId.From(familyId) && x.Status != EventStatus.Cancelled, cancellationToken);
+            return await plans.IsActiveAsync(familyId, targetId, cancellationToken);
 
         if (proposal.Type is "AddListItem" or "UpdateListItem")
         {

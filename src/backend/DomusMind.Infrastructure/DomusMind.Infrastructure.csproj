@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
@@ -21,8 +23,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Kiota.Abstractions" Version="1.22.0" />
-    <PackageReference Include="Azure.Identity" Version="1.14.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.11" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
@@ -33,7 +33,6 @@
     <PackageReference Include="OpenIddict.Server.AspNetCore" Version="7.7.2" />
     <PackageReference Include="OpenIddict.Validation.AspNetCore" Version="7.7.2" />
     <PackageReference Include="OpenIddict.Validation.ServerIntegration" Version="7.7.2" />
-    <PackageReference Include="Microsoft.Graph" Version="5.83.0" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
     <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>

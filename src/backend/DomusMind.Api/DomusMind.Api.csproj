@@ -35,6 +35,8 @@
     <ProjectReference Include="..\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
     <ProjectReference Include="..\DomusMind.Mcp\DomusMind.Mcp.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets\DomusMind.Modules.HouseholdAssets.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Inbox\DomusMind.Modules.Inbox.csproj" />

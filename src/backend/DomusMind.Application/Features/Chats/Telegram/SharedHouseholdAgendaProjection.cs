@@ -1,6 +1,6 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
-using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
@@ -13,15 +13,14 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 // Personal calendar feeds stay outside this projection.
 internal static class SharedHouseholdAgendaProjection
 {
-    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, FamilyId family, DateOnly day,
+    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, ICalendarPlanReader plans, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
         var routinesTruncated = await AddRoutinesAsync(db, family, day, rows, limit, ct);
 
-        var notes = await db.Set<TimelineNote>().AsNoTracking().Where(note => note.FamilyId == family && note.Date == day)
-            .OrderBy(note => note.CreatedAtUtc).ThenBy(note => note.Id).Take(limit + 1)
-            .Select(note => new TelegramReadRow(note.Id.Value, "Nota de Agenda", note.Text, day,
-                null, null, null, null, null, null, null, null, null)).ToListAsync(ct);
+        var notes = (await plans.GetNotesAsync(family.Value, day, limit + 1, ct))
+            .Select(note => new TelegramReadRow(note.Id, "Nota de Agenda", note.Text, day,
+                null, null, null, null, null, null, null, null, null)).ToList();
         foreach (var note in notes) rows.Add(note);
 
         var firstDaySetting = await db.Set<Domain.Family.Family>().AsNoTracking().Where(item => item.Id == family)

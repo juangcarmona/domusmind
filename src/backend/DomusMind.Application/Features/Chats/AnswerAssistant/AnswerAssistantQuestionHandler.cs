@@ -5,14 +5,14 @@ using DomusMind.Application.Features.Chats.Assistant;
 using DomusMind.Contracts.Chats;
 using DomusMind.Domain.Chats;
 using DomusMind.Domain.Chats.ValueObjects;
-using DomusMind.Application.Temporal;
+using DomusMind.Modules.Calendar.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.AnswerAssistant;
 
 public sealed class AnswerAssistantQuestionHandler(IDomusMindDbContext db, IEventLogWriter events,
     IFamilyAuthorizationService auth, IAssistantIntentClassifier classifier,
-    IAssistantToolRouter tools, IChatAssistant assistant)
+    IAssistantToolRouter tools, IChatAssistant assistant, ICalendarPlanTimes planTimes)
     : ICommandHandler<AnswerAssistantQuestionCommand, ChatMessageModel>
 {
     public async Task<ChatMessageModel> Handle(AnswerAssistantQuestionCommand command, CancellationToken ct)
@@ -92,7 +92,7 @@ public sealed class AnswerAssistantQuestionHandler(IDomusMindDbContext db, IEven
         message.ReplyToMessageId, message.CreatedAtUtc, message.ProviderName,
         message.ProviderHosting, message.FallbackOccurred);
 
-    private static bool HasRequiredDetails(AssistantActionProposal p) => p.Type switch
+    private bool HasRequiredDetails(AssistantActionProposal p) => p.Type switch
     {
         "CreatePlan" => !string.IsNullOrWhiteSpace(p.Title) && IsDate(p.Date) && IsDate(p.EndDate)
             && IsValidEventTime(p.Date, p.Time, p.EndDate, p.EndTime),
@@ -109,11 +109,8 @@ public sealed class AnswerAssistantQuestionHandler(IDomusMindDbContext db, IEven
 
     private static bool IsDate(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", out _);
 
-    private static bool IsValidEventTime(string? date, string? time, string? endDate, string? endTime)
-    {
-        try { _ = TemporalParser.ParseEventTime(date!, time, endDate!, endTime); return true; }
-        catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException) { return false; }
-    }
+    private bool IsValidEventTime(string? date, string? time, string? endDate, string? endTime) =>
+        planTimes.IsValid(date, time, endDate, endTime);
 
     private static AssistantProposalDraft ToDomainProposal(AssistantActionProposal p) => new(
         p.Type, Guid.TryParse(p.TargetId, out var targetId) ? targetId : null,

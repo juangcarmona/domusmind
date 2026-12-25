@@ -3,7 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Temporal;
 using DomusMind.Contracts.Family;
-using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Domain.Tasks;
@@ -17,15 +17,18 @@ public sealed class GetMemberActivityQueryHandler
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
     private readonly IResponsibilityAreaReader _areas;
+    private readonly ICalendarPlanReader _plans;
 
     public GetMemberActivityQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
-        IResponsibilityAreaReader areas)
+        IResponsibilityAreaReader areas,
+        ICalendarPlanReader plans)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _areas = areas;
+        _plans = plans;
     }
 
     public async Task<MemberActivityResponse> Handle(
@@ -54,20 +57,15 @@ public sealed class GetMemberActivityQueryHandler
             throw new FamilyException(FamilyErrorCode.AccessDenied, "Member not found in this family.");
 
         // Calendar events where member is a participant (load all, filter in-memory)
-        var allFamilyEvents = await _dbContext.Set<CalendarEvent>()
-            .AsNoTracking()
-            .Where(e => e.FamilyId == familyId)
-            .OrderBy(e => e.Time.Date)
-            .ThenBy(e => e.Time.Time)
-            .ToListAsync(cancellationToken);
+        var allFamilyEvents = await _plans.GetPlansAsync(query.FamilyId, cancellationToken);
 
         var memberEvents = allFamilyEvents
-            .Where(e => e.ParticipantIds.Any(p => p.Value == memberId.Value))
+            .Where(e => e.ParticipantIds.Any(p => p == memberId.Value))
             .Select(e =>
             {
-                var (date, time, endDate, endTime) = TemporalParser.FormatEventTime(e.Time);
+                var (date, time, endDate, endTime) = e.Format();
                 return new MemberCalendarActivity(
-                    e.Id.Value, e.Title.Value, date, time, endDate, endTime, e.Status.ToString());
+                    e.Id, e.Title, date, time, endDate, endTime, e.Status);
             })
             .ToList();
 

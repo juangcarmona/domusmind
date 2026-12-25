@@ -3,6 +3,7 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Inbox;
 using DomusMind.Modules.Lists;
@@ -17,7 +18,6 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Persistence;
-using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Api.Telemetry;
 using DomusMind.Api.Auth;
@@ -26,7 +26,6 @@ using DomusMind.Mcp.DependencyInjection;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -86,6 +85,8 @@ builder.Services.AddLanguagesModule();
 builder.Services.AddInboxInterpretation();
 builder.Services.AddInboxHandlers();
 builder.Services.AddInboxPersistence(builder.Configuration);
+builder.Services.AddCalendarHandlers(builder.Configuration);
+builder.Services.AddCalendarPersistence(builder.Configuration);
 builder.Services.AddListsHandlers();
 builder.Services.AddListsPersistence(builder.Configuration);
 builder.Services.AddHouseholdAssetsModule();
@@ -113,7 +114,7 @@ builder.AddApplicationTelemetry();
 var app = builder.Build();
 
 // Validate provider secrets before database migrations can modify existing token material.
-_ = app.Services.GetRequiredService<IOptions<MicrosoftGraphOptions>>().Value;
+CalendarModule.ValidateIntegrationOptions(app.Services);
 app.Logger.LogInformation(
     "DomusMind version {Version} (commit {Commit}) starting",
     builder.Configuration["DOMUSMIND_VERSION"] ?? "unknown",
@@ -157,6 +158,7 @@ app.MapLanguagesEndpoints();
 app.MapDocumentsEndpoints();
 app.MapInboxEndpoints();
 app.MapListsEndpoints();
+app.MapCalendarEndpoints();
 app.MapHouseholdAssetsEndpoints();
 app.MapResponsibilitiesEndpoints();
 app.MapPlatformEndpoints();
@@ -179,6 +181,7 @@ await DomusMind.Modules.Documents.DocumentsModule.MigrateDocumentsAsync(app.Serv
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 await InboxModule.MigrateInboxAsync(app.Services, CancellationToken.None);
 await ListsModule.MigrateListsAsync(app.Services, CancellationToken.None);
+await CalendarModule.MigrateCalendarAsync(app.Services, CancellationToken.None);
 await ResponsibilitiesModule.MigrateResponsibilitiesAsync(app.Services, CancellationToken.None);
 await SetupModule.MigrateSetupAsync(app.Services, CancellationToken.None);
 await OperationModule.MigrateOperationAsync(app.Services, CancellationToken.None);

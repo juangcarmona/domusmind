@@ -1,4 +1,3 @@
-using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Tasks.ValueObjects;
 
 namespace DomusMind.Application.Temporal;
@@ -12,50 +11,6 @@ internal static class TemporalParser
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string TimeFormat = "HH:mm";
-
-    // ── EventTime ──────────────────────────────────────────────────────────────
-
-    public static EventTime ParseEventTime(
-        string date,
-        string? time,
-        string? endDate,
-        string? endTime)
-    {
-        var parsedDate = ParseDate(date, nameof(date));
-
-        if (time is null)
-        {
-            // Date-only: either a single day or a multi-day range (no time component).
-            if (endDate is not null)
-            {
-                var parsedDayEndDate = ParseDate(endDate, nameof(endDate));
-                return EventTime.DayRange(parsedDate, parsedDayEndDate);
-            }
-            return EventTime.Day(parsedDate);
-        }
-
-        var parsedTime = ParseTime(time, nameof(time));
-
-        if (endDate is null)
-            return EventTime.Moment(parsedDate, parsedTime);
-
-        var parsedEndDate = ParseDate(endDate, nameof(endDate));
-        var parsedEndTime = endTime is not null
-            ? ParseTime(endTime, nameof(endTime))
-            : throw new ArgumentException("EndTime is required when EndDate is provided.", nameof(endTime));
-
-        return EventTime.Range(parsedDate, parsedTime, parsedEndDate, parsedEndTime);
-    }
-
-    public static (string Date, string? Time, string? EndDate, string? EndTime) FormatEventTime(EventTime eventTime)
-    {
-        var date = eventTime.Date.ToString(DateFormat);
-        var time = eventTime.Time.HasValue ? eventTime.Time.Value.ToString(TimeFormat) : null;
-        var endDate = eventTime.EndDate.HasValue ? eventTime.EndDate.Value.ToString(DateFormat) : null;
-        var endTime = eventTime.EndTime.HasValue ? eventTime.EndTime.Value.ToString(TimeFormat) : null;
-
-        return (date, time, endDate, endTime);
-    }
 
     // ── TaskSchedule ───────────────────────────────────────────────────────────
 
