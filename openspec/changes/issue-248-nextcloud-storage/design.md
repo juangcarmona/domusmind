@@ -15,6 +15,14 @@ Nextcloud documentation was read on 25 December 2026. Where a page is silent, th
 - Registration saves bytes, then commits the aggregate, then queues indexing; the creation request id already makes a repeated registration idempotent.
 - Telegram imports, group answers, the synopsis and index workers call the storage port directly.
 
+## Resolved owner decisions (25 December 2026)
+
+1. Web upload and DomusMind-side sharing stay during the transition, in the managed area.
+2. Public link, e-mail, federated and Talk shares are not used.
+3. The technical account carries out a member's save, move or rename when the computed audience allows it.
+4. Nextcloud's default trash and version retention applies and is documented.
+5. Capacity is an operator input in the private infrastructure repository.
+
 ## Fixed by the owner
 
 Nextcloud holds the files and who can open them. DomusMind keeps identity, relationships, audience, revisions and processing state. No migration, private volume retired, empty start. Backups are encrypted and versioned and cover Nextcloud data, database and configuration, the DomusMind databases and the removals ledger, restored separately, with the copy going to the second home over the private network.
@@ -36,13 +44,13 @@ Nextcloud holds the files and who can open them. DomusMind keeps identity, relat
 
 | Option | Evidence | Verdict |
 | --- | --- | --- |
-| A. One technical account; DomusMind checks the member's right itself | The account owns a managed area and receives known-folder shares. Nextcloud has no documented call that returns another user's effective rights; the account only sees its own `oc:permissions` | Recommended for reads, intake and managed writes. Rights of a member are computed from shares (question 3) |
-| B. Per-member app passwords through Login flow v2 | The member opens a login URL, approves, and the client receives an app password once; the member can revoke it. The page does not say whether it works for accounts that only use single sign-on. ([Login flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html), [device passwords](https://docs.nextcloud.com/server/latest/user_manual/en/session_management.html)) | Gives Nextcloud's own answer, but asks every member to link an account, which FR-DOCUMENTS-ONE-ACCOUNT says to avoid, and needs a secret per member. Product decision: owner question 3 |
+| A. One technical account; DomusMind checks the member's right itself | The account owns a managed area and receives known-folder shares. Nextcloud has no documented call that returns another user's effective rights; the account only sees its own `oc:permissions` | Chosen by the owner for reads, intake, managed writes and a member's save, move or rename. Rights of a member are computed from shares (question 3) |
+| B. Per-member app passwords through Login flow v2 | The member opens a login URL, approves, and the client receives an app password once; the member can revoke it. The page does not say whether it works for accounts that only use single sign-on. ([Login flow v2](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/LoginFlow/index.html), [device passwords](https://docs.nextcloud.com/server/latest/user_manual/en/session_management.html)) | Gives Nextcloud's own answer, but asks every member to link an account, which FR-DOCUMENTS-ONE-ACCOUNT says to avoid, and needs a secret per member. Not chosen: the owner decided on the technical account |
 | C. The member's own single sign-on token | `user_oidc` validates bearer tokens for API calls; the page does not say whether WebDAV is covered, whether tokens from another client are accepted, or anything about token exchange. Background work has no member token. ([user_oidc](https://github.com/nextcloud/user_oidc)) | Not recommended before a spike proves each of those points |
 
 **Recommendation: A.** The technical account is a regular account, not an administrator. It is a group administrator only of the family groups that must be expanded (the Provisioning API lets group administrators query the groups they manage, [overview](https://docs.nextcloud.com/server/latest/admin_manual/configuration_user/user_provisioning_api.html)). Its app password is a deployment secret, rotated by creating a new one before deleting the old. DomusMind maps a member to a Nextcloud user through the same stable identity claim that [ADR-0013](../../../docs/architecture/09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) binds, configured as the user id mapping of `user_oidc`; slice 6 verifies the mapping with a test user rather than computing the identifier.
 
-Acting for a member is limited, in this change, to saving into the managed area and into a known folder where the technical account has the right and the computed audience gives the member `create`. Move, rename and delete of files owned by members stay out until owner question 3 is answered, because the technical account cannot hold rights on a member's personal files that the member did not give.
+Owner decision 3 applies: the technical account saves, moves or renames for a member only when the computed audience gives that member the right (`create` to save, `update` to rename or move) and the technical account holds the same right through a share. If either is missing, or the audience is unconfirmed, the request is refused and says why. The change must also be one the member confirms first (BR-DOCUMENT-FILE-CHANGES-CONFIRMED) and a move that changes who can open the file is announced before the confirmation. Deleting on request is not covered by the decision and stays out.
 
 ## Question 3: how Nextcloud permissions map to the DomusMind audience
 
@@ -58,7 +66,7 @@ The OCS Share API gives type (user, group, circle, public link, e-mail, federate
 
 1. A member's audience on a file is the union of the owner, the shares on the file and on each ancestor, with groups expanded to their current members. A share only adds readers, so nesting cannot narrow access; a deny can only come from Team folder rules.
 2. Rights are the permission bits of the share. `create` is needed to save into a folder.
-3. Any share type that is not a user or a group, any attribute that blocks download, any Team folder rule that DomusMind cannot evaluate, and any error leave the audience unconfirmed. Unconfirmed means not used, and the screen says so.
+3. Public link, e-mail, federated and Talk shares are ignored as decided by the owner: a file whose audience includes one is not used. Any other share type that is not a user or a group, any attribute that blocks download, any Team folder rule that DomusMind cannot evaluate, and any error leave the audience unconfirmed. Unconfirmed means not used, and the screen says so.
 4. The snapshot carries a version and the revision of the file it was computed for; the live check on use compares both.
 5. For the managed area, the chosen readers are written as read-only user shares and read back; a difference between the written and the read set is an error, not a repair.
 
@@ -91,6 +99,10 @@ A file that disappears, enters the trash, leaves the known folders or loses its 
 ## Backup and restore
 
 The five sets are Nextcloud data, its database, its configuration, the DomusMind databases (core and agents) and the removals ledger on its own cluster. Backups are encrypted and versioned. The copy goes to the second home over the private network, and the keys are outside both machines ([QR-DOCUMENTS-RECOVERY](../../../docs/product/model/requirements/quality/qr-documents-recovery.md)). Restore order: ledger untouched, DomusMind databases, Nextcloud, then the scan, then Documents reads open. A backup of Nextcloud and one of DomusMind taken at different moments are inconsistent by design, and the scan is what makes that safe. Host-specific data stays in the private infrastructure repository.
+
+## Retention
+
+Trash and old versions follow Nextcloud's defaults (decision 4). Slice 8 writes the effective values of the pinned version into the deployment view, and the backup size estimate counts them. An older restore never exposes a trashed or older version as current, because the scan decides what is present.
 
 ## Malware scanning
 

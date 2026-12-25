@@ -17,11 +17,21 @@ The owner decided on 23 December 2026 that Nextcloud holds the family's files an
 
 Today `IDocumentStorage` is synchronous for reads, owns a local directory and also carries the deletion ledger and the access snapshots, which sit in a separate volume. A restore of the Documents database cannot be trusted alone: the product requires that a restored backup never brings back a document whose file is gone or no longer shared. Nextcloud has no documented call that answers "may member X open file F" for a third party, its change notifications are best effort, and the product forbids a second set of file permissions in DomusMind.
 
+## Owner answers of 25 December 2026
+
+The owner answered the product questions of the refinement. They are inputs to this record, which stays Proposed until the owner accepts it separately.
+
+1. Web upload and DomusMind-side sharing stay during the transition, in the managed area.
+2. A file shared by public link, e-mail, federation or Talk is not used.
+3. The technical account may carry out a member's save, move or rename when the computed audience allows it.
+4. Nextcloud's default retention of the trash and of old versions applies and is written down in the deployment view.
+5. The capacity budget is an operator input held in the private infrastructure repository.
+
 ## Decision
 
 1. **One storage port, asynchronous, with two adapters.** `IFileStore` in `DomusMind.Modules.Documents.Contracts` stages, promotes, opens, moves and deletes a file and reports its provider identity. The production adapter speaks WebDAV and the OCS Share API to Nextcloud. An in-memory adapter serves tests. The local volume adapter is deleted with the volume; nothing in production writes originals to a local directory.
 2. **A provider file is identified by the instance, the file id and the revision.** The identity is `oc:fileid`; the revision is the pair of `getetag` and a SHA-256 that DomusMind computed or verified. A document keeps its own id and gains a provider reference. Two files with identical content are two documents: no deduplication across people or folders.
-3. **One technical account, never a member's credential.** DomusMind reaches Nextcloud as a dedicated account with an app password held as a secret of the deployment. It owns a managed area and receives known-folder shares. It is not an administrator; it is a group administrator only of the family groups it must expand. No member credential is stored, requested or used in this decision.
+3. **One technical account, never a member's credential.** DomusMind reaches Nextcloud as a dedicated account with an app password held as a secret of the deployment. It owns a managed area and receives known-folder shares. It is not an administrator; it is a group administrator only of the family groups it must expand. No member credential is stored, requested or used in this decision. It may save, move or rename a file for a member only when the computed audience gives that member the right (`create` to save, `update` to rename or move) and the account itself holds that right through a share.
 4. **The audience is a derived, versioned snapshot of what Nextcloud says,** never an editable DomusMind record. For a managed document DomusMind writes the shares through the OCS Share API as the owner and then reads them back. For a known folder it reads the shares, including nested and group shares, and expands groups. A share type that cannot be resolved to members (public link, email, federated, Talk, an unknown type) makes the audience unconfirmed. An unconfirmed audience is never used, as BR-DOCUMENT-WHO-MAY-ASK requires.
 5. **A document is confirmed live when it is used.** Before a document supports an answer, a citation or a download, the core checks with Nextcloud that the file id still exists at the expected revision and that the audience still contains the asking people. If Nextcloud does not answer, the document is not used and the answer says the files are unavailable. The snapshot only narrows lists and searches.
 6. **Change is detected by reconciliation, with notifications as hints.** A scheduled scan of the known roots and the managed area, by file id, etag and shares, is the authority. The `webhook_listeners` app may trigger an early targeted check; `notify_push` is not used. A hint is never believed without a check, and a missing hint costs only delay. The scan also runs at every start and after every restore, and reads of Documents stay closed until it has finished once.
@@ -42,7 +52,8 @@ Today `IDocumentStorage` is synchronous for reads, owns a local directory and al
 - The port, the adapter and the ledger move are three separate, testable changes; no behaviour changes until the cutover slice.
 - Documents reads cost one or two Nextcloud calls per used document. The slice measures this at household volume and fixes a budget.
 - Computed audience can differ from Nextcloud's own evaluation (ACL denies, nested shares, attributes). A qualification suite against a real Nextcloud pins each case, and unknown cases fail closed.
-- Acting as a member (move, rename, delete on request) is limited to what the technical account may do and what the computed audience allows; letting the bot change files owned by members needs the owner's answer on credentials.
+- Acting for a member (save, move, rename) is limited to what the technical account holds and what the computed audience allows. Deleting on request is not covered by the owner's answer and stays out.
+- Nextcloud's default retention of trash and versions applies; the backup copies both, so they count in its size.
 - The cutover is empty by decision: the private volume is retired and no document is migrated.
 - A Nextcloud outage makes documents unavailable, not stale. Everything else in DomusMind keeps working.
 

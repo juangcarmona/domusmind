@@ -20,15 +20,17 @@ Impacted product artifacts, all read in full, with neighbours checked through `p
 <!-- pdac:cite id="QR-DOCUMENTS-RECOVERY" digest="sha256:b501f0f1eb2a0a10044df2d8863e75d1a60a6e8ddece0c5ab96b4a84ce8c7b56" -->
 <!-- pdac:cite id="QR-DOCUMENTS-FILE-SAFETY" digest="sha256:a1f1bf61f45874e5b3ceb7485627d985cc08be07fa8e331eeae52049973cbbd0" -->
 
-Left out after checking: `FR-DOCUMENTS-ORGANIZE-ON-REQUEST` (acting on members' files is deferred, see the owner questions) and `UC-DOCUMENTS-CHOOSE-FOLDERS` (the screen to choose known folders belongs to the Documents refinement, #438).
+<!-- pdac:cite id="FR-DOCUMENTS-ORGANIZE-ON-REQUEST" digest="sha256:319a8e84f7406a15965038251b4dc94e45c1c579c4a0e71e9f84b03119da19d1" -->
+
+Save, move and rename on request are in scope (slice 9); delete on request is not. Left out after checking: `UC-DOCUMENTS-CHOOSE-FOLDERS` (the screen to choose known folders belongs to the Documents refinement, #438).
 
 ## Product definition drift
 
 The accepted model describes the end state: known folders chosen in Nextcloud, no upload from the Documents screen, audience that only Nextcloud decides. The running Documents module has web upload, DomusMind-owned readers and a local volume. This change reaches the end state in two steps: a managed area that replaces the volume and keeps the current screen (slices 1 to 6), then detection of change in Nextcloud (slice 7). Known folders and removal of the upload button are not in this change.
 
-<!-- pdac-drift ids="FR-DOCUMENTS-SCREEN, BR-DOCUMENT-WHO-MAY-ASK" summary="The model forbids upload and DomusMind-owned sharing on the Documents screen; the managed area keeps both, with sharing stored in Nextcloud, until known folders exist. Owner question 1." -->
+<!-- pdac-drift ids="FR-DOCUMENTS-SCREEN, BR-DOCUMENT-WHO-MAY-ASK" summary="The model forbids upload and DomusMind-owned sharing on the Documents screen; the managed area keeps both, with sharing stored in Nextcloud, until known folders exist. Resolved on 25 December 2026: keep during the transition." -->
 
-No Product Change is needed for slices 1 to 8. Owner questions 3 and 4 would need one if answered in the other direction.
+No Product Change is needed: the owner chose the technical account, so FR-DOCUMENTS-ONE-ACCOUNT stays as written.
 
 ## What changes
 
@@ -47,10 +49,13 @@ Document ids, revisions and citations; the 10 MiB per file and 100 MiB per house
 
 - `document-storage` (new): storage in Nextcloud, provider identity, intake, audience, change detection, outage, backup.
 
-## Owner questions
+## Resolved owner decisions (25 December 2026)
 
-1. Keep web upload and DomusMind-side sharing during the transition (recommended), or make known folders a precondition of the cutover?
-2. A file shared by public link, e-mail, federation or Talk: not confirmable, so not used (recommended), or treated as the whole household?
-3. May a member's request to save, move or rename a file be carried out by the technical account when the computed audience allows it (recommended), or must each member grant DomusMind access once in Nextcloud (a Product Change to FR-DOCUMENTS-ONE-ACCOUNT)?
-4. How long must Nextcloud keep trash and old versions? Recommended: its defaults, written down, with the retention counted in the backup size.
-5. What capacity does the first budget assume? The proposal discussed 80 GiB, conditional on measured space at both homes; the figures themselves stay in the private infrastructure repository.
+1. Web upload and DomusMind-side sharing stay during the transition.
+2. Files shared by public link, e-mail, federation or Talk are not used.
+3. The technical account may carry out a member's save, move or rename when the computed audience allows it.
+4. Nextcloud's default trash and version retention applies, and is written down.
+
+## Operator input
+
+Capacity (the first budget discussed was 80 GiB, conditional on measured space at both homes) is an input from the operator, held in the private infrastructure repository.
