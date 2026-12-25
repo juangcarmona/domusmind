@@ -7,9 +7,9 @@
 This specification covers web Chats; the separate [Telegram specification](../telegram/spec.md) governs external group invocations and publications. Web Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
 
 <!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
-<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:2202944c0ede90363e4e2c091c408d3e0d8229e748bb56939d47579ac5f46318" -->
+<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:9954626c74011f96b4129073b401a4b0cc83f95b66c2b8eddae9bd6b31434fce" -->
 <!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:38f6565f9927a43bcd3c6da52be95191a64d5421fdaecd8429c2e9eaacadda4c" -->
-<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:8db4bfbdfe4527ccf64f2b791163fd563787dac8d098766655eba3f8816d13a7" -->
+<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:260d7b76f983b758021a5159b367a63db057b994c5e3f31be456888cdd5319fa" -->
 <!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd" -->
 <!-- pdac-drift ids="BC-CHATS, TERM-CHAT-THREAD, TERM-CHAT-MESSAGE, TERM-ASSISTANT-RESPONSE" summary="Purpose describes shared conversations between members and an optional `@dm` assistant; the model makes each thread a private conversation between one member and the agents (#439)" -->
 
@@ -88,8 +88,6 @@ Chats SHALL invoke the assistant only when a member message begins with an expli
 - GIVEN the selected assistant provider is outside the deployment
 - WHEN the member opens Chats
 - THEN the surface identifies that assistant questions and their household context are sent to that provider
-
-
 
 ### Requirement: Configure provider targets and disclose routing
 

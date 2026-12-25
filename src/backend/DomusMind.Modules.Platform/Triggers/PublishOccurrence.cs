@@ -41,6 +41,7 @@ internal static class PublishOccurrence
             if (!granted) return CallResult<PublicationResult>.Failed(CallStatus.Forbidden);
 
             var key = $"trigger-occurrence:{occurrence.Id.Value:N}";
+            if (await AudienceOf(occurrence, cancellationToken) is not { } audience) return CallResult<PublicationResult>.Failed(CallStatus.NotFound);
             switch (occurrence.Delivery)
             {
                 case OccurrenceDeliveries.Delivered:
@@ -48,7 +49,7 @@ internal static class PublishOccurrence
                 case OccurrenceDeliveries.Claimed:
                     return CallResult<PublicationResult>.Failed(CallStatus.Conflict);
                 case OccurrenceDeliveries.Uncertain:
-                    switch (await CheckAsync(occurrence.HouseholdId, key, cancellationToken))
+                    switch (await CheckAsync(occurrence.HouseholdId, key, audience, cancellationToken))
                     {
                         case DeliveryCheck.Delivered:
                             return await SaveAsync(occurrence, OccurrenceDeliveries.Delivered, "found_by_check", cancellationToken);
@@ -67,7 +68,7 @@ internal static class PublishOccurrence
                 return CallResult<PublicationResult>.Failed(CallStatus.Forbidden);
             }
 
-            var report = await SendAsync(occurrence, key, cancellationToken);
+            var report = await SendAsync(occurrence, key, audience, cancellationToken);
             return await SaveAsync(occurrence, report.Outcome switch
             {
                 DeliveryOutcome.Delivered => OccurrenceDeliveries.Delivered,
@@ -84,11 +85,22 @@ internal static class PublishOccurrence
             return trigger is null || trigger.State == TriggerStates.Removed ? null : trigger.PublicationGranted;
         }
 
-        private async Task<DeliveryCheck> CheckAsync(Guid household, string key, CancellationToken cancellationToken)
+        /// <summary>
+        /// An operator-only job has no family audience and no personal agent, so its result reaches only the member who created the
+        /// trigger (BR-TRIGGER-IS-NOT-PUBLICATION). Neither the person who publishes nor a later owner changes that.
+        /// </summary>
+        private async Task<PublicationAudience?> AudienceOf(TriggerOccurrence occurrence, CancellationToken cancellationToken)
+        {
+            var creator = await db.WorkTriggers.AsNoTracking().Where(t => t.Id == occurrence.TriggerId)
+                .Select(t => (Guid?)t.CreatedBy).SingleOrDefaultAsync(cancellationToken);
+            return creator is { } user ? new PublicationAudience(user, TriggerRunPayload.AgentName) : null;
+        }
+
+        private async Task<DeliveryCheck> CheckAsync(Guid household, string key, PublicationAudience audience, CancellationToken cancellationToken)
         {
             try
             {
-                return await sink.CheckAsync(household, key, cancellationToken);
+                return await sink.CheckAsync(household, key, audience, cancellationToken);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -96,11 +108,11 @@ internal static class PublishOccurrence
             }
         }
 
-        private async Task<DeliveryReport> SendAsync(TriggerOccurrence occurrence, string key, CancellationToken cancellationToken)
+        private async Task<DeliveryReport> SendAsync(TriggerOccurrence occurrence, string key, PublicationAudience audience, CancellationToken cancellationToken)
         {
             try
             {
-                return await sink.SendAsync(occurrence.HouseholdId, key, occurrence.Draft!, cancellationToken);
+                return await sink.SendAsync(occurrence.HouseholdId, key, occurrence.Draft!, audience, cancellationToken);
             }
             catch (Exception exception)
             {

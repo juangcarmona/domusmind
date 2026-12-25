@@ -267,7 +267,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 3. `OccurrenceRunner` locks the pending occurrence, re-checks the trigger state and definition revision, the owner's household membership and the grants, reads the source, and checks again. It records `not_allowed`, `source_unavailable` or `nothing_new` (no work, no model), or enqueues one `trigger-run` item (key `trigger-occurrence:<id>`, `local_only`, no requester) in the same transaction.
 4. The agents host claims the item like any other work. `AgentAuthority` derives a principal with no member and no tool, so the host receives no tools. The host completes it with a summary.
 5. `OccurrenceCompletion` reads the item. A completed run keeps the answer as a draft if the grants still stand and, for scheduled and retried runs, moves the last summarised version. A failed, expired or cancelled item is `did_not_run` with the queue's code as cause.
-6. Publishing is a person's request on one occurrence: it needs the publication grant, is claimed with a revision check, sent at most once, and an uncertain result is checked first.
+6. Publishing is a person's request on one occurrence: it needs the publication grant, is claimed with a revision check, sent at most once, and an uncertain result is checked first. The audience of an operator-only job is the member who created the trigger, whoever publishes or owns it now. The sink sends to each channel with the same delivery key. The internal chat channel asks Chats to write the result into that member's Notices thread, which Chats creates the first time (derived identifiers make the key the once-only rule), signed by the agent that ran the job. There is no Telegram channel for operator-only results: private Telegram conversations cannot yet be linked to one person.
 
 ### Failure behaviour
 
@@ -277,7 +277,7 @@ A trigger decides when one supported job starts ([ADR-0018](../09-architecture-d
 - **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
 - **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40" -->
 
 ## Governed skill change (issue #449)
 
