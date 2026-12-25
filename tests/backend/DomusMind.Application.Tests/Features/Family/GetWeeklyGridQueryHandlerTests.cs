@@ -32,7 +32,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
         => new(db, auth ?? new StubFamilyTimelineAuthorizationService(),
-            TestLists.Reader(db), new ResponsibilityAreaReader(db.Areas()),
+            TestLists.Reader(db), db.TaskReader(), new ResponsibilityAreaReader(db.Areas()),
             TestCalendar.Plans(db), TestCalendar.Entries(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId Id, string Name)[] members)
@@ -152,8 +152,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -171,8 +170,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -192,8 +190,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (memberId, "Alice")));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -218,8 +215,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var weekStart = new DateOnly(2026, 3, 16);
         var eventDate = weekStart.AddDays(2); // Wednesday
         TestCalendar.Add(db, MakeEvent(familyId, "School Run", eventDate, new TimeOnly(9, 0), memberId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -283,9 +279,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             UpdatedAtUtc = now,
         });
 
-        await db.SaveChangesAsync();
-
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -312,8 +306,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var weekStart = new DateOnly(2026, 3, 16);
         var outsideEvent = weekStart.AddDays(8); // beyond the window
         TestCalendar.Add(db, MakeEvent(familyId, "Future Event", outsideEvent, null, memberId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -335,9 +328,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         var weekStart = new DateOnly(2026, 3, 16);
         var dueDate = weekStart.AddDays(1); // Tuesday
-        db.Set<HouseholdTask>().Add(MakeTask(familyId, "Take out bins", dueDate, memberId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(MakeTask(familyId, "Take out bins", dueDate, memberId));
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -358,9 +350,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         var weekStart = new DateOnly(2026, 3, 16);
         var pastTask = weekStart.AddDays(-1); // before the window
-        db.Set<HouseholdTask>().Add(MakeTask(familyId, "Old task", pastTask, memberId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(MakeTask(familyId, "Old task", pastTask, memberId));
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -386,8 +377,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         list.AddItem(itemId, ListItemName.Create("Permission slip"), null, null, DateTime.UtcNow);
         list.SetItemTemporal(itemId, dueDate, null, null, DateTime.UtcNow);
         TestLists.Add(db, list);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
         var result = await handler.Handle(
@@ -429,8 +419,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         repeatOnlyList.SetItemTemporal(repeatItemId, null, null, "Weekly:4", DateTime.UtcNow);
 
         TestLists.Add(db, reminderList, repeatOnlyList);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
         var result = await handler.Handle(
@@ -462,8 +451,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         list.ToggleItem(itemId, null, DateTime.UtcNow);
 
         TestLists.Add(db, list);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
         var result = await handler.Handle(
@@ -483,9 +471,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (memberId, "Alice")));
-        db.Set<Routine>().Add(MakeRoutine(familyId, "Morning Walk"));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(MakeRoutine(familyId, "Morning Walk"));
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -504,8 +491,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = new DateOnly(2026, 3, 16);
@@ -524,8 +510,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (memberId, "Fred")));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -560,9 +545,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineSchedule.Weekly(new[] { DayOfWeek.Wednesday }),
             new[] { memberId },
             DateTime.UtcNow);
-        db.Set<Routine>().Add(wednesdayRoutine);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(wednesdayRoutine);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         // Week of Monday 16 March 2026 - Wednesday is 18 March
@@ -587,8 +571,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (memberId, "Bob")));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -617,9 +600,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday }),
             null,
             DateTime.UtcNow);
-        db.Set<Routine>().Add(routine);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(routine);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = new DateOnly(2026, 3, 16); // Monday
@@ -659,9 +641,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
                 new TimeOnly(8, 30)),
             null,
             DateTime.UtcNow);
-        db.Set<Routine>().Add(householdRoutine);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(householdRoutine);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = new DateOnly(2026, 3, 16); // Week: Mon 16 – Sun 22 March
@@ -711,8 +692,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         family.ClearDomainEvents();
         db.Set<Domain.Family.Family>().Add(family);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = new DateOnly(2026, 3, 16);
@@ -741,8 +721,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         family.ClearDomainEvents();
         db.Set<Domain.Family.Family>().Add(family);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var weekStart = new DateOnly(2026, 3, 16);
@@ -833,8 +812,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var connectionId = ExternalCalendarConnectionId.New();
         var conn = MakeConnection(connectionId, familyId, memberId, now);
         TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(conn);
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 
@@ -867,8 +845,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var entryDate = weekStart.AddDays(2); // Wednesday
         TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Dentist"));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 
@@ -916,9 +893,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(bobConn);
         TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(bobFeed);
 
-        await db.SaveChangesAsync();
-
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -960,8 +935,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var entryDate = weekStart.AddDays(1);
         TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Hidden Event"));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 
@@ -995,8 +969,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var entryDate = weekStart.AddDays(1);
         TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Unselected Feed Event"));
-        await db.SaveChangesAsync();
-        await TestCalendar.For(db).SaveChangesAsync();
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 

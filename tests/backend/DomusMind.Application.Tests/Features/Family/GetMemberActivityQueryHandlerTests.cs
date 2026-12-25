@@ -28,7 +28,7 @@ public sealed class GetMemberActivityQueryHandlerTests
     private static GetMemberActivityQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()), TestCalendar.Plans(db));
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()), db.TaskReader(), TestCalendar.Plans(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string memberName = "Alice")
     {
@@ -84,7 +84,7 @@ public sealed class GetMemberActivityQueryHandlerTests
             DateTime.UtcNow);
         evt.AddParticipant(memberId);
         TestCalendar.Add(db, evt);
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -112,8 +112,8 @@ public sealed class GetMemberActivityQueryHandlerTests
             DateTime.UtcNow);
         task.Assign(memberId);
         task.ClearDomainEvents();
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -140,7 +140,7 @@ public sealed class GetMemberActivityQueryHandlerTests
         domain.ClearDomainEvents();
         db.Areas().Areas.Add(domain);
         await db.Areas().SaveChangesAsync();
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -159,7 +159,7 @@ public sealed class GetMemberActivityQueryHandlerTests
         var memberId = MemberId.New();
 
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, memberId));
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(

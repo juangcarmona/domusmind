@@ -1,13 +1,12 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.DeleteRoutine;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.DeleteRoutine;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.Events;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,8 +14,8 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class DeleteRoutineCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
@@ -35,14 +34,14 @@ public sealed class DeleteRoutineCommandHandlerTests
         await db.SaveChangesAsync();
         routine.ClearDomainEvents();
         var handler = new DeleteRoutineCommandHandler(
-            db, new EventLogWriter(db), new StubTasksAuthorizationService());
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService());
 
         var result = await handler.Handle(
             new DeleteRoutineCommand(routine.Id.Value, Guid.NewGuid()), CancellationToken.None);
 
         result.RoutineId.Should().Be(routine.Id.Value);
         (await db.Set<Routine>().AnyAsync(r => r.Id == routine.Id)).Should().BeFalse();
-        db.EventLog.Should().Contain(e => e.EventType == nameof(RoutineDeleted));
+        db.EventLog().Should().Contain(e => e.EventType == nameof(RoutineDeleted));
     }
 
     [Fact]
@@ -53,7 +52,7 @@ public sealed class DeleteRoutineCommandHandlerTests
         db.Set<Routine>().Add(routine);
         await db.SaveChangesAsync();
         var handler = new DeleteRoutineCommandHandler(
-            db, new EventLogWriter(db), new StubTasksAuthorizationService { CanAccess = false });
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService { CanAccess = false });
 
         var act = () => handler.Handle(
             new DeleteRoutineCommand(routine.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -61,6 +60,6 @@ public sealed class DeleteRoutineCommandHandlerTests
         await act.Should().ThrowAsync<TasksException>()
             .Where(e => e.Code == TasksErrorCode.AccessDenied);
         (await db.Set<Routine>().AnyAsync(r => r.Id == routine.Id)).Should().BeTrue();
-        db.EventLog.Should().BeEmpty();
+        db.EventLog().Should().BeEmpty();
     }
 }

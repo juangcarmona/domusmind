@@ -47,7 +47,7 @@ DMARCH002 is reported at the start of the first source file of the assembly, so 
 
 The `Platform` and `ModelGateway` modules (and the `Languages` module above) were born as module assemblies, so they are not in the baseline file: `PlatformModuleTests` and `ModelGatewayModuleTests` assert that each scan finds files and that the module maps only its own schema, and `AgentsHostTests` asserts that the agents host references only `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`.
 
-Moved: `Languages`, `Setup`, `HouseholdAssets`, `Inbox`, `Responsibilities`, `Documents`, `Lists`, `MealPlanning`, `Calendar`. New modules, never in the baseline: `Operation`, `Platform`, `ModelGateway`, `Knowledge`, `Removals`. Not yet moved, per the baseline file: `Auth`, `Chats`, `Family`, `Tasks`.
+Moved: `Languages`, `Setup`, `HouseholdAssets`, `Inbox`, `Responsibilities`, `Documents`, `Lists`, `MealPlanning`, `Tasks`, `Calendar`. New modules, never in the baseline: `Operation`, `Platform`, `ModelGateway`, `Knowledge`, `Removals`. Not yet moved, per the baseline file: `Auth`, `Chats`, `Family`.
 
 Each module issue enables the module-scoped rules by moving the module into its own assembly and removing its line from the baseline file. There is no rule deadline.
 

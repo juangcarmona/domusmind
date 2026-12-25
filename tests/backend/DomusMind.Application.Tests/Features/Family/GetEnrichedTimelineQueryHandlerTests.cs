@@ -25,7 +25,7 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
     private static GetEnrichedTimelineQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), TestCalendar.Plans(db));
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), db.TaskReader(), TestCalendar.Plans(db));
 
     private static GetEnrichedTimelineQuery NoFilter(Guid familyId)
         => new(familyId, null, null, null, null, null, Guid.NewGuid());
@@ -68,8 +68,8 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
         task.ClearDomainEvents();
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(NoFilter(familyId.Value), CancellationToken.None);
@@ -92,7 +92,7 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
         TestCalendar.Add(db, evt);
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(NoFilter(familyId.Value), CancellationToken.None);
@@ -114,8 +114,8 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
         task.ClearDomainEvents();
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(NoFilter(familyId.Value), CancellationToken.None);
@@ -142,8 +142,8 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
 
         routine.ClearDomainEvents();
 
-        db.Set<Routine>().Add(routine);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<Routine>().Add(routine);
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 
@@ -185,9 +185,9 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
 
         routine.ClearDomainEvents();
 
-        db.Set<HouseholdTask>().Add(task);
-        db.Set<Routine>().Add(routine);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        db.Tasks().Set<Routine>().Add(routine);
+        await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
 
@@ -216,9 +216,9 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
                 HexColor.From("#3B82F6"),
                 DateTime.UtcNow);
             task.ClearDomainEvents();
-            db.Set<HouseholdTask>().Add(task);
+            db.Tasks().Set<HouseholdTask>().Add(task);
         }
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(NoFilter(familyId.Value), CancellationToken.None);

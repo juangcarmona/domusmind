@@ -1,14 +1,13 @@
-using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Tasks.CreateTask;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalExecutor(ICommandDispatcher commands, ICalendarWriter calendar, ICalendarPlanReader plans,
-    IListProposalReader lists, IListWriter listWriter)
+internal sealed class InboxProposalExecutor(ICalendarWriter calendar, ICalendarPlanReader plans,
+    IListProposalReader lists, IListWriter listWriter, ITaskCreator tasks)
     : IInboxProposalExecutor
 {
     public async Task<Guid> ExecuteAsync(InboxProposalModel proposal, Guid familyId, Guid userId,
@@ -17,9 +16,8 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, ICalend
         Guid resultId;
         if (proposal.Type == "Task")
         {
-            var result = await commands.Dispatch(new CreateTaskCommand(proposal.Title, familyId,
-                proposal.Description, proposal.DueDate, null, null, null, userId), ct);
-            resultId = result.TaskId;
+            resultId = await tasks.CreateAsync(familyId, userId, proposal.Title,
+                proposal.Description, proposal.DueDate, ct);
         }
         else if (proposal.Type == "Plan")
         {

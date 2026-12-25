@@ -1,4 +1,3 @@
-using DomusMind.Domain.Tasks.ValueObjects;
 
 namespace DomusMind.Application.Temporal;
 
@@ -12,28 +11,10 @@ internal static class TemporalParser
     private const string DateFormat = "yyyy-MM-dd";
     private const string TimeFormat = "HH:mm";
 
-    // ── TaskSchedule ───────────────────────────────────────────────────────────
+    // ── Task due date and time ─────────────────────────────────────────────────
 
-    public static TaskSchedule ParseTaskSchedule(string? dueDate, string? dueTime)
-    {
-        if (dueDate is null)
-            return TaskSchedule.NoSchedule();
-
-        var parsedDate = ParseDate(dueDate, nameof(dueDate));
-
-        if (dueTime is null)
-            return TaskSchedule.WithDueDate(parsedDate);
-
-        var parsedTime = ParseTime(dueTime, nameof(dueTime));
-        return TaskSchedule.WithDueDateTime(parsedDate, parsedTime);
-    }
-
-    public static (string? DueDate, string? DueTime) FormatTaskSchedule(TaskSchedule schedule)
-    {
-        var date = schedule.Date.HasValue ? schedule.Date.Value.ToString(DateFormat) : null;
-        var time = schedule.Time.HasValue ? schedule.Time.Value.ToString(TimeFormat) : null;
-        return (date, time);
-    }
+    public static (string? DueDate, string? DueTime) FormatTaskSchedule(DateOnly? date, TimeOnly? time)
+        => (date?.ToString(DateFormat), time?.ToString(TimeFormat));
 
     // ── Private helpers ────────────────────────────────────────────────────────
 

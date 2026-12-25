@@ -25,6 +25,8 @@
     <Project Path="src/backend/DomusMind.Modules.Responsibilities.Contracts/DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Inbox.Contracts/DomusMind.Modules.Inbox.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Inbox/DomusMind.Modules.Inbox.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Tasks.Contracts/DomusMind.Modules.Tasks.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Tasks/DomusMind.Modules.Tasks.csproj" />
     <Project Path="src/backend/DomusMind.Modules.MealPlanning/DomusMind.Modules.MealPlanning.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Setup/DomusMind.Modules.Setup.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Setup.Contracts/DomusMind.Modules.Setup.Contracts.csproj" />

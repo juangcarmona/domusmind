@@ -69,8 +69,12 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         var plan = CalendarEvent.Create(CalendarEventId.New(), family, EventTitle.Create("Cita compartida"), null,
             EventTime.Moment(Day, new TimeOnly(10, 0)), color, now);
         db.CalendarEvents.Add(plan);
-        db.Tasks.Add(HouseholdTask.Create(TaskId.New(), family, TaskTitle.Create("Tarea compartida"), null,
-            TaskSchedule.WithDueDate(Day), color, now));
+        await using (var tasks = f.OpenTasks())
+        {
+            tasks.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), family, TaskTitle.Create("Tarea compartida"), null,
+                TaskSchedule.WithDueDate(Day), color, now));
+            await tasks.SaveChangesAsync();
+        }
         var list = SharedList.Create(ListId.New(), family, ListName.Create("Compra compartida"), ListKind.Create("general"), null, null, null, now);
         var item = list.AddItem(ListItemId.New(), ListItemName.Create("Pan compartido"), null, null, now);
         list.SetItemTemporal(item.Id, Day, null, null, now); SharedListId = list.Id.Value; db.Lists.Add(list);

@@ -26,23 +26,8 @@ using DomusMind.Application.Features.Family.DisableMemberAccess;
 using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
-using DomusMind.Application.Features.Tasks.AssignTask;
-using DomusMind.Application.Features.Tasks.CancelTask;
-using DomusMind.Application.Features.Tasks.CompleteTask;
-using DomusMind.Application.Features.Tasks.CreateRoutine;
-using DomusMind.Application.Features.Tasks.DeleteRoutine;
-using DomusMind.Application.Features.Tasks.CreateTask;
-using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
-using DomusMind.Application.Features.Tasks.PauseRoutine;
-using DomusMind.Application.Features.Tasks.ReassignTask;
-using DomusMind.Application.Features.Tasks.UnassignTask;
-using DomusMind.Application.Features.Tasks.RescheduleTask;
-using DomusMind.Application.Features.Tasks.ResumeRoutine;
-using DomusMind.Application.Features.Tasks.UpdateRoutine;
 using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Family;
-using DomusMind.Application.Features.Tasks.OnAreaArchived;
-using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
@@ -114,21 +99,6 @@ public static class ApplicationServices
 
 
 
-        // Tasks slices
-        services.AddScoped<ICommandHandler<CreateTaskCommand, CreateTaskResponse>, CreateTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<AssignTaskCommand, AssignTaskResponse>, AssignTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<CompleteTaskCommand, CompleteTaskResponse>, CompleteTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<CancelTaskCommand, CancelTaskResponse>, CancelTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<RescheduleTaskCommand, RescheduleTaskResponse>, RescheduleTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateRoutineCommand, CreateRoutineResponse>, CreateRoutineCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateRoutineCommand, UpdateRoutineResponse>, UpdateRoutineCommandHandler>();
-        services.AddScoped<ICommandHandler<PauseRoutineCommand, PauseRoutineResponse>, PauseRoutineCommandHandler>();
-        services.AddScoped<ICommandHandler<ResumeRoutineCommand, ResumeRoutineResponse>, ResumeRoutineCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteRoutineCommand, DeleteRoutineResponse>, DeleteRoutineCommandHandler>();
-        services.AddScoped<ICommandHandler<ReassignTaskCommand, ReassignTaskResponse>, ReassignTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<UnassignTaskCommand, UnassignTaskResponse>, UnassignTaskCommandHandler>();
-        services.AddScoped<IQueryHandler<GetRoutinesByFamilyQuery, RoutineListResponse>, GetRoutinesByFamilyQueryHandler>();
-
 
         // Chore coordination slices (Phase 6)
 
@@ -142,7 +112,6 @@ public static class ApplicationServices
 
         // Setup slices
 
-        services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
 
         // Household asset identity, organization and lifecycle.
 

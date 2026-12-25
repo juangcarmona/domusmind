@@ -6,14 +6,13 @@ using DomusMind.Domain.Family;
 using DomusMind.Modules.HouseholdAssets.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
-using DomusMind.Domain.Tasks;
-using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas, IAssetReader assets, IHouseholdListReader listsReader,
+public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas, IAssetReader assets, IHouseholdListReader listsReader, ITaskReader taskReader,
     ICalendarPlanReader plans, IMealPlanAgendaReader meals)
 {
     private const int ScopedReadLimit = 20;
@@ -42,13 +41,12 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibil
         }
         if (capability is "Agenda" or "Tasks")
         {
-            var ids = scope.ResourceIds.Select(TaskId.From).ToArray(); var includeUndated = capability == "Tasks" && !question.HasExplicitPeriod;
-            rows.AddRange(await db.Set<HouseholdTask>().AsNoTracking().Where(x => x.FamilyId == family
-                && x.Status == HouseholdTaskStatus.Pending && (all || ids.Contains(x.Id))
-                && (includeUndated && x.Schedule.Date == null || x.Schedule.Date >= question.From && x.Schedule.Date <= question.To))
-                .OrderBy(x => x.Schedule.Date).ThenBy(x => x.Schedule.Time).ThenBy(x => x.Id).Take(limit + 1)
-                .Select(x => new TelegramReadRow(x.Id.Value, "Tarea", x.Title.Value, x.Schedule.Date, x.Schedule.Time,
-                    null, null, null, null, x.AssigneeId.HasValue ? x.AssigneeId.Value.Value : null, null)).ToListAsync(ct));
+            var includeUndated = capability == "Tasks" && !question.HasExplicitPeriod;
+            var tasks = await taskReader.ListAsync(authorization.Pairing.FamilyId, new TaskListFilter(
+                PendingOnly: true, DueFrom: question.From, DueTo: question.To, IncludeUndated: includeUndated,
+                Ids: all ? null : scope.ResourceIds.ToArray(), Order: TaskOrder.ByDueDate, Limit: limit + 1), ct);
+            rows.AddRange(tasks.Select(x => new TelegramReadRow(x.Id, "Tarea", x.Title, x.DueDate, x.DueTime,
+                null, null, null, null, x.AssigneeId, null)));
         }
         if (capability is "Agenda" or "Lists") sourceTruncated = await AddLists(rows, family, scope, question, limit, ct);
         if (capability == "Areas")
@@ -66,7 +64,7 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibil
                 null, null, null, null, null, null, null, null, null, asset.Category)));
         }
         if (householdDay)
-            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, plans, meals, family, question.From, rows, limit, ct);
+            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, plans, taskReader, meals, family, question.From, rows, limit, ct);
         var ordered = question.PendingShopping || question.ListCatalog
             ? rows.ToArray()
             : rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();

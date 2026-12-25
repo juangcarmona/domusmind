@@ -2,7 +2,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Modules.Responsibilities.Contracts;
-using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
+using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Contracts.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
@@ -127,7 +127,7 @@ public sealed class McpHouseholdReadToolsTests
     {
         var dispatcher = new HouseholdReadDispatcher();
         var routines = await DomusMindHouseholdReadTools.RoutinesGet(
-            new StubIdentityAccessor(), dispatcher,
+            new StubIdentityAccessor(), new StubRoutineQueries(),
             NullLogger<DomusMindHouseholdReadTools>.Instance, CancellationToken.None);
         var areas = await DomusMindHouseholdReadTools.AreasGet(
             new StubIdentityAccessor(), new HouseholdAreasStub(),
@@ -147,6 +147,13 @@ public sealed class McpHouseholdReadToolsTests
                 new HashSet<string>(["mcp.read"]));
             return true;
         }
+    }
+
+    private sealed class StubRoutineQueries : IRoutineQueries
+    {
+        public Task<RoutineListResponse> ListAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken)
+            => Task.FromResult(new RoutineListResponse([
+                new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]));
     }
 
     private sealed class HouseholdAreasStub : IHouseholdResponsibilityReader
@@ -178,8 +185,6 @@ public sealed class McpHouseholdReadToolsTests
             object response = query switch
             {
                 GetFamilyQuery => Family,
-                GetRoutinesByFamilyQuery => new RoutineListResponse([
-                    new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]),
                 _ => throw new InvalidOperationException($"Unsupported query: {query.GetType().Name}")
             };
             return Task.FromResult((TResponse)response);
