@@ -21,7 +21,7 @@ public sealed class McpDependencyBoundaryTests
             .ToArray();
 
         // A module's public Contracts assembly is the only way another assembly reaches the module (ADR-0023).
-        Assert.Equal(["DomusMind.Application", "DomusMind.Contracts", "DomusMind.Modules.Responsibilities.Contracts"],
+        Assert.Equal(["DomusMind.Application", "DomusMind.Contracts", "DomusMind.Modules.Calendar.Contracts", "DomusMind.Modules.Responsibilities.Contracts"],
             projectReferences);
         Assert.Equal(["ModelContextProtocol.AspNetCore"], packageReferences);
     }

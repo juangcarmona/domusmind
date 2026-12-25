@@ -157,7 +157,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await using var assetDb = f.OpenAssets();
         assetDb.Set<Asset>().AddRange(car, archived);
         await assetDb.SaveChangesAsync();
-        db.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
+        db.CalendarContext.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
         var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
             RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
             RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: []);

@@ -1,7 +1,6 @@
 # Feature folders in DomusMind.Application not yet moved to their own module assembly (ADR-0023, ADR-0024).
 # This list may only shrink: remove a line in the change that moves the module.
 Auth
-Calendar
 Chats
 Family
 MealPlanning

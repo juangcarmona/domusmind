@@ -915,7 +915,7 @@ public sealed class McpOAuthControllerTests
         public async Task AddNativeChildEventAsync(DateOnly date, TimeOnly time)
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
             var entry = Domain.Calendar.CalendarEvent.Create(CalendarEventId.New(), FamilyId.From(TestHouseholdId),
                 EventTitle.Create("Owned native DST fixture"), null, EventTime.Moment(date, time),
                 HexColor.From("#3B82F6"), createdAtUtc: DateTime.UtcNow);
@@ -927,7 +927,7 @@ public sealed class McpOAuthControllerTests
         public async Task AddImportedChildEventsAcrossMidnightAsync()
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
             var now = DateTime.UtcNow;
             var connectionId = ExternalCalendarConnectionId.New();
             var connection = ExternalCalendarConnection.Connect(connectionId, FamilyId.From(TestHouseholdId),
@@ -1023,6 +1023,12 @@ public sealed class McpOAuthControllerTests
                 IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
                 GetFamilyMembersQueryHandler>();
             builder.Services.AddScoped<IQueryHandler<GetFamilyQuery, FamilyResponse>, GetFamilyQueryHandler>();
+            builder.Services.AddDbContext<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>(options =>
+                options.UseInMemoryDatabase(databaseName + "-calendar", databaseRoot));
+            builder.Services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader,
+                DomusMind.Infrastructure.Persistence.CalendarHouseholdReader>();
+            builder.Services.AddScoped<DomusMind.Modules.Calendar.Contracts.ICalendarQueries,
+                DomusMind.Modules.Calendar.CalendarQueries>();
             builder.Services.AddScoped<IQueryHandler<GetMyFamilyQuery, FamilyResponse>, GetMyFamilyQueryHandler>();
             builder.Services.AddAntiforgery();
             builder.Services.AddDbContext<DomusMindDbContext>(options =>
@@ -1129,8 +1135,10 @@ public sealed class McpOAuthControllerTests
                         createdAtUtc: now);
                     childEvent.AddParticipant(child.Id);
                     database.Set<Domain.Family.Family>().Add(family);
-                    database.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
-                    database.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);
+                    var calendar = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
+                    calendar.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
+                    calendar.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);
+                    await calendar.SaveChangesAsync();
                 }
                 await database.SaveChangesAsync();
                 await McpOAuthSeedService.SeedClientAsync(scope.ServiceProvider, CancellationToken.None);

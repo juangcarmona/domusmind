@@ -103,8 +103,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
             null,
             now);
         familyB.AddMember(foreignMemberId, MemberName.Create("Other Member"), MemberRole.Child, now);
-        db.Set<DomusMind.Domain.Family.Family>().Add(familyB);
-        await db.SaveChangesAsync();
+        TestCalendar.Household(db).Add(familyB);
 
         var act = () => BuildHandler(db).Handle(
             new GetMemberAgenda.Query(familyAId.Value, foreignMemberId.Value, null, null, Guid.NewGuid()),
