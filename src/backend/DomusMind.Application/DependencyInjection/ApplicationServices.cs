@@ -50,19 +50,6 @@ using DomusMind.Application.Features.Family.DisableMemberAccess;
 using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
-using DomusMind.Application.Features.Responsibilities.AssignPrimaryOwner;
-using DomusMind.Application.Features.Responsibilities.AssignSecondaryOwner;
-using DomusMind.Application.Features.Responsibilities.ArchiveResponsibilityDomain;
-using DomusMind.Application.Features.Responsibilities.CreateResponsibilityDomain;
-using DomusMind.Application.Features.Responsibilities.DetectResponsibilityOverload;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
-using DomusMind.Application.Features.Responsibilities.GetResponsibilityBalance;
-using DomusMind.Application.Features.Responsibilities.GetResponsibilityVisibility;
-using DomusMind.Application.Features.Responsibilities.RemoveSecondaryOwner;
-using DomusMind.Application.Features.Responsibilities.RenameResponsibilityDomain;
-using DomusMind.Application.Features.Responsibilities.SuggestResponsibilityOwner;
-using DomusMind.Application.Features.Responsibilities.TransferResponsibility;
-using DomusMind.Application.Features.Responsibilities.UpdateResponsibilityDomainColor;
 using DomusMind.Application.Features.Tasks.AssignTask;
 using DomusMind.Application.Features.Tasks.CancelTask;
 using DomusMind.Application.Features.Tasks.CompleteTask;
@@ -96,7 +83,8 @@ using DomusMind.Contracts.MealPlanning;
 using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
-using DomusMind.Contracts.Responsibilities;
+using DomusMind.Application.Features.Tasks.OnAreaArchived;
+using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
@@ -164,14 +152,6 @@ public static class ApplicationServices
         services.AddScoped<IQueryHandler<GetMemberDetailsQuery, MemberDetailResponse>, GetMemberDetailsQueryHandler>();
         services.AddScoped<IQueryHandler<GetHouseholdTimelineQuery, HouseholdTimelineResponse>, GetHouseholdTimelineQueryHandler>();
 
-        // Responsibilities slices
-        services.AddScoped<ICommandHandler<CreateResponsibilityDomainCommand, CreateResponsibilityDomainResponse>, CreateResponsibilityDomainCommandHandler>();
-        services.AddScoped<ICommandHandler<AssignPrimaryOwnerCommand, AssignPrimaryOwnerResponse>, AssignPrimaryOwnerCommandHandler>();
-        services.AddScoped<ICommandHandler<AssignSecondaryOwnerCommand, AssignSecondaryOwnerResponse>, AssignSecondaryOwnerCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveSecondaryOwnerCommand, RemoveSecondaryOwnerResponse>, RemoveSecondaryOwnerCommandHandler>();
-        services.AddScoped<ICommandHandler<TransferResponsibilityCommand, TransferResponsibilityResponse>, TransferResponsibilityCommandHandler>();
-        services.AddScoped<ICommandHandler<RenameResponsibilityDomainCommand, RenameResponsibilityDomainResponse>, RenameResponsibilityDomainCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateResponsibilityDomainColorCommand, UpdateResponsibilityDomainColorResponse>, UpdateResponsibilityDomainColorCommandHandler>();
 
         // Calendar slices
         services.AddScoped<ICommandHandler<CreateCalendarSubscriptionCommand, CreatedCalendarSubscription>, CreateCalendarSubscriptionCommandHandler>();
@@ -221,14 +201,8 @@ public static class ApplicationServices
         services.AddScoped<IQueryHandler<GetFamilyPlansQuery, FamilyPlansResponse>, GetFamilyPlansQueryHandler>();
 
         // Chore coordination slices (Phase 6)
-        services.AddScoped<IQueryHandler<SuggestResponsibilityOwnerQuery, SuggestResponsibilityOwnerResponse>, SuggestResponsibilityOwnerQueryHandler>();
-        services.AddScoped<IQueryHandler<GetResponsibilityBalanceQuery, ResponsibilityBalanceResponse>, GetResponsibilityBalanceQueryHandler>();
-        services.AddScoped<IQueryHandler<DetectResponsibilityOverloadQuery, ResponsibilityOverloadResponse>, DetectResponsibilityOverloadQueryHandler>();
 
         // Household system slices (Phase 6)
-        services.AddScoped<IQueryHandler<GetHouseholdAreasQuery, HouseholdAreasResponse>, GetHouseholdAreasQueryHandler>();
-        services.AddScoped<ICommandHandler<ArchiveResponsibilityDomainCommand, ArchiveResponsibilityDomainResponse>, ArchiveResponsibilityDomainCommandHandler>();
-        services.AddScoped<IQueryHandler<GetResponsibilityVisibilityQuery, ResponsibilityVisibilityResponse>, GetResponsibilityVisibilityQueryHandler>();
         services.AddScoped<IQueryHandler<GetMemberActivityQuery, MemberActivityResponse>, GetMemberActivityQueryHandler>();
 
         // Timeline enrichment slices (Phase 6)
@@ -239,6 +213,7 @@ public static class ApplicationServices
         // Setup slices
 
         services.AddScoped<IShoppingListSourceReader, ShoppingListSourceReader>();
+        services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
 
         // Meal Planning slices
         services.AddScoped<ICommandHandler<CreateMealPlanCommand, CreateMealPlanResponse>, CreateMealPlanCommandHandler>();

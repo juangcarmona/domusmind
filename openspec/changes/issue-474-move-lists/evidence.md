@@ -8,7 +8,7 @@ Lists now lives in `DomusMind.Modules.Lists` with its public ports and transport
 
 ## Migrations
 
-- Core `20261225161210_MoveListsToListsModule`: releases EF ownership of both tables; the body is a deliberate no-op and no row is dropped.
+- Core `20261225204020_MoveListsToListsModule`: releases EF ownership of both tables; the body is a deliberate no-op and no row is dropped.
 - Module `20261225161226_MoveListsToListsSchema`: creates schema `lists` and moves `shared_lists` and `shared_list_items` with `ALTER TABLE ... SET SCHEMA`; Down moves them back in reverse order.
 
 ## What changed outside the module

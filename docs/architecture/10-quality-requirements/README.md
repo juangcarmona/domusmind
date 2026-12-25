@@ -66,7 +66,7 @@ The Areas surface reads one projection query that returns every area with its pr
 
 <!-- pdac:cite id="QR-AREAS-GAPS-AT-A-GLANCE" digest="sha256:f1a55dc43455210a0ed6dd85f11f80d67e68d984acd0d84e65e8f392fce5829f" -->
 
-Evidence: [`GetHouseholdAreasQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Responsibilities/GetHouseholdAreas/GetHouseholdAreasQueryHandler.cs), [`AssignPrimaryOwner`](../../../src/backend/DomusMind.Application/Features/Responsibilities/AssignPrimaryOwner/).
+Evidence: [`GetHouseholdAreas.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/GetHouseholdAreas.cs), [`AssignPrimaryOwner.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/AssignPrimaryOwner.cs).
 
 ## Quality Scenarios
 

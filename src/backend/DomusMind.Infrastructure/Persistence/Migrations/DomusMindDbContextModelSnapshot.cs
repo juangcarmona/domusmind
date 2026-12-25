@@ -2231,46 +2231,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("weekly_templates", (string)null);
                 });
 
-            modelBuilder.Entity("DomusMind.Domain.Responsibilities.ResponsibilityDomain", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<bool>("IsArchived")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_archived");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
-
-                    b.Property<Guid?>("PrimaryOwnerId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("primary_owner_id");
-
-                    b.Property<string>("_secondaryOwnerIds")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("secondary_owner_ids");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("responsibility_domains", (string)null);
-                });
-
             modelBuilder.Entity("DomusMind.Domain.Tasks.HouseholdTask", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3423,31 +3383,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .WithMany("MealSlotTemplates")
                         .HasForeignKey("WeeklyTemplateId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Responsibilities.ResponsibilityDomain", b =>
-                {
-                    b.OwnsOne("DomusMind.Domain.Shared.HexColor", "Color", b1 =>
-                        {
-                            b1.Property<Guid>("ResponsibilityDomainId")
-                                .HasColumnType("uuid");
-
-                            b1.Property<string>("Value")
-                                .IsRequired()
-                                .HasMaxLength(7)
-                                .HasColumnType("character varying(7)")
-                                .HasColumnName("color");
-
-                            b1.HasKey("ResponsibilityDomainId");
-
-                            b1.ToTable("responsibility_domains");
-
-                            b1.WithOwner()
-                                .HasForeignKey("ResponsibilityDomainId");
-                        });
-
-                    b.Navigation("Color")
                         .IsRequired();
                 });
 

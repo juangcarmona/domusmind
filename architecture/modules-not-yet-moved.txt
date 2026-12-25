@@ -6,5 +6,4 @@ Chats
 Documents
 Family
 MealPlanning
-Responsibilities
 Tasks

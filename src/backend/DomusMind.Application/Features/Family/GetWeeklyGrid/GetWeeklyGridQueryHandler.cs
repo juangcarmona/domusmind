@@ -8,7 +8,7 @@ using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
-using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -21,15 +21,18 @@ public sealed class GetWeeklyGridQueryHandler
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
     private readonly ITemporalListReader _lists;
+    private readonly IResponsibilityAreaReader _areas;
 
     public GetWeeklyGridQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
-        ITemporalListReader lists)
+        ITemporalListReader lists,
+        IResponsibilityAreaReader areas)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _lists = lists;
+        _areas = areas;
     }
 
     public async Task<WeeklyGridResponse> Handle(
@@ -80,10 +83,7 @@ public sealed class GetWeeklyGridQueryHandler
 
         var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken);
 
-        var areaNameMap = await _dbContext.Set<ResponsibilityDomain>()
-            .AsNoTracking()
-            .Where(a => a.FamilyId == familyId)
-            .ToDictionaryAsync(a => a.Id.Value, a => a.Name.Value, cancellationToken);
+        var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
         var routines = await _dbContext.Set<Routine>()
             .AsNoTracking()

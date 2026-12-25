@@ -14,7 +14,10 @@ using DomusMind.Application.Features.Family.GetFamilyMembers;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
+using DomusMind.Contracts.Responsibilities;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
@@ -734,11 +737,14 @@ public sealed class McpReadOnlyProofTests
                 .Options);
             var lists = new ListsDbContext(new DbContextOptionsBuilder<ListsDbContext>()
                 .UseInMemoryDatabase($"mcp-read-proof-lists-{Guid.NewGuid():N}").Options);
-            var seed = await SeedAsync(database, lists);
+            var areas = new ResponsibilitiesDbContext(new DbContextOptionsBuilder<ResponsibilitiesDbContext>()
+                .UseInMemoryDatabase($"mcp-read-proof-areas-{Guid.NewGuid():N}").Options);
+            var seed = await SeedAsync(database, lists, areas);
             writeGuard.RejectWrites = true;
             var authorization = new TestFamilyAuthorizationService(seed.RequesterUserId, seed.FamilyAId);
             var users = new EmptyAuthUserRepository();
             var dispatcher = new TestQueryDispatcher(database, lists, authorization, users);
+            var responsibilities = new TestHouseholdResponsibilityReader(areas, database, authorization);
 
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
@@ -765,6 +771,7 @@ public sealed class McpReadOnlyProofTests
             builder.Services.AddSingleton<IAuthUserRepository>(users);
             builder.Services.AddSingleton<IQueryDispatcher>(dispatcher);
             builder.Services.AddSingleton<IListQueries>(dispatcher);
+            builder.Services.AddSingleton<IHouseholdResponsibilityReader>(responsibilities);
             builder.Services.AddSingleton(new ReadOnlyMcpTestIdentity(seed.FamilyAId, seed.RequesterUserId));
             var mcpBuilder = builder.Services.AddDomusMindMcp(config);
             if (registerProductionTools)
@@ -837,7 +844,7 @@ public sealed class McpReadOnlyProofTests
             Directory.Delete(_webRoot, recursive: true);
         }
 
-        private static async Task<Seed> SeedAsync(DomusMindDbContext database, ListsDbContext lists)
+        private static async Task<Seed> SeedAsync(DomusMindDbContext database, ListsDbContext lists, ResponsibilitiesDbContext areas)
         {
             var now = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
             var familyA = Domain.Family.Family.Create(FamilyId.New(), FamilyName.Create("Synthetic A"), null, now);
@@ -908,7 +915,8 @@ public sealed class McpReadOnlyProofTests
             database.Set<Domain.Calendar.CalendarEvent>().AddRange(eventA, eventAEnd, eventAOutside, eventAAtMaxRange, eventB);
             lists.SharedLists.AddRange(list, familyBList);
             database.Set<MealPlan>().Add(mealPlan);
-            database.Set<ResponsibilityDomain>().Add(area);
+            areas.Areas.Add(area);
+            await areas.SaveChangesAsync();
             database.Set<Routine>().Add(routine);
             database.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), familyA.Id,
                 new DateOnly(2026, 10, 22), "Family A note", now));
@@ -1039,6 +1047,18 @@ public sealed class McpReadOnlyProofTests
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
+    internal sealed class TestHouseholdResponsibilityReader(ResponsibilitiesDbContext areas, DomusMindDbContext database,
+        IFamilyAuthorizationService authorization) : IHouseholdResponsibilityReader
+    {
+        public Task<HouseholdAreasResponse> GetAreasAsync(Guid familyId, Guid requestedByUserId, bool archivedOnly,
+            CancellationToken cancellationToken)
+            => new GetHouseholdAreas.Handler(areas, new DomusMind.Infrastructure.Persistence.HouseholdMemberReader(database),
+                authorization).Handle(new GetHouseholdAreas.Query(familyId, requestedByUserId, archivedOnly), cancellationToken);
+
+        public Task<ResponsibilityVisibilityResponse> GetVisibilityAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+    }
+
     private sealed class NoReferences : IListReferenceReader
     {
         public Task<ListCalendarEventReference?> FindCalendarEventAsync(Guid eventId, CancellationToken cancellationToken) =>
@@ -1076,8 +1096,6 @@ public sealed class McpReadOnlyProofTests
                     .Handle(mealPlan, cancellationToken),
                 GetRoutinesByFamilyQuery routines => await new GetRoutinesByFamilyQueryHandler(database, authorization)
                     .Handle(routines, cancellationToken),
-                GetHouseholdAreasQuery areas => await new GetHouseholdAreasQueryHandler(database, authorization)
-                    .Handle(areas, cancellationToken),
                 _ => throw new InvalidOperationException("Unsupported query in test-only MCP dispatcher."),
             };
             return (TResponse)response;

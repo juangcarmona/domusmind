@@ -4,7 +4,9 @@ using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Application.Tests.Features.Responsibilities;
 using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
@@ -25,7 +27,7 @@ public sealed class GetMemberActivityQueryHandlerTests
     private static GetMemberActivityQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string memberName = "Alice")
     {
@@ -135,7 +137,8 @@ public sealed class GetMemberActivityQueryHandlerTests
             ResponsibilityAreaName.Create("Finance"), HexColor.From("#6A4C93"), DateTime.UtcNow);
         domain.AssignPrimaryOwner(memberId);
         domain.ClearDomainEvents();
-        db.Set<ResponsibilityDomain>().Add(domain);
+        db.Areas().Areas.Add(domain);
+        await db.Areas().SaveChangesAsync();
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 

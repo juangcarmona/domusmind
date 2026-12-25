@@ -5,8 +5,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Modules.Lists.Contracts;
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Features.Tasks;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
@@ -217,7 +216,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the active responsibility areas and their household member owners.")]
     public static async Task<CallToolResult> AreasGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IHouseholdResponsibilityReader areas,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -228,7 +227,7 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetHouseholdAreasQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var response = await areas.GetAreasAsync(identity.HouseholdId, identity.UserId, archivedOnly: false, cancellationToken);
             var output = new AreasOutput(response.Areas.Select(area => new AreaOutput(
                 area.AreaId,
                 area.Name,

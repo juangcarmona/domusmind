@@ -1,3 +1,5 @@
+using DomusMind.Application.Tests.Features.Responsibilities;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetWeeklyGrid;
 using DomusMind.Domain.Calendar;
@@ -29,7 +31,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
         => new(db, auth ?? new StubFamilyTimelineAuthorizationService(),
-            TestLists.Reader(db));
+            TestLists.Reader(db), new ResponsibilityAreaReader(db.Areas()));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId Id, string Name)[] members)
     {

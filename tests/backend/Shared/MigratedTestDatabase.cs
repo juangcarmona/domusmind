@@ -3,6 +3,7 @@ using System.Text;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Modules.Lists;
+using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
@@ -55,7 +56,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
             var assetsModule = typeof(HouseholdAssetsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var listsModule = typeof(ListsModule).Assembly.ManifestModule.ModuleVersionId;
-            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{listsModule}")))[..16].ToLowerInvariant();
+            var responsibilitiesModule = typeof(ResponsibilitiesDbContext).Assembly.ManifestModule.ModuleVersionId;
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{listsModule}:{responsibilitiesModule}")))[..16].ToLowerInvariant();
             // The advisory lock also serializes other test processes that share this server.
             await using var lockConnection = new NpgsqlConnection(admin);
             await lockConnection.OpenAsync();
@@ -93,6 +95,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());
         await using (var provider = lists.BuildServiceProvider())
             await ListsModule.MigrateListsAsync(provider, CancellationToken.None);
+        await using (var responsibilities = new ResponsibilitiesDbContext(ResponsibilitiesPersistence.Options(connection)))
+            await responsibilities.Database.MigrateAsync();
         NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
         await ExecuteAsync(control, $"ALTER DATABASE \"{scratch}\" RENAME TO \"{name}\"");
     }

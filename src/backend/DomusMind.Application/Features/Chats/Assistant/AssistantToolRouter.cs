@@ -4,19 +4,20 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Calendar.GetFamilyPlans;
 using DomusMind.Application.Features.Family.GetHouseholdTimeline;
-using DomusMind.Application.Features.Responsibilities.GetResponsibilityVisibility;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Assistant;
 
 public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbContext db,
     IAssistantListReader lists,
-    IFamilyAuthorizationService authorization) : IAssistantToolRouter
+    IFamilyAuthorizationService authorization,
+    IHouseholdResponsibilityReader responsibilities) : IAssistantToolRouter
 {
     public async Task<string> GetAuthorizedContextAsync(AssistantIntent intent, Guid familyId, Guid userId,
         CancellationToken cancellationToken)
@@ -26,8 +27,8 @@ public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbCo
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         object result = intent switch
         {
-            AssistantIntent.Responsibilities => await queries.Dispatch(
-                new GetResponsibilityVisibilityQuery(familyId, userId), cancellationToken),
+            AssistantIntent.Responsibilities => await responsibilities.GetVisibilityAsync(
+                familyId, userId, cancellationToken),
             AssistantIntent.HouseholdTimeline or AssistantIntent.TasksDueSoon => await queries.Dispatch(
                 new GetHouseholdTimelineQuery(familyId, userId), cancellationToken),
             AssistantIntent.Lists => await GetListsAsync(familyId, cancellationToken),
