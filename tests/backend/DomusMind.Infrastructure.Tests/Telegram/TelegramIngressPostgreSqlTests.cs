@@ -52,7 +52,7 @@ public sealed class TelegramIngressPostgreSqlTests
         Assert.All(f.Sql.Readers, sql => Assert.DoesNotContain("chat_messages", sql, StringComparison.OrdinalIgnoreCase));
         await using var db = f.Open();
         Assert.Empty(await db.Set<TelegramExecutionRecord>().ToListAsync());
-        Assert.Empty(await db.ChatMessages.ToListAsync());
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM chats.chat_messages").SingleAsync());
         Assert.Empty(await db.EventLog.ToListAsync());
     }
 
@@ -89,7 +89,7 @@ public sealed class TelegramIngressPostgreSqlTests
         Assert.Equal(TelegramDatabaseFixture.ChatId, execution.ChatId);
         var bodies = f.Services.GetRequiredService<ITelegramTransientBodies>();
         Assert.Equal("😀 hoy @fixture_bot agenda", bodies.Read(execution.Id, "input", execution.InputCiphertext, execution.BodyExpiresAtUtc));
-        Assert.Empty(await db.ChatMessages.ToListAsync()); Assert.Empty(await db.EventLog.ToListAsync());
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM chats.chat_messages").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         f.Clock.Now = f.Clock.Now.AddSeconds(61);
         var restarted = (await Acquire(f, Guid.NewGuid()))!;
         await TelegramExecutionRetention.RecoverAsync(db, bodies, TelegramDatabaseFixture.BotId, restarted.Epoch, default);

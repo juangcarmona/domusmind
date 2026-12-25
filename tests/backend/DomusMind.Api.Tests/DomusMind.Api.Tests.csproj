@@ -26,6 +26,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats\DomusMind.Modules.Chats.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Api\DomusMind.Api.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />

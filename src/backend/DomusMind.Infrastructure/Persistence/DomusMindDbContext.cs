@@ -34,13 +34,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
         => Set<Domain.Calendar.CalendarSubscription>();
 
 
-    public DbSet<Domain.Chats.ChatThread> ChatThreads => Set<Domain.Chats.ChatThread>();
-
-    public DbSet<Domain.Chats.ChatMessage> ChatMessages => Set<Domain.Chats.ChatMessage>();
-
-    public DbSet<AssistantProviderRouteRecord> AssistantProviderRoutes => Set<AssistantProviderRouteRecord>();
-
-
     public DbSet<ExternalCalendarConnection> ExternalCalendarConnections
         => Set<ExternalCalendarConnection>();
 

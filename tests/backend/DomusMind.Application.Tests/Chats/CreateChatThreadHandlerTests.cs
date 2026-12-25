@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Chats.CreateChatThread;
 using DomusMind.Application.Tests.Features.Family;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Chats;
+using DomusMind.Modules.Chats.Contracts;
+using DomusMind.Modules.Chats.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,22 +13,24 @@ public sealed class CreateChatThreadHandlerTests
     [Fact]
     public async Task Handle_HouseholdThread_IncludesEveryHouseholdMember()
     {
-        var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
+        var db = new ChatsDbContext(new DbContextOptionsBuilder<ChatsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var familyId = FamilyId.New();
         var userId = Guid.NewGuid();
-        var family = Domain.Family.Family.Create(familyId, FamilyName.Create("Test Household"), null, DateTime.UtcNow);
-        var creator = family.AddMember(MemberId.New(), MemberName.Create("Alex"), MemberRole.Adult,
-            false, null, DateTime.UtcNow, userId);
-        var otherMember = family.AddMember(MemberId.New(), MemberName.Create("Sam"), MemberRole.Adult,
-            false, null, DateTime.UtcNow);
-        db.Set<Domain.Family.Family>().Add(family);
-        await db.SaveChangesAsync();
+        var creator = new ChatHouseholdMember(Guid.NewGuid(), userId, "Alex", true);
+        var other = new ChatHouseholdMember(Guid.NewGuid(), null, "Sam", false);
 
-        var handler = new CreateChatThreadHandler(db, new StubEventLogWriter(), new StubFamilyAuthorizationService());
-        var result = await handler.Handle(new CreateChatThreadCommand(familyId.Value, "Household", "Household",
-            [creator.Id.Value], userId), CancellationToken.None);
+        var handler = new CreateChatThread.Handler(db, new StubEventLogWriter(),
+            new Roster(creator, other), new StubFamilyAuthorizationService());
+        var result = await handler.Handle(new CreateChatThread.Command(familyId.Value, "Household", "Household",
+            [creator.Id], userId), CancellationToken.None);
 
-        result.ParticipantMemberIds.Should().BeEquivalentTo([creator.Id.Value, otherMember.Id.Value]);
+        result.ParticipantMemberIds.Should().BeEquivalentTo([creator.Id, other.Id]);
+    }
+
+    private sealed class Roster(params ChatHouseholdMember[] members) : IChatHouseholdMembers
+    {
+        public Task<IReadOnlyList<ChatHouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ChatHouseholdMember>?>(members);
     }
 }

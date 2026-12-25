@@ -1,7 +1,6 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Calendar;
-using DomusMind.Domain.Chats;
-using DomusMind.Domain.Chats.ValueObjects;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Inbox.Contracts;
@@ -9,18 +8,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalSources(IDomusMindDbContext db, IListProposalReader lists) : IInboxProposalSources
+internal sealed class InboxProposalSources(IDomusMindDbContext db, IListProposalReader lists, IChatSourceReader chats) : IInboxProposalSources
 {
-    public async Task<bool> IsHouseholdThreadAsync(Guid threadId, CancellationToken ct)
-    {
-        var thread = await db.Set<ChatThread>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == ChatThreadId.From(threadId), ct);
-        return thread?.Kind == "Household";
-    }
+    public Task<bool> IsHouseholdThreadAsync(Guid threadId, CancellationToken ct) =>
+        chats.IsHouseholdThreadAsync(threadId, ct);
 
-    public async Task<string?> GetSourceMessageTextAsync(Guid messageId, CancellationToken ct) =>
-        (await db.Set<ChatMessage>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == ChatMessageId.From(messageId), ct))?.Text;
+    public Task<string?> GetSourceMessageTextAsync(Guid messageId, CancellationToken ct) =>
+        chats.GetMessageTextAsync(messageId, ct);
 
     public async Task<InboxPlanDraft?> GetPlanDraftAsync(Guid planId, Guid familyId, CancellationToken ct)
     {

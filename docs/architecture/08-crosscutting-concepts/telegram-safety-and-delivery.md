@@ -26,7 +26,7 @@ Telegram has no complete roster endpoint and no atomic roster-check-plus-send tr
 
 ## What an answer may use
 
-Telegram has its own typed, default-deny read boundary. Never reuse the web [assistant handler](../../../src/backend/DomusMind.Application/Features/Chats/AnswerAssistant/AnswerAssistantQuestionHandler.cs) or its [tool router](../../../src/backend/DomusMind.Application/Features/Chats/Assistant/AssistantToolRouter.cs): they do not check what everyone in the group may see. If a source has no reliable audience filter, add one in the owning read before using it.
+Telegram has its own typed, default-deny read boundary. Never reuse the web [assistant handler](../../../src/backend/DomusMind.Modules.Chats/AnswerAssistantQuestion.cs) or its [tool router](../../../src/backend/DomusMind.Modules.Chats/Assistant/AssistantToolRouter.cs): they do not check what everyone in the group may see. If a source has no reliable audience filter, add one in the owning read before using it.
 
 | Source | Limit before anything is read into an answer |
 | --- | --- |

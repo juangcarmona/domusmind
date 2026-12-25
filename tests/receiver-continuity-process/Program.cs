@@ -4,7 +4,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;

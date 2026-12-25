@@ -1,7 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Application.Features.Inbox;
 using DomusMind.Domain.Inbox;
 using DomusMind.Modules.Inbox.Contracts;
