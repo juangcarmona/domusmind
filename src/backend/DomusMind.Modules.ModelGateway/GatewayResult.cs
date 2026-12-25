@@ -17,6 +17,9 @@ internal sealed record GatewayResult(int StatusCode, string Body, string? Endpoi
     public static GatewayResult NoAllowedEndpoint() =>
         Refusal(StatusCodes.Status503ServiceUnavailable, AgentOutcomeCodes.NoAllowedEndpoint, "No allowed model endpoint can answer this request.");
 
+    public static GatewayResult BudgetExhausted() =>
+        Refusal(StatusCodes.Status429TooManyRequests, AgentOutcomeCodes.BudgetExhausted, "The model calls or tokens of this request are spent.");
+
     public static GatewayResult Unavailable(int statusCode, string message) =>
         Refusal(statusCode, AgentOutcomeCodes.ModelUnavailable, message);
 

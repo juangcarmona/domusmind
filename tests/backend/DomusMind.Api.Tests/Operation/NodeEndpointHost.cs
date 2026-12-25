@@ -3,7 +3,12 @@ using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Infrastructure.Messaging;
+using System.Security.Claims;
+using System.Text.Encodings.Web;
 using DomusMind.Modules.Operation;
+using DomusMind.Modules.Platform.Contracts;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.Extensions.Options;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Tests.Support;
 using Microsoft.AspNetCore.Builder;
@@ -33,15 +38,16 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
     public Uri MainBase => new($"http://127.0.0.1:{MainPort}");
 
     private IOperatorAgentGate? gate;
+    private IAgentAuthority? authority;
     private string? postgres;
 
     /// <summary>
     /// Starts the host. <paramref name="gate"/> replaces the default-deny agent gate; <paramref name="postgresConnectionString"/>
     /// swaps the in-memory store for a migrated PostgreSQL database.
     /// </summary>
-    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null)
+    public static async Task<NodeEndpointHost> StartAsync(IOperatorAgentGate? gate = null, string? postgresConnectionString = null, IAgentAuthority? authority = null)
     {
-        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString };
+        var host = new NodeEndpointHost { gate = gate, postgres = postgresConnectionString, authority = authority };
         await host.StartCoreAsync();
         return host;
     }
@@ -83,6 +89,11 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
             builder.Services.AddSingleton(gate);
         }
 
+        // The agent group requires the work token policy. The test scheme stands for the agents host token: the header names item and generation.
+        builder.Services.AddAuthentication(WorkScheme).AddScheme<AuthenticationSchemeOptions, WorkHeaderHandler>(WorkScheme, _ => { });
+        builder.Services.AddAuthorizationBuilder().AddPolicy(AgentWorkAccess.Policy, p => p
+            .AddAuthenticationSchemes(WorkScheme).RequireAuthenticatedUser());
+        builder.Services.AddSingleton(authority ?? new RefusingAuthority());
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddOperationModule(builder.Configuration);
@@ -92,6 +103,8 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
             kestrel.Listen(IPAddress.Loopback, MainPort);
         });
         App = builder.Build();
+        App.UseAuthentication();
+        App.UseAuthorization();
         App.MapOperationEndpoints();
         await using (var scope = App.Services.CreateAsyncScope())
         {
@@ -105,6 +118,40 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
         }
 
         await App.StartAsync();
+    }
+
+    public const string WorkScheme = "TestWork";
+    public const string WorkHeader = "X-Test-Work";
+
+    /// <summary>The work item and generation the test token names.</summary>
+    public static readonly WorkTokenSubject Subject = new(Guid.Parse("00000000-0000-0000-0000-0000000000a1"), 1);
+
+    /// <summary>A client of the household endpoint that carries a valid work token (the agents host).</summary>
+    public HttpClient WorkClient()
+    {
+        var client = new HttpClient { BaseAddress = MainBase };
+        client.DefaultRequestHeaders.Add(WorkHeader, $"{Subject.ItemId}:{Subject.Generation}");
+        return client;
+    }
+
+    private sealed class RefusingAuthority : IAgentAuthority
+    {
+        public Task<AgentDerivation> DeriveAsync(WorkTokenSubject? subject, CancellationToken cancellationToken) =>
+            Task.FromResult(AgentDerivation.Refused(AgentRefusal.Forbidden));
+    }
+
+    private sealed class WorkHeaderHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
+        : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
+    {
+        protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+        {
+            if (!Request.Headers.TryGetValue(WorkHeader, out var value) || value.ToString().Split(':') is not [var item, var generation])
+                return Task.FromResult(AuthenticateResult.NoResult());
+
+            var identity = new ClaimsIdentity(
+                [new Claim(AgentWorkAccess.ItemClaim, item), new Claim(AgentWorkAccess.GenerationClaim, generation)], WorkScheme);
+            return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), WorkScheme)));
+        }
     }
 
     public OperationDbContext NewContext() => postgres is null

@@ -18,7 +18,7 @@ namespace DomusMind.Modules.ModelGateway.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("models")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -97,7 +97,7 @@ namespace DomusMind.Modules.ModelGateway.Persistence.Migrations
 
                     b.ToTable("model_calls", "models", t =>
                         {
-                            t.HasCheckConstraint("ck_model_calls_status", "status IN ('ok','model_unavailable','no_allowed_endpoint')");
+                            t.HasCheckConstraint("ck_model_calls_status", "status IN ('ok','model_unavailable','no_allowed_endpoint','budget_exhausted')");
                         });
                 });
 #pragma warning restore 612, 618

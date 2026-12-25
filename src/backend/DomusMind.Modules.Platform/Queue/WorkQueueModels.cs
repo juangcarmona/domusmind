@@ -8,7 +8,9 @@ internal sealed record EnqueueRequest(
     string PayloadJson,
     string IdempotencyKey,
     DateTimeOffset DeadlineAt,
-    int MaxAttempts);
+    int MaxAttempts,
+    Guid? Requester = null,
+    string Routing = Contracts.WorkRoutings.LocalOnly);
 
 /// <summary>A claimed item. <see cref="Generation"/> must accompany every later call about this claim.</summary>
 internal sealed record WorkLease(
@@ -20,7 +22,8 @@ internal sealed record WorkLease(
     int Attempt,
     int MaxAttempts,
     DateTimeOffset DeadlineAt,
-    DateTimeOffset LeaseExpiresAt);
+    DateTimeOffset LeaseExpiresAt,
+    Guid RootId);
 
 internal enum LeaseResult
 {

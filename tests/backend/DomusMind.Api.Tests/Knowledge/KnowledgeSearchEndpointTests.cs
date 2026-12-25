@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using DomusMind.Agents.Contracts;
 using DomusMind.Api.Tests.Platform;
 using DomusMind.Modules.Knowledge;
 using DomusMind.Modules.Knowledge.Contracts;
@@ -53,11 +54,12 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
                 : [new("documents", "dishwasher-warranty", "v1")]);
     }
 
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false)
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool fakeClock = false)
     {
         var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
         var host = await AgentApiHost.StartAsync(
             database,
+            fakeClock: fakeClock,
             configureServices: services =>
             {
                 var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
@@ -145,11 +147,114 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
     }
 
     [Fact]
-    public async Task The_agent_route_searches_as_the_member_who_made_the_request_and_only_with_a_live_work_token()
+    public async Task Passages_returned_to_an_agent_mark_the_root_document_derived()
+    {
+        await using var host = await StartAsync();
+        var (id, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+
+        (await DocumentDerivedAsync(host, id)).Should().BeFalse("nothing was searched yet");
+
+        var found = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, claim.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5)));
+        (await ReadAsync(found)).Passages.Should().NotBeEmpty();
+        (await DocumentDerivedAsync(host, id)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task A_web_search_marks_no_request()
+    {
+        await using var host = await StartAsync();
+        var id = await host.PostRequestAsync(AgentApiHost.Alice, "What does the boiler contract say?");
+
+        (await ReadAsync(await host.Client.SendAsync(host.AsMember(HttpMethod.Post, WebPath, AgentApiHost.Alice, new SearchKnowledgeRequest("service contract warranty", 5))))).Passages.Should().NotBeEmpty();
+
+        (await DocumentDerivedAsync(host, id)).Should().BeFalse();
+    }
+
+    /// <summary>Posts a request as <paramref name="member"/>, claims it as Owl, delegates one part to Beaver and claims that part.</summary>
+    private static async Task<(Guid RootId, ClaimWorkResponse Root, ClaimWorkResponse Part)> ClaimBeaverPartAsync(AgentApiHost host, Guid member)
+    {
+        var rootId = await host.PostRequestAsync(member, "What does the boiler contract say?");
+        var root = (await host.ClaimAsync())!;
+        var delegated = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{rootId}/delegate", root.WorkToken,
+            new DelegateWorkRequest("beaver", "Find the boiler service contract.", "boiler", null)));
+        delegated.EnsureSuccessStatusCode();
+        return (rootId, root, (await host.ClaimAsync())!);
+    }
+
+    [Fact]
+    public async Task A_part_searches_as_the_requester_of_its_request_and_not_as_another_member()
+    {
+        await using var host = await StartAsync();
+        var (_, _, alice) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, alice.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5))));
+
+        found.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-contract", "the requester may read the boiler contract and not the dishwasher warranty");
+    }
+
+    [Fact]
+    public async Task A_requester_without_the_boiler_contract_never_sees_it_through_an_agent()
+    {
+        await using var host = await StartAsync();
+        var (_, _, brian) = await ClaimBeaverPartAsync(host, AgentApiHost.Brian);
+
+        var found = await ReadAsync(await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, brian.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5))));
+
+        found.Passages.Should().ContainSingle().Which.SourceId.Should().Be("dishwasher-warranty");
+    }
+
+    [Fact]
+    public async Task An_agent_without_the_search_tool_is_refused_even_with_a_live_token()
     {
         await using var host = await StartAsync();
         await host.PostRequestAsync(AgentApiHost.Alice, "What does the boiler contract say?");
-        var claim = (await host.ClaimAsync())!;
+        var owl = (await host.ClaimAsync())!;
+
+        var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, owl.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden, "search_knowledge is granted only to Beaver and the core says nothing more");
+        (await response.Content.ReadAsStringAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_search_after_the_lease_expired_is_refused_even_with_the_matching_generation()
+    {
+        await using var host = await StartAsync(fakeClock: true);
+        var (_, _, part) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+
+        host.Clock!.Advance(TimeSpan.FromSeconds(31));
+        var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, part.WorkToken, new SearchKnowledgeRequest("boiler", null)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task A_search_after_the_request_was_cancelled_is_refused_and_shows_no_passage()
+    {
+        await using var host = await StartAsync();
+        var (rootId, _, part) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var cancel = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"/api/agent-requests/{rootId}/cancel", AgentApiHost.Alice));
+        cancel.EnsureSuccessStatusCode();
+
+        var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, AgentPath, part.WorkToken, new SearchKnowledgeRequest("service contract warranty", 5)));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    private async Task<bool> DocumentDerivedAsync(AgentApiHost host, Guid id)
+    {
+        await using var connection = new Npgsql.NpgsqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new Npgsql.NpgsqlCommand("SELECT document_derived FROM platform.work_items WHERE id=@id", connection);
+        command.Parameters.AddWithValue("id", id);
+        return (bool)(await command.ExecuteScalarAsync())!;
+    }
+
+    [Fact]
+    public async Task The_agent_route_searches_as_the_member_who_made_the_request_and_only_with_a_live_work_token()
+    {
+        await using var host = await StartAsync();
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
         var clientToken = await host.ClientTokenAsync();
 
         var none = await host.Client.PostAsJsonAsync(AgentPath, new SearchKnowledgeRequest("boiler", null));
@@ -167,8 +272,8 @@ public sealed class KnowledgeSearchEndpointTests(AgentApiDatabase database) : IC
     public async Task A_stale_work_token_is_refused_with_a_conflict()
     {
         await using var host = await StartAsync();
-        var id = await host.PostRequestAsync(AgentApiHost.Alice, "What does the boiler contract say?");
-        var claim = (await host.ClaimAsync())!;
+        var (_, _, claim) = await ClaimBeaverPartAsync(host, AgentApiHost.Alice);
+        var id = claim.Item.Id;
         var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{id}/complete", claim.WorkToken,
             new DomusMind.Agents.Contracts.CompleteWorkRequest("Done.")));
         complete.EnsureSuccessStatusCode();

@@ -1,0 +1,25 @@
+using DomusMind.Agents.Contracts;
+
+namespace DomusMind.Modules.Platform.Agents;
+
+/// <summary>
+/// The agents the core knows (ADR-0028), defined in code so a name in a stored item is never taken on trust. Both are
+/// family agents: they work only for a household member and never for a guest. The tools of an agent are names; the
+/// host builds the typed functions and the core enforces the allowlist on every call.
+/// </summary>
+internal static class AgentCatalogue
+{
+    internal sealed record Entry(string Name, string[] Tools, string[] Delegates);
+
+    private static readonly Entry[] Entries =
+    [
+        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult], ["beaver"]),
+        new("beaver", [ToolNames.SearchKnowledge], []),
+    ];
+
+    public static IReadOnlyList<string> Names => [.. Entries.Select(e => e.Name)];
+
+    public static Entry? Find(string name) => Entries.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal));
+
+    public static IReadOnlySet<string> AllTools() => Entries.SelectMany(e => e.Tools).ToHashSet(StringComparer.Ordinal);
+}

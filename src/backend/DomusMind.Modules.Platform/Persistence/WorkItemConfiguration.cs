@@ -9,7 +9,9 @@ internal sealed class WorkItemConfiguration : IEntityTypeConfiguration<WorkItem>
     {
         builder.ToTable("work_items", t =>
         {
-            t.HasCheckConstraint("ck_work_items_status", "status IN ('queued','claimed','completed','failed','expired')");
+            t.HasCheckConstraint("ck_work_items_status", "status IN ('queued','claimed','completed','failed','expired','cancelled')");
+            t.HasCheckConstraint("ck_work_items_routing", "routing IN ('local_only','hosted_allowed')");
+            t.HasCheckConstraint("ck_work_items_depth", "depth BETWEEN 0 AND 1");
             t.HasCheckConstraint("ck_work_items_attempts", "attempts >= 0 AND max_attempts >= 1");
         });
         builder.HasKey(x => x.Id);
@@ -31,6 +33,15 @@ internal sealed class WorkItemConfiguration : IEntityTypeConfiguration<WorkItem>
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.Property(x => x.CompletedAt).HasColumnName("completed_at");
+        builder.Property(x => x.ParentId).HasColumnName("parent_id");
+        builder.Property(x => x.RootId).HasColumnName("root_id");
+        builder.Property(x => x.Depth).HasColumnName("depth");
+        builder.Property(x => x.Requester).HasColumnName("requester");
+        builder.Property(x => x.Routing).HasColumnName("routing").HasMaxLength(16).IsRequired();
+        builder.Property(x => x.DocumentDerived).HasColumnName("document_derived");
+        builder.Property(x => x.CancelledAt).HasColumnName("cancelled_at");
+        builder.HasIndex(x => x.RootId).HasDatabaseName("ix_work_items_root_id");
+        builder.HasIndex(x => x.ParentId).HasDatabaseName("ix_work_items_parent_id");
         builder.HasIndex(x => x.IdempotencyKey).IsUnique().HasDatabaseName("ux_work_items_idempotency_key");
         builder.HasIndex(x => new { x.Status, x.LeaseExpiresAt }).HasDatabaseName("ix_work_items_status_lease_expires_at");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("ix_work_items_status_created_at");

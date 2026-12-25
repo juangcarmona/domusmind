@@ -22,6 +22,13 @@ internal sealed class AgentsWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         await MigrateAsync(stoppingToken);
+        // Owl waits for its parts while it runs, so a part needs a loop other than the one Owl holds (ADR-0022 decision 4).
+        var loops = Math.Max(1, options.Value.Concurrency);
+        await Task.WhenAll(Enumerable.Range(0, loops).Select(_ => ClaimLoopAsync(stoppingToken)));
+    }
+
+    private async Task ClaimLoopAsync(CancellationToken stoppingToken)
+    {
         while (!stoppingToken.IsCancellationRequested)
         {
             try

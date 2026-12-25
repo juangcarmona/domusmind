@@ -82,7 +82,7 @@ The agent group has no route that confirms a change: confirming is an operator c
 
 Built and tested (see the [evidence of #453](../../../openspec/changes/issue-453-node-program/evidence.md)): the protocol and closed catalogue (five readings and `restart-service`), the fail-closed policy guard, readers, the action runner with an idempotency store, the reporter, JSON logs and a Prometheus textfile, mutual TLS identity, enrolment and the backoff poller, the Operation module with its migration and the three route groups, and an end-to-end test of the node program against the core on PostgreSQL. The native AOT binary links on the development machine.
 
-Remains, recorded in [section 11](../11-risks-and-technical-debt/README.md): certificate renewal, the real operator-agent gate that arrives with the agents host, operator screens, a configurable poll interval, lease renewal, observation retention, running the unit file and the polkit rule on a real machine, and the migration from the Rust observer ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+Remains, recorded in [section 11](../11-risks-and-technical-debt/README.md): certificate renewal, the operator's agent in the catalogue (the gate already decides from the work token and refuses every agent without the `operate_nodes` tool), operator screens, a configurable poll interval, lease renewal, observation retention, running the unit file and the polkit rule on a real machine, and the migration from the Rust observer ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 ## Decided in the build
 

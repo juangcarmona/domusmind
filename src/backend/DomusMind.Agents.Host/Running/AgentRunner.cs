@@ -24,17 +24,29 @@ internal abstract record RunOutcome
 /// <summary>
 /// Runs one agent on one claimed item. The agent is a <see cref="ChatClientAgent"/> over an <see cref="IChatClient"/> whose
 /// endpoint is the core's <c>/v1</c> and whose key is the work token (ADR-0022, ADR-0028): the host never holds a model key
-/// and never reaches a model except through the core. This version has no tools.
+/// and never reaches a model except through the core. The tools are built from the claim's allowed tool names.
 /// </summary>
-internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConnectionOptions> core, IOptions<AgentsHostOptions> host, SkillFiles skills)
+internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory factory, IOptions<CoreConnectionOptions> core, IOptions<AgentsHostOptions> host, SkillFiles skills)
 {
     public async Task<RunOutcome> RunAsync(ClaimWorkResponse claim, CancellationToken cancellationToken)
     {
         try
         {
             var text = JsonDocument.Parse(claim.Item.Input).RootElement.GetProperty("text").GetString() ?? string.Empty;
-            var agent = Build(claim.WorkToken, claim.Item.Agent);
-            var response = await agent.RunAsync(text, cancellationToken: cancellationToken);
+            using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var state = new RunState(run);
+            var agent = Build(claim, state);
+            AgentResponse response;
+            try
+            {
+                response = await agent.RunAsync(text, cancellationToken: run.Token);
+            }
+            catch (OperationCanceledException) when (state.LeaseGone)
+            {
+                // A tool saw the core refuse the claim: the run ends and nothing is reported.
+                return new RunOutcome.LeaseGone();
+            }
+
             var answer = response.Text;
             if (string.IsNullOrWhiteSpace(answer)) return new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true);
             return new RunOutcome.Completed(
@@ -60,7 +72,7 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
         }
     }
 
-    private AIAgent Build(string workToken, string agentName)
+    private AIAgent Build(ClaimWorkResponse claim, RunState state)
     {
         var options = new OpenAIClientOptions
         {
@@ -68,13 +80,14 @@ internal sealed class AgentRunner(IHttpClientFactory factory, IOptions<CoreConne
             Transport = new HttpClientPipelineTransport(factory.CreateClient(CoreClient.HttpClientName)),
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
         };
-        var chat = new OpenAIClient(new ApiKeyCredential(workToken), options)
+        var chat = new OpenAIClient(new ApiKeyCredential(claim.WorkToken), options)
             .GetChatClient(host.Value.Model)
             .AsIChatClient()
             .AsBuilder()
             .UseOpenTelemetry(sourceName: AgentsHostApp.SourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build();
-        return new ChatClientAgent(chat, instructions: skills.Read(agentName), name: agentName);
+        var tools = ToolSet.Build(claim, coreClient, host.Value, state);
+        return new ChatClientAgent(chat, instructions: skills.Read(claim.Item.Agent), name: claim.Item.Agent, tools: [.. tools]);
     }
 
     /// <summary>The code in the gateway's JSON error body, or null when the body is missing or is not the gateway's (a proxy, an overloaded core).</summary>

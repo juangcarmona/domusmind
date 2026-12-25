@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -6,19 +8,26 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DomusMind.Modules.Operation;
 
 /// <summary>
-/// Decides whether a call on the agent route group comes from the operator's own agent (BR-MACHINE-CHANGES). It returns the
-/// agent's name, or null for anyone else. The real gate derives the agent principal from the claimed work item (ADR-0022
-/// decision 3) and arrives with the agents host; until then the registered gate refuses every caller.
+/// Decides whether a call on the agent route group comes from the operator's own agent (BR-MACHINE-CHANGES). It decides from the
+/// subject of the validated work token and returns the agent's name, or null for anyone else (ADR-0022 decision 3).
 /// </summary>
 internal interface IOperatorAgentGate
 {
-    ValueTask<string?> OperatorAgentAsync(HttpContext context, CancellationToken cancellationToken);
+    ValueTask<string?> OperatorAgentAsync(WorkTokenSubject? subject, CancellationToken cancellationToken);
 }
 
-/// <summary>The default gate: nobody is the operator's agent, so the product can only observe.</summary>
-internal sealed class DenyAllOperatorAgentGate : IOperatorAgentGate
+/// <summary>
+/// The registered gate. The core re-derives the agent principal from the stored item on every call (lease, generation, agent,
+/// requesting member, grant); only a live claim whose allowed tools hold <see cref="ToolNames.OperateNodes"/> is the operator's
+/// agent. No catalogue agent holds that tool, so the product can only observe until the operator's agent is defined.
+/// </summary>
+internal sealed class AuthorityOperatorAgentGate(IAgentAuthority authority) : IOperatorAgentGate
 {
-    public ValueTask<string?> OperatorAgentAsync(HttpContext context, CancellationToken cancellationToken) => ValueTask.FromResult<string?>(null);
+    public async ValueTask<string?> OperatorAgentAsync(WorkTokenSubject? subject, CancellationToken cancellationToken)
+    {
+        var derived = await authority.DeriveAsync(subject, cancellationToken);
+        return derived.Principal is { } principal && principal.MayUse(ToolNames.OperateNodes) ? principal.Agent : null;
+    }
 }
 
 internal static class OperatorAgentGateFilter
@@ -27,21 +36,11 @@ internal static class OperatorAgentGateFilter
 
     public const string RefusalMessage = "The product can only observe machines. Changes come only from the operator's own agent.";
 
-    /// <summary>Runs the gate before every endpoint of the group; a refused caller reaches no handler.</summary>
-    public static RouteGroupBuilder RequireOperatorAgent(this RouteGroupBuilder group) =>
-        group.AddEndpointFilter(async (invocation, next) =>
-        {
-            var http = invocation.HttpContext;
-            var gate = http.RequestServices.GetRequiredService<IOperatorAgentGate>();
-            var agent = await gate.OperatorAgentAsync(http, http.RequestAborted);
-            if (string.IsNullOrWhiteSpace(agent))
-            {
-                return Results.Json(new { code = OperationCodes.CanOnlyObserve, message = RefusalMessage }, statusCode: StatusCodes.Status403Forbidden);
-            }
+    /// <summary>Records the gated agent of the call; used by <see cref="OperationModule"/> after its gate decided.</summary>
+    public static void Remember(HttpContext context, string agent) => context.Items[Item] = agent;
 
-            http.Items[Item] = agent;
-            return await next(invocation);
-        });
+    public static IResult Refusal() =>
+        Results.Json(new { code = OperationCodes.CanOnlyObserve, message = RefusalMessage }, statusCode: StatusCodes.Status403Forbidden);
 
     public static string AgentName(HttpContext context) =>
         context.Items.TryGetValue(Item, out var value) && value is string name

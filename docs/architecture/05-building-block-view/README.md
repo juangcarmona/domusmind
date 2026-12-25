@@ -138,6 +138,21 @@ The development start runs one request through the target topology. Nothing here
 
 The core exposes the new routes from `Program.cs` (`MapPlatformEndpoints`, `MapModelGatewayEndpoints`) and migrates in the order core, Languages, Platform, ModelGateway. The agents host knows one outbound address, the core, and one database; it never calls a model directly. Both modules pass `DMARCH001` to `DMARCH006` with no suppression, and `AgentsHostTests` fails the build if the host references anything but `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#platform-development-slice-issue-447).
 
+### Built in #450: agent coordination
+
+Owl and Beaver work as one team on a request. Nothing here serves a household yet; the request endpoint is still the development vehicle.
+
+| Building block | Where | What it owns |
+| --- | --- | --- |
+| Agent catalogue and principal | `DomusMind.Modules.Platform` (`Agents/AgentCatalogue.cs`, `Agents/AgentAuthority.cs`), `IAgentAuthority` and `IAgentGrants` in `.Platform.Contracts` | The code-defined agents (`owl` asks and reads specialist results, `beaver` searches knowledge), and the derivation of agent, member, grant, allowed tools and budget from the stored item on every agent call. The agent route group (`MapAgentRoutes`) applies it as an endpoint filter, so a handler never derives identity |
+| Work tree | `work_items` columns `parent_id`, `root_id`, `depth`, `requester`, `routing`, `document_derived`, `cancelled_at`; tables `work_budgets` and `work_contributions` (migration `WorkTreeAndBudget`) | A delegated part is a child item of the request. The budget is one row per request. Contributions name root, child, agent and part label and hold no text |
+| Delegation and cancel use cases | `Agents/DelegateWork.cs`, `Agents/ReadChildResult.cs`, `Requests/CancelWork.cs` | One file per use case with its endpoint; delegation is idempotent on (root, key) |
+| Routing and charging | `Agents/ModelRouting.cs`, `Agents/WorkModelCalls.cs`, the model endpoint in `DomusMind.Modules.ModelGateway` | The routing decision at request creation, and the atomic charge of each model call against the shared budget |
+| Agents host tools | `DomusMind.Agents.Host` (`Running/ToolSet.cs`, `skills/owl/v2.md`, `skills/beaver/v1.md`), tool and contract records in `DomusMind.Agents.Contracts` | Typed `AIFunction` tools built only for the names in the claim, and the skill files |
+| Claim loops | `Agents/AgentsWorker.cs`, option `Agents:Concurrency` (default 4) | Several claim loops in one host, so the loop Owl holds while it waits is not the loop that must claim its parts |
+
+The [agents host components view](platform-agents-host-components.md) shows the host side. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#agents-coordination-slice-issue-450).
+
 ### Built in #448: knowledge and the removal ledger
 
 | Building block | Assembly | What it owns |
