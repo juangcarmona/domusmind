@@ -1,4 +1,4 @@
-namespace DomusMind.Application.Abstractions.System;
+namespace DomusMind.Modules.Setup.Contracts;
 
 /// <summary>
 /// Server-side gate for the first-run initialization state.

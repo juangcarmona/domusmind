@@ -1,3 +1,4 @@
+using DomusMind.Modules.Setup.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -848,6 +849,12 @@ public sealed class McpOAuthControllerTests
             .SelectMany(value => value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Distinct(StringComparer.Ordinal));
 
+    private sealed class TestInitializationState : ISystemInitializationState
+    {
+        public Task<bool> IsInitializedAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task MarkInitializedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
     private sealed class TestHost : IAsyncDisposable
     {
         private readonly WebApplication _app;
@@ -1021,6 +1028,7 @@ public sealed class McpOAuthControllerTests
                 options.UseInMemoryDatabase(databaseName, databaseRoot));
             builder.Services.AddScoped<IDomusMindDbContext>(services =>
                 services.GetRequiredService<DomusMindDbContext>());
+            builder.Services.AddScoped<ISystemInitializationState, TestInitializationState>();
             builder.Services.AddDomusMindAuthentication(builder.Configuration);
             if (bffSession)
             {

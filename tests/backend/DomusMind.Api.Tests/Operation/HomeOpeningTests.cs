@@ -89,6 +89,41 @@ public sealed class HomeOpeningTests
     }
 
     [Fact]
+    public async Task Operator_assigns_a_configured_connection_once()
+    {
+        var (fixture, id) = await WithHomeAsync();
+        await using var _f = fixture;
+        await new AssignHomeConnection.Handler(fixture.Db).Handle(new AssignHomeConnection.Command(id, FakeMembers.FamilyId), CancellationToken.None);
+        var act = () => new AssignHomeConnection.Handler(fixture.Db).Handle(new AssignHomeConnection.Command(id, FakeMembers.OtherFamilyId), CancellationToken.None);
+        (await act.Should().ThrowAsync<OperationException>()).Which.Code.Should().Be(OperationCodes.HomeAlreadyAssigned);
+        await using var db = fixture.Fresh();
+        db.HomeAssistantConnections.Single(x => x.Id == id).AssignedFamilyId.Should().Be(FakeMembers.FamilyId);
+    }
+
+    [Fact]
+    public async Task An_unassigned_connection_cannot_be_opened()
+    {
+        var fixture = await OperationFixture.CreateAsync();
+        await using var _f = fixture;
+        var home = DomusMind.Modules.Operation.Domain.HomeAssistantConnection.Create(Guid.NewGuid(), Guid.NewGuid(), "Unassigned");
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        var act = () => new OpenHome.Handler(fixture.Db, new FakeMembers(), fixture.Time)
+            .Handle(new OpenHome.Command(FakeMembers.FamilyId, FakeMembers.ManagerUser, home.Id, HomeDisclosure.Revision), CancellationToken.None);
+        (await act.Should().ThrowAsync<OperationException>()).Which.Code.Should().Be(OperationCodes.HomeNotFound);
+    }
+
+    [Fact]
+    public async Task Another_households_manager_cannot_open_an_assigned_connection_before_it_is_opened()
+    {
+        var (fixture, id) = await WithHomeAsync();
+        await using var _f = fixture;
+        var act = () => new OpenHome.Handler(fixture.Db, new FakeMembers(), fixture.Time)
+            .Handle(new OpenHome.Command(FakeMembers.OtherFamilyId, FakeMembers.StrangerUser, id, HomeDisclosure.Revision), CancellationToken.None);
+        (await act.Should().ThrowAsync<OperationException>()).Which.Code.Should().Be(OperationCodes.HomeNotFound);
+    }
+
+    [Fact]
     public async Task A_manager_closes_the_home_and_the_family_loses_every_read()
     {
         var (fixture, id) = await WithHomeAsync(open: true);

@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DomusMind.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(DomusMindDbContext))]
-    [Migration("20261225115301_MoveInboxToInboxModule")]
-    partial class MoveInboxToInboxModule
+    [Migration("20261225094625_MoveSystemInitializationToSetupModule")]
+    partial class MoveSystemInitializationToSetupModule
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -2010,6 +2010,60 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("household_asset_locations", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Domain.Inbox.InboxItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_id");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("family_id");
+
+                    b.Property<bool>("ProviderFallbackOccurred")
+                        .HasColumnType("boolean")
+                        .HasColumnName("provider_fallback_occurred");
+
+                    b.Property<string>("ProviderHosting")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("provider_hosting");
+
+                    b.Property<string>("ProviderName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("provider_name");
+
+                    b.Property<string>("RawText")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("raw_text");
+
+                    b.Property<Guid?>("SourceChatMessageId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_chat_message_id");
+
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FamilyId", "CreatedAtUtc");
+
+                    b.ToTable("inbox_items", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Domain.Lists.ListItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2733,19 +2787,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("refresh_tokens", (string)null);
-                });
-
-            modelBuilder.Entity("DomusMind.Infrastructure.Initialization.SystemInitializationRecord", b =>
-                {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTimeOffset>("InitializedAtUtc")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("system_initialization", (string)null);
                 });
 
             modelBuilder.Entity("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", b =>
@@ -3672,6 +3713,108 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasForeignKey("FamilyId", "ParentAssetId")
                         .HasPrincipalKey("FamilyId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("DomusMind.Domain.Inbox.InboxItem", b =>
+                {
+                    b.OwnsMany("DomusMind.Domain.Inbox.InboxProposal", "Proposals", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid")
+                                .HasColumnName("id");
+
+                            b1.Property<string>("Date")
+                                .HasColumnType("text")
+                                .HasColumnName("date");
+
+                            b1.Property<string>("Description")
+                                .HasMaxLength(2000)
+                                .HasColumnType("character varying(2000)")
+                                .HasColumnName("description");
+
+                            b1.Property<string>("DueDate")
+                                .HasColumnType("text")
+                                .HasColumnName("due_date");
+
+                            b1.Property<string>("EndDate")
+                                .HasColumnType("text")
+                                .HasColumnName("end_date");
+
+                            b1.Property<string>("EndTime")
+                                .HasColumnType("text")
+                                .HasColumnName("end_time");
+
+                            b1.Property<string>("Quantity")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("quantity");
+
+                            b1.Property<int?>("ReminderMinutesBefore")
+                                .HasColumnType("integer")
+                                .HasColumnName("reminder_minutes_before");
+
+                            b1.Property<Guid?>("ResultId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("result_id");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("status");
+
+                            b1.Property<Guid?>("TargetItemId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("target_item_id");
+
+                            b1.Property<Guid?>("TargetListId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("target_list_id");
+
+                            b1.Property<Guid?>("TargetPlanId")
+                                .HasColumnType("uuid")
+                                .HasColumnName("target_plan_id");
+
+                            b1.Property<string>("TargetPlanTitle")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("target_plan_title");
+
+                            b1.Property<string>("Time")
+                                .HasColumnType("text")
+                                .HasColumnName("time");
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)")
+                                .HasColumnName("title");
+
+                            b1.Property<string>("Type")
+                                .IsRequired()
+                                .HasMaxLength(20)
+                                .HasColumnType("character varying(20)")
+                                .HasColumnName("type");
+
+                            b1.Property<string>("UnresolvedDetails")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)")
+                                .HasColumnName("unresolved_details");
+
+                            b1.Property<Guid>("inbox_item_id")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("inbox_item_id");
+
+                            b1.ToTable("inbox_proposals", (string)null);
+
+                            b1.WithOwner()
+                                .HasForeignKey("inbox_item_id");
+                        });
+
+                    b.Navigation("Proposals");
                 });
 
             modelBuilder.Entity("DomusMind.Domain.Lists.ListItem", b =>

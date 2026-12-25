@@ -9,5 +9,4 @@ HouseholdAssets
 Lists
 MealPlanning
 Responsibilities
-Setup
 Tasks

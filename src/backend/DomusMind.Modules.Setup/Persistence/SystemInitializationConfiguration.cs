@@ -1,10 +1,10 @@
-using DomusMind.Infrastructure.Initialization;
+using DomusMind.Modules.Setup.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace DomusMind.Infrastructure.Persistence.Configurations.System;
+namespace DomusMind.Modules.Setup.Persistence;
 
-public sealed class SystemInitializationConfiguration : IEntityTypeConfiguration<SystemInitializationRecord>
+internal sealed class SystemInitializationConfiguration : IEntityTypeConfiguration<SystemInitializationRecord>
 {
     public void Configure(EntityTypeBuilder<SystemInitializationRecord> builder)
     {

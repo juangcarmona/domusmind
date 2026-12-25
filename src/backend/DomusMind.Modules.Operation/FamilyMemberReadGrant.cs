@@ -17,6 +17,6 @@ internal sealed class FamilyMemberReadGrant(IHomeMembers members, Func<Operation
         if (await members.FindLinkedAsync(caller.FamilyId, caller.UserId, cancellationToken) is null) return false;
         await using var db = contextFactory();
         return await db.HomeAssistantConnections.AsNoTracking()
-            .AnyAsync(x => x.HomeId == homeId && x.OpenedToFamily && x.OpenedFamilyId == caller.FamilyId, cancellationToken);
+            .AnyAsync(x => x.HomeId == homeId && x.AssignedFamilyId == caller.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == caller.FamilyId, cancellationToken);
     }
 }

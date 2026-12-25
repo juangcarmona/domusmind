@@ -1,4 +1,4 @@
-namespace DomusMind.Application.Features.Setup;
+namespace DomusMind.Modules.Setup;
 
 public enum SetupErrorCode
 {

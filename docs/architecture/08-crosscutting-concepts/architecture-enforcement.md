@@ -13,12 +13,12 @@ description: The Roslyn analyzers, architecture tests, suppression policy and ro
 
 | ID | Rule | Scope today |
 | --- | --- | --- |
-| DMARCH001 | Commands and queries are not visible outside the assembly and handlers are `internal sealed` or nested non-public and sealed, judged by effective accessibility so types nested in a use-case class are checked ([ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md); [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies; active on `DomusMind.Modules.Languages` |
-| DMARCH002 | A module references another module only through its `.Contracts` assembly. | Module assemblies; active on `DomusMind.Modules.Languages` |
-| DMARCH003 | Domain entities and aggregates are not visible outside their module assembly (effective accessibility, nested types included). | Module assemblies; active on `DomusMind.Modules.Languages` |
+| DMARCH001 | Commands and queries are not visible outside the assembly and handlers are `internal sealed` or nested non-public and sealed, judged by effective accessibility so types nested in a use-case class are checked ([ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md); [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
+| DMARCH002 | A module references another module only through its `.Contracts` assembly. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
+| DMARCH003 | Domain entities and aggregates are not visible outside their module assembly (effective accessibility, nested types included). | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
 | DMARCH004 | API and contract types never expose a domain type, including through members, base types, interfaces, generic arguments and constraints, and delegate signatures. | `DomusMind.Api`, `DomusMind.Mcp`, `DomusMind.Contracts` and module `.Contracts` assemblies |
-| DMARCH005 | No controllers in a module assembly. | Module assemblies; active on `DomusMind.Modules.Languages` |
-| DMARCH006 | A use-case file holds exactly one handler. | Module assemblies; active on `DomusMind.Modules.Languages` |
+| DMARCH005 | No controllers in a module assembly. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
+| DMARCH006 | A use-case file holds exactly one handler. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
 
 A module assembly is `DomusMind.Modules.<Name>` (its `.Contracts` assembly is not a module implementation). Four module assemblies exist today: `DomusMind.Modules.Languages` (with `DomusMind.Modules.Languages.Contracts`), the first module moved out of `DomusMind.Application`, `DomusMind.Modules.Operation`, a new module with no predecessor in the application layer, and `DomusMind.Modules.Knowledge` and `DomusMind.Modules.Removals`, also new ([ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md)). Rules 001 to 003, 005 and 006 run on all of them and the build is clean, with no suppression. They do not run on the modules still in `DomusMind.Application`, and start to apply to each of them in the change that moves it. The scope is deliberate: `DomusMind.Api` controllers need public commands, and [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) makes the change per module. This is not a claim that the existing code conforms. `DomusMind.Application` holds public handlers and commands, and some files with several handlers; this is recorded as known debt in [section 11](../11-risks-and-technical-debt/README.md). DMARCH004 applies now and found no violation in the API, MCP and contract projects.
 
@@ -47,7 +47,7 @@ DMARCH002 is reported at the start of the first source file of the assembly, so 
 
 The `Platform` and `ModelGateway` modules (and the `Languages` module above) were born as module assemblies, so they are not in the baseline file: `PlatformModuleTests` and `ModelGatewayModuleTests` assert that each scan finds files and that the module maps only its own schema, and `AgentsHostTests` asserts that the agents host references only `DomusMind.Agents.Contracts` and `DomusMind.ServiceDefaults`.
 
-Moved: `Languages`. New modules, never in the baseline: `Operation`, `Platform`, `ModelGateway`, `Knowledge`, `Removals`. Not yet moved, per the baseline file: `Auth`, `Calendar`, `Chats`, `Documents`, `Family`, `HouseholdAssets`, `Inbox`, `Lists`, `MealPlanning`, `Responsibilities`, `Setup`, `Tasks`.
+Moved: `Languages`, `Setup`, `Inbox`. New modules, never in the baseline: `Operation`, `Platform`, `ModelGateway`, `Knowledge`, `Removals`. Not yet moved, per the baseline file: `Auth`, `Calendar`, `Chats`, `Documents`, `Family`, `HouseholdAssets`, `Lists`, `MealPlanning`, `Responsibilities`, `Tasks`.
 
 Each module issue enables the module-scoped rules by moving the module into its own assembly and removing its line from the baseline file. There is no rule deadline.
 

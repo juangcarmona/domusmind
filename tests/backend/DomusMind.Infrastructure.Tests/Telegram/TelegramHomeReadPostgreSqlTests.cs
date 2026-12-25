@@ -26,6 +26,7 @@ public sealed class TelegramHomeReadPostgreSqlTests
         home.ClassifyEntity("sensor.kitchen_temperature", "Kitchen", "temperature", false);
         home.ClassifyEntity("light.living_room", "Living room", "light", false);
         home.ClassifyEntity("cover.garage_door", "Garage", "door", true);
+        home.AssignToFamily(openedTo ?? f.FamilyId);
         if (open) home.OpenToFamily(openedTo ?? f.FamilyId, f.ManagerPersonId, now);
         await using (var db = f.OpenOperation()) { db.HomeAssistantConnections.Add(home); await db.SaveChangesAsync(); }
         f.Home!.Set("sensor.kitchen_temperature", "21", "°C", now.AddMinutes(-42));
