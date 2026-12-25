@@ -128,7 +128,7 @@ Gaps recorded when the queue, model gateway, agents host and development start w
 | --- | --- | --- |
 | The transaction decorator does not exist. `EnqueueAsync` joins a transaction only when the caller opens one on the same `PlatformDbContext`; a change that also queues work cannot commit in one transaction with a core aggregate. | [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md), ADR-0018 decision 4, ADR-0023 | The first module that queues work from a core command |
 | The event log in schema `platform` and delivery of cross-module domain events from the queue are not built. The queue carries agent work only; scheduled triggers, notices, extraction and uncertain-send items are not built. | ADR-0018 decisions 3 and 4, ADR-0027 | The event-log migration |
-| Closed in #450 (see the slice below): typed tools, the agent route group, child items with a shared budget and granted tool lists. Skill versions (the skill store) are still not built. | ADR-0022 decisions 2 to 6 and 9 | #449 |
+| Closed in #450 (see the slice below): typed tools, the agent route group, child items with a shared budget and granted tool lists. Closed in #449: the skill store (see the skills slice below). | ADR-0022 decisions 2 to 6 and 9 | Not needed |
 | Closed in part in #450: a member can cancel a request and every part stops. No global stop switch for the agents exists. | BR-STOPPING-AGENTS | The operator stop switch |
 | A hosted model endpoint cannot be selected: the manager's selection record does not exist. Routing by document content is built in #450 (local only before the first call); marking of stored content is not. "Endpoints accept calls only from the core" is a network property no test proves. The gateway does not stream, or cap answer size; it records tokens against the shared budget. | [ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md) decisions 3 to 5 | The manager grant model; the deployment topology |
 | The agents host's outbound network limit is a deployment property; development only passes it the core's URL and no test proves isolation. In production the core's origin boundary admits only the public host name, so the route by which the host reaches the core there is not decided. | ADR-0017 | Production deployment of the host |
@@ -157,8 +157,25 @@ Built: derived agent principal, agent route group, work tree with a shared budge
 | The development model stub never calls tools. The end-to-end run uses a scripted Owl that calls `ask_specialist` and `read_specialist_result` and the real stub for Beaver's part; Beaver's own `search_knowledge` loop with a model is covered only by tool-level tests. | ADR-0028 | A real or scripted model run with knowledge data |
 | The real-model round trip (`DOMUSMIND_REAL_MODEL_ENDPOINT`) did not run in this slice. | ADR-0028 | A reachable local model |
 | A search that returns no passages leaving the `document_derived` mark unset has no test with a real search (the fake embeddings return a passage for any query). | ADR-0028 decision 5 | The first real permitted-version source |
-| Skills are repository files mapped to a version in code (`SkillFiles`); no skill store, verifier or rollback exists. | ADR-0022 decisions 7 to 9 | #449 |
+| Closed in #449: `SkillFiles` is gone; the host reads skills through the skill store, which has a verifier and rollback. Gaps are in the skills slice below. | ADR-0022 decisions 7 to 9 | Not needed |
 | The request endpoint is still a development vehicle with a fixed first agent (Owl). | UC-CHAT-ASK-ASSISTANT | #438 |
+
+## Skills slice (issue #449)
+
+Gaps recorded when the skill store, verifier, activation policy and rollback were built. The owner's open decision (who may propose, approve and activate) is answered by the product model; see the change's proposal.
+
+| Gap | Decision it belongs to | Waits for |
+| --- | --- | --- |
+| **Operator identity.** The model names the platform operator but not how a signed-in user becomes one. Smallest reversible option: `Platform:Operators:UserIds` in configuration, empty by default, so nobody is an operator until the installation says so. | BR-SKILL-ACTIVATION | A decision on operator identity |
+| **No production verifier model.** The verifier runs under no work token and the model endpoint accepts only a work token. The host registers a model that always fails, so a proposal stays `PROPOSED` and nothing activates or waits in a real run. Tests use a scripted model. The real-model verifier round trip (`DOMUSMIND_REAL_MODEL_ENDPOINT`) did not run. | ADR-0022 decision 9, ADR-0028 | A verifier credential at the model endpoint |
+| A proposal the verifier could not evaluate stays `PROPOSED` and the operator is not told. | BR-SKILL-ACTIVATION | A notice kind for it |
+| A person cannot propose a version; only an agent can, through the agent route group. | UC-CHANGE-AGENT-SKILL | A people-facing propose endpoint |
+| Only notices are listed. Waiting versions have no separate list, and notices are not delivered by Telegram or e-mail. The manager question in the family group is not sent. | UC-CHANGE-AGENT-SKILL | The Telegram module and a notice delivery channel |
+| Nothing schedules the post-activation check. The `check` action exists and is tested; no component enqueues it after an activation or after an approval, and it compares only with the version it replaced. A lost `skill_rolled_back` notice is not rewritten on replay. | BR-SKILL-ACTIVATION | A delayed check item queued when an activation notice is written |
+| The reach estimate is rule-based over the diff and the declared summary; no signal of "worse in practice" from real runs exists. No approval deadline or expiry is built: a waiting version waits. | BR-SKILL-ACTIVATION | Production quality signals |
+| Backup of the agents database (skill versions and history) is documented in section 07 but no tooling exists. | ADR-0022 consequences | Deployment |
+| Skills are the only instruction kind built; the model's "instructions including JSON and YAML" are one kind with a declared format. | BR-SKILL-ACTIVATION | A kind taxonomy, if the product needs one |
+| ADR-0025 transaction decorator and module-by-module migration, carried from #473: not needed here because the store sits in one database and cross-context changes go through queued work. | ADR-0025 | The first cross-context command |
 
 ## Knowledge and memory slice (issue #448)
 
