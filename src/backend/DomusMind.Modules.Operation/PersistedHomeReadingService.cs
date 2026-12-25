@@ -26,7 +26,7 @@ internal sealed class PersistedHomeReadingService(
 
         await using var db = contextFactory();
         var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities)
-            .Include(x => x.Operations).Where(x => x.OpenedToFamily && x.OpenedFamilyId == caller.FamilyId)
+            .Include(x => x.Operations).Where(x => x.AssignedFamilyId == caller.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == caller.FamilyId)
             .Where(x => !homeId.HasValue || x.HomeId == homeId.Value).ToListAsync(cancellationToken);
         var matches = connections.Where(c => homeName is null || string.Equals(c.Name, homeName, StringComparison.OrdinalIgnoreCase))
             .SelectMany(connection => connection.Entities
@@ -52,7 +52,7 @@ internal sealed class PersistedHomeReadingService(
             .Include(x => x.Operations).SingleOrDefaultAsync(x => x.Id == selected.Connection.Id, cancellationToken);
         var entityCurrent = current?.Entities.Any(x => x.EntityId == selected.Entity.EntityId && x.Present && x.Classified && !x.Restricted &&
             x.Room == selected.Entity.Room && x.Kind == selected.Entity.Kind) == true;
-        if (current is null || current.Revision != selected.Connection.Revision || !current.OpenedToFamily || current.OpenedFamilyId != caller.FamilyId
+        if (current is null || current.Revision != selected.Connection.Revision || current.AssignedFamilyId != caller.FamilyId || !current.OpenedToFamily || current.OpenedFamilyId != caller.FamilyId
             || !current.CanUse("read-state") || !entityCurrent ||
             !await grant.IsAllowedAsync(caller, current.HomeId, cancellationToken) || observation is null ||
             observation.Source != selected.Entity.EntityId || observation.ObservedAt > time.GetUtcNow())

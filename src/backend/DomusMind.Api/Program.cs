@@ -3,6 +3,7 @@ using DomusMind.Api;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Modules.Languages;
+using DomusMind.Modules.Setup;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Knowledge;
 using DomusMind.Modules.Platform;
@@ -78,6 +79,7 @@ builder.Services.AddSingleton<IListChangeNotifier>(sp => sp.GetRequiredService<L
 builder.Services.AddSingleton<IListChangePublisher>(sp => sp.GetRequiredService<ListChangeNotifier>());
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddSetupModule(builder.Configuration);
 builder.Services.AddLanguagesModule();
 builder.Services.AddHouseholdAssetsModule();
 builder.Services.AddLanguagesPersistence(builder.Configuration);
@@ -141,6 +143,7 @@ if (Directory.Exists(webRootPath))
 // Liveness for the development dashboard and the container runtime; reports no data.
 app.MapHealthChecks("/health").AllowAnonymous();
 app.MapDomusMindEndpoints(webRootPath);
+app.MapSetupEndpoints();
 app.MapLanguagesEndpoints();
 app.MapHouseholdAssetsEndpoints();
 app.MapPlatformEndpoints();
@@ -160,6 +163,7 @@ using (var scope = app.Services.CreateScope())
     await assets.Database.MigrateAsync();
 }
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
+await SetupModule.MigrateSetupAsync(app.Services, CancellationToken.None);
 await OperationModule.MigrateOperationAsync(app.Services, CancellationToken.None);
 await PlatformModule.MigratePlatformAsync(app.Services, CancellationToken.None);
 await ModelGatewayModule.MigrateModelGatewayAsync(app.Services, CancellationToken.None);

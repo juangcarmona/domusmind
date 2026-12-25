@@ -50,8 +50,6 @@ using DomusMind.Application.Features.Family.DisableMemberAccess;
 using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
-using DomusMind.Application.Features.Setup.GetSetupStatus;
-using DomusMind.Application.Features.Setup.InitializeSystem;
 using DomusMind.Application.Features.Responsibilities.AssignPrimaryOwner;
 using DomusMind.Application.Features.Responsibilities.AssignSecondaryOwner;
 using DomusMind.Application.Features.Responsibilities.ArchiveResponsibilityDomain;
@@ -121,7 +119,6 @@ using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Responsibilities;
-using DomusMind.Contracts.Setup;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Contracts.Lists;
 using DomusMind.Application.Features.Inbox.Capture;
@@ -279,8 +276,6 @@ public static class ApplicationServices
 
 
         // Setup slices
-        services.AddScoped<IQueryHandler<GetSetupStatusQuery, SetupStatusResponse>, GetSetupStatusQueryHandler>();
-        services.AddScoped<ICommandHandler<InitializeSystemCommand, InitializeSystemResponse>, InitializeSystemCommandHandler>();
 
         // Shared Lists slices (V1.1)
         services.AddScoped<ICommandHandler<CreateListCommand, CreateListResponse>, CreateListCommandHandler>();

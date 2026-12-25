@@ -50,6 +50,7 @@ internal static class HomeSeed
         home.ClassifyEntity(KitchenTemperature, "Kitchen", "temperature", false);
         home.ClassifyEntity(LivingRoomLight, "Living room", "light", false);
         home.ClassifyEntity(GarageDoor, "Garage", "door", true);
+        home.AssignToFamily(family ?? FakeMembers.FamilyId);
         if (open) home.OpenToFamily(family ?? FakeMembers.FamilyId, Guid.NewGuid(), DateTimeOffset.UtcNow);
         return home;
     }

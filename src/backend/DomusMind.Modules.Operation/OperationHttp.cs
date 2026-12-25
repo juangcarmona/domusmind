@@ -27,7 +27,7 @@ internal static class OperationHttp
         OperationCodes.NodeNotFound or OperationCodes.HomeNotFound or OperationCodes.GrantNotFound or OperationCodes.RequestNotFound
             or OperationCodes.UnknownCapability
             or OperationCodes.ConfirmationNotFound => StatusCodes.Status404NotFound,
-        OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition or OperationCodes.ConfirmationDoesNotMatch
+        OperationCodes.HomeAlreadyAssigned or OperationCodes.NodeNameTaken or OperationCodes.ReviewDoesNotMatchDefinition or OperationCodes.ConfirmationDoesNotMatch
             or OperationCodes.ConfirmationUsed or OperationCodes.ConfirmationNotLive or OperationCodes.DisclosureNotAcknowledged => StatusCodes.Status409Conflict,
         OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
             or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable or OperationCodes.CanOnlyObserve or OperationCodes.NotAManager => StatusCodes.Status403Forbidden,

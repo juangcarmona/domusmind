@@ -51,7 +51,7 @@ The production database rehearsal remains operator-owned. The module still refer
 
 ## Persistence and contract checks
 
-- Generated `20261225115045_MoveHouseholdAssetsToModule` for the core context and `20261225114944_MoveHouseholdAssetsIntoModuleSchema` for the module context. The core Up and Down are empty to preserve rows; the module Up moves locations and assets into `householdassets`, and Down returns both to `public`.
+- Generated `20261225131247_MoveHouseholdAssetsToModule` for the core context and `20261225114944_MoveHouseholdAssetsIntoModuleSchema` for the module context. The core Up and Down are empty to preserve rows; the module Up moves locations and assets into `householdassets`, and Down returns both to `public`.
 - PostgreSQL asset tests: six passed, zero failed, including Up/Down preservation of rows and the location foreign key, and rollback of both asset and event-log writes when event dispatch fails.
 - HouseholdAssets API tests: seven passed, zero failed. They assert the ten routes and verbs, authorization metadata, asset request and response OpenAPI schemas, Location headers, lifecycle behavior and cross-household rejection. The shared BFF request-boundary tests also cover the assets mutation path.
 - Architecture tests include core mapping removal, module schema ownership, reference-reader port usage and Contracts-only reads by other modules. The focused documentation and module obligation run passed 12 tests.

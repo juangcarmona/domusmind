@@ -54,7 +54,7 @@ internal sealed partial class HomeActions(
 
         await using var db = contextFactory();
         var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
-            .Where(x => x.OpenedToFamily && x.OpenedFamilyId == asker.FamilyId).ToListAsync(cancellationToken);
+            .Where(x => x.AssignedFamilyId == asker.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == asker.FamilyId).ToListAsync(cancellationToken);
         var matches = connections
             .Where(c => request.Home is null || string.Equals(c.Name, request.Home, StringComparison.OrdinalIgnoreCase))
             .Where(c => c.CanUse("read-state") && c.CanUse("call-service"))
@@ -198,7 +198,7 @@ internal sealed partial class HomeActions(
         await using var db = contextFactory();
         var connection = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
             .SingleOrDefaultAsync(x => x.Id == record.ConnectionId, cancellationToken);
-        if (connection is null || !connection.OpenedToFamily || connection.OpenedFamilyId != asker.FamilyId
+        if (connection is null || connection.AssignedFamilyId != asker.FamilyId || !connection.OpenedToFamily || connection.OpenedFamilyId != asker.FamilyId
             || !connection.CanUse("read-state") || !connection.CanUse("call-service")) return false;
         var entity = connection.Entities.SingleOrDefault(x => x.EntityId == record.EntityId);
         if (entity is null || !entity.Present || !entity.Classified || entity.Restricted) return false;

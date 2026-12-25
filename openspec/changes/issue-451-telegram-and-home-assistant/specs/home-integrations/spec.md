@@ -13,6 +13,22 @@ Each Home Assistant connection SHALL have its own identity and reviewed operatio
 - **WHEN** a simulated Home Assistant read begins and the connection is disabled before its result is released
 - **THEN** the result is withheld and another connection remains usable
 
+### Requirement: The operator assigns a home connection to one household
+
+A platform operator SHALL assign a configured connection to one household before its manager may open it. An unassigned connection or one assigned to another household SHALL be refused for opening, closing, reading and actions. Assignment to another household SHALL be refused once assigned.
+
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:a234962f02316f9e59f396493e0efc1b424c9c9f3ac1e689089873af13db6a3d" -->
+
+#### Scenario: Another manager tries to open an assigned connection
+
+- **WHEN** a manager of another household requests to open a connection assigned to this household
+- **THEN** the request is refused without changing the assignment or opening
+
+#### Scenario: An unassigned connection is opened
+
+- **WHEN** a manager requests to open a configured connection without an assignment
+- **THEN** the request is refused
+
 ### Requirement: A home reading has an exact source and age
 
 A reading SHALL resolve one authorized home, room and entity. Ambiguous or unavailable readings SHALL be reported as such, with no outside weather or guessed presence. A successful reading SHALL include value, unit, source and observation time; no fixed age threshold makes a value stale. Each home SHALL expose coverage and reasons for gaps.

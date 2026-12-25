@@ -101,7 +101,7 @@ Both slices follow Red then Green (commits "test: Red, home reads reach members.
 
 ### Gaps recorded, not invented
 
-- No operator step assigns a connection to a household: the first manager of a household that opens a home claims it. Connection creation, credential custody, discovery trigger and the real Home Assistant HTTP adapter do not exist; the default adapter is unreachable and the simulated adapter is opt in (`Operation:HomeAssistant:Adapter=simulated`).
+- The operator assigns a configured connection to one household through the operator-only Operation route before its manager can open it. Unassigned and other-household connections are refused for opening, closing, reading and actions. Connection creation, credential custody, discovery trigger and the real Home Assistant HTTP adapter do not exist; the default adapter is unreachable and the simulated adapter is opt in (`Operation:HomeAssistant:Adapter=simulated`).
 - No screen or endpoint to classify or restrict entities, and no Chats screen listing offers with Confirm and Cancel (the endpoints exist under `/api/home/action-offers`).
 - Camera images are not implemented. Only English phrases are matched in Telegram ("what is the temperature in the kitchen", "turn off the living room lights"); other languages fall through to the existing paths.
 - The documents do not give the offer lifetime, the report wait or the verbs: 10 minutes, five reads one second apart and turn on/off, open, close, lock, unlock are the smallest choices (`HomeActionOptions.cs`). No set-value verb and no one-confirmation group of devices.
@@ -112,3 +112,7 @@ Both slices follow Red then Green (commits "test: Red, home reads reach members.
 ### Adversarial self-review
 
 At-most-once: the claim is a compare-and-swap on the revision, saved before the send; a second claimer fails and answers already used; there is no retry path after a send. Adult-only: checked at offer and at confirmation, and a device that becomes a security device in between is refused; Telegram is refused at both points. Audience: an offer is bound to household, account, channel and conversation, so another member, another group or the web cannot confirm it. A finding fixed during review: a mislabelled lock or alarm (Home Assistant domain `lock.`, `alarm_control_panel.`, `camera.`, ...) now counts as a security device whatever its label.
+
+## Household assignment follow-up
+
+BR-HOME-ACCESS and ADR-0026 govern this follow-up. Red tests showed that an unassigned connection and one assigned to another household could reach opening. The operator-only `PUT /api/operation/homes/{connectionId}/assignment` assigns a configured connection once; reassignment to another household is refused. Assignment is persisted by `AssignHomeConnections`. Manager listing and opening, closing, reading, action offers and confirmation now check the assignment.

@@ -1,6 +1,6 @@
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
-using DomusMind.Infrastructure.Initialization;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
@@ -90,11 +90,19 @@ public sealed class ExternalIdentityAccessTests
         Assert.Empty(await f.Db.Families.ToListAsync(Ct));
     }
 
+    private sealed class TestInitializationState : ISystemInitializationState
+    {
+        private bool _initialized;
+        public Task<bool> IsInitializedAsync(CancellationToken cancellationToken) => Task.FromResult(_initialized);
+        public Task MarkInitializedAsync(CancellationToken cancellationToken) { _initialized = true; return Task.CompletedTask; }
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
         private readonly MigratedTestDatabase _database;
         public DomusMindDbContext Db { get; }
-        public ExternalIdentityAccess Access => new(Db, new SystemInitializationRepository(Db));
+        private readonly TestInitializationState state = new();
+        public ExternalIdentityAccess Access => new(Db, state);
         private Fixture(MigratedTestDatabase database)
         {
             _database = database;
