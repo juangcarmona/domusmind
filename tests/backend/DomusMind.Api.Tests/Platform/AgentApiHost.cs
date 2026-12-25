@@ -65,6 +65,9 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public static readonly Guid Alice = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid Brian = Guid.Parse("22222222-2222-2222-2222-222222222222");
     public static readonly Guid Outsider = Guid.Parse("33333333-3333-3333-3333-333333333333");
+
+    /// <summary>The platform operator of the test installation. Not a member of the household.</summary>
+    public static readonly Guid Operator = Guid.Parse("44444444-4444-4444-4444-444444444444");
     private static readonly Guid Household = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
 
     private readonly WebApplication app;
@@ -103,6 +106,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             ["Agents:ClientSecret"] = ClientSecret,
             ["Agents:WorkTokenKey"] = WorkTokenKey,
             ["Platform:Queue:ReaperInterval"] = "00:00:00.200",
+            ["Platform:Operators:UserIds:0"] = Operator.ToString(),
         };
         foreach (var pair in settings ?? []) configuration[pair.Key] = pair.Value;
         builder.Configuration.AddInMemoryCollection(configuration);
@@ -122,6 +126,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
         builder.Services.AddScoped<IUserFamilyAccessReader, FixedHouseholds>();
+        builder.Services.AddScoped<IHouseholdManagers, FixedManagers>();
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddAuthentication("WebTest")
@@ -207,6 +212,12 @@ internal sealed class AgentApiHost : IAsyncDisposable
     {
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
             Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : null);
+    }
+
+    /// <summary>Alice manages the household; Brian is an adult member who does not.</summary>
+    private sealed class FixedManagers : IHouseholdManagers
+    {
+        public Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(userId == Alice);
     }
 
     private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

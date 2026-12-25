@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+
 namespace DomusMind.Agents.Host.Skills;
 
 /// <summary>Lifecycle states of a stored skill version (ADR-0022 decision 9). The state is the only column that changes after the row is written.</summary>
@@ -15,11 +17,11 @@ internal static class SkillStates
 /// <summary>The declared format of a skill text. A skill is text for the model; it never carries a tool or a permission.</summary>
 internal static class SkillFormats
 {
-    public const string Markdown = "markdown";
-    public const string Json = "json";
-    public const string Yaml = "yaml";
+    public const string Markdown = SkillFormatNames.Markdown;
+    public const string Json = SkillFormatNames.Json;
+    public const string Yaml = SkillFormatNames.Yaml;
 
-    public static readonly string[] All = [Markdown, Json, Yaml];
+    public static readonly string[] All = SkillFormatNames.All;
 }
 
 /// <summary>Reasons a text is refused before it is stored. They are codes, never the refused text.</summary>
@@ -77,6 +79,6 @@ internal static class SkillTransitionCodes
 
 internal static class SkillLimits
 {
-    public const int MaxContentChars = 16_384;
-    public const int MaxSummaryChars = 500;
+    public const int MaxContentChars = SkillProposalLimits.MaxContentChars;
+    public const int MaxSummaryChars = SkillProposalLimits.MaxSummaryChars;
 }
