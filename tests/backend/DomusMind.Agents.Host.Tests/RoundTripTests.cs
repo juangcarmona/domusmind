@@ -139,19 +139,24 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
     public async Task An_agent_without_a_skill_file_ends_the_run_row_and_the_item_with_a_visible_code()
     {
         var emptySkills = Directory.CreateTempSubdirectory("no-skills-").FullName;
+        // Its own database: the shared one already holds the seeded skills of the other tests.
+        var emptyDatabase = new AgentsDatabase();
+        await emptyDatabase.InitializeAsync();
         try
         {
-            await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(SkillsRoot: emptySkills));
+            await using var trip = await RoundTrip.StartAsync(coreDatabase, emptyDatabase, new RoundTripOptions(SkillsRoot: emptySkills));
             var id = await trip.Core.PostRequestAsync(trip.Member, "Plan a quiet Sunday");
             await trip.StartHostAsync();
 
             var answer = await trip.WaitForStatusAsync(id, "failed");
 
             answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.AgentsUnavailable);
-            (await WaitForRunAsync(id, "failed"))["finished_at"].Should().NotBeNull();
+            var runs = await emptyDatabase.RunsAsync();
+            runs.Should().ContainSingle(r => (Guid)r["item_id"]! == id && (string)r["status"]! == "failed").Which["finished_at"].Should().NotBeNull();
         }
         finally
         {
+            await emptyDatabase.DisposeAsync();
             Directory.Delete(emptySkills, true);
         }
     }

@@ -19,7 +19,7 @@ public sealed class AgentsDatabase : IAsyncLifetime
     private string admin = string.Empty;
     private readonly string name = $"agents_host_tests_{Guid.NewGuid():N}";
 
-    public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
+    public string ConnectionString => new NpgsqlConnectionStringBuilder(admin) { Database = name, Pooling = false }.ConnectionString;
 
     public async Task InitializeAsync()
     {
