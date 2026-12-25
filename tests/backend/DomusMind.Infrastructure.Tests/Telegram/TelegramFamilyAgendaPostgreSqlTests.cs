@@ -182,6 +182,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
             home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
         await db.SaveChangesAsync();
+        await db.SaveCalendarAsync();
         if (approve) await SetConsent(f, true);
     }
 

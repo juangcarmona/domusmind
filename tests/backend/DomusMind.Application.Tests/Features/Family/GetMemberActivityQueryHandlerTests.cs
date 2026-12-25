@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Calendar;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetMemberActivity;
 using DomusMind.Domain.Calendar;
@@ -27,7 +28,7 @@ public sealed class GetMemberActivityQueryHandlerTests
     private static GetMemberActivityQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()), db.TaskReader());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()), db.TaskReader(), TestCalendar.Plans(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string memberName = "Alice")
     {
@@ -82,7 +83,7 @@ public sealed class GetMemberActivityQueryHandlerTests
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
         evt.AddParticipant(memberId);
-        db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
+        TestCalendar.Add(db, evt);
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
 

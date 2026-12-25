@@ -1,14 +1,11 @@
-using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Chats.Contracts;
-using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Inbox.Contracts;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalSources(IDomusMindDbContext db, IListProposalReader lists, IChatSourceReader chats) : IInboxProposalSources
+internal sealed class InboxProposalSources(ICalendarPlanReader plans, IListProposalReader lists, IChatSourceReader chats) : IInboxProposalSources
 {
     public Task<bool> IsHouseholdThreadAsync(Guid threadId, CancellationToken ct) =>
         chats.IsHouseholdThreadAsync(threadId, ct);
@@ -18,10 +15,8 @@ internal sealed class InboxProposalSources(IDomusMindDbContext db, IListProposal
 
     public async Task<InboxPlanDraft?> GetPlanDraftAsync(Guid planId, Guid familyId, CancellationToken ct)
     {
-        var plan = await db.Set<CalendarEvent>().AsNoTracking()
-            .SingleOrDefaultAsync(x => x.Id == CalendarEventId.From(planId)
-                && x.FamilyId == FamilyId.From(familyId), ct);
-        return plan is null ? null : new InboxPlanDraft(plan.Title.Value, plan.Description);
+        var plan = await plans.FindAsync(familyId, planId, ct);
+        return plan is null ? null : new InboxPlanDraft(plan.Title, plan.Description);
     }
 
     public async Task<InboxListItemDraft?> GetListItemDraftAsync(Guid listId, Guid itemId, Guid familyId,

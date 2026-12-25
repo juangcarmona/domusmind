@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Calendar;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetEnrichedTimeline;
 using DomusMind.Domain.Calendar;
@@ -24,7 +25,7 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
     private static GetEnrichedTimelineQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), db.TaskReader());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), db.TaskReader(), TestCalendar.Plans(db));
 
     private static GetEnrichedTimelineQuery NoFilter(Guid familyId)
         => new(familyId, null, null, null, null, null, Guid.NewGuid());
@@ -90,7 +91,7 @@ public sealed class GetEnrichedTimelineQueryHandlerTests
             EventTime.Moment(todayDate, new TimeOnly(14, 0)),
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
-        db.Set<CalendarEvent>().Add(evt);
+        TestCalendar.Add(db, evt);
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
 

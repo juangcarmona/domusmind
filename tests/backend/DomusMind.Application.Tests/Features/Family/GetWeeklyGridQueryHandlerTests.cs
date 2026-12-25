@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Calendar;
 using DomusMind.Application.Tests.Features.Responsibilities;
 using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Application.Features.Family;
@@ -31,7 +32,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
         => new(db, auth ?? new StubFamilyTimelineAuthorizationService(),
-            TestLists.Reader(db), db.TaskReader(), new ResponsibilityAreaReader(db.Areas()));
+            TestLists.Reader(db), db.TaskReader(), new ResponsibilityAreaReader(db.Areas()),
+            TestCalendar.Plans(db), TestCalendar.Entries(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId Id, string Name)[] members)
     {
@@ -212,7 +214,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         var weekStart = new DateOnly(2026, 3, 16);
         var eventDate = weekStart.AddDays(2); // Wednesday
-        db.Set<Domain.Calendar.CalendarEvent>().Add(MakeEvent(familyId, "School Run", eventDate, new TimeOnly(9, 0), memberId));
+        TestCalendar.Add(db, MakeEvent(familyId, "School Run", eventDate, new TimeOnly(9, 0), memberId));
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
@@ -253,12 +255,12 @@ public sealed class GetWeeklyGridQueryHandlerTests
             true,
             now);
 
-        db.Set<ExternalCalendarConnection>().Add(connection);
-        db.Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(connection);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
 
         var weekStart = new DateOnly(2026, 3, 16);
         var externalDate = weekStart.AddDays(2);
-        db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
             Id = Guid.NewGuid(),
             ConnectionId = connectionId.Value,
@@ -303,7 +305,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
 
         var weekStart = new DateOnly(2026, 3, 16);
         var outsideEvent = weekStart.AddDays(8); // beyond the window
-        db.Set<Domain.Calendar.CalendarEvent>().Add(MakeEvent(familyId, "Future Event", outsideEvent, null, memberId));
+        TestCalendar.Add(db, MakeEvent(familyId, "Future Event", outsideEvent, null, memberId));
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
@@ -809,7 +811,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var now = DateTime.UtcNow;
         var connectionId = ExternalCalendarConnectionId.New();
         var conn = MakeConnection(connectionId, familyId, memberId, now);
-        db.Set<ExternalCalendarConnection>().Add(conn);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(conn);
         await db.SaveAllAsync();
 
         var handler = BuildHandler(db);
@@ -836,12 +838,12 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var connectionId = ExternalCalendarConnectionId.New();
         var conn = MakeConnection(connectionId, familyId, memberId, now);
         var feed = MakeFeed(connectionId, now);
-        db.Set<ExternalCalendarConnection>().Add(conn);
-        db.Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(conn);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
 
         var weekStart = new DateOnly(2026, 3, 16);
         var entryDate = weekStart.AddDays(2); // Wednesday
-        db.Set<ExternalCalendarEntry>().Add(
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Dentist"));
         await db.SaveAllAsync();
 
@@ -879,17 +881,17 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var aliceConnId = ExternalCalendarConnectionId.New();
         var aliceConn = MakeConnection(aliceConnId, familyId, alice, now);
         var aliceFeed = MakeFeed(aliceConnId, now);
-        db.Set<ExternalCalendarConnection>().Add(aliceConn);
-        db.Set<ExternalCalendarFeed>().Add(aliceFeed);
-        db.Set<ExternalCalendarEntry>().Add(
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(aliceConn);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(aliceFeed);
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(aliceConnId, aliceFeed.Id, entryDate, now, "Alice's Meeting"));
 
         // Bob has a connection but NO entries
         var bobConnId = ExternalCalendarConnectionId.New();
         var bobConn = MakeConnection(bobConnId, familyId, bob, now);
         var bobFeed = MakeFeed(bobConnId, now);
-        db.Set<ExternalCalendarConnection>().Add(bobConn);
-        db.Set<ExternalCalendarFeed>().Add(bobFeed);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(bobConn);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(bobFeed);
 
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
@@ -926,12 +928,12 @@ public sealed class GetWeeklyGridQueryHandlerTests
         conn.ClearDomainEvents();
 
         var feed = MakeFeed(connectionId, now);
-        db.Set<ExternalCalendarConnection>().Add(conn);
-        db.Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(conn);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
 
         var weekStart = new DateOnly(2026, 3, 16);
         var entryDate = weekStart.AddDays(1);
-        db.Set<ExternalCalendarEntry>().Add(
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Hidden Event"));
         await db.SaveAllAsync();
 
@@ -960,12 +962,12 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var conn = MakeConnection(connectionId, familyId, memberId, now);
         // selected = false
         var feed = MakeFeed(connectionId, now, selected: false);
-        db.Set<ExternalCalendarConnection>().Add(conn);
-        db.Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(conn);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
 
         var weekStart = new DateOnly(2026, 3, 16);
         var entryDate = weekStart.AddDays(1);
-        db.Set<ExternalCalendarEntry>().Add(
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().Add(
             MakeExternalEntry(connectionId, feed.Id, entryDate, now, "Unselected Feed Event"));
         await db.SaveAllAsync();
 

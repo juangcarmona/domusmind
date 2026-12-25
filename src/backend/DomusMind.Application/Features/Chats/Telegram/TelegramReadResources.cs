@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed class TelegramReadResources(IDomusMindDbContext db, ISharedListCatalogReader listsReader, IResponsibilityAreaReader areas, ITaskReader tasks)
+public sealed class TelegramReadResources(ISharedListCatalogReader listsReader, IResponsibilityAreaReader areas, ITaskReader tasks,
+    ICalendarPlanReader plans)
 {
     public async Task<bool> IsValidAsync(Guid familyId, TelegramReadScope scope, CancellationToken ct)
     {
@@ -16,9 +17,7 @@ public sealed class TelegramReadResources(IDomusMindDbContext db, ISharedListCat
         var family = FamilyId.From(familyId); var allowed = new HashSet<Guid>();
         if (scope.Allows("Agenda"))
         {
-            var ids = scope.ResourceIds.Select(CalendarEventId.From).ToArray();
-            allowed.UnionWith((await db.Set<CalendarEvent>().AsNoTracking()
-                .Where(x => x.FamilyId == family && ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(ct)).Select(x => x.Value));
+            allowed.UnionWith(await plans.GetExistingIdsAsync(familyId, scope.ResourceIds, ct));
         }
         if (scope.Allows("Tasks") || scope.Allows("Agenda"))
         {

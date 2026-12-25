@@ -6,6 +6,7 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -14,7 +15,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
-    ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ITelegramPublicLinks links, TimeProvider clock,
+    ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
+    ICalendarPlanReader calendarPlans, ITelegramPublicLinks links, TimeProvider clock,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
     ITelegramOwlCoordinator? owl = null, TelegramOwlReceipts? owlReceipts = null, TelegramAudienceContext? readContext = null) : ITelegramShoppingActions
 {

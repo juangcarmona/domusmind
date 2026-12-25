@@ -20,5 +20,6 @@ internal static class TasksTestStore
     {
         await db.SaveChangesAsync();
         await db.Tasks().SaveChangesAsync();
+        await DomusMind.Application.Tests.Features.Calendar.TestCalendar.For(db).SaveChangesAsync();
     }
 }

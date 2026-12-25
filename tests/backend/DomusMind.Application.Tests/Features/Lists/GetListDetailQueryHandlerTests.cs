@@ -23,7 +23,7 @@ public sealed class GetListDetailQueryHandlerTests
     {
         var context = db ?? CreateDb();
         return new GetListDetail.Handler(
-            context, auth ?? new StubListAuthorizationService(), new StubListReferenceReader(), new NoMealPlanWeeks());
+            context, auth ?? new StubListAuthorizationService(), new NoMealPlanWeeks(), new StubCalendarPlanReader());
     }
 
     private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync(

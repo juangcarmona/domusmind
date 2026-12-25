@@ -4,6 +4,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Temporal;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,16 +15,19 @@ public sealed class GetHouseholdTimelineQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ICalendarPlanReader _plans;
     private readonly ITaskReader _taskReader;
 
     public GetHouseholdTimelineQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
-        ITaskReader taskReader)
+        ITaskReader taskReader,
+        ICalendarPlanReader plans)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _taskReader = taskReader;
+        _plans = plans;
     }
 
     public async Task<HouseholdTimelineResponse> Handle(
@@ -38,11 +42,7 @@ public sealed class GetHouseholdTimelineQueryHandler
 
         var familyId = FamilyId.From(query.FamilyId);
 
-        var calendarEvents = await _dbContext
-            .Set<Domain.Calendar.CalendarEvent>()
-            .AsNoTracking()
-            .Where(e => e.FamilyId == familyId)
-            .ToListAsync(cancellationToken);
+        var calendarEvents = await _plans.GetPlansAsync(query.FamilyId, cancellationToken);
 
         var tasks = await _taskReader.ListAsync(query.FamilyId, new TaskListFilter(), cancellationToken);
         var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, false, null, cancellationToken);
@@ -50,13 +50,13 @@ public sealed class GetHouseholdTimelineQueryHandler
         var calendarEntries = calendarEvents
             .Select(e =>
             {
-                var (date, _, _, _) = TemporalParser.FormatEventTime(e.Time);
+                var (date, _, _, _) = e.Format();
                 return new HouseholdTimelineEntry(
-                    e.Id.Value,
+                    e.Id,
                     "CalendarEvent",
-                    e.Title.Value,
+                    e.Title,
                     date,
-                    e.Status.ToString());
+                    e.Status);
             });
 
         var taskEntries = tasks

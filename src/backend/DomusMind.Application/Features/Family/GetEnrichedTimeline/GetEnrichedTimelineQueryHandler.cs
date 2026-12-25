@@ -2,9 +2,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Temporal;
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Contracts.Family;
-using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -16,16 +15,19 @@ public sealed class GetEnrichedTimelineQueryHandler
 {
     private readonly IDomusMindDbContext _dbContext;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly ICalendarPlanReader _plans;
     private readonly ITaskReader _taskReader;
 
     public GetEnrichedTimelineQueryHandler(
         IDomusMindDbContext dbContext,
         IFamilyAuthorizationService authorizationService,
-        ITaskReader taskReader)
+        ITaskReader taskReader,
+        ICalendarPlanReader plans)
     {
         _dbContext = dbContext;
         _authorizationService = authorizationService;
         _taskReader = taskReader;
+        _plans = plans;
     }
 
     public async Task<EnrichedTimelineResponse> Handle(
@@ -41,10 +43,7 @@ public sealed class GetEnrichedTimelineQueryHandler
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         // --- Load all three sources ---
-        var calendarEvents = await _dbContext.Set<CalendarEvent>()
-            .AsNoTracking()
-            .Where(e => e.FamilyId == familyId)
-            .ToListAsync(cancellationToken);
+        var calendarEvents = await _plans.GetPlansAsync(query.FamilyId, cancellationToken);
 
         var tasks = await _taskReader.ListAsync(query.FamilyId, new TaskListFilter(), cancellationToken);
         var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, false, null, cancellationToken);
@@ -65,24 +64,24 @@ public sealed class GetEnrichedTimelineQueryHandler
         {
             var participants = e.ParticipantIds
                 .Select(p => new ParticipantProjection(
-                    p.Value,
-                    memberNameMap.GetValueOrDefault(p.Value, "?")))
+                    p,
+                    memberNameMap.GetValueOrDefault(p, "?")))
                 .ToList();
-            var (date, _, _, _) = TemporalParser.FormatEventTime(e.Time);
+            var (date, _, _, _) = e.Format();
             return new EnrichedTimelineEntry(
-                e.Id.Value,
+                e.Id,
                 "CalendarEvent",
-                e.Title.Value,
+                e.Title,
                 date,
-                e.Status.ToString(),
-                ComputePriority(e.Time.Date, today),
-                ComputeGroup(e.Time.Date, today),
-                e.Time.Date < today,
+                e.Status,
+                ComputePriority(e.Date, today),
+                ComputeGroup(e.Date, today),
+                e.Date < today,
                 false,
                 null,
                 participants.Count > 0 ? participants : null,
-                e.Color.Value,
-                e.AreaId?.Value);
+                e.Color,
+                e.AreaId);
         });
 
         var taskEntries = tasks.Select(t =>
@@ -129,8 +128,8 @@ public sealed class GetEnrichedTimelineQueryHandler
         {
             var memberId = query.MemberFilter.Value;
             var memberCalendarEventIds = calendarEvents
-                .Where(e => e.ParticipantIds.Any(p => p.Value == memberId))
-                .Select(e => e.Id.Value)
+                .Where(e => e.ParticipantIds.Any(p => p == memberId))
+                .Select(e => e.Id)
                 .ToHashSet();
 
             allEntries = allEntries.Where(e =>

@@ -17,6 +17,7 @@
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
   </ItemGroup>

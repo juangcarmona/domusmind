@@ -1,12 +1,11 @@
 using DomusMind.Application.Tests.Features.Lists;
-using DomusMind.Application.Abstractions.Integrations.Calendar;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
-using DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection;
+using DomusMind.Modules.Calendar.Integrations;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,8 +14,8 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class ExternalCalendarSyncAgendaIntegrationTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
@@ -32,7 +31,7 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         var family = DomusMind.Domain.Family.Family.Create(
             familyId, FamilyName.Create("Calendar integration family"), null, now);
         family.AddMember(memberId, MemberName.Create("Calendar member"), MemberRole.Adult, now);
-        db.Set<DomusMind.Domain.Family.Family>().Add(family);
+        TestCalendar.Household(db).Add(family);
         await db.SaveChangesAsync();
 
         var connection = ExternalCalendarConnection.Connect(
@@ -60,17 +59,17 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         await db.SaveChangesAsync();
         connection.ClearDomainEvents();
 
-        var syncHandler = new SyncExternalCalendarConnectionCommandHandler(
+        var syncHandler = new SyncExternalCalendarConnection.Handler(
             db,
-            new EventLogWriter(db),
+            new StubCalendarEventLogWriter(),
             new StubCalendarAuthorizationService(),
             new TestAuthService("access-token"),
             new TestProviderClient(now.AddHours(2)),
             new TestLeaseService(),
-            NullLogger<SyncExternalCalendarConnectionCommandHandler>.Instance);
+            NullLogger<SyncExternalCalendarConnection.Handler>.Instance);
 
         await syncHandler.Handle(
-            new SyncExternalCalendarConnectionCommand(
+            new SyncExternalCalendarConnection.Command(
                 familyId.Value,
                 memberId.Value,
                 connectionId.Value,
@@ -78,8 +77,9 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
                 Guid.NewGuid()),
             CancellationToken.None);
 
-        var agendaHandler = new GetMemberAgendaQueryHandler(
+        var agendaHandler = new GetMemberAgenda.Handler(
             db,
+            TestCalendar.Household(db),
             new StubCalendarAuthorizationService(),
             TestLists.Reader(db));
 
@@ -87,7 +87,7 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         var to = now.ToString("yyyy-MM-dd");
 
         var agenda = await agendaHandler.Handle(
-            new GetMemberAgendaQuery(familyId.Value, memberId.Value, from, to, Guid.NewGuid()),
+            new GetMemberAgenda.Query(familyId.Value, memberId.Value, from, to, Guid.NewGuid()),
             CancellationToken.None);
 
         var imported = agenda.Items

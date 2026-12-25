@@ -5,30 +5,6 @@ using DomusMind.Application.Features.Auth.GetCurrentUser;
 using DomusMind.Application.Features.Auth.Login;
 using DomusMind.Application.Features.Auth.Logout;
 using DomusMind.Application.Features.Auth.RefreshToken;
-using DomusMind.Application.Features.Calendar.AddEventParticipant;
-using DomusMind.Application.Features.Calendar.AddReminder;
-using DomusMind.Application.Features.Calendar.AddTimelineNote;
-using DomusMind.Application.Features.Calendar.CalendarSubscriptions;
-using DomusMind.Application.Features.Calendar.CancelEvent;
-using DomusMind.Application.Features.Calendar.ConfigureExternalCalendarConnection;
-using DomusMind.Application.Features.Calendar.ConnectOutlookAccount;
-using DomusMind.Application.Features.Calendar.DetectCalendarConflicts;
-using DomusMind.Application.Features.Calendar.DisconnectExternalCalendarConnection;
-using DomusMind.Application.Features.Calendar.GetExternalCalendarConnectionDetail;
-using DomusMind.Application.Features.Calendar.GetFamilyPlans;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
-using DomusMind.Application.Features.Calendar.GetMemberExternalCalendarConnections;
-using DomusMind.Application.Features.Calendar.GetExternalCalendarEntry;
-using DomusMind.Application.Features.Calendar.ProposeAlternativeTimes;
-using DomusMind.Application.Features.Calendar.RemoveEventParticipant;
-using DomusMind.Application.Features.Calendar.RemoveReminder;
-using DomusMind.Application.Features.Calendar.RescheduleEvent;
-using DomusMind.Application.Features.Calendar.ScheduleEvent;
-using DomusMind.Application.Features.Calendar.SuggestEventParticipants;
-using DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection;
-using DomusMind.Application.Features.Calendar.SyncMemberExternalCalendarConnections;
-using DomusMind.Application.Features.Calendar.StartOutlookAuthorization;
 using DomusMind.Application.Features.Family.AddMember;
 using DomusMind.Application.Features.Family.CompleteOnboarding;
 using DomusMind.Application.Features.Family.CreateFamily;
@@ -51,7 +27,6 @@ using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
 using DomusMind.Contracts.Auth;
-using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Modules.Lists.Contracts;
@@ -68,14 +43,12 @@ public static class ApplicationServices
         this IServiceCollection services)
     {
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IHomeMembers, Features.Family.HomeMembers.HomeMemberDirectory>();
-        services.AddScoped<DomusMind.Modules.Platform.Contracts.IJobSource, Features.Calendar.AgendaJobSource>();
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
         services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentFamilyTimeZoneReader, Features.Family.DocumentFamilyTimeZoneReader>();
         services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentFamilyMembers, Features.Family.DocumentFamilyMembers>();
         services.AddScoped<Features.Chats.Telegram.SaveTelegramDocumentImport>();
         services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentTelegramImportActivity,
             Features.Chats.Telegram.DocumentTelegramImportActivity>();
-        services.AddScoped<ICommandHandler<AddTimelineNoteCommand, TimelineNoteItem>, AddTimelineNoteCommandHandler>();
         // Auth slices
         services.AddScoped<ICommandHandler<LoginCommand, LoginResponse>, LoginCommandHandler>();
         services.AddScoped<ICommandHandler<RefreshTokenCommand, RefreshTokenResponse>, RefreshTokenCommandHandler>();
@@ -105,37 +78,8 @@ public static class ApplicationServices
         services.AddScoped<IQueryHandler<GetHouseholdTimelineQuery, HouseholdTimelineResponse>, GetHouseholdTimelineQueryHandler>();
 
 
-        // Calendar slices
-        services.AddScoped<ICommandHandler<CreateCalendarSubscriptionCommand, CreatedCalendarSubscription>, CreateCalendarSubscriptionCommandHandler>();
-        services.AddScoped<ICommandHandler<RevokeCalendarSubscriptionCommand, bool>, RevokeCalendarSubscriptionCommandHandler>();
-        services.AddScoped<IQueryHandler<ListCalendarSubscriptionsQuery, IReadOnlyCollection<CalendarSubscriptionSummary>>, ListCalendarSubscriptionsQueryHandler>();
-        services.AddScoped<IQueryHandler<ReadCalendarSubscriptionFeedQuery, CalendarSubscriptionFeed?>, ReadCalendarSubscriptionFeedQueryHandler>();
-        services.AddScoped<ICommandHandler<ScheduleEventCommand, ScheduleEventResponse>, ScheduleEventCommandHandler>();
-        services.AddScoped<ICommandHandler<RescheduleEventCommand, RescheduleEventResponse>, RescheduleEventCommandHandler>();
-        services.AddScoped<ICommandHandler<CancelEventCommand, CancelEventResponse>, CancelEventCommandHandler>();
-        services.AddScoped<ICommandHandler<AddEventParticipantCommand, AddEventParticipantResponse>, AddEventParticipantCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveEventParticipantCommand, RemoveEventParticipantResponse>, RemoveEventParticipantCommandHandler>();
-        services.AddScoped<ICommandHandler<AddReminderCommand, AddReminderResponse>, AddReminderCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveReminderCommand, RemoveReminderResponse>, RemoveReminderCommandHandler>();
-        services.AddScoped<IQueryHandler<GetFamilyTimelineQuery, FamilyTimelineResponse>, GetFamilyTimelineQueryHandler>();
 
-        // External calendar connection slices
-        services.AddScoped<ICommandHandler<ConnectOutlookAccountCommand, ExternalCalendarConnectionDetailResponse>, ConnectOutlookAccountCommandHandler>();
-        services.AddScoped<ICommandHandler<StartOutlookAuthorizationCommand, OutlookAuthorizationUrlResponse>, StartOutlookAuthorizationCommandHandler>();
-        services.AddScoped<ICommandHandler<ConfigureExternalCalendarConnectionCommand, ConfigureExternalCalendarConnectionResponse>, ConfigureExternalCalendarConnectionCommandHandler>();
-        services.AddScoped<ICommandHandler<SyncExternalCalendarConnectionCommand, SyncExternalCalendarConnectionResponse>, SyncExternalCalendarConnectionCommandHandler>();
-        services.AddScoped<ICommandHandler<SyncMemberExternalCalendarConnectionsCommand, SyncMemberExternalCalendarConnectionsResponse>, SyncMemberExternalCalendarConnectionsCommandHandler>();
-        services.AddScoped<ICommandHandler<DisconnectExternalCalendarConnectionCommand, bool>, DisconnectExternalCalendarConnectionCommandHandler>();
-        services.AddScoped<IQueryHandler<GetMemberExternalCalendarConnectionsQuery, IReadOnlyCollection<ExternalCalendarConnectionSummaryResponse>>, GetMemberExternalCalendarConnectionsQueryHandler>();
-        services.AddScoped<IQueryHandler<GetExternalCalendarConnectionDetailQuery, ExternalCalendarConnectionDetailResponse>, GetExternalCalendarConnectionDetailQueryHandler>();
-        services.AddScoped<IQueryHandler<GetExternalCalendarEntryQuery, GetExternalCalendarEntryResponse>, GetExternalCalendarEntryQueryHandler>();
-        services.AddScoped<IQueryHandler<GetMemberAgendaQuery, MemberAgendaResponse>, GetMemberAgendaQueryHandler>();
 
-        // Calendar coordination slices (Phase 6)
-        services.AddScoped<IQueryHandler<DetectCalendarConflictsQuery, CalendarConflictsResponse>, DetectCalendarConflictsQueryHandler>();
-        services.AddScoped<IQueryHandler<SuggestEventParticipantsQuery, SuggestEventParticipantsResponse>, SuggestEventParticipantsQueryHandler>();
-        services.AddScoped<IQueryHandler<ProposeAlternativeTimesQuery, ProposeAlternativeTimesResponse>, ProposeAlternativeTimesQueryHandler>();
-        services.AddScoped<IQueryHandler<GetFamilyPlansQuery, FamilyPlansResponse>, GetFamilyPlansQueryHandler>();
 
         // Chore coordination slices (Phase 6)
 

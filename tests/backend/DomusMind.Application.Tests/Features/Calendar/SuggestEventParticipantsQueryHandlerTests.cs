@@ -1,10 +1,10 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.SuggestEventParticipants;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,15 +12,15 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class SuggestEventParticipantsQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static SuggestEventParticipantsQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static SuggestEventParticipants.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, auth ?? new StubCalendarAuthorizationService());
+        => new(db, TestCalendar.Household(db), auth ?? new StubCalendarAuthorizationService());
 
     private static Domain.Calendar.CalendarEvent MakeEvent(
         FamilyId familyId, string title, DateOnly? date = null)
@@ -45,7 +45,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new SuggestEventParticipantsQuery(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new SuggestEventParticipants.Query(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -59,7 +59,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new SuggestEventParticipantsQuery(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new SuggestEventParticipants.Query(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -75,7 +75,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var member2 = MemberId.New();
 
         var family = MakeFamily(familyId, (member1, "Alice"), (member2, "Bob"));
-        db.Set<Domain.Family.Family>().Add(family);
+        TestCalendar.Household(db).Add(family);
 
         var evt = MakeEvent(familyId, "School Trip");
         evt.AddParticipant(member1); // member1 already participating
@@ -85,7 +85,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new SuggestEventParticipantsQuery(familyId.Value, evt.Id.Value, Guid.NewGuid()),
+            new SuggestEventParticipants.Query(familyId.Value, evt.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Should().HaveCount(1);
@@ -100,7 +100,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var member1 = MemberId.New();
 
         var family = MakeFamily(familyId, (member1, "Alice"));
-        db.Set<Domain.Family.Family>().Add(family);
+        TestCalendar.Household(db).Add(family);
 
         var evt = MakeEvent(familyId, "Dentist");
         evt.AddParticipant(member1);
@@ -110,7 +110,7 @@ public sealed class SuggestEventParticipantsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new SuggestEventParticipantsQuery(familyId.Value, evt.Id.Value, Guid.NewGuid()),
+            new SuggestEventParticipants.Query(familyId.Value, evt.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Suggestions.Should().BeEmpty();

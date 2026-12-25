@@ -5,12 +5,9 @@ using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Abstractions.Integrations.Calendar;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
-using DomusMind.Infrastructure.BackgroundJobs.Calendar;
 using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
 using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Messaging;
@@ -50,7 +47,6 @@ public static class InfrastructureServices
         services.AddScoped<IEventLogWriter, EventLogWriter>();
         services.AddScoped<IAssetReader, AssetReader>();
         services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
-        services.AddScoped<DomusMind.Modules.Lists.IListReferenceReader, ListReferenceReader>();
         services.AddOptions<McpConfirmedWriteOptions>()
             .Bind(configuration.GetSection(McpConfirmedWriteOptions.SectionName))
             .Validate(o => o.ApprovalLifetimeSeconds is >= 60 and <= 3600)
@@ -69,7 +65,6 @@ public static class InfrastructureServices
         if (!string.IsNullOrWhiteSpace(keyPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
         services.AddScoped<DomusMind.Modules.Chats.Contracts.IChatHouseholdMembers, ChatHouseholdMembers>();
-        services.AddScoped<DomusMind.Modules.Chats.Contracts.IChatPlanTargets, ChatPlanTargets>();
 
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
@@ -77,28 +72,9 @@ public static class InfrastructureServices
         services.AddHerdFamilyIntent(configuration);
         services.AddHerdDocumentSynopsis(configuration);
 
-        // External calendar integrations
-        services.AddOptions<MicrosoftGraphOptions>()
-            .Bind(configuration.GetSection(MicrosoftGraphOptions.SectionName))
-            .Validate(
-                options => options.Validate() is null,
-                "MicrosoftGraph requires both credentials, an allowed callback URI, and a Base64 encryption key containing exactly 32 bytes.")
-            .ValidateOnStart();
-        services.AddScoped<IExternalCalendarAuthService, MicrosoftGraphCalendarAuthService>();
-        services.AddScoped<IExternalCalendarProviderClient, MicrosoftGraphCalendarClient>();
-        services.AddScoped<IExternalCalendarSyncLeaseService, ExternalCalendarConnectionLeaseService>();
-        services.AddScoped<ICalendarSubscriptionTokenGenerator, CalendarSubscriptionTokenGenerator>();
         services.AddSingleton<TimeProvider>(TimeProvider.System);
-        services.AddScoped<ICalendarSubscriptionTokenGenerator, CalendarSubscriptionTokenGenerator>();
         services.AddSingleton(TimeProvider.System);
-        services.AddHttpClient("MicrosoftGraph")
-            .ConfigureHttpClient(c => c.BaseAddress = new Uri("https://graph.microsoft.com/"));
-
-        // Background worker
-        services.Configure<ExternalCalendarRefreshOptions>(
-            configuration.GetSection(ExternalCalendarRefreshOptions.SectionName));
-        if (configuration.GetValue("BackgroundJobs:Enabled", true))
-            services.AddHostedService<ExternalCalendarRefreshWorker>();
+        services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader, CalendarHouseholdReader>();
 
         return services;
     }

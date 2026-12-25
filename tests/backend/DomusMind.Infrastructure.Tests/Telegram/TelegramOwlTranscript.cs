@@ -1,4 +1,5 @@
-using DomusMind.Application.Features.Calendar.ScheduleEvent;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -25,7 +26,7 @@ internal static class TelegramOwlTranscript
         var f = scenario.Answers.Fixture;
         await EnableAgendaActionsAsync(f, approve: false);
         await TelegramShoppingWorkflowPostgreSqlTests.ApprovePreviousDisclosure(f);
-        await f.Send(new ScheduleEventCommand("Cena familiar", f.FamilyId, scenario.Answers.Day.ToString("yyyy-MM-dd"),
+        await f.Send(new ScheduleEvent.Command("Cena familiar", f.FamilyId, scenario.Answers.Day.ToString("yyyy-MM-dd"),
             "19:00", null, null, null, null, [f.ManagerPersonId], null, f.ManagerId));
         return scenario;
     }

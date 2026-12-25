@@ -2,9 +2,9 @@ using System.Globalization;
 using System.ComponentModel;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
-using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -39,7 +39,7 @@ public static class ReadOnlyMcpProofTools
         try
         {
             using var invariantCulture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetFamilyTimelineQuery(
+            var response = await dispatcher.Dispatch(new GetFamilyTimeline.Query(
                 identity.FamilyId,
                 fromDate,
                 toDate,
@@ -128,7 +128,7 @@ public static class ReadOnlyMcpProofTools
         };
 
     private static bool IsAccessDenied(Exception exception)
-        => exception is DomusMind.Application.Features.Calendar.CalendarException calendarException &&
+        => exception is DomusMind.Modules.Calendar.Contracts.CalendarException calendarException &&
             calendarException.Code.ToString() == "AccessDenied"
             || exception is DomusMind.Application.Features.Family.FamilyException familyException &&
             familyException.Code.ToString() == "AccessDenied";

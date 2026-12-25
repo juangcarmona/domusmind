@@ -1,7 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Application.Features.Inbox;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Domain.Inbox;

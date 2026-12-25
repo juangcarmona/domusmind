@@ -1,18 +1,12 @@
-using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Calendar.ScheduleEvent;
-using DomusMind.Application.Features.Calendar.AddReminder;
-using DomusMind.Application.Features.Calendar.AddTimelineNote;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
-using DomusMind.Application.Features.Calendar.RescheduleEvent;
-using DomusMind.Domain.Family;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Modules.Lists.Contracts;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db,
+internal sealed class InboxProposalExecutor(ICalendarWriter calendar, ICalendarPlanReader plans,
     IListProposalReader lists, IListWriter listWriter, ITaskCreator tasks)
     : IInboxProposalExecutor
 {
@@ -29,27 +23,23 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
         {
             if (proposal.Date is null || proposal.EndDate is null)
                 throw new InvalidOperationException("Refine this Plan with a start and end date before approving it.");
-            var result = await commands.Dispatch(new ScheduleEventCommand(proposal.Title, familyId,
+            var result = await calendar.SchedulePlanAsync(proposal.Title, familyId,
                 proposal.Date, proposal.Time, proposal.EndDate, proposal.EndTime, proposal.Description,
-                null, null, null, userId), ct);
+                null, null, null, userId, ct);
             resultId = result.CalendarEventId;
         }
         else if (proposal.Type == "PlanUpdate")
         {
             if (!proposal.TargetPlanId.HasValue)
                 throw new InvalidOperationException("Refine this Plan update with a Plan before approving it.");
-            var plan = await db.Set<Domain.Calendar.CalendarEvent>().AsNoTracking()
-                .SingleOrDefaultAsync(x => x.Id == Domain.Calendar.CalendarEventId.From(proposal.TargetPlanId.Value)
-                    && x.FamilyId == FamilyId.From(familyId) && x.Status != Domain.Calendar.EventStatus.Cancelled, ct)
-                ?? throw new InvalidOperationException("The Plan selected for update no longer exists.");
-            var currentDate = plan.Time.Date.ToString("yyyy-MM-dd");
-            var currentTime = plan.Time.Time?.ToString("HH:mm");
-            var currentEndDate = plan.Time.EndDate?.ToString("yyyy-MM-dd");
-            var currentEndTime = plan.Time.EndTime?.ToString("HH:mm");
-            var result = await commands.Dispatch(new RescheduleEventCommand(proposal.TargetPlanId.Value,
+            var plan = await plans.FindAsync(familyId, proposal.TargetPlanId.Value, ct) is { IsCancelled: false } found
+                ? found
+                : throw new InvalidOperationException("The Plan selected for update no longer exists.");
+            var (currentDate, currentTime, currentEndDate, currentEndTime) = plan.Format();
+            var result = await calendar.ReschedulePlanAsync(proposal.TargetPlanId.Value,
                 proposal.Date ?? currentDate, proposal.Time ?? currentTime,
                 proposal.EndDate ?? currentEndDate ?? currentDate, proposal.EndTime ?? currentEndTime,
-                proposal.Title, proposal.Description, null, userId), ct);
+                proposal.Title, proposal.Description, null, userId, ct);
             resultId = result.CalendarEventId;
         }
         else if (proposal.Type == "ListItemAdd")
@@ -80,21 +70,18 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
         {
             if (!proposal.TargetPlanId.HasValue || !proposal.ReminderMinutesBefore.HasValue)
                 throw new InvalidOperationException("Refine this Reminder with a Plan and an offset before approving it.");
-            var planExists = await db.Set<Domain.Calendar.CalendarEvent>().AsNoTracking()
-                .AnyAsync(x => x.Id == Domain.Calendar.CalendarEventId.From(proposal.TargetPlanId.Value)
-                    && x.FamilyId == FamilyId.From(familyId) && x.Status != Domain.Calendar.EventStatus.Cancelled, ct);
+            var planExists = await plans.IsActiveAsync(familyId, proposal.TargetPlanId.Value, ct);
             if (!planExists)
                 throw new InvalidOperationException("The Plan selected for this Reminder is no longer available.");
-            await commands.Dispatch(new AddReminderCommand(proposal.TargetPlanId.Value,
-                proposal.ReminderMinutesBefore.Value, userId), ct);
+            await calendar.AddReminderAsync(proposal.TargetPlanId.Value,
+                proposal.ReminderMinutesBefore.Value, userId, ct);
             resultId = proposal.TargetPlanId.Value;
         }
         else
         {
             if (!DateOnly.TryParseExact(proposal.Date, "yyyy-MM-dd", out var date))
                 throw new InvalidOperationException("Refine this Timeline Note with a date before approving it.");
-            var result = await commands.Dispatch(new AddTimelineNoteCommand(familyId,
-                proposal.Title, date, userId), ct);
+            var result = await calendar.AddTimelineNoteAsync(familyId, proposal.Title, date, userId, ct);
             resultId = result.TimelineNoteId;
         }
 

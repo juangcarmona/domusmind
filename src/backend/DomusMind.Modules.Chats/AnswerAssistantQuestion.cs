@@ -1,3 +1,4 @@
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -17,7 +18,7 @@ internal static class AnswerAssistantQuestion
 
     internal sealed class Handler(ChatsDbContext db, IEventLogWriter events,
         IFamilyAuthorizationService auth, IChatHouseholdMembers household, IAssistantIntentClassifier classifier,
-        IAssistantToolRouter tools, IChatAssistant assistant)
+        IAssistantToolRouter tools, IChatAssistant assistant, ICalendarPlanTimes planTimes)
         : ICommandHandler<Command, ChatMessageModel>
     {
         public async Task<ChatMessageModel> Handle(Command command, CancellationToken ct)
@@ -95,7 +96,7 @@ internal static class AnswerAssistantQuestion
             message.ReplyToMessageId, message.CreatedAtUtc, message.ProviderName,
             message.ProviderHosting, message.FallbackOccurred);
 
-        private static bool HasRequiredDetails(AssistantActionProposal p) => p.Type switch
+        private bool HasRequiredDetails(AssistantActionProposal p) => p.Type switch
         {
             "CreatePlan" => !string.IsNullOrWhiteSpace(p.Title) && IsDate(p.Date) && IsDate(p.EndDate)
                 && IsValidEventTime(p.Date, p.Time, p.EndDate, p.EndTime),
@@ -112,11 +113,8 @@ internal static class AnswerAssistantQuestion
 
         private static bool IsDate(string? value) => DateOnly.TryParseExact(value, "yyyy-MM-dd", out _);
 
-        private static bool IsValidEventTime(string? date, string? time, string? endDate, string? endTime)
-        {
-            try { _ = TemporalParser.ParseEventTime(date!, time, endDate!, endTime); return true; }
-            catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException) { return false; }
-        }
+        private bool IsValidEventTime(string? date, string? time, string? endDate, string? endTime) =>
+            planTimes.IsValid(date, time, endDate, endTime);
 
         private static AssistantProposalDraft ToDomainProposal(AssistantActionProposal p) => new(
             p.Type, Guid.TryParse(p.TargetId, out var targetId) ? targetId : null,

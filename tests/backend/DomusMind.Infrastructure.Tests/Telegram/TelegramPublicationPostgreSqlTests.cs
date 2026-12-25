@@ -111,6 +111,7 @@ public sealed class TelegramPublicationPostgreSqlTests
                 DomusMind.Domain.Calendar.ValueObjects.EventTitle.Create($"Plan {index}: " + new string('x', 185)), null,
                 DomusMind.Domain.Calendar.ValueObjects.EventTime.Moment(h.Day, new TimeOnly(10, 0)), DomusMind.Domain.Shared.HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
             await seed.SaveChangesAsync();
+            await seed.SaveCalendarAsync();
         }
         var execution = (await Schedule(f, id))!.Value; Assert.True(await h.Produce(execution));
         await using (var db = f.Open()) Assert.Equal(2, await db.Set<TelegramDeliveryPartRecord>().CountAsync());

@@ -82,6 +82,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             await tasksDb.SaveChangesAsync();
         }
 
+        await db.SaveCalendarAsync();
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
@@ -131,6 +132,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             Plan("CONTROL-DIA-SIGUIENTE", EventTime.Day(day.AddDays(1))));
         await db.SaveChangesAsync();
 
+        await db.SaveCalendarAsync();
         var harness = await TelegramAnswerHarness.CreateAsync(f, capabilities: ["Agenda"]);
         await using (var settingsDb = f.Open())
         {
@@ -159,7 +161,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await using var assetDb = f.OpenAssets();
         assetDb.Set<Asset>().AddRange(car, archived);
         await assetDb.SaveChangesAsync();
-        db.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
+        db.CalendarContext.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
         var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
             RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
             RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: []);
@@ -175,6 +177,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday, MealType.Lunch, MealSourceType.FreeText,
             null, "Sopa compartida", null, false, false, f.Clock.Now.UtcDateTime);
         await db.SaveChangesAsync();
+        await db.SaveCalendarAsync();
         await using var mealDb = f.OpenMeals();
         mealDb.Set<MealPlan>().Add(meals);
         await mealDb.SaveChangesAsync();
@@ -235,6 +238,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             seed.Lists.AddRange(supermarket, bakery, privateList);
             seed.ListsContext.Entry(privateList).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
             await seed.SaveChangesAsync();
+            await seed.SaveCalendarAsync();
             await seed.SaveListsAsync();
         }
         var execution = await harness.Mention("@fixture_bot ¿Qué falta por comprar?");

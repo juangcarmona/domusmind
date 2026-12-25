@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Lists;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Lists.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -44,15 +45,15 @@ internal static class CreateLinkedListForEvent
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
-        private readonly IListReferenceReader _references;
+        private readonly ICalendarPlanReader _plans;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
-            IListReferenceReader references)
+            ICalendarPlanReader plans)
         {
-            _references = references;
+            _plans = plans;
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
@@ -68,7 +69,7 @@ internal static class CreateLinkedListForEvent
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
-            var calendarEvent = await _references.FindCalendarEventAsync(command.CalendarEventId, cancellationToken);
+            var calendarEvent = await _plans.FindAnyAsync(command.CalendarEventId, cancellationToken);
 
             if (calendarEvent is null)
                 throw new ListException(ListErrorCode.InvalidInput, "Calendar event not found.");

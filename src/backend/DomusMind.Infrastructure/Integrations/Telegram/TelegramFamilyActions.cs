@@ -1,9 +1,8 @@
 using System.Globalization;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
-using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
@@ -158,20 +157,17 @@ internal sealed partial class TelegramShoppingActions
         TelegramShoppingProposal proposal, CreateSelfAgendaEvent agenda, CancellationToken ct)
     {
         if (await familyActions!.OverlapsAsync(current, agenda, ct)) return Conflict(agenda);
-        var response = await commands.Dispatch(new ScheduleEventCommand(agenda.Title, execution.FamilyId,
+        var response = await calendarWriter.SchedulePlanAsync(agenda.Title, execution.FamilyId,
             agenda.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), TelegramFamilyActionPlanning.FormatClock(agenda.Time),
-            null, null, null, null, [current.Binding.PersonId], null, current.Binding.UserId), ct);
+            null, null, null, null, [current.Binding.PersonId], null, current.Binding.UserId, ct);
         proposal.CreatedPlanId = response.CalendarEventId;
         return AgendaCreated(response.CalendarEventId, agenda.Date, agenda.Time, response.Title);
     }
 
     private async Task<TelegramProducedAnswer?> RecoverAgendaAsync(TelegramShoppingProposal proposal, CancellationToken ct)
     {
-        var id = CalendarEventId.From(proposal.CreatedPlanId!.Value);
-        var family = FamilyId.From(proposal.FamilyId);
-        var plan = await db.Set<CalendarEvent>().AsNoTracking().SingleOrDefaultAsync(item => item.Id == id && item.FamilyId == family
-            && item.Status == EventStatus.Scheduled, ct);
-        return plan is { Time.Time: { } time } ? AgendaCreated(id.Value, plan.Time.Date, time, plan.Title.Value) : null;
+        var plan = await calendarPlans.FindAsync(proposal.FamilyId, proposal.CreatedPlanId!.Value, ct);
+        return plan is { IsCancelled: false, Time: { } time } ? AgendaCreated(plan.Id, plan.Date, time, plan.Title) : null;
     }
 
     public async Task<bool> IsAgendaEvidenceCurrentAsync(TelegramExecutionRecord execution, TelegramAgendaActionEvidence? evidence, CancellationToken ct)
@@ -181,13 +177,12 @@ internal sealed partial class TelegramShoppingActions
         var actor = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking().Where(binding => binding.Id == bindingId
             && binding.Revision == execution.BindingRevision && binding.RevokedAtUtc == null)
             .Select(binding => (Guid?)binding.PersonId).SingleOrDefaultAsync(ct);
-        var id = CalendarEventId.From(evidence.PlanId);
-        var family = FamilyId.From(execution.FamilyId);
-        var plan = await db.Set<CalendarEvent>().AsNoTracking().SingleOrDefaultAsync(item => item.Id == id
-            && item.FamilyId == family && item.Status == EventStatus.Scheduled, ct);
-        return actor is { } person && plan is not null && plan.ParticipantIds.Contains(MemberId.From(person))
-            && plan.Time.Kind == Domain.Calendar.ValueObjects.EventTimeKind.Moment
-            && plan.Title.Value == evidence.Title && plan.Time.Date == evidence.Date && plan.Time.Time == evidence.Time;
+        var found = await calendarPlans.FindAsync(execution.FamilyId, evidence.PlanId, ct);
+        var plan = found is { IsCancelled: false } ? found : null;
+        // A Moment Plan has a start time and no end date; a Range Plan has both.
+        return actor is { } person && plan is not null && plan.ParticipantIds.Contains(person)
+            && plan.Time is not null && plan.EndDate is null
+            && plan.Title == evidence.Title && plan.Date == evidence.Date && plan.Time == evidence.Time;
     }
 
     private TelegramProducedAnswer AgendaCreated(Guid id, DateOnly date, TimeOnly time, string title)

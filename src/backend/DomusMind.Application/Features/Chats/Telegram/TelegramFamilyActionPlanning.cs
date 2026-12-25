@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Calendar.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
@@ -32,7 +32,7 @@ public interface ITelegramFamilyActionPlanner
     Task<TelegramFamilyIntent> PlanAsync(TelegramFamilyActionInput input, CancellationToken ct);
 }
 
-public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegramFamilyActionPlanner? planner = null)
+public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ICalendarPlanReader plans, ITelegramFamilyActionPlanner? planner = null)
 {
     public bool Available => planner is not null;
     private static readonly IReadOnlyList<string> WriteIntents = Array.AsReadOnly(new[] { "shopping.create", "shopping.add", "shopping.purchase", "agenda.create" });
@@ -148,15 +148,7 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ITelegr
     public async Task<bool> OverlapsAsync(AuthorizedTelegramShopping actor, TelegramFamilyIntent.CreateSelfAgendaEvent agenda,
         CancellationToken ct)
     {
-        var familyId = FamilyId.From(actor.Pairing.FamilyId);
-        var memberId = MemberId.From(actor.Binding.PersonId);
-        // A point falls inside a known interval. All-day and point events have no known duration.
-        var candidates = await db.Set<CalendarEvent>().AsNoTracking().Where(item => item.FamilyId == familyId
-            && item.Status == EventStatus.Scheduled
-            && item.Time.Time != null && item.Time.EndTime != null && item.Time.EndDate != null
-            && (item.Time.Date < agenda.Date || item.Time.Date == agenda.Date && item.Time.Time <= agenda.Time)
-            && (item.Time.EndDate > agenda.Date || item.Time.EndDate == agenda.Date && item.Time.EndTime > agenda.Time)).ToListAsync(ct);
-        return candidates.Any(item => item.ParticipantIds.Contains(memberId));
+        return await plans.HasContainingPlanAsync(actor.Pairing.FamilyId, actor.Binding.PersonId, agenda.Date, agenda.Time, ct);
     }
 
     public static string FormatClock(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);

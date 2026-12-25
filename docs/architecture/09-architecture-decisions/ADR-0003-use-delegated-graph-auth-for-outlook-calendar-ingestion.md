@@ -41,6 +41,6 @@ The member starts the connection from Settings; the browser completes Microsoft 
 ## References
 
 - Legacy source: `docs/02_architecture/adrs/ADR-003-outlook-delegated-auth-transport.md`
-- Backend: [`src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/MicrosoftGraphCalendarAuthService.cs`](../../../src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/MicrosoftGraphCalendarAuthService.cs), [`src/backend/DomusMind.Api/Controllers/ExternalCalendarConnectionsController.cs`](../../../src/backend/DomusMind.Api/Controllers/ExternalCalendarConnectionsController.cs), [`src/backend/DomusMind.Application/Features/Calendar/ConnectOutlookAccount/`](../../../src/backend/DomusMind.Application/Features/Calendar/ConnectOutlookAccount/)
+- Backend: [`src/backend/DomusMind.Modules.Calendar/Integrations/Microsoft/MicrosoftGraphCalendarAuthService.cs`](../../../src/backend/DomusMind.Modules.Calendar/Integrations/Microsoft/MicrosoftGraphCalendarAuthService.cs), [`src/backend/DomusMind.Modules.Calendar/ConnectOutlookAccount.cs`](../../../src/backend/DomusMind.Modules.Calendar/ConnectOutlookAccount.cs)
 - Web: [`src/web/app/src/features/settings/components/ConnectOutlookPanel.tsx`](../../../src/web/app/src/features/settings/components/ConnectOutlookPanel.tsx)
 - Related: [ADR-0002](ADR-0002-keep-authentication-local-and-separate-from-member-identity.md)

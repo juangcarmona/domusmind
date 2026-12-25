@@ -2,13 +2,10 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Contracts.Auth;
 using DomusMind.Mcp.Authorization;
 using Microsoft.Extensions.Logging;
@@ -33,6 +30,7 @@ public sealed class DomusMindReadOnlyTools
         string to,
         IMcpRequestIdentityAccessor identityAccessor,
         IQueryDispatcher dispatcher,
+        ICalendarQueries calendar,
         ILogger<DomusMindReadOnlyTools> logger,
         CancellationToken cancellationToken)
     {
@@ -83,12 +81,12 @@ public sealed class DomusMindReadOnlyTools
                 foreach (var memberId in identity.MemberIds.Order())
                 {
                     var member = grantedMembers[memberId];
-                    var agenda = await dispatcher.Dispatch(new GetMemberAgendaQuery(
+                    var agenda = await calendar.GetMemberAgendaAsync(
                         identity.HouseholdId,
                         memberId,
                         fetchFrom.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                         fetchTo.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        identity.UserId), cancellationToken);
+                        identity.UserId, cancellationToken);
                     memberAgendas.Add(new SelectedMemberAgendaOutput(
                         memberId,
                         string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName,
@@ -98,11 +96,11 @@ public sealed class DomusMindReadOnlyTools
                 return Audited(logger, "agenda_get", Success(new AgendaOutput([], [], [], memberAgendas)), identityAccessor, identity);
             }
 
-            var response = await dispatcher.Dispatch(new GetFamilyTimelineQuery(
+            var response = await calendar.GetFamilyTimelineAsync(
                 identity.HouseholdId,
                 fromDate,
                 toDate,
-                identity.UserId), cancellationToken);
+                identity.UserId, cancellationToken);
 
             var output = new AgendaOutput(
                 response.Events.Select(item => new AgendaEventOutput(
