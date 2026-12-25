@@ -79,7 +79,8 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
 
         var agendaHandler = new GetMemberAgendaQueryHandler(
             db,
-            new StubCalendarAuthorizationService());
+            new StubCalendarAuthorizationService(),
+            new DomusMind.Application.Features.Lists.TemporalListReader(db));
 
         var from = now.ToString("yyyy-MM-dd");
         var to = now.ToString("yyyy-MM-dd");

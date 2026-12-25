@@ -123,6 +123,10 @@ using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
+using DomusMind.Application.Features.MealPlanning;
+using DomusMind.Application.Features.Lists;
 using DomusMind.Application.Features.Inbox.Capture;
 using DomusMind.Application.Features.Inbox;
 using DomusMind.Application.Features.Inbox.Get;
@@ -280,6 +284,13 @@ public static class ApplicationServices
         // Setup slices
 
         // Shared Lists slices (V1.1)
+        services.AddScoped<IAssistantListReader, AssistantListReader>();
+        services.AddScoped<IListItemCountReader, ListItemCountReader>();
+        services.AddScoped<IListProposalReader, ListProposalReader>();
+        services.AddScoped<IListPresenceReader, ListPresenceReader>();
+        services.AddScoped<ITemporalListReader, TemporalListReader>();
+        services.AddScoped<ISharedListCatalogReader, SharedListCatalogReader>();
+        services.AddScoped<IShoppingListSourceReader, ShoppingListSourceReader>();
         services.AddScoped<ICommandHandler<CreateListCommand, CreateListResponse>, CreateListCommandHandler>();
         services.AddScoped<ICommandHandler<AddItemToListCommand, AddItemToListResponse>, AddItemToListCommandHandler>();
         services.AddScoped<ICommandHandler<ToggleListItemCommand, ToggleListItemResponse>, ToggleListItemCommandHandler>();

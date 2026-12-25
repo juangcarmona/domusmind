@@ -1040,7 +1040,8 @@ public sealed class McpReadOnlyProofTests
         {
             object response = query switch
             {
-                GetFamilyTimelineQuery timeline => await new GetFamilyTimelineQueryHandler(database, authorization)
+                GetFamilyTimelineQuery timeline => await new GetFamilyTimelineQueryHandler(database, authorization,
+                        new DomusMind.Application.Features.Lists.TemporalListReader(database))
                     .Handle(timeline, cancellationToken),
                 GetFamilyMembersQuery members => await new GetFamilyMembersQueryHandler(database, authorization, users)
                     .Handle(members, cancellationToken),

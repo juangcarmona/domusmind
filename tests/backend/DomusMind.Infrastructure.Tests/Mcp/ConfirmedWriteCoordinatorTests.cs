@@ -164,7 +164,8 @@ public sealed class ConfirmedWriteCoordinatorTests
             publisher,
             clock ?? TimeProvider.System,
             Options.Create(new McpConfirmedWriteOptions()),
-            NullLogger<ConfirmedWriteCoordinator>.Instance);
+            NullLogger<ConfirmedWriteCoordinator>.Instance,
+            new DomusMind.Application.Features.Lists.ListPresenceReader(db));
     }
 
     private sealed class RecordingDispatcher : ICommandDispatcher

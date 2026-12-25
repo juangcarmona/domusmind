@@ -21,7 +21,8 @@ public sealed class GetFamilyTimelineQueryHandlerTests
     private static GetFamilyTimelineQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, auth ?? new StubCalendarAuthorizationService());
+        => new(db, auth ?? new StubCalendarAuthorizationService(),
+            new DomusMind.Application.Features.Lists.TemporalListReader(db));
 
     private static SharedList MakeListWithTemporalItem(
         FamilyId familyId,

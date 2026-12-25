@@ -13,10 +13,12 @@ using Microsoft.EntityFrameworkCore;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Inbox;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Lists.Contracts;
 
 namespace DomusMind.Application.Features.Inbox.Execute;
 
-public sealed class ExecuteApprovedInboxProposalHandler(ICommandDispatcher commands, IDomusMindDbContext db)
+public sealed class ExecuteApprovedInboxProposalHandler(ICommandDispatcher commands, IDomusMindDbContext db,
+    IListProposalReader lists)
     : IDomainEventHandler<InboxProposalApproved>
 {
     public async Task Handle(InboxProposalApproved e, CancellationToken ct)
@@ -64,10 +66,7 @@ public sealed class ExecuteApprovedInboxProposalHandler(ICommandDispatcher comma
         {
             if (!proposal.TargetListId.HasValue)
                 throw new InvalidOperationException("Refine this List Item proposal with a List before approving it.");
-            var listExists = await db.Set<Domain.Lists.SharedList>().AsNoTracking()
-                .AnyAsync(x => x.Id == Domain.Lists.ListId.From(proposal.TargetListId.Value)
-                    && x.FamilyId == FamilyId.From(e.FamilyId) && !x.IsArchived, ct);
-            if (!listExists)
+            if (await lists.FindAsync(e.FamilyId, proposal.TargetListId.Value, false, ct) is null)
                 throw new InvalidOperationException("The List selected for this proposal is no longer available.");
             var result = await commands.Dispatch(new AddItemToListCommand(proposal.TargetListId.Value,
                 proposal.Title, proposal.Quantity, proposal.Description, null, e.UserId), ct);
@@ -77,11 +76,9 @@ public sealed class ExecuteApprovedInboxProposalHandler(ICommandDispatcher comma
         {
             if (!proposal.TargetListId.HasValue || !proposal.TargetItemId.HasValue)
                 throw new InvalidOperationException("Refine this List Item update with a List Item before approving it.");
-            var list = await db.Set<Domain.Lists.SharedList>().AsNoTracking().Include(x => x.Items)
-                .SingleOrDefaultAsync(x => x.Id == Domain.Lists.ListId.From(proposal.TargetListId.Value)
-                    && x.FamilyId == FamilyId.From(e.FamilyId) && !x.IsArchived, ct)
+            var list = await lists.FindAsync(e.FamilyId, proposal.TargetListId.Value, false, ct)
                 ?? throw new InvalidOperationException("The List selected for update no longer exists.");
-            var targetItem = list.Items.SingleOrDefault(x => x.Id.Value == proposal.TargetItemId.Value)
+            var targetItem = list.Items.SingleOrDefault(x => x.Id == proposal.TargetItemId.Value)
                 ?? throw new InvalidOperationException("The List Item selected for update no longer exists.");
             var result = await commands.Dispatch(new UpdateListItemCommand(proposal.TargetListId.Value,
                 proposal.TargetItemId.Value, proposal.Title, proposal.Quantity ?? targetItem.Quantity,

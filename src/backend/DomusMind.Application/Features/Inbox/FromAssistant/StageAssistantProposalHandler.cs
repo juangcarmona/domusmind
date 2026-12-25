@@ -6,13 +6,13 @@ using DomusMind.Domain.Chats.Events;
 using DomusMind.Domain.Chats.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Inbox;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Inbox.FromAssistant;
 
 public sealed class StageAssistantProposalHandler(IDomusMindDbContext db, IEventLogWriter events,
-    IFamilyAuthorizationService authorization) : IDomainEventHandler<AssistantProposalRequested>
+    IFamilyAuthorizationService authorization, IListProposalReader lists) : IDomainEventHandler<AssistantProposalRequested>
 {
     public async Task Handle(AssistantProposalRequested request, CancellationToken ct)
     {
@@ -73,13 +73,11 @@ public sealed class StageAssistantProposalHandler(IDomusMindDbContext db, IEvent
             if (type == "ListItemUpdate")
             {
                 targetItemId = p.ItemId;
-                var list = await db.Set<SharedList>().AsNoTracking().Include(x => x.Items)
-                    .SingleOrDefaultAsync(x => x.Id == ListId.From(listId)
-                        && x.FamilyId == FamilyId.From(request.FamilyId), ct)
+                var list = await lists.FindAsync(request.FamilyId, listId, true, ct)
                     ?? throw new InvalidOperationException("The List selected for an assistant proposal no longer exists.");
-                var current = list.Items.SingleOrDefault(x => x.Id.Value == targetItemId)
+                var current = list.Items.SingleOrDefault(x => x.Id == targetItemId)
                     ?? throw new InvalidOperationException("The List Item selected for an assistant proposal no longer exists.");
-                title ??= current.Name.Value;
+                title ??= current.Name;
                 description ??= current.Note;
             }
         }

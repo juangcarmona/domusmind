@@ -9,12 +9,13 @@ using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Assistant;
 
 public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbContext db,
+    IAssistantListReader lists,
     IFamilyAuthorizationService authorization) : IAssistantToolRouter
 {
     public async Task<string> GetAuthorizedContextAsync(AssistantIntent intent, Guid familyId, Guid userId,
@@ -52,12 +53,10 @@ public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbCo
 
         if (proposal.Type is "AddListItem" or "UpdateListItem")
         {
-            var list = await db.Set<SharedList>().AsNoTracking().Include(x => x.Items)
-                .SingleOrDefaultAsync(x => x.Id.Value == targetId && x.FamilyId == FamilyId.From(familyId)
-                    && !x.IsArchived, cancellationToken);
-            if (list is null) return false;
-            return proposal.Type == "AddListItem"
-                || Guid.TryParse(proposal.ItemId, out var itemId) && list.Items.Any(x => x.Id.Value == itemId);
+            if (proposal.Type == "AddListItem")
+                return await lists.IsActiveTargetAsync(familyId, targetId, null, cancellationToken);
+            return Guid.TryParse(proposal.ItemId, out var itemId)
+                && await lists.IsActiveTargetAsync(familyId, targetId, itemId, cancellationToken);
         }
 
         return false;
@@ -65,21 +64,6 @@ public sealed class AssistantToolRouter(IQueryDispatcher queries, IDomusMindDbCo
 
     private async Task<object> GetListsAsync(Guid familyId, CancellationToken ct)
     {
-        var lists = await db.Set<SharedList>().AsNoTracking().Include(x => x.Items)
-            .Where(x => x.FamilyId == FamilyId.From(familyId) && !x.IsArchived)
-            .OrderBy(x => x.CreatedAtUtc).ToListAsync(ct);
-        return lists.Select(x => new
-        {
-            listId = x.Id.Value,
-            name = x.Name.Value,
-            items = x.Items.OrderBy(i => i.Order).Select(i => new
-            {
-                itemId = i.Id.Value,
-                name = i.Name.Value,
-                quantity = i.Quantity,
-                note = i.Note,
-                checkedState = i.Checked
-            })
-        }).ToArray();
+        return await lists.GetListsAsync(familyId, ct);
     }
 }

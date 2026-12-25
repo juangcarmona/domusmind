@@ -1,6 +1,9 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Lists.CreateShoppingListFromMealPlan;
+using DomusMind.Application.Features.Lists;
+using DomusMind.Application.Features.MealPlanning;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Application.Features.MealPlanning.RequestShoppingList;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
@@ -26,7 +29,7 @@ public sealed class RequestShoppingListCommandHandlerTests
         using (provider)
         {
             var (plan, _, familyId) = await SeedPlanWithRecipe(db);
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(db));
 
             var response = await handler.Handle(
                 new RequestShoppingListCommand(plan.Id.Value, familyId.Value, "Groceries", Guid.NewGuid()),
@@ -83,7 +86,7 @@ public sealed class RequestShoppingListCommandHandlerTests
         var handler = new RequestShoppingListCommandHandler(
             db,
             new EventLogWriter(db),
-            new StubMealPlanningAuthService { CanAccess = false });
+            new StubMealPlanningAuthService { CanAccess = false }, new ListItemCountReader(db));
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => handler.Handle(
             new RequestShoppingListCommand(plan.Id.Value, familyId.Value, null, Guid.NewGuid()),
@@ -102,7 +105,7 @@ public sealed class RequestShoppingListCommandHandlerTests
         using (provider)
         {
             var (plan, _, familyId) = await SeedPlanWithRecipe(db);
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(db));
             var command = new RequestShoppingListCommand(plan.Id.Value, familyId.Value, null, Guid.NewGuid());
 
             var first = await handler.Handle(command, CancellationToken.None);
@@ -128,7 +131,7 @@ public sealed class RequestShoppingListCommandHandlerTests
             plan.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Tuesday,
                 MealType.Dinner, MealSourceType.Recipe, recipes[0].Id, null, null, false, false, DateTime.UtcNow);
             await db.SaveChangesAsync();
-            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService());
+            var handler = new RequestShoppingListCommandHandler(db, writer, new StubMealPlanningAuthService(), new ListItemCountReader(db));
             var response = await handler.Handle(new RequestShoppingListCommand(plan.Id.Value,
                 familyId.Value, "Two portions of the same recipe", Guid.NewGuid()), CancellationToken.None);
             var list = await db.Set<SharedList>().Include(x => x.Items).SingleAsync(x => x.Id.Value == response.ShoppingListId);
@@ -143,6 +146,7 @@ public sealed class RequestShoppingListCommandHandlerTests
         services.AddSingleton<IDomusMindDbContext>(db);
         services.AddSingleton<IDomainEventDispatcher, DomainEventDispatcher>();
         services.AddSingleton<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
+        services.AddSingleton<IShoppingListSourceReader>(new ShoppingListSourceReader(db));
         services.AddSingleton<IEventLogWriter>(_ => scopedWriter!);
 
         var provider = services.BuildServiceProvider();

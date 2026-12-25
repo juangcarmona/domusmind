@@ -21,7 +21,8 @@ public sealed class GetMemberAgendaQueryHandlerTests
     private static GetMemberAgendaQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, auth ?? new StubCalendarAuthorizationService());
+        => new(db, auth ?? new StubCalendarAuthorizationService(),
+            new DomusMind.Application.Features.Lists.TemporalListReader(db));
 
     private static SharedList MakeListWithItem(
         FamilyId familyId,

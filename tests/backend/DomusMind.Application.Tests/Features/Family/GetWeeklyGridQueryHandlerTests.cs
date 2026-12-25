@@ -27,7 +27,8 @@ public sealed class GetWeeklyGridQueryHandlerTests
     private static GetWeeklyGridQueryHandler BuildHandler(
         DomusMindDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(),
+            new DomusMind.Application.Features.Lists.TemporalListReader(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId Id, string Name)[] members)
     {

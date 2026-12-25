@@ -3,7 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.MealPlanning;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.MealPlanning.Entities;
 using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
@@ -17,15 +17,18 @@ public sealed class RequestShoppingListCommandHandler
     private readonly IDomusMindDbContext _dbContext;
     private readonly IEventLogWriter _eventLogWriter;
     private readonly IFamilyAuthorizationService _authorizationService;
+    private readonly IListItemCountReader _listItems;
 
     public RequestShoppingListCommandHandler(
         IDomusMindDbContext dbContext,
         IEventLogWriter eventLogWriter,
-        IFamilyAuthorizationService authorizationService)
+        IFamilyAuthorizationService authorizationService,
+        IListItemCountReader listItems)
     {
         _dbContext = dbContext;
         _eventLogWriter = eventLogWriter;
         _authorizationService = authorizationService;
+        _listItems = listItems;
     }
 
     public async Task<RequestShoppingListResponse> Handle(
@@ -56,21 +59,17 @@ public sealed class RequestShoppingListCommandHandler
             ? command.ShoppingListName
             : $"Shopping list - week of {plan.WeekStart:yyyy-MM-dd}";
 
-        var listId = ListId.New();
-        plan.RequestShoppingList(listId.Value, listName, now);
+        var listId = Guid.NewGuid();
+        plan.RequestShoppingList(listId, listName, now);
 
         await _eventLogWriter.WriteAsync([plan], cancellationToken);
         plan.ClearDomainEvents();
 
-        var itemCount = await _dbContext.Set<SharedList>()
-            .AsNoTracking()
-            .Where(list => list.Id == listId)
-            .Select(list => list.Items.Count)
-            .SingleAsync(cancellationToken);
+        var itemCount = await _listItems.CountAsync(listId, cancellationToken);
 
         return new RequestShoppingListResponse(
             plan.Id.Value,
-            listId.Value,
+            listId,
             listName,
             itemCount);
     }

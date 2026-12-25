@@ -9,8 +9,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Lists.AddItemToList;
 using DomusMind.Application.Features.Lists;
 using DomusMind.Contracts.Lists;
-using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using Microsoft.EntityFrameworkCore;
@@ -32,6 +31,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
     private readonly TimeProvider _clock;
     private readonly McpConfirmedWriteOptions _options;
     private readonly ILogger<ConfirmedWriteCoordinator> _logger;
+    private readonly IListPresenceReader _lists;
 
     public ConfirmedWriteCoordinator(
         DomusMindDbContext db,
@@ -41,7 +41,8 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         IListChangePublisher listChanges,
         TimeProvider clock,
         IOptions<McpConfirmedWriteOptions> options,
-        ILogger<ConfirmedWriteCoordinator> logger)
+        ILogger<ConfirmedWriteCoordinator> logger,
+        IListPresenceReader lists)
     {
         _db = db;
         _commands = commands;
@@ -51,6 +52,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
         _clock = clock;
         _options = options.Value;
         _logger = logger;
+        _lists = lists;
     }
 
     public async Task<McpConfirmedWriteOutcome> ExecuteListItemAddAsync(
@@ -315,9 +317,7 @@ public sealed class ConfirmedWriteCoordinator : IMcpConfirmedWriteCoordinator, I
              !string.Equals(context.ClientId, approval.ClientId, StringComparison.Ordinal) ||
              context.HouseholdId != approval.FamilyId))
             return Error("AUTHORIZATION_DENIED", "The approval grant is no longer valid.");
-        if (!await _db.Lists.AsNoTracking().AnyAsync(
-                x => x.Id == ListId.From(approval.ListId) && x.FamilyId == FamilyId.From(approval.FamilyId),
-                cancellationToken))
+        if (!await _lists.ExistsInFamilyAsync(approval.FamilyId, approval.ListId, cancellationToken))
             return Error("AUTHORIZATION_DENIED", "The target list is outside the granted household.");
 
         var now = UtcNow();
