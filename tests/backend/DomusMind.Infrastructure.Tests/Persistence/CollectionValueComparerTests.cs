@@ -4,6 +4,7 @@ using DomusMind.Domain.MealPlanning.Enums;
 using DomusMind.Domain.MealPlanning.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.MealPlanning.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -15,7 +16,7 @@ public sealed class CollectionValueComparerTests
     [Fact]
     public async Task RecipeCollectionUpdatesAreDetectedAndPersisted()
     {
-        await using var db = CreateDbContext();
+        await using var db = CreateMealPlanningDbContext();
         await db.Database.EnsureCreatedAsync();
 
         var recipe = Recipe.Create(
@@ -55,6 +56,16 @@ public sealed class CollectionValueComparerTests
         var saved = await db.Set<Recipe>().SingleAsync(x => x.Id == recipe.Id);
         saved.AllowedMealTypes.Should().Equal(MealType.Lunch);
         saved.Tags.Should().Equal("quick");
+    }
+
+    private static MealPlanningDbContext CreateMealPlanningDbContext()
+    {
+        var options = new DbContextOptionsBuilder<MealPlanningDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(warnings => warnings.Throw(CoreEventId.CollectionWithoutComparer))
+            .Options;
+
+        return new MealPlanningDbContext(options);
     }
 
     private static DomusMindDbContext CreateDbContext()

@@ -12,7 +12,7 @@ The module is moved. `DomusMind.Modules.Tasks` owns the `HouseholdTask` and `Rou
 
 ## Migrations
 
-- Core: `20261225210213_MoveTasksToModule` (regenerated with `dotnet ef` on top of the snapshot of `main` after the Responsibilities move; its body is a no-op in both directions, so it does not drop the three tables).
+- Core: `20261225220532_MoveTasksToModule` (regenerated with `dotnet ef` on top of the snapshot of `main` after the MealPlanning move; its body is a no-op in both directions, so it does not drop the three tables).
 - Module: `20261225171945_MoveTasksIntoModuleSchema` in `DomusMind.Modules.Tasks` (`CREATE SCHEMA IF NOT EXISTS tasks`, then `ALTER TABLE ... SET SCHEMA tasks` for `household_tasks`, `routines` and `routine_target_members`; Down moves them back). The migration history table is in the `tasks` schema. The application runs the core migrations first, then the module migration.
 
 ## Tests added or rewritten
@@ -26,7 +26,7 @@ The module is moved. `DomusMind.Modules.Tasks` owns the `HouseholdTask` and `Rou
 ## Checks
 
 - `dotnet build DomusMind.slnx -c Release -m:1 --disable-build-servers -nodeReuse:false`: 0 warnings, 0 errors.
-- `dotnet test DomusMind.slnx -c Release --no-build` against PostgreSQL (`DOMUSMIND_TEST_POSTGRES`), after merging `main` with the Responsibilities and Documents moves: 0 failures. Domain 257, Architecture 146, Analyzers 34, Node 136, Application 571, Agents Host 201 (1 skipped), AppHost 24, Knowledge 132 (1 skipped), Platform 60, Infrastructure 438 (10 skipped), Api 627 passed. The skips are existing conditional integration tests that need external services; none was disabled here. The first full run showed one Architecture failure (a path check for the Area id that still pointed at `DomusMind.Domain/Tasks`, fixed), eight AppHost failures from file modes of the dev PostgreSQL init files on this machine, and two Agents Host failures on a shared machine; AppHost and Agents Host passed on rerun.
+- `dotnet test DomusMind.slnx -c Release --no-build` against PostgreSQL (`DOMUSMIND_TEST_POSTGRES`), after merging `main` with the Lists and MealPlanning moves (the last merge): 0 failures. Domain 257, Architecture 161, Analyzers 34, Node 136, Application 570, Agents Host 201 (1 skipped), AppHost 24, Knowledge 132 (1 skipped), Platform 60, Infrastructure 438 (10 skipped), Api 644 passed. The skips are existing conditional integration tests that need external services; none was disabled here.
 - `prodshape validate`: 0 errors (four existing model warnings). `citations verify --provider openspec`: 1041 current, 0 stale, 0 unresolved; the only error is PRODUCT069, the OpenSpec CLI is not installed on `PATH`. `citations verify docs/architecture`: 190 current, 0 stale, 0 unresolved.
 - `openspec validate --all`: 40 passed, 0 failed. `arcshape validate --links`: valid. `markdownlint-cli2` on the changed Markdown: 0 issues.
 

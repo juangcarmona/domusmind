@@ -141,7 +141,7 @@ internal sealed partial class TelegramShoppingActions
         && string.Equals(target.Name, await LiveOwlListNameAsync(execution, target.ResourceId, ct), StringComparison.OrdinalIgnoreCase);
 
     private Task<string?> LiveOwlListNameAsync(TelegramExecutionRecord execution, Guid id, CancellationToken ct) =>
-        ShoppingLists(execution.FamilyId).Where(list => list.Id == ListId.From(id)).Select(list => list.Name.Value).SingleOrDefaultAsync(ct);
+        ShoppingListNameAsync(execution.FamilyId, id, ct);
 
     private async Task<AuthorizedTelegramRead?> CurrentShoppingReadAsync(TelegramExecutionRecord execution, CancellationToken ct)
     {
@@ -167,17 +167,11 @@ internal sealed partial class TelegramShoppingActions
         if (access is null || readContext is null) return FamilyReply("No tienes acceso a las listas compartidas desde este grupo.");
         if (explicitName is null && (target is null || !await IsLiveOwlTargetAsync(execution, target, ct)))
             return UnavailableTopic(receipt);
-        var lists = ShoppingLists(execution.FamilyId, explicitName ?? (!pending ? target?.Name : null));
-        if (!access.Scope.AllSharedResources)
-        {
-            var allowed = access.Scope.ResourceIds.Select(ListId.From).ToArray();
-            lists = lists.Where(list => allowed.Contains(list.Id));
-        }
-        if (explicitName is null && pending && target is not null)
-            lists = lists.Where(list => list.Id == ListId.From(target.ResourceId));
-
-        var matches = await lists.OrderBy(list => list.Id).Take(ShoppingChoiceLimit + 1)
-            .Select(list => new ShoppingTarget(list.Id.Value, list.Name.Value)).ToArrayAsync(ct);
+        var found = await FindShoppingAsync(execution.FamilyId, ct, name: explicitName ?? (!pending ? target?.Name : null),
+            allowed: access.Scope.AllSharedResources ? null : access.Scope.ResourceIds.ToArray(),
+            only: explicitName is null && pending && target is not null ? target.ResourceId : null,
+            take: ShoppingChoiceLimit + 1);
+        var matches = found.Select(list => new ShoppingTarget(list.Id, list.Name)).ToArray();
         if (matches.Length > 1 && matches.Length <= ShoppingChoiceLimit)
             return await OfferOwlReadChoicesAsync(execution, proof, receipt, matches, pending, ct, previousId);
         if (matches.Length != 1 || explicitName is null && target is not null

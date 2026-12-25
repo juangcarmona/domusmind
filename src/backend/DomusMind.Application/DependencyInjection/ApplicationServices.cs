@@ -50,50 +50,12 @@ using DomusMind.Application.Features.Family.DisableMemberAccess;
 using DomusMind.Application.Features.Family.EnableMemberAccess;
 using DomusMind.Application.Features.Family.ProvisionMemberAccess;
 using DomusMind.Application.Features.Family.RegenerateTemporaryPassword;
-using DomusMind.Application.Features.Lists.CreateList;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists.ToggleListItem;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
-using DomusMind.Application.Features.Lists.GetListDetail;
-using DomusMind.Application.Features.Lists.UpdateListItem;
-using DomusMind.Application.Features.Lists.RemoveListItem;
-using DomusMind.Application.Features.Lists.LinkList;
-using DomusMind.Application.Features.Lists.UnlinkList;
-using DomusMind.Application.Features.Lists.CreateLinkedListForEvent;
-using DomusMind.Application.Features.Lists.CreateShoppingListFromMealPlan;
-using DomusMind.Application.Features.Lists.GetListByLinkedEntity;
-using DomusMind.Application.Features.Lists.RenameList;
-using DomusMind.Application.Features.Lists.DeleteList;
-using DomusMind.Application.Features.Lists.ReorderListItems;
-using DomusMind.Application.Features.Lists.SetItemImportance;
-using DomusMind.Application.Features.Lists.SetItemTemporal;
-using DomusMind.Application.Features.Lists.ClearItemTemporal;
-using DomusMind.Application.Features.Lists.SetItemContext;
-using DomusMind.Application.Features.Lists.UpdateList;
-using DomusMind.Application.Features.Lists.ArchiveList;
-using DomusMind.Application.Features.Lists.RestoreList;
-using DomusMind.Application.Features.MealPlanning.ApplyWeeklyTemplate;
-using DomusMind.Application.Features.MealPlanning.CopyMealPlanFromPreviousWeek;
-using DomusMind.Application.Features.MealPlanning.CreateMealPlan;
-using DomusMind.Application.Features.MealPlanning.CreateRecipe;
-using DomusMind.Application.Features.MealPlanning.CreateWeeklyTemplate;
-using DomusMind.Application.Features.MealPlanning.GetFamilyRecipes;
-using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
-using DomusMind.Application.Features.MealPlanning.RequestShoppingList;
-using DomusMind.Application.Features.MealPlanning.UpdateMealSlot;
-using DomusMind.Application.Features.MealPlanning.AddRecipeIngredient;
-using DomusMind.Application.Features.MealPlanning.DeleteRecipe;
-using DomusMind.Application.Features.MealPlanning.GetRecipeDetail;
-using DomusMind.Application.Features.MealPlanning.RemoveRecipeIngredient;
-using DomusMind.Application.Features.MealPlanning.UpdateRecipe;
-using DomusMind.Application.Features.MealPlanning.UpdateRecipeIngredient;
-using DomusMind.Contracts.MealPlanning;
 using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Tasks;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Application.Features.Chats.CreateChatThread;
 using DomusMind.Application.Features.Chats.GetChatThreads;
@@ -206,48 +168,6 @@ public static class ApplicationServices
 
         // Setup slices
 
-        // Shared Lists slices (V1.1)
-        services.AddScoped<ICommandHandler<CreateListCommand, CreateListResponse>, CreateListCommandHandler>();
-        services.AddScoped<ICommandHandler<AddItemToListCommand, AddItemToListResponse>, AddItemToListCommandHandler>();
-        services.AddScoped<ICommandHandler<ToggleListItemCommand, ToggleListItemResponse>, ToggleListItemCommandHandler>();
-        services.AddScoped<IQueryHandler<GetFamilyListsQuery, GetFamilyListsResponse>, GetFamilyListsQueryHandler>();
-        services.AddScoped<IQueryHandler<GetListDetailQuery, GetListDetailResponse>, GetListDetailQueryHandler>();
-        services.AddScoped<ICommandHandler<UpdateListItemCommand, UpdateListItemResponse>, UpdateListItemCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveListItemCommand, bool>, RemoveListItemCommandHandler>();
-        services.AddScoped<ICommandHandler<LinkListCommand, LinkListResponse>, LinkListCommandHandler>();
-        services.AddScoped<ICommandHandler<UnlinkListCommand, bool>, UnlinkListCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateLinkedListForEventCommand, CreateListResponse>, CreateLinkedListForEventCommandHandler>();
-        services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlanEventHandler>();
-        services.AddScoped<IQueryHandler<GetListByLinkedEntityQuery, GetListByLinkedEntityResponse>, GetListByLinkedEntityQueryHandler>();
-        services.AddScoped<ICommandHandler<RenameListCommand, RenameListResponse>, RenameListCommandHandler>();
-        services.AddScoped<IValidator<RenameListCommand>, RenameListCommandValidator>();
-        services.AddScoped<ICommandHandler<DeleteListCommand, bool>, DeleteListCommandHandler>();
-        services.AddScoped<ICommandHandler<ReorderListItemsCommand, bool>, ReorderListItemsCommandHandler>();
-        services.AddScoped<ICommandHandler<SetItemImportanceCommand, SetItemImportanceResponse>, SetItemImportanceCommandHandler>();
-        services.AddScoped<ICommandHandler<SetItemTemporalCommand, SetItemTemporalResponse>, SetItemTemporalCommandHandler>();
-        services.AddScoped<ICommandHandler<ClearItemTemporalCommand, ClearItemTemporalResponse>, ClearItemTemporalCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateListCommand, UpdateListResponse>, UpdateListCommandHandler>();
-        services.AddScoped<ICommandHandler<SetItemContextCommand, SetItemContextResponse>, SetItemContextCommandHandler>();
-        services.AddScoped<ICommandHandler<ArchiveListCommand, bool>, ArchiveListCommandHandler>();
-        services.AddScoped<ICommandHandler<RestoreListCommand, bool>, RestoreListCommandHandler>();
-
-        // Meal Planning slices
-        services.AddScoped<ICommandHandler<CreateMealPlanCommand, CreateMealPlanResponse>, CreateMealPlanCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateRecipeCommand, CreateRecipeResponse>, CreateRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateMealSlotCommand, UpdateMealSlotResponse>, UpdateMealSlotCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateWeeklyTemplateCommand, CreateWeeklyTemplateResponse>, CreateWeeklyTemplateCommandHandler>();
-        services.AddScoped<ICommandHandler<ApplyWeeklyTemplateCommand, ApplyWeeklyTemplateResponse>, ApplyWeeklyTemplateCommandHandler>();
-        services.AddScoped<ICommandHandler<CopyMealPlanFromPreviousWeekCommand, CopyMealPlanFromPreviousWeekResponse>, CopyMealPlanFromPreviousWeekCommandHandler>();
-        services.AddScoped<ICommandHandler<RequestShoppingListCommand, RequestShoppingListResponse>, RequestShoppingListCommandHandler>();
-        services.AddScoped<IQueryHandler<GetMealPlanQuery, GetMealPlanResponse>, GetMealPlanQueryHandler>();
-        services.AddScoped<IQueryHandler<GetFamilyRecipesQuery, GetFamilyRecipesResponse>, GetFamilyRecipesQueryHandler>();
-        services.AddScoped<IQueryHandler<GetMealPlansForAgendaQuery, MealPlansForAgendaResponse>, GetMealPlansForAgendaQueryHandler>();
-        services.AddScoped<ICommandHandler<UpdateRecipeCommand, UpdateRecipeResponse>, UpdateRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteRecipeCommand, DeleteRecipeResponse>, DeleteRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<AddRecipeIngredientCommand, AddRecipeIngredientResponse>, AddRecipeIngredientCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateRecipeIngredientCommand, UpdateRecipeIngredientResponse>, UpdateRecipeIngredientCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveRecipeIngredientCommand, RemoveRecipeIngredientResponse>, RemoveRecipeIngredientCommandHandler>();
-        services.AddScoped<IQueryHandler<GetRecipeDetailQuery, GetRecipeDetailResponse?>, GetRecipeDetailQueryHandler>();
 
         // Household asset identity, organization and lifecycle.
 

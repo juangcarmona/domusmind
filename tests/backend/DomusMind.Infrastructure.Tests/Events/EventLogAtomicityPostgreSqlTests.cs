@@ -6,6 +6,7 @@ using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -45,6 +46,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     null,
                     DateTime.UtcNow));
                 await setup.SaveChangesAsync();
+                await setup.SaveListsAsync();
             }
 
             await using var first = new DomusMindDbContext(options);
@@ -57,8 +59,8 @@ public sealed class EventLogAtomicityPostgreSqlTests
             firstList.AddItem(ListItemId.New(), ListItemName.Create("Milk"), null, null, DateTime.UtcNow);
             secondList.AddItem(ListItemId.New(), ListItemName.Create("Bread"), null, null, DateTime.UtcNow);
 
-            await first.SaveChangesAsync();
-            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+            await first.SaveListsAsync();
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveListsAsync());
 
             await using var verification = new DomusMindDbContext(options);
             var savedList = await verification.Lists.Include(list => list.Items)
@@ -102,7 +104,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
             await using (var verification = new DomusMindDbContext(options))
             {
                 Assert.Equal(0, await verification.Families.CountAsync());
-                Assert.Equal(0, await verification.Set<SharedList>().CountAsync());
+                Assert.Equal(0, await verification.Lists.CountAsync());
                 Assert.Equal(0, await verification.EventLog.CountAsync());
             }
         }
@@ -187,8 +189,8 @@ public sealed class EventLogAtomicityPostgreSqlTests
                 linkedEntityType: null,
                 linkedEntityId: null,
                 DateTime.UtcNow);
-            dbContext.Set<SharedList>().Add(list);
-            await new EventLogWriter(dbContext).WriteAsync([list], cancellationToken);
+            dbContext.Lists.Add(list);
+            await new EventLogWriter(dbContext, null, [new ListsEventCommitParticipant(dbContext.ListsContext)]).WriteAsync([list], cancellationToken);
             throw new InvalidOperationException("simulated event reaction failure");
         }
     }

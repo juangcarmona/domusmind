@@ -1,8 +1,7 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.LinkList;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Lists;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,22 +9,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class LinkListCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static LinkListCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static LinkList.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new LinkListCommandHandler(
-            context, new EventLogWriter(context),
+        return new LinkList.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list)> SeedListAsync()
+    private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync()
     {
         var db = CreateDb();
         var familyId = Domain.Family.FamilyId.New();
@@ -43,7 +42,7 @@ public sealed class LinkListCommandHandlerTests
         var eventId = Guid.NewGuid();
 
         var result = await handler.Handle(
-            new LinkListCommand(list.Id.Value, "CalendarEvent", eventId, Guid.NewGuid()),
+            new LinkList.Command(list.Id.Value, "CalendarEvent", eventId, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListId.Should().Be(list.Id.Value);
@@ -59,7 +58,7 @@ public sealed class LinkListCommandHandlerTests
         var eventId = Guid.NewGuid();
 
         await handler.Handle(
-            new LinkListCommand(list.Id.Value, "CalendarEvent", eventId, Guid.NewGuid()),
+            new LinkList.Command(list.Id.Value, "CalendarEvent", eventId, Guid.NewGuid()),
             CancellationToken.None);
 
         var saved = await db.Set<SharedList>()
@@ -75,7 +74,7 @@ public sealed class LinkListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new LinkListCommand(list.Id.Value, "Task", Guid.NewGuid(), Guid.NewGuid()),
+            new LinkList.Command(list.Id.Value, "Task", Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -88,7 +87,7 @@ public sealed class LinkListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = async () => await handler.Handle(
-            new LinkListCommand(Guid.NewGuid(), "CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
+            new LinkList.Command(Guid.NewGuid(), "CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -103,7 +102,7 @@ public sealed class LinkListCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = async () => await handler.Handle(
-            new LinkListCommand(list.Id.Value, "CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
+            new LinkList.Command(list.Id.Value, "CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

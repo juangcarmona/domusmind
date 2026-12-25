@@ -57,7 +57,7 @@ public sealed class ResponsibilitiesModuleTests
         id.Should().Contain("record struct ResponsibilityDomainId").And.Contain("IAggregateIdentifier");
         foreach (var file in new[]
         {
-            "DomusMind.Domain/Calendar/CalendarEvent.cs", "DomusMind.Domain/Lists/SharedList.cs",
+            "DomusMind.Domain/Calendar/CalendarEvent.cs", "DomusMind.Modules.Lists/Domain/Lists/SharedList.cs",
             "DomusMind.Modules.Tasks/Domain/HouseholdTask.cs", "DomusMind.Modules.Tasks/Domain/Routine.cs",
         })
             File.ReadAllText(Path.Combine(RepositoryPaths.Backend, file))

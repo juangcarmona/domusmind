@@ -1,10 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.RemoveListItem;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,22 +11,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class RemoveListItemCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static RemoveListItemCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static RemoveListItem.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new RemoveListItemCommandHandler(
-            context, new EventLogWriter(context),
+        return new RemoveListItem.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
+    private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
@@ -47,7 +46,7 @@ public sealed class RemoveListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new RemoveListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new RemoveListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Should().BeTrue();
@@ -64,7 +63,7 @@ public sealed class RemoveListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new RemoveListItemCommand(list.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
+            new RemoveListItem.Command(list.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -77,7 +76,7 @@ public sealed class RemoveListItemCommandHandlerTests
         var handler = BuildHandler();
 
         var act = async () => await handler.Handle(
-            new RemoveListItemCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new RemoveListItem.Command(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -100,7 +99,7 @@ public sealed class RemoveListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new RemoveListItemCommand(list.Id.Value, id2.Value, Guid.NewGuid()),
+            new RemoveListItem.Command(list.Id.Value, id2.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var reloaded = await db.Set<SharedList>()

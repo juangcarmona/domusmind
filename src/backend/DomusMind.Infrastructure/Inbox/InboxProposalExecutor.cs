@@ -4,16 +4,16 @@ using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Calendar.AddReminder;
 using DomusMind.Application.Features.Calendar.AddTimelineNote;
 using DomusMind.Modules.Tasks.Contracts;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists.UpdateListItem;
 using DomusMind.Application.Features.Calendar.RescheduleEvent;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Inbox.Contracts;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Inbox;
 
-internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db, ITaskCreator tasks)
+internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db,
+    IListProposalReader lists, IListWriter listWriter, ITaskCreator tasks)
     : IInboxProposalExecutor
 {
     public async Task<Guid> ExecuteAsync(InboxProposalModel proposal, Guid familyId, Guid userId,
@@ -56,28 +56,24 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
         {
             if (!proposal.TargetListId.HasValue)
                 throw new InvalidOperationException("Refine this List Item proposal with a List before approving it.");
-            var listExists = await db.Set<Domain.Lists.SharedList>().AsNoTracking()
-                .AnyAsync(x => x.Id == Domain.Lists.ListId.From(proposal.TargetListId.Value)
-                    && x.FamilyId == FamilyId.From(familyId) && !x.IsArchived, ct);
+            var listExists = await lists.FindAsync(familyId, proposal.TargetListId.Value, false, ct) is not null;
             if (!listExists)
                 throw new InvalidOperationException("The List selected for this proposal is no longer available.");
-            var result = await commands.Dispatch(new AddItemToListCommand(proposal.TargetListId.Value,
-                proposal.Title, proposal.Quantity, proposal.Description, null, userId), ct);
+            var result = await listWriter.AddItemAsync(proposal.TargetListId.Value, proposal.Title, proposal.Quantity,
+                proposal.Description, null, userId, null, ct);
             resultId = result.ItemId;
         }
         else if (proposal.Type == "ListItemUpdate")
         {
             if (!proposal.TargetListId.HasValue || !proposal.TargetItemId.HasValue)
                 throw new InvalidOperationException("Refine this List Item update with a List Item before approving it.");
-            var list = await db.Set<Domain.Lists.SharedList>().AsNoTracking().Include(x => x.Items)
-                .SingleOrDefaultAsync(x => x.Id == Domain.Lists.ListId.From(proposal.TargetListId.Value)
-                    && x.FamilyId == FamilyId.From(familyId) && !x.IsArchived, ct)
+            var list = await lists.FindAsync(familyId, proposal.TargetListId.Value, false, ct)
                 ?? throw new InvalidOperationException("The List selected for update no longer exists.");
-            var targetItem = list.Items.SingleOrDefault(x => x.Id.Value == proposal.TargetItemId.Value)
+            var targetItem = list.Items.SingleOrDefault(x => x.Id == proposal.TargetItemId.Value)
                 ?? throw new InvalidOperationException("The List Item selected for update no longer exists.");
-            var result = await commands.Dispatch(new UpdateListItemCommand(proposal.TargetListId.Value,
-                proposal.TargetItemId.Value, proposal.Title, proposal.Quantity ?? targetItem.Quantity,
-                proposal.Description ?? targetItem.Note, userId), ct);
+            var result = await listWriter.UpdateItemAsync(proposal.TargetListId.Value, proposal.TargetItemId.Value,
+                proposal.Title, proposal.Quantity ?? targetItem.Quantity, proposal.Description ?? targetItem.Note,
+                userId, ct);
             resultId = result.ItemId;
         }
         else if (proposal.Type == "Reminder")

@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Modules.Lists.Contracts;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
@@ -29,7 +29,7 @@ public sealed record TelegramShoppingRequest(string? Item, string? List, string?
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (!proposal.Success) return null;
         var item = proposal.Groups[1].Value.Trim();
-        if (item.Length is 0 or > ListItemName.MaxLength
+        if (item.Length is 0 or > ListLimits.ItemNameMaxLength
             || Regex.IsMatch(item, @"[,;+/]|\b(?:y|e|o|u|en la lista|a la lista|también|luego)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return null;

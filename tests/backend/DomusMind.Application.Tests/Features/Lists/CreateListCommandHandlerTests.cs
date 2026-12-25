@@ -1,8 +1,7 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.CreateList;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Lists;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,18 +9,18 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class CreateListCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static CreateListCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static CreateList.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new CreateListCommandHandler(
-            context, new EventLogWriter(context),
+        return new CreateList.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
@@ -32,7 +31,7 @@ public sealed class CreateListCommandHandlerTests
         var handler = BuildHandler();
 
         var result = await handler.Handle(
-            new CreateListCommand(familyId, "Weekly Shopping", "Shopping", null, null, Guid.NewGuid()),
+            new CreateList.Command(familyId, "Weekly Shopping", "Shopping", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListId.Should().NotBeEmpty();
@@ -49,7 +48,7 @@ public sealed class CreateListCommandHandlerTests
         var familyId = Guid.NewGuid();
 
         var result = await handler.Handle(
-            new CreateListCommand(familyId, "Emergency Kit", "Preparation", null, null, Guid.NewGuid()),
+            new CreateList.Command(familyId, "Emergency Kit", "Preparation", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         var saved = await db.Set<SharedList>()
@@ -66,7 +65,7 @@ public sealed class CreateListCommandHandlerTests
         var areaId = Guid.NewGuid();
 
         var result = await handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), "Kitchen Items", "Shopping", areaId, null, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), "Kitchen Items", "Shopping", areaId, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.AreaId.Should().Be(areaId);
@@ -79,7 +78,7 @@ public sealed class CreateListCommandHandlerTests
         var linkedId = Guid.NewGuid();
 
         var result = await handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), "Trip Checklist", "Preparation", null, linkedId, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), "Trip Checklist", "Preparation", null, linkedId, Guid.NewGuid()),
             CancellationToken.None);
 
         result.LinkedPlanId.Should().Be(linkedId);
@@ -93,7 +92,7 @@ public sealed class CreateListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), name, "Shopping", null, null, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), name, "Shopping", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -108,7 +107,7 @@ public sealed class CreateListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), "Shopping", kind, null, null, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), "Shopping", kind, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -122,7 +121,7 @@ public sealed class CreateListCommandHandlerTests
         var handler = BuildHandler(auth: auth);
 
         var act = () => handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), "My List", "General", null, null, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), "My List", "General", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -134,10 +133,10 @@ public sealed class CreateListCommandHandlerTests
     {
         var eventLog = new StubListEventLogWriter();
         var db = CreateDb();
-        var handler = new CreateListCommandHandler(db, eventLog, new StubListAuthorizationService());
+        var handler = new CreateList.Handler(db, eventLog, new StubListAuthorizationService());
 
         await handler.Handle(
-            new CreateListCommand(Guid.NewGuid(), "Testing Events", "General", null, null, Guid.NewGuid()),
+            new CreateList.Command(Guid.NewGuid(), "Testing Events", "General", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         eventLog.WrittenEvents.Should().HaveCount(1);

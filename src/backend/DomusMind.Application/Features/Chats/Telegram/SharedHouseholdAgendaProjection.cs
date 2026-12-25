@@ -1,10 +1,9 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
+using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
-using MealType = DomusMind.Domain.MealPlanning.Enums.MealType;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
@@ -12,7 +11,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 // Personal calendar feeds stay outside this projection.
 internal static class SharedHouseholdAgendaProjection
 {
-    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, ITaskReader taskReader, FamilyId family, DateOnly day,
+    internal static async Task<bool> AddDayAsync(IDomusMindDbContext db, ITaskReader taskReader, IMealPlanAgendaReader mealPlans, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
         var routinesTruncated = await AddRoutinesAsync(db, taskReader, family, day, rows, limit, ct);
@@ -29,16 +28,16 @@ internal static class SharedHouseholdAgendaProjection
             ? configured : DayOfWeek.Monday;
         var daysSinceStart = (7 + (int)day.DayOfWeek - (int)firstDay) % 7;
         var weekStart = day.AddDays(-Math.Min(daysSinceStart, day.DayNumber));
-        var meals = await MealPlansForAgendaProjection.ReadAsync(db, family, weekStart, ct);
+        var meals = await mealPlans.ReadAsync(family.Value, weekStart, ct);
         foreach (var slot in meals.Slots.Where(item => item.DayOfWeek == day.DayOfWeek.ToString()))
         {
             var mealType = slot.MealType switch
             {
-                nameof(MealType.Breakfast) => "Desayuno",
-                nameof(MealType.MidMorningSnack) => "Media mañana",
-                nameof(MealType.Lunch) => "Almuerzo",
-                nameof(MealType.AfternoonSnack) => "Merienda",
-                nameof(MealType.Dinner) => "Cena",
+                "Breakfast" => "Desayuno",
+                "MidMorningSnack" => "Media mañana",
+                "Lunch" => "Almuerzo",
+                "AfternoonSnack" => "Merienda",
+                "Dinner" => "Cena",
                 _ => "Comida",
             };
             var title = slot.MealSourceType switch

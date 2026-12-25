@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Integrations.Mcp;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Mcp.Authorization;
 using DomusMind.Mcp.Tools;
 using FluentAssertions;
