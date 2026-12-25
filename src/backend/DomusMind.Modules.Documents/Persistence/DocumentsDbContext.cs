@@ -1,12 +1,12 @@
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Documents.Persistence;
 
-internal sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> options) : DbContext(options)
+public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> options) : DbContext(options)
 {
-    internal const string Schema = "documents";
+    public const string Schema = "documents";
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

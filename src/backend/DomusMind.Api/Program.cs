@@ -170,6 +170,7 @@ using (var scope = app.Services.CreateScope())
     var assets = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>();
     await assets.Database.MigrateAsync();
 }
+await DomusMind.Modules.Documents.DocumentsModule.MigrateDocumentsAsync(app.Services, CancellationToken.None);
 await LanguagesModule.MigrateLanguagesAsync(app.Services, CancellationToken.None);
 await InboxModule.MigrateInboxAsync(app.Services, CancellationToken.None);
 await SetupModule.MigrateSetupAsync(app.Services, CancellationToken.None);

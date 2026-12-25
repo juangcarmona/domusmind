@@ -6,16 +6,14 @@ using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
-    SearchDocumentContent search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
-    IHerdDocumentAnswersClient? herd = null, IDocumentFamilyTimeZoneReader? zones = null)
+    IDocumentGroupSearch search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
+    IHerdDocumentAnswersClient? herd = null)
 {
     internal const string Producer = "DomusMind · Documentos";
     public const string ComposedProducer = "Herd · Documentos";
@@ -50,13 +48,12 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         var compose = execution.GrantRevision > 0;
         if (compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
         if (!compose && !IsExplicitQuestion(original)) return null;
-        ResolvedDocumentQuestion resolved = new(question);
+        ResolvedDocumentQuestionText resolved = new(question);
         if (compose)
         {
             try
             {
-                resolved = await DocumentQuestionDates.ResolveAsync(
-                    zones ?? new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db), scope.FamilyId, question, "es",
+                resolved = await search.ResolveDatesAsync(scope.FamilyId, question, "es",
                     new DateTimeOffset(DateTime.SpecifyKind(execution.SourceSentAtUtc, DateTimeKind.Utc)), ct);
                 question = resolved.Text;
             }
@@ -70,8 +67,8 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         IReadOnlyList<GroupDocumentPassage> passages;
         try
         {
-            if (!storage.IsAvailable) throw SearchDocumentContent.Unavailable();
-            passages = await search.SearchForGroupAsync(question, scope,
+            if (!storage.IsAvailable) throw new DocumentException(503, "document_index_unavailable");
+            passages = await search.SearchAsync(question, scope,
                 token => CurrentScopeAsync(execution, token), ct);
         }
         catch (DocumentException error) when (error.Status is 413 or 422 or 503)
@@ -85,7 +82,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             if (current is null || !current.Roster.ToHashSet().SetEquals(scope.Roster)
                 || current.IncludeFamilyKnowledge != scope.IncludeFamilyKnowledge
                 || compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
-            var status = await search.GetGroupIndexStatusAsync(current, ct);
+            var status = await search.GetIndexStatusAsync(current, ct);
             var text = status switch
             {
                 GroupDocumentIndexStatus.Pending => "Hay documentos compartidos cuya búsqueda de contenido aún está en preparación. Puedes abrirlos en DomusMind mientras tanto.",
@@ -112,11 +109,13 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
 
         try
         {
-            var evidence = new DocumentAnswerEvidence(passages);
+            var evidence = search.PrepareEvidence(passages);
             var answer = await herd!.AnswerAsync(new(initial.FamilyId, initial.PairingId, question, "es",
-                evidence.Excerpts, HerdDocumentAudienceKind.TelegramGroup), ct);
+                evidence.Excerpts.Select(item => new HerdDocumentEvidence(item.Id, item.Text)).ToArray(),
+                HerdDocumentAudienceKind.TelegramGroup), ct);
             if (!await CanComposeAsync()) return null;
-            var result = evidence.Resolve(answer);
+            var result = evidence.Resolve(answer is null ? null : new DocumentAnswerDraft(answer.Status,
+                answer.Quotes.Select(quote => quote is null ? null : new DocumentAnswerQuote(quote.EvidenceId, quote.Text)).ToArray()));
             return result.Status == "answered"
                 ? Reply(FormatCitations(dateLabel is null ? "Según los documentos compartidos:"
                     : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:", result.Quotes), ComposedProducer, evidence.Revisions)
@@ -132,7 +131,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             var current = await CurrentScopeAsync(execution, ct);
             return current is not null &&
                 current.Roster.ToHashSet().SetEquals(initial.Roster) &&
-                await search.IsGroupEvidenceCurrentAsync(current, revisions, ct) &&
+                await search.IsEvidenceCurrentAsync(current, revisions, ct) &&
                 await ConsentIsCurrentAsync(execution, ct);
         }
     }
@@ -184,7 +183,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
     {
         var scope = await CurrentScopeAsync(execution, ct);
         return scope is not null && (evidence is null || evidence.Count == 0
-            || storage.IsAvailable && await search.IsGroupEvidenceCurrentAsync(scope, evidence, ct))
+            || storage.IsAvailable && await search.IsEvidenceCurrentAsync(scope, evidence, ct))
             && (!(composed || execution.GrantRevision > 0) || await ConsentIsCurrentAsync(execution, ct));
     }
 
@@ -212,7 +211,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         var (reason, epoch) = await audience.EvaluateAsync(pairing, ids, ct);
         await TelegramDocumentAnswerConsent.RevokeForAudienceChangeAsync(db, pairing, reason, ct);
         return reason is null && epoch == execution.StreamEpoch ? new(pairing.FamilyId, pairing.Id, pairing.Generation,
-            bindings.Select(binding => MemberId.From(binding.PersonId)).ToArray(),
+            bindings.Select(binding => binding.PersonId).ToArray(),
             TelegramDocumentAnswerConsent.AllowsFamilyPdfIntake(pairing) && await ConsentIsCurrentAsync(execution, ct)) : null;
     }
 

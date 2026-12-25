@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
 internal sealed record ResolvedDocumentQuestion(string Text, string? DateLabel = null);
 

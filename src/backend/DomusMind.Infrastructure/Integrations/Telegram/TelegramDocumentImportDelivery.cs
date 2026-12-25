@@ -2,7 +2,6 @@ using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +11,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, TelegramProcessIdentity process,
     SaveTelegramDocumentImport storage, TelegramDocumentImports imports, TelegramSendPacer pacer,
-    ITelegramMessages messages, ITelegramPublicLinks links, ICommandDispatcher commands, TimeProvider time, IConfiguration configuration, IDocumentImportReceiptReader access, IDocumentTelegramIndexReader indexReader, IDocumentFamilyIndexEnroller? familyIndexing = null)
+    ITelegramMessages messages, ITelegramPublicLinks links, IDocumentTelegramIndexing personalIndexing, TimeProvider time, IConfiguration configuration, IDocumentImportReceiptReader access, IDocumentTelegramIndexReader indexReader, IDocumentFamilyIndexEnroller? familyIndexing = null)
 {
     public async Task ProcessOneAsync(CancellationToken ct)
     {
@@ -124,12 +123,11 @@ public sealed class TelegramDocumentImportDelivery(DomusMindDbContext db, Telegr
                     row.PairingGeneration, ct);
                 if (consent is { } accepted)
                 {
-                    var source = new TelegramDocumentIndexConsent(row.PairingId, row.PairingGeneration, accepted.FileRevisionId);
                     if (accepted.IsFamilyDocument && familyIndexing is null) throw new DocumentException(503, "document_index_unavailable");
                     state = accepted.IsFamilyDocument
                         ? await familyIndexing!.EnrollAsync(row.FamilyId, documentId, accepted.FileRevisionId, ct)
-                        : (await commands.Dispatch(new SetDocumentContentIndexCommand(row.FamilyId, row.UserId,
-                            documentId, true, source), ct)).State;
+                        : await personalIndexing.EnrollAsync(row.FamilyId, row.UserId, documentId, row.PairingId,
+                            row.PairingGeneration, accepted.FileRevisionId, ct);
                 }
             }
         }

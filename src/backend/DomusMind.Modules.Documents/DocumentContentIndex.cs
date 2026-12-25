@@ -1,22 +1,22 @@
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Domain.Documents;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
-public interface IDocumentTextExtractor
+internal interface IDocumentTextExtractor
 {
     string Profile { get; }
     ExtractedDocumentText Extract(Stream pdf, CancellationToken ct);
 }
 
-public sealed record ExtractedDocumentText(string Text, int[] LinePages);
+internal sealed record ExtractedDocumentText(string Text, int[] LinePages);
 
-public interface IDocumentIndexWriteLock
+internal interface IDocumentIndexWriteLock
 {
     Task<IAsyncDisposable> AcquireAsync(Guid documentId, CancellationToken ct);
 }
 
-public sealed class DocumentContentIndex
+internal sealed class DocumentContentIndex
 {
     public DocumentId DocumentId { get; private set; }
     public Guid FamilyId { get; private set; }

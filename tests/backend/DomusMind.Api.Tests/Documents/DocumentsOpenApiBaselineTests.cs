@@ -1,11 +1,8 @@
-using DomusMind.Api.Controllers;
-using DomusMind.Api.Auth;
 using DomusMind.Api.OpenApi;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Contracts.Documents;
-using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Documents;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Authorization;
@@ -51,16 +48,43 @@ public sealed class DocumentsOpenApiBaselineTests
     }
 
     [Fact]
-    public void Document_controllers_require_authentication_and_keep_existing_anti_forgery_policy()
+    public void Every_document_endpoint_requires_authorization_and_no_controller_remains()
     {
-        var controllers = new[]
-        {
-            typeof(DocumentsController), typeof(DocumentsContentIndexController),
-        };
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScoped<IQueryDispatcher>(_ => throw new NotImplementedException());
+        builder.Services.AddScoped<ICommandDispatcher>(_ => throw new NotImplementedException());
+        builder.Services.AddScoped<ICurrentUser>(_ => throw new NotImplementedException());
+        using var app = builder.Build();
+        app.MapDocumentsEndpoints();
+        var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>().ToArray();
 
-        controllers.Should().OnlyContain(type => Attribute.IsDefined(type, typeof(AuthorizeAttribute)));
-        controllers.Should().OnlyContain(type =>
-            Attribute.IsDefined(type, typeof(ValidateBffAntiForgeryTokenAttribute)));
+        routes.Should().HaveCount(19);
+        routes.Should().OnlyContain(endpoint => endpoint.Metadata.GetMetadata<IAuthorizeData>() != null);
+        typeof(DomusMind.Api.Auth.BffRequestBoundary).Assembly.GetTypes().Select(type => type.Name)
+            .Should().NotContain(["DocumentsController", "DocumentsContentIndexController"]);
+    }
+
+    [Fact]
+    public void Mutating_document_endpoints_keep_their_size_limits_and_are_guarded_by_the_request_boundary()
+    {
+        var builder = WebApplication.CreateBuilder();
+        builder.Services.AddScoped<IQueryDispatcher>(_ => throw new NotImplementedException());
+        builder.Services.AddScoped<ICommandDispatcher>(_ => throw new NotImplementedException());
+        builder.Services.AddScoped<ICurrentUser>(_ => throw new NotImplementedException());
+        using var app = builder.Build();
+        app.MapDocumentsEndpoints();
+        var routes = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>().ToArray();
+
+        var uploads = routes.Where(endpoint => endpoint.RoutePattern.RawText!.EndsWith("/pdf", StringComparison.Ordinal)
+            && endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Any(method => method is "POST" or "PUT")).ToArray();
+        uploads.Should().HaveCount(2);
+        uploads.Should().OnlyContain(endpoint => endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Http.Metadata.IRequestSizeLimitMetadata>()!
+            .MaxRequestBodySize == (long)DocumentPilotLimits.RequestBytes);
+        // Cookie requests to every non-GET route are checked by BffRequestBoundary, which sees minimal endpoints too.
+        routes.Where(endpoint => endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods.Any(method =>
+            method is not ("GET" or "HEAD" or "OPTIONS"))).Should().HaveCount(12);
     }
 
     [Fact]
@@ -68,7 +92,6 @@ public sealed class DocumentsOpenApiBaselineTests
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.UseTestServer();
-        builder.Services.AddControllers().AddApplicationPart(typeof(DocumentsController).Assembly);
         builder.Services.AddScoped<IQueryDispatcher>(_ => throw new NotImplementedException());
         builder.Services.AddScoped<ICommandDispatcher>(_ => throw new NotImplementedException());
         builder.Services.AddScoped<ICurrentUser>(_ => throw new NotImplementedException());
@@ -76,7 +99,6 @@ public sealed class DocumentsOpenApiBaselineTests
         builder.Services.AddAuthorization();
         builder.Services.AddDomusMindOpenApi();
         using var app = builder.Build();
-        app.MapControllers();
         app.MapDocumentsEndpoints();
         await app.StartAsync();
 

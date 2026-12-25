@@ -1,4 +1,4 @@
-namespace DomusMind.Contracts.Documents;
+namespace DomusMind.Modules.Documents.Contracts;
 
 public sealed record DocumentModel(Guid Id, string Title, string Provenance, string Kind, string State,
     DateTime UpdatedAtUtc, long Version, int? Revision, long? Bytes, string? ExternalUrl,

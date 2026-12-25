@@ -1,11 +1,10 @@
 using System.Buffers.Binary;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Documents.Persistence;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Infrastructure.Documents;
+namespace DomusMind.Modules.Documents;
 
-internal sealed class DocumentIndexWriteLock(DomusMindDbContext db) : IDocumentIndexWriteLock
+internal sealed class DocumentIndexWriteLock(DocumentsDbContext db) : IDocumentIndexWriteLock
 {
     // Serializes Yaker writes across backend processes. The separate key space means
     // grant changes and original downloads never wait for the Yaker connection.
@@ -28,7 +27,7 @@ internal sealed class DocumentIndexWriteLock(DomusMindDbContext db) : IDocumentI
         }
     }
 
-    private sealed class DocumentSerialization(DomusMindDbContext db, int key) : IAsyncDisposable
+    private sealed class DocumentSerialization(DocumentsDbContext db, int key) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {

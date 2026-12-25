@@ -1,13 +1,13 @@
 using DomusMind.Modules.Documents.Contracts;
 using System.Buffers.Binary;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
 namespace DomusMind.Infrastructure.Documents;
 
-internal sealed class DocumentWriteLock(DomusMindDbContext db) : IDocumentWriteLock
+internal sealed class DocumentWriteLock(DomusMindDbContext core, DocumentsDbContext documents) : IDocumentWriteLock
 {
     private const int NamespaceKey = 1212436292;
 
@@ -15,42 +15,49 @@ internal sealed class DocumentWriteLock(DomusMindDbContext db) : IDocumentWriteL
     {
         // Hold the explicit connection/session lock through post-commit recovery-ledger writes.
         // Transaction-only locking would allow a later manager's restriction to be overwritten.
-        await db.Database.OpenConnectionAsync(ct);
+        await core.Database.OpenConnectionAsync(ct);
         var household = BinaryPrimitives.ReadInt32LittleEndian(familyId.ToByteArray());
         try
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_lock({NamespaceKey}, {household})", ct);
-            var tx = await db.Database.BeginTransactionAsync(ct);
-            return new Transaction(db, household, tx);
+            await core.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_lock({NamespaceKey}, {household})", ct);
+            // The Documents context and the core context share one connection. The document transaction is the
+            // shared one, so the document rows and the event log entry commit or roll back together.
+            var tx = await documents.Database.BeginTransactionAsync(ct);
+            await core.Database.UseTransactionAsync(tx.GetDbTransaction(), ct);
+            return new Transaction(core, household, tx);
         }
         catch
         {
-            try { await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
-            finally { await db.Database.CloseConnectionAsync(); }
+            try { await core.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
+            finally { await core.Database.CloseConnectionAsync(); }
             throw;
         }
     }
 
     public async Task FenceActorAsync(Guid familyId, Guid userId, CancellationToken ct)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await core.Database.ExecuteSqlInterpolatedAsync(
             $"""SELECT "UserId" FROM auth_users WHERE "UserId" = {userId} FOR SHARE""", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await core.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT id FROM family_members WHERE family_id = {familyId} AND auth_user_id = {userId} FOR SHARE", ct);
-        await db.Database.ExecuteSqlInterpolatedAsync(
+        await core.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT user_id FROM user_family_access WHERE family_id = {familyId} AND user_id = {userId} FOR SHARE", ct);
     }
 
-    private sealed class Transaction(DomusMindDbContext db, int household, IDbContextTransaction tx) : IDocumentWriteTransaction
+    private sealed class Transaction(DomusMindDbContext core, int household, IDbContextTransaction tx) : IDocumentWriteTransaction
     {
         public Task CommitAsync(CancellationToken ct) => tx.CommitAsync(ct);
         public async ValueTask DisposeAsync()
         {
-            try { await tx.DisposeAsync(); }
+            try
+            {
+                await core.Database.UseTransactionAsync(null);
+                await tx.DisposeAsync();
+            }
             finally
             {
-                try { await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
-                finally { await db.Database.CloseConnectionAsync(); }
+                try { await core.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_unlock({NamespaceKey}, {household})"); }
+                finally { await core.Database.CloseConnectionAsync(); }
             }
         }
     }

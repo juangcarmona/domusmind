@@ -1,7 +1,7 @@
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Domain.Documents;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
 internal static class DocumentWriteInputs
 {

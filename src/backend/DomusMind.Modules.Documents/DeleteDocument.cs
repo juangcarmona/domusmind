@@ -1,9 +1,8 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
@@ -38,7 +37,7 @@ internal static class DeleteDocument
     internal sealed record Command(Guid FamilyId, Guid UserId, Guid DocumentId, long ExpectedVersion)
         : ICommand<DocumentDeletionModel>;
 
-    internal sealed class Handler(IDomusMindDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
+    internal sealed class Handler(DocumentsDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
         IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
         : ICommandHandler<Command, DocumentDeletionModel>
     {

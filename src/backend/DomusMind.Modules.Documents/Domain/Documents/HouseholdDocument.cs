@@ -3,9 +3,9 @@ using DomusMind.Domain.Family;
 
 namespace DomusMind.Domain.Documents;
 
-public readonly record struct DocumentId(Guid Value) : IAggregateIdentifier;
+internal readonly record struct DocumentId(Guid Value) : IAggregateIdentifier;
 
-public sealed class HouseholdDocument : AggregateRoot<DocumentId>
+internal sealed class HouseholdDocument : AggregateRoot<DocumentId>
 {
     private readonly List<DocumentRevision> _revisions = [];
     private readonly List<DocumentGrant> _grants = [];
@@ -128,7 +128,7 @@ public sealed class HouseholdDocument : AggregateRoot<DocumentId>
     }
 }
 
-public sealed class DocumentRevision
+internal sealed class DocumentRevision
 {
     private DocumentRevision() { }
 
@@ -150,7 +150,7 @@ public sealed class DocumentRevision
     public DateTime CreatedAtUtc { get; private set; }
 }
 
-public sealed class DocumentGrant
+internal sealed class DocumentGrant
 {
     private DocumentGrant() { }
 
@@ -159,5 +159,5 @@ public sealed class DocumentGrant
     public MemberId MemberId { get; private set; }
 }
 
-public sealed record HouseholdDocumentChanged(Guid DocumentId, Guid FamilyId, string Change, DateTime OccurredAtUtc)
+internal sealed record HouseholdDocumentChanged(Guid DocumentId, Guid FamilyId, string Change, DateTime OccurredAtUtc)
     : IDomainEvent;

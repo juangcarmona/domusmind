@@ -1,7 +1,5 @@
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
@@ -34,7 +32,7 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Equal(409, (await Assert.ThrowsAsync<DocumentException>(() => manage.Handle(new UpdateDocumentSynopsis.Command(p.FamilyId, p.Owner, pdf.Id, edit), default))).Status);
         await SynopsisWork(p, new SynopsisGenerator());
         Assert.Equal(edit.Text, (await Synopsis(p, p.Reader, pdf.Id)).Text);
-        var results = await new ListDocuments.Handler(p.Access(db), db)
+        var results = await new ListDocuments.Handler(p.Access(db), db.Docs())
             .Handle(new ListDocuments.Query(p.FamilyId, p.Reader, "corregido", 0), default);
         Assert.Equal(edit.Text, Assert.Single(results.Documents).Synopsis!.Text);
     }
@@ -74,7 +72,7 @@ public sealed partial class DocumentContentIndexPilotTests
             new UpdateDocumentSynopsis.Command(p.FamilyId, p.Owner, pdf.Id, new(1, pdf.Version, 1, "Stale correction")), default));
         Assert.Equal(409, error.Status);
         Assert.Equal(2, replacement!.Revision);
-        Assert.Equal("stale", (await db.Set<DocumentSynopsis>().SingleAsync(s => s.FileRevision == 1)).State);
+        Assert.Equal("stale", (await db.Docs().Set<DocumentSynopsis>().SingleAsync(s => s.FileRevision == 1)).State);
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -97,7 +95,7 @@ public sealed partial class DocumentContentIndexPilotTests
         await SynopsisWork(p, new SynopsisGenerator(async () =>
         {
             await using var db = p.OpenDb();
-            await new DeleteDocument.Handler(db, p.Access(db), new DocumentWriteLock(db), p.Storage, new EventLogWriter(db), TimeProvider.System)
+            await new DeleteDocument.Handler(db.Docs(), p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), TimeProvider.System)
                 .Handle(new DeleteDocument.Command(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default);
         }));
         Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => Synopsis(p, p.Owner, pdf.Id))).Status);
@@ -116,7 +114,7 @@ public sealed partial class DocumentContentIndexPilotTests
         {
             using var original = (await new DownloadDocument.Handler(p.Access(db), p.Storage).Handle(new DownloadDocument.Query(p.FamilyId, p.Reader, pdf.Id), default)).Content;
             Assert.True(original.Length > 0);
-            await db.Set<DocumentSynopsis>().ExecuteUpdateAsync(set => set.SetProperty(s => s.State, "processing")
+            await db.Docs().Set<DocumentSynopsis>().ExecuteUpdateAsync(set => set.SetProperty(s => s.State, "processing")
                 .SetProperty(s => s.NextAttemptAtUtc, DateTime.MinValue));
         }
         await SynopsisWork(p, new SynopsisGenerator());
@@ -154,10 +152,10 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     private static UpdateDocumentSynopsis.Handler SynopsisManager(Pilot p, DomusMind.Infrastructure.Persistence.DomusMindDbContext db) =>
-        new(db, p.Access(db), new DocumentWriteLock(db));
+        new(db.Docs(), p.Access(db), db.DocLock());
 
     private static GetDocumentSynopsis.Handler SynopsisReader(Pilot p, DomusMind.Infrastructure.Persistence.DomusMindDbContext db) =>
-        new(db, p.Access(db), new SynopsisGenerator());
+        new(db.Docs(), p.Access(db), new SynopsisGenerator());
 
     private static async Task<DocumentSynopsisModel> Synopsis(Pilot p, Guid user, Guid id)
     {
@@ -168,7 +166,7 @@ public sealed partial class DocumentContentIndexPilotTests
     private static async Task SynopsisWork(Pilot p, SynopsisGenerator generator)
     {
         await using var db = p.OpenDb();
-        await new DocumentSynopsisWork(db, p.Access(db), p.Storage, new DocumentWriteLock(db), new SynopsisInput(), TimeProvider.System, generator).ProcessAsync(default);
+        await new DocumentSynopsisWork(db.Docs(), p.Access(db), p.Storage, db.DocLock(), new SynopsisInput(), TimeProvider.System, generator).ProcessAsync(default);
     }
 
     private sealed class SynopsisInput : IDocumentSynopsisInput

@@ -1,8 +1,9 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Integrations.Knowledge;
@@ -66,7 +67,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         await harness.ReceiveAsync(null, 230, filename: "Menú del colegio.pdf");
         await harness.ProcessAsync();
-        var saved = await db.Set<HouseholdDocument>().AsNoTracking().SingleAsync();
+        var saved = await db.Docs().Set<HouseholdDocument>().AsNoTracking().SingleAsync();
         Assert.True(saved.IsFamilyDocument);
         var imported = saved.Id;
         try
@@ -101,7 +102,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         }
         finally
         {
-            await f.Send(new SetDocumentContentIndexCommand(f.FamilyId, f.ManagerId, imported.Value, false));
+            await f.Send(new SetDocumentContentIndex.Command(f.FamilyId, f.ManagerId, imported.Value, false));
         }
     }
 

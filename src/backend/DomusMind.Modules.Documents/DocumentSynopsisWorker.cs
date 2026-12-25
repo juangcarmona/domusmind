@@ -1,4 +1,3 @@
-using DomusMind.Application.Features.Documents;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

@@ -1,6 +1,6 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
@@ -27,7 +27,7 @@ internal static class DocumentReadProjection
             CanRevokeTelegramSearch: d.CanRevokeTelegramSearch, IsFamilyDocument: d.IsFamilyDocument,
             ShareWithWholeFamily: d.ShareWithWholeFamily, OwnerId: d.OwnerId);
 
-    internal static async Task<DocumentModel[]> WithSynopses(IDomusMindDbContext? db, Guid familyId,
+    internal static async Task<DocumentModel[]> WithSynopses(DocumentsDbContext? db, Guid familyId,
         DocumentModel[] models, CancellationToken ct)
     {
         if (db is null || models.Length == 0) return models;

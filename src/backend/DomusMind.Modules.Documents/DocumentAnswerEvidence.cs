@@ -2,11 +2,10 @@ using DomusMind.Modules.Documents.Contracts;
 using System.Text;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Herd;
-using DomusMind.Contracts.Documents;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
-internal sealed partial class DocumentAnswerEvidence
+internal sealed partial class DocumentAnswerEvidence : IDocumentAnswerEvidence
 {
     private readonly Dictionary<string, GroupDocumentPassage> _byId;
 
@@ -18,13 +17,13 @@ internal sealed partial class DocumentAnswerEvidence
 
         _byId = hits.ToDictionary(_ => Guid.NewGuid().ToString("N"));
         Revisions = hits.Select(hit => hit.Evidence).Distinct().ToArray();
-        Excerpts = _byId.Select(pair => new HerdDocumentEvidence(pair.Key, pair.Value.Passage.Text)).ToArray();
+        Excerpts = _byId.Select(pair => new DocumentEvidenceExcerpt(pair.Key, pair.Value.Passage.Text)).ToArray();
     }
 
-    internal IReadOnlyList<GroupDocumentEvidence> Revisions { get; }
-    internal IReadOnlyList<HerdDocumentEvidence> Excerpts { get; }
+    public IReadOnlyList<GroupDocumentEvidence> Revisions { get; }
+    public IReadOnlyList<DocumentEvidenceExcerpt> Excerpts { get; }
 
-    internal DocumentQuestionModel Resolve(HerdDocumentAnswer? answer)
+    public DocumentQuestionModel Resolve(DocumentAnswerDraft? answer)
     {
         if (answer is { Status: "insufficient_evidence", Quotes.Count: 0 }) return new(answer.Status, []);
         if (answer is not { Status: "answered", Quotes.Count: > 0 and <= HerdDocumentAnswerLimits.QuoteCount })

@@ -1,9 +1,9 @@
 using DomusMind.Domain.Documents;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
 // Desired immutable revision, committed alongside the original. No request body or user credential is retained.
-public sealed class DocumentIndexWork
+internal sealed class DocumentIndexWork
 {
     public DocumentId DocumentId { get; set; }
     public Guid FamilyId { get; set; }

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using System.Net;
 using System.Security.Cryptography;
@@ -5,32 +6,19 @@ using System.Text;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
-public sealed record TelegramDocumentIndexConsent(Guid PairingId, long PairingGeneration, Guid FileRevisionId);
+internal sealed record TelegramDocumentIndexConsent(Guid PairingId, long PairingGeneration, Guid FileRevisionId);
 
-public sealed record SetDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, bool Enabled,
-    TelegramDocumentIndexConsent? TelegramConsent = null)
-    : ICommand<DocumentContentIndexModel>;
-
-public sealed record RefreshDocumentContentIndexCommand(Guid FamilyId, Guid UserId, Guid DocumentId, int FileRevision)
-    : ICommand<DocumentContentIndexModel>;
-
-public sealed record GetDocumentContentIndexQuery(Guid FamilyId, Guid UserId, Guid DocumentId)
-    : IQuery<DocumentContentIndexModel>;
-
-public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentAccess access, IDocumentStorage storage,
+// The content-index machinery behind the use cases, the family enrollment work and the Telegram indexing port.
+internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, DocumentAccess access, IDocumentStorage storage,
     IDocumentTextExtractor extractor, IDocumentIndexWriteLock serialization, IYakerClient? yaker = null)
-    : ICommandHandler<SetDocumentContentIndexCommand, DocumentContentIndexModel>,
-      ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>,
-      IQueryHandler<GetDocumentContentIndexQuery, DocumentContentIndexModel>
 {
-    public async Task<DocumentContentIndexModel> Handle(GetDocumentContentIndexQuery query, CancellationToken ct)
+    public async Task<DocumentContentIndexModel> GetAsync(GetDocumentContentIndex.Query query, CancellationToken ct)
     {
         var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
         var documentId = new DocumentId(query.DocumentId);
@@ -52,7 +40,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         return new(index.State, index.FileRevision);
     }
 
-    public async Task<DocumentContentIndexModel> Handle(SetDocumentContentIndexCommand command, CancellationToken ct)
+    public async Task<DocumentContentIndexModel> SetAsync(SetDocumentContentIndex.Command command, CancellationToken ct)
     {
         var documentId = new DocumentId(command.DocumentId);
         // Authorize before acquiring a cross-process lock, then check again from the database.
@@ -89,15 +77,15 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         {
             throw new DocumentException(413, "document_index_text_too_large");
         }
-        catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
+        catch (Exception ex) when (DocumentContentSearch.IsUnavailable(ex, ct))
         {
-            throw SearchDocumentContent.Unavailable();
+            throw DocumentContentSearch.Unavailable();
         }
     }
 
-    public async Task<DocumentContentIndexModel> Handle(RefreshDocumentContentIndexCommand command, CancellationToken ct)
+    public async Task<DocumentContentIndexModel> RefreshAsync(RefreshDocumentContentIndex.Command command, CancellationToken ct)
     {
-        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        if (yaker is null) throw DocumentContentSearch.Unavailable();
         var id = new DocumentId(command.DocumentId);
         var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
         if (!await access.Administrable(command.FamilyId, member).AnyAsync(x => x.Id == id, ct)) throw NotFound();
@@ -120,13 +108,13 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
                 return new("stale", pdf.Number);
             return await ObserveAsync(index, operation, ct);
         }
-        catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
+        catch (Exception ex) when (DocumentContentSearch.IsUnavailable(ex, ct))
         {
-            throw SearchDocumentContent.Unavailable();
+            throw DocumentContentSearch.Unavailable();
         }
     }
 
-    public async Task<DocumentContentIndexModel> EnrollFamilyAsync(Guid familyId, DocumentId id, Guid expectedFile, CancellationToken ct)
+    internal async Task<DocumentContentIndexModel> EnrollFamilyAsync(Guid familyId, DocumentId id, Guid expectedFile, CancellationToken ct)
     {
         await using var mutation = await serialization.AcquireAsync(id.Value, ct);
         async Task<FileProjection> Current(CancellationToken token)
@@ -141,12 +129,12 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         if (file.Id != expectedFile || file.Number is not { } number)
             throw new DocumentException(409, "document_revision_changed");
         var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(x => x.DocumentId == id && x.FamilyId == familyId, ct);
-        return await EnrollAsync(new(familyId, Guid.Empty, id.Value, true), id, index, expectedFile, number, ct, Current);
+        return await EnrollAsync(new SetDocumentContentIndex.Command(familyId, Guid.Empty, id.Value, true), id, index, expectedFile, number, ct, Current);
     }
 
     internal async Task RetireDeletedEvidenceAsync(DocumentDeletion deletion, CancellationToken ct)
     {
-        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        if (yaker is null) throw DocumentContentSearch.Unavailable();
         var id = new DocumentId(deletion.DocumentId);
         await using var mutation = await serialization.AcquireAsync(id.Value, ct);
         var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(item => item.DocumentId == id, ct);
@@ -165,18 +153,18 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         }
     }
 
-    private async Task<DocumentContentIndexModel> EnrollAsync(SetDocumentContentIndexCommand command,
+    private async Task<DocumentContentIndexModel> EnrollAsync(SetDocumentContentIndex.Command command,
         DocumentId documentId, DocumentContentIndex? index, Guid fileId, int fileRevision, CancellationToken ct,
         Func<CancellationToken, Task<FileProjection>>? resolveCurrent = null)
     {
-        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        if (yaker is null) throw DocumentContentSearch.Unavailable();
         var sameFile = index?.FileId == fileId && index.Profile == extractor.Profile;
         if (sameFile && index is { State: "ready" }) return new("ready", fileRevision);
 
         // The restricted route checks the reader's assertion grant AND the collection mode.
         // Confirm this before sending any text, including when a legacy uniform Yaker is configured.
         var check = await yaker.SearchRestrictedAsync("document index readiness", YakerSearchMode.Text, 1, [], ct);
-        if (check.Count != 0) throw SearchDocumentContent.Unavailable();
+        if (check.Count != 0) throw DocumentContentSearch.Unavailable();
 
         if (index is { State: "withdrawing" } || index is { State: "pending" } && !sameFile)
             await WithdrawAsync(index, ct);
@@ -185,7 +173,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         if (index is { State: "pending" or "failed", OperationId: { } operationId } && sameFile)
         {
             var known = await yaker.GetOperationAsync(operationId, ct);
-            if (known.Id != operationId || !index.Matches(known)) throw SearchDocumentContent.Unavailable();
+            if (known.Id != operationId || !index.Matches(known)) throw DocumentContentSearch.Unavailable();
             if (known.State != "failed" || known.Failure?.Retryable != true)
             {
                 if (command.TelegramConsent is null) index.AllowWebObservation();
@@ -248,7 +236,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
     private async Task<DocumentContentIndexModel> ObserveAsync(DocumentContentIndex index, YakerOperation operation,
         CancellationToken ct)
     {
-        if (!index.Matches(operation)) throw SearchDocumentContent.Unavailable();
+        if (!index.Matches(operation)) throw DocumentContentSearch.Unavailable();
 
         index.Observe(operation.Id, operation.State);
         await db.SaveChangesAsync(ct);
@@ -261,7 +249,7 @@ public sealed class ManageDocumentContentIndex(IDomusMindDbContext db, DocumentA
         var unknownAdmission = index.OperationId is null && index.State is ("pending" or "withdrawing");
         index.BeginWithdrawal();
         await db.SaveChangesAsync(ct);
-        if (yaker is null) throw SearchDocumentContent.Unavailable();
+        if (yaker is null) throw DocumentContentSearch.Unavailable();
 
         var source = DocumentContentIndex.SourceKey(index.DocumentId);
         var current = index.SourceRevision;

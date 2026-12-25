@@ -1,16 +1,13 @@
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Domain.Family;
-using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class SaveTelegramDocumentImport(IDomusMindDbContext db, IDocumentStorage storage,
     TelegramDocumentImports imports, ITelegramDocumentImportFence fence, ITelegramDocumentFiles files,
-    IngestDocumentPdf ingestion, TimeProvider time)
+    IDocumentTelegramImports documents, TimeProvider time)
 {
     public async Task SaveAsync(TelegramDocumentImportRecord intent, CancellationToken ct)
     {
@@ -42,9 +39,9 @@ public sealed class SaveTelegramDocumentImport(IDomusMindDbContext db, IDocument
             if (!storage.IsAvailable) throw new DocumentException(503, "document_storage_unavailable");
             var before = await imports.AuthorityAsync(intent, checkLiveAudience: true, limit.Token) ?? throw Denied();
             await using var file = await files.OpenAsync(intent.BotId, payload.FileId, intent.Bytes, limit.Token);
-            var saved = await ingestion.RegisterAsync(new RegisterPdfCommand(intent.FamilyId, intent.UserId,
-                intent.DocumentRequestId, payload.Title, "Telegram", file.Content, intent.Bytes, FamilyDocument: intent.ShareWithFamily && intent.AllowGroupSearch), limit.Token,
-                confirmSource: async (document, revision, token) =>
+            var savedId = await documents.RegisterPdfAsync(new DocumentTelegramPdf(intent.FamilyId, intent.UserId,
+                intent.DocumentRequestId, payload.Title, "Telegram", file.Content, intent.Bytes,
+                FamilyDocument: intent.ShareWithFamily && intent.AllowGroupSearch), async (documentId, token) =>
                 {
                     var current = await imports.AuthorityAsync(intent, checkLiveAudience: true, token) ?? throw Denied();
                     if (!before.SameRoster(current)) throw Denied();
@@ -54,20 +51,18 @@ public sealed class SaveTelegramDocumentImport(IDomusMindDbContext db, IDocument
                     var row = await db.Set<TelegramDocumentImportRecord>().SingleOrDefaultAsync(x => x.Id == intent.Id
                         && x.State == "Saving" && x.SaveAttempts == attempt && x.ProcessOwnerId == intent.ProcessOwnerId, token) ?? throw Denied();
 
-                    if (intent.ShareWithFamily)
-                    {
-                        var readers = locked.Roster.Where(x => x.PersonId != intent.PersonId)
-                            .Select(x => new MemberId(x.PersonId)).ToHashSet();
-                        document.ShareFromTelegram(intent.PairingId, intent.PairingGeneration, revision,
-                            readers, intent.AllowGroupSearch, time.GetUtcNow().UtcDateTime);
-                    }
-
-                    row.DocumentId = document.Id.Value;
+                    var share = intent.ShareWithFamily
+                        ? new DocumentTelegramShare(intent.PairingId, intent.PairingGeneration,
+                            locked.Roster.Where(x => x.PersonId != intent.PersonId).Select(x => x.PersonId).ToArray(),
+                            intent.AllowGroupSearch)
+                        : null;
+                    row.DocumentId = documentId;
                     row.State = "Stored";
                     row.Payload = null;
                     row.SaveLeaseUntilUtc = null;
-                });
-            await MarkStoredAsync(intent, saved.Id, ct);
+                    return share;
+                }, limit.Token);
+            await MarkStoredAsync(intent, savedId, ct);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (DocumentException ex) when (ex.Status < 500)
@@ -83,9 +78,7 @@ public sealed class SaveTelegramDocumentImport(IDomusMindDbContext db, IDocument
     }
 
     private Task<Guid?> FindCommittedAsync(TelegramDocumentImportRecord intent, CancellationToken ct) =>
-        db.Set<HouseholdDocument>().AsNoTracking().Where(x => x.FamilyId == new FamilyId(intent.FamilyId)
-                && x.OwnerId == new MemberId(intent.PersonId) && x.CreationRequestId == intent.DocumentRequestId)
-            .Select(x => (Guid?)x.Id.Value).SingleOrDefaultAsync(ct);
+        documents.FindCreatedAsync(intent.FamilyId, intent.PersonId, intent.DocumentRequestId, ct);
 
     private async Task MarkStoredAsync(TelegramDocumentImportRecord intent, Guid documentId, CancellationToken ct)
     {

@@ -1,13 +1,13 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Documents;
 
-internal sealed class DocumentIndexObserver(IDomusMindDbContext db, IDocumentTextExtractor extractor,
+internal sealed class DocumentIndexObserver(DocumentsDbContext db, IDocumentTextExtractor extractor,
     IDocumentIndexWriteLock serialization, TimeProvider time, IYakerClient? yaker = null, DocumentKnowledgeWork? work = null)
 {
     internal const int BatchSize = 3;
@@ -46,7 +46,7 @@ internal sealed class DocumentIndexObserver(IDomusMindDbContext db, IDocumentTex
                 index.Observe(operation.Id, operation.State);
                 await db.SaveChangesAsync(ct);
             }
-            catch (Exception ex) when (SearchDocumentContent.IsUnavailable(ex, ct))
+            catch (Exception ex) when (DocumentContentSearch.IsUnavailable(ex, ct))
             {
                 // Transport failure leaves the admitted operation eligible for a subsequent sweep.
             }

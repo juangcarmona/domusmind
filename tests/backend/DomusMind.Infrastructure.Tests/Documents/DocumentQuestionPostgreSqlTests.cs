@@ -2,8 +2,6 @@ using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 
 namespace DomusMind.Infrastructure.Tests.Documents;
 
@@ -165,8 +163,8 @@ public sealed partial class DocumentContentIndexPilotTests
         AskDocumentQuestion.Query query, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
-        var search = new SearchDocumentContent(db, pilot.Access(db),
-            new PdfDocumentTextExtractor(), yaker);
+        var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
+            new PdfDocumentTextExtractor(), new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db), yaker);
         return await new AskDocumentQuestion.Handler(search, herd).Handle(query, ct);
     }
 

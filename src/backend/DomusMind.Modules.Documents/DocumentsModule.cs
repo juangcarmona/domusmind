@@ -1,8 +1,10 @@
-using DomusMind.Application.Features.Documents;
+using System.Data.Common;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Contracts.Documents;
+using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Documents.Persistence;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -10,12 +12,44 @@ namespace DomusMind.Modules.Documents;
 
 public static class DocumentsModule
 {
+    /// <summary>
+    /// Registers the Documents context on the connection the host supplies. The host passes the core connection, so a
+    /// document write and its event log entry share one connection and one transaction.
+    /// </summary>
+    public static IServiceCollection AddDocumentsPersistence(this IServiceCollection services,
+        Func<IServiceProvider, DbConnection> connection)
+    {
+        services.AddDbContext<DocumentsDbContext>((provider, options) =>
+            options.UseNpgsql(connection(provider), npgsql =>
+                npgsql.MigrationsHistoryTable("__EFMigrationsHistory", DocumentsDbContext.Schema)));
+        services.AddScoped<IEventLogCommitParticipant, DocumentsEventCommitParticipant>();
+        return services;
+    }
+
+    public static async Task MigrateDocumentsAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        using var scope = services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DocumentsDbContext>().Database.MigrateAsync(cancellationToken);
+    }
+
     public static IServiceCollection AddDocumentsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<DocumentPilotOptions>().Bind(configuration.GetSection("Documents"));
         services.AddSingleton<IDocumentStorage, PrivateDocumentVolume>();
         services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
         services.AddSingleton<IDocumentSynopsisInput, PdfSynopsisInput>();
+        services.AddScoped<DocumentAccess>();
+        services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
+        services.AddScoped<IDocumentTelegramIndexReader>(provider => provider.GetRequiredService<DocumentAccess>());
+        services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
+        services.AddScoped<DocumentWrites>();
+        services.AddScoped<IngestDocumentPdf>();
+        services.AddScoped<ManageDocumentContentIndex>();
+        services.AddScoped<DocumentContentSearch>();
+        services.AddScoped<IDocumentGroupSearch>(provider => provider.GetRequiredService<DocumentContentSearch>());
+        services.AddScoped<DocumentTelegramImports>();
+        services.AddScoped<IDocumentTelegramImports>(provider => provider.GetRequiredService<DocumentTelegramImports>());
+        services.AddScoped<IDocumentTelegramIndexing>(provider => provider.GetRequiredService<DocumentTelegramImports>());
         services.AddScoped<DocumentIndexObserver>();
         services.AddScoped<DocumentSynopsisWork>();
         services.AddScoped<DocumentKnowledgeWork>();
@@ -29,21 +63,42 @@ public static class DocumentsModule
         services.AddScoped<IQueryHandler<ListDocuments.Query, DocumentListModel>, ListDocuments.Handler>();
         services.AddScoped<IQueryHandler<GetDocument.Query, DocumentModel>, GetDocument.Handler>();
         services.AddScoped<IQueryHandler<DownloadDocument.Query, DownloadDocument.Result>, DownloadDocument.Handler>();
+        services.AddScoped<ICommandHandler<RegisterDocumentPdf.Command, DocumentModel>, RegisterDocumentPdf.Handler>();
+        services.AddScoped<ICommandHandler<RegisterDocumentReference.Command, DocumentModel>, RegisterDocumentReference.Handler>();
+        services.AddScoped<ICommandHandler<ReplaceDocumentPdf.Command, DocumentModel>, ReplaceDocumentPdf.Handler>();
+        services.AddScoped<ICommandHandler<SetDocumentReaders.Command, DocumentModel>, SetDocumentReaders.Handler>();
+        services.AddScoped<ICommandHandler<SetDocumentAsset.Command, DocumentModel>, SetDocumentAsset.Handler>();
+        services.AddScoped<ICommandHandler<RevokeDocumentTelegramSearch.Command, DocumentModel>, RevokeDocumentTelegramSearch.Handler>();
+        services.AddScoped<IQueryHandler<GetDocumentContentIndex.Query, DocumentContentIndexModel>, GetDocumentContentIndex.Handler>();
+        services.AddScoped<ICommandHandler<SetDocumentContentIndex.Command, DocumentContentIndexModel>, SetDocumentContentIndex.Handler>();
+        services.AddScoped<ICommandHandler<RefreshDocumentContentIndex.Command, DocumentContentIndexModel>, RefreshDocumentContentIndex.Handler>();
+        services.AddScoped<IQueryHandler<SearchDocumentContent.Request, DocumentContentSearchModel>, SearchDocumentContent.Handler>();
         services.AddHostedService<DocumentSynopsisWorker>();
         services.AddHostedService<DocumentIndexObservationWorker>();
         return services;
     }
 
-    public static void MapDocumentsEndpoints(this IEndpointRouteBuilder routes)
+    public static IEndpointRouteBuilder MapDocumentsEndpoints(this IEndpointRouteBuilder routes)
     {
-        GetTelegramDocumentImports.MapEndpoint(routes);
-        GetDocumentSynopsis.MapEndpoint(routes);
-        UpdateDocumentSynopsis.MapEndpoint(routes);
-        AskDocumentQuestion.MapEndpoint(routes);
-        DeleteDocument.MapEndpoint(routes);
         GetDocumentsPilotStatus.MapEndpoint(routes);
+        GetTelegramDocumentImports.MapEndpoint(routes);
+        AskDocumentQuestion.MapEndpoint(routes);
+        SearchDocumentContent.MapEndpoint(routes);
         ListDocuments.MapEndpoint(routes);
+        RegisterDocumentPdf.MapEndpoint(routes);
+        RegisterDocumentReference.MapEndpoint(routes);
         GetDocument.MapEndpoint(routes);
         DownloadDocument.MapEndpoint(routes);
+        ReplaceDocumentPdf.MapEndpoint(routes);
+        SetDocumentReaders.MapEndpoint(routes);
+        SetDocumentAsset.MapEndpoint(routes);
+        RevokeDocumentTelegramSearch.MapEndpoint(routes);
+        DeleteDocument.MapEndpoint(routes);
+        GetDocumentContentIndex.MapEndpoint(routes);
+        SetDocumentContentIndex.MapEndpoint(routes);
+        RefreshDocumentContentIndex.MapEndpoint(routes);
+        GetDocumentSynopsis.MapEndpoint(routes);
+        UpdateDocumentSynopsis.MapEndpoint(routes);
+        return routes;
     }
 }

@@ -1,15 +1,15 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
-public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationService authorization,
-    IAuthUserRepository users, IDocumentStorage storage, IDocumentFamilyMembers? familyMembers = null)
+public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationService authorization,
+    IAuthUserRepository users, IDocumentStorage storage, IDocumentFamilyMembers familyMembers)
     : IDocumentImportReceiptReader, IDocumentTelegramIndexReader
 {
     internal async Task<MemberId> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct, bool requirePilot = true)
@@ -170,7 +170,7 @@ public sealed class DocumentAccess(IDomusMindDbContext db, IFamilyAuthorizationS
     }
 
     internal IReadOnlyList<DocumentFamilyMember> ReadMembers(Guid familyId) =>
-        (familyMembers ?? new DomusMind.Application.Features.Family.DocumentFamilyMembers(db)).GetMembers(familyId);
+        familyMembers.GetMembers(familyId);
 
     internal static DocumentModel Map(HouseholdDocument document, MemberId member, bool manager = false)
     {

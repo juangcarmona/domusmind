@@ -1,8 +1,7 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -36,7 +35,7 @@ internal static class ListDocuments
     internal sealed record Query(Guid FamilyId, Guid UserId, string? Title, int Offset, Guid? AssetId = null)
         : IQuery<DocumentListModel>;
 
-    internal sealed class Handler(DocumentAccess access, IDomusMindDbContext? db = null)
+    internal sealed class Handler(DocumentAccess access, DocumentsDbContext? db = null)
         : IQueryHandler<Query, DocumentListModel>
     {
         private const int PageSize = 50;

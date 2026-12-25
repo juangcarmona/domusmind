@@ -1,11 +1,10 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using System.Text;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -39,8 +38,8 @@ internal static class AskDocumentQuestion
     internal sealed record Query(Guid FamilyId, Guid UserId, string Question, string? Locale,
         Guid? DocumentId, int? FileRevision) : IQuery<DocumentQuestionModel>;
 
-    internal sealed class Handler(SearchDocumentContent search, IHerdDocumentAnswersClient? herd = null,
-        IDomusMindDbContext? db = null, TimeProvider? time = null, IDocumentFamilyTimeZoneReader? zones = null)
+    internal sealed class Handler(DocumentContentSearch search, IHerdDocumentAnswersClient? herd = null,
+        TimeProvider? time = null, IDocumentFamilyTimeZoneReader? zones = null)
         : IQueryHandler<Query, DocumentQuestionModel>
     {
         public async Task<DocumentQuestionModel> Handle(Query query, CancellationToken ct)
@@ -54,7 +53,7 @@ internal static class AskDocumentQuestion
             var scope = await search.ResolveQuestionScopeAsync(searchRequest, ct);
             if (herd is null || !herd.PersonalQuestionsEnabled) throw DocumentAnswerEvidence.Unavailable();
             var resolved = await DocumentQuestionDates.ResolveAsync(
-                zones ?? (db is null ? null : new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db)), query.FamilyId, question,
+                zones, query.FamilyId, question,
                 QuestionLocale(query.Locale), (time ?? TimeProvider.System).GetUtcNow(), ct);
             question = resolved.Text;
             var hits = await search.SearchForQuestionAsync(searchRequest, scope, question, ct);
@@ -63,9 +62,10 @@ internal static class AskDocumentQuestion
             var evidence = new DocumentAnswerEvidence(hits);
             await search.RequireCurrentQuestionEvidenceAsync(searchRequest, scope, evidence.Revisions, ct);
             var answer = await herd.AnswerAsync(new(query.FamilyId, scope.Member.Value, question,
-                QuestionLocale(query.Locale), evidence.Excerpts), ct);
+                QuestionLocale(query.Locale), evidence.Excerpts.Select(item => new HerdDocumentEvidence(item.Id, item.Text)).ToArray()), ct);
             await search.RequireCurrentQuestionEvidenceAsync(searchRequest, scope, evidence.Revisions, ct);
-            return evidence.Resolve(answer) with { DateLabel = resolved.DateLabel };
+            return evidence.Resolve(answer is null ? null : new DocumentAnswerDraft(answer.Status,
+                answer.Quotes.Select(quote => quote is null ? null : new DocumentAnswerQuote(quote.EvidenceId, quote.Text)).ToArray())) with { DateLabel = resolved.DateLabel };
         }
 
         private static string QuestionLocale(string? locale) =>

@@ -1,18 +1,19 @@
-using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Documents.Persistence;
 using Microsoft.EntityFrameworkCore;
-using static DomusMind.Application.Features.Documents.DocumentWriteInputs;
+using static DomusMind.Modules.Documents.DocumentWriteInputs;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
-public sealed class IngestDocumentPdf(IDomusMindDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
+// Stores a PDF as a new document. The Telegram import port reuses it with a confirmation inside the transaction.
+internal sealed class IngestDocumentPdf(DocumentsDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
     IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
 {
-    internal async Task<DocumentModel> RegisterAsync(RegisterPdfCommand command, CancellationToken ct,
-        Func<HouseholdDocument, Guid, CancellationToken, Task>? confirmSource = null)
+    internal async Task<DocumentModel> RegisterAsync(RegisterDocumentPdf.Command command, CancellationToken ct,
+        Func<Guid, CancellationToken, Task<DocumentTelegramShare?>>? confirm = null)
     {
         var owner = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
         var title = RequireText(command.Title, 160);
@@ -38,7 +39,10 @@ public sealed class IngestDocumentPdf(IDomusMindDbContext db, DocumentAccess acc
             title, provenance, null, now, command.FamilyDocument);
         var revisionId = Guid.NewGuid();
         document.AddPdf(revisionId, command.RequestId, staged.Length, staged.Digest, now);
-        if (confirmSource is not null) await confirmSource(document, revisionId, ct);
+        if (confirm is not null && await confirm(document.Id.Value, ct) is { } share)
+            document.ShareFromTelegram(share.PairingId, share.PairingGeneration, revisionId,
+                share.ReaderMemberIds.Select(id => new MemberId(id)).ToHashSet(), share.AllowGroupSearch,
+                time.GetUtcNow().UtcDateTime);
         db.Set<HouseholdDocument>().Add(document);
         if (document.IsFamilyDocument) db.Set<DocumentIndexWork>().Add(new DocumentIndexWork
             { DocumentId = document.Id, FamilyId = command.FamilyId, FileId = revisionId });

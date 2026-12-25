@@ -1,8 +1,8 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Modules.Documents;
 using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -41,7 +41,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        var index = await db.Set<DocumentContentIndex>().SingleAsync();
+        var index = await db.Docs().Set<DocumentContentIndex>().SingleAsync();
         Assert.Equal("ready", index.State);
         Assert.Equal(1, yaker.Publications);
         Assert.Single(harness.Fixture.Messages.Sent);
@@ -60,7 +60,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         var ready = await group.Mention("@fixture_bot ¿Qué comen el lunes en el menú?", 63);
         Assert.True(await group.Produce(ready));
-        await harness.Fixture.Send(new SetDocumentReadersCommand(harness.Fixture.FamilyId, harness.Fixture.ManagerId,
+        await harness.Fixture.Send(new SetDocumentReaders.Command(harness.Fixture.FamilyId, harness.Fixture.ManagerId,
             index.DocumentId.Value, 2, []));
         var sent = harness.Fixture.Messages.Sent.Count;
         await group.Deliver(ready);
@@ -89,14 +89,14 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await pendingDb.Set<DocumentIndexWork>().Where(x => x.DocumentId == new DocumentId(document)).ExecuteDeleteAsync();
         }
 
-        await harness.Fixture.Send(new RevokeDocumentTelegramSearchCommand(harness.Fixture.FamilyId,
+        await harness.Fixture.Send(new RevokeDocumentTelegramSearch.Command(harness.Fixture.FamilyId,
             harness.Fixture.ManagerId, document));
         var observations = yaker.Observations;
         yaker.Ready = true;
         await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        Assert.Equal("pending", (await db.Set<DocumentContentIndex>().SingleAsync()).State);
+        Assert.Equal("pending", (await db.Docs().Set<DocumentContentIndex>().SingleAsync()).State);
         Assert.Equal(observations, yaker.Observations);
         Assert.Equal(1, yaker.Publications);
         Assert.Single(harness.Fixture.Messages.Sent);
@@ -144,7 +144,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal("Delivered", import.State);
         Assert.Equal(1, yaker.Publications);
         Assert.Equal(0, yaker.Observations);
-        Assert.Null((await db.Set<DocumentContentIndex>().SingleAsync()).OperationId);
+        Assert.Null((await db.Docs().Set<DocumentContentIndex>().SingleAsync()).OperationId);
         var receipt = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.Contains("PDF guardado", receipt.Text);
         Assert.DoesNotContain("sigue pendiente", receipt.Text);
@@ -194,7 +194,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ObserveIndexAsync();
 
         await using var db = harness.Fixture.Open();
-        var index = await db.Set<DocumentContentIndex>().SingleAsync(x => x.OperationId == remaining.Id);
+        var index = await db.Docs().Set<DocumentContentIndex>().SingleAsync(x => x.OperationId == remaining.Id);
         Assert.Equal("ready", index.State);
         Assert.Equal(7, yaker.ObservationCounts[remaining.Id]);
         Assert.Equal(4, yaker.Publications);
@@ -258,10 +258,10 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             await group.Process([]);
         }
 
-        Assert.Equal("pending", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        Assert.Equal("pending", (await db.Docs().Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
         yaker.Ready = true;
         await harness.ObserveIndexAsync();
-        Assert.Equal("ready", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        Assert.Equal("ready", (await db.Docs().Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
         Assert.Equal(1, yaker.Publications);
         Assert.Equal(1, harness.Files.Calls);
         Assert.Single(f.Messages.Sent);
@@ -295,7 +295,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ReceiveAsync("@fixture_bot guarda y permite buscar para la familia: Menú para retirar", 92);
         await harness.ProcessAsync();
         await using var db = harness.Fixture.Open();
-        var index = await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync();
+        var index = await db.Docs().Set<DocumentContentIndex>().AsNoTracking().SingleAsync();
 
         var awaiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -307,7 +307,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         yaker.Ready = true;
         var observation = harness.ObserveIndexAsync();
         await awaiting.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var withdrawal = harness.Fixture.Send(new SetDocumentContentIndexCommand(
+        var withdrawal = harness.Fixture.Send(new SetDocumentContentIndex.Command(
             harness.Fixture.FamilyId, harness.Fixture.ManagerId, index.DocumentId.Value, false));
         resume.TrySetResult();
         await Task.WhenAll(observation, withdrawal);
@@ -315,7 +315,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         harness.Fixture.Clock.Now = harness.Fixture.Clock.Now.AddMinutes(1);
         await harness.ObserveIndexAsync();
 
-        Assert.Equal("disabled", (await db.Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
+        Assert.Equal("disabled", (await db.Docs().Set<DocumentContentIndex>().AsNoTracking().SingleAsync()).State);
         Assert.Equal(observations, yaker.Observations);
         Assert.Equal(1, yaker.Publications);
         Assert.Single(harness.Fixture.Messages.Sent);

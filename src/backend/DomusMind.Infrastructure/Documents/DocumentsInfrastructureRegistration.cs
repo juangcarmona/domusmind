@@ -1,5 +1,7 @@
 using DomusMind.Modules.Documents.Contracts;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Documents;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -9,8 +11,8 @@ public static class DocumentsInfrastructureRegistration
 {
     public static void AddDocumentsInfrastructure(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDocumentsPersistence(provider =>
+            provider.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection());
         services.AddScoped<IDocumentWriteLock, DocumentWriteLock>();
-        services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
-        services.AddScoped<ManageDocumentContentIndex>();
     }
 }

@@ -1,4 +1,4 @@
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

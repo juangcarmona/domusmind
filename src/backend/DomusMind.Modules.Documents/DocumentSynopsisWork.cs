@@ -1,12 +1,12 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Documents;
 
-internal sealed class DocumentSynopsisWork(IDomusMindDbContext db, DocumentAccess access, IDocumentStorage storage,
+internal sealed class DocumentSynopsisWork(DocumentsDbContext db, DocumentAccess access, IDocumentStorage storage,
     IDocumentWriteLock writeLock, IDocumentSynopsisInput input, TimeProvider time, IDocumentSynopsisGenerator? generator = null)
 {
     public async Task ProcessAsync(CancellationToken ct)

@@ -1,6 +1,5 @@
 using DomusMind.Modules.Documents.Contracts;
 using System.Text;
-using DomusMind.Application.Features.Documents;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.TextExtractor;
 

@@ -1,4 +1,4 @@
-namespace DomusMind.Contracts.Documents;
+namespace DomusMind.Modules.Documents.Contracts;
 
 public sealed record DocumentContentIndexModel(string State, int? FileRevision, bool Retryable = false);
 

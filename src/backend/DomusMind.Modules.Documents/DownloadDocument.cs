@@ -1,6 +1,5 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using Microsoft.AspNetCore.Builder;

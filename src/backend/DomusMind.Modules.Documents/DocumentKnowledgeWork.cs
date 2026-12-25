@@ -1,6 +1,6 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
@@ -8,14 +8,14 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Modules.Documents;
 
 // A bounded worker shares the existing indexing machinery; it never borrows a human identity.
-internal sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentStorage storage,
+internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStorage storage,
     ManageDocumentContentIndex indexing, TimeProvider time) : IDocumentFamilyIndexEnroller
 {
     async Task<string> IDocumentFamilyIndexEnroller.EnrollAsync(Guid familyId, Guid documentId,
         Guid fileRevisionId, CancellationToken ct) =>
         (await EnrollAsync(familyId, new DocumentId(documentId), fileRevisionId, ct)).State;
 
-    public Task<DomusMind.Contracts.Documents.DocumentContentIndexModel> EnrollAsync(Guid familyId, DocumentId id,
+    public Task<DocumentContentIndexModel> EnrollAsync(Guid familyId, DocumentId id,
         Guid fileId, CancellationToken ct) => indexing.EnrollFamilyAsync(familyId, id, fileId, ct);
 
     public async Task ProcessAsync(CancellationToken ct)
@@ -64,7 +64,7 @@ internal sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentSto
                     _ => "unavailable",
                 };
             }
-            catch (Exception failure) when (SearchDocumentContent.IsUnavailable(failure, ct)) { }
+            catch (Exception failure) when (DocumentContentSearch.IsUnavailable(failure, ct)) { }
             await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == id && x.FileId == item.FileId)
                 .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, state).SetProperty(x => x.ErrorCode, error), ct);
         }
@@ -98,7 +98,7 @@ internal sealed class DocumentKnowledgeWork(IDomusMindDbContext db, IDocumentSto
                 storage.RecordDeletion(deletion with
                     { LastAttemptAtUtc = time.GetUtcNow().UtcDateTime, WithdrawalCompleted = true });
             }
-            catch (Exception failure) when (failure is DocumentException || SearchDocumentContent.IsUnavailable(failure, ct)) { }
+            catch (Exception failure) when (failure is DocumentException || DocumentContentSearch.IsUnavailable(failure, ct)) { }
             await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == id)
                 .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "cancelled"), ct);
         }

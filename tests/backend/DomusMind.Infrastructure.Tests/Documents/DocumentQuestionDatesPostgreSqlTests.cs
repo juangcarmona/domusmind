@@ -1,7 +1,5 @@
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Tests.Documents;
@@ -115,9 +113,10 @@ public sealed partial class DocumentContentIndexPilotTests
         AskDocumentQuestion.Query query, DateTimeOffset at, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
-        var search = new SearchDocumentContent(db, pilot.Access(db),
-            new PdfDocumentTextExtractor(), yaker);
-        return await new AskDocumentQuestion.Handler(search, herd, db, new DocumentQuestionClock(at)).Handle(query, ct);
+        var zones = new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db);
+        var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
+            new PdfDocumentTextExtractor(), zones, yaker);
+        return await new AskDocumentQuestion.Handler(search, herd, new DocumentQuestionClock(at), zones).Handle(query, ct);
     }
 
     private sealed class DocumentQuestionClock(DateTimeOffset at) : TimeProvider

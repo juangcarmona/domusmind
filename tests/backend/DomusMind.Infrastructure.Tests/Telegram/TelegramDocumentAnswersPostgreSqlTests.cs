@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
@@ -5,7 +6,6 @@ using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Contracts.Chats.Telegram;
@@ -72,7 +72,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         async Task SetIndexState(DocumentId id, string state)
         {
             await using var db = f.Open();
-            Assert.Equal(1, await db.Set<DocumentContentIndex>().Where(row => row.DocumentId == id)
+            Assert.Equal(1, await db.Docs().Set<DocumentContentIndex>().Where(row => row.DocumentId == id)
                 .ExecuteUpdateAsync(set => set.SetProperty(row => row.State, state)));
         }
     }
@@ -229,7 +229,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var herd = new GroupAnswerHerd(async input =>
         {
             Assert.Equal(2, input.Evidence.Count);
-            await f.Send(new RevokeDocumentTelegramSearchCommand(f.FamilyId, f.ManagerId, withheld));
+            await f.Send(new RevokeDocumentTelegramSearch.Command(f.FamilyId, f.ManagerId, withheld));
             return ExtractiveAnswer(input.Evidence[0].Id, "Lunes: lentejas");
         });
         await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
@@ -255,7 +255,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var herd = new GroupAnswerHerd(async input =>
         {
             await using var db = f.Open();
-            Assert.Equal(1, await db.Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
+            Assert.Equal(1, await db.Docs().Set<HouseholdDocument>().Where(document => document.Id == deleted).ExecuteDeleteAsync());
             return ExtractiveAnswer(Assert.Single(input.Evidence).Id, "Lunes: lentejas");
         });
         await using var import = await CreateAnswerHarness(new GroupAnswerIndex(), herd);
@@ -338,10 +338,10 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.ProcessAsync();
         var f = import.Fixture;
         await using var db = f.Open();
-        var id = await db.Set<HouseholdDocument>().Where(document => document.Title == title)
+        var id = await db.Docs().Set<HouseholdDocument>().Where(document => document.Title == title)
             .Select(document => document.Id).SingleAsync();
         if (!shared)
-            await f.Send(new SetDocumentContentIndexCommand(f.FamilyId, f.ManagerId, id.Value, true));
+            await f.Send(new SetDocumentContentIndex.Command(f.FamilyId, f.ManagerId, id.Value, true));
         Assert.True(await IsReady(f, id, CancellationToken.None));
         return id.Value;
     }

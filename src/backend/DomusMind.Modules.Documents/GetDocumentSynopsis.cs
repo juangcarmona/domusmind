@@ -1,10 +1,9 @@
+using DomusMind.Modules.Documents.Persistence;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
-using DomusMind.Domain.Documents;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Domain.Documents;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -29,7 +28,7 @@ internal static class GetDocumentSynopsis
 
     internal sealed record Query(Guid FamilyId, Guid UserId, Guid DocumentId) : IQuery<DocumentSynopsisModel>;
 
-    internal sealed class Handler(IDomusMindDbContext db, DocumentAccess access, IDocumentSynopsisGenerator? generator = null)
+    internal sealed class Handler(DocumentsDbContext db, DocumentAccess access, IDocumentSynopsisGenerator? generator = null)
         : IQueryHandler<Query, DocumentSynopsisModel>
     {
         public async Task<DocumentSynopsisModel> Handle(Query query, CancellationToken ct)

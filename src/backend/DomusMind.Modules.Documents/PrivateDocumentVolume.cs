@@ -2,7 +2,6 @@ using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
-using DomusMind.Application.Features.Documents;
 using Microsoft.Extensions.Options;
 using Microsoft.Win32.SafeHandles;
 using UglyToad.PdfPig;

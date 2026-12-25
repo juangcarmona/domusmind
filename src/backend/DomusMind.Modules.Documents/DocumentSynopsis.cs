@@ -1,10 +1,10 @@
 using DomusMind.Domain.Documents;
-using DomusMind.Contracts.Documents;
+using DomusMind.Modules.Documents.Contracts;
 
-namespace DomusMind.Application.Features.Documents;
+namespace DomusMind.Modules.Documents;
 
 // Derived metadata has its own lifecycle; it is never an indexed source passage.
-public sealed class DocumentSynopsis
+internal sealed class DocumentSynopsis
 {
     public Guid FileId { get; set; }
     public DocumentId DocumentId { get; set; }
