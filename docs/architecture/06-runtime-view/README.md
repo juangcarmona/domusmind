@@ -258,6 +258,27 @@ Every agent call, including model calls, re-derives the principal from the store
 - **Budget spent:** a tool that delegates or reads is answered 429 and the host tells the model to answer with what it has; a model call over budget is answered 429 `budget_exhausted` by the model endpoint, which the host reports as a retryable `model_unavailable` failure. Two children spending the last call at once admit exactly one.
 - **No endpoint for the routing:** 503 `no_allowed_endpoint`, no call is made and no budget is charged. Every request is `local_only` today.
 
+## Scheduled trigger occurrence (issue #452)
+
+A trigger decides when one supported job starts ([ADR-0018](../09-architecture-decisions/ADR-0018-durable-work-in-postgresql.md), [ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). Starting, reading and publishing are three separate grants.
+
+1. The operator previews a daily time and zone (nothing is stored), saves the trigger (disabled, no grant), grants source and execution access, and enables it.
+2. `TriggerScheduler` runs `TriggerEngine` every `Platform:Triggers:TickInterval` (15 seconds by default). `OccurrenceScanner` locks each enabled trigger row, finds the latest due local slot after the date fence and the enable time, and in one transaction inserts the occurrence (key `s:<local date>`) and moves the fence. A slot not started within 30 minutes, or due while another occurrence is active, is recorded as `did_not_run`; a nonexistent local time is recorded as `skipped`; a repeated local time is one slot at its first instant.
+3. `OccurrenceRunner` locks the pending occurrence, re-checks the trigger state and definition revision, the owner's household membership and the grants, reads the source, and checks again. It records `not_allowed`, `source_unavailable` or `nothing_new` (no work, no model), or enqueues one `trigger-run` item (key `trigger-occurrence:<id>`, `local_only`, no requester) in the same transaction.
+4. The agents host claims the item like any other work. `AgentAuthority` derives a principal with no member and no tool, so the host receives no tools. The host completes it with a summary.
+5. `OccurrenceCompletion` reads the item. A completed run keeps the answer as a draft if the grants still stand and, for scheduled and retried runs, moves the last summarised version. A failed, expired or cancelled item is `did_not_run` with the queue's code as cause.
+6. Publishing is a person's request on one occurrence: it needs the publication grant, is claimed with a revision check, sent at most once, and an uncertain result is checked first.
+
+### Failure behaviour
+
+- **Restart or second process at the slot:** the unique key and the row lock give one occurrence; a pending occurrence left by a crash is run once on the next pass, unless its window has passed.
+- **Long stop:** only the latest due slot is recorded, as `did_not_run` with an unknown cause. The person responsible sees it in `GET /api/platform/triggers/occurrences/needs-attention` and can retry; the retry has its own key, so pressing it twice runs it once, and it checks the grants again.
+- **Source has no news, cannot be read or is refused:** three different results; no model is called in any of them.
+- **Grant revoked during the read or the run:** the occurrence is `not_allowed` and no draft is kept.
+- **Uncertain delivery:** checked through the sink before any new send; a claim with no outcome for two minutes becomes uncertain.
+
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
+
 ## Governed skill change (issue #449)
 
 An agent improves how it works without judging its own work or widening what it may do ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md) decision 9). Nothing here touches the repository, CI or a deployment.

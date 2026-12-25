@@ -129,7 +129,7 @@ The development start runs one request through the target topology. Nothing here
 
 | Building block | Assembly | What it owns |
 | --- | --- | --- |
-| Platform module | `DomusMind.Modules.Platform` (+ `.Platform.Contracts`) | Schema `platform` in the core database: `work_items` (the queue), claim, lease, heartbeat, expiry reaper, `LISTEN`/`NOTIFY` long poll, the `AgentHost` authentication scheme with its client and work tokens, and the household request use cases `CreateAgentRequest` and `GetAgentRequest` |
+| Platform module | `DomusMind.Modules.Platform` (+ `.Platform.Contracts`) | Schema `platform` in the core database: `work_items` (the queue), claim, lease, heartbeat, expiry reaper, `LISTEN`/`NOTIFY` long poll, the `AgentHost` authentication scheme with its client and work tokens, and the household request use cases `CreateAgentRequest` and `GetAgentRequest`; since #452 also `work_triggers` and `trigger_occurrences` |
 | Model gateway module | `DomusMind.Modules.ModelGateway` | Schema `models` in the core database: `POST /v1/chat/completions` for the agents host only, endpoint selection from `Models:Endpoints`, `models.model_calls` (lease generation, endpoint name, kind and stub flag, no content); `DomusMind.Modules.ModelGateway.Contracts` exposes `IModelAnswers` so the Platform module can read which endpoint answered an item without reading the `models` schema |
 | Agents contracts | `DomusMind.Agents.Contracts` | The only assembly the agents host shares with the core: request and response types, claim, heartbeat, complete and fail bodies, the `X-DomusMind-*` header names |
 | Agents host | `DomusMind.Agents.Host` | A worker that claims work from the core, runs it on a Microsoft Agent Framework `ChatClientAgent` whose `IChatClient` points at the core's model endpoint, heartbeats, and keeps run records (no content) and the skill store in its own `agents` database |
@@ -154,6 +154,22 @@ Owl and Beaver work as one team on a request. Nothing here serves a household ye
 | Claim loops | `Agents/AgentsWorker.cs`, option `Agents:Concurrency` (default 4) | Several claim loops in one host, so the loop Owl holds while it waits is not the loop that must claim its parts |
 
 The [agents host components view](platform-agents-host-components.md) shows the host side. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#agents-coordination-slice-issue-450) and [for skills](../11-risks-and-technical-debt/README.md#skills-slice-issue-449).
+
+### Built in #452: work triggers
+
+Triggers live in the Platform module, beside the queue they use ([ADR-0018](../09-architecture-decisions/ADR-0018-durable-work-in-postgresql.md) lists scheduled triggers as durable work). One supported job exists: a summary of a watched household source that changed since the last scheduled summary.
+
+| Building block | Where | What it owns |
+| --- | --- | --- |
+| Trigger and occurrence tables | `DomusMind.Modules.Platform` (`Persistence/WorkTrigger.cs`, `Persistence/TriggerOccurrence.cs`, migration `AddWorkTriggers`) | `work_triggers` (state, schedule, zone, owner, the three grants, date fence, last summarised version) and `trigger_occurrences` (origin, unique key per trigger, status, result, cause, owner and grants at run time, draft, delivery). A unique index on trigger and key is the once-only rule; a partial unique index allows one active occurrence per trigger |
+| Use cases | `Triggers/*.cs`, one file each with its endpoint under `/api/platform/triggers` and the `PlatformOperator` policy | Preview, create, change, grants, enable, pause, resume, remove, run once, list, retry, transfer and roll back ownership, publish |
+| Scheduler | `Triggers/TriggerScheduler.cs`, `TriggerEngine.cs`, `OccurrenceScanner.cs`, `OccurrenceRunner.cs`, `OccurrenceCompletion.cs`, `TriggerTiming.cs` | A hosted service that creates due occurrences under a row lock, runs pending ones, and finishes running ones from the queue |
+| Source and sink ports | `IJobSource`, `IPublicationSink` in `.Platform.Contracts`; `AgendaJobSource` in `DomusMind.Application` (`Features/Calendar`) | The household Agenda as the first source; the default sink reports that no channel is configured |
+| `trigger-run` principal | `Agents/AgentAuthority.cs` | A scheduled run acts for no member and holds no tool, so every typed tool route refuses it |
+
+The existing family Telegram publication schedules, the calendar refresh worker and routines are not moved and not read; they keep their own authority, fences and occurrence keys. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452).
+
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:72c714aed3cfcef806f47cedd71f29e0b23ad12a5b982b7904c58cf530f6494d" -->
 
 ### Built in #448: knowledge and the removal ledger
 

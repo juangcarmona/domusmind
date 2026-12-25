@@ -65,10 +65,12 @@ internal sealed class AgentApiHost : IAsyncDisposable
     public static readonly Guid Alice = Guid.Parse("11111111-1111-1111-1111-111111111111");
     public static readonly Guid Brian = Guid.Parse("22222222-2222-2222-2222-222222222222");
     public static readonly Guid Outsider = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    public static readonly Guid Carol = Guid.Parse("55555555-5555-5555-5555-555555555555");
+    public static readonly Guid Household = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
+    public static readonly Guid OtherHousehold = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000002");
 
     /// <summary>The platform operator of the test installation. Not a member of the household.</summary>
     public static readonly Guid Operator = Guid.Parse("44444444-4444-4444-4444-444444444444");
-    private static readonly Guid Household = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");
 
     private readonly WebApplication app;
 
@@ -148,9 +150,10 @@ internal sealed class AgentApiHost : IAsyncDisposable
         await using (var connection = new NpgsqlConnection(database.ConnectionString))
         {
             await connection.OpenAsync();
+            const string triggers = "DO $$ BEGIN IF to_regclass('platform.work_triggers') IS NOT NULL THEN TRUNCATE platform.work_triggers CASCADE; END IF; END $$";
             await using var truncate = new NpgsqlCommand(gateway
-                ? "TRUNCATE platform.work_items, platform.operator_notices, platform.settings CASCADE; DO $$ BEGIN IF to_regclass('models.model_calls') IS NOT NULL THEN TRUNCATE models.model_calls; END IF; END $$"
-                : "TRUNCATE platform.work_items, platform.operator_notices, platform.settings CASCADE", connection);
+                ? $"TRUNCATE platform.work_items, platform.operator_notices, platform.settings CASCADE; {triggers}; DO $$ BEGIN IF to_regclass('models.model_calls') IS NOT NULL THEN TRUNCATE models.model_calls; END IF; END $$"
+                : $"TRUNCATE platform.work_items, platform.operator_notices, platform.settings CASCADE; {triggers}", connection);
             await truncate.ExecuteNonQueryAsync();
         }
 
@@ -164,6 +167,14 @@ internal sealed class AgentApiHost : IAsyncDisposable
         var request = new HttpRequestMessage(method, uri);
         request.Headers.Add("X-Test-User", user.ToString());
         if (body is not null) request.Content = JsonContent.Create(body);
+        return request;
+    }
+
+    /// <summary>A signed-in member who also holds the operator role (the claim the Operation module uses).</summary>
+    public HttpRequestMessage AsOperator(HttpMethod method, string uri, Guid user, object? body = null)
+    {
+        var request = AsMember(method, uri, user, body);
+        request.Headers.Add("X-Test-Roles", "operator");
         return request;
     }
 
@@ -211,7 +222,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
     private sealed class FixedHouseholds : IUserFamilyAccessReader
     {
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : null);
+            Task.FromResult<Guid?>(userId == Alice || userId == Brian ? Household : userId == Carol ? OtherHousehold : null);
     }
 
     /// <summary>Alice manages the household; Brian is an adult member who does not.</summary>
@@ -227,7 +238,10 @@ internal sealed class AgentApiHost : IAsyncDisposable
         {
             if (!Guid.TryParse(Request.Headers["X-Test-User"], out var user))
                 return Task.FromResult(AuthenticateResult.NoResult());
-            var identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], Scheme.Name);
+            var claims = new List<Claim> { new(ClaimTypes.NameIdentifier, user.ToString()) };
+            foreach (var role in Request.Headers["X-Test-Roles"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries))
+                claims.Add(new Claim(ClaimTypes.Role, role.Trim()));
+            var identity = new ClaimsIdentity(claims, Scheme.Name);
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
         }
     }

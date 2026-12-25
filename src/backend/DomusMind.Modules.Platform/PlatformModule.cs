@@ -7,6 +7,7 @@ using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Platform.Triggers;
 using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
@@ -38,6 +39,7 @@ public static class PlatformModule
         services.AddAgentApi(configuration);
         services.AddSkillGovernance(configuration);
         services.AddRequestHandlers();
+        services.AddTriggers(configuration);
         return services;
     }
 
@@ -54,6 +56,7 @@ public static class PlatformModule
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
+        MapTriggerEndpoints(routes);
         ProposeSkillVersion.MapEndpoint(routes);
         WriteOperatorNotice.MapEndpoint(routes);
         DecideSkillVersion.MapEndpoint(routes);
@@ -61,6 +64,57 @@ public static class PlatformModule
         SetAutoActivation.MapEndpoint(routes);
         ListOperatorNotices.MapEndpoint(routes);
         return routes;
+    }
+
+    private static void MapTriggerEndpoints(IEndpointRouteBuilder routes)
+    {
+        var group = routes.MapTriggerRoutes();
+        PreviewTrigger.MapEndpoint(group);
+        CreateTrigger.MapEndpoint(group);
+        ListTriggers.MapEndpoint(group);
+        ChangeTrigger.MapEndpoint(group);
+        SetTriggerGrants.MapEndpoint(group);
+        EnableTrigger.MapEndpoint(group);
+        PauseTrigger.MapEndpoint(group);
+        ResumeTrigger.MapEndpoint(group);
+        RemoveTrigger.MapEndpoint(group);
+        RunTriggerOnce.MapEndpoint(group);
+        ListOccurrences.MapEndpoint(group);
+        RetryOccurrence.MapEndpoint(group);
+        TransferTriggerOwner.MapEndpoint(group);
+        RollbackTriggerOwner.MapEndpoint(group);
+        PublishOccurrence.MapEndpoint(group);
+    }
+
+    private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<TriggerOptions>(configuration.GetSection(TriggerOptions.Section));
+        services.Configure<AuthorizationOptions>(PlatformPolicies.Configure);
+        services.AddScoped<ITriggerCallers, TriggerCallers>();
+        services.AddScoped<IQueryHandler<PreviewTrigger.Query, CallResult<PreviewResponse>>, PreviewTrigger.Handler>();
+        services.AddScoped<IValidator<PreviewTrigger.Query>, PreviewTrigger.Validator>();
+        services.AddScoped<ICommandHandler<CreateTrigger.Command, CallResult<TriggerView>>, CreateTrigger.Handler>();
+        services.AddScoped<IValidator<CreateTrigger.Command>, CreateTrigger.Validator>();
+        services.AddScoped<IQueryHandler<ListTriggers.Query, CallResult<IReadOnlyList<TriggerView>>>, ListTriggers.Handler>();
+        services.AddScoped<ICommandHandler<ChangeTrigger.Command, CallResult<bool>>, ChangeTrigger.Handler>();
+        services.AddScoped<IValidator<ChangeTrigger.Command>, ChangeTrigger.Validator>();
+        services.AddScoped<ICommandHandler<SetTriggerGrants.Command, CallResult<bool>>, SetTriggerGrants.Handler>();
+        services.AddScoped<ICommandHandler<EnableTrigger.Command, CallResult<bool>>, EnableTrigger.Handler>();
+        services.AddScoped<ICommandHandler<PauseTrigger.Command, CallResult<bool>>, PauseTrigger.Handler>();
+        services.AddScoped<ICommandHandler<ResumeTrigger.Command, CallResult<bool>>, ResumeTrigger.Handler>();
+        services.AddScoped<ICommandHandler<RemoveTrigger.Command, CallResult<bool>>, RemoveTrigger.Handler>();
+        services.AddScoped<ICommandHandler<RunTriggerOnce.Command, CallResult<StartedOccurrence>>, RunTriggerOnce.Handler>();
+        services.AddScoped<IQueryHandler<ListOccurrences.Query, CallResult<IReadOnlyList<OccurrenceView>>>, ListOccurrences.Handler>();
+        services.AddScoped<ICommandHandler<RetryOccurrence.Command, CallResult<StartedOccurrence>>, RetryOccurrence.Handler>();
+        services.AddScoped<ICommandHandler<TransferTriggerOwner.Command, CallResult<bool>>, TransferTriggerOwner.Handler>();
+        services.AddScoped<ICommandHandler<RollbackTriggerOwner.Command, CallResult<bool>>, RollbackTriggerOwner.Handler>();
+        services.AddScoped<ICommandHandler<PublishOccurrence.Command, CallResult<PublicationResult>>, PublishOccurrence.Handler>();
+        services.TryAddScoped<IPublicationSink, NoChannelPublicationSink>();
+        services.AddScoped<OccurrenceScanner>();
+        services.AddScoped<OccurrenceRunner>();
+        services.AddScoped<OccurrenceCompletion>();
+        services.AddScoped<TriggerEngine>();
+        services.AddHostedService<TriggerScheduler>();
     }
 
     private static void AddAgentApi(this IServiceCollection services, IConfiguration configuration)
