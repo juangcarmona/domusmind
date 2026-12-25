@@ -16,8 +16,7 @@ using DomusMind.Infrastructure.Integrations.Herd;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Infrastructure.Mcp;
 using DomusMind.Infrastructure.Persistence;
-using DomusMind.Application.Features.Chats.Assistant;
-using DomusMind.Infrastructure.Chats;
+using DomusMind.Modules.Chats.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
@@ -65,17 +64,12 @@ public static class InfrastructureServices
         services.AddHostedService<McpConfirmedWriteCleanupService>();
         services.AddScoped<IFamilyTimeZoneSetupLock, FamilyTimeZoneSetupLock>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
-        services.AddHttpClient(nameof(OllamaChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
         var dataProtection = services.AddDataProtection();
         var keyPath = configuration["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(keyPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
-        services.AddScoped<IAssistantProviderRouteStore, AssistantProviderRouteStore>();
-        services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
-        services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
+        services.AddScoped<DomusMind.Modules.Chats.Contracts.IChatHouseholdMembers, ChatHouseholdMembers>();
+        services.AddScoped<DomusMind.Modules.Chats.Contracts.IChatPlanTargets, ChatPlanTargets>();
 
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);

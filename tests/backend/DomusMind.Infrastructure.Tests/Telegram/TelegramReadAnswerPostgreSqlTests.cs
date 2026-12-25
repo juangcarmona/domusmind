@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Integrations.Telegram;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;

@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Integrations.Herd;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Contracts.Chats.Telegram;
 
 namespace DomusMind.Application.Features.Chats.Telegram;

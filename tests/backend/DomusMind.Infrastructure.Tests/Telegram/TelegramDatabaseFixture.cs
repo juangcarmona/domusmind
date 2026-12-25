@@ -8,7 +8,7 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.DependencyInjection;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Auth;

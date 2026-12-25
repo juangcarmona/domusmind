@@ -1,4 +1,4 @@
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Infrastructure.Chats;
 using DomusMind.Infrastructure.Persistence;
 using FluentAssertions;

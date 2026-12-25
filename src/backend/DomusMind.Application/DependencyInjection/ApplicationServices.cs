@@ -90,15 +90,6 @@ using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Application.Features.MealPlanning;
 using DomusMind.Modules.Inbox.Contracts;
-using DomusMind.Application.Features.Chats.CreateChatThread;
-using DomusMind.Application.Features.Chats.GetChatThreads;
-using DomusMind.Application.Features.Chats.GetChatMessages;
-using DomusMind.Application.Features.Chats.PostChatMessage;
-using DomusMind.Application.Features.Chats.AnswerAssistant;
-using DomusMind.Application.Features.Chats.Assistant;
-using DomusMind.Application.Features.Chats.ConfigureAssistantProviders;
-using DomusMind.Domain.Chats.Events;
-using DomusMind.Contracts.Chats;
 using DomusMind.Domain.MealPlanning.Events;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -118,16 +109,6 @@ public static class ApplicationServices
         services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentTelegramImportActivity,
             Features.Chats.Telegram.DocumentTelegramImportActivity>();
         services.AddScoped<ICommandHandler<AddTimelineNoteCommand, TimelineNoteItem>, AddTimelineNoteCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateChatThreadCommand, ChatThreadModel>, CreateChatThreadHandler>();
-        services.AddScoped<IQueryHandler<GetChatThreadsQuery, IReadOnlyList<ChatThreadModel>>, GetChatThreadsHandler>();
-        services.AddScoped<IQueryHandler<GetChatMessagesQuery, IReadOnlyList<ChatMessageModel>>, GetChatMessagesHandler>();
-        services.AddScoped<ICommandHandler<PostChatMessageCommand, PostChatMessageResult>, PostChatMessageHandler>();
-        services.AddScoped<ICommandHandler<AnswerAssistantQuestionCommand, ChatMessageModel>, AnswerAssistantQuestionHandler>();
-        services.AddScoped<IQueryHandler<GetAssistantProviderRouteQuery, AssistantProviderRouteResponse>, GetAssistantProviderRouteHandler>();
-        services.AddScoped<ICommandHandler<ReplaceAssistantProviderRouteCommand, AssistantProviderRouteResponse>, ReplaceAssistantProviderRouteHandler>();
-        services.AddScoped<IChatAssistant, AssistantProviderRouter>();
-        services.AddScoped<IAssistantIntentClassifier, AssistantIntentClassifier>();
-        services.AddScoped<IAssistantToolRouter, AssistantToolRouter>();
         // Auth slices
         services.AddScoped<ICommandHandler<LoginCommand, LoginResponse>, LoginCommandHandler>();
         services.AddScoped<ICommandHandler<RefreshTokenCommand, RefreshTokenResponse>, RefreshTokenCommandHandler>();

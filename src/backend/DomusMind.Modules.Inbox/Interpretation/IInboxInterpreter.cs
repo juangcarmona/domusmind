@@ -1,4 +1,4 @@
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 
 namespace DomusMind.Application.Features.Inbox;
 

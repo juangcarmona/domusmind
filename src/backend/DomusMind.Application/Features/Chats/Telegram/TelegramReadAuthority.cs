@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Domain.Family;
 using Microsoft.EntityFrameworkCore;
 
