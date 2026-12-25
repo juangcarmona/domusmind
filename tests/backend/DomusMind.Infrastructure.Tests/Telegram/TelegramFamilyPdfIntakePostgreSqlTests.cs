@@ -1,5 +1,6 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
 using DomusMind.Domain.Documents;
 using Microsoft.EntityFrameworkCore;
 
@@ -27,7 +28,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.ProcessAsync();
 
         await using var db = f.Open();
-        var saved = await db.Set<HouseholdDocument>().OrderBy(x => x.Title).ToListAsync();
+        var saved = await db.Docs().Set<HouseholdDocument>().OrderBy(x => x.Title).ToListAsync();
         Assert.Equal(new[] { "Invitación de boda", "Menú de primaria" }, saved.Select(x => x.Title));
         Assert.All(saved, x => Assert.True(x.TelegramGroupSearchAllowed));
         Assert.Equal(2, import.Files.Calls);
@@ -113,7 +114,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.ProcessAsync();
 
         await using var db = f.Open();
-        var saved = await db.Set<HouseholdDocument>().SingleAsync();
+        var saved = await db.Docs().Set<HouseholdDocument>().SingleAsync();
         var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
         Assert.Equal("Contrato", saved.Title);
         Assert.Empty(saved.Grants);
@@ -143,7 +144,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
         await using var db = f.Open();
         Assert.Equal(2, import.Files.Calls);
-        Assert.Empty(await db.Set<HouseholdDocument>().ToListAsync());
+        Assert.Empty(await db.Docs().Set<HouseholdDocument>().ToListAsync());
         Assert.Equal(2, await db.Set<TelegramDocumentImportRecord>().CountAsync(x => x.State == "Denied"));
         Assert.Empty(Directory.GetFiles(import.Root, "*", SearchOption.AllDirectories));
         Assert.Empty(f.Messages.Sent);
@@ -161,13 +162,13 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await import.ProcessAsync();
 
         await using var db = f.Open();
-        var saved = await db.Set<HouseholdDocument>().SingleAsync();
+        var saved = await db.Docs().Set<HouseholdDocument>().SingleAsync();
         var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
         Assert.Equal("Menú de diciembre", saved.Title);
         Assert.Equal("unavailable", intent.IndexState);
         Assert.Contains("búsqueda de contenido no está disponible", Assert.Single(f.Messages.Sent).Text);
         Assert.Equal(1, index.Publications);
-        await using var reader = (await f.Query(new DownloadDocumentQuery(f.FamilyId, f.MemberId, saved.Id.Value))).Content;
+        await using var reader = (await f.Query(new DownloadDocument.Query(f.FamilyId, f.MemberId, saved.Id.Value))).Content;
         using var buffer = new MemoryStream();
         await reader.CopyToAsync(buffer);
         Assert.Equal(import.Files.Bytes, buffer.ToArray());

@@ -1,7 +1,7 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 
 namespace DomusMind.Infrastructure.Tests.Documents;
 
@@ -26,7 +26,7 @@ public sealed partial class DocumentContentIndexPilotTests
             return Task.FromResult<HerdDocumentAnswer?>(Answer(new(menuEvidence.Id, "Primaria come a las 13:30.")));
         });
 
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, "¿A qué hora come primaria?", "es", null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora come primaria?", "es", null, null);
         var answer = await Ask(pilot, yaker, herd, query, ct);
         Assert.Equal(2, yaker.LastScope.Count);
         Assert.Equal(2, herd.LastInput!.Evidence.Count);
@@ -56,7 +56,7 @@ public sealed partial class DocumentContentIndexPilotTests
         var yaker = new QuestionIndex();
         var original = await Enroll(pilot, yaker, "Documento privado.", shared: false, ct);
         var herd = new QuestionHerd(_ => throw new InvalidOperationException("Unauthorized inference"));
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
 
         Assert.Equal("insufficient_evidence", (await Ask(pilot, yaker, herd, query, ct)).Status);
         Assert.Equal(0, yaker.NonEmptySearches);
@@ -94,7 +94,7 @@ public sealed partial class DocumentContentIndexPilotTests
             }
             return Answer(new(unrelatedEvidence.Id, "18:00"));
         });
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿A qué hora?", "es", null, null);
         var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
         Assert.Equal("document_changed", error.Code);
         Assert.Equal(1, herd.Calls);
@@ -113,7 +113,7 @@ public sealed partial class DocumentContentIndexPilotTests
         var yaker = new QuestionIndex();
         await Enroll(pilot, yaker, "Martes 22: lentejas y fruta.", shared: true, ct);
         var herd = new QuestionHerd(_ => throw new InvalidOperationException("Relative date reached Herd"));
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, question, locale, null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, question, locale, null, null);
 
         var error = await Assert.ThrowsAsync<DocumentException>(() => Ask(pilot, yaker, herd, query, ct));
         Assert.Equal("document_question_date_required", error.Code);
@@ -128,7 +128,7 @@ public sealed partial class DocumentContentIndexPilotTests
         var ct = CancellationToken.None;
         var yaker = new QuestionIndex();
         var invitation = await Enroll(pilot, yaker, "Ceremonia a las 18:00. Confirma la asistencia.", shared: true, ct);
-        var query = new AskDocumentQuestionQuery(pilot.FamilyId, pilot.Reader, "¿Cuál es la cuenta bancaria?", "es", null, null);
+        var query = new AskDocumentQuestion.Query(pilot.FamilyId, pilot.Reader, "¿Cuál es la cuenta bancaria?", "es", null, null);
 
         var absent = await Ask(pilot, yaker, new QuestionHerd(input =>
         {
@@ -160,12 +160,12 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     private static async Task<DocumentQuestionModel> Ask(Pilot pilot, QuestionIndex yaker, QuestionHerd herd,
-        AskDocumentQuestionQuery query, CancellationToken ct)
+        AskDocumentQuestion.Query query, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
-        var search = new SearchDocumentContent(db, pilot.Access(db),
-            new DomusMind.Infrastructure.Documents.PdfDocumentTextExtractor(), yaker);
-        return await new AskDocumentQuestion(search, herd).Handle(query, ct);
+        var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
+            new PdfDocumentTextExtractor(), new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db), yaker);
+        return await new AskDocumentQuestion.Handler(search, herd).Handle(query, ct);
     }
 
     private static HerdDocumentAnswer Answer(HerdDocumentQuote quote) => new("answered", [quote], "fixture", "fixture-execution");

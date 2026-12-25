@@ -10,6 +10,7 @@
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets\DomusMind.Modules.HouseholdAssets.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Documents\DomusMind.Modules.Documents.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets.Contracts\DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Responsibilities\DomusMind.Modules.Responsibilities.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />

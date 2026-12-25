@@ -1,7 +1,7 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Net;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
-using DomusMind.Application.Features.Documents;
-using DomusMind.Contracts.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
@@ -45,9 +45,9 @@ public sealed partial class DocumentContentIndexPilotTests
         var original = MenuPdf("Lunes: lentejas, arroz y pera.", "Martes: sopa y tortilla.");
         var doc = await pilot.CreatePdf(original, ct);
         var sourceKey = $"document-{doc.Id:D}";
-        var ownerQuery = new SearchDocumentContentQuery(pilot.FamilyId, pilot.Owner, "lentejas", "text");
+        var ownerQuery = new SearchDocumentContent.Request(pilot.FamilyId, pilot.Owner, "lentejas", "text");
         var readerQuery = ownerQuery with { UserId = pilot.Reader };
-        var enroll = new SetDocumentContentIndexCommand(pilot.FamilyId, pilot.Owner, doc.Id, true);
+        var enroll = new SetDocumentContentIndex.Command(pilot.FamilyId, pilot.Owner, doc.Id, true);
 
         try
         {
@@ -84,9 +84,9 @@ public sealed partial class DocumentContentIndexPilotTests
             Assert.Empty((await pilot.Search(revoked, readerQuery, ct)).Passages);
             await using (var db = pilot.OpenDb())
             {
-                var reader = new ReadDocument(pilot.Access(db), pilot.Storage);
+                var reader = new DownloadDocument.Handler(pilot.Access(db), pilot.Storage);
                 Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() =>
-                    reader.Handle(new DownloadDocumentQuery(pilot.FamilyId, pilot.Reader, doc.Id), ct))).Status);
+                    reader.Handle(new DownloadDocument.Query(pilot.FamilyId, pilot.Reader, doc.Id), ct))).Status);
             }
 
             var changed = MenuPdf("Lunes: garbanzos y naranjas.", "Martes: pescado con arroz.");
@@ -105,8 +105,8 @@ public sealed partial class DocumentContentIndexPilotTests
                 [new(sourceKey, revision)], ct));
             await using (var db = pilot.OpenDb())
             {
-                var reader = new ReadDocument(pilot.Access(db), pilot.Storage);
-                var download = await reader.Handle(new DownloadDocumentQuery(pilot.FamilyId, pilot.Owner, doc.Id), ct);
+                var reader = new DownloadDocument.Handler(pilot.Access(db), pilot.Storage);
+                var download = await reader.Handle(new DownloadDocument.Query(pilot.FamilyId, pilot.Owner, doc.Id), ct);
                 await using var stream = download.Content;
                 using var buffer = new MemoryStream();
                 await stream.CopyToAsync(buffer, ct);
@@ -129,9 +129,9 @@ public sealed partial class DocumentContentIndexPilotTests
         var ct = deadline.Token;
         var doc = await pilot.CreatePdf(MenuPdf("Martes: garbanzos y pera."), ct);
         var sourceKey = $"document-{doc.Id:D}";
-        var enroll = new SetDocumentContentIndexCommand(pilot.FamilyId, pilot.Owner, doc.Id, true);
+        var enroll = new SetDocumentContentIndex.Command(pilot.FamilyId, pilot.Owner, doc.Id, true);
         var withdraw = enroll with { Enabled = false };
-        var query = new SearchDocumentContentQuery(pilot.FamilyId, pilot.Owner, "garbanzos", "text");
+        var query = new SearchDocumentContent.Request(pilot.FamilyId, pilot.Owner, "garbanzos", "text");
 
         try
         {
@@ -145,7 +145,7 @@ public sealed partial class DocumentContentIndexPilotTests
 
             await using (var db = pilot.OpenDb())
             {
-                var index = await db.Set<DocumentContentIndex>().SingleAsync(ct);
+                var index = await db.Docs().Set<DocumentContentIndex>().SingleAsync(ct);
                 Assert.Equal("withdrawing", index.State);
                 Assert.Null(index.OperationId);
             }
@@ -199,7 +199,7 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Equal("document_index_no_text", Assert.Throws<DocumentException>(() => extractor.Extract(blank, default)).Code);
     }
 
-    private static async Task WaitReady(Pilot pilot, IYakerClient yaker, SetDocumentContentIndexCommand enroll, CancellationToken ct)
+    private static async Task WaitReady(Pilot pilot, IYakerClient yaker, SetDocumentContentIndex.Command enroll, CancellationToken ct)
     {
         for (var attempt = 0; attempt < 20; attempt++)
         {
@@ -314,24 +314,16 @@ public sealed partial class DocumentContentIndexPilotTests
         public DomusMindDbContext OpenDb() => new(new DbContextOptionsBuilder<DomusMindDbContext>()
             .UseNpgsql(_database.ConnectionString).Options);
 
-        public DocumentAccess Access(DomusMindDbContext db) =>
-            new(db, new FamilyAuthorizationService(db), new AuthUserRepository(db), Storage);
+        public DocumentAccess Access(DomusMindDbContext db) => db.DocAccess(Storage);
 
-        private WriteDocument Writer(DomusMindDbContext db)
-        {
-            var access = Access(db);
-            var store = Storage;
-            var writeLock = new DocumentWriteLock(db);
-            var events = new EventLogWriter(db);
-            return new(db, access, writeLock, store, events, TimeProvider.System,
-                new IngestDocumentPdf(db, access, writeLock, store, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
-        }
+        private DocumentWriter Writer(DomusMindDbContext db) =>
+            new(db, Access(db), db.DocLock(), Storage, db.DocEvents(), TimeProvider.System);
 
         public async Task<DocumentModel> CreatePdf(byte[] bytes, CancellationToken ct)
         {
             await using var db = OpenDb();
             using var stream = new MemoryStream(bytes);
-            return await Writer(db).Handle(new RegisterPdfCommand(FamilyId, Owner, Guid.NewGuid(),
+            return await Writer(db).Handle(new RegisterDocumentPdf.Command(FamilyId, Owner, Guid.NewGuid(),
                 "Menú sintético del colegio", "Fixture PDF", stream, bytes.Length), ct);
         }
 
@@ -339,33 +331,33 @@ public sealed partial class DocumentContentIndexPilotTests
         {
             await using var db = OpenDb();
             using var stream = new MemoryStream(bytes);
-            return await Writer(db).Handle(new ReplaceDocumentPdfCommand(FamilyId, Owner, doc.Id, Guid.NewGuid(),
+            return await Writer(db).Handle(new ReplaceDocumentPdf.Command(FamilyId, Owner, doc.Id, Guid.NewGuid(),
                 doc.Version, stream, bytes.Length), ct);
         }
 
         public async Task<DocumentModel> SetReaders(DocumentModel doc, IReadOnlyList<Guid> readers, CancellationToken ct)
         {
             await using var db = OpenDb();
-            return await Writer(db).Handle(new SetDocumentReadersCommand(FamilyId, Owner, doc.Id, doc.Version, readers), ct);
+            return await Writer(db).Handle(new SetDocumentReaders.Command(FamilyId, Owner, doc.Id, doc.Version, readers), ct);
         }
 
-        public async Task<DocumentContentIndexModel> SetIndex(IYakerClient client, SetDocumentContentIndexCommand request, CancellationToken ct)
+        public async Task<DocumentContentIndexModel> SetIndex(IYakerClient client, SetDocumentContentIndex.Command request, CancellationToken ct)
         {
             await using var db = OpenDb();
-            return await new ManageDocumentContentIndex(db, Access(db), Storage, _extractor, new DocumentIndexWriteLock(db), client)
-                .Handle(request, ct);
+            return await new ManageDocumentContentIndex(db.Docs(), Access(db), Storage, _extractor, new DocumentIndexWriteLock(db.Docs()), client)
+                .SetAsync(request, ct);
         }
 
-        public async Task<DocumentContentSearchModel> Search(IYakerClient client, SearchDocumentContentQuery request, CancellationToken ct)
+        public async Task<DocumentContentSearchModel> Search(IYakerClient client, SearchDocumentContent.Request request, CancellationToken ct)
         {
             await using var db = OpenDb();
-            return await new SearchDocumentContent(db, Access(db), _extractor, client).Handle(request, ct);
+            return await new DocumentContentSearch(db.Docs(), Access(db), _extractor, null, client).SearchAsync(request, ct);
         }
 
         public async Task<string?> SourceRevision(Guid id, CancellationToken ct)
         {
             await using var db = OpenDb();
-            return await db.Set<DocumentContentIndex>().Where(row => row.DocumentId == new DocumentId(id))
+            return await db.Docs().Set<DocumentContentIndex>().Where(row => row.DocumentId == new DocumentId(id))
                 .Select(row => row.SourceRevision).SingleOrDefaultAsync(ct);
         }
 
