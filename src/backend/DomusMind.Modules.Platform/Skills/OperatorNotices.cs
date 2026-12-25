@@ -17,7 +17,7 @@ internal sealed class OperatorNotices(PlatformDbContext db, TimeProvider clock)
         if (await db.OperatorNotices.AnyAsync(n => n.Kind == kind && n.VersionId == versionId && n.Sha256 == digest, cancellationToken)) return;
         db.OperatorNotices.Add(new OperatorNotice
         {
-            Id = Guid.NewGuid(), Kind = kind, Skill = skill, VersionId = versionId, Sha256 = digest, Audience = ReachAudience.Of(reasons),
+            Id = Guid.NewGuid(), Kind = kind, Skill = skill, VersionId = versionId, Sha256 = digest, Audience = kind == OperatorNoticeKinds.SkillRolledBack ? ReachAudience.Operator : ReachAudience.Of(reasons),
             Reach = reach, Reasons = string.Join(',', reasons), CreatedAt = clock.GetUtcNow(),
         });
         try

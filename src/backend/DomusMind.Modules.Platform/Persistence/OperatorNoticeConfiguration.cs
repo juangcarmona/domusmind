@@ -9,7 +9,7 @@ internal sealed class OperatorNoticeConfiguration : IEntityTypeConfiguration<Ope
     {
         builder.ToTable("operator_notices", t =>
         {
-            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated')");
+            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back')");
             t.HasCheckConstraint("ck_operator_notices_audience", "audience IN ('family','operator')");
             t.HasCheckConstraint("ck_operator_notices_reach", "reach IN ('Small','Wide')");
             t.HasCheckConstraint("ck_operator_notices_sha256", "length(sha256) = 64");

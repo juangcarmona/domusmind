@@ -23,6 +23,8 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         {
             (SkillWorkKinds.Proposal, SkillActions.Propose) => ProposeAsync(input, workToken, itemId, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Approve or SkillActions.Reject) => DecideAsync(input, cancellationToken),
+            (SkillWorkKinds.Decision, SkillActions.Rollback) => RollbackAsync(input, cancellationToken),
+            (SkillWorkKinds.Decision, SkillActions.Check) => CheckAsync(input, workToken, itemId, cancellationToken),
             _ => Task.FromResult(Refused("action_not_allowed")),
         };
 
@@ -126,6 +128,84 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         }
     }
 
+    /// <summary>
+    /// The operator makes an earlier stored version active again. The version, digest and state are read again; only a retired version
+    /// earlier than the active one qualifies, so a rollback never moves forward. Content, tool grants and budgets are not touched.
+    /// </summary>
+    private async Task<string> RollbackAsync(SkillWorkInput input, CancellationToken cancellationToken)
+    {
+        if (input.ActorKind != SkillActorKinds.Operator) return Refused("actor_not_allowed");
+        var read = await ReadVersionAsync(input, cancellationToken);
+        if (read.Refusal is not null) return read.Refusal;
+        var target = read.Version!;
+        if (target.State == SkillStates.Active) return Refused("not_earlier");
+        if (target.State != SkillStates.Retired) return Refused(SkillTransitionCodes.IllegalMove);
+
+        try
+        {
+            if ((await store.GetActiveAsync(target.Skill, cancellationToken)).Number <= target.Number) return Refused("not_earlier");
+            await store.TransitionAsync(target.Id, target.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken);
+            return SkillWorkOutcomes.Applied;
+        }
+        catch (SkillUnavailableException)
+        {
+            return Refused("no_active_version");
+        }
+        catch (SkillTransitionException ex)
+        {
+            return Refused(ex.Code);
+        }
+    }
+
+    /// <summary>
+    /// The post-activation check (BR-SKILL-ACTIVATION): the active version runs the named cases again against the version it replaced.
+    /// When a case the earlier version passed now fails, the product returns to the earlier version and tells the operator.
+    /// </summary>
+    private async Task<string> CheckAsync(SkillWorkInput input, string workToken, Guid itemId, CancellationToken cancellationToken)
+    {
+        if (input.ActorKind != SkillActorKinds.Product) return Refused("actor_not_allowed");
+        var read = await ReadVersionAsync(input, cancellationToken);
+        if (read.Refusal is not null) return read.Refusal;
+        var current = read.Version!;
+        if (current.State != SkillStates.Active) return Refused("not_active");
+        if (await store.GetPreviousRetiredAsync(current.Skill, current.Number, cancellationToken) is not { } previous) return Refused("no_earlier_version");
+
+        IReadOnlyList<CaseResult> results;
+        try
+        {
+            results = await verifier.CompareAsync(previous, current, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return SkillWorkOutcomes.Unverified;
+        }
+
+        if (results.Count == 0) return Refused(EvaluationRefusals.NoCases);
+        if (!results.Any(r => r.ActivePassed && !r.ProposedPassed)) return SkillWorkOutcomes.Checked;
+
+        try
+        {
+            await store.TransitionAsync(previous.Id, previous.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken);
+        }
+        catch (SkillTransitionException ex)
+        {
+            return Refused(ex.Code);
+        }
+
+        await notices.WriteAsync(workToken, itemId,
+            new OperatorNoticeRequest(OperatorNoticeKinds.SkillRolledBack, current.Id, current.Sha256, nameof(ReachLevel.Wide), [SkillWorkReasons.WorseCase]), cancellationToken);
+        return SkillWorkOutcomes.RolledBack;
+    }
+
+    private async Task<(SkillVersionView? Version, string? Refusal)> ReadVersionAsync(SkillWorkInput input, CancellationToken cancellationToken)
+    {
+        if (input.VersionId is not { } versionId || string.IsNullOrEmpty(input.Digest)) return (null, Refused("invalid_input"));
+        var version = await store.GetVersionAsync(versionId, cancellationToken);
+        if (version is null || !string.Equals(version.Skill, input.Skill, StringComparison.Ordinal)) return (null, Refused(SkillTransitionCodes.UnknownVersion));
+        if (!string.Equals(version.Sha256, input.Digest, StringComparison.Ordinal)) return (null, Refused(SkillTransitionCodes.DigestMismatch));
+        return (version, null);
+    }
+
     private Task<SkillEvaluationView?> EvaluationOfAsync(SkillVersionView version, CancellationToken cancellationToken) =>
         verifier.GetEvaluationAsync(version.Id, version.Sha256, cancellationToken);
 
@@ -146,4 +226,10 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         new(kind, version.Id, version.Sha256, evaluation.Reach.ToString(), evaluation.ReachReasons);
 
     private static string Refused(string code) => SkillWorkOutcomes.RefusedPrefix + code;
+}
+
+/// <summary>Reason codes the host puts on an operator notice it writes itself.</summary>
+internal static class SkillWorkReasons
+{
+    public const string WorseCase = "worse_case";
 }

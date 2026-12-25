@@ -43,6 +43,16 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? null : ToView(row);
     }
 
+    /// <summary>The latest earlier version that was once active and is now retired: the one a post-activation check compares with, or null.</summary>
+    public async Task<SkillVersionView?> GetPreviousRetiredAsync(string skill, int beforeNumber, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().SkillVersions.AsNoTracking()
+            .Where(v => v.Skill == skill && v.State == SkillStates.Retired && v.Number < beforeNumber)
+            .OrderByDescending(v => v.Number).FirstOrDefaultAsync(cancellationToken);
+        return row is null ? null : ToView(row);
+    }
+
     /// <summary>The proposed, waiting or active version of this skill with exactly this digest, or null. A replayed proposal resumes it instead of storing another.</summary>
     public async Task<SkillVersionView?> FindOpenAsync(string skill, string sha256, CancellationToken cancellationToken = default)
     {

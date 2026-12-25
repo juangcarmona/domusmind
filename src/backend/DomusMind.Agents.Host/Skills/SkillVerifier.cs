@@ -48,8 +48,7 @@ internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVe
         var named = await cases.LoadAsync(version.Skill, cancellationToken);
         if (named.Count == 0) return Refused(EvaluationRefusals.NoCases);
 
-        var results = new List<CaseResult>();
-        foreach (var skillCase in named) results.Add(await RunCaseAsync(skillCase, active, version, cancellationToken));
+        var results = await RunCasesAsync(named, active, version, cancellationToken);
 
         // A skill is loaded by the agent of the same name, so a change to it reaches that one agent.
         var reach = ReachEstimator.Estimate(new ReachInput(version.Skill, active.Format, version.Format, active.Content, version.Content, [version.Skill]));
@@ -58,6 +57,20 @@ internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVe
             results.All(r => r.ProposedPassed), results.All(r => r.ProposedPassed || !r.ActivePassed), results, clock.GetUtcNow());
         await SaveAsync(evaluation, cancellationToken);
         return new EvaluationOutcome(evaluation, null);
+    }
+
+    /// <summary>
+    /// Runs every named case on two stored versions and returns the results without storing an evaluation: the post-activation check
+    /// compares the active version with the one it replaced. An empty list means the skill has no cases.
+    /// </summary>
+    public async Task<IReadOnlyList<CaseResult>> CompareAsync(SkillVersionView baseline, SkillVersionView candidate, CancellationToken cancellationToken = default) =>
+        await RunCasesAsync(await cases.LoadAsync(candidate.Skill, cancellationToken), baseline, candidate, cancellationToken);
+
+    private async Task<List<CaseResult>> RunCasesAsync(IReadOnlyList<SkillCase> named, SkillVersionView active, SkillVersionView proposed, CancellationToken cancellationToken)
+    {
+        var results = new List<CaseResult>();
+        foreach (var skillCase in named) results.Add(await RunCaseAsync(skillCase, active, proposed, cancellationToken));
+        return results;
     }
 
     /// <summary>The newest evaluation made for exactly this version and digest, or null.</summary>

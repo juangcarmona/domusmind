@@ -57,6 +57,7 @@ public static class PlatformModule
         ProposeSkillVersion.MapEndpoint(routes);
         WriteOperatorNotice.MapEndpoint(routes);
         DecideSkillVersion.MapEndpoint(routes);
+        RollbackSkillVersion.MapEndpoint(routes);
         SetAutoActivation.MapEndpoint(routes);
         ListOperatorNotices.MapEndpoint(routes);
         return routes;
@@ -99,6 +100,8 @@ public static class PlatformModule
         services.AddScoped<IValidator<WriteOperatorNotice.Command>, WriteOperatorNotice.Validator>();
         services.AddScoped<ICommandHandler<DecideSkillVersion.Command, CallResult<ProposedSkillResponse>>, DecideSkillVersion.Handler>();
         services.AddScoped<IValidator<DecideSkillVersion.Command>, DecideSkillVersion.Validator>();
+        services.AddScoped<ICommandHandler<RollbackSkillVersion.Command, CallResult<ProposedSkillResponse>>, RollbackSkillVersion.Handler>();
+        services.AddScoped<IValidator<RollbackSkillVersion.Command>, RollbackSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<SetAutoActivation.Command, CallResult<bool>>, SetAutoActivation.Handler>();
         services.AddScoped<IQueryHandler<ListOperatorNotices.Query, CallResult<IReadOnlyList<OperatorNoticeResponse>>>, ListOperatorNotices.Handler>();
     }

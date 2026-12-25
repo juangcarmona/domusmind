@@ -47,3 +47,11 @@ The end-to-end test runs the real `Program.cs` with the agents host in process: 
 - **Gap: unverified proposals have no notice.** A proposal the verifier could not evaluate stays `PROPOSED` and the operator is not told (the notice kinds are `skill_waiting` and `skill_auto_activated`).
 - **Gap: listing waiting versions beyond the notice list, delivery of notices (Telegram, e-mail) and the manager question in the family group** stay open (see the proposal).
 
+
+## Slice 4 decisions and recorded gaps
+
+- **Rollback is a decision work action.** `POST /api/platform/skills/{skill}/rollback` (operator only; a household manager is refused, a work token or client token is 401) queues `skill_decision` with action `rollback`, the earlier version id and its digest. The host reads the version, digest and state again and accepts only a retired version earlier than the active one, so a rollback never moves forward and a rejected version is never restored. It uses the same single-transaction move as an activation (current retired, earlier active, an event naming the actor); nothing else is written, so content, tool grants and budgets are untouched.
+- **The post-activation check is the work action `check`.** Actor kind `product`; it needs the active version and its digest, finds the latest earlier retired version, runs the named cases on both without storing an evaluation, and returns to the earlier version when a case the earlier one passes now fails. It writes a `skill_rolled_back` notice (audience operator, reason `worse_case`) after the move.
+- **Gap: nothing schedules the check yet.** The job exists and is tested, but no component enqueues it after an activation or on a timer, and the operator has no endpoint to request it. Approved activations are not checked either. Smallest next step: the core enqueues a `check` item with a delay when it writes a `skill_auto_activated` notice and when it queues an approval.
+- **Gap: a replayed check does not rewrite a lost rolled back notice.** The move is committed before the notice is written; if the core is unreachable the item is retried, finds the version retired and refuses with `not_active`, so the operator may miss the notice. The events table still names the actor.
+- **Gap: the check compares only with the version it replaced.** A regression against older versions is not looked for.
