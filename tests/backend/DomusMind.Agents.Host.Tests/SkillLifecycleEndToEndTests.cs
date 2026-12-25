@@ -152,7 +152,7 @@ public sealed class SkillStaleProposalEndToEndTests(AgentApiDatabase core, Agent
         await trip.Core.PostRequestAsync(trip.Member, "What is for dinner on Saturday?");
         var firstClaim = (await trip.Core.ClaimAsync())!;
         var secondClaim = (await trip.Core.ClaimAsync())!;
-        var current = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v2.md"))).TrimEnd();
+        var current = (await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v3.md"))).TrimEnd();
         foreach (var (claim, line) in new[] { (firstClaim, "- Use short sentences."), (secondClaim, "- Offer a short summary first.") })
         {
             var request = trip.Core.WithBearer(HttpMethod.Post, $"/api/agent/work/{claim.Item.Id}/skills/owl/proposals", claim.WorkToken,

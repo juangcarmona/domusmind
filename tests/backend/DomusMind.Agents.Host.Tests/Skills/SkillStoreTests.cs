@@ -178,7 +178,7 @@ public sealed class SkillStoreTests(AgentsDatabase database) : IClassFixture<Age
 
         await seeded.Seeder.SeedAsync();
 
-        (await seeded.Store.GetActiveAsync("owl")).Content.Should().Contain("Owl, version 2");
+        (await seeded.Store.GetActiveAsync("owl")).Content.Should().Contain("Owl, version 3");
         (await seeded.Store.GetActiveAsync("beaver")).Content.Should().Contain("Beaver");
     }
 }

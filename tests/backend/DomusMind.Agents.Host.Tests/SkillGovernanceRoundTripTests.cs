@@ -24,7 +24,7 @@ internal static class SkillTrip
     {
         await trip.Core.PostRequestAsync(trip.Member, "What is for dinner on Friday?");
         var owl = (await trip.Core.ClaimAsync())!;
-        var current = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v2.md"));
+        var current = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "skills", "owl", "v3.md"));
         var request = trip.Core.WithBearer(HttpMethod.Post, $"/api/agent/work/{owl.Item.Id}/skills/owl/proposals", owl.WorkToken,
             new ProposeSkillVersionRequest("markdown", current.TrimEnd() + "\n" + line + "\n", "Shorter sentences"));
         var response = await trip.Core.Client.SendAsync(request);
