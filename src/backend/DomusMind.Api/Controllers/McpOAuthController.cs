@@ -4,10 +4,8 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using DomusMind.Contracts.Auth;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Contracts.Family;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Family.GetMyFamily;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using Microsoft.AspNetCore.Authentication;
@@ -25,7 +23,7 @@ namespace DomusMind.Api.Controllers;
 public sealed class McpOAuthController : ControllerBase
 {
     private readonly IAuthUserRepository _users;
-    private readonly IQueryDispatcher _queryDispatcher;
+    private readonly IFamilyQueries _familyQueries;
     private readonly IPasswordHasher _passwords;
     private readonly IFamilyAuthorizationService _familyAuthorization;
     private readonly IOptions<McpOAuthOptions> _options;
@@ -36,7 +34,7 @@ public sealed class McpOAuthController : ControllerBase
 
     public McpOAuthController(
         IAuthUserRepository users,
-        IQueryDispatcher queryDispatcher,
+        IFamilyQueries familyQueries,
         IPasswordHasher passwords,
         IFamilyAuthorizationService familyAuthorization,
         IOptions<McpOAuthOptions> options,
@@ -46,7 +44,7 @@ public sealed class McpOAuthController : ControllerBase
         IOpenIddictTokenManager tokens)
     {
         _users = users;
-        _queryDispatcher = queryDispatcher;
+        _familyQueries = familyQueries;
         _passwords = passwords;
         _familyAuthorization = familyAuthorization;
         _options = options;
@@ -118,7 +116,7 @@ public sealed class McpOAuthController : ControllerBase
         {
             // Resolve the authenticated adult's existing household inside DomusMind.
             // The connector does not discover or supply family identifiers before consent.
-            var family = await _queryDispatcher.Dispatch(new GetMyFamilyQuery(userId), cancellationToken);
+            var family = await _familyQueries.GetMyFamilyAsync(userId, cancellationToken);
             householdId = family.FamilyId;
             request.SetParameter("household_id", householdId.ToString());
         }
@@ -271,7 +269,7 @@ public sealed class McpOAuthController : ControllerBase
             !await _familyAuthorization.CanAccessFamilyAsync(userId, householdId, cancellationToken) ||
             !await HerdGrantIsCurrentAsync(principal, userId, householdId, cancellationToken))
             return StatusCode(StatusCodes.Status403Forbidden);
-        var family = await _queryDispatcher.Dispatch(new GetFamilyQuery(householdId, userId), cancellationToken);
+        var family = await _familyQueries.GetFamilyAsync(householdId, userId, cancellationToken);
         return Ok(new
         {
             authorizationId,
@@ -616,8 +614,7 @@ public sealed class McpOAuthController : ControllerBase
         Guid householdId,
         CancellationToken cancellationToken)
     {
-        var members = await _queryDispatcher.Dispatch(
-            new GetFamilyMembersQuery(householdId, userId), cancellationToken);
+        var members = await _familyQueries.GetMembersAsync(householdId, userId, cancellationToken);
         var authorizer = members.FirstOrDefault(member => member.IsCurrentUser);
         if (authorizer is null || !string.Equals(authorizer.Role, "Adult", StringComparison.OrdinalIgnoreCase))
             return [];

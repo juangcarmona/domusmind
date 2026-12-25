@@ -1,0 +1,54 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Family.Persistence;
+using Microsoft.EntityFrameworkCore;
+using FamilyAggregate = DomusMind.Domain.Family.Family;
+
+namespace DomusMind.Modules.Family;
+
+internal static class ManageAccessInvitation
+{
+    internal sealed record ManageAccessInvitationCommand(Guid FamilyId, Guid MemberId, Guid RequestedByUserId,
+        string? Email, bool Revoke = false) : ICommand<AccessInvitation?>;
+
+    internal sealed class ManageAccessInvitationCommandHandler(FamilyDbContext db, IFamilyAuthorizationService authorization,
+        IAuthUserRepository users, IFamilyAccessGranter grants, IEventLogWriter events, IExternalIdentityAccess access)
+        : ICommandHandler<ManageAccessInvitationCommand, AccessInvitation?>
+    {
+        public async Task<AccessInvitation?> Handle(ManageAccessInvitationCommand command, CancellationToken cancellationToken)
+        {
+            if (!await authorization.CanAccessFamilyAsync(command.RequestedByUserId, command.FamilyId, cancellationToken))
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this household is denied.");
+            var family = await db.Set<FamilyAggregate>().Include(f => f.Members)
+                .SingleOrDefaultAsync(f => f.Id == FamilyId.From(command.FamilyId), cancellationToken);
+            if (family is null || !family.Members.Any(m => m.AuthUserId == command.RequestedByUserId && m.IsManager))
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Only household managers can invite members.");
+            var member = family.Members.SingleOrDefault(m => m.Id == MemberId.From(command.MemberId))
+                ?? throw new FamilyException(FamilyErrorCode.MemberNotFound, "Member was not found.");
+            if (command.Revoke)
+            {
+                if (member.AuthUserId.HasValue) await access.RevokeAsync(member.AuthUserId.Value, cancellationToken);
+                return null;
+            }
+            var email = command.Email?.Trim().ToLowerInvariant();
+            if (string.IsNullOrEmpty(email) || email.Length > 256 || !System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email)
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "A valid email address is required.");
+            var userId = member.AuthUserId;
+            if (!userId.HasValue)
+            {
+                if (await users.FindByEmailAsync(email, cancellationToken) is not null)
+                    throw new FamilyException(FamilyErrorCode.InvalidInput, "This email is already assigned to an account.");
+                userId = Guid.NewGuid();
+                await users.AddAsync(new AuthUserRecord(userId.Value, email, "", MemberId: command.MemberId), cancellationToken);
+                family.LinkMemberAccount(member.Id, userId.Value, DateTime.UtcNow);
+                await grants.GrantAccessAsync(userId.Value, command.FamilyId, cancellationToken);
+                await events.WriteAsync([family], cancellationToken);
+                family.ClearDomainEvents();
+            }
+            return await access.InviteAsync(userId.Value, email, cancellationToken);
+        }
+    }
+}

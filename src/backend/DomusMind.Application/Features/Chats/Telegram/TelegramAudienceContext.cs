@@ -3,6 +3,7 @@ using DomusMind.Application.Temporal;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.HouseholdAssets.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
@@ -12,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibilityAreaReader areas, IAssetReader assets, IHouseholdListReader listsReader, ITaskReader taskReader,
+public sealed class TelegramAudienceContext(IHouseholdReader household, IResponsibilityAreaReader areas, IAssetReader assets, IHouseholdListReader listsReader, ITaskReader taskReader,
     ICalendarPlanReader plans, IMealPlanAgendaReader meals)
 {
     private const int ScopedReadLimit = 20;
@@ -64,14 +65,14 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IResponsibil
                 null, null, null, null, null, null, null, null, null, asset.Category)));
         }
         if (householdDay)
-            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(db, plans, taskReader, meals, family, question.From, rows, limit, ct);
+            sourceTruncated |= await SharedHouseholdAgendaProjection.AddDayAsync(household, plans, taskReader, meals, family, question.From, rows, limit, ct);
         var ordered = question.PendingShopping || question.ListCatalog
             ? rows.ToArray()
             : rows.OrderBy(x => x.Date).ThenBy(x => x.Time).ThenBy(x => x.ResourceId).ToArray();
         var truncated = sourceTruncated || ordered.Length > limit; var selected = ordered.Take(limit).ToArray();
         var people = selected.Where(x => x.PersonId is not null).Select(x => MemberId.From(x.PersonId!.Value)).Distinct().ToArray();
-        var names = await db.Set<Domain.Family.Family>().AsNoTracking().Where(x => x.Id == family).SelectMany(x => x.Members)
-            .Where(x => people.Contains(x.Id)).Select(x => new { x.Id, Name = x.Name.Value }).ToDictionaryAsync(x => x.Id.Value, x => x.Name, ct);
+        var names = (await household.GetMembersAsync(family.Value, ct) ?? [])
+            .Where(x => people.Contains(MemberId.From(x.Id))).ToDictionary(x => x.Id, x => x.Name);
         selected = selected.Select(x => x.PersonId is { } id && names.TryGetValue(id, out var name) ? x with { PersonName = name } : x).ToArray();
         return new(capability, question.From, question.To, scope.TimeZone.Id, selected, truncated,
             householdDay ? "Agenda compartida del hogar. Los calendarios personales quedan fuera de este alcance."

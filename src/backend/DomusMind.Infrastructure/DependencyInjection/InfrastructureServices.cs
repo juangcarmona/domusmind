@@ -1,7 +1,6 @@
 using DomusMind.Modules.HouseholdAssets.Contracts;
 using DomusMind.Modules.HouseholdAssets;
 using DomusMind.Modules.HouseholdAssets.Persistence;
-using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
 using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -39,7 +38,6 @@ public static class InfrastructureServices
 
         services.AddScoped<IDomusMindDbContext>(sp =>
             sp.GetRequiredService<DomusMindDbContext>());
-        services.AddScoped<DomusMind.Modules.Responsibilities.IHouseholdMemberReader, HouseholdMemberReader>();
 
         services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         services.AddScoped<IQueryDispatcher, QueryDispatcher>();
@@ -64,7 +62,6 @@ public static class InfrastructureServices
         var keyPath = configuration["DataProtection:KeysPath"];
         if (!string.IsNullOrWhiteSpace(keyPath))
             dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keyPath));
-        services.AddScoped<DomusMind.Modules.Chats.Contracts.IChatHouseholdMembers, ChatHouseholdMembers>();
 
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
@@ -74,7 +71,6 @@ public static class InfrastructureServices
 
         services.AddSingleton<TimeProvider>(TimeProvider.System);
         services.AddSingleton(TimeProvider.System);
-        services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader, CalendarHouseholdReader>();
 
         return services;
     }

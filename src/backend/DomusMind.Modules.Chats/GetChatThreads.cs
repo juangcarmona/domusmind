@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -27,7 +28,7 @@ internal static class GetChatThreads
 
     internal sealed record Query(Guid FamilyId, Guid UserId) : IQuery<IReadOnlyList<ChatThreadModel>>;
 
-    internal sealed class Handler(ChatsDbContext db, IChatHouseholdMembers household, IFamilyAuthorizationService auth)
+    internal sealed class Handler(ChatsDbContext db, IHouseholdReader household, IFamilyAuthorizationService auth)
         : IQueryHandler<Query, IReadOnlyList<ChatThreadModel>>
     {
         public async Task<IReadOnlyList<ChatThreadModel>> Handle(Query query, CancellationToken ct)

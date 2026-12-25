@@ -4,6 +4,7 @@ using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Responsibilities;
 
@@ -32,7 +33,7 @@ internal static class AreaAccess
         return area;
     }
 
-    internal static async Task<IReadOnlyList<HouseholdMember>> Members(IHouseholdMemberReader reader,
+    internal static async Task<IReadOnlyList<HouseholdMember>> Members(IHouseholdReader reader,
         Guid familyId, CancellationToken cancellationToken)
         => await reader.GetMembersAsync(familyId, cancellationToken)
             ?? throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AccessDenied, "Family not found.");

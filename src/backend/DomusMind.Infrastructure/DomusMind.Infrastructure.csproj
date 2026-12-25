@@ -9,6 +9,7 @@
     <ProjectReference Include="..\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />    <ProjectReference Include="..\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Family.Contracts\DomusMind.Modules.Family.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />

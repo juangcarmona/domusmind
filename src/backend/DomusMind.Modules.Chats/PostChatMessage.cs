@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -49,7 +50,7 @@ internal static class PostChatMessage
 
     internal sealed record Result(ChatMessageModel Message, Guid FamilyId, bool AssistantRequested);
 
-    internal sealed class Handler(ChatsDbContext db, IEventLogWriter events, IChatHouseholdMembers household,
+    internal sealed class Handler(ChatsDbContext db, IEventLogWriter events, IHouseholdReader household,
         IFamilyAuthorizationService auth) : ICommandHandler<Command, Result>
     {
         public async Task<Result> Handle(Command command, CancellationToken ct)

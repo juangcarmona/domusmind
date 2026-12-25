@@ -9,6 +9,7 @@ using DomusMind.Domain.Chats.ValueObjects;
 using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Modules.Chats.Persistence;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -17,7 +18,7 @@ internal static class AnswerAssistantQuestion
     internal sealed record Command(Guid ChatMessageId, Guid UserId) : ICommand<ChatMessageModel>;
 
     internal sealed class Handler(ChatsDbContext db, IEventLogWriter events,
-        IFamilyAuthorizationService auth, IChatHouseholdMembers household, IAssistantIntentClassifier classifier,
+        IFamilyAuthorizationService auth, IHouseholdReader household, IAssistantIntentClassifier classifier,
         IAssistantToolRouter tools, IChatAssistant assistant, ICalendarPlanTimes planTimes)
         : ICommandHandler<Command, ChatMessageModel>
     {

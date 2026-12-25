@@ -1,10 +1,10 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed class TelegramSharedAgenda(IDomusMindDbContext db)
+public sealed class TelegramSharedAgenda(IDomusMindDbContext db, IHouseholdReader household)
 {
     public static readonly TimeOnly QuietStart = new(22, 0);
     public static readonly TimeOnly QuietEnd = new(8, 0);
@@ -25,9 +25,8 @@ public sealed class TelegramSharedAgenda(IDomusMindDbContext db)
         db.Set<TelegramPublicationJobRecord>().SingleOrDefaultAsync(job => job.PairingId == pairingId
             && job.IsSharedAgendaSchedule, ct);
 
-    public Task<string?> TimeZoneAsync(Guid familyId, CancellationToken ct) =>
-        db.Set<Domain.Family.Family>().AsNoTracking().Where(family => family.Id == FamilyId.From(familyId))
-            .Select(family => family.TimeZoneId).SingleOrDefaultAsync(ct);
+    public async Task<string?> TimeZoneAsync(Guid familyId, CancellationToken ct) =>
+        (await household.GetSettingsAsync(familyId, ct))?.TimeZoneId;
 
     public static bool ConsentMatches(TelegramReadGrantRecord grant, TelegramPairingRecord pairing,
         string? zone, string disclosure) =>

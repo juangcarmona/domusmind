@@ -2,9 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Contracts.Auth;
 using DomusMind.Mcp.Authorization;
@@ -29,7 +27,7 @@ public sealed class DomusMindReadOnlyTools
         string from,
         string to,
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IFamilyQueries families,
         ICalendarQueries calendar,
         ILogger<DomusMindReadOnlyTools> logger,
         CancellationToken cancellationToken)
@@ -58,7 +56,7 @@ public sealed class DomusMindReadOnlyTools
                 if (identity.MemberIds is not { Count: > 0 })
                     return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "No member agenda is authorized."), identityAccessor, identity);
 
-                var directory = await dispatcher.Dispatch(new GetFamilyMembersQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+                var directory = await families.GetMembersAsync(identity.HouseholdId, identity.UserId, cancellationToken);
                 if (!directory.Any(member => member.IsCurrentUser &&
                                              string.Equals(member.Role, "Adult", StringComparison.OrdinalIgnoreCase)))
                     return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The authorizing adult no longer has household access."), identityAccessor, identity);
@@ -69,7 +67,7 @@ public sealed class DomusMindReadOnlyTools
                 if (grantedMembers.Count != identity.MemberIds.Count)
                     return Audited(logger, "agenda_get", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
 
-                var family = await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+                var family = await families.GetFamilyAsync(identity.HouseholdId, identity.UserId, cancellationToken);
                 if (family.TimeZoneId is null || !TimeZoneInfo.TryFindSystemTimeZoneById(family.TimeZoneId, out var zone) || !zone.HasIanaId)
                     return Audited(logger, "agenda_get", Error("HOUSEHOLD_TIME_ZONE_REQUIRED", "An official household time zone is required."), identityAccessor, identity);
 
@@ -148,7 +146,7 @@ public sealed class DomusMindReadOnlyTools
     [Description("List the members of the authorized household with stable IDs, display names, and roles.")]
     public static async Task<CallToolResult> HouseholdMembersList(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IFamilyQueries families,
         ILogger<DomusMindReadOnlyTools> logger,
         CancellationToken cancellationToken)
     {
@@ -164,9 +162,7 @@ public sealed class DomusMindReadOnlyTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetFamilyMembersQuery(
-                identity.HouseholdId,
-                identity.UserId), cancellationToken);
+            var response = await families.GetMembersAsync(identity.HouseholdId, identity.UserId, cancellationToken);
 
             if (identity.HasScope(McpAuthorizationClaims.AgendaReadScope) &&
                 !response.Any(member => member.IsCurrentUser && string.Equals(member.Role, "Adult", StringComparison.OrdinalIgnoreCase)))
@@ -180,7 +176,7 @@ public sealed class DomusMindReadOnlyTools
                 visibleMembers.Count() != identity.MemberIds?.Count)
                 return Audited(logger, "household_members_list", Error("ACCESS_DENIED", "The member agenda grant is no longer valid."), identityAccessor, identity);
             var family = identity.HasScope(McpAuthorizationClaims.AgendaReadScope)
-                ? await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken)
+                ? await families.GetFamilyAsync(identity.HouseholdId, identity.UserId, cancellationToken)
                 : null;
             var output = new HouseholdMembersOutput(visibleMembers.Select(member => new HouseholdMemberOutput(
                 member.MemberId,

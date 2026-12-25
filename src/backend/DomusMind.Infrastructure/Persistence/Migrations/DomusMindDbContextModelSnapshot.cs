@@ -975,122 +975,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_streams", (string)null);
                 });
 
-            modelBuilder.Entity("DomusMind.Domain.Family.Family", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTime>("CreatedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at_utc");
-
-                    b.Property<string>("DateFormatPreference")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("date_format_preference");
-
-                    b.Property<string>("FirstDayOfWeek")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("first_day_of_week");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
-
-                    b.Property<string>("PrimaryLanguageCode")
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)")
-                        .HasColumnName("primary_language_code");
-
-                    b.Property<string>("TimeZoneId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("time_zone_id");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("families", (string)null);
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Family.FamilyMember", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("AuthUserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("auth_user_id");
-
-                    b.Property<int?>("AvatarColorId")
-                        .HasColumnType("integer")
-                        .HasColumnName("avatar_color_id");
-
-                    b.Property<int?>("AvatarIconId")
-                        .HasColumnType("integer")
-                        .HasColumnName("avatar_icon_id");
-
-                    b.Property<DateOnly?>("BirthDate")
-                        .HasColumnType("date")
-                        .HasColumnName("birth_date");
-
-                    b.Property<Guid>("FamilyId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("family_id");
-
-                    b.Property<string>("HouseholdNote")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)")
-                        .HasColumnName("household_note");
-
-                    b.Property<bool>("IsManager")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false)
-                        .HasColumnName("is_manager");
-
-                    b.Property<DateTime>("JoinedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("joined_at_utc");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("name");
-
-                    b.Property<string>("PreferredName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
-                        .HasColumnName("preferred_name");
-
-                    b.Property<string>("PrimaryEmail")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)")
-                        .HasColumnName("primary_email");
-
-                    b.Property<string>("PrimaryPhone")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("primary_phone");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)")
-                        .HasColumnName("role");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("FamilyId");
-
-                    b.ToTable("family_members", (string)null);
-                });
-
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.AuthUser", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -1841,15 +1725,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("DomusMind.Domain.Family.FamilyMember", b =>
-                {
-                    b.HasOne("DomusMind.Domain.Family.Family", null)
-                        .WithMany("Members")
-                        .HasForeignKey("FamilyId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("DomusMind.Infrastructure.Auth.ExternalAccessInvitation", b =>
                 {
                     b.HasOne("DomusMind.Infrastructure.Auth.AuthUser", null)
@@ -1890,11 +1765,6 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.Navigation("Application");
 
                     b.Navigation("Authorization");
-                });
-
-            modelBuilder.Entity("DomusMind.Domain.Family.Family", b =>
-                {
-                    b.Navigation("Members");
                 });
 
             modelBuilder.Entity("OpenIddict.EntityFrameworkCore.Models.OpenIddictEntityFrameworkCoreApplication", b =>
