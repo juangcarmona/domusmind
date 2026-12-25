@@ -63,23 +63,6 @@ using DomusMind.Application.Features.Tasks.UnassignTask;
 using DomusMind.Application.Features.Tasks.RescheduleTask;
 using DomusMind.Application.Features.Tasks.ResumeRoutine;
 using DomusMind.Application.Features.Tasks.UpdateRoutine;
-using DomusMind.Application.Features.MealPlanning.ApplyWeeklyTemplate;
-using DomusMind.Application.Features.MealPlanning.CopyMealPlanFromPreviousWeek;
-using DomusMind.Application.Features.MealPlanning.CreateMealPlan;
-using DomusMind.Application.Features.MealPlanning.CreateRecipe;
-using DomusMind.Application.Features.MealPlanning.CreateWeeklyTemplate;
-using DomusMind.Application.Features.MealPlanning.GetFamilyRecipes;
-using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Application.Features.MealPlanning.GetMealPlansForAgenda;
-using DomusMind.Application.Features.MealPlanning.RequestShoppingList;
-using DomusMind.Application.Features.MealPlanning.UpdateMealSlot;
-using DomusMind.Application.Features.MealPlanning.AddRecipeIngredient;
-using DomusMind.Application.Features.MealPlanning.DeleteRecipe;
-using DomusMind.Application.Features.MealPlanning.GetRecipeDetail;
-using DomusMind.Application.Features.MealPlanning.RemoveRecipeIngredient;
-using DomusMind.Application.Features.MealPlanning.UpdateRecipe;
-using DomusMind.Application.Features.MealPlanning.UpdateRecipeIngredient;
-using DomusMind.Contracts.MealPlanning;
 using DomusMind.Contracts.Auth;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
@@ -88,7 +71,6 @@ using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Contracts.Tasks;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
-using DomusMind.Application.Features.MealPlanning;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Domain.MealPlanning.Events;
 using Microsoft.Extensions.DependencyInjection;
@@ -197,26 +179,7 @@ public static class ApplicationServices
 
         // Setup slices
 
-        services.AddScoped<IShoppingListSourceReader, ShoppingListSourceReader>();
         services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ClearArchivedAreaReferences>();
-
-        // Meal Planning slices
-        services.AddScoped<ICommandHandler<CreateMealPlanCommand, CreateMealPlanResponse>, CreateMealPlanCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateRecipeCommand, CreateRecipeResponse>, CreateRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateMealSlotCommand, UpdateMealSlotResponse>, UpdateMealSlotCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateWeeklyTemplateCommand, CreateWeeklyTemplateResponse>, CreateWeeklyTemplateCommandHandler>();
-        services.AddScoped<ICommandHandler<ApplyWeeklyTemplateCommand, ApplyWeeklyTemplateResponse>, ApplyWeeklyTemplateCommandHandler>();
-        services.AddScoped<ICommandHandler<CopyMealPlanFromPreviousWeekCommand, CopyMealPlanFromPreviousWeekResponse>, CopyMealPlanFromPreviousWeekCommandHandler>();
-        services.AddScoped<ICommandHandler<RequestShoppingListCommand, RequestShoppingListResponse>, RequestShoppingListCommandHandler>();
-        services.AddScoped<IQueryHandler<GetMealPlanQuery, GetMealPlanResponse>, GetMealPlanQueryHandler>();
-        services.AddScoped<IQueryHandler<GetFamilyRecipesQuery, GetFamilyRecipesResponse>, GetFamilyRecipesQueryHandler>();
-        services.AddScoped<IQueryHandler<GetMealPlansForAgendaQuery, MealPlansForAgendaResponse>, GetMealPlansForAgendaQueryHandler>();
-        services.AddScoped<ICommandHandler<UpdateRecipeCommand, UpdateRecipeResponse>, UpdateRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteRecipeCommand, DeleteRecipeResponse>, DeleteRecipeCommandHandler>();
-        services.AddScoped<ICommandHandler<AddRecipeIngredientCommand, AddRecipeIngredientResponse>, AddRecipeIngredientCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateRecipeIngredientCommand, UpdateRecipeIngredientResponse>, UpdateRecipeIngredientCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveRecipeIngredientCommand, RemoveRecipeIngredientResponse>, RemoveRecipeIngredientCommandHandler>();
-        services.AddScoped<IQueryHandler<GetRecipeDetailQuery, GetRecipeDetailResponse?>, GetRecipeDetailQueryHandler>();
 
         // Household asset identity, organization and lifecycle.
 

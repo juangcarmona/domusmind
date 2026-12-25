@@ -4,6 +4,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Modules.Lists.Persistence;
+using DomusMind.Modules.MealPlanning.Contracts;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,7 @@ public sealed class GetListDetailQueryHandlerTests
     {
         var context = db ?? CreateDb();
         return new GetListDetail.Handler(
-            context, auth ?? new StubListAuthorizationService(), new StubListReferenceReader());
+            context, auth ?? new StubListAuthorizationService(), new StubListReferenceReader(), new NoMealPlanWeeks());
     }
 
     private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync(
@@ -165,4 +166,10 @@ public sealed class GetListDetailQueryHandlerTests
         await act.Should().ThrowAsync<ListException>()
             .Where(e => e.Code == ListErrorCode.AccessDenied);
     }
+}
+
+internal sealed class NoMealPlanWeeks : IMealPlanWeekReader
+{
+    public Task<DateOnly?> FindWeekStartAsync(Guid familyId, Guid mealPlanId, CancellationToken cancellationToken)
+        => Task.FromResult<DateOnly?>(null);
 }
