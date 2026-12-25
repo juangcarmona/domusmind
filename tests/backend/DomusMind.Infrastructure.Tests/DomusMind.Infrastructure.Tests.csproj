@@ -28,6 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />

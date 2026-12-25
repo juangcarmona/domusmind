@@ -1,10 +1,8 @@
-using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.SetItemTemporal;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,7 +13,7 @@ public sealed class SetItemTemporalCommandHandlerTests
     [Fact]
     public async Task Handle_ClearingOneField_PreservesOtherFields()
     {
-        var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
+        var db = new ListsDbContext(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
         var list = ListTestHelpers.MakeList(FamilyId.New());
@@ -28,10 +26,10 @@ public sealed class SetItemTemporalCommandHandlerTests
         db.Set<SharedList>().Add(list);
         await db.SaveChangesAsync();
 
-        var handler = new SetItemTemporalCommandHandler(
-            db, new EventLogWriter(db), new StubListAuthorizationService());
+        var handler = new SetItemTemporal.Handler(
+            db, new StubListEventLogWriter(), new StubListAuthorizationService());
         var result = await handler.Handle(
-            new SetItemTemporalCommand(
+            new SetItemTemporal.Command(
                 list.Id.Value, itemId.Value, null, null, null, Guid.NewGuid(), ClearDueDate: true),
             CancellationToken.None);
 

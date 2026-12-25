@@ -2,6 +2,9 @@ using System.Security.Cryptography;
 using System.Text;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
+using DomusMind.Modules.Lists;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -51,7 +54,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             if (_template is not null) return _template;
             var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
             var assetsModule = typeof(HouseholdAssetsDbContext).Assembly.ManifestModule.ModuleVersionId;
-            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}")))[..16].ToLowerInvariant();
+            var listsModule = typeof(ListsModule).Assembly.ManifestModule.ModuleVersionId;
+            var name = "domusmind_tpl_" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{module}:{assetsModule}:{listsModule}")))[..16].ToLowerInvariant();
             // The advisory lock also serializes other test processes that share this server.
             await using var lockConnection = new NpgsqlConnection(admin);
             await lockConnection.OpenAsync();
@@ -84,6 +88,11 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
         await using (var assets = new HouseholdAssetsDbContext(new DbContextOptionsBuilder<HouseholdAssetsDbContext>()
             .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", HouseholdAssetsDbContext.Schema)).Options))
             await assets.Database.MigrateAsync();
+        var lists = new ServiceCollection();
+        lists.AddListsPersistence(new ConfigurationBuilder().AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());
+        await using (var provider = lists.BuildServiceProvider())
+            await ListsModule.MigrateListsAsync(provider, CancellationToken.None);
         NpgsqlConnection.ClearPool(new NpgsqlConnection(connection));
         await ExecuteAsync(control, $"ALTER DATABASE \"{scratch}\" RENAME TO \"{name}\"");
     }

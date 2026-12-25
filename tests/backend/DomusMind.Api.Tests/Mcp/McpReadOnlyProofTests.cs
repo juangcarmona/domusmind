@@ -11,14 +11,13 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
 using DomusMind.Application.Features.Family.GetFamily;
 using DomusMind.Application.Features.Family.GetFamilyMembers;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
-using DomusMind.Application.Features.Lists.GetListDetail;
+using DomusMind.Modules.Lists;
 using DomusMind.Application.Features.MealPlanning.GetMealPlan;
 using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
 using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
 using DomusMind.Contracts.Calendar;
 using DomusMind.Contracts.Family;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Contracts.MealPlanning;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
@@ -269,7 +268,7 @@ public sealed class McpReadOnlyProofTests
 
         host.Authorization.AdditionalAllowedFamilyIds.Add(host.FamilyBId);
         var userCanReadFamilyB = await host.Dispatcher.Dispatch<GetListDetailResponse>(
-            new GetListDetailQuery(host.FamilyBListId, host.RequesterUserId, host.FamilyBId), CancellationToken.None);
+            new GetListDetail.Query(host.FamilyBListId, host.RequesterUserId, host.FamilyBId), CancellationToken.None);
         Assert.Equal("Family B private list", userCanReadFamilyB.Name);
         var tokenStillCannotReadFamilyB = await client.CallToolAsync("lists_get", new Dictionary<string, object?>
         {
@@ -1041,14 +1040,10 @@ public sealed class McpReadOnlyProofTests
             object response = query switch
             {
                 GetFamilyTimelineQuery timeline => await new GetFamilyTimelineQueryHandler(database, authorization,
-                        new DomusMind.Application.Features.Lists.TemporalListReader(database))
+                        new DomusMind.Api.Tests.EmptyTemporalListReader())
                     .Handle(timeline, cancellationToken),
                 GetFamilyMembersQuery members => await new GetFamilyMembersQueryHandler(database, authorization, users)
                     .Handle(members, cancellationToken),
-                GetFamilyListsQuery lists => await new GetFamilyListsQueryHandler(database, authorization)
-                    .Handle(lists, cancellationToken),
-                GetListDetailQuery list => await new GetListDetailQueryHandler(database, authorization)
-                    .Handle(list, cancellationToken),
                 GetFamilyQuery family => await new GetFamilyQueryHandler(database, authorization)
                     .Handle(family, cancellationToken),
                 GetMealPlanQuery mealPlan => await new GetMealPlanQueryHandler(database, authorization)

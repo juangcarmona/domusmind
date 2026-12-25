@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Lists;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,8 +15,7 @@ public sealed class TemporalListReaderPostgreSqlTests
     {
         var admin = await Languages.PostgreSqlServer.AdminConnectionStringAsync();
         await using var testDatabase = await MigratedTestDatabase.CreateAsync(admin);
-        await using var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseNpgsql(testDatabase.ConnectionString).Options);
+        await using var db = new ListsDbContext(ListsPersistence.Options(testDatabase.ConnectionString));
         var family = FamilyId.New();
         var list = SharedList.Create(ListId.New(), family, ListName.Create("Synthetic supplies"),
             ListKind.Create("shopping"), null, null, null, DateTime.UtcNow);
@@ -24,7 +23,7 @@ public sealed class TemporalListReaderPostgreSqlTests
             DateTime.UtcNow);
         list.SetItemTemporal(dated.Id, new DateOnly(2026, 12, 25), null, null, DateTime.UtcNow);
         list.AddItem(ListItemId.New(), ListItemName.Create("Undated item"), null, null, DateTime.UtcNow);
-        db.Lists.Add(list);
+        db.SharedLists.Add(list);
         await db.SaveChangesAsync();
 
         var reader = new TemporalListReader(db);

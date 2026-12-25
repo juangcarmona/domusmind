@@ -4,7 +4,7 @@ using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists.ValueObjects;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 using static DomusMind.Application.Features.Chats.Telegram.TelegramFamilyIntent;
 
@@ -72,7 +72,7 @@ internal sealed partial class TelegramShoppingActions
 
         var body = intent switch
         {
-            CreateShoppingList { Name: { } title } when ValidName(title.Trim(), ListName.MaxLength) => new ProposalBody(ListName: title.Trim()),
+            CreateShoppingList { Name: { } title } when ValidName(title.Trim(), ListLimits.NameMaxLength) => new ProposalBody(ListName: title.Trim()),
             CreateSelfAgendaEvent agenda => new ProposalBody(Agenda: agenda with { Title = agenda.Title.Trim() }),
             _ => null,
         };

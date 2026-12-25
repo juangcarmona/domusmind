@@ -4,9 +4,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Features.Family;
 using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
-using DomusMind.Application.Features.Lists.GetListDetail;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Application.Features.Responsibilities;
 using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
 using DomusMind.Application.Features.Tasks;
@@ -34,7 +32,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the authorized household's shared lists, or one shared list and its ordered items when listId is supplied.")]
     public static async Task<CallToolResult> ListsGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IListQueries lists,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken,
         string? listId = null)
@@ -58,10 +56,10 @@ public sealed class DomusMindHouseholdReadTools
             using var culture = new InvariantCultureScope();
             if (requestedListId.HasValue)
             {
-                var detail = await dispatcher.Dispatch(new GetListDetailQuery(
+                var detail = await lists.GetListDetailAsync(
                     requestedListId.Value,
                     identity.UserId,
-                    identity.HouseholdId), cancellationToken);
+                    identity.HouseholdId, cancellationToken);
 
                 return Audited(logger, "lists_get", Success(new HouseholdListsOutput(
                     [],
@@ -77,9 +75,9 @@ public sealed class DomusMindHouseholdReadTools
                         detail.Items.Select(MapListItem).ToArray()))), identityAccessor, identity);
             }
 
-            var response = await dispatcher.Dispatch(new GetFamilyListsQuery(
+            var response = await lists.GetFamilyListsAsync(
                 identity.HouseholdId,
-                identity.UserId), cancellationToken);
+                identity.UserId, cancellationToken);
             var output = new HouseholdListsOutput(
                 response.Lists.Select(list => new HouseholdListSummaryOutput(
                     list.Id,
@@ -253,7 +251,7 @@ public sealed class DomusMindHouseholdReadTools
         }
     }
 
-    private static ListItemOutput MapListItem(DomusMind.Contracts.Lists.ListItemDetail item)
+    private static ListItemOutput MapListItem(DomusMind.Modules.Lists.Contracts.ListItemDetail item)
         => new(item.ItemId, item.Name, item.Checked, item.Quantity, item.Note, item.Order, item.Importance, item.DueDate, item.Reminder, item.TargetMemberId);
 
     private static MealSlotOutput MapMealSlot(MealSlotDetail slot)

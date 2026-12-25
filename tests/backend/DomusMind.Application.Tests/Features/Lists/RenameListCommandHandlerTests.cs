@@ -1,9 +1,8 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.RenameList;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,22 +10,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class RenameListCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static RenameListCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static RenameList.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new RenameListCommandHandler(
-            context, new EventLogWriter(context),
+        return new RenameList.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list)> SeedListAsync()
+    private static async Task<(ListsDbContext db, SharedList list)> SeedListAsync()
     {
         var db = CreateDb();
         var list = ListTestHelpers.MakeList(FamilyId.New());
@@ -43,7 +42,7 @@ public sealed class RenameListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new RenameListCommand(list.Id.Value, "Renamed List", Guid.NewGuid()),
+            new RenameList.Command(list.Id.Value, "Renamed List", Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListId.Should().Be(list.Id.Value);
@@ -57,7 +56,7 @@ public sealed class RenameListCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new RenameListCommand(list.Id.Value, "Persisted Name", Guid.NewGuid()),
+            new RenameList.Command(list.Id.Value, "Persisted Name", Guid.NewGuid()),
             CancellationToken.None);
 
         var saved = await db.Set<SharedList>().SingleAsync(l => l.Id == list.Id);
@@ -70,11 +69,11 @@ public sealed class RenameListCommandHandlerTests
     [InlineData(null)]
     public async Task Validator_EmptyName_ReportsNameRequired(string? name)
     {
-        var result = await new RenameListCommandValidator().Validate(
-            new RenameListCommand(Guid.NewGuid(), name!, Guid.NewGuid()),
+        var result = await new RenameList.Validator().Validate(
+            new RenameList.Command(Guid.NewGuid(), name!, Guid.NewGuid()),
             CancellationToken.None);
 
-        result.Errors.Should().Equal(RenameListCommandValidator.NameRequired);
+        result.Errors.Should().Equal(RenameList.Validator.NameRequired);
     }
 
     [Fact]
@@ -83,7 +82,7 @@ public sealed class RenameListCommandHandlerTests
         var handler = BuildHandler();
 
         var act = async () => await handler.Handle(
-            new RenameListCommand(Guid.NewGuid(), "Name", Guid.NewGuid()),
+            new RenameList.Command(Guid.NewGuid(), "Name", Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -98,7 +97,7 @@ public sealed class RenameListCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = async () => await handler.Handle(
-            new RenameListCommand(list.Id.Value, "New Name", Guid.NewGuid()),
+            new RenameList.Command(list.Id.Value, "New Name", Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

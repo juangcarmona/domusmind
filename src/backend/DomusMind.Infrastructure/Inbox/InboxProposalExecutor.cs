@@ -4,8 +4,6 @@ using DomusMind.Application.Features.Calendar.ScheduleEvent;
 using DomusMind.Application.Features.Calendar.AddReminder;
 using DomusMind.Application.Features.Calendar.AddTimelineNote;
 using DomusMind.Application.Features.Tasks.CreateTask;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists.UpdateListItem;
 using DomusMind.Application.Features.Calendar.RescheduleEvent;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Inbox.Contracts;
@@ -15,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Inbox;
 
 internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusMindDbContext db,
-    IListProposalReader lists)
+    IListProposalReader lists, IListWriter listWriter)
     : IInboxProposalExecutor
 {
     public async Task<Guid> ExecuteAsync(InboxProposalModel proposal, Guid familyId, Guid userId,
@@ -62,8 +60,8 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
             var listExists = await lists.FindAsync(familyId, proposal.TargetListId.Value, false, ct) is not null;
             if (!listExists)
                 throw new InvalidOperationException("The List selected for this proposal is no longer available.");
-            var result = await commands.Dispatch(new AddItemToListCommand(proposal.TargetListId.Value,
-                proposal.Title, proposal.Quantity, proposal.Description, null, userId), ct);
+            var result = await listWriter.AddItemAsync(proposal.TargetListId.Value, proposal.Title, proposal.Quantity,
+                proposal.Description, null, userId, null, ct);
             resultId = result.ItemId;
         }
         else if (proposal.Type == "ListItemUpdate")
@@ -74,9 +72,9 @@ internal sealed class InboxProposalExecutor(ICommandDispatcher commands, IDomusM
                 ?? throw new InvalidOperationException("The List selected for update no longer exists.");
             var targetItem = list.Items.SingleOrDefault(x => x.Id == proposal.TargetItemId.Value)
                 ?? throw new InvalidOperationException("The List Item selected for update no longer exists.");
-            var result = await commands.Dispatch(new UpdateListItemCommand(proposal.TargetListId.Value,
-                proposal.TargetItemId.Value, proposal.Title, proposal.Quantity ?? targetItem.Quantity,
-                proposal.Description ?? targetItem.Note, userId), ct);
+            var result = await listWriter.UpdateItemAsync(proposal.TargetListId.Value, proposal.TargetItemId.Value,
+                proposal.Title, proposal.Quantity ?? targetItem.Quantity, proposal.Description ?? targetItem.Note,
+                userId, ct);
             resultId = result.ItemId;
         }
         else if (proposal.Type == "Reminder")

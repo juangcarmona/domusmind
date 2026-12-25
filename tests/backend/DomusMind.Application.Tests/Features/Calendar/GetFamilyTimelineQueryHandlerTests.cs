@@ -3,6 +3,7 @@ using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
@@ -22,7 +23,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         DomusMindDbContext db,
         StubCalendarAuthorizationService? auth = null)
         => new(db, auth ?? new StubCalendarAuthorizationService(),
-            new DomusMind.Application.Features.Lists.TemporalListReader(db));
+            TestLists.Reader(db));
 
     private static SharedList MakeListWithTemporalItem(
         FamilyId familyId,
@@ -146,7 +147,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -162,7 +163,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 5, 15));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -179,7 +180,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         var reminder = new DateTimeOffset(2026, 4, 15, 9, 0, 0, TimeSpan.Zero);
         var list = MakeListWithTemporalItem(familyId, "Tasks", "Call doctor", reminder: reminder);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -200,7 +201,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
             ListName.Create("Notes"), ListKind.Create("Shopping"),
             null, null, null, DateTime.UtcNow);
         list.AddItem(ListItemId.New(), ListItemName.Create("No date item"), null, null, DateTime.UtcNow);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -216,7 +217,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Shopping List", "Butter", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -236,7 +237,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Urgent item", dueDate: new DateOnly(2026, 4, 10), importance: true);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -252,7 +253,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Normal item", dueDate: new DateOnly(2026, 4, 10), importance: false);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -270,7 +271,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var familyB = FamilyId.New();
         var listA = MakeListWithTemporalItem(familyA, "List A", "Item A", dueDate: new DateOnly(2026, 4, 10));
         var listB = MakeListWithTemporalItem(familyB, "List B", "Item B", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().AddRange(listA, listB);
+        TestLists.Add(db, listA, listB);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(

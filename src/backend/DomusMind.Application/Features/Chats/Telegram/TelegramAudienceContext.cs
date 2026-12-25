@@ -1,11 +1,9 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Temporal;
-using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.HouseholdAssets.Contracts;
-using DomusMind.Domain.Lists;
-using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
@@ -14,7 +12,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 // Typed projection before materialization. External calendars, Chat history and Inbox have no entry here.
-public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader assets)
+public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader assets, IHouseholdListReader listsReader)
 {
     private const int ScopedReadLimit = 20;
     private const int HouseholdDirectLimit = 64;
@@ -88,23 +86,18 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader
 
     private async Task<bool> AddLists(List<TelegramReadRow> rows, FamilyId family, TelegramReadScope scope, TelegramQuestion q, int limit, CancellationToken ct)
     {
-        var ids = scope.ResourceIds.Select(ListId.From).ToArray(); var all = scope.AllSharedResources;
-        var lists = db.Set<SharedList>().ForHouseholdGroup(family)
-            .Where(x => !x.IsArchived && (all || ids.Contains(x.Id)));
+        IReadOnlyCollection<Guid>? allowed = scope.AllSharedResources ? null : scope.ResourceIds;
         if (q.Capability == "Lists")
         {
-            if (q.PendingShopping) lists = lists.OfShoppingKind();
-            var orderedLists = q.ListCatalog ? lists.OrderBy(x => x.Name).ThenBy(x => x.Id) : lists.OrderBy(x => x.Id);
-            var headers = await orderedLists.Take(limit + 1)
-                .Select(x => new { x.Id, Name = x.Name.Value }).ToListAsync(ct);
-            rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id.Value, "Lista", x.Name)));
+            var headers = await listsReader.ReadHeadersAsync(family.Value, allowed, q.PendingShopping, q.ListCatalog,
+                limit + 1, ct);
+            rows.AddRange(headers.Select(x => new TelegramReadRow(x.Id, "Lista", x.Name)));
             if (q.ListCatalog) return headers.Count > limit;
             var selected = headers.Take(limit).Select(x => x.Id).ToArray();
-            rows.AddRange(await lists.Where(x => selected.Contains(x.Id)).SelectMany(l => l.Items, (l, i) => new { l, i })
-                .Where(x => !q.PendingShopping || !x.i.Checked)
-                .OrderBy(x => x.l.Id).ThenBy(x => x.i.Order).Take(limit + 1)
-                .Select(x => new TelegramReadRow(x.l.Id.Value, "Elemento", x.i.Name.Value, null, null, null, null,
-                    x.l.Name.Value, x.i.Checked, null, null, x.i.Quantity)).ToListAsync(ct));
+            rows.AddRange((await listsReader.ReadItemsAsync(family.Value, allowed, selected, q.PendingShopping,
+                q.PendingShopping, limit + 1, ct))
+                .Select(x => new TelegramReadRow(x.ListId, "Elemento", x.Name, null, null, null, null,
+                    x.ListName, x.Checked, null, null, x.Quantity)));
             return headers.Count > limit;
         }
         var startLocal = q.From.ToDateTime(TimeOnly.MinValue); var endLocal = q.To.AddDays(1).ToDateTime(TimeOnly.MinValue);
@@ -112,23 +105,18 @@ public sealed class TelegramAudienceContext(IDomusMindDbContext db, IAssetReader
             throw new TelegramOperationException("date_zone_ambiguous");
         var fromUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(startLocal, scope.TimeZone));
         var untilUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(endLocal, scope.TimeZone));
-        var items = await lists.SelectMany(l => l.Items, (l, i) => new { List = l, Item = i })
-            .Where(x => !x.Item.Checked && (x.Item.DueDate >= q.From && x.Item.DueDate <= q.To
-                || x.Item.DueDate == null && x.Item.Reminder >= fromUtc && x.Item.Reminder < untilUtc
-                || x.Item.DueDate == null && x.Item.Reminder == null && x.Item.Repeat != null))
-            .OrderBy(x => x.List.Id).ThenBy(x => x.Item.Order).Take(limit + 1)
-            .Select(x => new { ListId = x.List.Id, ListName = x.List.Name.Value, Name = x.Item.Name.Value,
-                x.Item.DueDate, x.Item.Reminder, x.Item.Repeat }).ToListAsync(ct);
+        var items = await listsReader.ReadDatedItemsAsync(family.Value, allowed, q.From, q.To, fromUtc, untilUtc,
+            limit + 1, ct);
         foreach (var item in items)
         {
-            if (item.DueDate is { } due) rows.Add(new(item.ListId.Value, "Elemento", item.Name, due, Parent: item.ListName));
+            if (item.DueDate is { } due) rows.Add(new(item.ListId, "Elemento", item.Name, due, Parent: item.ListName));
             else if (item.Reminder is { } reminder)
             {
                 var local = TimeZoneInfo.ConvertTime(reminder, scope.TimeZone);
-                rows.Add(new(item.ListId.Value, "Elemento", item.Name, DateOnly.FromDateTime(local.DateTime), TimeOnly.FromDateTime(local.DateTime), Parent: item.ListName));
+                rows.Add(new(item.ListId, "Elemento", item.Name, DateOnly.FromDateTime(local.DateTime), TimeOnly.FromDateTime(local.DateTime), Parent: item.ListName));
             }
             else foreach (var date in RepeatExpansion.GetFireDates(item.Repeat, q.From, q.To).Distinct())
-                rows.Add(new(item.ListId.Value, "Elemento", item.Name, date, Parent: item.ListName));
+                rows.Add(new(item.ListId, "Elemento", item.Name, date, Parent: item.ListName));
         }
         // A bounded source scan can omit non-firing repeats; preserve a visible truncation signal.
         return items.Count > limit;

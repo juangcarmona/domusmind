@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Lists;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Tests.Features.Lists;
@@ -12,14 +12,14 @@ public sealed class ListProposalReaderTests
     [Fact]
     public async Task Respects_family_and_archive_filter_and_returns_item_defaults()
     {
-        await using var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
+        await using var db = new ListsDbContext(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var family = FamilyId.New();
         var list = SharedList.Create(ListId.New(), family, ListName.Create("Synthetic supplies"),
             ListKind.Create("shopping"), null, null, null, DateTime.UtcNow);
         var item = list.AddItem(ListItemId.New(), ListItemName.Create("Synthetic item"), "3", "note",
             DateTime.UtcNow);
-        db.Lists.Add(list);
+        db.SharedLists.Add(list);
         await db.SaveChangesAsync();
 
         var reader = new ListProposalReader(db);

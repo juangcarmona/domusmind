@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Lists;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Tests.Features.Lists;
@@ -12,14 +12,14 @@ public sealed class AssistantListReaderTests
     [Fact]
     public async Task Reads_active_family_lists_and_checks_item_targets()
     {
-        await using var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
+        await using var db = new ListsDbContext(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var family = FamilyId.New();
         var list = SharedList.Create(ListId.New(), family, ListName.Create("Synthetic supplies"),
             ListKind.Create("Shopping"), null, null, null, DateTime.UtcNow);
         var item = list.AddItem(ListItemId.New(), ListItemName.Create("Synthetic item"), "2", null,
             DateTime.UtcNow);
-        db.Lists.Add(list);
+        db.SharedLists.Add(list);
         await db.SaveChangesAsync();
 
         var reader = new AssistantListReader(db);

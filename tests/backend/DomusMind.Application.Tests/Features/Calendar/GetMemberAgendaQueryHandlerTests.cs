@@ -2,6 +2,7 @@ using DomusMind.Application.Features.Calendar;
 using DomusMind.Application.Features.Calendar.GetMemberAgenda;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Persistence;
@@ -22,7 +23,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         DomusMindDbContext db,
         StubCalendarAuthorizationService? auth = null)
         => new(db, auth ?? new StubCalendarAuthorizationService(),
-            new DomusMind.Application.Features.Lists.TemporalListReader(db));
+            TestLists.Reader(db));
 
     private static SharedList MakeListWithItem(
         FamilyId familyId,
@@ -122,7 +123,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -138,7 +139,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 20));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -157,7 +158,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var familyId = FamilyId.New();
         var reminderTime = new DateTimeOffset(2026, 4, 11, 9, 0, 0, TimeSpan.Zero);
         var list = MakeListWithItem(familyId, "Tasks", "Call dentist", reminder: reminderTime);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -175,7 +176,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -197,7 +198,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Weekly Groceries", "Eggs", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -214,7 +215,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -232,7 +233,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Urgent Milk", dueDate: new DateOnly(2026, 4, 11), importance: true);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -250,7 +251,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var familyId = FamilyId.New();
         var dueDate = new DateOnly(2026, 4, 11);
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: dueDate);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -268,7 +269,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var familyId = FamilyId.New();
         var reminder = new DateTimeOffset(2026, 4, 11, 9, 0, 0, TimeSpan.Zero);
         var list = MakeListWithItem(familyId, "Tasks", "Call dentist", reminder: reminder);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -287,7 +288,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
@@ -307,7 +308,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var familyId = FamilyId.New();
         var list1 = MakeListWithItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 11));
         var list2 = MakeListWithItem(familyId, "Chores", "Vacuum", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().AddRange(list1, list2);
+        TestLists.Add(db, list1, list2);
         await db.SaveChangesAsync();
 
         // Query from the perspective of any member — both household items appear
@@ -326,7 +327,7 @@ public sealed class GetMemberAgendaQueryHandlerTests
         var familyB = FamilyId.New();
         var listA = MakeListWithItem(familyA, "Groceries", "Family A Milk", dueDate: new DateOnly(2026, 4, 11));
         var listB = MakeListWithItem(familyB, "Groceries", "Family B Milk", dueDate: new DateOnly(2026, 4, 11));
-        db.Set<SharedList>().AddRange(listA, listB);
+        TestLists.Add(db, listA, listB);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(

@@ -1,8 +1,7 @@
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Lists;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -40,7 +39,7 @@ internal sealed class TelegramOwlReceiptConfiguration : IEntityTypeConfiguration
 }
 
 public sealed class TelegramOwlReceipts(DomusMindDbContext db, TimeProvider clock, TelegramShoppingAuthority actions,
-    TelegramReadAuthority reads, TelegramProcessIdentity process, ITelegramOwlCoordinator? owl = null)
+    TelegramReadAuthority reads, TelegramProcessIdentity process, IShoppingLists shopping, ITelegramOwlCoordinator? owl = null)
 {
     public bool Enabled => owl is not null;
 
@@ -156,7 +155,6 @@ public sealed class TelegramOwlReceipts(DomusMindDbContext db, TimeProvider cloc
             }
             if (!allowed) return false;
         }
-        return await db.Set<SharedList>().ForHouseholdGroup(FamilyId.From(source.FamilyId)).OfShoppingKind()
-            .AnyAsync(list => list.Id == ListId.From(id) && !list.IsArchived, ct);
+        return (await shopping.FindAsync(new ShoppingListQuery(source.FamilyId, ListId: id, Take: 1), null, ct)).Count > 0;
     }
 }

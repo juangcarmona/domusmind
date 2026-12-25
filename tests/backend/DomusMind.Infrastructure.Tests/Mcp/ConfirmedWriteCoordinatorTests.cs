@@ -2,8 +2,8 @@ using DomusMind.Application.Abstractions.Integrations.Mcp;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Contracts.Lists;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
@@ -39,6 +39,7 @@ public sealed class ConfirmedWriteCoordinatorTests
             null,
             DateTime.UtcNow));
         await db.SaveChangesAsync();
+        await db.SaveListsAsync();
         var coordinator = CreateCoordinator(db, dispatcher, publisher);
         var request = new McpListItemAddRequest(
             userId, householdId, "client", listId, " Milk ", "2L", "whole", " key-1 ", null, "trace");
@@ -133,6 +134,7 @@ public sealed class ConfirmedWriteCoordinatorTests
             null,
             DateTime.UtcNow));
         await db.SaveChangesAsync();
+        await db.SaveListsAsync();
         var coordinator = CreateCoordinator(db, dispatcher, new RecordingPublisher(), clock);
         var request = new McpListItemAddRequest(
             userId, householdId, "client", listId, "Milk", null, null, "key-4", null, "trace");
@@ -158,14 +160,14 @@ public sealed class ConfirmedWriteCoordinatorTests
     {
         return new ConfirmedWriteCoordinator(
             db,
-            dispatcher,
+            new ListWriter(dispatcher),
             new AllowFamilyAuthorization(),
             new ActiveUserRepository(),
             publisher,
             clock ?? TimeProvider.System,
             Options.Create(new McpConfirmedWriteOptions()),
             NullLogger<ConfirmedWriteCoordinator>.Instance,
-            new DomusMind.Application.Features.Lists.ListPresenceReader(db));
+            new ListPresenceReader(db.ListsContext));
     }
 
     private sealed class RecordingDispatcher : ICommandDispatcher
@@ -177,7 +179,7 @@ public sealed class ConfirmedWriteCoordinatorTests
             CancellationToken cancellationToken = default)
         {
             Calls++;
-            var addCommand = (AddItemToListCommand)(object)command;
+            var addCommand = (AddItemToList.Command)(object)command;
             var response = new AddItemToListResponse(
                 Guid.NewGuid(),
                 addCommand.ListId,

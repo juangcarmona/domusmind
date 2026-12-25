@@ -1,3 +1,4 @@
+using DomusMind.Modules.Lists;
 using Microsoft.Extensions.Configuration;
 using DomusMind.Modules.Inbox;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
@@ -80,6 +81,14 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
             await InboxModule.MigrateInboxAsync(inboxProvider, CancellationToken.None);
         var services = new ServiceCollection();
         services.AddApplication();
+        services.AddListsHandlers();
+        services.AddDbContext<DomusMind.Modules.Lists.Persistence.ListsDbContext>(options =>
+        {
+            DomusMind.Modules.Lists.Persistence.ListsPersistence.Configure(options, fixture._connection);
+            options.AddInterceptors(TelegramSharedInterceptors.Shared);
+        });
+        services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
+            DomusMind.Modules.Lists.Persistence.ListsEventCommitParticipant>();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddScoped(_ => new DomusMindDbContext(fixture.Options));
         services.AddDbContext<DomusMind.Modules.HouseholdAssets.Persistence.HouseholdAssetsDbContext>((sp, options) =>

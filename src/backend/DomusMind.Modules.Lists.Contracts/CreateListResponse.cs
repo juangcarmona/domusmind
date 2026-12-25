@@ -1,0 +1,10 @@
+﻿namespace DomusMind.Modules.Lists.Contracts;
+
+public sealed record CreateListResponse(
+    Guid ListId,
+    Guid FamilyId,
+    string Name,
+    string Kind,
+    Guid? AreaId,
+    Guid? LinkedPlanId,
+    DateTime CreatedAtUtc);

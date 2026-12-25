@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Lists;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,12 +15,11 @@ public sealed class SharedListCatalogReaderPostgreSqlTests
     {
         var admin = await Languages.PostgreSqlServer.AdminConnectionStringAsync();
         await using var testDatabase = await MigratedTestDatabase.CreateAsync(admin);
-        await using var db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseNpgsql(testDatabase.ConnectionString).Options);
+        await using var db = new ListsDbContext(ListsPersistence.Options(testDatabase.ConnectionString));
         var family = FamilyId.New();
         var shared = NewList(family, "Shared synthetic list");
         var privateList = NewList(family, "Private synthetic list");
-        db.Lists.AddRange(shared, privateList);
+        db.SharedLists.AddRange(shared, privateList);
         db.Entry(privateList).Property(x => x.Visibility).CurrentValue = ListVisibility.Private;
         await db.SaveChangesAsync();
 

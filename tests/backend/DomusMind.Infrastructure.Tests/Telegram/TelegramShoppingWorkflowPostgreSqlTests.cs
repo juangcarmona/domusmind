@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Lists.AddItemToList;
-using DomusMind.Application.Features.Lists.ToggleListItem;
+using DomusMind.Modules.Lists;
 using DomusMind.Domain.Lists;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Tests.Integrations.Herd;
@@ -153,11 +152,11 @@ public sealed class TelegramShoppingWorkflowPostgreSqlTests
         Assert.Equal(3, pairing.FamilyActionDisclosureRevision);
         Assert.Null(pairing.ShoppingAuthorizerUserId);
 
-        await f.Send(new AddItemToListCommand(list, "turrón", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
+        await f.Send(new AddItemToList.Command(list, "turrón", null, null, f.ManagerPersonId, f.ManagerId, f.FamilyId));
         await Reply(h, "@fixture_bot Marca la leche y el turrón como comprados en la lista navidad", 344);
         var pending = await Accept(h, Press(f, 345, "Marcar comprados"), 345);
         // The ordinary web command wins the race to mark milk before Telegram commits its mixed batch.
-        await f.Send(new ToggleListItemCommand(list, milk.Id.Value, f.ManagerId, Checked: true));
+        await f.Send(new ToggleListItem.Command(list, milk.Id.Value, f.ManagerId, Checked: true));
         Assert.True(await h.Produce(pending));
         await h.Deliver(pending);
         Assert.Equal(2, (await scenario.Items(list)).Count);
