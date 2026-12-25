@@ -155,6 +155,15 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OpenedByMemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OpenedFamilyId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("OpenedToFamily")
                         .HasColumnType("boolean");
 
@@ -165,6 +174,8 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("HomeId");
+
+                    b.HasIndex("OpenedFamilyId");
 
                     b.ToTable("home_assistant_connections", "operation");
                 });

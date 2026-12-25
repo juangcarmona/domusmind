@@ -63,6 +63,34 @@ public sealed class ToolSetTests
     }
 
     [Fact]
+    public async Task Read_home_calls_the_agent_home_read_with_the_work_token_and_names_nobody()
+    {
+        var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,
+            """{"outcome":"Available","reading":{"home":"Main house","room":"Kitchen","kind":"temperature","value":"21","unit":"C","source":"sensor.kitchen_temperature","observedAt":"2027-01-15T08:18:00+00:00","ageSeconds":2520},"reason":null,"homes":null}"""));
+        var tools = new ToolFixture(core, "owl", [ToolNames.ReadHome]);
+
+        var answer = await tools.InvokeAsync(ToolNames.ReadHome, ("room", "Kitchen"), ("kind", "temperature"));
+
+        var call = core.Calls.Should().ContainSingle().Subject;
+        call.Path.Should().Be("/api/agent/home/read");
+        call.Bearer.Should().Be(ToolFixture.WorkToken);
+        using var body = JsonDocument.Parse(call.Body);
+        body.RootElement.EnumerateObject().Select(p => p.Name.ToLowerInvariant()).Should().BeSubsetOf(["room", "kind", "home"], "the tool never names a member, a household or an agent");
+        answer.Should().Contain("21 C").And.Contain("Main house").And.Contain("sensor.kitchen_temperature").And.Contain("42 minutes");
+    }
+
+    [Fact]
+    public async Task Read_home_says_unknown_when_the_home_cannot_be_reached_and_never_guesses()
+    {
+        var core = Core(_ => FakeCore.Json(HttpStatusCode.OK, """{"outcome":"Unavailable","reading":null,"reason":"Unreachable","homes":null}"""));
+        var tools = new ToolFixture(core, "owl", [ToolNames.ReadHome]);
+
+        var answer = await tools.InvokeAsync(ToolNames.ReadHome, ("room", "Home"), ("kind", "presence"));
+
+        answer.Should().Contain("unknown").And.Contain("not nobody");
+    }
+
+    [Fact]
     public async Task Search_knowledge_with_no_passage_says_nothing_was_found_and_never_hints_at_withheld_papers()
     {
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK, """{"meaningAvailable":true,"passages":[]}"""));

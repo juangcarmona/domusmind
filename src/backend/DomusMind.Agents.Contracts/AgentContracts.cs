@@ -34,7 +34,28 @@ public static class ToolNames
 
     /// <summary>Reads and requests changes on the operator's nodes (Operation, BR-MACHINE-CHANGES). No catalogue agent holds it yet, so the Operation agent group refuses every caller.</summary>
     public const string OperateNodes = "operate_nodes";
+
+    /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
+    public const string ReadHome = "read_home";
+
+    /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
+    public const string OfferHomeAction = "offer_home_action";
 }
+
+/// <summary>Request body of <c>read_home</c>: one room and one kind of reading. It names no member, household or home identity; the core derives them.</summary>
+public sealed record HomeReadToolRequest(string Room, string Kind, string? Home);
+
+/// <summary>A home reading with its exact source and age. <paramref name="AgeSeconds"/> is the age when it was read; no age makes it stale.</summary>
+public sealed record HomeReadingDto(string Home, string Room, string Kind, string Value, string? Unit, string Source, DateTimeOffset ObservedAt, long AgeSeconds);
+
+/// <summary><paramref name="Outcome"/> is Available, Ambiguous or Unavailable. <paramref name="Reason"/> says NotAvailable or Unreachable when unavailable.</summary>
+public sealed record HomeReadToolResponse(string Outcome, HomeReadingDto? Reading, string? Reason, IReadOnlyList<string>? Homes);
+
+/// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
+public sealed record HomeActionToolRequest(string Room, string Kind, string Verb, string? Home);
+
+/// <summary><paramref name="Status"/> is Offered, Ambiguous, NotAvailable, SecurityOnlyInWebChats or SecurityOnlyForAdults. An offer carries the code and text the member sees.</summary>
+public sealed record HomeActionToolResponse(string Status, string? Description, string? Code, DateTimeOffset? ExpiresAt);
 
 /// <summary>Request body of <c>search_knowledge</c>: the words to look for. It names no member, agent or scope; the core derives them.</summary>
 public sealed record KnowledgeSearchToolRequest(string Query, int? Limit);

@@ -2,12 +2,12 @@ namespace DomusMind.Agents.Host.Running;
 
 /// <summary>
 /// A skill version is a file shipped with the host: <c>skills/{agent}/{version}.md</c> (ADR-0022 decision 9; there is no
-/// skill store yet). Owl is at version 2 (it delegates), Beaver at version 1. An agent without a file is refused rather
+/// skill store yet). Owl is at version 3 (it delegates and reads homes), Beaver at version 1. An agent without a file is refused rather
 /// than run with empty instructions.
 /// </summary>
 internal sealed class SkillFiles
 {
-    private static readonly Dictionary<string, string> Versions = new(StringComparer.Ordinal) { ["owl"] = "v2", ["beaver"] = "v1" };
+    private static readonly Dictionary<string, string> Versions = new(StringComparer.Ordinal) { ["owl"] = "v3", ["beaver"] = "v1" };
 
     private readonly string root;
 

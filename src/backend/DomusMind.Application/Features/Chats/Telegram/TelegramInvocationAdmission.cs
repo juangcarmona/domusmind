@@ -1,4 +1,5 @@
 using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Modules.Operation.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
@@ -7,7 +8,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, TelegramReadAuthority authority, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, ITelegramShoppingActions? shopping = null,
     TelegramShoppingAuthority? shoppingAuthority = null, TelegramHelp? help = null,
-    TelegramFamilyActionPlanning? familyActions = null, ITelegramOwlCoordinator? owl = null)
+    TelegramFamilyActionPlanning? familyActions = null, ITelegramOwlCoordinator? owl = null, IHomeConversations? homes = null)
 {
     public async Task<TelegramExecutionRecord?> EvaluateAsync(TelegramOriginalText message,
         long botId, long updateId, long epoch, CancellationToken ct)
@@ -70,6 +71,8 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
         }
 
         var question = TelegramQuestion.Parse(message.Text, TimeZoneInfo.Utc, clock.GetUtcNow());
+        if (homes is not null && message.IsMention && TelegramHomeRequest.Parse(message.Text) is not null)
+            return await AdmitHomeAsync(execution, pairing, binding, epoch, now, ct);
         var documentConsent = TelegramDocumentAnswerConsent.CurrentRevision(pairing);
         var documentQuestion = !question.IsAction
             && TelegramGroupDocumentAnswers.IsExplicitQuestion(message.Text, includeAnswers: documentConsent > 0);
@@ -133,6 +136,24 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
             execution.GrantRevision = 0;
             return false;
         }
+    }
+
+    // A home question needs the verified group, a bound member and one current read grant of the pairing. It needs no read
+    // capability: opening the home is the consent for reading it (BR-HOME-ACCESS), which the Operation port rechecks.
+    private async Task<TelegramExecutionRecord?> AdmitHomeAsync(TelegramExecutionRecord execution, TelegramPairingRecord pairing,
+        TelegramIdentityBindingRecord binding, long epoch, DateTime now, CancellationToken ct)
+    {
+        var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
+            .Where(x => x.PairingId == pairing.Id && x.FamilyId == pairing.FamilyId && x.RevokedAtUtc == null
+                && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now) && x.PairingGeneration == pairing.Generation).ToListAsync(ct);
+        var grant = grants.SingleOrDefault(x => x.ExpiresAtUtc == null) ?? grants.SingleOrDefault(x => x.ExpiresAtUtc != null);
+        if (grant is null) return null;
+        var authorized = await authority.AuthorizeAsync(grant.Id, binding.Id, ct);
+        if (authorized is null || authorized.Pairing.Generation != pairing.Generation
+            || authorized.Grant.Revision != grant.Revision || authorized.Pairing.EvidenceEpoch != epoch) return null;
+        execution.GrantId = grant.Id;
+        execution.GrantRevision = grant.Revision;
+        return execution;
     }
 
     public async Task<bool> IsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)

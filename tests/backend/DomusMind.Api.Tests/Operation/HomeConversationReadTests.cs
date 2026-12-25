@@ -2,7 +2,6 @@ using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Domain;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 
 namespace DomusMind.Api.Tests.Operation;
 
@@ -17,7 +16,7 @@ public sealed class HomeConversationReadTests
         new(family ?? FakeMembers.FamilyId, user ?? FakeMembers.AdultUser, channel);
 
     private static HomeConversations Conversations(OperationFixture fixture, SimulatedHomeAssistant home) =>
-        new(fixture.Fresh, home, home, new FakeMembers(), fixture.Time, Options.Create(new HomeActionOptions { ReportAttempts = 1, ReportInterval = TimeSpan.Zero }));
+        new(fixture.Fresh, home, new FakeMembers(), fixture.Time);
 
     private static async Task<HomeAssistantConnection> StoreAsync(OperationFixture fixture, HomeAssistantConnection connection)
     {

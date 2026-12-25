@@ -120,7 +120,6 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         Home = new SimulatedHomeAssistant(Clock);
         services.AddSingleton(Home);
         services.AddSingleton<IHomeReadingAdapter>(Home);
-        services.AddSingleton<IHomeActionAdapter>(Home);
         services.AddDbContext<OperationDbContext>(options => OperationPersistence.Configure(options, _connection));
         services.AddHomeConversations();
         await using var db = new OperationDbContext(OperationPersistence.Options(_connection));

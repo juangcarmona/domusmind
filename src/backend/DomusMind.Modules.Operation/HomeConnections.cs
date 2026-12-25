@@ -57,7 +57,8 @@ internal interface IHomeReadingAdapter
     Task<HomeObservation?> ReadAsync(Guid connectionId, string entityId, CancellationToken cancellationToken);
 }
 internal enum HomeReadStatus { Available, Ambiguous, Unavailable }
-internal sealed record HomeReadResult(HomeReadStatus Status, string? Value = null, string? Unit = null, string? Source = null, DateTimeOffset? ObservedAt = null, TimeSpan? Age = null);
+internal sealed record HomeReadResult(HomeReadStatus Status, string? Value = null, string? Unit = null, string? Source = null, DateTimeOffset? ObservedAt = null, TimeSpan? Age = null,
+    string? HomeName = null, string? Room = null, string? Kind = null, bool Unreachable = false, IReadOnlyList<string>? Homes = null);
 
 internal sealed class HomeReadingService(IEnumerable<HomeConnection> connections, IHomeReadingAdapter adapter)
 {

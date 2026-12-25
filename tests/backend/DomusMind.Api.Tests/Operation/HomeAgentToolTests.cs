@@ -48,7 +48,6 @@ public sealed class HomeAgentToolTests
             services.AddSingleton<IWorkLeases>(new Leases(leaseCurrent));
             services.AddSingleton<SimulatedHomeAssistant>(sp => simulated ?? HomeSeed.Simulated(sp.GetRequiredService<TimeProvider>()));
             services.AddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>());
-            services.AddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>());
         });
         await using var scope = host.App.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();

@@ -45,6 +45,17 @@ internal static class ToolSet
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
                     break;
+                case ToolNames.ReadHome:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("The room, for example Kitchen. Use Home for presence.")] string room,
+                            [Description("The kind of reading, for example temperature, humidity or presence.")] string kind,
+                            [Description("Optional name of the home when the member named one.")] string? home = null,
+                            CancellationToken cancellationToken = default) =>
+                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, room, kind, home, cancellationToken), state)),
+                        ToolNames.ReadHome,
+                        "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
+                    break;
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(
                         async (
@@ -108,6 +119,20 @@ internal static class ToolSet
         }
 
         return text.ToString().TrimEnd();
+    }
+
+    private static string HomeText(ToolCall<HomeReadToolResponse> call)
+    {
+        if (Refusal(call) is { } refusal) return refusal;
+        var result = call.Value!;
+        return result.Outcome switch
+        {
+            "Available" when result.Reading is { } r =>
+                $"{r.Room} {r.Kind}: {r.Value}{(string.IsNullOrEmpty(r.Unit) ? "" : " " + r.Unit)}. Home: {r.Home}. Source: {r.Source}. Reported {r.ObservedAt:u}, {r.AgeSeconds / 60} minutes before this answer.",
+            "Ambiguous" => $"More than one home matches. Ask the member which one: {string.Join(", ", result.Homes ?? [])}.",
+            _ when result.Reason == "Unreachable" => "The home cannot be reached, so the answer is unknown. Presence is unknown, not nobody. Say so.",
+            _ => "That is not available. Say so; do not guess or give another source.",
+        };
     }
 
     private static string DelegatedText(ToolCall<DelegatedWorkResponse> call, string key) =>

@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Domain;
