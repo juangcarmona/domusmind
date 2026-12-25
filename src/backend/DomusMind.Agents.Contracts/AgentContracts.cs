@@ -31,6 +31,9 @@ public static class ToolNames
     public const string SearchKnowledge = "search_knowledge";
     public const string AskSpecialist = "ask_specialist";
     public const string ReadSpecialistResult = "read_specialist_result";
+
+    /// <summary>Reads and requests changes on the operator's nodes (Operation, BR-MACHINE-CHANGES). No catalogue agent holds it yet, so the Operation agent group refuses every caller.</summary>
+    public const string OperateNodes = "operate_nodes";
 }
 
 /// <summary>Request body of <c>search_knowledge</c>: the words to look for. It names no member, agent or scope; the core derives them.</summary>

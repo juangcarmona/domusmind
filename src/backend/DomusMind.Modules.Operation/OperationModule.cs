@@ -1,0 +1,136 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Contracts;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
+
+namespace DomusMind.Modules.Operation;
+
+/// <summary>
+/// Composition entry point of the Operation module (ADR-0023): node registry, grants, requests and observations in the schema
+/// "operation". The only public entry point of the implementation assembly (the EF migration is public only because EF requires it).
+/// </summary>
+public static class OperationModule
+{
+    /// <summary>Registers services, the persistence, and, when configured, the mutual TLS node listener. One call from Program.cs.</summary>
+    public static WebApplicationBuilder AddOperationModule(this WebApplicationBuilder builder)
+    {
+        builder.Services.AddOperationModule(builder.Configuration);
+        builder.Services.AddOperationPersistence(builder.Configuration);
+        var options = OperationOptions.From(builder.Configuration);
+        if (options.NodeEndpoint.Enabled)
+        {
+            builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureOperationNodeEndpoint(options));
+        }
+
+        return builder;
+    }
+
+    /// <summary>Handlers, validators, options, the operator policy and the node boundary. No persistence and no listener.</summary>
+    public static IServiceCollection AddOperationModule(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<OperationOptions>().Bind(configuration.GetSection(OperationOptions.Section));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddAuthorizationBuilder().AddPolicy(OperationPolicies.Operator, policy => policy
+            .RequireAuthenticatedUser()
+            .RequireAssertion(context => context.User.HasClaim("roles", OperationPolicies.OperatorRole)
+                                      || context.User.IsInRole(OperationPolicies.OperatorRole)));
+        services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
+        services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
+
+        services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
+        services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
+        services.AddScoped<ICommandHandler<CreateEnrolmentToken.Command, CreateEnrolmentToken.Response>, CreateEnrolmentToken.Handler>();
+        services.AddScoped<ICommandHandler<DisableNode.Command, Done>, DisableNode.Handler>();
+        services.AddScoped<ICommandHandler<GrantCapability.Command, Done>, GrantCapability.Handler>();
+        services.AddScoped<ICommandHandler<RevokeCapability.Command, Done>, RevokeCapability.Handler>();
+        services.AddScoped<ICommandHandler<RequestReading.Command, RequestReading.Response>, RequestReading.Handler>();
+        services.AddScoped<ICommandHandler<Enrol.Command, Enrol.Response>, Enrol.Handler>();
+        services.AddScoped<ICommandHandler<ClaimRequests.Command, ClaimRequests.Response>, ClaimRequests.Handler>();
+        services.AddScoped<ICommandHandler<ReportResult.Command, Done>, ReportResult.Handler>();
+        services.AddScoped<IValidator<ReportResult.Command>, ReportResult.Validator>();
+        services.AddScoped<IQueryHandler<ProposeChange.Query, ProposeChange.Response>, ProposeChange.Handler>();
+        services.AddScoped<ICommandHandler<ConfirmChange.Command, ConfirmChange.Response>, ConfirmChange.Handler>();
+        services.AddScoped<ICommandHandler<RequestChange.Command, RequestChange.Response>, RequestChange.Handler>();
+        services.AddScoped<IQueryHandler<ListNodes.Query, ListNodes.Response>, ListNodes.Handler>();
+        services.AddScoped<IQueryHandler<ListCapabilities.Query, ListCapabilities.Response>, ListCapabilities.Handler>();
+        return services;
+    }
+
+    /// <summary>Registers the module DbContext (schema "operation").</summary>
+    public static IServiceCollection AddOperationPersistence(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("domusmind");
+        services.AddDbContext<OperationDbContext>(options => OperationPersistence.Configure(options, connectionString));
+        return services;
+    }
+
+    /// <summary>
+    /// Maps the operator group under /api/operation (operator policy), the agent group under /api/agent/operation (work token policy, then the operator agent gate decides from the token subject) and, when the node listener is configured, the node group
+    /// (the host filter narrows it to that listener's port; <see cref="NodeBoundaryMiddleware"/> answers 404 for /node on any other local port, because the Host header is client-supplied).
+    /// </summary>
+    public static IEndpointRouteBuilder MapOperationEndpoints(this IEndpointRouteBuilder routes)
+    {
+        var operatorGroup = routes.MapGroup("/api/operation")
+            .RequireAuthorization(OperationPolicies.Operator)
+            .WithTags("Operation");
+        RegisterNode.MapEndpoint(operatorGroup);
+        CreateEnrolmentToken.MapEndpoint(operatorGroup);
+        DisableNode.MapEndpoint(operatorGroup);
+        GrantCapability.MapEndpoint(operatorGroup);
+        RevokeCapability.MapEndpoint(operatorGroup);
+        ListNodes.MapEndpoint(operatorGroup);
+        ListCapabilities.MapEndpoint(operatorGroup);
+        ConfirmChange.MapEndpoint(operatorGroup);
+
+        // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
+        var agentGroup = routes.MapGroup("/api/agent/operation")
+            .RequireAuthorization(AgentWorkAccess.Policy)
+            .AddEndpointFilter(async (invocation, next) =>
+            {
+                var http = invocation.HttpContext;
+                var gate = http.RequestServices.GetRequiredService<IOperatorAgentGate>();
+                var agent = await gate.OperatorAgentAsync(AgentWorkAccess.SubjectOf(http.User), http.RequestAborted);
+                if (string.IsNullOrWhiteSpace(agent)) return OperatorAgentGateFilter.Refusal();
+
+                OperatorAgentGateFilter.Remember(http, agent);
+                return await next(invocation);
+            })
+            .WithTags("OperationAgent");
+        ListNodes.MapAgentEndpoint(agentGroup);
+        RequestReading.MapAgentEndpoint(agentGroup);
+        ProposeChange.MapAgentEndpoint(agentGroup);
+        RequestChange.MapAgentEndpoint(agentGroup);
+
+        var options = routes.ServiceProvider.GetRequiredService<IOptions<OperationOptions>>().Value;
+        if (options.NodeEndpoint.Enabled)
+        {
+            var nodeGroup = routes.MapGroup(string.Empty)
+                .RequireHost($"*:{options.NodeEndpoint.Port}")
+                .WithTags("OperationNode");
+            Enrol.MapEndpoint(nodeGroup);
+            ClaimRequests.MapEndpoint(nodeGroup);
+            ReportResult.MapEndpoint(nodeGroup);
+        }
+
+        return routes;
+    }
+
+    /// <summary>Applies the module migrations and seeds the closed capability catalogue. Run after the core migrations; the seed is idempotent.</summary>
+    public static async Task MigrateOperationAsync(IServiceProvider services, CancellationToken cancellationToken)
+    {
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+        await db.Database.MigrateAsync(cancellationToken);
+        await CapabilitySeeder.SeedAsync(db, cancellationToken);
+    }
+}

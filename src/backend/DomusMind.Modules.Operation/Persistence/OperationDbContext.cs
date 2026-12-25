@@ -1,0 +1,24 @@
+using DomusMind.Modules.Operation.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Operation.Persistence;
+
+/// <summary>The Operation module DbContext (ADR-0023). It maps only the schema "operation" and keeps its migrations history table there.</summary>
+internal sealed class OperationDbContext(DbContextOptions<OperationDbContext> options) : DbContext(options)
+{
+    public const string Schema = "operation";
+
+    public DbSet<OperationNode> Nodes => Set<OperationNode>();
+    public DbSet<EnrolmentToken> EnrolmentTokens => Set<EnrolmentToken>();
+    public DbSet<Capability> Capabilities => Set<Capability>();
+    public DbSet<NodeGrant> Grants => Set<NodeGrant>();
+    public DbSet<NodeWorkRequest> Requests => Set<NodeWorkRequest>();
+    public DbSet<ChangeConfirmation> Confirmations => Set<ChangeConfirmation>();
+    public DbSet<Observation> Observations => Set<Observation>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.HasDefaultSchema(Schema);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(OperationDbContext).Assembly);
+    }
+}

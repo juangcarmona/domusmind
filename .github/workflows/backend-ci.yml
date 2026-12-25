@@ -8,7 +8,6 @@ on:
   # relevant the job is skipped, and a skipped check run satisfies the
   # requirement.
   pull_request:
-    branches: [main, 'lighthouse/epic-*']
   push:
     branches: [main, 'lighthouse/epic-*', 'lighthouse/verification-*']
   workflow_dispatch:
@@ -67,7 +66,8 @@ jobs:
 
     services:
       postgres:
-        image: postgres:17
+        # pgvector is required by the Knowledge migration (ADR-0021); same major as production.
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_DB: domusmind_tests
           POSTGRES_USER: postgres
