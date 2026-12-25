@@ -1,8 +1,7 @@
 using System.Text;
 using System.Security.Cryptography.X509Certificates;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
-using DomusMind.Infrastructure.Initialization;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -101,7 +100,6 @@ public static class AuthInfrastructureExtensions
         services.AddScoped<IFamilyAccessGranter, FamilyAccessGranter>();
         services.AddScoped<IUserFamilyAccessReader, UserFamilyAccessReader>();
         services.AddScoped<IHouseholdManagers, HouseholdManagerReader>();
-        services.AddScoped<ISystemInitializationState, SystemInitializationRepository>();
 
         return services;
     }

@@ -39,4 +39,5 @@
     <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
   </ItemGroup>
 
+  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /></ItemGroup>
 </Project>

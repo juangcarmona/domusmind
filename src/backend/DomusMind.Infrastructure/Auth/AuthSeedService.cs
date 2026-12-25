@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
+using DomusMind.Modules.Setup.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;

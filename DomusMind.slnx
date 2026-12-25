@@ -13,6 +13,8 @@
     <Project Path="src/backend/DomusMind.Mcp/DomusMind.Mcp.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages/DomusMind.Modules.Languages.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Languages.Contracts/DomusMind.Modules.Languages.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Setup/DomusMind.Modules.Setup.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Setup.Contracts/DomusMind.Modules.Setup.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform/DomusMind.Modules.Platform.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Knowledge/DomusMind.Modules.Knowledge.csproj" />

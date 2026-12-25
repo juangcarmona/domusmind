@@ -10,5 +10,4 @@ Inbox
 Lists
 MealPlanning
 Responsibilities
-Setup
 Tasks

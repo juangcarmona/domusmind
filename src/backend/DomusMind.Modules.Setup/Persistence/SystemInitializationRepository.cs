@@ -1,14 +1,13 @@
-using DomusMind.Application.Abstractions.System;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Setup.Contracts;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Infrastructure.Initialization;
+namespace DomusMind.Modules.Setup.Persistence;
 
-public sealed class SystemInitializationRepository : ISystemInitializationState
+internal sealed class SystemInitializationRepository : ISystemInitializationState
 {
-    private readonly DomusMindDbContext _db;
+    private readonly SetupDbContext _db;
 
-    public SystemInitializationRepository(DomusMindDbContext db)
+    public SystemInitializationRepository(SetupDbContext db)
     {
         _db = db;
     }
