@@ -1,6 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -44,7 +45,7 @@ public static class OperationModule
             .RequireAssertion(context => context.User.HasClaim("roles", OperationPolicies.OperatorRole)
                                       || context.User.IsInRole(OperationPolicies.OperatorRole)));
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
-        services.TryAddSingleton<IOperatorAgentGate, DenyAllOperatorAgentGate>();
+        services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
 
         services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
         services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
@@ -74,7 +75,7 @@ public static class OperationModule
     }
 
     /// <summary>
-    /// Maps the operator group under /api/operation (operator policy), the agent group under /api/agent/operation (operator agent gate) and, when the node listener is configured, the node group
+    /// Maps the operator group under /api/operation (operator policy), the agent group under /api/agent/operation (work token policy, then the operator agent gate decides from the token subject) and, when the node listener is configured, the node group
     /// (the host filter narrows it to that listener's port; <see cref="NodeBoundaryMiddleware"/> answers 404 for /node on any other local port, because the Host header is client-supplied).
     /// </summary>
     public static IEndpointRouteBuilder MapOperationEndpoints(this IEndpointRouteBuilder routes)
@@ -93,8 +94,17 @@ public static class OperationModule
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
         var agentGroup = routes.MapGroup("/api/agent/operation")
-            .AllowAnonymous()
-            .RequireOperatorAgent()
+            .RequireAuthorization(AgentWorkAccess.Policy)
+            .AddEndpointFilter(async (invocation, next) =>
+            {
+                var http = invocation.HttpContext;
+                var gate = http.RequestServices.GetRequiredService<IOperatorAgentGate>();
+                var agent = await gate.OperatorAgentAsync(AgentWorkAccess.SubjectOf(http.User), http.RequestAborted);
+                if (string.IsNullOrWhiteSpace(agent)) return OperatorAgentGateFilter.Refusal();
+
+                OperatorAgentGateFilter.Remember(http, agent);
+                return await next(invocation);
+            })
             .WithTags("OperationAgent");
         ListNodes.MapAgentEndpoint(agentGroup);
         RequestReading.MapAgentEndpoint(agentGroup);
