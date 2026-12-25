@@ -54,7 +54,7 @@ public sealed class ChatsModuleTests
             source.Contains("IDomusMindDbContext", StringComparison.Ordinal)
             || source.Contains("Domain.Family.Family>", StringComparison.Ordinal)
             || source.Contains("DomusMind.Infrastructure", StringComparison.Ordinal));
-        File.ReadAllText(Path.Combine(Module, "ChatAccess.cs")).Should().Contain("IChatHouseholdMembers");
+        File.ReadAllText(Path.Combine(Module, "ChatAccess.cs")).Should().Contain("IHouseholdReader");
     }
 
     [Fact]

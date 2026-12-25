@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Modules.Chats;
@@ -12,9 +13,9 @@ namespace DomusMind.Application.Tests.Chats;
 public sealed class ChatPublicationsTests
 {
     private readonly Guid household = Guid.NewGuid();
-    private readonly ChatHouseholdMember alex = new(Guid.NewGuid(), Guid.NewGuid(), "Alex", true);
-    private readonly ChatHouseholdMember sam = new(Guid.NewGuid(), Guid.NewGuid(), "Sam", true);
-    private readonly ChatHouseholdMember child = new(Guid.NewGuid(), null, "Robin", false);
+    private readonly HouseholdMember alex = new(Guid.NewGuid(), "Alex", "Alex", Guid.NewGuid(), "Adult", true);
+    private readonly HouseholdMember sam = new(Guid.NewGuid(), "Sam", "Sam", Guid.NewGuid(), "Adult", true);
+    private readonly HouseholdMember child = new(Guid.NewGuid(), "Robin", "Robin", null, "Child", false);
 
     private (ChatPublications Service, ChatsDbContext Db) Create()
     {
@@ -22,7 +23,7 @@ public sealed class ChatPublicationsTests
         return (new ChatPublications(db, new SavingWriter(db), new Roster(household, alex, sam, child)), db);
     }
 
-    private AgentNotice Notice(ChatHouseholdMember to, string key = "k1", string text = "The dentist moved to Monday.") =>
+    private AgentNotice Notice(HouseholdMember to, string key = "k1", string text = "The dentist moved to Monday.") =>
         new(household, to.AuthUserId!.Value, "Owl", key, text);
 
     [Fact]
@@ -121,10 +122,17 @@ public sealed class ChatPublicationsTests
         thread.Participants.Any(x => x.MemberId == sam.Id).Should().BeFalse();
     }
 
-    private sealed class Roster(Guid householdId, params ChatHouseholdMember[] members) : IChatHouseholdMembers
+    private sealed class Roster(Guid householdId, params HouseholdMember[] members) : IHouseholdReader
     {
-        public Task<IReadOnlyList<ChatHouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<ChatHouseholdMember>?>(familyId == householdId ? members : null);
+        public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == householdId ? members : null);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     /// <summary>Commits the aggregates the way the host's event log writer does through the Chats commit participant.</summary>
