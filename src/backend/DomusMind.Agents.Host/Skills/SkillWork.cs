@@ -32,11 +32,12 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
     {
         var content = input.Content ?? string.Empty;
         // A replay of the same work (the notice could not be written the first time) resumes the version it stored instead of storing another.
-        var version = await store.FindOpenAsync(input.Skill, SkillStore.DigestOf(content), cancellationToken);
+        var proposer = new Actor(input.ActorKind, input.ActorId);
+        var version = await store.FindOpenAsync(input.Skill, SkillStore.DigestOf(content), proposer, cancellationToken);
         if (version is null)
         {
             var stored = await store.ProposeAsync(
-                input.Skill, input.Format ?? string.Empty, content, input.Summary ?? string.Empty, new Actor(input.ActorKind, input.ActorId), cancellationToken);
+                input.Skill, input.Format ?? string.Empty, content, input.Summary ?? string.Empty, proposer, cancellationToken);
             if (!stored.Stored) return Refused(stored.Refusal!);
             version = stored.Version!;
         }
@@ -62,15 +63,14 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
             switch (ActivationPolicy.Decide(evaluation, input.AutoActivation))
             {
                 case ActivationDecision.Reject:
-                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Rejected, VerifierActor, cancellationToken);
+                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Rejected, VerifierActor, cancellationToken: cancellationToken);
                     return SkillWorkOutcomes.Rejected;
                 case ActivationDecision.Activate:
-                    if (await IsStaleAsync(evaluation, version.Skill, cancellationToken)) return Refused("stale");
-                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Active, VerifierActor, cancellationToken);
+                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Active, VerifierActor, evaluation.ActiveVersionId, cancellationToken);
                     await notices.WriteAsync(workToken, itemId, NoticeFor(OperatorNoticeKinds.SkillAutoActivated, version, evaluation), cancellationToken);
                     return SkillWorkOutcomes.Activated;
                 default:
-                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Waiting, VerifierActor, cancellationToken);
+                    await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Waiting, VerifierActor, cancellationToken: cancellationToken);
                     return await WaitAsync(version, evaluation, workToken, itemId, cancellationToken);
             }
         }
@@ -104,22 +104,23 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         var version = await store.GetVersionAsync(versionId, cancellationToken);
         if (version is null || !string.Equals(version.Skill, input.Skill, StringComparison.Ordinal)) return Refused(SkillTransitionCodes.UnknownVersion);
         if (!string.Equals(version.Sha256, input.Digest, StringComparison.Ordinal)) return Refused(SkillTransitionCodes.DigestMismatch);
-        if (version.State is not (SkillStates.Proposed or SkillStates.Waiting)) return Refused(SkillTransitionCodes.IllegalMove);
+        // LC-AGENT-SKILL: APPROVE moves a version from WAITING only; a reject may also end a proposal that never reached a person.
+        var allowed = input.Action == SkillActions.Approve ? version.State == SkillStates.Waiting : version.State is SkillStates.Proposed or SkillStates.Waiting;
+        if (!allowed) return Refused(SkillTransitionCodes.IllegalMove);
 
         var actor = new Actor(input.ActorKind, input.ActorId);
         try
         {
             if (input.Action == SkillActions.Reject)
             {
-                await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Rejected, actor, cancellationToken);
+                await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Rejected, actor, cancellationToken: cancellationToken);
                 return SkillWorkOutcomes.Applied;
             }
 
             var evaluation = await EvaluationOfAsync(version, cancellationToken);
             if (evaluation is null) return Refused("not_evaluated");
             if (ActivationPolicy.Decide(evaluation, autoActivationOn: false) == ActivationDecision.Reject) return Refused("not_passing");
-            if (await IsStaleAsync(evaluation, version.Skill, cancellationToken)) return Refused("stale");
-            await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Active, actor, cancellationToken);
+            await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Active, actor, evaluation.ActiveVersionId, cancellationToken);
             return SkillWorkOutcomes.Applied;
         }
         catch (SkillTransitionException ex)
@@ -144,7 +145,7 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         try
         {
             if ((await store.GetActiveAsync(target.Skill, cancellationToken)).Number <= target.Number) return Refused("not_earlier");
-            await store.TransitionAsync(target.Id, target.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken);
+            await store.TransitionAsync(target.Id, target.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken: cancellationToken);
             return SkillWorkOutcomes.Applied;
         }
         catch (SkillUnavailableException)
@@ -185,15 +186,17 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
 
         try
         {
-            await store.TransitionAsync(previous.Id, previous.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken);
+            await store.TransitionAsync(previous.Id, previous.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken: cancellationToken);
         }
         catch (SkillTransitionException ex)
         {
             return Refused(ex.Code);
         }
 
+        // The reach of the rolled-back version as it was evaluated; Wide when no evaluation is stored.
+        var reach = (await EvaluationOfAsync(current, cancellationToken))?.Reach ?? ReachLevel.Wide;
         await notices.WriteAsync(workToken, itemId,
-            new OperatorNoticeRequest(OperatorNoticeKinds.SkillRolledBack, current.Id, current.Sha256, nameof(ReachLevel.Wide), [SkillWorkReasons.WorseCase]), cancellationToken);
+            new OperatorNoticeRequest(OperatorNoticeKinds.SkillRolledBack, current.Id, current.Sha256, reach.ToString(), [SkillWorkReasons.WorseCase]), cancellationToken);
         return SkillWorkOutcomes.RolledBack;
     }
 
@@ -208,19 +211,6 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
 
     private Task<SkillEvaluationView?> EvaluationOfAsync(SkillVersionView version, CancellationToken cancellationToken) =>
         verifier.GetEvaluationAsync(version.Id, version.Sha256, cancellationToken);
-
-    /// <summary>An evaluation is stale when the version it compared with is no longer the active one.</summary>
-    private async Task<bool> IsStaleAsync(SkillEvaluationView evaluation, string skill, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return (await store.GetActiveAsync(skill, cancellationToken)).Id != evaluation.ActiveVersionId;
-        }
-        catch (SkillUnavailableException)
-        {
-            return true;
-        }
-    }
 
     private static OperatorNoticeRequest NoticeFor(string kind, SkillVersionView version, SkillEvaluationView evaluation) =>
         new(kind, version.Id, version.Sha256, evaluation.Reach.ToString(), evaluation.ReachReasons);

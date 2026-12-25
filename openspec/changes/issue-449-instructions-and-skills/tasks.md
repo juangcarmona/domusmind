@@ -24,7 +24,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 ## 4. Rollback and post-activation check
 
 - [x] 4.1 Red: rollback restores the earlier stored content, retires the current one, keeps events, tool grants and budget unchanged; rollback by a non-operator refused; post-activation re-check finding a worse case returns to the earlier version and notifies the operator; at most one active after each step.
-- [x] 4.2 Green: rollback transition, `skill_decision` rollback kind, post-activation check job, notice.
+- [x] 4.2a Green: rollback transition, `skill_decision` rollback kind, notice.
+- [ ] 4.2b Post-activation check job: the `check` action exists and is tested, but nothing enqueues it (G2), and it reruns the same named cases the version just passed, so it cannot detect "worse in practice" (G7). Not met.
 
 ## 5. End to end, family versus development separation, documentation, evidence and validation
 

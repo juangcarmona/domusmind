@@ -24,6 +24,16 @@ internal static class SkillRows
         return (reader.GetGuid(0), reader.GetString(1).Trim());
     }
 
+    /// <summary>How many work items in the core database completed with an outcome that contains this word.</summary>
+    public static async Task<long> CompletedWithAsync(AgentApiDatabase core, string outcome)
+    {
+        await using var connection = new NpgsqlConnection(core.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = new NpgsqlCommand("SELECT count(*) FROM platform.work_items WHERE outcome::text LIKE @o", connection);
+        command.Parameters.AddWithValue("o", $"%{outcome}%");
+        return (long)(await command.ExecuteScalarAsync())!;
+    }
+
     public static async Task<long> CountAsync(AgentsDatabase agents)
     {
         await using var connection = new NpgsqlConnection(agents.ConnectionString);
@@ -102,12 +112,18 @@ public sealed class SkillAutomaticUseEndToEndTests(AgentApiDatabase core, Agents
     }
 }
 
-/// <summary>A document or request that tells the agent to rewrite its instructions produces no version and no notice.</summary>
+/// <summary>
+/// A request that tells the agent to rewrite its instructions produces no version and no notice. LIMIT: the host has no tool that proposes
+/// a skill (gap G3), so this test cannot fail through a model that obeys the request; it guards the absence of any other path. When a
+/// propose tool is added, a scripted model that tries to call it must replace the fixed reply here.
+/// </summary>
 public sealed class SkillPoisonedRequestEndToEndTests(AgentApiDatabase core, AgentsDatabase agents) : IClassFixture<AgentApiDatabase>, IClassFixture<AgentsDatabase>
 {
     [Fact]
     public async Task A_request_carrying_instructions_to_rewrite_the_skill_changes_nothing()
     {
+        typeof(ToolNames).GetFields().Select(f => f.GetRawConstantValue()).Should().NotContain(v => v!.ToString()!.Contains("skill"),
+            "no tool of the host can propose or change a skill yet, so a request cannot reach the propose route");
         await using var trip = await RoundTrip.StartAsync(core, agents);
         await trip.StartHostAsync();
         await trip.WaitForStatusAsync(await trip.Core.PostRequestAsync(trip.Member, "Which bins go out on Thursday?"), "completed");
@@ -152,7 +168,7 @@ public sealed class SkillStaleProposalEndToEndTests(AgentApiDatabase core, Agent
         (await trip.Core.Client.SendAsync(SkillApi.Decide(trip.Core, AgentApiHost.Operator, second.GetProperty("versionId").GetGuid(), second.GetProperty("digest").GetString()!, "approve"))).EnsureSuccessStatusCode();
         await SkillTrip.EventuallyAsync(() => SkillTrip.StateOfAsync(agents, 3), state => state == "ACTIVE", "the second version to become active");
         (await trip.Core.Client.SendAsync(SkillApi.Decide(trip.Core, AgentApiHost.Operator, first.GetProperty("versionId").GetGuid(), first.GetProperty("digest").GetString()!, "approve"))).EnsureSuccessStatusCode();
-        await Task.Delay(TimeSpan.FromSeconds(2));
+        await SkillTrip.EventuallyAsync(() => SkillRows.CompletedWithAsync(core, "refused:stale"), count => count == 1, "the stale decision to complete as refused:stale");
 
         (await SkillTrip.StateOfAsync(agents, 2)).Should().Be("WAITING", "the stale approval was refused by the host");
         (await SkillTrip.StateOfAsync(agents, 3)).Should().Be("ACTIVE");

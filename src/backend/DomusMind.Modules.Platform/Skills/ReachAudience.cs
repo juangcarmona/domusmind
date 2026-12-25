@@ -3,7 +3,7 @@ namespace DomusMind.Modules.Platform.Skills;
 /// <summary>
 /// Who may decide a waiting version. A household manager may when the verifier's reach shows only the family is affected; a change
 /// to a tool, a grant, a limit, the cases, the verifier or the policy is platform business and needs the operator (BR-SKILL-ACTIVATION).
-/// The core decides from the reach codes; the host cannot name the audience.
+/// The core maps the reach codes to an audience; the host cannot name the audience but chooses the codes, and a notice with no codes is family business (gap G12).
 /// </summary>
 internal static class ReachAudience
 {

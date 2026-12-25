@@ -261,10 +261,43 @@ public sealed class SkillWorkTests(AgentsDatabase database) : IClassFixture<Agen
         await using var s = await StartAsync();
         var stored = (await s.Host.Store.ProposeAsync(s.Skill, SkillFormats.Markdown, SmallImprovement, "Clearer wording", new Actor("agent", s.Skill))).Version!;
 
+        var fromProposed = await s.DecideAsync(SkillActions.Approve, stored.Id, stored.Sha256);
+        await s.Host.Store.TransitionAsync(stored.Id, stored.Sha256, SkillStates.Waiting, new Actor("verifier", "skill-verifier"));
         var outcome = await s.DecideAsync(SkillActions.Approve, stored.Id, stored.Sha256);
 
+        fromProposed.Should().Be(SkillWorkOutcomes.RefusedPrefix + "illegal_move", "LC-AGENT-SKILL approves from WAITING only");
         outcome.Should().Be(SkillWorkOutcomes.RefusedPrefix + "not_evaluated");
-        (await s.VersionAsync(2)).State.Should().Be(SkillStates.Proposed);
+        (await s.VersionAsync(2)).State.Should().Be(SkillStates.Waiting);
+    }
+
+    [Fact]
+    public async Task Two_decisions_evaluated_against_the_same_active_version_cannot_both_activate()
+    {
+        await using var s = await StartAsync();
+        await s.ProposeAsync(SmallImprovement);
+        var active = await s.Host.Store.GetActiveAsync(s.Skill);
+        var other = (await s.Host.Store.ProposeAsync(s.Skill, SkillFormats.Markdown, SmallImprovement + "\n- Offer a summary first.\n", "Another wording", new Actor("agent", s.Skill))).Version!;
+        await s.Host.Store.TransitionAsync(other.Id, other.Sha256, SkillStates.Waiting, new Actor("verifier", "skill-verifier"));
+        var operatorActor = new Actor("operator", "operator-1");
+        var winner = await s.Host.Store.GetVersionAsync((await s.VersionAsync(2)).Id);
+
+        await s.Host.Store.TransitionAsync(winner!.Id, winner.Sha256, SkillStates.Active, operatorActor, active.Id);
+        var late = await Assert.ThrowsAsync<SkillTransitionException>(() =>
+            s.Host.Store.TransitionAsync(other.Id, other.Sha256, SkillStates.Active, operatorActor, active.Id));
+
+        late.Code.Should().Be(SkillTransitionCodes.Stale);
+        (await s.Host.Store.GetActiveAsync(s.Skill)).Id.Should().Be(winner.Id);
+    }
+
+    [Fact]
+    public async Task A_proposal_equal_to_a_version_a_person_activated_is_stored_as_a_new_version_not_resumed()
+    {
+        await using var s = await StartAsync();
+        var seeded = await s.Host.Store.GetActiveAsync(s.Skill);
+
+        await s.ProposeAsync(seeded.Content);
+
+        (await s.VersionAsync(2)).Id.Should().NotBe(seeded.Id, "the seeded version is never matched by a replay check");
     }
 
     [Fact]

@@ -75,6 +75,7 @@ internal static class SkillTransitionCodes
     public const string UnknownVersion = "unknown_version";
     public const string DigestMismatch = "digest_mismatch";
     public const string IllegalMove = "illegal_move";
+    public const string Stale = "stale";
 }
 
 internal static class SkillLimits

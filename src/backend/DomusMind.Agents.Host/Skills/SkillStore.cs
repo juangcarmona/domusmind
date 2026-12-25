@@ -53,12 +53,21 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? null : ToView(row);
     }
 
-    /// <summary>The proposed, waiting or active version of this skill with exactly this digest, or null. A replayed proposal resumes it instead of storing another.</summary>
-    public async Task<SkillVersionView?> FindOpenAsync(string skill, string sha256, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// The version a replayed proposal already stored: same skill, same digest, same proposer, still proposed or waiting, or active
+    /// because the verifier itself activated it. A version a person approved, a rollback restored or the repository seeded is never
+    /// matched, so an equal text proposed later is stored as a new version.
+    /// </summary>
+    public async Task<SkillVersionView?> FindOpenAsync(string skill, string sha256, Actor proposer, CancellationToken cancellationToken = default)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var row = await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().SkillVersions.AsNoTracking()
-            .Where(v => v.Skill == skill && v.Sha256 == sha256 && (v.State == SkillStates.Proposed || v.State == SkillStates.Waiting || v.State == SkillStates.Active))
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        var verifier = SkillWork.VerifierActor;
+        var row = await db.SkillVersions.AsNoTracking()
+            .Where(v => v.Skill == skill && v.Sha256 == sha256 && v.ProposerKind == proposer.Kind && v.ProposerId == proposer.Id
+                && (v.State == SkillStates.Proposed || v.State == SkillStates.Waiting
+                    || (v.State == SkillStates.Active && !db.SkillEvents.Any(e => e.VersionId == v.Id && e.ToState == SkillStates.Active
+                        && (e.ActorKind != verifier.Kind || e.ActorId != verifier.Id)))))
             .OrderBy(v => v.Number).FirstOrDefaultAsync(cancellationToken);
         return row is null ? null : ToView(row);
     }
@@ -94,9 +103,12 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
     /// <summary>
     /// Moves one version along the lifecycle. The caller names the exact digest it reviewed; a different digest, an unknown
     /// version or a move outside the lifecycle is refused and nothing changes. Activation retires the current active
-    /// version and moves the pointer in the same transaction.
+    /// version and moves the pointer in the same transaction. When <paramref name="requireActiveVersionId"/> is given, an activation is
+    /// refused as stale under the row lock unless that version is still the active one, so two decisions evaluated against the same
+    /// version cannot both apply.
     /// </summary>
-    public async Task<SkillVersionView> TransitionAsync(Guid versionId, string expectedSha256, string to, Actor actor, CancellationToken cancellationToken = default)
+    public async Task<SkillVersionView> TransitionAsync(
+        Guid versionId, string expectedSha256, string to, Actor actor, Guid? requireActiveVersionId = null, CancellationToken cancellationToken = default)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
@@ -110,6 +122,9 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             throw new SkillTransitionException(SkillTransitionCodes.DigestMismatch, "The digest is not the digest of the stored version.");
         if (!SkillLifecycle.CanMove(version.State, to))
             throw new SkillTransitionException(SkillTransitionCodes.IllegalMove, $"A version in {version.State} cannot move to {to}.");
+
+        if (to == SkillStates.Active && requireActiveVersionId is { } required && skill.ActiveVersionId != required)
+            throw new SkillTransitionException(SkillTransitionCodes.Stale, "The version this change was evaluated against is no longer the active one.");
 
         if (to == SkillStates.Active && skill.ActiveVersionId is { } currentId && await db.SkillVersions.SingleAsync(v => v.Id == currentId, cancellationToken) is { } current)
         {

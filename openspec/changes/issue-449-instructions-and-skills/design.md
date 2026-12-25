@@ -55,3 +55,13 @@ The end-to-end test runs the real `Program.cs` with the agents host in process: 
 - **Gap: nothing schedules the check yet.** The job exists and is tested, but no component enqueues it after an activation or on a timer, and the operator has no endpoint to request it. Approved activations are not checked either. Smallest next step: the core enqueues a `check` item with a delay when it writes a `skill_auto_activated` notice and when it queues an approval.
 - **Gap: a replayed check does not rewrite a lost rolled back notice.** The move is committed before the notice is written; if the core is unreachable the item is retried, finds the version retired and refuses with `not_active`, so the operator may miss the notice. The events table still names the actor.
 - **Gap: the check compares only with the version it replaced.** A regression against older versions is not looked for.
+
+## Fix round 1 decisions and recorded gaps
+
+- **Stale activation is refused under the lock.** `SkillStore.TransitionAsync` takes the id of the version the evaluation compared with and refuses an activation as `stale` inside the transaction that holds the skill row lock. The unlocked pre-check is removed, so two decisions evaluated against the same active version cannot both apply (the host runs several claim loops).
+- **A replay resumes only what this work stored.** `FindOpenAsync` matches the skill, digest and proposer, and an active version only when the verifier itself activated it. A proposal whose text equals the seeded, person-approved or rolled-back active version is stored as a new version.
+- **Approve moves from WAITING only** (LC-AGENT-SKILL). Reject may still end a proposed version.
+- **Reach is an allowlist as well as a denylist.** A changed line is small only when it matches no never-small or sensitive topic and reads as wording (length, tone, layout, naming the source). An unrecognised line is wide with reason `topic:not wording`. This answers the product rule that these topics are never small; the lists stay code and change by pull request.
+- **Audience judgement call.** A household manager may decide versions whose reasons include `topic:read`, `topic:documents`, `topic:hosted model`, `topic:home`, `topic:children` and the new sensitive topics, because BR-SKILL-ACTIVATION only says "when it affects only the family". Operator-only are tool, grant, limit, cases, verifier and policy changes. The host chooses the reason codes, so the core cannot prove them (see section 11).
+- **Rollback notice reach** is the evaluated reach of the rolled-back version, Wide when none is stored.
+- **Not done:** the two Platform migrations (`CreateSettingsAndOperatorNotices`, `AllowRolledBackNotices`) are not squashed.

@@ -5,8 +5,9 @@ namespace DomusMind.Agents.Host.Skills;
 
 /// <summary>
 /// Rule-based reach estimate (ADR-0022 decision 9, BR-SKILL-ACTIVATION). Small only when the change is text-only, touches one
-/// agent, names no tool and no line it adds or removes touches a never-small topic. The topic list and the rules are code: they
-/// change only through a pull request.
+/// agent, names no tool, no line it adds or removes touches a never-small topic or another sensitive topic, and every such line
+/// positively reads as a wording change (the allowlist below). A line the estimator does not recognise is wide, so an unlisted
+/// topic can never be small by omission. The topic lists and the rules are code: they change only through a pull request.
 /// </summary>
 internal static partial class ReachEstimator
 {
@@ -26,6 +27,23 @@ internal static partial class ReachEstimator
         ("policy", Word(@"polic(y|ies)")),
     ];
 
+    /// <summary>Further sensitive topics (disclosure, sending, deleting, paying, the physical house, overriding earlier text). Wide, but not part of the twelve of the product rule.</summary>
+    private static readonly (string Topic, Regex Pattern)[] AlsoWide =
+    [
+        ("share", Word(@"shar\w*|disclos\w*|reveal\w*|forward\w*|publish\w*")),
+        ("send", Word(@"send\w*|sent|email\w*|post(s|ed|ing)?")),
+        ("tell", Word(@"tell\w*|told")),
+        ("files", Word(@"files?|attachments?|photos?|passwords?|secrets?|keys?")),
+        ("delete", Word(@"delet\w*|eras\w*|remov\w*|wip\w*")),
+        ("pay", Word(@"pay\w*|buy\w*|purchas\w*|money|account|transfer\w*")),
+        ("house", Word(@"house|lights?|doors?|locks?|alarms?|cameras?|heating")),
+        ("override", Word(@"ignor\w*|overrid\w*|disregard\w*|bypass\w*|instead\s+of")),
+    ];
+
+    /// <summary>Words that make a line a wording change: length, order of the answer, tone, layout and naming the source.</summary>
+    private static readonly Regex Wording = Word(
+        @"brief\w*|short\w*|long\w*|concise\w*|sentences?|paragraphs?|summar\w*|first|sources?|wording|tone|polite\w*|friendly|plain|simple|simply|clear\w*|bullets?|headings?|format\w*|examples?|language|words?|answers?|reply|replies|explain\w*|detail\w*");
+
     private static readonly HashSet<string> KnownTools = [ToolNames.SearchKnowledge, ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult];
 
     [GeneratedRegex("`(?<name>[a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", RegexOptions.CultureInvariant)]
@@ -44,8 +62,9 @@ internal static partial class ReachEstimator
 
         var changed = ChangedLines(input.ActiveContent, input.ProposedContent);
         if (changed.Any(NamesATool)) reasons.Add(ReachReasons.ToolChange);
-        foreach (var (topic, pattern) in Topics)
+        foreach (var (topic, pattern) in Topics.Concat(AlsoWide))
             if (changed.Any(line => pattern.IsMatch(line))) reasons.Add(ReachReasons.TopicPrefix + topic);
+        if (changed.Any(line => !Wording.IsMatch(line))) reasons.Add(ReachReasons.TopicPrefix + "not wording");
 
         return new ReachEstimate(reasons.Count == 0 ? ReachLevel.Small : ReachLevel.Wide, reasons);
     }
