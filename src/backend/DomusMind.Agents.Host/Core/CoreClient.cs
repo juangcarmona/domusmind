@@ -76,6 +76,9 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<LeaseCall> FailAsync(string workToken, Guid itemId, string code, bool retryable, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/fail", JsonContent.Create(new FailWorkRequest(code, retryable)), cancellationToken);
 
+    public Task<LeaseCall> WriteOperatorNoticeAsync(string workToken, Guid itemId, OperatorNoticeRequest notice, CancellationToken cancellationToken) =>
+        SendAsync(workToken, $"api/agent/work/{itemId}/operator-notices", JsonContent.Create(notice), cancellationToken);
+
     public Task<ToolCall<KnowledgeSearchToolResponse>> SearchKnowledgeAsync(string workToken, string query, CancellationToken cancellationToken) =>
         ToolAsync<KnowledgeSearchToolResponse>(
             HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);

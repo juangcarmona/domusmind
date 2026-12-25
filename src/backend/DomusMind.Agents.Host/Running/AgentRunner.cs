@@ -3,6 +3,7 @@ using System.ClientModel.Primitives;
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Core;
+using DomusMind.Agents.Host.Skills;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
@@ -26,7 +27,7 @@ internal abstract record RunOutcome
 /// endpoint is the core's <c>/v1</c> and whose key is the work token (ADR-0022, ADR-0028): the host never holds a model key
 /// and never reaches a model except through the core. The tools are built from the claim's allowed tool names.
 /// </summary>
-internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory factory, IOptions<CoreConnectionOptions> core, IOptions<AgentsHostOptions> host, SkillFiles skills)
+internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory factory, IOptions<CoreConnectionOptions> core, IOptions<AgentsHostOptions> host, SkillStore skills)
 {
     public async Task<RunOutcome> RunAsync(ClaimWorkResponse claim, CancellationToken cancellationToken)
     {
@@ -35,7 +36,7 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             var text = JsonDocument.Parse(claim.Item.Input).RootElement.GetProperty("text").GetString() ?? string.Empty;
             using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var state = new RunState(run);
-            var agent = Build(claim, state);
+            var agent = await BuildAsync(claim, state, cancellationToken);
             AgentResponse response;
             try
             {
@@ -67,13 +68,15 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // A missing skill file, an invalid agent name, an input without text or any other framework failure ends the run with a code the member can read.
+            // A skill without an active version, an invalid agent name, an input without text or any other framework failure ends the run with a code the member can read.
             return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         }
     }
 
-    private AIAgent Build(ClaimWorkResponse claim, RunState state)
+    private async Task<AIAgent> BuildAsync(ClaimWorkResponse claim, RunState state, CancellationToken cancellationToken)
     {
+        // The active stored version is read once, here: a run keeps the version it started with.
+        var skill = await skills.GetActiveAsync(claim.Item.Agent, cancellationToken);
         var options = new OpenAIClientOptions
         {
             Endpoint = new Uri(new Uri(core.Value.BaseUrl.TrimEnd('/') + "/"), "v1/"),
@@ -87,7 +90,7 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             .UseOpenTelemetry(sourceName: AgentsHostApp.SourceName, configure: telemetry => telemetry.EnableSensitiveData = false)
             .Build();
         var tools = ToolSet.Build(claim, coreClient, host.Value, state);
-        return new ChatClientAgent(chat, instructions: skills.Read(claim.Item.Agent), name: claim.Item.Agent, tools: [.. tools]);
+        return new ChatClientAgent(chat, instructions: skill.Content, name: claim.Item.Agent, tools: [.. tools]);
     }
 
     /// <summary>The code in the gateway's JSON error body, or null when the body is missing or is not the gateway's (a proxy, an overloaded core).</summary>

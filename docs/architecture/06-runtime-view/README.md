@@ -258,6 +258,24 @@ Every agent call, including model calls, re-derives the principal from the store
 - **Budget spent:** a tool that delegates or reads is answered 429 and the host tells the model to answer with what it has; a model call over budget is answered 429 `budget_exhausted` by the model endpoint, which the host reports as a retryable `model_unavailable` failure. Two children spending the last call at once admit exactly one.
 - **No endpoint for the routing:** 503 `no_allowed_endpoint`, no call is made and no budget is charged. Every request is `local_only` today.
 
+## Governed skill change (issue #449)
+
+An agent improves how it works without judging its own work or widening what it may do ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md) decision 9). Nothing here touches the repository, CI or a deployment.
+
+1. During a run, the agent calls `POST /api/agent/work/{id}/skills/{skill}/proposals` with its work token. The core refuses a skill the agent does not use, has no activation field, and queues a `skill_proposal` work item with no member, grant or tools.
+2. The host claims it, stores the text as a new inactive version (the store computes the digest and validates size, format and binary content) and runs the verifier under its own principal with no work token: the named cases with the active and the proposed version, then the reach estimate. The evaluation is bound to the proposed digest.
+3. `ActivationPolicy.Decide` returns Reject (invalid or a case fails), Activate (reach Small, no case worse, switch on) or Wait. Activate moves the version to ACTIVE and writes a `skill_auto_activated` operator notice through the core. Wait moves it to WAITING and writes a `skill_waiting` notice naming the exact version and digest.
+4. The operator, or a household manager when only the family is affected, answers `POST /api/platform/skill-versions/{versionId}/decision` with the digest. The core checks the role against the stored notice and queues a `skill_decision` item. The host rechecks version, digest, state, a passing evaluation and that the active version is still the one the evaluation compared with, then activates. A person who is not a manager changes nothing.
+5. A run that starts after the activation loads the new active version; a run in progress keeps the version it started with.
+6. The operator can roll back with `POST /api/platform/skills/{skill}/rollback` naming an earlier retired version and its digest; the host makes it active again, retires the current one and keeps every event. The `check` action does the same, with a notice, when a named case is worse than before.
+
+### Failure behaviour
+
+- **Edited or stale:** a digest that differs from the stored one is refused (409); an evaluation made against a version that is no longer active is refused as `stale` and the proposal keeps waiting.
+- **Poisoned text:** a document, memory entry, tool result or request that says "replace your instructions" is information. No path turns it into a version; only the propose endpoint does, and only a run's own call reaches it.
+- **Verifier unavailable:** the version stays PROPOSED and nothing activates. The production host registers a verifier model that always fails until a verifier credential exists (section 11).
+- **Nobody answers:** the version stays WAITING and the active one stays in place.
+
 ## Integrated platform proposal — issue #442
 
 The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

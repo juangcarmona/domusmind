@@ -7,6 +7,7 @@ using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,7 @@ public static class PlatformModule
         services.AddSingleton<WorkLongPoll>();
         services.AddHostedService<WorkReaper>();
         services.AddAgentApi(configuration);
+        services.AddSkillGovernance(configuration);
         services.AddRequestHandlers();
         return services;
     }
@@ -52,6 +54,12 @@ public static class PlatformModule
         FailWork.MapEndpoint(routes);
         DelegateWork.MapEndpoint(routes);
         ReadChildResult.MapEndpoint(routes);
+        ProposeSkillVersion.MapEndpoint(routes);
+        WriteOperatorNotice.MapEndpoint(routes);
+        DecideSkillVersion.MapEndpoint(routes);
+        RollbackSkillVersion.MapEndpoint(routes);
+        SetAutoActivation.MapEndpoint(routes);
+        ListOperatorNotices.MapEndpoint(routes);
         return routes;
     }
 
@@ -78,6 +86,24 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<ReadChildResult.Query, CallResult<ChildResultResponse>>, ReadChildResult.Handler>();
         services.AddScoped<ICommandHandler<FailWork.Command, CallResult<bool>>, FailWork.Handler>();
         services.AddScoped<IValidator<FailWork.Command>, FailWork.Validator>();
+    }
+
+    private static void AddSkillGovernance(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<PlatformOperatorOptions>(configuration.GetSection(PlatformOperatorOptions.Section));
+        services.TryAddSingleton<IPlatformOperators, ConfiguredPlatformOperators>();
+        services.AddScoped<PlatformSettings>();
+        services.AddScoped<OperatorNotices>();
+        services.AddScoped<ICommandHandler<ProposeSkillVersion.Command, CallResult<ProposedSkillResponse>>, ProposeSkillVersion.Handler>();
+        services.AddScoped<IValidator<ProposeSkillVersion.Command>, ProposeSkillVersion.Validator>();
+        services.AddScoped<ICommandHandler<WriteOperatorNotice.Command, CallResult<bool>>, WriteOperatorNotice.Handler>();
+        services.AddScoped<IValidator<WriteOperatorNotice.Command>, WriteOperatorNotice.Validator>();
+        services.AddScoped<ICommandHandler<DecideSkillVersion.Command, CallResult<ProposedSkillResponse>>, DecideSkillVersion.Handler>();
+        services.AddScoped<IValidator<DecideSkillVersion.Command>, DecideSkillVersion.Validator>();
+        services.AddScoped<ICommandHandler<RollbackSkillVersion.Command, CallResult<ProposedSkillResponse>>, RollbackSkillVersion.Handler>();
+        services.AddScoped<IValidator<RollbackSkillVersion.Command>, RollbackSkillVersion.Validator>();
+        services.AddScoped<ICommandHandler<SetAutoActivation.Command, CallResult<bool>>, SetAutoActivation.Handler>();
+        services.AddScoped<IQueryHandler<ListOperatorNotices.Query, CallResult<IReadOnlyList<OperatorNoticeResponse>>>, ListOperatorNotices.Handler>();
     }
 
     private static void AddRequestHandlers(this IServiceCollection services)

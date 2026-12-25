@@ -57,7 +57,7 @@ flowchart TB
 
 ## Skill changes
 
-1. An agent or a person proposes a version. It is stored as a new version and is not active.
+1. An agent proposes a version (a person proposing one is not built; see section 11). It is stored as a new version and is not active.
 2. The verifier runs it in a separate run. The named cases and the verifier's code come only from the repository.
 3. If the reach is small, the version does no worse on any case and automatic activation is on, the skill store activates it and tells the operator through the core.
 4. Otherwise the skill store asks a person through the core: the operator, or a household manager when only the family is affected. The answer comes back as work.
@@ -71,11 +71,24 @@ Automatic activation starts off. Only the operator turns it on, after seeing the
 - Another agent is offered to Owl as the tool `ask_specialist`; a specialist cannot delegate further. Owl waits by polling `read_specialist_result` inside the request deadline and reports a part that did not finish as missing.
 - The host runs several claim loops (`Agents:Concurrency`, default 4) so that a part can be claimed while Owl waits.
 - A tool call that the core answers 401, 404 or 409 ends the run and reports nothing; the lease check on every call replaces the need for the host to learn of expiry by itself.
-- The first skill files are repository files (`skills/owl/v2.md`, `skills/beaver/v1.md`) mapped to a version in code until the skill store exists.
+- The first skill files are repository files (`skills/owl/v2.md`, `skills/beaver/v1.md`). #449 replaced the code mapping (`SkillFiles`) with the skill store; the files only seed it.
+
+## Built in #449
+
+- **Store.** Tables `skills`, `skill_versions`, `skill_events` and `skill_evaluations` in the agents database. One database trigger rejects any change to a version's content, digest or provenance and any delete, and allows only the lifecycle moves PROPOSED to WAITING, ACTIVE or REJECTED, WAITING to ACTIVE or REJECTED, ACTIVE to RETIRED and RETIRED to ACTIVE (rollback). The event and evaluation tables are append-only and an evaluation must carry the digests of the versions it names. A partial unique index allows one ACTIVE version per skill. The store computes the digest and refuses text that is too large, binary or does not parse in its declared format (markdown, JSON or YAML).
+- **Seeding.** At start the seeder inserts the newest repository file as version 1 of a skill that has no version. A repository file that differs from the stored first version is reported and never applied. The seeder is the only code that reads skill text from a file.
+- **Running.** The runner reads the active version through the store when a run starts and keeps it for that run. Skill text adds no tool: the tool list comes only from the claim.
+- **Verifier.** `SkillVerifier` runs the named cases (YAML files under `skills/<agent>/cases/`, shipped with the build, loaded from that folder only) against the active and the proposed version, with a scripted model in tests, and stores an evaluation bound to the proposed digest. It runs under no work token, so it reaches no household endpoint. A proposer equal to the verifier is refused.
+- **Reach and policy.** `ReachEstimator` and `ActivationPolicy` are plain code. Reach is Small only for a text-only change on one agent that touches no never-small topic; a tool or limit change is Wide. `ActivationPolicy.Decide` returns Reject, Activate or Wait.
+- **Work kinds.** A proposal and a decision reach the host as the work kinds `skill_proposal` and `skill_decision` (actions approve, reject, rollback and check). These items have no member, no grant and no tools. The host rechecks the exact version, digest, state, evaluation and that the active version is still the one the evaluation compared with, and refuses with `refused:<code>` otherwise.
+- **Core side.** An agent proposes through the agent route group (`POST /api/agent/work/{id}/skills/{skill}/proposals`) and can only name a skill it uses. People decide through `POST /api/platform/skill-versions/{versionId}/decision`, roll back through `POST /api/platform/skills/{skill}/rollback`, switch automatic activation with `PUT /api/platform/skill-activation` (operator only, default off) and read `GET /api/platform/operator-notices`. The core checks the operator or manager role before queuing work.
+- **Rollback and check.** A rollback makes a named earlier retired version active and retires the current one in one transaction. The post-activation check (`check` action) re-runs the named cases on the active and the replaced version and returns to the earlier one, with an operator notice, when a case is worse.
+
+Family use and development powers stay apart. No code in the store, verifier, policy or the Platform skill use cases references git, GitHub, a process launcher or a deployment client, and the named cases, verifier and policy have no write path at runtime ([architecture tests](../08-crosscutting-concepts/README.md#governed-instructions-and-skills)). They change by pull request only.
 
 ## Not decided here
 
-The tables of the agents database beyond the run log, the format of stored skill versions and how skills are verified, and how the agents host's outbound network is limited in each deployment are designed when the skill store is built ([#449](https://github.com/juangcarmona/domusmind/issues/449)) and at deployment.
+How the agents host's outbound network is limited in each deployment is decided at deployment. The gaps left by #449 are listed in [section 11](../11-risks-and-technical-debt/README.md#skills-slice-issue-449).
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->

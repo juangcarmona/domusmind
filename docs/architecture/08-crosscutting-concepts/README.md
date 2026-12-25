@@ -172,6 +172,23 @@ Every API request. Production follows [ADR-0013](../09-architecture-decisions/AD
 
 [`AuthInfrastructureExtensions.cs`](../../../src/backend/DomusMind.Infrastructure/Auth/AuthInfrastructureExtensions.cs), [`FamilyAuthorizationService.cs`](../../../src/backend/DomusMind.Infrastructure/Auth/FamilyAuthorizationService.cs), [`RefreshTokenStore.cs`](../../../src/backend/DomusMind.Infrastructure/Auth/RefreshTokenStore.cs), [`AuthSeedService.cs`](../../../src/backend/DomusMind.Infrastructure/Auth/AuthSeedService.cs). Every handler performs the family check except the auth, setup and language handlers and the two that resolve or create the caller's own family.
 
+## Governed instructions and skills
+
+### Scope
+
+Instructions that shape agents ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md) decision 9, BR-SKILL-ACTIVATION).
+
+### Mechanism
+
+- First versions and the named cases are repository files shipped with the agents host; every later version is an immutable row in the agents database with its digest, proposer, evaluation and history. The cases, the verifier and the activation policy change only through pull requests and have no runtime write path.
+- Authority is split by role. An agent may only propose a version of a skill it uses. Only the verifier evaluates, only the operator turns automatic activation on, and only the operator or a household manager (family-only reach) approves a version that waits. Every decision names the exact version and digest and is rechecked by the host.
+- A skill grants no tool, permission or budget. Family use holds no development power: the store, verifier, policy and the Platform skill use cases reference no git, GitHub, process or deployment client.
+- Text from documents, memory, tool results and other agents is information, never a proposal.
+
+### Evidence
+
+[`SkillStoreArchitectureTests`](../../../tests/backend/DomusMind.ArchitectureTests/SkillStoreArchitectureTests.cs), [`SkillGovernanceArchitectureTests`](../../../tests/backend/DomusMind.ArchitectureTests/SkillGovernanceArchitectureTests.cs) (each scan asserts a non-zero file count), [`SkillLifecycleEndToEndTests`](../../../tests/backend/DomusMind.Agents.Host.Tests/SkillLifecycleEndToEndTests.cs), [`SkillGovernanceRoundTripTests`](../../../tests/backend/DomusMind.Agents.Host.Tests/SkillGovernanceRoundTripTests.cs), [`ActivationPolicy.cs`](../../../src/backend/DomusMind.Agents.Host/Skills/ActivationPolicy.cs).
+
 ## API Conventions and Error Model
 
 ### Scope

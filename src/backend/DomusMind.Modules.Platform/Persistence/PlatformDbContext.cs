@@ -16,6 +16,10 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
 
     public DbSet<WorkContribution> WorkContributions => Set<WorkContribution>();
 
+    public DbSet<OperatorNotice> OperatorNotices => Set<OperatorNotice>();
+
+    public DbSet<PlatformSetting> Settings => Set<PlatformSetting>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);

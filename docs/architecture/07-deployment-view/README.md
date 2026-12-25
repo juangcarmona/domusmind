@@ -139,6 +139,10 @@ Aspire provisions PostgreSQL (the pgvector image, with one database and one role
 | Local model | Aspire Ollama resource with `llama3.2:3b` when `AppHost:StartOllama` is `true` (opt-in); also offered as a model endpoint when `AppHost:AgentsOllamaModel` is set | Development |
 | External interpreter | Configured OpenAI-compatible endpoint when selected | Development or self-hosted |
 
+## Skill versions in backups
+
+The agents database holds every stored skill version, its evaluations and its history. A backup of an installation includes the `agents` database together with the core database: restoring only the core would leave the host seeding version 1 again and lose every later version and the rollback history. Seeding never overwrites a stored version, and a repository file that differs from a stored first version is reported, not applied. No backup tooling for the agents database is built ([section 11](../11-risks-and-technical-debt/README.md#skills-slice-issue-449)).
+
 ## Production identity
 
 [ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md) defines the production BFF, operator-only initialization, explicit invitations, stable external binding, immediate session invalidation and staged deployment. The in-process MCP issuer remains separate. See the [operator runbook](../../../deploy/README-identity.md).

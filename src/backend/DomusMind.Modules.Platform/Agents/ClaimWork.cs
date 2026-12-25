@@ -4,6 +4,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -32,7 +33,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -40,8 +41,12 @@ internal static class ClaimWork
             var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
 
+            // Skill work carries the operator's switch as it is at this claim; a household request carries only its text.
+            var input = SkillWorkKinds.Is(lease.Kind)
+                ? SkillWorkPayload.InputFor(lease.PayloadJson, await settings.AutoActivationAsync(cancellationToken))
+                : AgentRequestPayload.InputFor(lease.PayloadJson);
             var item = new WorkItemDto(
-                lease.Id.Value, lease.Kind, lease.Agent, AgentRequestPayload.InputFor(lease.PayloadJson),
+                lease.Id.Value, lease.Kind, lease.Agent, input,
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
             return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(
                 item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,

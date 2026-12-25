@@ -1,4 +1,6 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
 
@@ -19,6 +21,7 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (check.Refusal is { } refusal) return AgentDerivation.Refused(refusal);
 
         var item = check.Item!;
+        if (SkillWorkKinds.Is(item.Kind)) return SkillWorkPrincipal(item, subject.Generation);
         if (item.Kind != AgentRequestPayload.Kind || AgentCatalogue.Find(item.Agent) is not { } agent)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
         if (AgentRequestPayload.RequestedBy(item.Payload) is not { } member)
@@ -31,5 +34,17 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
 
         var tools = agent.Tools.Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, subject.Generation, rootId, agent.Name, member, grant, tools));
+    }
+
+    /// <summary>
+    /// Skill work belongs to a skill of a catalogue agent and to no member: it has no requester, no grant and no tools, so the agent
+    /// routes that need a member or a tool refuse it, and only the routes that report on the item itself accept it.
+    /// </summary>
+    private static AgentDerivation SkillWorkPrincipal(WorkItem item, int generation)
+    {
+        if (AgentCatalogue.Find(item.Agent) is null) return AgentDerivation.Refused(AgentRefusal.Forbidden);
+        IReadOnlySet<string> none = new HashSet<string>(StringComparer.Ordinal);
+        return AgentDerivation.Allowed(new AgentPrincipal(
+            item.Id.Value, generation, item.RootId, item.Agent, Guid.Empty, new RequestGrant(item.RootId, Guid.Empty, none), none, item.Kind));
     }
 }

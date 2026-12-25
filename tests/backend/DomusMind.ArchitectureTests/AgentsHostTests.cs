@@ -70,7 +70,7 @@ public sealed class AgentsHostTests
     {
         var skills = Path.Combine(HostDir, "skills");
         File.Exists(Path.Combine(skills, "owl", "v1.md")).Should().BeTrue("the first version stays as history");
-        var owl = File.ReadAllText(Path.Combine(skills, "owl", "v2.md"));
+        var owl = File.ReadAllText(Path.Combine(skills, "owl", "v3.md"));
         var beaver = File.ReadAllText(Path.Combine(skills, "beaver", "v1.md"));
 
         owl.Should().Contain("ask_specialist").And.Contain("read_specialist_result").And.Contain("missing");
