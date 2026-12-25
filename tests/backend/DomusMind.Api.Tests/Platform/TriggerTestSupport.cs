@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace DomusMind.Api.Tests.Platform;
@@ -43,5 +44,77 @@ internal static class TriggerTestSupport
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
         return (long)(await command.ExecuteScalarAsync())!;
+    }
+}
+
+/// <summary>A household source with a version the test controls. It counts reads so a test can prove a source was never touched.</summary>
+internal sealed class FakeJobSource : DomusMind.Modules.Platform.Contracts.IJobSource
+{
+    private int reads;
+
+    public string Module => "agenda";
+
+    public int Reads => Volatile.Read(ref reads);
+
+    public DomusMind.Modules.Platform.Contracts.JobSourceReading Reading { get; set; } =
+        new(DomusMind.Modules.Platform.Contracts.JobSourceStatus.Available, "v1", "2027-01-18 10:00 Dentist for the children");
+
+    public Exception? Failure { get; set; }
+
+    public Task<DomusMind.Modules.Platform.Contracts.JobSourceReading> ReadAsync(Guid householdId, string recordId, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref reads);
+        return Failure is null ? Task.FromResult(Reading) : Task.FromException<DomusMind.Modules.Platform.Contracts.JobSourceReading>(Failure);
+    }
+}
+
+/// <summary>Runs one scheduler pass the way the hosted service does, in its own scope.</summary>
+internal static class TriggerEngineDriver
+{
+    public static async Task TickAsync(this AgentApiHost host)
+    {
+        using var scope = host.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Platform.Triggers.TriggerEngine>().TickAsync(CancellationToken.None);
+    }
+
+    public static async Task<List<JsonElement>> OccurrencesAsync(this AgentApiHost host, Guid user, Guid trigger)
+    {
+        var list = await host.SendAsync(HttpMethod.Get, $"/api/platform/triggers/{trigger}/occurrences", user);
+        return [.. list.EnumerateArray()];
+    }
+
+    /// <summary>Claims the next work item as the agents host and completes it with an answer. Returns the claim.</summary>
+    public static async Task<DomusMind.Agents.Contracts.ClaimWorkResponse?> AnswerNextAsync(this AgentApiHost host, string answer)
+    {
+        var claim = await host.ClaimAsync();
+        if (claim is null) return null;
+        var done = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken,
+            new DomusMind.Agents.Contracts.CompleteWorkRequest(answer)));
+        done.EnsureSuccessStatusCode();
+        return claim;
+    }
+
+    /// <summary>Starts a host with a fake clock at <paramref name="now"/> and the given source. Ticks happen only when the test asks, unless <paramref name="hostedTick"/> is set.</summary>
+    public static async Task<AgentApiHost> StartTriggerHostAsync(
+        AgentApiDatabase database, FakeJobSource source, DateTimeOffset now, bool hostedTick = false, string runDeadline = "00:10:00")
+    {
+        var host = await AgentApiHost.StartAsync(database, fakeClock: true,
+            settings: new()
+            {
+                ["Platform:Triggers:TickInterval"] = hostedTick ? "00:00:00.100" : "365.00:00:00",
+                ["Platform:Triggers:RunDeadline"] = runDeadline,
+            },
+            configureServices: services => services.AddSingleton<DomusMind.Modules.Platform.Contracts.IJobSource>(source));
+        host.Clock!.SetUtcNow(now);
+        return host;
+    }
+
+    /// <summary>A trigger with both the source and the execution grant, enabled at the current fake time.</summary>
+    public static async Task<Guid> ReadyTriggerAsync(this AgentApiHost host, Guid user, string at = "09:00", string zone = TriggerTestSupport.Zone)
+    {
+        var id = await host.CreateAsync(user, TriggerTestSupport.NewTrigger(at, zone));
+        await host.PostAsync($"/api/platform/triggers/{id}/grants", user, new { source = true, execution = true });
+        (await host.PostAsync($"/api/platform/triggers/{id}/enable", user)).EnsureSuccessStatusCode();
+        return id;
     }
 }
