@@ -1,5 +1,5 @@
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Auth;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;

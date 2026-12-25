@@ -9,7 +9,6 @@ using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.HouseholdAssets;
-using DomusMind.Application.Features.HouseholdAssets;
 using DomusMind.Application.Features.Family;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
@@ -31,24 +30,6 @@ public sealed partial class DocumentContentIndexPilotTests
         Assert.Contains(members, member => member.AuthUserId == p.Owner && member.IsAdultManager);
         Assert.Contains(members, member => member.AuthUserId == p.Reader && !member.IsAdultManager);
         Assert.Empty(port.GetMembers(Guid.NewGuid()));
-    }
-
-    [DocumentQuestionPostgreSqlFact]
-    public async Task DocumentAssetPortFindsOnlyActiveAssetsInTheSameHousehold()
-    {
-        await using var p = await Pilot.CreateAsync();
-        var active = Asset.Create(AssetId.New(), FamilyId.From(p.FamilyId), "Synthetic asset", "Other");
-        var archived = Asset.Create(AssetId.New(), FamilyId.From(p.FamilyId), "Archived asset", "Other");
-        archived.Archive();
-        await using var db = p.OpenDb();
-        db.Set<Asset>().AddRange(active, archived);
-        await db.SaveChangesAsync();
-
-        var port = new DocumentAssetAvailability(db);
-        Assert.True(await port.IsActiveAsync(p.FamilyId, active.Id.Value, default));
-        Assert.False(await port.IsActiveAsync(p.FamilyId, archived.Id.Value, default));
-        Assert.False(await port.IsActiveAsync(Guid.NewGuid(), active.Id.Value, default));
-        Assert.False(await port.IsActiveAsync(p.FamilyId, Guid.NewGuid(), default));
     }
 
     [DocumentQuestionPostgreSqlFact]
@@ -238,7 +219,7 @@ public sealed partial class DocumentContentIndexPilotTests
             var locks = new DocumentWriteLock(db);
             var events = new FailingDocumentEvents();
             var writer = new WriteDocument(db, p.Access(db), locks, p.Storage, events, TimeProvider.System,
-                new IngestDocumentPdf(db, p.Access(db), locks, p.Storage, events, TimeProvider.System));
+                new IngestDocumentPdf(db, p.Access(db), locks, p.Storage, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
             await Assert.ThrowsAsync<IOException>(() => writer.Handle(new SetDocumentReadersCommand(
                 p.FamilyId, p.Owner, pdf.Id, restricted.Version, [p.ReaderMember]), default));
         }
@@ -390,7 +371,7 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         var access = p.Access(db); var locks = new DocumentWriteLock(db); var events = new EventLogWriter(db);
         return new(db, access, locks, p.Storage, events, TimeProvider.System,
-            new IngestDocumentPdf(db, access, locks, p.Storage, events, TimeProvider.System));
+            new IngestDocumentPdf(db, access, locks, p.Storage, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
     }
     private static async Task<DocumentModel> FamilyPdf(Pilot p, Guid user, string title, Guid request, byte[]? content = null)
     {

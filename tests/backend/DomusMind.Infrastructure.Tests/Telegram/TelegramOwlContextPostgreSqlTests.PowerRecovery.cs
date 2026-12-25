@@ -33,6 +33,6 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Equal(before.AttestedAtUtc, after.AttestedAtUtc);
         var result = await TelegramOwlTranscript.CompleteAsync(new ShoppingScenario(resumed));
         Assert.NotNull(result);
-        Assert.Empty(await db.InboxItems.ToListAsync());
+        Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT COUNT(*)::integer AS \"Value\" FROM inbox.inbox_items").SingleAsync());
     }
 }

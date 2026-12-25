@@ -13,7 +13,6 @@ public static class DocumentsApplicationRegistration
         services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentTelegramIndexReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentFamilyTimeZoneReader, DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader>();
-        services.AddScoped<IDocumentAssetAvailability, DomusMind.Application.Features.HouseholdAssets.DocumentAssetAvailability>();
         services.AddScoped<IDocumentFamilyMembers, DomusMind.Application.Features.Family.DocumentFamilyMembers>();
         services.AddScoped<ICommandHandler<RefreshDocumentContentIndexCommand, DocumentContentIndexModel>, ManageDocumentContentIndex>();
 

@@ -1,7 +1,6 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Infrastructure.Auth;
-using DomusMind.Infrastructure.Initialization;
 using DomusMind.Infrastructure.Persistence.Mcp;
 using Microsoft.EntityFrameworkCore;
 using OpenIddict.EntityFrameworkCore;
@@ -36,7 +35,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
     public DbSet<Domain.Calendar.CalendarSubscription> CalendarSubscriptions
         => Set<Domain.Calendar.CalendarSubscription>();
 
-    public DbSet<Domain.Inbox.InboxItem> InboxItems => Set<Domain.Inbox.InboxItem>();
 
     public DbSet<Domain.Chats.ChatThread> ChatThreads => Set<Domain.Chats.ChatThread>();
 
@@ -49,9 +47,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<Domain.Tasks.Routine> Routines
         => Set<Domain.Tasks.Routine>();
-
-    public DbSet<SystemInitializationRecord> SystemInitialization
-        => Set<SystemInitializationRecord>();
 
     public DbSet<Domain.Lists.SharedList> Lists
         => Set<Domain.Lists.SharedList>();

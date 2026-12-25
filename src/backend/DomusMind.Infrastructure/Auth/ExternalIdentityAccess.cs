@@ -2,7 +2,7 @@ using Npgsql;
 using System.Security.Cryptography;
 using System.Text;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
