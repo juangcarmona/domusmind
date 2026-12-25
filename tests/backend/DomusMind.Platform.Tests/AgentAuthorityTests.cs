@@ -38,7 +38,7 @@ public sealed class AgentAuthorityTests(PlatformDatabase database)
         principal.MemberId.Should().Be(Alice);
         principal.Grant.MemberId.Should().Be(Alice);
         principal.Grant.RootId.Should().Be(lease.Id.Value);
-        principal.Tools.Should().BeEquivalentTo(ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult);
+        principal.Tools.Should().BeEquivalentTo(ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction);
         principal.MayUse(ToolNames.AskSpecialist).Should().BeTrue();
     }
 

@@ -23,12 +23,14 @@
     <ProjectReference Include="..\DomusMind.Agents.Contracts\DomusMind.Agents.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Operation.Contracts\DomusMind.Modules.Operation.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Node.Protocol\DomusMind.Node.Protocol.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="DomusMind.Application.Tests" />
     <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+    <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
   </ItemGroup>
 
 </Project>

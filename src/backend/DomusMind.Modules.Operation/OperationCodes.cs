@@ -24,6 +24,9 @@ internal static class OperationCodes
     public const string ConfirmationUsed = "confirmation_used";
     public const string ConfirmationNotLive = "confirmation_not_live";
     public const string IdempotencyKeyMismatch = "idempotency_key_mismatch";
+    public const string HomeNotFound = "home_not_found";
+    public const string NotAManager = "not_a_manager";
+    public const string DisclosureNotAcknowledged = "disclosure_not_acknowledged";
 }
 
 /// <summary>A refusal by a use case. The endpoint turns it into a status code; the handler never decides HTTP.</summary>

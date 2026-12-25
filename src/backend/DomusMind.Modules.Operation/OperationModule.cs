@@ -1,6 +1,8 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
@@ -63,6 +65,44 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<RequestChange.Command, RequestChange.Response>, RequestChange.Handler>();
         services.AddScoped<IQueryHandler<ListNodes.Query, ListNodes.Response>, ListNodes.Handler>();
         services.AddScoped<IQueryHandler<ListCapabilities.Query, ListCapabilities.Response>, ListCapabilities.Handler>();
+
+        // Homes: the disclosure and opening by a manager, and the read through the public port (BR-HOME-ACCESS).
+        services.AddScoped<IQueryHandler<ListHomes.Query, ListHomes.Response>, ListHomes.Handler>();
+        services.AddScoped<ICommandHandler<OpenHome.Command, Done>, OpenHome.Handler>();
+        services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();
+        services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
+        services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
+        services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
+        services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
+        services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
+        services.AddHomeConversations();
+        if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddSingleton<SimulatedHomeAssistant>();
+            services.Replace(ServiceDescriptor.Singleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>()));
+            services.Replace(ServiceDescriptor.Singleton<IHomeActionAdapter>(sp => sp.GetRequiredService<SimulatedHomeAssistant>()));
+        }
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers the public port conversations use to read homes. The household facts it needs come from the core's
+    /// <c>IHomeMembers</c>. Until a real Home Assistant transport exists the default adapter never answers, so every read is unknown.
+    /// </summary>
+    public static IServiceCollection AddHomeConversations(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IHomeReadingAdapter, UnreachableHomeAssistant>();
+        services.TryAddScoped<Func<OperationDbContext>>(sp =>
+        {
+            var options = sp.GetRequiredService<DbContextOptions<OperationDbContext>>();
+            return () => new OperationDbContext(options);
+        });
+        services.TryAddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<IHomeReadingAdapter>() as IHomeActionAdapter ?? new UnreachableHomeAssistant());
+        services.AddOptions<HomeActionOptions>();
+        services.TryAddScoped<IHomeConversations, HomeConversations>();
+        services.TryAddScoped<IHomeActions, HomeActions>();
         return services;
     }
 
@@ -110,6 +150,15 @@ public static class OperationModule
         RequestReading.MapAgentEndpoint(agentGroup);
         ProposeChange.MapAgentEndpoint(agentGroup);
         RequestChange.MapAgentEndpoint(agentGroup);
+
+        // Household managers (web, signed in) open and close homes; the agent tool reads under the work token policy.
+        var homes = routes.MapGroup("/api/families/{familyId:guid}/homes").RequireAuthorization().WithTags("Homes");
+        ListHomes.MapEndpoint(homes);
+        OpenHome.MapEndpoint(homes);
+        CloseHome.MapEndpoint(homes);
+        ReadHome.MapAgentEndpoint(routes);
+        OfferHomeAction.MapAgentEndpoint(routes);
+        HomeActionOffers.MapEndpoints(routes);
 
         var options = routes.ServiceProvider.GetRequiredService<IOptions<OperationOptions>>().Value;
         if (options.NodeEndpoint.Enabled)

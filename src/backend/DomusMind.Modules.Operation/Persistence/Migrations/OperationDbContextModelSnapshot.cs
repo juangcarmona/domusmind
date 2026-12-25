@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("operation")
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -133,6 +133,197 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasDatabaseName("ux_enrolment_tokens_token_hash");
 
                     b.ToTable("enrolment_tokens", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeActionRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset?>("ClaimedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ConversationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
+                    b.Property<string>("EntityId")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ReportedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ReportedValue")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<int>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Verb")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("FamilyId", "UserId", "State");
+
+                    b.ToTable("home_action_offers", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantConnection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Configured")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HomeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("OpenedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OpenedByMemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("OpenedFamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("OpenedToFamily")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HomeId");
+
+                    b.HasIndex("OpenedFamilyId");
+
+                    b.ToTable("home_assistant_connections", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantEntity", b =>
+                {
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EntityId")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<bool>("Classified")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Present")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Restricted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Room")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("SecurityDevice")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ConnectionId", "EntityId");
+
+                    b.ToTable("home_assistant_entities", "operation");
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantOperation", b =>
+                {
+                    b.Property<Guid>("ConnectionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<bool>("Authorized")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("ObservedDefinitionHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("ReviewedDefinitionHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<bool>("Verified")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("ConnectionId", "Key");
+
+                    b.ToTable("home_assistant_operations", "operation");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeGrant", b =>
@@ -415,6 +606,24 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantEntity", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.HomeAssistantConnection", null)
+                        .WithMany("Entities")
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantOperation", b =>
+                {
+                    b.HasOne("DomusMind.Modules.Operation.Domain.HomeAssistantConnection", null)
+                        .WithMany("Operations")
+                        .HasForeignKey("ConnectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeGrant", b =>
                 {
                     b.HasOne("DomusMind.Modules.Operation.Domain.Capability", null)
@@ -458,6 +667,13 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasForeignKey("NodeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeAssistantConnection", b =>
+                {
+                    b.Navigation("Entities");
+
+                    b.Navigation("Operations");
                 });
 #pragma warning restore 612, 618
         }

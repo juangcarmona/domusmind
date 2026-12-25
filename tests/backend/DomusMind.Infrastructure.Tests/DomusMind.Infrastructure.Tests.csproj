@@ -31,6 +31,8 @@
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Operation\DomusMind.Modules.Operation.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Operation.Contracts\DomusMind.Modules.Operation.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

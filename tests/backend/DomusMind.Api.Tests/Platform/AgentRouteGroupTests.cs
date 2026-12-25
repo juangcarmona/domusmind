@@ -39,7 +39,7 @@ public sealed class AgentRouteGroupTests(AgentApiDatabase database) : IClassFixt
 
         var claimed = (await host.ClaimAsync())!;
 
-        claimed.AllowedTools.Should().BeEquivalentTo(ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult);
+        claimed.AllowedTools.Should().BeEquivalentTo(ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction);
     }
 
     [Fact]

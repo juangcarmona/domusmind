@@ -45,6 +45,29 @@ internal static class ToolSet
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
                     break;
+                case ToolNames.ReadHome:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("The room, for example Kitchen. Use Home for presence.")] string room,
+                            [Description("The kind of reading, for example temperature, humidity or presence.")] string kind,
+                            [Description("Optional name of the home when the member named one.")] string? home = null,
+                            CancellationToken cancellationToken = default) =>
+                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, room, kind, home, cancellationToken), state)),
+                        ToolNames.ReadHome,
+                        "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
+                    break;
+                case ToolNames.OfferHomeAction:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("The room, for example Living room.")] string room,
+                            [Description("The kind of device, for example light.")] string kind,
+                            [Description("One of turn_on, turn_off, open, close, lock, unlock.")] string verb,
+                            [Description("Optional name of the home when the member named one.")] string? home = null,
+                            CancellationToken cancellationToken = default) =>
+                            OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, room, kind, verb, home, cancellationToken), state)),
+                        ToolNames.OfferHomeAction,
+                        "Prepare an action on a device for the requester to confirm in Chats. It sends nothing: the member must confirm it themselves."));
+                    break;
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(
                         async (
@@ -94,6 +117,20 @@ internal static class ToolSet
         _ => null,
     };
 
+    private static string OfferText(ToolCall<HomeActionToolResponse> call)
+    {
+        if (Refusal(call) is { } refusal) return refusal;
+        var r = call.Value!;
+        return r.Status switch
+        {
+            "Offered" => $"Prepared, not done: \"{r.Description}\". The member sees it in Chats and must confirm it there before it is sent, valid until {r.ExpiresAt:u}. Tell them it is waiting for their confirmation. You cannot confirm it.",
+            "Ambiguous" => "More than one device matches. Ask the member which one.",
+            "SecurityOnlyForAdults" => "Security devices can only be used by adults. Say so and do nothing else.",
+            "SecurityOnlyInWebChats" => "Security devices can only be used from Chats in the web app. Say so.",
+            _ => "That device is not available to you. Say so in your answer.",
+        };
+    }
+
     private static string SearchText(ToolCall<KnowledgeSearchToolResponse> call)
     {
         if (Refusal(call) is { } refusal) return refusal;
@@ -108,6 +145,20 @@ internal static class ToolSet
         }
 
         return text.ToString().TrimEnd();
+    }
+
+    private static string HomeText(ToolCall<HomeReadToolResponse> call)
+    {
+        if (Refusal(call) is { } refusal) return refusal;
+        var result = call.Value!;
+        return result.Outcome switch
+        {
+            "Available" when result.Reading is { } r =>
+                $"{r.Room} {r.Kind}: {r.Value}{(string.IsNullOrEmpty(r.Unit) ? "" : " " + r.Unit)}. Home: {r.Home}. Source: {r.Source}. Reported {r.ObservedAt:u}, {r.AgeSeconds / 60} minutes before this answer.",
+            "Ambiguous" => $"More than one home matches. Ask the member which one: {string.Join(", ", result.Homes ?? [])}.",
+            _ when result.Reason == "Unreachable" => "The home cannot be reached, so the answer is unknown. Presence is unknown, not nobody. Say so.",
+            _ => "That is not available. Say so; do not guess or give another source.",
+        };
     }
 
     private static string DelegatedText(ToolCall<DelegatedWorkResponse> call, string key) =>
