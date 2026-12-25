@@ -2,6 +2,7 @@ using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DomusMind.Modules.Platform.Triggers;
 
@@ -10,12 +11,23 @@ namespace DomusMind.Modules.Platform.Triggers;
 /// (revocation applies before an unfinished result is shown); a failed, expired or cancelled one did not run, with the queue's code
 /// as its cause. A scheduled or retried summary moves the summarised version; a manual run does not.
 /// </summary>
-internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue, TimeProvider clock)
+internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue, TimeProvider clock, IOptions<TriggerOptions> options)
 {
     public async Task CompleteRunningAsync(CancellationToken cancellationToken)
     {
         var ids = await db.TriggerOccurrences.AsNoTracking().Where(o => o.Status == OccurrenceStatuses.Running).Select(o => o.Id).ToListAsync(cancellationToken);
         foreach (var id in ids) await CompleteAsync(id, cancellationToken);
+    }
+
+    /// <summary>A publication claimed long ago with no outcome may have been sent: it becomes uncertain, is checked before any send and is never simply repeated.</summary>
+    public async Task SettleStaleClaimsAsync(CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var cutoff = now - options.Value.ClaimTimeout;
+        await db.TriggerOccurrences.Where(o => o.Delivery == OccurrenceDeliveries.Claimed && o.UpdatedAt < cutoff)
+            .ExecuteUpdateAsync(s => s.SetProperty(o => o.Delivery, OccurrenceDeliveries.Uncertain)
+                .SetProperty(o => o.DeliveryCause, "claim_without_outcome").SetProperty(o => o.UpdatedAt, now)
+                .SetProperty(o => o.Revision, o => o.Revision + 1), cancellationToken);
     }
 
     private async Task CompleteAsync(OccurrenceId id, CancellationToken cancellationToken)

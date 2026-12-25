@@ -13,6 +13,7 @@ internal sealed class TriggerEngine(OccurrenceScanner scanner, OccurrenceRunner 
         await scanner.ScanAsync(cancellationToken);
         await runner.RunPendingAsync(cancellationToken);
         await completion.CompleteRunningAsync(cancellationToken);
+        await completion.SettleStaleClaimsAsync(cancellationToken);
     }
 }
 

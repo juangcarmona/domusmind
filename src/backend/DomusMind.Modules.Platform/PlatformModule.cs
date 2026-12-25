@@ -72,6 +72,10 @@ public static class PlatformModule
         RemoveTrigger.MapEndpoint(group);
         RunTriggerOnce.MapEndpoint(group);
         ListOccurrences.MapEndpoint(group);
+        RetryOccurrence.MapEndpoint(group);
+        TransferTriggerOwner.MapEndpoint(group);
+        RollbackTriggerOwner.MapEndpoint(group);
+        PublishOccurrence.MapEndpoint(group);
     }
 
     private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
@@ -93,6 +97,11 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<RemoveTrigger.Command, CallResult<bool>>, RemoveTrigger.Handler>();
         services.AddScoped<ICommandHandler<RunTriggerOnce.Command, CallResult<StartedOccurrence>>, RunTriggerOnce.Handler>();
         services.AddScoped<IQueryHandler<ListOccurrences.Query, CallResult<IReadOnlyList<OccurrenceView>>>, ListOccurrences.Handler>();
+        services.AddScoped<ICommandHandler<RetryOccurrence.Command, CallResult<StartedOccurrence>>, RetryOccurrence.Handler>();
+        services.AddScoped<ICommandHandler<TransferTriggerOwner.Command, CallResult<bool>>, TransferTriggerOwner.Handler>();
+        services.AddScoped<ICommandHandler<RollbackTriggerOwner.Command, CallResult<bool>>, RollbackTriggerOwner.Handler>();
+        services.AddScoped<ICommandHandler<PublishOccurrence.Command, CallResult<PublicationResult>>, PublishOccurrence.Handler>();
+        services.TryAddScoped<IPublicationSink, NoChannelPublicationSink>();
         services.AddScoped<OccurrenceScanner>();
         services.AddScoped<OccurrenceRunner>();
         services.AddScoped<OccurrenceCompletion>();

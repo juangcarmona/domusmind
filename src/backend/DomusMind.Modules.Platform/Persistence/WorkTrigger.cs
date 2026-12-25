@@ -100,6 +100,23 @@ internal sealed class WorkTrigger
         return Touch(now);
     }
 
+    /// <summary>Moves ownership of future occurrences to another member. The previous owner is kept for one rollback; no occurrence changes.</summary>
+    public bool TransferTo(Guid newOwner, DateTimeOffset now)
+    {
+        if (IsRemoved || newOwner == Guid.Empty || newOwner == OwnerId) return false;
+        PreviousOwnerId = OwnerId;
+        OwnerId = newOwner;
+        return Touch(now);
+    }
+
+    public bool RollbackOwner(DateTimeOffset now)
+    {
+        if (IsRemoved || PreviousOwnerId is not { } previous) return false;
+        OwnerId = previous;
+        PreviousOwnerId = null;
+        return Touch(now);
+    }
+
     private bool Touch(DateTimeOffset now)
     {
         Revision++;

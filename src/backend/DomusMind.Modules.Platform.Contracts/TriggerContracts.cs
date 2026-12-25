@@ -36,6 +36,9 @@ public enum DeliveryOutcome
     Uncertain,
 }
 
+/// <summary>The outcome of a send with a short reason code for a failure or an uncertainty. The reason never holds household text.</summary>
+public sealed record DeliveryReport(DeliveryOutcome Outcome, string? Cause = null);
+
 /// <summary>What a later check found about a delivery with an uncertain outcome.</summary>
 public enum DeliveryCheck
 {
@@ -50,7 +53,7 @@ public enum DeliveryCheck
 /// </summary>
 public interface IPublicationSink
 {
-    Task<DeliveryOutcome> SendAsync(Guid householdId, string deliveryKey, string text, CancellationToken cancellationToken);
+    Task<DeliveryReport> SendAsync(Guid householdId, string deliveryKey, string text, CancellationToken cancellationToken);
 
     Task<DeliveryCheck> CheckAsync(Guid householdId, string deliveryKey, CancellationToken cancellationToken);
 }

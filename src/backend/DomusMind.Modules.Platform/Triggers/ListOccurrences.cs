@@ -56,12 +56,13 @@ internal static class ListOccurrences
     }
 }
 
-/// <summary>What the operator sees of one occurrence: result and delivery apart, the owner it ran under and the grants in force.</summary>
+/// <summary>What the operator sees of one occurrence: result and delivery apart, the owner it ran under and the grants in force. <c>CauseKnown</c> is false when the product can only say that it did not start in time.</summary>
 internal sealed record OccurrenceView(
     Guid Id, Guid TriggerId, string Origin, string? LocalDate, DateTimeOffset DueAt, string Status, string? Result, string? Cause,
-    Guid Owner, TriggerGrantsView Grants, string Delivery, string? DeliveryCause, string? Draft, Guid? RetryOf, DateTimeOffset? CompletedAt)
+    Guid Owner, TriggerGrantsView Grants, string Delivery, string? DeliveryCause, string? Draft, Guid? RetryOf, DateTimeOffset? CompletedAt, bool CauseKnown)
 {
     public static OccurrenceView From(TriggerOccurrence o) => new(
         o.Id.Value, o.TriggerId.Value, o.Origin, o.LocalDate?.ToString("yyyy-MM-dd"), o.DueAt, o.Status, o.Result, o.Cause, o.OwnerId,
-        new TriggerGrantsView(o.SourceGranted, o.ExecutionGranted, o.PublicationGranted), o.Delivery, o.DeliveryCause, o.Draft, o.RetryOf, o.CompletedAt);
+        new TriggerGrantsView(o.SourceGranted, o.ExecutionGranted, o.PublicationGranted), o.Delivery, o.DeliveryCause, o.Draft, o.RetryOf, o.CompletedAt,
+        o.Cause is not null && o.Cause != OccurrenceCauses.StartWindowPassed);
 }

@@ -35,7 +35,7 @@ public sealed class WorkTriggerPublicationTests(AgentApiDatabase database) : ICl
     private static string Publish(Guid occurrence) => $"/api/platform/triggers/occurrences/{occurrence}/publish";
 
     private static async Task<JsonElement> StateAsync(AgentApiHost host, Guid trigger) =>
-        (await host.OccurrencesAsync(Alice, trigger)).Single();
+        (await host.OccurrencesAsync(Alice, trigger)).First(o => o.GetProperty("localDate").GetString() == "2027-01-15");
 
     [Fact]
     public async Task A_draft_is_never_published_by_itself_even_with_the_publication_grant()
@@ -146,7 +146,7 @@ public sealed class WorkTriggerPublicationTests(AgentApiDatabase database) : ICl
             SELECT count(*) FROM u
             """);
 
-        host.Clock!.SetUtcNow(DateTimeOffset.UtcNow.AddDays(2));
+        host.Clock!.SetUtcNow(Morning.AddDays(5));
         await host.TickAsync();
 
         (await StateAsync(host, id)).GetProperty("delivery").GetString().Should().Be("uncertain");
