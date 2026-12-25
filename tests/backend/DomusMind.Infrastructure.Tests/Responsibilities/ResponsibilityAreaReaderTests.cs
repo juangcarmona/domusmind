@@ -1,17 +1,16 @@
-using DomusMind.Domain.Responsibilities;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Tests.HouseholdAssets;
 using Xunit;
 
-namespace DomusMind.Infrastructure.Tests.HouseholdAssets;
+namespace DomusMind.Infrastructure.Tests.Responsibilities;
 
 public sealed class ResponsibilityAreaReaderTests(AssetPostgreSqlFixture fixture) : IClassFixture<AssetPostgreSqlFixture>
 {
     [AssetPostgreSqlFact]
     public async Task Reader_scopes_area_data_to_the_household()
     {
-        await using var db = fixture.CreateContext();
-        var area = await db.Set<ResponsibilityDomain>().FindAsync(fixture.AreaId);
+        await using var db = fixture.CreateResponsibilitiesContext();
+        var area = await db.Areas.FindAsync(fixture.AreaId);
         Assert.NotNull(area);
         area.AssignPrimaryOwner(fixture.MemberId);
         await db.SaveChangesAsync();

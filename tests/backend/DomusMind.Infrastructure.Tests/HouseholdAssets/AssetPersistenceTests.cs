@@ -8,6 +8,7 @@ using DomusMind.Infrastructure.Auth;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Tests.HouseholdAssets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -18,6 +19,9 @@ namespace DomusMind.Infrastructure.Tests.HouseholdAssets;
 
 public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : IClassFixture<AssetPostgreSqlFixture>
 {
+    private AssetReferenceReader References(DomusMindDbContext db)
+        => new(db, new ResponsibilityAreaReader(fixture.CreateResponsibilitiesContext()));
+
     [AssetPostgreSqlFact]
     public async Task FailedEventDispatchRollsBackAssetAndEventLogTogether()
     {
@@ -27,7 +31,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
         {
             eventCount = await core.EventLog.CountAsync();
             var handler = new RegisterAsset.RegisterAssetCommandHandler(assets,
-                new FamilyAuthorizationService(core), new AssetReferenceReader(core),
+                new FamilyAuthorizationService(core), References(core),
                 new AssetMutationLock(assets, core), new EventLogWriter(core, new FailingDispatcher(), assets: assets));
             await Assert.ThrowsAsync<InvalidOperationException>(() => handler.Handle(
                 new RegisterAsset.RegisterAssetCommand(fixture.FamilyId.Value, fixture.UserId,
@@ -83,7 +87,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
             Assert.False((await dbAssets.Set<Asset>().SingleAsync(x => x.Id == parent)).IsArchived);
             Assert.Null((await dbAssets.Set<AssetLocation>().SingleAsync(x => x.Id == location)).Address);
             var error = await Assert.ThrowsAsync<AssetsException>(() => new UpdateAsset.UpdateAssetCommandHandler(dbAssets,
-                new FamilyAuthorizationService(db), new AssetReferenceReader(db), new AssetMutationLock(dbAssets, db), new EventLogWriter(db, null, assets: dbAssets))
+                new FamilyAuthorizationService(db), References(db), new AssetMutationLock(dbAssets, db), new EventLogWriter(db, null, assets: dbAssets))
                 .Handle(new(fixture.FamilyId.Value, id.Value, fixture.UserId, new("Changed", "Other")), default));
             Assert.Equal(AssetsErrorCode.Conflict, error.Code);
             await new RestoreAsset.RestoreAssetCommandHandler(dbAssets, new FamilyAuthorizationService(db), new AssetMutationLock(dbAssets, db), new EventLogWriter(db, null, assets: dbAssets))
@@ -120,10 +124,10 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
         await second.Database.OpenConnectionAsync();
         var secondPid = ((NpgsqlConnection)second.Database.GetDbConnection()).ProcessID;
         var heldLock = new HeldLock(new AssetMutationLock(firstAssets, first));
-        var firstWrite = new UpdateAsset.UpdateAssetCommandHandler(firstAssets, new FamilyAuthorizationService(first), new AssetReferenceReader(first), heldLock, new EventLogWriter(first, null, assets: firstAssets))
+        var firstWrite = new UpdateAsset.UpdateAssetCommandHandler(firstAssets, new FamilyAuthorizationService(first), References(first), heldLock, new EventLogWriter(first, null, assets: firstAssets))
             .Handle(new(fixture.FamilyId.Value, a.Value, fixture.UserId, new("A", "Other", ParentAssetId: b.Value)), default);
         await heldLock.Acquired.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        var secondWrite = new UpdateAsset.UpdateAssetCommandHandler(secondAssets, new FamilyAuthorizationService(second), new AssetReferenceReader(second), new AssetMutationLock(secondAssets, second), new EventLogWriter(second, null, assets: secondAssets))
+        var secondWrite = new UpdateAsset.UpdateAssetCommandHandler(secondAssets, new FamilyAuthorizationService(second), References(second), new AssetMutationLock(secondAssets, second), new EventLogWriter(second, null, assets: secondAssets))
             .Handle(new(fixture.FamilyId.Value, b.Value, fixture.UserId, new("B", "Other", ParentAssetId: a.Value)), default);
         try
         {
@@ -168,7 +172,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
                 .Handle(new(fixture.FamilyId.Value, id.Value, fixture.UserId), default);
         }
         var error = await Assert.ThrowsAsync<AssetsException>(() => new UpdateAsset.UpdateAssetCommandHandler(staleAssets,
-            new FamilyAuthorizationService(stale), new AssetReferenceReader(stale), new AssetMutationLock(staleAssets, stale), new EventLogWriter(stale, null, assets: staleAssets))
+            new FamilyAuthorizationService(stale), References(stale), new AssetMutationLock(staleAssets, stale), new EventLogWriter(stale, null, assets: staleAssets))
             .Handle(new(fixture.FamilyId.Value, id.Value, fixture.UserId, new("Changed", "Other")), default));
         Assert.Equal(AssetsErrorCode.Conflict, error.Code);
         await using var verify = fixture.CreateContext();

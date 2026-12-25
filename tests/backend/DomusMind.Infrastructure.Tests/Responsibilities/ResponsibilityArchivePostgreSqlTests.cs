@@ -1,5 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Responsibilities.ArchiveResponsibilityDomain;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Application.Features.Tasks.OnAreaArchived;
 using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Domain.Shared;
@@ -15,7 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
-namespace DomusMind.Infrastructure.Tests.HouseholdAssets;
+namespace DomusMind.Infrastructure.Tests.Responsibilities;
 
 public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture fixture)
     : IClassFixture<AssetPostgreSqlFixture>
@@ -28,19 +30,22 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
         try
         {
             await using (var db = isolated.CreateContext())
+            await using (var areas = isolated.CreateResponsibilitiesContext())
             {
                 using var services = new ServiceCollection()
                     .AddSingleton<IDomainEventHandler<ResponsibilityDomainArchived>>(new FailingReaction())
                     .BuildServiceProvider();
-                var writer = new EventLogWriter(db, new DomainEventDispatcher(services));
-                var handler = new ArchiveResponsibilityDomainCommandHandler(
-                    db, writer, new FamilyAuthorizationService(db));
+                var writer = new EventLogWriter(db, new DomainEventDispatcher(services),
+                    [new ResponsibilitiesEventCommitParticipant(areas)]);
+                var handler = new ArchiveResponsibilityDomain.Handler(
+                    areas, writer, new FamilyAuthorizationService(db));
                 await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                    handler.Handle(new(isolated.AreaId.Value, isolated.UserId), default));
+                    handler.Handle(new ArchiveResponsibilityDomain.Command(isolated.AreaId.Value, isolated.UserId), default));
             }
 
             await using var verify = isolated.CreateContext();
-            Assert.False((await verify.ResponsibilityDomains.SingleAsync(x => x.Id == isolated.AreaId)).IsArchived);
+            await using var verifyAreas = isolated.CreateResponsibilitiesContext();
+            Assert.False((await verifyAreas.Areas.SingleAsync(x => x.Id == isolated.AreaId)).IsArchived);
             Assert.False(await verify.EventLog.AnyAsync(x => x.EventType == "ResponsibilityDomainArchived"));
         }
         finally { await isolated.DisposeAsync(); }
@@ -66,19 +71,22 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
         }
 
         await using (var db = fixture.CreateContext())
+        await using (var areas = fixture.CreateResponsibilitiesContext())
         {
             using var services = new ServiceCollection()
                 .AddSingleton<IDomainEventHandler<ResponsibilityDomainArchived>>(
                     new ClearArchivedAreaReferences(db, new EventLogWriter(db)))
                 .BuildServiceProvider();
-            var writer = new EventLogWriter(db, new DomainEventDispatcher(services));
-            var handler = new ArchiveResponsibilityDomainCommandHandler(
-                db, writer, new FamilyAuthorizationService(db));
-            await handler.Handle(new(fixture.AreaId.Value, fixture.UserId), default);
+            var writer = new EventLogWriter(db, new DomainEventDispatcher(services),
+                [new ResponsibilitiesEventCommitParticipant(areas)]);
+            var handler = new ArchiveResponsibilityDomain.Handler(
+                areas, writer, new FamilyAuthorizationService(db));
+            await handler.Handle(new ArchiveResponsibilityDomain.Command(fixture.AreaId.Value, fixture.UserId), default);
         }
 
         await using var verify = fixture.CreateContext();
-        Assert.True((await verify.ResponsibilityDomains.SingleAsync(x => x.Id == fixture.AreaId)).IsArchived);
+        await using var verifyAreas = fixture.CreateResponsibilitiesContext();
+        Assert.True((await verifyAreas.Areas.SingleAsync(x => x.Id == fixture.AreaId)).IsArchived);
         Assert.Null((await verify.Set<HouseholdTask>().SingleAsync(x => x.Id == taskId)).AreaId);
         Assert.Null((await verify.Set<Routine>().SingleAsync(x => x.Id == routineId)).AreaId);
         Assert.Equal(1, await verify.EventLog.CountAsync(x => x.EventType == "TaskAreaCleared"));
