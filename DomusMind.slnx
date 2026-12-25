@@ -18,6 +18,7 @@
     <Project Path="src/backend/DomusMind.Modules.Lists.Contracts/DomusMind.Modules.Lists.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Lists/DomusMind.Modules.Lists.csproj" />
     <Project Path="src/backend/DomusMind.Modules.MealPlanning.Contracts/DomusMind.Modules.MealPlanning.Contracts.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Documents.Contracts/DomusMind.Modules.Documents.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Responsibilities/DomusMind.Modules.Responsibilities.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Responsibilities.Contracts/DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Inbox.Contracts/DomusMind.Modules.Inbox.Contracts.csproj" />
@@ -27,6 +28,7 @@
     <Project Path="src/backend/DomusMind.Modules.Platform/DomusMind.Modules.Platform.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Platform.Contracts/DomusMind.Modules.Platform.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Knowledge/DomusMind.Modules.Knowledge.csproj" />
+    <Project Path="src/backend/DomusMind.Modules.Documents/DomusMind.Modules.Documents.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Knowledge.Contracts/DomusMind.Modules.Knowledge.Contracts.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Removals/DomusMind.Modules.Removals.csproj" />
     <Project Path="src/backend/DomusMind.Modules.Removals.Contracts/DomusMind.Modules.Removals.Contracts.csproj" />

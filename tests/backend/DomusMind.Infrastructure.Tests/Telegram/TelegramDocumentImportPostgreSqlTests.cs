@@ -1,10 +1,11 @@
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using System.Runtime.Versioning;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Herd;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.Integrations.Knowledge;
 using DomusMind.Infrastructure.Tests.Documents;
@@ -45,7 +46,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ProcessAsync();
 
         await using var db = harness.Fixture.Open();
-        var document = await db.Set<HouseholdDocument>().SingleAsync();
+        var document = await db.Docs().Set<HouseholdDocument>().SingleAsync();
         var revision = Assert.Single(document.Revisions);
         var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
         Assert.Equal("MENÚ SINTÉTICO", document.Title);
@@ -66,7 +67,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Contains("búsqueda de contenido no está disponible", receipt.Text);
         Assert.Contains("sin subir el PDF otra vez", receipt.Text);
         Assert.DoesNotContain("sigue pendiente", receipt.Text);
-        await using var readerPdf = (await harness.Fixture.Query(new DownloadDocumentQuery(harness.Fixture.FamilyId,
+        await using var readerPdf = (await harness.Fixture.Query(new DownloadDocument.Query(harness.Fixture.FamilyId,
             harness.Fixture.MemberId, document.Id.Value))).Content;
         using var buffer = new MemoryStream();
         await readerPdf.CopyToAsync(buffer);
@@ -92,7 +93,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ProcessAsync();
         Assert.Equal(1, harness.Files.Calls);
         await using var db = harness.Fixture.Open();
-        Assert.Empty(await db.Set<HouseholdDocument>().ToListAsync());
+        Assert.Empty(await db.Docs().Set<HouseholdDocument>().ToListAsync());
         Assert.Empty(harness.Fixture.Messages.Sent);
         Assert.Empty(Directory.GetFiles(harness.Root, "*", SearchOption.AllDirectories));
     }
@@ -111,7 +112,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ReceiveAsync(caption, 30);
         await harness.ProcessAsync();
         await using var db = harness.Fixture.Open();
-        var imported = await db.Set<HouseholdDocument>().SingleAsync();
+        var imported = await db.Docs().Set<HouseholdDocument>().SingleAsync();
         Assert.Single(imported.Revisions);
         Assert.Empty(imported.Grants);
         Assert.Null(imported.TelegramPairingId);
@@ -120,7 +121,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal(1, harness.Files.Calls);
         var receipt = Assert.Single(harness.Fixture.Messages.Sent);
         Assert.DoesNotContain(imported.Title, receipt.Text);
-        var denied = await Assert.ThrowsAsync<DocumentException>(() => harness.Fixture.Query(new DownloadDocumentQuery(
+        var denied = await Assert.ThrowsAsync<DocumentException>(() => harness.Fixture.Query(new DownloadDocument.Query(
             harness.Fixture.FamilyId, harness.Fixture.MemberId, imported.Id.Value)));
         Assert.Equal(404, denied.Status);
     }
@@ -135,7 +136,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ProcessAsync();
         await using (var db = harness.Fixture.Open())
         {
-            Assert.Empty(await db.Set<HouseholdDocument>().ToListAsync());
+            Assert.Empty(await db.Docs().Set<HouseholdDocument>().ToListAsync());
             var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
             Assert.Equal("Saving", intent.State);
             Assert.NotNull(intent.Payload);
@@ -147,7 +148,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ProcessAsync();
         await using (var db = harness.Fixture.Open())
         {
-            Assert.Single((await db.Set<HouseholdDocument>().SingleAsync()).Revisions);
+            Assert.Single((await db.Docs().Set<HouseholdDocument>().SingleAsync()).Revisions);
             var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
             Assert.Equal("Delivered", intent.State);
             Assert.Equal(2, intent.SaveAttempts);
@@ -172,7 +173,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         await harness.ProcessAsync();
 
         await using var db = harness.Fixture.Open();
-        var document = await db.Set<HouseholdDocument>().SingleAsync();
+        var document = await db.Docs().Set<HouseholdDocument>().SingleAsync();
         Assert.Single(document.Revisions);
         var intent = await db.Set<TelegramDocumentImportRecord>().SingleAsync();
         Assert.Equal(document.Id.Value, intent.DocumentId);
@@ -200,7 +201,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         DocumentId imported;
         await using (var db = f.Open())
         {
-            var document = await db.Set<HouseholdDocument>().SingleAsync();
+            var document = await db.Docs().Set<HouseholdDocument>().SingleAsync();
             Assert.True(document.TelegramGroupSearchAllowed);
             var expected = document.Revisions.Single();
             Assert.Equal(expected.Id, document.TelegramShareFileRevisionId);
@@ -230,21 +231,21 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
 
             var pending = await h.Mention("@fixture_bot ¿Qué hay para comer en el menú?", 152);
             Assert.True(await h.Produce(pending));
-            await f.Send(new SetDocumentReadersCommand(f.FamilyId, f.ManagerId, imported.Value, 2, []));
+            await f.Send(new SetDocumentReaders.Command(f.FamilyId, f.ManagerId, imported.Value, 2, []));
             var sent = f.Messages.Sent.Count;
             await h.Deliver(pending);
             Assert.Equal(sent, f.Messages.Sent.Count);
         }
         finally
         {
-            await f.Send(new SetDocumentContentIndexCommand(f.FamilyId, f.ManagerId, imported.Value, false));
+            await f.Send(new SetDocumentContentIndex.Command(f.FamilyId, f.ManagerId, imported.Value, false));
         }
     }
 
     private static async Task<bool> IsReady(TelegramDatabaseFixture fixture, DocumentId id, CancellationToken ct)
     {
         await using var db = fixture.Open();
-        return await db.Set<DocumentContentIndex>().AnyAsync(item => item.DocumentId == id && item.State == "ready", ct);
+        return await db.Docs().Set<DocumentContentIndex>().AnyAsync(item => item.DocumentId == id && item.State == "ready", ct);
     }
 
     private static byte[] MenuPdf()
@@ -263,6 +264,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         services.TryAddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();
         services.TryAddScoped<ManageDocumentContentIndex>();
         services.TryAddScoped<DocumentKnowledgeWork>();
+        services.TryAddScoped<IDocumentFamilyIndexEnroller>(provider => provider.GetRequiredService<DocumentKnowledgeWork>());
         services.TryAddSingleton<IHerdDocumentAnswersClient>(new GroupAnswerHerd(input =>
         {
             var evidence = Assert.Single(input.Evidence);
@@ -299,7 +301,8 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
                 services.AddScoped<DocumentIndexObserver>();
                 services.AddScoped<ITelegramDocumentImportFence, TelegramDocumentImportFence>();
                 services.AddScoped<IDocumentWriteLock>(sp => new FaultableWriteLock(
-                    new DocumentWriteLock(sp.GetRequiredService<DomusMindDbContext>()), commit));
+                    new DocumentWriteLock(sp.GetRequiredService<DomusMindDbContext>(),
+                        sp.GetRequiredService<DomusMind.Modules.Documents.Persistence.DocumentsDbContext>()), commit));
                 services.AddScoped<IEventLogWriter, EventLogWriter>();
                 configure?.Invoke(services);
                 if (approveFamilyKnowledge) AddFamilyIntakeApproval(services);

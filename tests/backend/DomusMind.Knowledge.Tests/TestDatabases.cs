@@ -55,6 +55,7 @@ public sealed class TestServer : IAsyncLifetime
         foreach (var name in created)
         {
             await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)", admin);
+            drop.CommandTimeout = 180;
             await drop.ExecuteNonQueryAsync();
         }
     }

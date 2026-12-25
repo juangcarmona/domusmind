@@ -1,6 +1,6 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
-using DomusMind.Application.Features.Documents;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 

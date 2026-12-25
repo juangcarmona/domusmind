@@ -1,7 +1,9 @@
+using DomusMind.Infrastructure.Tests.Documents;
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Application.Abstractions.Integrations.Knowledge;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Documents;
 using DomusMind.Domain.Documents;
 using DomusMind.Infrastructure.BackgroundJobs.Telegram;
 using DomusMind.Infrastructure.Documents;
@@ -39,9 +41,9 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         TelegramPairingRecord before;
         await using (var db = fixture.Open())
         {
-            original = await db.Set<HouseholdDocument>().AsNoTracking().SingleAsync();
+            original = await db.Docs().Set<HouseholdDocument>().AsNoTracking().SingleAsync();
             before = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
-            Assert.Equal("ready", (await db.Set<DocumentContentIndex>().SingleAsync()).State);
+            Assert.Equal("ready", (await db.Docs().Set<DocumentContentIndex>().SingleAsync()).State);
             Assert.True(original.TelegramGroupSearchAllowed);
             Assert.Equal(before.Generation, original.TelegramPairingGeneration);
         }
@@ -79,7 +81,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Equal(before.Generation, after.Generation);
             Assert.Equal(before.AttestedAtUtc, after.AttestedAtUtc);
             Assert.Equal(epoch, after.EvidenceEpoch);
-            var kept = await db.Set<HouseholdDocument>().AsNoTracking().SingleAsync();
+            var kept = await db.Docs().Set<HouseholdDocument>().AsNoTracking().SingleAsync();
             Assert.Equal(original.TelegramPairingGeneration, kept.TelegramPairingGeneration);
             Assert.Equal(original.TelegramShareFileRevisionId, kept.TelegramShareFileRevisionId);
             Assert.Equal(original.Version, kept.Version);
@@ -92,12 +94,12 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Equal(0, fixture.Assistant.Calls);
 
         var withheld = await RestartQuestion(services, fixture, replacement.Id, epoch, 303);
-        await fixture.Send(new SetDocumentReadersCommand(fixture.FamilyId, fixture.ManagerId,
+        await fixture.Send(new SetDocumentReaders.Command(fixture.FamilyId, fixture.ManagerId,
             original.Id.Value, original.Version, []));
         var count = fixture.Messages.Sent.Count;
         await RestartDeliver(services, withheld);
         Assert.Equal(count, fixture.Messages.Sent.Count);
-        var denied = await Assert.ThrowsAsync<DocumentException>(() => fixture.Query(new DownloadDocumentQuery(
+        var denied = await Assert.ThrowsAsync<DocumentException>(() => fixture.Query(new DownloadDocument.Query(
             fixture.FamilyId, fixture.MemberId, original.Id.Value)));
         Assert.Equal(404, denied.Status);
         await using var verify = fixture.Open();

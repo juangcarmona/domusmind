@@ -3,7 +3,6 @@
 Auth
 Calendar
 Chats
-Documents
 Family
 MealPlanning
 Tasks

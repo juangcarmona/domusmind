@@ -1,3 +1,4 @@
+using DomusMind.Infrastructure.Tests.Documents;
 using System.Data.Common;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -236,8 +237,11 @@ public sealed class TelegramShoppingPostgreSqlTests
         var original = await Snapshot();
         await using (var db = f.Open())
         {
+            // Rolling core back needs the Documents tables in public again, then they return.
+            await db.Docs().GetService<IMigrator>().MigrateAsync("0");
             await db.GetService<IMigrator>().MigrateAsync("20261222000359_ObserveAdmittedDocumentIndexes");
             await db.Database.MigrateAsync();
+            await db.Docs().Database.MigrateAsync();
         }
         Assert.Equal(original, await Snapshot());
         await scenario.SetConsent(false);

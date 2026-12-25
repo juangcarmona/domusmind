@@ -1,7 +1,7 @@
+using DomusMind.Modules.Documents.Contracts;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using DomusMind.Application.Features.Documents;
 using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Herd;

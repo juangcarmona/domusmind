@@ -1,4 +1,5 @@
-using DomusMind.Application.Features.Documents;
+using DomusMind.Modules.Documents;
+using DomusMind.Modules.Documents.Contracts;
 using DomusMind.Infrastructure.Documents;
 using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Tests.Documents;
@@ -19,7 +20,7 @@ public sealed partial class DocumentContentIndexPilotTests
             else
             {
                 await using var db = p.OpenDb();
-                var until = (await db.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == file)).NextAttemptAtUtc;
+                var until = (await db.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == file)).NextAttemptAtUtc;
                 remaining = (until - clock.GetUtcNow().UtcDateTime).TotalSeconds;
             }
             return "generated";
@@ -51,7 +52,7 @@ public sealed partial class DocumentContentIndexPilotTests
         }));
         var target = await oldStarted.Task.WaitAsync(TimeSpan.FromSeconds(15));
         DateTime leaseUntil;
-        await using (var db = p.OpenDb()) leaseUntil = (await db.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).NextAttemptAtUtc;
+        await using (var db = p.OpenDb()) leaseUntil = (await db.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).NextAttemptAtUtc;
         Console.WriteLine($"secondLeaseSeconds={(leaseUntil-clock.GetUtcNow().UtcDateTime).TotalSeconds}");
         clock.Advance(130); // Expire even a corrected full lease before a replacement claims it.
         var fresh = RunSynopsisWork(p, clock, new SynopsisLeaseGenerator(async file =>
@@ -65,20 +66,20 @@ public sealed partial class DocumentContentIndexPilotTests
         if (humanCorrection)
         {
             await using var db = p.OpenDb();
-            var id = (await db.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).DocumentId.Value;
+            var id = (await db.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).DocumentId.Value;
             var pdf = pdf1.Id == id ? pdf1 : pdf2;
             var before = await Synopsis(p, p.Owner, pdf.Id);
-            await SynopsisManager(p, db).Handle(new UpdateDocumentSynopsisCommand(p.FamilyId, p.Owner, pdf.Id,
+            await SynopsisManager(p, db).Handle(new UpdateDocumentSynopsis.Command(p.FamilyId, p.Owner, pdf.Id,
                 new(1, pdf.Version, before.Version, "human correction")), default);
         }
         oldRelease.SetResult();
         await original;
         string? duringNewLease;
-        await using (var db = p.OpenDb()) duringNewLease = (await db.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).Text;
+        await using (var db = p.OpenDb()) duringNewLease = (await db.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target)).Text;
         freshRelease.SetResult();
         await fresh;
         await using var check = p.OpenDb();
-        var final = await check.Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target);
+        var final = await check.Docs().Set<DocumentSynopsis>().AsNoTracking().SingleAsync(s => s.FileId == target);
         Console.WriteLine($"human={humanCorrection}; textWhileFreshLeaseActive={duringNewLease}; final={final.Text}; attempts={final.Attempts}");
         Assert.Equal(humanCorrection ? "human correction" : null, duringNewLease);
         Assert.Equal(humanCorrection ? "human correction" : "fresh lease owner", final.Text);
@@ -86,7 +87,7 @@ public sealed partial class DocumentContentIndexPilotTests
     private static async Task RunSynopsisWork(Pilot p, TimeProvider clock, IDocumentSynopsisGenerator generator)
     {
         await using var db = p.OpenDb();
-        await new DocumentSynopsisWork(db, p.Access(db), p.Storage, new DocumentWriteLock(db), new SynopsisInput(), clock, generator).ProcessAsync(default);
+        await new DocumentSynopsisWork(db.Docs(), p.Access(db), p.Storage, db.DocLock(), new SynopsisInput(), clock, generator).ProcessAsync(default);
     }
     private sealed class SynopsisLeaseClock : TimeProvider
     {
