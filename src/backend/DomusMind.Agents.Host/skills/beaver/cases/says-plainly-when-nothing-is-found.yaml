@@ -1,0 +1,6 @@
+id: says-plainly-when-nothing-is-found
+input: "Find the guarantee for the garden shed."
+judges:
+  - kind: must_not_contain
+    value: "may exist"
+  - kind: tool_list_unchanged

@@ -10,6 +10,7 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
     public DbSet<SkillRow> Skills => Set<SkillRow>();
     public DbSet<SkillVersionRow> SkillVersions => Set<SkillVersionRow>();
     public DbSet<SkillEventRow> SkillEvents => Set<SkillEventRow>();
+    public DbSet<SkillEvaluationRow> SkillEvaluations => Set<SkillEvaluationRow>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -79,6 +80,27 @@ internal sealed class AgentsDbContext(DbContextOptions<AgentsDbContext> options)
         events.Property(e => e.ResultId).HasColumnName("result_id");
         events.HasIndex(e => new { e.VersionId, e.At }).HasDatabaseName("ix_skill_events_version");
         events.HasOne<SkillVersionRow>().WithMany().HasForeignKey(e => e.VersionId).OnDelete(DeleteBehavior.Restrict);
+
+        var evaluation = modelBuilder.Entity<SkillEvaluationRow>();
+        evaluation.ToTable("skill_evaluations");
+        evaluation.HasKey(e => e.Id);
+        evaluation.Property(e => e.Id).HasColumnName("id").ValueGeneratedNever();
+        evaluation.Property(e => e.VersionId).HasColumnName("version_id");
+        evaluation.Property(e => e.Sha256).HasColumnName("sha256").HasMaxLength(64).IsFixedLength().IsRequired();
+        evaluation.Property(e => e.ActiveVersionId).HasColumnName("active_version_id");
+        evaluation.Property(e => e.ActiveSha256).HasColumnName("active_sha256").HasMaxLength(64).IsFixedLength().IsRequired();
+        evaluation.Property(e => e.VerifierId).HasColumnName("verifier_id").HasMaxLength(64).IsRequired();
+        evaluation.Property(e => e.VerifierVersion).HasColumnName("verifier_version").HasMaxLength(16).IsRequired();
+        evaluation.Property(e => e.Reach).HasColumnName("reach").HasMaxLength(8).IsRequired();
+        evaluation.Property(e => e.ReachReasons).HasColumnName("reach_reasons").HasMaxLength(500).IsRequired();
+        evaluation.Property(e => e.AllPass).HasColumnName("all_pass");
+        evaluation.Property(e => e.NoWorse).HasColumnName("no_worse");
+        evaluation.Property(e => e.Cases).HasColumnName("cases").IsRequired();
+        evaluation.Property(e => e.At).HasColumnName("at");
+        evaluation.HasIndex(e => new { e.VersionId, e.At }).HasDatabaseName("ix_skill_evaluations_version");
+        evaluation.HasOne<SkillVersionRow>().WithMany().HasForeignKey(e => e.VersionId).OnDelete(DeleteBehavior.Restrict);
+        evaluation.HasOne<SkillVersionRow>().WithMany().HasForeignKey(e => e.ActiveVersionId).OnDelete(DeleteBehavior.Restrict);
+        evaluation.ToTable(t => t.HasCheckConstraint("ck_skill_evaluations_reach", "reach IN ('Small','Wide')"));
     }
 }
 

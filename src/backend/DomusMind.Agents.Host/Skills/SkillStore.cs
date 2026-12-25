@@ -34,6 +34,15 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? throw new SkillUnavailableException(skill) : ToView(row);
     }
 
+    /// <summary>One stored version by id, or null.</summary>
+    public async Task<SkillVersionView?> GetVersionAsync(Guid versionId, CancellationToken cancellationToken = default)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var row = await scope.ServiceProvider.GetRequiredService<AgentsDbContext>().SkillVersions.AsNoTracking()
+            .SingleOrDefaultAsync(v => v.Id == versionId, cancellationToken);
+        return row is null ? null : ToView(row);
+    }
+
     /// <summary>Stores a proposed version, inactive. Nothing about the text can activate it or grant anything.</summary>
     public async Task<ProposalOutcome> ProposeAsync(string skill, string format, string content, string summary, Actor proposer, CancellationToken cancellationToken = default)
     {

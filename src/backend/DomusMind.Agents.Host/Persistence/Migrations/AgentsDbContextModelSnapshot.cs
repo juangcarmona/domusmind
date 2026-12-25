@@ -74,6 +74,88 @@ namespace DomusMind.Agents.Host.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEvaluationRow", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ActiveSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("active_sha256")
+                        .IsFixedLength();
+
+                    b.Property<Guid>("ActiveVersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("active_version_id");
+
+                    b.Property<bool>("AllPass")
+                        .HasColumnType("boolean")
+                        .HasColumnName("all_pass");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("at");
+
+                    b.Property<string>("Cases")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cases");
+
+                    b.Property<bool>("NoWorse")
+                        .HasColumnType("boolean")
+                        .HasColumnName("no_worse");
+
+                    b.Property<string>("Reach")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("reach");
+
+                    b.Property<string>("ReachReasons")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reach_reasons");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("sha256")
+                        .IsFixedLength();
+
+                    b.Property<string>("VerifierId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("verifier_id");
+
+                    b.Property<string>("VerifierVersion")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("verifier_version");
+
+                    b.Property<Guid>("VersionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("version_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActiveVersionId");
+
+                    b.HasIndex("VersionId", "At")
+                        .HasDatabaseName("ix_skill_evaluations_version");
+
+                    b.ToTable("skill_evaluations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_skill_evaluations_reach", "reach IN ('Small','Wide')");
+                        });
+                });
+
             modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEventRow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -233,6 +315,21 @@ namespace DomusMind.Agents.Host.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_skill_versions_state", "state IN ('PROPOSED','WAITING','ACTIVE','RETIRED','REJECTED')");
                         });
+                });
+
+            modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEvaluationRow", b =>
+                {
+                    b.HasOne("DomusMind.Agents.Host.Persistence.SkillVersionRow", null)
+                        .WithMany()
+                        .HasForeignKey("ActiveVersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("DomusMind.Agents.Host.Persistence.SkillVersionRow", null)
+                        .WithMany()
+                        .HasForeignKey("VersionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("DomusMind.Agents.Host.Persistence.SkillEventRow", b =>

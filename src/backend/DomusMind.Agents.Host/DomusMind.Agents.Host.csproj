@@ -31,6 +31,7 @@
 
   <ItemGroup>
     <Content Include="skills\**\*.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="skills\**\*.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

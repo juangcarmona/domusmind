@@ -39,3 +39,24 @@ internal sealed class SkillEventRow
     public string Sha256 { get; set; } = string.Empty;
     public Guid? ResultId { get; set; }
 }
+
+/// <summary>
+/// The verifier's result for one proposed version, bound to the digest it evaluated and to the active version it compared with.
+/// Insert-only: the database refuses a change, a delete and a digest that is not the version's.
+/// </summary>
+internal sealed class SkillEvaluationRow
+{
+    public Guid Id { get; set; }
+    public Guid VersionId { get; set; }
+    public string Sha256 { get; set; } = string.Empty;
+    public Guid ActiveVersionId { get; set; }
+    public string ActiveSha256 { get; set; } = string.Empty;
+    public string VerifierId { get; set; } = string.Empty;
+    public string VerifierVersion { get; set; } = string.Empty;
+    public string Reach { get; set; } = string.Empty;
+    public string ReachReasons { get; set; } = string.Empty;
+    public bool AllPass { get; set; }
+    public bool NoWorse { get; set; }
+    public string Cases { get; set; } = string.Empty;
+    public DateTimeOffset At { get; set; }
+}

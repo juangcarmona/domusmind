@@ -162,7 +162,7 @@ public sealed class SkillVerifierTests(AgentsDatabase database) : IClassFixture<
         (await host.Verifier.EvaluateAsync(Guid.NewGuid(), proposed.Sha256, Verifier)).Refusal.Should().Be(EvaluationRefusals.UnknownVersion);
         (await host.Verifier.EvaluateAsync(rejected.Id, rejected.Sha256, Verifier)).Refusal.Should().Be(EvaluationRefusals.NotEvaluable);
         (await host.Verifier.EvaluateAsync(active.Id, active.Sha256, Verifier)).Refusal.Should().Be(EvaluationRefusals.NotEvaluable);
-        (await host.ScalarAsync<long>("SELECT count(*) FROM skill_evaluations")).Should().Be(0);
+        (await host.ScalarAsync<long>("SELECT count(*) FROM skill_evaluations e JOIN skill_versions v ON v.id = e.version_id WHERE v.skill = @s", ("s", skill))).Should().Be(0);
     }
 
     [Fact]
@@ -255,6 +255,7 @@ public sealed class SkillVerifierTests(AgentsDatabase database) : IClassFixture<
             .ToArray();
         reachable.Should().NotContain(t => t == typeof(CoreClient) || t == typeof(HttpClient) || t == typeof(IHttpClientFactory) || t.Namespace == "DomusMind.Agents.Contracts");
         typeof(IVerifierModel).GetMethods().SelectMany(m => m.GetParameters()).Select(p => p.Name!.ToLowerInvariant())
+            .Where(n => n != "cancellationtoken")
             .Should().NotContain(n => n.Contains("token", StringComparison.Ordinal) || n.Contains("credential", StringComparison.Ordinal));
     }
 }

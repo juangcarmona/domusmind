@@ -13,8 +13,8 @@ Every command uses `-m:1 --disable-build-servers -nodeReuse:false` and `DOMUSMIN
 
 ## 2. Named cases, verifier and reach
 
-- [ ] 2.1 Red: cases loaded only from the shipped folder (path outside refused), scan finds a non-zero number of case files, verifier runs under no work token and cannot call a household endpoint, proposer equals verifier refused, evaluation bound to digest, per-case no-worse comparison, reach is Small only for text-only change with no never-small topic on one agent, never-small topics and a tool or limit change are Wide.
-- [ ] 2.2 Green: case files and loader, `SkillVerifier` with scripted model and deterministic judges, `ReachEstimator`, `skill_evaluations` migration.
+- [x] 2.1 Red: cases loaded only from the shipped folder (path outside refused), scan finds a non-zero number of case files, verifier runs under no work token and cannot call a household endpoint, proposer equals verifier refused, evaluation bound to digest, per-case no-worse comparison, reach is Small only for text-only change with no never-small topic on one agent, never-small topics and a tool or limit change are Wide.
+- [x] 2.2 Green: case files and loader, `SkillVerifier` with scripted model and deterministic judges, `ReachEstimator`, `skill_evaluations` migration.
 
 ## 3. Proposal intake, activation policy and decisions
 
