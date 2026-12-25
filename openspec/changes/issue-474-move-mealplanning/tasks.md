@@ -10,6 +10,6 @@
 - [x] Join the module to the core event-log transaction and test commit and rollback, including a failing Lists reaction.
 - [x] Generate the core and module migrations through EF, then implement the table move and its tested Down.
 - [x] Remove `MealPlanning` from the baseline file; update sections 05, 08 and 11.
-- [ ] Run Release build, full PostgreSQL tests, ProductShape, citations, OpenSpec, arcshape and Markdown checks.
+- [x] Run Release build, full PostgreSQL tests, ProductShape, citations, OpenSpec, arcshape and Markdown checks.
 
 Release gate outside this worktree: rehearse the schema Up and Down on an operator-owned copy of production data before deployment.
