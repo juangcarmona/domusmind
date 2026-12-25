@@ -179,12 +179,13 @@ Triggers live in the Platform module, beside the queue they use ([ADR-0018](../0
 | Trigger and occurrence tables | `DomusMind.Modules.Platform` (`Persistence/WorkTrigger.cs`, `Persistence/TriggerOccurrence.cs`, migration `AddWorkTriggers`) | `work_triggers` (state, schedule, zone, owner, the three grants, date fence, last summarised version) and `trigger_occurrences` (origin, unique key per trigger, status, result, cause, owner and grants at run time, draft, delivery). A unique index on trigger and key is the once-only rule; a partial unique index allows one active occurrence per trigger |
 | Use cases | `Triggers/*.cs`, one file each with its endpoint under `/api/platform/triggers` and the `PlatformOperator` policy | Preview, create, change, grants, enable, pause, resume, remove, run once, list, retry, transfer and roll back ownership, publish |
 | Scheduler | `Triggers/TriggerScheduler.cs`, `TriggerEngine.cs`, `OccurrenceScanner.cs`, `OccurrenceRunner.cs`, `OccurrenceCompletion.cs`, `TriggerTiming.cs` | A hosted service that creates due occurrences under a row lock, runs pending ones, and finishes running ones from the queue |
-| Source and sink ports | `IJobSource`, `IPublicationSink` in `.Platform.Contracts`; `AgendaJobSource` in `DomusMind.Modules.Calendar` | The household Agenda as the first source; the default sink reports that no channel is configured |
+| Source and sink ports | `IJobSource`, `IPublicationSink` in `.Platform.Contracts`; `AgendaJobSource` in `DomusMind.Modules.Calendar` | The household Agenda as the first source. The default sink sends a publication, with its audience, to every registered `IPublicationChannel`; the internal chat channel (`ChatsPublicationChannel`) is the only one, and a host without Chats reports that no channel is configured |
+| Delivery to the Notices thread | `IChatPublications` in `DomusMind.Modules.Chats.Contracts`, implemented by `ChatPublications` in `DomusMind.Modules.Chats` | Writes an agent notice into the Notices thread of one member (`Kind` `Notices`, one participant), idempotent on the delivery key. Chats keeps its tables; Platform only calls the contract (ADR-0008, ADR-0023) |
 | `trigger-run` principal | `Agents/AgentAuthority.cs` | A scheduled run acts for no member and holds no tool, so every typed tool route refuses it |
 
 The existing family Telegram publication schedules, the calendar refresh worker and routines are not moved and not read; they keep their own authority, fences and occurrence keys. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452).
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:7a9a642080f6193b33d17347ec406d63f1fcbe84a7e82d77096a21d25c999158" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40" -->
 
 ### Built in #448: knowledge and the removal ledger
 

@@ -130,6 +130,9 @@ internal static class TriggerRunPayload
     public const string Kind = "trigger-run";
     public const string Agent = "owl";
 
+    /// <summary>How the agent that ran the job signs what it wrote.</summary>
+    public const string AgentName = "Owl";
+
     public static string Create(Guid occurrence, string content) =>
         new JsonObject
         {

@@ -41,7 +41,7 @@ flowchart LR
     Web --> DM
     DM <--> Y
     DM <--> H
-    NC -. coherent encrypted backup .-> Backup[Almorox: proposed recovery target]
+    NC -. coherent encrypted backup .-> Backup[Second home: proposed recovery target]
     Ledger -. current denial history .-> Backup
 ```
 
@@ -64,7 +64,7 @@ Intake identity must include provider instance, bound intake location, file iden
 
 ## Capacity and recovery
 
-The source discussion considered an initial 80 GiB personal/media budget, conditional on measured Node-Home capacity and a coherent backup in Almorox. This is a proposed operating budget, not an increase to the current document pilot's 10 MiB/file and 100 MiB/household limits. Format expansion and larger extraction budgets need separate product decisions.
+The source discussion considered an initial 80 GiB personal/media budget, conditional on measured Node-Home capacity and a coherent backup in the second home. This is a proposed operating budget, not an increase to the current document pilot's 10 MiB/file and 100 MiB/household limits. Format expansion and larger extraction budgets need separate product decisions.
 
 Recovery must coordinate Nextcloud data/database/configuration, DomusMind metadata and the latest independent denial/retirement history. Use encrypted, versioned backup over the existing private network and qualify actual restore, current access and original digests. A backup copy is deliberately separate from the single operational original. Provider versions and trash must have explicit retention; none should be mistaken for completed physical erasure.
 
