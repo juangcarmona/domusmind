@@ -107,7 +107,8 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         });
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant,
             DomusMind.Modules.Calendar.Persistence.CalendarEventCommitParticipant>();
-        services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader, DomusMind.Infrastructure.Persistence.CalendarHouseholdReader>();
+        services.AddScoped(_ => new DomusMind.Modules.Family.Persistence.FamilyDbContext(DomusMind.Modules.Family.Persistence.FamilyPersistence.Options(fixture._connection)));
+        services.AddScoped<DomusMind.Modules.Family.Contracts.IHouseholdReader, DomusMind.Modules.Family.HouseholdReader>();
         services.AddScoped<DomusMind.Modules.HouseholdAssets.Contracts.IAssetReader, DomusMind.Modules.HouseholdAssets.Persistence.AssetReader>();
         services.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
             { ["ConnectionStrings:domusmind"] = fixture._connection }).Build());

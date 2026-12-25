@@ -1,6 +1,5 @@
 using System.Text.Json;
-using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family.GetFamily;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Contracts.Family;
@@ -166,7 +165,7 @@ public sealed class McpHouseholdReadToolsTests
             CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    private sealed class HouseholdReadDispatcher : IQueryDispatcher, IListQueries, IMealPlanQueries
+    private sealed class HouseholdReadDispatcher : IFamilyQueries, IListQueries, IMealPlanQueries
     {
         public Task<GetMealPlanResponse> GetMealPlanByWeekAsync(Guid familyId, DateOnly weekStart,
             Guid requestedByUserId, CancellationToken cancellationToken) =>
@@ -180,15 +179,17 @@ public sealed class McpHouseholdReadToolsTests
         public FamilyResponse Family { get; set; } = new(HouseholdId, "Home", "en", DateTime.UtcNow, 2, "monday", "yyyy-MM-dd");
         public IReadOnlyList<MealSlotDetail> MealSlots { get; set; } = CreateMealSlots();
 
-        public Task<TResponse> Dispatch<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
-        {
-            object response = query switch
-            {
-                GetFamilyQuery => Family,
-                _ => throw new InvalidOperationException($"Unsupported query: {query.GetType().Name}")
-            };
-            return Task.FromResult((TResponse)response);
-        }
+        public Task<FamilyResponse> GetFamilyAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken) =>
+            Task.FromResult(Family);
+
+        public Task<FamilyResponse> GetMyFamilyAsync(Guid requestedByUserId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyCollection<MemberDirectoryItemResponse>> GetMembersAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<HouseholdTimelineResponse> GetHouseholdTimelineAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
 
         public Task<GetFamilyListsResponse> GetFamilyListsAsync(Guid familyId, Guid requestedByUserId,
             CancellationToken cancellationToken) => Task.FromResult(new GetFamilyListsResponse([

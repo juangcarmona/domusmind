@@ -20,7 +20,7 @@ namespace DomusMind.Infrastructure.Tests.HouseholdAssets;
 public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : IClassFixture<AssetPostgreSqlFixture>
 {
     private AssetReferenceReader References(DomusMindDbContext db)
-        => new(db, new ResponsibilityAreaReader(fixture.CreateResponsibilitiesContext()));
+        => new(new DomusMind.Modules.Family.HouseholdReader(db.FamilyContext), new ResponsibilityAreaReader(fixture.CreateResponsibilitiesContext()));
 
     [AssetPostgreSqlFact]
     public async Task FailedEventDispatchRollsBackAssetAndEventLogTogether()
@@ -198,7 +198,7 @@ public sealed class AssetPersistenceTests(AssetPostgreSqlFixture fixture) : ICla
             Assert.Equal(mainMigration, (await db.Database.GetAppliedMigrationsAsync()).Last());
             var migrator = db.GetService<IMigrator>();
             await migrator.MigrateAsync(assetMigration);
-            Assert.True(await db.Families.AsNoTracking().AnyAsync(family => family.Id == isolated.FamilyId));
+            Assert.Equal(1, await db.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM families WHERE id = {0}", isolated.FamilyId.Value).SingleAsync());
             var id = AssetId.New();
             var name = "Preserve this";
             var category = "Other";

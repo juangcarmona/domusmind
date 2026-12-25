@@ -1,8 +1,7 @@
+using static DomusMind.Modules.Family.CreateFamily;
 using DomusMind.Modules.Languages.Contracts;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.CreateFamily;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,13 +9,13 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class CreateFamilyCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static CreateFamilyCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+        FamilyDbContext? db = null,
         StubFamilyAccessGranter? granter = null,
         StubSupportedLanguageReader? languageReader = null,
         StubUserFamilyAccessReader? accessReader = null)
@@ -24,7 +23,7 @@ public sealed class CreateFamilyCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateFamilyCommandHandler(
             context,
-            new EventLogWriter(context),
+            new FamilyEventLogWriter(context),
             granter ?? new StubFamilyAccessGranter(),
             languageReader ?? new StubSupportedLanguageReader(),
             accessReader ?? new StubUserFamilyAccessReader());

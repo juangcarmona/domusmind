@@ -113,7 +113,7 @@ public sealed partial class DocumentContentIndexPilotTests
         AskDocumentQuestion.Query query, DateTimeOffset at, CancellationToken ct)
     {
         await using var db = pilot.OpenDb();
-        var zones = new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db);
+        var zones = new DomusMind.Modules.Family.DocumentFamilyTimeZoneReader(db.FamilyContext);
         var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
             new PdfDocumentTextExtractor(), zones, yaker);
         return await new AskDocumentQuestion.Handler(search, herd, new DocumentQuestionClock(at), zones).Handle(query, ct);

@@ -1,7 +1,7 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
+using DomusMind.Modules.Family.Contracts;
+using static DomusMind.Modules.Family.ConfirmFamilyTimeZone;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Events;

@@ -1,11 +1,11 @@
+using static DomusMind.Modules.Family.GetFamilyMembers;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Tests.Features.Auth;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,18 +13,18 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class GetFamilyMembersQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static GetFamilyMembersQueryHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null,
         InMemoryAuthUserRepository? users = null)
         => new(db, auth ?? new StubFamilyAuthorizationService(), users ?? new InMemoryAuthUserRepository());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync()
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync()
     {
         var db = CreateDb();
         var family = Domain.Family.Family.Create(
