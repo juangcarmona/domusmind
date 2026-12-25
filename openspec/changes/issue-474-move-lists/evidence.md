@@ -21,7 +21,7 @@ Lists now lives in `DomusMind.Modules.Lists` with its public ports and transport
 ## Measured checks
 
 - `dotnet build DomusMind.slnx -c Release -m:1 --disable-build-servers -nodeReuse:false`: 0 warnings, 0 errors.
-- `DOMUSMIND_TEST_POSTGRES=<disposable PostgreSQL> dotnet test DomusMind.slnx -c Release --no-build`: every project passed; see the pull request for the final counts.
+- `DOMUSMIND_TEST_POSTGRES=<disposable PostgreSQL> dotnet test DomusMind.slnx -c Release --no-build`: 2599 passed, 12 skipped (pre-existing live-integration and optional-environment skips), 0 failed across 11 test projects.
 - New tests: `ListsMigrationPostgreSqlTests` (Up and Down with rows, history and no leftover public tables; module and event-log commit and rollback together), `ListsDbContextModelTests`, `ListLimitsTests`, `ListsOpenApiContractTests` and `ListsModuleTests`.
 - ProductShape validate, both citation checks, OpenSpec `validate --all`, `arcshape validate --links` and markdownlint on the changed Markdown passed; the standalone OpenSpec citation check reports PRODUCT069 because the OpenSpec CLI is not on the PATH.
 
