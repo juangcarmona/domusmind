@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed record AuthorizedTelegramRead(TelegramPairingRecord Pairing, TelegramReadGrantRecord Grant,
-    TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName, bool AllowsHerd = false);
+    TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName, bool AllowsHerd = false, Guid? RequesterUserId = null);
 
 public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access,
     TelegramAudiencePolicy audience, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
@@ -25,7 +25,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
         if (grant.ExpiresAtUtc is null && grant.ReadTimeZone !=
             await db.Set<Domain.Family.Family>().Where(x => x.Id == FamilyId.From(grant.FamilyId))
                 .Select(x => x.TimeZoneId).SingleOrDefaultAsync(ct)) return null;
-        string? requester = null;
+        string? requester = null; Guid? requesterUser = null;
         try
         {
             await access.RequireManagerAsync(grant.FamilyId, grant.AuthorizerUserId, ct);
@@ -40,6 +40,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
                     .SelectMany(x => x.Members).Where(x => x.Id == MemberId.From(binding.PersonId))
                     .Select(x => x.Name.Value).SingleOrDefaultAsync(ct);
                 if (requester is null) return null;
+                requesterUser = binding.UserId;
             }
             if (!await audience.IsSafeAsync(p.Id, ct)) return null;
         }
@@ -51,6 +52,6 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == p.Id && x.State == "Verified"
             && x.Generation == p.Generation && x.Revision == p.Revision && x.EvidenceEpoch == p.EvidenceEpoch, ct)) return null;
         return new(p, grant, scope, disclosure.Route, disclosure.Fingerprint, requester,
-            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision);
+            grant.DisclosedHerdRevision is not null && grant.DisclosedHerdRevision == disclosure.Model.HerdDisclosureRevision, requesterUser);
     }
 }

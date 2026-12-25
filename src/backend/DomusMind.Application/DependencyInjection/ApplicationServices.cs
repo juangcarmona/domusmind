@@ -154,6 +154,7 @@ public static class ApplicationServices
     public static IServiceCollection AddApplication(
         this IServiceCollection services)
     {
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IHomeMembers, Features.Family.HomeMembers.HomeMemberDirectory>();
         Features.Chats.Telegram.TelegramApplicationRegistration.AddTelegramApplication(services);
         Features.Documents.DocumentsApplicationRegistration.AddDocumentsApplication(services);
         services.AddScoped<ICommandHandler<CaptureInboxItemCommand, InboxItemModel>, CaptureInboxItemHandler>();

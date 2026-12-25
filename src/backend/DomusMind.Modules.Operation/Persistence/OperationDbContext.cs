@@ -8,6 +8,10 @@ internal sealed class OperationDbContext(DbContextOptions<OperationDbContext> op
 {
     public const string Schema = "operation";
 
+    public DbSet<HomeAssistantConnection> HomeAssistantConnections => Set<HomeAssistantConnection>();
+    public DbSet<HomeAssistantEntity> HomeAssistantEntities => Set<HomeAssistantEntity>();
+    public DbSet<HomeAssistantOperation> HomeAssistantOperations => Set<HomeAssistantOperation>();
+    public DbSet<HomeActionRecord> HomeActionRecords => Set<HomeActionRecord>();
     public DbSet<OperationNode> Nodes => Set<OperationNode>();
     public DbSet<EnrolmentToken> EnrolmentTokens => Set<EnrolmentToken>();
     public DbSet<Capability> Capabilities => Set<Capability>();
