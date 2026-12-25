@@ -23,16 +23,17 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         await db.SaveChangesAsync();
         Assert.Contains("No hay listas compartidas activas", await AskAsync(h, "@fixture_bot ¿Qué listas hay activas?", 111));
 
+        await using var assetDb = f.OpenAssets();
         var family = FamilyId.From(f.FamilyId);
-        db.Set<Asset>().AddRange(
+        assetDb.Set<Asset>().AddRange(
             Asset.Create(AssetId.New(), family, "Casa de prueba", "Property"),
             Asset.Create(AssetId.New(), family, "Coche de prueba", "Vehicle"));
         var archived = Asset.Create(AssetId.New(), family, "CASA ARCHIVADA", "Property");
         archived.Archive();
-        db.Set<Asset>().Add(archived);
+        assetDb.Set<Asset>().Add(archived);
         var foreign = await db.Families.SingleAsync(item => item.Id != family);
-        db.Set<Asset>().Add(Asset.Create(AssetId.New(), foreign.Id, "CASA AJENA", "Property"));
-        await db.SaveChangesAsync();
+        assetDb.Set<Asset>().Add(Asset.Create(AssetId.New(), foreign.Id, "CASA AJENA", "Property"));
+        await assetDb.SaveChangesAsync();
 
         var reply = await AskAsync(h, "@fixture_bot ¿Qué casas tenemos?", 112);
         Assert.Contains("Casa de prueba", reply);
@@ -86,10 +87,11 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         var harness = await TelegramAnswerHarness.CreateAsync(f);
         await EnableHouseholdReadAsync(f);
         await using var db = f.Open();
+        await using var assetDb = f.OpenAssets();
         var assets = Enumerable.Range(1, 70).Select(number =>
             Asset.Create(AssetId.New(), FamilyId.From(f.FamilyId), $"Activo {number:D3}", "Property"));
-        db.Set<Asset>().AddRange(assets);
-        await db.SaveChangesAsync();
+        assetDb.Set<Asset>().AddRange(assets);
+        await assetDb.SaveChangesAsync();
 
         var reply = await AskAsync(harness, "@fixture_bot ¿Qué tenemos en el inventario?", 100);
         Assert.Equal(64, reply.Split('\n').Count(line => line.StartsWith("• Activo ", StringComparison.Ordinal)));

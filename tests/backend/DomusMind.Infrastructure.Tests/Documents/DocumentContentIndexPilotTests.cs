@@ -324,7 +324,7 @@ public sealed partial class DocumentContentIndexPilotTests
             var writeLock = new DocumentWriteLock(db);
             var events = new EventLogWriter(db);
             return new(db, access, writeLock, store, events, TimeProvider.System,
-                new IngestDocumentPdf(db, access, writeLock, store, events, TimeProvider.System));
+                new IngestDocumentPdf(db, access, writeLock, store, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
         }
 
         public async Task<DocumentModel> CreatePdf(byte[] bytes, CancellationToken ct)

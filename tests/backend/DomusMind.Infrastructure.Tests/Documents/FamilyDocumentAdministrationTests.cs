@@ -201,7 +201,7 @@ public sealed partial class DocumentContentIndexPilotTests
             var locks = new DocumentWriteLock(db);
             var events = new FailingDocumentEvents();
             var writer = new WriteDocument(db, p.Access(db), locks, p.Storage, events, TimeProvider.System,
-                new IngestDocumentPdf(db, p.Access(db), locks, p.Storage, events, TimeProvider.System));
+                new IngestDocumentPdf(db, p.Access(db), locks, p.Storage, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
             await Assert.ThrowsAsync<IOException>(() => writer.Handle(new SetDocumentReadersCommand(
                 p.FamilyId, p.Owner, pdf.Id, restricted.Version, [p.ReaderMember]), default));
         }
@@ -352,7 +352,7 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         var access = p.Access(db); var locks = new DocumentWriteLock(db); var events = new EventLogWriter(db);
         return new(db, access, locks, p.Storage, events, TimeProvider.System,
-            new IngestDocumentPdf(db, access, locks, p.Storage, events, TimeProvider.System));
+            new IngestDocumentPdf(db, access, locks, p.Storage, events, TimeProvider.System), DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(db));
     }
     private static async Task<DocumentModel> FamilyPdf(Pilot p, Guid user, string title, Guid request, byte[]? content = null)
     {

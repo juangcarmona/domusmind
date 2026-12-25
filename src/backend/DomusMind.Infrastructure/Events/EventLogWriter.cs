@@ -4,6 +4,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Abstractions;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.HouseholdAssets.Persistence;
+using DomusMind.Domain.HouseholdAssets;
 using EventLogRecord = DomusMind.Infrastructure.Persistence.EventLogEntry;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,14 +14,17 @@ namespace DomusMind.Infrastructure.Events;
 public sealed class EventLogWriter : IEventLogWriter
 {
     private readonly DomusMindDbContext _dbContext;
+    private readonly HouseholdAssetsDbContext? _assets;
     private readonly IDomainEventDispatcher? _domainEventDispatcher;
 
     public EventLogWriter(
         DomusMindDbContext dbContext,
-        IDomainEventDispatcher? domainEventDispatcher = null)
+        IDomainEventDispatcher? domainEventDispatcher = null,
+        HouseholdAssetsDbContext? assets = null)
     {
         _dbContext = dbContext;
         _domainEventDispatcher = domainEventDispatcher;
+        _assets = assets;
     }
 
     public async Task WriteAsync(
@@ -47,6 +52,11 @@ public sealed class EventLogWriter : IEventLogWriter
 
         try
         {
+            if (aggregates.Any(aggregate => aggregate is Asset or AssetLocation))
+            {
+                if (_assets is null) throw new InvalidOperationException("HouseholdAssetsDbContext is required for asset events.");
+                await _assets.SaveChangesAsync(cancellationToken);
+            }
             _dbContext.EventLog.AddRange(entries);
             await _dbContext.SaveChangesAsync(cancellationToken);
 
