@@ -1,4 +1,8 @@
 export default {
+  notices: "Notices",
+  noticesFailed: "Could not load notices.",
+  loadingNotices: "Loading notices…",
+  noNotices: "There are no notices yet.",
   ask: "Ask the agents",
   requestDescription: "Send an individual request to your household agents.",
   question: "Your question",

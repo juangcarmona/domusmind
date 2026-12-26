@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../store/hooks";
 import { chatsApi, type ChatMessage, type ChatThread } from "../../../api/chatsApi";
 import { AgentRequestPanel } from "../agents/AgentRequestPanel";
@@ -10,38 +11,27 @@ export function ChatsPage() {
   return <main className="chats-page">
     <h1>Chats</h1>
     {familyId && member?.role === "Adult" && <AgentRequestPanel key={member.memberId} />}
-    <h2>Conversation archive</h2>
-    {familyId && <ArchivedThreads key={familyId} familyId={familyId} />}
+    {familyId && <Notices key={familyId} familyId={familyId} />}
   </main>;
 }
 
-function ArchivedThreads({ familyId }: { familyId: string }) {
-  const [threads, setThreads] = useState<ChatThread[]>();
-  const [active, setActive] = useState<ChatThread>();
-  const [failed, setFailed] = useState(false);
+function Notices({ familyId }: { familyId: string }) {
+  const { t } = useTranslation("agents");
+  const [notice, setNotice] = useState<ChatThread>();
 
   useEffect(() => {
     let current = true;
-    void chatsApi.list(familyId).then(items => { if (current) setThreads(items); })
-      .catch(() => { if (current) setFailed(true); });
+    void chatsApi.list(familyId).then(threads => {
+      if (current) setNotice(threads.find(thread => thread.kind === "Notices"));
+    }).catch(() => { if (current) setNotice(undefined); });
     return () => { current = false; };
   }, [familyId]);
 
-  if (failed) return <p role="alert">Could not load archived conversations.</p>;
-  if (!threads) return <p role="status">Loading conversations…</p>;
-  if (!threads.length) return <p>No archived conversations.</p>;
-  return <div className="chats-layout">
-    <aside className="chats-list" aria-label="Archived conversations">
-      {threads.map(thread => <button type="button" className={thread === active ? "chats-thread active" : "chats-thread"}
-        key={thread.chatThreadId} onClick={() => setActive(thread)}>
-        <strong>{thread.title}</strong><small>{thread.kind === "Private" ? "Private group" : "Household"}</small>
-      </button>)}
-    </aside>
-    {active && <ArchivedMessages key={active.chatThreadId} thread={active} />}
-  </div>;
+  return notice && <NoticeMessages key={notice.chatThreadId} thread={notice} title={t("notices")} />;
 }
 
-function ArchivedMessages({ thread }: { thread: ChatThread }) {
+function NoticeMessages({ thread, title }: { thread: ChatThread; title: string }) {
+  const { t } = useTranslation("agents");
   const [messages, setMessages] = useState<ChatMessage[]>();
   const [failed, setFailed] = useState(false);
 
@@ -52,9 +42,9 @@ function ArchivedMessages({ thread }: { thread: ChatThread }) {
     return () => { current = false; };
   }, [thread.chatThreadId]);
 
-  return <section className="chats-conversation" aria-label="Selected conversation">
-    <header><h2>{thread.title}</h2></header>
-    {failed ? <p role="alert">Could not load archived messages.</p> : !messages ? <p role="status">Loading messages…</p> :
+  return <section className="chats-conversation" aria-label={title}>
+    <header><h2>{title}</h2></header>
+    {failed ? <p role="alert">{t("noticesFailed")}</p> : !messages ? <p role="status">{t("loadingNotices")}</p> :
       <div className="chats-messages">
         {!messages.length && <p>No archived messages.</p>}
         {messages.map(message => <article className="chats-message" key={message.chatMessageId} id={message.chatMessageId}>

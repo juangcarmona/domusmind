@@ -1,4 +1,8 @@
 export default {
+  notices: "Avisos",
+  noticesFailed: "No se pudieron cargar los avisos.",
+  loadingNotices: "Cargando avisos…",
+  noNotices: "Todavía no hay avisos.",
   ask: "Consultar a los agentes",
   requestDescription: "Envía una consulta individual a los agentes de tu hogar.",
   question: "Tu consulta",
