@@ -75,7 +75,7 @@ public sealed class ChatsApiContractTests
             ContractAuthenticationHandler>("Contract", _ => { });
         services.AddAuthorization();
         services.AddDomusMindOpenApi();
-        services.AddControllers().AddApplicationPart(typeof(DomusMind.Api.Controllers.FamiliesController).Assembly);
+        services.AddControllers().AddApplicationPart(typeof(DomusMind.Api.Controllers.SystemController).Assembly);
     }).Configure(app =>
     {
         app.UseRouting();

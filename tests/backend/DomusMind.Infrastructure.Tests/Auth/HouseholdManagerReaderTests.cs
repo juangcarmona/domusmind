@@ -23,8 +23,10 @@ public sealed class HouseholdManagerReaderTests
         family.AddMember(MemberId.New(), MemberName.Create("First Adult"), MemberRole.Adult, true, null, DateTime.UtcNow, manager);
         family.AddMember(MemberId.New(), MemberName.Create("Second Adult"), MemberRole.Adult, false, null, DateTime.UtcNow, adult);
         db.Families.Add(family);
+        await db.SaveFamiliesAsync(Ct);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync(Ct);
-        var reader = new HouseholdManagerReader(db);
+        var reader = new DomusMind.Modules.Family.HouseholdManagerReader(db.FamilyContext);
 
         Assert.True(await reader.IsManagerAsync(manager, Ct));
         Assert.False(await reader.IsManagerAsync(adult, Ct));

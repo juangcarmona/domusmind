@@ -1,8 +1,8 @@
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetMyFamily;
+using static DomusMind.Modules.Family.GetMyFamily;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,12 +10,12 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class GetMyFamilyQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync()
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync()
     {
         var db = CreateDb();
         var family = Domain.Family.Family.Create(
@@ -29,7 +29,7 @@ public sealed class GetMyFamilyQueryHandlerTests
     }
 
     private static GetMyFamilyQueryHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubUserFamilyAccessReader accessReader)
         => new(db, accessReader);
 

@@ -9,9 +9,9 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Family.GetMyFamily;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Family;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Api.Controllers;
 using DomusMind.Api.Auth;
 using Microsoft.AspNetCore.Authentication;
@@ -904,8 +904,8 @@ public sealed class McpOAuthControllerTests
         public async Task ChangeSelectedChildRoleAsync(MemberRole role)
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
-            var family = await db.Set<Family>().Include(value => value.Members)
+            var db = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+            var family = await db.Set<Domain.Family.Family>().Include(value => value.Members)
                 .SingleAsync(value => value.Id == FamilyId.From(TestHouseholdId));
             family.UpdateMember(MemberId.From(TestChildId), MemberName.Create("OAuth Test Child"),
                 role, false, null, DateTime.UtcNow);
@@ -1019,17 +1019,20 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddScoped<
                 IQueryHandler<GetMemberAgenda.Query, MemberAgendaResponse>,
                 GetMemberAgenda.Handler>();
-            builder.Services.AddScoped<
-                IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
-                GetFamilyMembersQueryHandler>();
-            builder.Services.AddScoped<IQueryHandler<GetFamilyQuery, FamilyResponse>, GetFamilyQueryHandler>();
+            builder.Services.AddScoped<IHouseholdReader, DomusMind.Modules.Family.HouseholdReader>();
+            builder.Services.AddScoped<IFamilyQueries, DomusMind.Modules.Family.FamilyQueries>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamily.GetFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetFamily.GetFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQuery,
+                IReadOnlyCollection<MemberDirectoryItemResponse>>, DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQueryHandler>();
+            builder.Services.AddDbContext<FamilyDbContext>(options =>
+                options.UseInMemoryDatabase(databaseName + "-family", databaseRoot));
             builder.Services.AddDbContext<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>(options =>
                 options.UseInMemoryDatabase(databaseName + "-calendar", databaseRoot));
-            builder.Services.AddScoped<DomusMind.Modules.Calendar.ICalendarHouseholdReader,
-                DomusMind.Infrastructure.Persistence.CalendarHouseholdReader>();
             builder.Services.AddScoped<DomusMind.Modules.Calendar.Contracts.ICalendarQueries,
                 DomusMind.Modules.Calendar.CalendarQueries>();
-            builder.Services.AddScoped<IQueryHandler<GetMyFamilyQuery, FamilyResponse>, GetMyFamilyQueryHandler>();
             builder.Services.AddAntiforgery();
             builder.Services.AddDbContext<DomusMindDbContext>(options =>
                 options.UseInMemoryDatabase(databaseName, databaseRoot));
@@ -1092,7 +1095,8 @@ public sealed class McpOAuthControllerTests
                     });
                 }
 
-                if (!await database.Set<Domain.Family.Family>().AnyAsync(family => family.Id == FamilyId.From(TestHouseholdId)))
+                var familyDatabase = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+                if (!await familyDatabase.Set<Domain.Family.Family>().AnyAsync(family => family.Id == FamilyId.From(TestHouseholdId)))
                 {
                     var now = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
                     var family = Domain.Family.Family.Create(
@@ -1134,7 +1138,8 @@ public sealed class McpOAuthControllerTests
                         HexColor.From("#3B82F6"),
                         createdAtUtc: now);
                     childEvent.AddParticipant(child.Id);
-                    database.Set<Domain.Family.Family>().Add(family);
+                    familyDatabase.Set<Domain.Family.Family>().Add(family);
+                    await familyDatabase.SaveChangesAsync();
                     var calendar = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
                     calendar.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
                     calendar.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);

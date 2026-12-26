@@ -181,6 +181,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var home = await db.Families.SingleAsync(item => item.Id == FamilyId.From(f.FamilyId));
         home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
             home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveCalendarAsync();
         if (approve) await SetConsent(f, true);

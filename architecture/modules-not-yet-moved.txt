@@ -2,4 +2,3 @@
 # This list may only shrink: remove a line in the change that moves the module.
 Auth
 Chats
-Family

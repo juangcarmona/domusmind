@@ -39,7 +39,7 @@ internal sealed class DocumentWriteLock(DomusMindDbContext core, DocumentsDbCont
         await core.Database.ExecuteSqlInterpolatedAsync(
             $"""SELECT "UserId" FROM auth_users WHERE "UserId" = {userId} FOR SHARE""", ct);
         await core.Database.ExecuteSqlInterpolatedAsync(
-            $"SELECT id FROM family_members WHERE family_id = {familyId} AND auth_user_id = {userId} FOR SHARE", ct);
+            $"SELECT id FROM family.family_members WHERE family_id = {familyId} AND auth_user_id = {userId} FOR SHARE", ct);
         await core.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT user_id FROM user_family_access WHERE family_id = {familyId} AND user_id = {userId} FOR SHARE", ct);
     }

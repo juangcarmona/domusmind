@@ -1,9 +1,8 @@
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.UpdateFamilySettings;
+using static DomusMind.Modules.Family.UpdateFamilySettings;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,12 +12,12 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
 {
     private static readonly Guid ManagerUserId = Guid.NewGuid();
 
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync(
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync(
         string name = "Test Family",
         string? languageCode = null)
     {
@@ -36,10 +35,10 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
     }
 
     private static UpdateFamilySettingsCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null,
         StubSupportedLanguageReader? languages = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubFamilyAuthorizationService(), languages ?? new StubSupportedLanguageReader());
+        => new(db, new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService(), languages ?? new StubSupportedLanguageReader());
 
     [Fact]
     public async Task Handle_UpdatesNameAndPersists()

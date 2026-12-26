@@ -2,8 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetFamily;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
@@ -110,7 +109,7 @@ public sealed class DomusMindHouseholdReadTools
     public static async Task<CallToolResult> MealPlanGet(
         string weekStart,
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IFamilyQueries families,
         IMealPlanQueries mealPlans,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
@@ -125,7 +124,7 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var family = await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var family = await families.GetFamilyAsync(identity.HouseholdId, identity.UserId, cancellationToken);
             if (!Enum.TryParse<System.DayOfWeek>(family.FirstDayOfWeek, true, out var firstDay))
                 return Audited(logger, "meal_plan_get", Error("INVALID_INPUT", "The household has no valid first day of week configured."), identityAccessor, identity);
             if (date.DayOfWeek != firstDay)

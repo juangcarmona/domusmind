@@ -7,7 +7,7 @@ using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.HouseholdAssets;
-using DomusMind.Application.Features.Family;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Infrastructure.Documents;
 using DomusMind.Infrastructure.Events;
 using Microsoft.EntityFrameworkCore;
@@ -21,7 +21,7 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         await using var p = await Pilot.CreateAsync();
         await using var db = p.OpenDb();
-        var port = new DocumentFamilyMembers(db);
+        var port = new DomusMind.Modules.Family.DocumentFamilyMembers(db.FamilyContext);
 
         var members = port.GetMembers(p.FamilyId);
         Assert.Equal(2, members.Count);
@@ -64,6 +64,7 @@ public sealed partial class DocumentContentIndexPilotTests
             family.AddMember(MemberId.New(), MemberName.Create("New child"), MemberRole.Child, false, null, DateTime.UtcNow, user);
             db.AuthUsers.Add(new DomusMind.Infrastructure.Auth.AuthUser { UserId = user, Email = "new-child@fixture.invalid", PasswordHash = "fixture", CreatedAtUtc = DateTime.UtcNow });
             db.UserFamilyAccesses.Add(new DomusMind.Infrastructure.Persistence.UserFamilyAccess { UserId = user, FamilyId = p.FamilyId, GrantedAtUtc = DateTime.UtcNow });
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
             Assert.Equal(familyPdf.Id, (await new GetDocument.Handler(p.Access(db))
                 .Handle(new GetDocument.Query(p.FamilyId, user, familyPdf.Id), default)).Id);
@@ -373,7 +374,7 @@ public sealed partial class DocumentContentIndexPilotTests
             "Family fixture", new MemoryStream(bytes), bytes.Length, FamilyDocument: true), default);
     }
     private static DocumentContentSearch Search(Pilot p, DomusMind.Infrastructure.Persistence.DomusMindDbContext db, IYakerClient index) =>
-        new(db.Docs(), p.Access(db), new PdfDocumentTextExtractor(), new DocumentFamilyTimeZoneReader(db), index);
+        new(db.Docs(), p.Access(db), new PdfDocumentTextExtractor(), new DomusMind.Modules.Family.DocumentFamilyTimeZoneReader(db.FamilyContext), index);
     private static async Task RunWork(Pilot p, IYakerClient index, DateTimeOffset? now = null)
     {
         await using var db = p.OpenDb(); var storage = p.Storage;

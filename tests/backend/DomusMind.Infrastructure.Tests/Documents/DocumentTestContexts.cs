@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Infrastructure.Documents;
-using DomusMind.Application.Features.Family;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Documents;
@@ -27,7 +27,7 @@ internal static class DocumentTestContexts
     internal static IEventLogWriter DocEvents(this DomusMindDbContext core) =>
         new EventLogWriter(core, null, [new DocumentsEventCommitParticipant(core.Docs())]);
 
-    internal static IDocumentFamilyMembers Members(this DomusMindDbContext core) => new DocumentFamilyMembers(core);
+    internal static IDocumentFamilyMembers Members(this DomusMindDbContext core) => new DomusMind.Modules.Family.DocumentFamilyMembers(core.FamilyContext);
 
     internal static DocumentAccess DocAccess(this DomusMindDbContext core, IDocumentStorage storage) =>
         new(core.Docs(), new DomusMind.Infrastructure.Auth.FamilyAuthorizationService(core),

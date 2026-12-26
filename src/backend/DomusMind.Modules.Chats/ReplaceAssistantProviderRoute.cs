@@ -5,6 +5,7 @@ using DomusMind.Modules.Chats.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -27,7 +28,7 @@ internal static class ReplaceAssistantProviderRoute
     internal sealed record Command(Guid FamilyId, IReadOnlyList<AssistantProviderTargetRequest> Targets, Guid UserId)
         : ICommand<AssistantProviderRouteResponse>;
 
-    internal sealed class Handler(IChatHouseholdMembers household, IFamilyAuthorizationService authorization,
+    internal sealed class Handler(IHouseholdReader household, IFamilyAuthorizationService authorization,
         IAssistantProviderRouteStore routes) : ICommandHandler<Command, AssistantProviderRouteResponse>
     {
         public async Task<AssistantProviderRouteResponse> Handle(Command command, CancellationToken cancellationToken)

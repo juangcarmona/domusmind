@@ -8,7 +8,6 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Family.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Documents;

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Tests.Features.Family;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Chats;
@@ -17,8 +18,8 @@ public sealed class CreateChatThreadHandlerTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         var familyId = FamilyId.New();
         var userId = Guid.NewGuid();
-        var creator = new ChatHouseholdMember(Guid.NewGuid(), userId, "Alex", true);
-        var other = new ChatHouseholdMember(Guid.NewGuid(), null, "Sam", false);
+        var creator = new HouseholdMember(Guid.NewGuid(), "Alex", "Alex", userId, "Adult", true);
+        var other = new HouseholdMember(Guid.NewGuid(), "Sam", "Sam", null, "Adult", false);
 
         var handler = new CreateChatThread.Handler(db, new StubEventLogWriter(),
             new Roster(creator, other), new StubFamilyAuthorizationService());
@@ -28,9 +29,16 @@ public sealed class CreateChatThreadHandlerTests
         result.ParticipantMemberIds.Should().BeEquivalentTo([creator.Id, other.Id]);
     }
 
-    private sealed class Roster(params ChatHouseholdMember[] members) : IChatHouseholdMembers
+    private sealed class Roster(params HouseholdMember[] members) : IHouseholdReader
     {
-        public Task<IReadOnlyList<ChatHouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyList<ChatHouseholdMember>?>(members);
+        public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(members);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
     }
 }

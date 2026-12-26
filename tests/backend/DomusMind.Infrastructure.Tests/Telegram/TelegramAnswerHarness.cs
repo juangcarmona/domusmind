@@ -96,6 +96,7 @@ internal sealed class TelegramAnswerHarness(TelegramDatabaseFixture fixture, Tel
         db.CalendarContext.Set<ExternalCalendarEntry>().Add(new() { Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id,
             Provider = "microsoft", ExternalEventId = "synthetic-event", Title = "OWNER-ONLY-EXTERNAL-SENTINEL", StartsAtUtc = now,
             EndsAtUtc = now.AddHours(1), Status = "busy", LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now });
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveListsAsync();
         await db.SaveCalendarAsync();

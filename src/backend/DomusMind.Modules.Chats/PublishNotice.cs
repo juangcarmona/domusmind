@@ -5,6 +5,7 @@ using DomusMind.Domain.Chats;
 using DomusMind.Domain.Chats.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Chats.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Chats.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +17,7 @@ namespace DomusMind.Modules.Chats;
 /// once-only rule: a repeated key, or two requests at once, can store neither a second thread nor a second message. Only the
 /// recipient is a participant, so no other member lists or reads it (BR-CHAT-MEMBER-ACCESS).
 /// </summary>
-internal sealed class ChatPublications(ChatsDbContext db, IEventLogWriter events, IChatHouseholdMembers household) : IChatPublications
+internal sealed class ChatPublications(ChatsDbContext db, IEventLogWriter events, IHouseholdReader household) : IChatPublications
 {
     public async Task<NoticeOutcome> PublishNoticeAsync(AgentNotice notice, CancellationToken cancellationToken)
     {

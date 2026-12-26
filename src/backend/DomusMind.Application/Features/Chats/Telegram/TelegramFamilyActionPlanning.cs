@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Contracts;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,7 +33,7 @@ public interface ITelegramFamilyActionPlanner
     Task<TelegramFamilyIntent> PlanAsync(TelegramFamilyActionInput input, CancellationToken ct);
 }
 
-public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ICalendarPlanReader plans, ITelegramFamilyActionPlanner? planner = null)
+public sealed class TelegramFamilyActionPlanning(IHouseholdReader household, ICalendarPlanReader plans, ITelegramFamilyActionPlanner? planner = null)
 {
     public bool Available => planner is not null;
     private static readonly IReadOnlyList<string> WriteIntents = Array.AsReadOnly(new[] { "shopping.create", "shopping.add", "shopping.purchase", "agenda.create" });
@@ -91,8 +92,7 @@ public sealed class TelegramFamilyActionPlanning(IDomusMindDbContext db, ICalend
     public async Task<DateOnly?> HouseholdDateAsync(Guid familyId, DateTime sentAtUtc, CancellationToken ct)
     {
         var family = FamilyId.From(familyId);
-        var zoneId = await db.Set<Domain.Family.Family>().AsNoTracking()
-            .Where(item => item.Id == family).Select(item => item.TimeZoneId).SingleAsync(ct);
+        var zoneId = (await household.GetSettingsAsync(family.Value, ct))?.TimeZoneId;
         return zoneId is not null && TimeZoneInfo.TryFindSystemTimeZoneById(zoneId, out var zone)
             ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(sentAtUtc, zone)) : null;
     }

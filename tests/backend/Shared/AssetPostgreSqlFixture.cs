@@ -8,6 +8,7 @@ using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.HouseholdAssets.Persistence;
 using DomusMind.Modules.Chats.Persistence;
 using DomusMind.Modules.Responsibilities.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -42,6 +43,8 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
 
     internal ChatsDbContext CreateChatsContext() => new(ChatsPersistence.Options(ConnectionString));
 
+    internal FamilyDbContext CreateFamilyContext() => new(FamilyPersistence.Options(ConnectionString));
+
     internal TasksDbContext CreateTasksContext() => new(new DbContextOptionsBuilder<TasksDbContext>()
         .UseNpgsql(ConnectionString, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TasksDbContext.Schema)).Options);
 
@@ -74,11 +77,29 @@ public sealed class AssetPostgreSqlFixture : IAsyncLifetime
         Options = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options;
         await using var db = CreateContext();
         if (targetMigration is not null) await db.GetService<IMigrator>().MigrateAsync(targetMigration);
-        var family = Family.Create(FamilyId, FamilyName.Create("Assets household"), "en", DateTime.UtcNow);
-        family.AddMember(MemberId, MemberName.Create("Responsible member"), MemberRole.Adult, DateTime.UtcNow);
-        var other = Family.Create(ForeignFamilyId, FamilyName.Create("Other household"), "en", DateTime.UtcNow);
-        other.AddMember(ForeignMemberId, MemberName.Create("Other member"), MemberRole.Adult, DateTime.UtcNow);
-        db.Families.AddRange(family, other);
+        if (targetMigration is null)
+        {
+            await using var households = CreateFamilyContext();
+            var family = Domain.Family.Family.Create(FamilyId, FamilyName.Create("Assets household"), "en", DateTime.UtcNow);
+            family.AddMember(MemberId, MemberName.Create("Responsible member"), MemberRole.Adult, DateTime.UtcNow);
+            var other = Domain.Family.Family.Create(ForeignFamilyId, FamilyName.Create("Other household"), "en", DateTime.UtcNow);
+            other.AddMember(ForeignMemberId, MemberName.Create("Other member"), MemberRole.Adult, DateTime.UtcNow);
+            households.Families.AddRange(family, other);
+            await households.SaveChangesAsync();
+        }
+        else
+        {
+            // Before the Family module existed the household tables lived in the core schema.
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO families (id, name, primary_language_code, created_at_utc)
+                VALUES ({FamilyId.Value}, 'Assets household', 'en', now()), ({ForeignFamilyId.Value}, 'Other household', 'en', now())
+                """);
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO family_members (id, family_id, name, role, joined_at_utc, is_manager)
+                VALUES ({MemberId.Value}, {FamilyId.Value}, 'Responsible member', 'Adult', now(), false),
+                       ({ForeignMemberId.Value}, {ForeignFamilyId.Value}, 'Other member', 'Adult', now(), false)
+                """);
+        }
         db.AuthUsers.Add(new AuthUser { UserId = UserId, Email = $"{UserId:N}@test.invalid", PasswordHash = "Test-only", CreatedAtUtc = DateTime.UtcNow });
         db.UserFamilyAccesses.Add(new UserFamilyAccess { UserId = UserId, FamilyId = FamilyId.Value, GrantedAtUtc = DateTime.UtcNow });
         await db.SaveChangesAsync();

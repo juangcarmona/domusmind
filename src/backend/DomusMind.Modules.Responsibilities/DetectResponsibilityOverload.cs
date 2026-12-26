@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Responsibilities;
 
@@ -34,7 +35,7 @@ internal static class DetectResponsibilityOverload
     }
     internal sealed record Query(Guid FamilyId, int Threshold, Guid RequestedByUserId) : IQuery<ResponsibilityOverloadResponse>;
 
-    internal sealed class Handler(ResponsibilitiesDbContext db, IHouseholdMemberReader memberReader,
+    internal sealed class Handler(ResponsibilitiesDbContext db, IHouseholdReader memberReader,
         IFamilyAuthorizationService authorization) : IQueryHandler<Query, ResponsibilityOverloadResponse>
     {
         public async Task<ResponsibilityOverloadResponse> Handle(Query query, CancellationToken cancellationToken)
