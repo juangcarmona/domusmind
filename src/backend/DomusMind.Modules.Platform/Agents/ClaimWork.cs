@@ -33,7 +33,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -42,9 +42,13 @@ internal static class ClaimWork
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
 
             // Skill work carries the operator's switch as it is at this claim; a household request carries only its text.
-            var input = SkillWorkKinds.Is(lease.Kind)
-                ? SkillWorkPayload.InputFor(lease.PayloadJson, await settings.AutoActivationAsync(cancellationToken))
-                : AgentRequestPayload.InputFor(lease.PayloadJson);
+            var input = lease.Kind switch
+            {
+                TelegramPlanningWork.Kind when telegram is not null => await telegram.InputForAsync(lease.PayloadJson, cancellationToken),
+                _ when SkillWorkKinds.Is(lease.Kind) =>
+                    SkillWorkPayload.InputFor(lease.PayloadJson, await settings.AutoActivationAsync(cancellationToken)),
+                _ => AgentRequestPayload.InputFor(lease.PayloadJson),
+            };
             var item = new WorkItemDto(
                 lease.Id.Value, lease.Kind, lease.Agent, input,
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
@@ -56,7 +60,7 @@ internal static class ClaimWork
         /// <summary>The tool names this claim may use: the catalogue tools of the stored agent that the requester's grant allows.</summary>
         private async Task<string[]> AllowedToolsAsync(WorkLease lease, CancellationToken cancellationToken)
         {
-            if (AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
+            if (lease.Kind == TelegramPlanningWork.Kind || AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
             var grant = await grants.GrantForAsync(lease.RootId, member, cancellationToken);
             return grant is null ? [] : [.. agent.Tools.Where(grant.Tools.Contains)];
         }

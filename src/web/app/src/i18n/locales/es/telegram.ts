@@ -2,7 +2,7 @@ export default {
   herdSpecialist: { consent: "Autorizo a Shepherd local a contestar peticiones explícitas de especialista con la Agenda o las listas autorizadas.", allowed: "Se permiten peticiones explícitas de Agenda o listas a Shepherd." },
   documentAnswers: {
     title: "Documentos familiares en Telegram",
-    scope: "Permite que DomusMind guarde e indexe los PDF que adjunten las personas vinculadas a «{{group}}». Herd procesa las preguntas y los fragmentos relevantes de forma local. Las respuestas usan documentos indexados compartidos con todo el grupo verificado y respetan los permisos de cada archivo.",
+    scope: "Permite que DomusMind guarde e indexe los PDF que adjunten las personas vinculadas a «{{group}}». DomusMind procesa las preguntas y los fragmentos relevantes de forma local. Las respuestas usan documentos indexados compartidos con todo el grupo verificado y respetan los permisos de cada archivo.",
     needsGroup: "Verifica el grupo antes de activar esta opción.",
     unavailable: "Las respuestas locales sobre documentos no están disponibles en este momento.",
     enabled: "El guardado de PDF y las respuestas locales están autorizados en este grupo.",

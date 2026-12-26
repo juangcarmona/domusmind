@@ -10,6 +10,9 @@ namespace DomusMind.Modules.Knowledge.Search;
 /// </summary>
 internal sealed class ScopeResolver(IEnumerable<IPermittedVersionSource> sources, ILogger<ScopeResolver> logger)
 {
+    internal static PermittedScope ResolveDocuments(IReadOnlyCollection<PermittedVersion> approved) =>
+        new([.. approved.Where(version => version.OwningModule == "documents").Distinct()]);
+
     public async Task<PermittedScope> ResolveAsync(KnowledgeCaller caller, CancellationToken cancellationToken)
     {
         var granted = new HashSet<PermittedVersion>();

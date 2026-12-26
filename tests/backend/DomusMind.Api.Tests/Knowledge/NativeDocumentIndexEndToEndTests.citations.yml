@@ -1,3 +1,5 @@
 citations:
   - id: BR-SEARCH-ONLY-WITHIN-SCOPE
     digest: sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d
+  - id: FR-DOCUMENTS-ANSWER-WITH-EVIDENCE
+    digest: sha256:563303d04731fe5696cc088a058555da3921fdfe9a836a74d2c0468b3eb97aa3

@@ -100,16 +100,21 @@ services:
       Models__Endpoints__0__Kind: ${MODEL_ENDPOINT_KIND:-Local}
       Models__Endpoints__0__Models__0: ${MODEL_CHAT_MODEL:-llama3.2:3b}
       Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+      Models__ChatModel: ${MODEL_CHAT_MODEL:-}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
       Knowledge__NativeIndexingEnabled: ${NATIVE_KNOWLEDGE_INDEXING_ENABLED:-false}
 
       # Default storage uses the private documents volume. The family-files overlay can supply a host filesystem.
       Documents__Enabled: "true"
+      Documents__NativeSearchEnabled: ${DOCUMENTS_NATIVE_SEARCH_ENABLED:-false}
+      Documents__NativeAssistanceEnabled: ${DOCUMENTS_NATIVE_ASSISTANCE_ENABLED:-false}
+      Documents__NativePersonalQuestionsEnabled: ${DOCUMENTS_NATIVE_PERSONAL_QUESTIONS_ENABLED:-false}
       Documents__PrivateRoot: /var/lib/domusmind/documents
 
       # Telegram (ADR-0015). Off unless the operator enables it; the bot token file is mounted by telegram.override.yml.
       Telegram__Enabled: ${TELEGRAM_ENABLED:-false}
+      Telegram__NativePlanningEnabled: ${TELEGRAM_NATIVE_PLANNING_ENABLED:-false}
       Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:-}
       Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
 

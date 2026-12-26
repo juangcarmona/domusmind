@@ -2,7 +2,7 @@ export default {
   herdSpecialist: { consent: "I allow local Shepherd to answer explicit specialist requests using the authorized Agenda or lists.", allowed: "Explicit Agenda or list requests to Shepherd are allowed." },
   documentAnswers: {
     title: "Family documents in Telegram",
-    scope: "Allow DomusMind to save and index PDFs that linked members attach to “{{group}}”. Herd processes questions and relevant excerpts locally. Answers use indexed documents shared with everyone in the verified group, and file permissions still apply.",
+    scope: "Allow DomusMind to save and index PDFs that linked members attach to “{{group}}”. DomusMind processes questions and relevant excerpts locally. Answers use indexed documents shared with everyone in the verified group, and file permissions still apply.",
     needsGroup: "Verify the group before enabling this feature.",
     unavailable: "Local document answers are currently unavailable.",
     enabled: "PDF saving and local document answers are approved for this group.",

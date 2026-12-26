@@ -66,7 +66,8 @@ public static class InfrastructureServices
         services.AddYakerIntegration(configuration);
         services.AddHerdFamilySynthesis(configuration);
         services.AddHerdDocumentAnswers(configuration);
-        services.AddHerdFamilyIntent(configuration);
+        if (!configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
+            services.AddHerdFamilyIntent(configuration);
         services.AddHerdDocumentSynopsis(configuration);
 
         services.AddSingleton<TimeProvider>(TimeProvider.System);

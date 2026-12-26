@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.ModelGateway.Contracts;
 using FluentAssertions;
 
 namespace DomusMind.Api.Tests.Knowledge;
@@ -19,7 +20,8 @@ public sealed partial class KnowledgeRemovalEndToEndTests
         var directory = Directory.CreateTempSubdirectory("domusmind-native-index-");
         try
         {
-            await using var host = StartHost(core, ledger, directory.FullName);
+            var model = new FixedDocumentModel();
+            await using var host = StartHost(core, ledger, directory.FullName, model);
             using var client = await SignedInAsync(host);
             using var create = await client.PostAsJsonAsync("/api/families", new
             {
@@ -52,6 +54,19 @@ public sealed partial class KnowledgeRemovalEndToEndTests
             (await SearchAsync(client)).Passages.Should().ContainSingle()
                 .Which.Place.Should().Be("page 1");
 
+            using var question = await client.PostAsJsonAsync($"/api/families/{family}/documents/questions", new
+            {
+                question = "When does the boiler service contract renew?",
+                locale = "en",
+                documentId = document.Id,
+                fileRevision = 1,
+            });
+            question.StatusCode.Should().Be(HttpStatusCode.OK, await question.Content.ReadAsStringAsync());
+            var answer = (await question.Content.ReadFromJsonAsync<DocumentQuestionModel>())!;
+            answer.Status.Should().Be("answered");
+            answer.Quotes.Should().ContainSingle().Which.StartPage.Should().Be(1);
+            model.Calls.Should().BeGreaterThanOrEqualTo(1);
+
             using var delete = await client.DeleteAsync($"{documents}/{document.Id}?expectedVersion={document.Version}");
             delete.StatusCode.Should().Be(HttpStatusCode.OK, await delete.Content.ReadAsStringAsync());
             (await SearchAsync(client)).Passages.Should().BeEmpty();
@@ -60,6 +75,24 @@ public sealed partial class KnowledgeRemovalEndToEndTests
         finally
         {
             directory.Delete(recursive: true);
+        }
+    }
+
+    private sealed class FixedDocumentModel : ILocalDocumentModel
+    {
+        public bool IsConfigured => true;
+        public int Calls { get; private set; }
+        public Task<LocalDocumentCompletion?> CompleteAsync(string instruction, string data, IReadOnlyList<string> pngPages,
+            CancellationToken cancellationToken)
+        {
+            Calls++;
+            using var payload = JsonDocument.Parse(data);
+            var evidence = payload.RootElement.GetProperty("excerpts").EnumerateArray().Single();
+            var id = evidence.GetProperty("id").GetString();
+            var text = evidence.GetProperty("text").GetString();
+            return Task.FromResult<LocalDocumentCompletion?>(new LocalDocumentCompletion(
+                JsonSerializer.Serialize(new { status = "answered", quotes = new[] { new { evidenceId = id, text } } }),
+                "synthetic-test-model"));
         }
     }
 

@@ -58,6 +58,17 @@ public static class DocumentsModule
         services.AddScoped<DocumentWrites>();
         services.AddScoped<IngestDocumentPdf>();
         services.AddScoped<ManageDocumentContentIndex>();
+        if (configuration.GetValue<bool>("Documents:NativeSearchEnabled"))
+        {
+            services.AddScoped<NativeDocumentRetrieval>();
+            services.AddScoped<IDocumentTelegramIndexReader, NativeTelegramDocumentIndexReader>();
+        }
+        if (configuration.GetValue<bool>("Documents:NativeAssistanceEnabled"))
+        {
+            services.AddScoped<LocalDocumentAssistance>();
+            services.AddScoped<IDocumentSynopsisGenerator>(provider => provider.GetRequiredService<LocalDocumentAssistance>());
+            services.AddScoped<IDocumentAnswerComposer>(provider => provider.GetRequiredService<LocalDocumentAssistance>());
+        }
         services.AddScoped<DocumentContentSearch>();
         services.AddScoped<IDocumentGroupSearch>(provider => provider.GetRequiredService<DocumentContentSearch>());
         services.AddScoped<DocumentTelegramImports>();

@@ -31,6 +31,12 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        if (configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
+        {
+            services.AddSingleton<TelegramPlanningTurns>();
+            services.AddScoped<TelegramPlanning>();
+            services.AddScoped<ITelegramPlanningWork>(sp => sp.GetRequiredService<TelegramPlanning>());
+        }
         services.AddScoped<IKnowledgeIndexWork, KnowledgeIndexWork>();
         services.AddSingleton<WorkSignal>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<WorkListener>(sp, connectionString ?? string.Empty));

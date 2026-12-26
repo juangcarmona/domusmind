@@ -61,6 +61,7 @@ internal sealed class ScriptedModel : DelegatingHandler
     public TaskCompletionSource SpecialistEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     public string[] Questions { get; set; } = ["Which month does the boiler service contract renew?", "Where is the guarantee for the washing machine kept?"];
     public int OwlCalls;
+    public Func<JsonElement, string>? TelegramPlan { get; set; }
 
     public IReadOnlyList<string> SpecialistQuestions
     {
@@ -79,6 +80,9 @@ internal sealed class ScriptedModel : DelegatingHandler
             ? list.EnumerateArray().Select(t => t.GetProperty("function").GetProperty("name").GetString()).ToHashSet()
             : [];
         var messages = root.GetProperty("messages").EnumerateArray().ToList();
+
+        if (TelegramPlan is { } plan)
+            return Text(root.GetProperty("model").GetString()!, plan(root));
 
         if (tools.Contains(ToolNames.AskSpecialist))
             return await OwlAsync(root.GetProperty("model").GetString()!, messages, cancellationToken);
@@ -166,13 +170,14 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         this.databases = databases;
     }
 
+    public IServiceProvider CoreServices => core.Services;
     public HttpClient Member { get; }
     public string CoreConnection { get; }
     public ScriptedModel Model { get; }
     public SwitchableGrants Grants { get; }
     public CapturingLoggerProvider HostLogs { get; } = new();
 
-    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null)
+    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool useRealHouseholds = false)
     {
         model ??= new ScriptedModel();
         var stub = ModelStubApp.Create([], builder =>
@@ -216,9 +221,10 @@ internal sealed class CoordinationTrip : IAsyncDisposable
             foreach (var pair in all) builder.UseSetting(pair.Key, pair.Value);
             builder.ConfigureServices(services =>
             {
-                services.Replace(ServiceDescriptor.Scoped<IUserFamilyAccessReader, OneHousehold>());
+                if (!useRealHouseholds) services.Replace(ServiceDescriptor.Scoped<IUserFamilyAccessReader, OneHousehold>());
                 services.Replace(ServiceDescriptor.Singleton<IAgentGrants>(grants));
                 services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => model));
+                configure?.Invoke(services);
             });
         });
         var client = core.CreateClient();

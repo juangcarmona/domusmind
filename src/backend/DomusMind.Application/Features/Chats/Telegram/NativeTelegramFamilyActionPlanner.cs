@@ -1,0 +1,59 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Modules.Platform.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+internal sealed class NativeTelegramFamilyActionPlanner(ITelegramPlanningWork work) : ITelegramFamilyActionPlanner
+{
+    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+    };
+
+    public async Task<TelegramFamilyIntent> PlanAsync(TelegramFamilyActionInput input, CancellationToken ct)
+    {
+        if (!TelegramFamilyIntentParser.BoundedText(input.Text, 2048) || input.Locale != "es"
+            || input.AllowedIntents.Count is < 1 or > 4
+            || input.AllowedIntents.Any(intent => intent is not ("agenda.create" or "shopping.create" or "shopping.add" or "shopping.purchase")))
+            return new TelegramFamilyIntent.Unavailable();
+
+        var scope = new TelegramPlanningScope(input.TurnId, input.HouseholdId, input.PairingId);
+        var request = new TelegramPlanningInput(scope, input.Text, input.HouseholdDate, input.AllowedIntents, input.HasCurrentShoppingList);
+        var reply = await work.InterpretAsync(request, ct);
+        if (reply is null) return new TelegramFamilyIntent.Unavailable();
+        try { return ReadReply(input, reply); }
+        catch (JsonException) { return new TelegramFamilyIntent.Unavailable(); }
+    }
+
+    private static TelegramFamilyIntent ReadReply(TelegramFamilyActionInput input, string text)
+    {
+        var reply = JsonSerializer.Deserialize<Reply>(text, Wire);
+        if (reply is { Status: "proposed", Kind: { } kind, Reason: null }
+            && input.AllowedIntents.Contains(kind, StringComparer.Ordinal))
+            return TelegramFamilyIntentParser.ReadProposal(kind, reply.Arguments, input.HasCurrentShoppingList)
+                ?? new TelegramFamilyIntent.Unavailable();
+        if (reply is { Status: "clarify", Kind: null, Arguments.ValueKind: JsonValueKind.Undefined or JsonValueKind.Null }
+            && reply.Reason is "ambiguous_time" or "missing_day" or "missing_subject" or "ambiguous_request" or "missing_list" or "missing_items")
+            return new TelegramFamilyIntent.Clarify(reply.Reason);
+        return reply is { Status: "unsupported", Kind: null, Reason: null, Arguments.ValueKind: JsonValueKind.Undefined or JsonValueKind.Null }
+            ? new TelegramFamilyIntent.Unsupported() : new TelegramFamilyIntent.Unavailable();
+    }
+
+    private sealed record Reply(string Status, string? Kind, JsonElement Arguments, string? Reason);
+}
+
+internal sealed class TelegramPlanningAuthority(IDomusMindDbContext db, TelegramShoppingAuthority authority) : ITelegramPlanningAuthority
+{
+    public async Task<Guid?> ResolveAsync(TelegramPlanningScope input, CancellationToken ct)
+    {
+        var execution = await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(row =>
+            row.Id == input.ExecutionId && row.PairingId == input.PairingId && row.FamilyId == input.HouseholdId
+            && row.IsFamilyAction && row.State == "Producing", ct);
+        if (execution is null) return null;
+        return (await authority.CurrentAsync(execution, false, ct))?.Binding.UserId;
+    }
+}

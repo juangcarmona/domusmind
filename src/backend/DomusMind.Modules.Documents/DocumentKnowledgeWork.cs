@@ -9,7 +9,7 @@ namespace DomusMind.Modules.Documents;
 
 // A bounded worker shares the existing indexing machinery; it never borrows a human identity.
 internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStorage storage,
-    ManageDocumentContentIndex indexing, TimeProvider time) : IDocumentFamilyIndexEnroller
+    ManageDocumentContentIndex indexing, TimeProvider time, NativeDocumentRetrieval? native = null) : IDocumentFamilyIndexEnroller
 {
     async Task<string> IDocumentFamilyIndexEnroller.EnrollAsync(Guid familyId, Guid documentId,
         Guid fileRevisionId, CancellationToken ct) =>
@@ -22,6 +22,7 @@ internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStor
     {
         if (!storage.IsEnabled || !storage.IsAvailable) return;
         await DeleteAsync(ct);
+        if (native is not null) return;
         var now = time.GetUtcNow().UtcDateTime;
         var due = await db.Set<DocumentIndexWork>().AsNoTracking()
             .Where(item => item.NextAttemptAtUtc <= now && (item.State == "queued" || item.State == "pending" || item.State == "unavailable"))
@@ -65,7 +66,8 @@ internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStor
                 };
             }
             catch (Exception failure) when (DocumentContentSearch.IsUnavailable(failure, ct)) { }
-            await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == id && x.FileId == item.FileId)
+            await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == id && x.FileId == item.FileId
+                    && x.NextAttemptAtUtc == now.AddSeconds(15) && x.State == item.State)
                 .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, state).SetProperty(x => x.ErrorCode, error), ct);
         }
     }
