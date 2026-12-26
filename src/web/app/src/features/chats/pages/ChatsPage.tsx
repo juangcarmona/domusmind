@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { useAppSelector } from "../../../store/hooks";
 import { chatsApi, type ChatMessage, type ChatThread } from "../../../api/chatsApi";
+import { AgentRequestPanel } from "../agents/AgentRequestPanel";
 import "./chats.css";
 
 export function ChatsPage() {
   const familyId = useAppSelector((s) => s.household.family?.familyId);
+  const member = useAppSelector((s) => s.household.members.find(row => row.isCurrentUser));
   return <main className="chats-page">
-    <h1>Conversation archive</h1>
+    <h1>Chats</h1>
+    {familyId && member?.role === "Adult" && <AgentRequestPanel key={member.memberId} />}
+    <h2>Conversation archive</h2>
     {familyId && <ArchivedThreads key={familyId} familyId={familyId} />}
   </main>;
 }

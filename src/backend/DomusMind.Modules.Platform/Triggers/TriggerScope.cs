@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using DomusMind.Modules.Platform.Skills;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -5,16 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Modules.Platform.Triggers;
 
-/// <summary>Authorization policy of the trigger routes: a signed-in user with the operator role, the claim the Operation module uses.</summary>
+/// <summary>Authorization policy of the trigger routes: an authenticated operator, by role claim or explicit platform configuration.</summary>
 internal static class PlatformPolicies
 {
     public const string Operator = "PlatformOperator";
     public const string OperatorRole = "operator";
 
-    public static void Configure(AuthorizationOptions options) =>
+    public static void Configure(AuthorizationOptions options, IPlatformOperators operators) =>
         options.AddPolicy(Operator, policy => policy
             .RequireAuthenticatedUser()
-            .RequireAssertion(context => context.User.HasClaim("roles", OperatorRole) || context.User.IsInRole(OperatorRole)));
+            .RequireAssertion(context => context.User.HasClaim("roles", OperatorRole) || context.User.IsInRole(OperatorRole)
+                || Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) && operators.IsOperator(userId)));
 }
 
 /// <summary>Who is asking and for which household. A trigger belongs to the household of the operator who manages it; no input names another.</summary>

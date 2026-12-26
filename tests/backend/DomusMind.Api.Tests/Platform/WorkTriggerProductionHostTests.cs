@@ -19,6 +19,7 @@ namespace DomusMind.Api.Tests.Platform;
 /// </summary>
 public sealed class WorkTriggerProductionHostTests
 {
+    private static readonly Guid ConfiguredOperator = Guid.Parse("afa5d399-6d10-44a5-b79c-215628a011d9");
     private const string Email = "owner@example.test";
     private const string Password = "Synthetic-Passw0rd!";
 
@@ -44,6 +45,7 @@ public sealed class WorkTriggerProductionHostTests
             builder.UseSetting("ConnectionStrings:domusmind", core);
             builder.UseSetting("ConnectionStrings:removals", ledger);
             builder.UseSetting("BootstrapAdmin:Enabled", "true");
+            builder.UseSetting("Platform:Operators:UserIds:0", ConfiguredOperator.ToString());
             builder.UseSetting("BootstrapAdmin:Email", Email);
             builder.UseSetting("BootstrapAdmin:Password", Password);
             builder.UseSetting("BootstrapAdmin:DisplayName", "Synthetic Owner");
@@ -64,6 +66,14 @@ public sealed class WorkTriggerProductionHostTests
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", operatorToken);
         var preview = await client.PostAsJsonAsync("/api/platform/triggers/preview", new { atLocal = "09:00", timeZoneId = "Europe/Madrid", count = 2 });
 
+        var configuredToken = tokenScope.ServiceProvider
+            .GetRequiredService<DomusMind.Application.Abstractions.Security.IAccessTokenGenerator>()
+            .Generate(ConfiguredOperator, Email, []);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", configuredToken);
+        var configuredPreview = await client.PostAsJsonAsync("/api/platform/triggers/preview",
+            new { atLocal = "09:00", timeZoneId = "Europe/Madrid", count = 2 });
+
+        configuredPreview.StatusCode.Should().Be(HttpStatusCode.OK);
         anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         withoutRole.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         preview.StatusCode.Should().Be(HttpStatusCode.OK);

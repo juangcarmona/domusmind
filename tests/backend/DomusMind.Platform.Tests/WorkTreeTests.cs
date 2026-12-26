@@ -299,12 +299,17 @@ public sealed class WorkTreeTests(PlatformDatabase database)
         await host.WithQueueAsync(q => q.FailAsync(first.Id, first.Generation, AgentOutcomeCodes.ModelUnavailable, false, null, CancellationToken.None));
 
         using var scope = host.Scope();
-        var handler = ActivatorUtilities.CreateInstance<GetAgentRequest.Handler>(scope.ServiceProvider, (ICurrentUser)new FakeUser(Alice));
+        var handler = ActivatorUtilities.CreateInstance<GetAgentRequest.Handler>(scope.ServiceProvider, (ICurrentUser)new FakeUser(Alice), new HouseholdAccess());
         var response = (await handler.Handle(new GetAgentRequest.Query(root.Id.Value), CancellationToken.None)).Value!;
 
         response.Contributions.Should().BeEquivalentTo(
             [new AgentContribution("beaver", "documents", ContributionStatuses.Failed), new AgentContribution("beaver", "part-2", ContributionStatuses.Pending)],
             o => o.WithStrictOrdering());
+
+        var afterLeaving = ActivatorUtilities.CreateInstance<GetAgentRequest.Handler>(scope.ServiceProvider,
+            (ICurrentUser)new FakeUser(Alice), new HouseholdAccess(active: false));
+        (await afterLeaving.Handle(new GetAgentRequest.Query(root.Id.Value), CancellationToken.None))
+            .Status.Should().Be(CallStatus.NotFound);
     }
 
     [Fact]
@@ -337,5 +342,11 @@ public sealed class WorkTreeTests(PlatformDatabase database)
 
         (await complete.Handle(new CompleteWork.Command(owl, Answer), CancellationToken.None)).Status.Should().Be(CallStatus.Conflict);
         (await host.GetAsync(root.Id))!.Status.Should().NotBe(WorkStatus.Completed);
+    }
+
+    private sealed class HouseholdAccess(bool active = true) : IUserFamilyAccessReader
+    {
+        public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<Guid?>(active && userId == Alice ? Household : null);
     }
 }

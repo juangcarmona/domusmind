@@ -1,4 +1,5 @@
 export default {
+  agents: "Agent operations",
   title: "Settings",
   account: {
     title: "Account",
