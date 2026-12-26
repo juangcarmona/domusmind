@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -61,6 +62,24 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             .Where(v => v.Skill == skill && v.State == SkillStates.Retired && v.Number < beforeNumber)
             .OrderByDescending(v => v.Number).FirstOrDefaultAsync(cancellationToken);
         return row is null ? null : ToView(row);
+    }
+
+    public async Task<SkillRollbackPoint?> GetRollbackPointAsync(string skill, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        return await (
+            from s in db.Skills.AsNoTracking()
+            join active in db.SkillVersions.AsNoTracking() on s.ActiveVersionId equals active.Id
+            where s.Name == skill && active.State == SkillStates.Active
+            let evaluation = db.SkillEvaluations.Where(e => e.VersionId == active.Id && e.Sha256 == active.Sha256 &&
+                db.SkillEvents.Any(move => move.VersionId == active.Id && move.ToState == SkillStates.Active &&
+                    move.FromState != SkillStates.Retired && move.At >= e.At))
+                .OrderByDescending(e => e.At).FirstOrDefault()
+            from previous in db.SkillVersions.AsNoTracking()
+            where evaluation != null && previous.Id == evaluation.ActiveVersionId && previous.Sha256 == evaluation.ActiveSha256 &&
+                previous.Skill == s.Name && previous.State == SkillStates.Retired && previous.Number < active.Number
+            select new SkillRollbackPoint(active.Id, previous.Id, previous.Number, previous.Sha256)).SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>

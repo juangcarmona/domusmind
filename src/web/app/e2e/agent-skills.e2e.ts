@@ -7,6 +7,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   let waiting = false;
   const versionId = "33333333-3333-4333-8333-333333333333";
   const digest = "a".repeat(64);
+  const previous = { activeVersionId: versionId, versionId: "44444444-4444-4444-8444-444444444444", number: 1, digest: "b".repeat(64) };
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "skills-browser-fixture"));
   const replies: Record<string, unknown> = {
     "/api/session/mode": { mode: "local-jwt" },
@@ -17,6 +18,8 @@ test("an operator can submit a skill draft or ask the agent for an independently
     "/api/agents": [{ id: "owl", tools: ["ask_specialist"], delegates: [] }],
     "/api/platform/skill-proposals/decision": { id: "decision", status: "completed", outcome: "applied", failureCode: null },
     "/api/platform/skill-proposals/proposal": { id: "proposal", status: "completed", outcome: "waiting", failureCode: null },
+    "/api/platform/skill-proposals/preview": { id: "preview", status: "completed", outcome: "rollback_preview", rollback: previous },
+    "/api/platform/skill-proposals/rollback": { id: "rollback", status: "completed", outcome: "applied" },
     "/api/agent-requests/suggestion": {
       id: "suggestion", status: "completed", agent: "owl", outcomeCode: null, documentsConsulted: false,
       answer: "Proposed shorter household answers for independent verification.", answeredBy: null, contributions: [],
@@ -46,6 +49,17 @@ test("an operator can submit a skill draft or ask the agent for an independently
       expect(method).toBe("POST");
       expect(route.request().postDataJSON()).toEqual({ digest, decision: "approve" });
       await route.fulfill({ status: 202, json: { id: "decision", status: "queued" } });
+      return;
+    }
+    if (path === "/api/platform/skills/owl/rollback-preview" && method === "POST") {
+      await route.fulfill({ status: 202, json: { id: "preview", status: "queued" } });
+      return;
+    }
+    if (path === "/api/platform/skills/owl/rollback" && method === "POST") {
+      expect(route.request().postDataJSON()).toEqual({
+        versionId: previous.versionId, digest: previous.digest, expectedActiveVersionId: versionId,
+      });
+      await route.fulfill({ status: 202, json: { id: "rollback", status: "queued" } });
       return;
     }
     if (path === "/api/platform/skills/owl/proposals" && method === "POST") {
@@ -80,6 +94,10 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await page.getByRole("button", { name: "Approve version" }).click();
   await page.getByRole("button", { name: "Confirm approval" }).click();
   await expect(page.getByText("Decision applied.")).toBeVisible();
+  await page.getByRole("button", { name: "Find previous version" }).click();
+  await expect(page.getByText("Previous version 1")).toBeVisible();
+  await page.getByRole("button", { name: "Restore this version" }).click();
+  await expect(page.getByText("The previous version is active.")).toBeVisible();
 
   await page.getByLabel("Proposal mode").selectOption("ask");
   await page.getByLabel("What should improve?").fill("Use shorter sentences for simple requests.");
@@ -90,4 +108,5 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await page.reload();
   await expect(page.getByText("Skill proposals require operator access.")).toBeVisible();
   await expect(page.getByText("Propose an improvement", { exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Find previous version" })).toBeHidden();
 });

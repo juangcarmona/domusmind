@@ -19,6 +19,9 @@ internal sealed class SkillWorkRunner(SkillWork work, CoreClient core, CoreVerif
         {
             var input = JsonSerializer.Deserialize<SkillWorkInput>(claim.Item.Input, Json);
             if (input is null) return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+            if (claim.Item.Kind == SkillWorkKinds.Decision && input.Action == SkillActions.PreviewRollback)
+                return new RunOutcome.Completed(SkillWorkOutcomes.RollbackPreview, 0, 0,
+                    SkillRollback: await work.PreviewRollbackAsync(input, cancellationToken));
             using var model = modelFactory?.Create(claim);
             SkillReviewEvidence? review = null;
             var outcome = await work.HandleAsync(claim.Item.Kind, input, claim.WorkToken, claim.Item.Id, cancellationToken, model,

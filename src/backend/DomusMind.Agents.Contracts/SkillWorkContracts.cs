@@ -19,6 +19,7 @@ public static class SkillActions
     public const string Approve = "approve";
     public const string Reject = "reject";
     public const string Rollback = "rollback";
+    public const string PreviewRollback = "preview_rollback";
     public const string Check = "check";
 }
 
@@ -72,7 +73,11 @@ public sealed record SkillWorkInput(
     string? Summary,
     string ActorKind,
     string ActorId,
-    bool AutoActivation);
+    bool AutoActivation,
+    Guid? ExpectedActiveVersionId = null);
+
+/// <summary>Metadata for a rollback preview; no skill instructions are included.</summary>
+public sealed record SkillRollbackPoint(Guid ActiveVersionId, Guid VersionId, int Number, string Digest);
 
 /// <summary>Kinds of operator notice the host may write.</summary>
 public static class OperatorNoticeKinds
@@ -112,5 +117,6 @@ public static class SkillWorkOutcomes
     public const string Unverified = "unverified";
     public const string Checked = "checked";
     public const string RolledBack = "rolled_back";
+    public const string RollbackPreview = "rollback_preview";
     public const string RefusedPrefix = "refused:";
 }

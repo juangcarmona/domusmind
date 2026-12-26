@@ -71,8 +71,9 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<LeaseCall> HeartbeatAsync(string workToken, Guid itemId, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/heartbeat", content: null, cancellationToken);
 
-    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken, SkillReviewEvidence? review = null) =>
-        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer, review)), cancellationToken);
+    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken,
+        SkillReviewEvidence? review = null, SkillRollbackPoint? rollback = null) =>
+        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer, review, rollback)), cancellationToken);
 
     public Task<LeaseCall> FailAsync(string workToken, Guid itemId, string code, bool retryable, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/fail", JsonContent.Create(new FailWorkRequest(code, retryable)), cancellationToken);

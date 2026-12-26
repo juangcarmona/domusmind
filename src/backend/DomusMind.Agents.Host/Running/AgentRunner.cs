@@ -14,7 +14,8 @@ namespace DomusMind.Agents.Host.Running;
 /// <summary>How one run ended. A completed run carries the answer text; it is sent to the core and kept nowhere else.</summary>
 internal abstract record RunOutcome
 {
-    public sealed record Completed(string Answer, int PromptTokens, int CompletionTokens, SkillReviewEvidence? SkillReview = null) : RunOutcome;
+    public sealed record Completed(string Answer, int PromptTokens, int CompletionTokens,
+        SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null) : RunOutcome;
 
     public sealed record Failed(string Code, bool Retryable) : RunOutcome;
 

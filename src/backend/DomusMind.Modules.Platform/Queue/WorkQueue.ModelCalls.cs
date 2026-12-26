@@ -3,6 +3,15 @@ namespace DomusMind.Modules.Platform.Queue;
 /// <summary>Model call accounting and the routing read for the model endpoint (ADR-0022 decision 5, ADR-0028). Every statement resolves the part to its root.</summary>
 internal sealed partial class WorkQueue
 {
+    // Delegation, terminal transitions and model accounting take the root lock before touching its parts or budget.
+    private const string LockLiveClaimRoot = """
+        SELECT root.id FROM platform.work_items item JOIN platform.work_items root ON root.id = item.root_id
+        WHERE item.id = @id AND item.lease_generation = @generation
+            AND item.status = 'claimed' AND item.cancelled_at IS NULL AND item.lease_expires_at > @now
+            AND root.status IN ('queued', 'claimed') AND root.cancelled_at IS NULL AND root.deadline_at > @now
+        FOR UPDATE OF root
+        """;
+
     /// <summary>
     /// The routing that applies to a live claim. Local only wins: the root's routing, the root's document mark and the part's
     /// own routing are all consulted, so a part cannot loosen what the root decided.
@@ -20,14 +29,15 @@ internal sealed partial class WorkQueue
     }
 
     /// <summary>Charges one call in one conditional UPDATE: admitted only while calls and tokens remain, so concurrent parts cannot overspend.</summary>
-    public async Task<bool> TryChargeCallAsync(Guid itemId, CancellationToken ct)
+    public async Task<bool> TryChargeCallAsync(Guid itemId, int generation, CancellationToken ct)
     {
         await ReadyAsync(ct);
-        await using var command = Command("""
+        await using var command = Command($"""
+            WITH live_root AS ({LockLiveClaimRoot})
             UPDATE platform.work_budgets SET model_calls_used = model_calls_used + 1
-            WHERE root_id = (SELECT root_id FROM platform.work_items WHERE id = @id)
-              AND model_calls_used + 1 <= model_calls_limit AND tokens_used < tokens_limit
-            """, P("id", itemId));
+            WHERE root_id = (SELECT id FROM live_root)
+                AND model_calls_used + 1 <= model_calls_limit AND tokens_used < tokens_limit
+            """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()));
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 
@@ -44,13 +54,14 @@ internal sealed partial class WorkQueue
     }
 
     /// <summary>Marks the part and its root. Marks only tighten and are never cleared.</summary>
-    public async Task MarkDocumentDerivedAsync(Guid itemId, CancellationToken ct)
+    public async Task<bool> MarkDocumentDerivedAsync(Guid itemId, int generation, CancellationToken ct)
     {
         await ReadyAsync(ct);
-        await using var command = Command("""
-            UPDATE platform.work_items SET document_derived = true
-            WHERE id = @id OR id = (SELECT root_id FROM platform.work_items WHERE id = @id)
-            """, P("id", itemId));
-        await command.ExecuteNonQueryAsync(ct);
+        await using var command = Command($"""
+            WITH live_root AS ({LockLiveClaimRoot})
+            UPDATE platform.work_items item SET document_derived = true
+            FROM live_root WHERE item.id = @id OR item.id = live_root.id
+            """, P("id", itemId), P("generation", generation), P("now", clock.GetUtcNow()));
+        return await command.ExecuteNonQueryAsync(ct) > 0;
     }
 }

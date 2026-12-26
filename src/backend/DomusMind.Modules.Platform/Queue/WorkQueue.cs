@@ -17,6 +17,23 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
 {
     private const string Notify = "pg_notify('platform_work', '')";
 
+    // A terminal root and its unfinished parts close in the same statement (ADR-0022 decision 5).
+    private const string StopUnfinishedParts = """
+        UPDATE platform.work_items part
+        SET status = 'cancelled', cancelled_at = @now, outcome_code = 'cancelled',
+            completed_at = @now, updated_at = @now, lease_expires_at = NULL, claimed_by = NULL
+        FROM changed root
+        WHERE root.parent_id IS NULL AND root.status IN ('completed', 'failed')
+            AND part.parent_id = root.id AND part.status IN ('queued', 'claimed') AND part.cancelled_at IS NULL
+        """;
+
+    private const string LiveParent = """
+        (item.parent_id IS NULL OR EXISTS (
+            SELECT 1 FROM platform.work_items root
+            WHERE root.id = item.parent_id AND root.status IN ('queued', 'claimed')
+                AND root.cancelled_at IS NULL AND root.deadline_at > @now))
+        """;
+
     private TimeSpan Lease => options.Value.LeaseDuration;
 
     /// <summary>Queues an item and wakes long-poll waiters when the transaction commits. A repeated idempotency key returns the first item.</summary>
@@ -60,16 +77,17 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     {
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
-        await using var command = Command("""
+        await using var command = Command($"""
             UPDATE platform.work_items
             SET status = 'claimed', attempts = attempts + 1, lease_generation = lease_generation + 1,
                 lease_expires_at = @until, claimed_by = @by, outcome_code = NULL, updated_at = @now
             WHERE id = (
-                SELECT id FROM platform.work_items
-                WHERE status = 'queued' AND deadline_at > @now AND cancelled_at IS NULL
-                    AND ((@kind IS NULL AND kind <> @indexKind) OR kind = @kind)
-                ORDER BY created_at, id
-                FOR UPDATE SKIP LOCKED
+                SELECT item.id FROM platform.work_items item
+                WHERE item.status = 'queued' AND item.deadline_at > @now AND item.cancelled_at IS NULL
+                    AND ((@kind IS NULL AND item.kind <> @indexKind) OR item.kind = @kind)
+                    AND {LiveParent}
+                ORDER BY item.created_at, item.id
+                FOR UPDATE OF item SKIP LOCKED
                 LIMIT 1)
             RETURNING id, kind, agent, payload::text, lease_generation, attempts, max_attempts, deadline_at, lease_expires_at, root_id
             """,
@@ -89,9 +107,10 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     {
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
-        await using var command = Command("""
-            UPDATE platform.work_items SET lease_expires_at = @until, updated_at = @now
+        await using var command = Command($"""
+            UPDATE platform.work_items item SET lease_expires_at = @until, updated_at = @now
             WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
+                AND {LiveParent}
             """,
             P("until", now + Lease), P("now", now), P("id", id.Value), P("gen", generation));
         return await command.ExecuteNonQueryAsync(ct) == 1 ? LeaseResult.Applied : LeaseResult.Stale;
@@ -102,13 +121,18 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     {
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
-        await using var command = Command("""
-            UPDATE platform.work_items
-            SET status = 'completed', outcome_code = NULL, outcome = @outcome, lease_expires_at = NULL, completed_at = @now, updated_at = @now
-            WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
+        await using var command = Command($"""
+            WITH changed AS (
+                UPDATE platform.work_items item
+                SET status = 'completed', outcome_code = NULL, outcome = @outcome, lease_expires_at = NULL, completed_at = @now, updated_at = @now
+                WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
+                    AND {LiveParent}
+                RETURNING id, parent_id, status),
+            stopped AS ({StopUnfinishedParts})
+            SELECT id FROM changed
             """,
             Json("outcome", outcomeJson), P("now", now), P("id", id.Value), P("gen", generation));
-        if (await command.ExecuteNonQueryAsync(ct) == 1) return LeaseResult.Applied;
+        if (await command.ExecuteScalarAsync(ct) is Guid) return LeaseResult.Applied;
 
         var current = await ReadStateAsync(id, ct);
         return current is { Status: WorkStatus.Completed } && current.Generation == generation ? LeaseResult.AlreadyApplied : LeaseResult.Stale;
@@ -123,12 +147,16 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
         await using var command = Command($"""
-            UPDATE platform.work_items
-            SET status = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN 'queued' ELSE 'failed' END,
-                outcome_code = @code, outcome = @outcome, lease_expires_at = NULL, claimed_by = NULL, updated_at = @now,
-                completed_at = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN NULL ELSE @now END
-            WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
-            RETURNING CASE WHEN status = 'queued' THEN {Notify}::text END
+            WITH changed AS (
+                UPDATE platform.work_items item
+                SET status = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN 'queued' ELSE 'failed' END,
+                    outcome_code = @code, outcome = @outcome, lease_expires_at = NULL, claimed_by = NULL, updated_at = @now,
+                    completed_at = CASE WHEN @retry AND attempts < max_attempts AND deadline_at > @now THEN NULL ELSE @now END
+                WHERE id = @id AND lease_generation = @gen AND status = 'claimed' AND cancelled_at IS NULL
+                    AND {LiveParent}
+                RETURNING id, parent_id, status),
+            stopped AS ({StopUnfinishedParts})
+            SELECT CASE WHEN status = 'queued' THEN {Notify}::text END FROM changed
             """,
             P("retry", retryable), P("now", now), P("code", code), Json("outcome", outcomeJson),
             P("id", id.Value), P("gen", generation));
@@ -168,11 +196,22 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             SELECT count(*) FROM r
             """, now, ct);
         if (requeued > 0) await SignalAsync(ct);
-        var lost = await CountAsync("""
-            WITH r AS (
+        var lostRoots = await CountAsync($"""
+            WITH changed AS (
                 UPDATE platform.work_items
                 SET status = 'failed', outcome_code = 'lease_lost', lease_expires_at = NULL, completed_at = @now, updated_at = @now
-                WHERE status = 'claimed' AND lease_expires_at <= @now AND attempts >= max_attempts AND cancelled_at IS NULL
+                WHERE parent_id IS NULL AND status = 'claimed' AND lease_expires_at <= @now
+                    AND attempts >= max_attempts AND cancelled_at IS NULL
+                RETURNING id, parent_id, status),
+            stopped AS ({StopUnfinishedParts})
+            SELECT count(*) FROM changed
+            """, now, ct);
+        var lostParts = await CountAsync($"""
+            WITH r AS (
+                UPDATE platform.work_items item
+                SET status = 'failed', outcome_code = 'lease_lost', lease_expires_at = NULL, completed_at = @now, updated_at = @now
+                WHERE item.parent_id IS NOT NULL AND item.status = 'claimed' AND item.lease_expires_at <= @now
+                    AND item.attempts >= item.max_attempts AND item.cancelled_at IS NULL AND {LiveParent}
                 RETURNING id)
             SELECT count(*) FROM r
             """, now, ct);
@@ -185,7 +224,18 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
                 RETURNING id)
             SELECT count(*) FROM r
             """, now, ct);
-        return new ReapResult(expired, requeued, lost);
+        // Roots closed by an older Core can leave unfinished parts in the table.
+        await CountAsync($"""
+            WITH r AS (
+                UPDATE platform.work_items item
+                SET status = 'cancelled', cancelled_at = @now, outcome_code = 'cancelled',
+                    completed_at = @now, updated_at = @now, lease_expires_at = NULL, claimed_by = NULL
+                WHERE item.parent_id IS NOT NULL AND item.status IN ('queued', 'claimed')
+                    AND item.cancelled_at IS NULL AND NOT {LiveParent}
+                RETURNING id)
+            SELECT count(*) FROM r
+            """, now, ct);
+        return new ReapResult(expired, requeued, lostRoots + lostParts);
     }
 
     /// <summary>Reads one item without tracking.</summary>

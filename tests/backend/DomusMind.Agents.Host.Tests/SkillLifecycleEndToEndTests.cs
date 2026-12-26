@@ -98,14 +98,50 @@ public sealed class SkillLifecycleEndToEndTests(AgentApiDatabase core, AgentsDat
         capture.Bodies.Should().Contain(b => b.Contains("MARKER-SHORT"), "the next run uses the approved text");
 
         var (earlier, earlierDigest) = await SkillRows.VersionAsync(agents, 1);
-        var rollback = trip.Core.AsMember(HttpMethod.Post, "/api/platform/skills/owl/rollback", AgentApiHost.Operator, new { versionId = earlier, digest = earlierDigest });
-        (await trip.Core.Client.SendAsync(rollback)).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        const string previewPath = "/api/platform/skills/owl/rollback-preview";
+        using var deniedPreview = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, previewPath, trip.Member));
+        deniedPreview.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var preview = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, previewPath, AgentApiHost.Operator));
+        preview.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var metadata = (await CompletedSkillWorkAsync(trip, preview)).GetProperty("rollback");
+        var expectedActiveVersionId = metadata.GetProperty("activeVersionId").GetGuid();
+        var previousId = metadata.GetProperty("versionId").GetGuid();
+        var previousDigest = metadata.GetProperty("digest").GetString();
+        expectedActiveVersionId.Should().Be(version);
+        previousId.Should().Be(earlier);
+        previousDigest.Should().Be(earlierDigest);
+        metadata.GetProperty("number").GetInt32().Should().Be(1);
+        metadata.EnumerateObject().Select(p => p.Name).Should().BeEquivalentTo(new[] { "activeVersionId", "versionId", "number", "digest" });
+
+        const string rollbackPath = "/api/platform/skills/owl/rollback";
+        using var stale = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, rollbackPath, AgentApiHost.Operator,
+            new { versionId = previousId, digest = previousDigest, expectedActiveVersionId = Guid.NewGuid() }));
+        stale.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await CompletedSkillWorkAsync(trip, stale)).GetProperty("outcome").ValueKind.Should().Be(JsonValueKind.Null);
+        (await SkillTrip.StateOfAsync(agents, 2)).Should().Be("ACTIVE");
+
+        using var rollback = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, rollbackPath, AgentApiHost.Operator,
+            new { versionId = previousId, digest = previousDigest, expectedActiveVersionId }));
+        rollback.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await CompletedSkillWorkAsync(trip, rollback)).GetProperty("outcome").GetString().Should().Be(SkillWorkOutcomes.Applied);
         await SkillTrip.EventuallyAsync(() => SkillTrip.StateOfAsync(agents, 1), state => state == "ACTIVE", "the earlier version to be active again");
         (await SkillTrip.StateOfAsync(agents, 2)).Should().Be("RETIRED");
         var seen = capture.Bodies.Count;
         var afterRollback = await trip.Core.PostRequestAsync(trip.Member, "What about Saturday?");
         await trip.WaitForStatusAsync(afterRollback, "completed");
         capture.Bodies.Skip(seen).Should().NotBeEmpty().And.OnlyContain(b => !b.Contains("MARKER-SHORT"), "after the rollback the earlier text is used");
+    }
+
+    private static async Task<JsonElement> CompletedSkillWorkAsync(RoundTrip trip, HttpResponseMessage receipt)
+    {
+        var id = (await receipt.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        return await SkillTrip.EventuallyAsync(async () =>
+        {
+            using var response = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Get,
+                $"/api/platform/skill-proposals/{id}", AgentApiHost.Operator));
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<JsonElement>();
+        }, result => result.GetProperty("status").GetString() == "completed", "the skill work result");
     }
 }
 

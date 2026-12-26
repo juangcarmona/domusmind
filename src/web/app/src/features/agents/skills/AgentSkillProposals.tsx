@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { agentRequestsApi } from "../../chats/agents/agentRequestsApi";
 import type { ApiError } from "../../../api/request";
 import { SkillVersionReview } from "./SkillVersionReview";
+import { SkillRollback } from "./SkillRollback";
 import { skillProposalsApi, type ProposalStatus, type SkillNotice, type SkillProposal } from "./skillProposalsApi";
 
 type ProposalMode = "write" | "ask";
@@ -145,6 +146,7 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
               refresh={() => setRefresh(value => value + 1)} />}
           </li>)}
         </ul>}
+        <SkillRollback key={skill} skill={skill} />
       </>}
   </section>;
 }

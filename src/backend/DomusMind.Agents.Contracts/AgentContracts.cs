@@ -73,7 +73,8 @@ public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 public sealed record AnsweredBy(string Endpoint, string Kind);
 
 /// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
-public sealed record CompleteWorkRequest(string Answer, SkillReviewEvidence? SkillReview = null);
+public sealed record CompleteWorkRequest(
+    string Answer, SkillReviewEvidence? SkillReview = null, SkillRollbackPoint? SkillRollback = null);
 
 /// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
 public sealed record FailWorkRequest(string Code, bool Retryable);

@@ -177,6 +177,7 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<DecideSkillVersion.Command, CallResult<ProposedSkillResponse>>, DecideSkillVersion.Handler>();
         services.AddScoped<IValidator<DecideSkillVersion.Command>, DecideSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<RollbackSkillVersion.Command, CallResult<ProposedSkillResponse>>, RollbackSkillVersion.Handler>();
+        services.AddScoped<ICommandHandler<RollbackSkillVersion.Preview, CallResult<ProposedSkillResponse>>, RollbackSkillVersion.Handler>();
         services.AddScoped<IValidator<RollbackSkillVersion.Command>, RollbackSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<SetAutoActivation.Command, CallResult<bool>>, SetAutoActivation.Handler>();
         services.AddScoped<IQueryHandler<GetSkillAutoActivationPermission.Query, CallResult<SkillAutoActivationPermission>>,

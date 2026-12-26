@@ -61,6 +61,10 @@ internal static partial class WriteOperatorNotice
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!SkillWorkKinds.Is(command.Principal.Kind)) return CallResult<bool>.Failed(CallStatus.Forbidden);
+            if (command.Principal.Kind == SkillWorkKinds.Decision &&
+                await queue.GetAsync(new WorkItemId(command.Principal.ItemId), cancellationToken) is { } item &&
+                SkillWorkPayload.Read(item.Payload).Action == SkillActions.PreviewRollback)
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
 
             var notice = command.Notice;
             var autoActivated = notice.Kind == OperatorNoticeKinds.SkillAutoActivated;

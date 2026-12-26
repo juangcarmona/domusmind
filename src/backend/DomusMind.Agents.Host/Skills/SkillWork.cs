@@ -25,7 +25,7 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         {
             (SkillWorkKinds.Proposal, SkillActions.Propose) => ProposeAsync(input, workToken, itemId, evaluationModel, recordReview, canAutoActivate, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Approve or SkillActions.Reject) => DecideAsync(input, itemId, cancellationToken),
-            (SkillWorkKinds.Decision, SkillActions.Rollback) => RollbackAsync(input, cancellationToken),
+            (SkillWorkKinds.Decision, SkillActions.Rollback) => RollbackAsync(input, itemId, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Check) => CheckAsync(input, workToken, itemId, evaluationModel, cancellationToken),
             _ => Task.FromResult(Refused("action_not_allowed")),
         };
@@ -145,19 +145,27 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
     /// The operator makes an earlier stored version active again. The version, digest and state are read again; only a retired version
     /// earlier than the active one qualifies, so a rollback never moves forward. Content, tool grants and budgets are not touched.
     /// </summary>
-    private async Task<string> RollbackAsync(SkillWorkInput input, CancellationToken cancellationToken)
+    internal Task<SkillRollbackPoint?> PreviewRollbackAsync(SkillWorkInput input, CancellationToken cancellationToken) =>
+        input.ActorKind == SkillActorKinds.Operator ? store.GetRollbackPointAsync(input.Skill, cancellationToken) : Task.FromResult<SkillRollbackPoint?>(null);
+
+    private async Task<string> RollbackAsync(SkillWorkInput input, Guid itemId, CancellationToken cancellationToken)
     {
         if (input.ActorKind != SkillActorKinds.Operator) return Refused("actor_not_allowed");
         var read = await ReadVersionAsync(input, cancellationToken);
         if (read.Refusal is not null) return read.Refusal;
         var target = read.Version!;
-        if (target.State == SkillStates.Active) return Refused("not_earlier");
+        if (target.State == SkillStates.Active)
+            return await store.WasTransitionAppliedByWorkAsync(target.Id, itemId, SkillStates.Retired, SkillStates.Active, cancellationToken)
+                ? SkillWorkOutcomes.Applied : Refused("not_earlier");
         if (target.State != SkillStates.Retired) return Refused(SkillTransitionCodes.IllegalMove);
 
         try
         {
-            if ((await store.GetActiveAsync(target.Skill, cancellationToken)).Number <= target.Number) return Refused("not_earlier");
-            await store.TransitionAsync(target.Id, target.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId), cancellationToken: cancellationToken);
+            var active = await store.GetActiveAsync(target.Skill, cancellationToken);
+            if (input.ExpectedActiveVersionId is { } expected && active.Id != expected) return Refused(SkillTransitionCodes.Stale);
+            if (active.Number <= target.Number) return Refused("not_earlier");
+            await store.TransitionAsync(target.Id, target.Sha256, SkillStates.Active, new Actor(input.ActorKind, input.ActorId),
+                active.Id, cancellationToken, resultId: itemId);
             return SkillWorkOutcomes.Applied;
         }
         catch (SkillUnavailableException)

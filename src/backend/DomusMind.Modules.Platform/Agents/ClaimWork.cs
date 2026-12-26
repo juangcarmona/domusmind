@@ -55,7 +55,9 @@ internal static class ClaimWork
             return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(
                 item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,
                 await AllowedToolsAsync(lease, cancellationToken),
-                SkillWorkKinds.Is(lease.Kind) && AgentCatalogue.Find(lease.Agent) is { } evaluated
+                (lease.Kind == SkillWorkKinds.Proposal ||
+                    lease.Kind == SkillWorkKinds.Decision && SkillWorkPayload.Read(lease.PayloadJson).Action == SkillActions.Check) &&
+                AgentCatalogue.Find(lease.Agent) is { } evaluated
                     ? RequestGrants.ToolsFor(evaluated, improvement: false)
                     : null));
         }

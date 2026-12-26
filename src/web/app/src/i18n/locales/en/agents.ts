@@ -17,6 +17,13 @@ export default {
   "skills": {
     decisionApplied: "Decision applied.",
     decisionNotApplied: "The decision job finished without applying it.",
+    findRollback: "Find previous version",
+    rollbackVersion: "Previous version {{number}}",
+    rollback: "Restore this version",
+    noRollback: "There is no earlier version to restore.",
+    rollbackApplied: "The previous version is active.",
+    rollbackFailed: "Could not check the version or request the restore.",
+    rollbackUnavailable: "The request could not be completed. Check the current version again.",
     decisionTrackingFailed: "The decision was queued. Its result could not be refreshed.",
     review: "Review verified version",
     reviewUnavailable: "Review evidence is unavailable.",
