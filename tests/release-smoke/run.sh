@@ -31,6 +31,7 @@ cleanup() {
     compose ps --all >&2 || true
     compose logs --no-color --tail 60 >&2 || true
   fi
+  if [ -n "${SMOKE_KEEP:-}" ]; then echo "[smoke] kept: $install_dir (project $run_id)" >&2; exit "$status"; fi
   [ -d "$install_dir" ] && compose down --volumes --remove-orphans >/dev/null 2>&1 || true
   docker image rm "$core_image" "$agents_image" >/dev/null 2>&1 || true
   rm -rf "$work"
@@ -159,7 +160,13 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
 [ "$code" = 401 ] || [ "$code" = 403 ] || fail "the agent token route answered $code instead of refusing a wrong secret"
 
 log "Creating synthetic state"
-code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' -H "X-Setup-Token: $setup_token" \
+# The Production boundary wants the exact origin and an antiforgery token; its cookie is Secure, so it is passed by hand.
+csrf_response="$(call --include "$base/api/session/csrf")"
+csrf_token="$(sed -n 's/.*"token":"\([^"]*\)".*/\1/p' <<<"$csrf_response")"
+csrf_cookie="$(sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\);.*/\1/p' <<<"$csrf_response" | paste -sd';' - | sed 's/;/; /g')"
+[ -n "$csrf_token" ] && [ -n "$csrf_cookie" ] || fail "could not obtain an antiforgery token"
+code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' \
+  -H "Origin: https://$origin_host" -H "X-CSRF-TOKEN: $csrf_token" -H "Cookie: $csrf_cookie" -H "X-Setup-Token: $setup_token" \
   -d '{"email":"owner@example.test"}' "$base/api/setup/initialize")"
 [ "$code" = 201 ] || fail "setup initialize answered $code"
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "setup status is not initialised"
