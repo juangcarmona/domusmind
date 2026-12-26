@@ -38,13 +38,17 @@ internal sealed partial class DocumentRemovalReconciler(DocumentsDbContext db, I
                 return false;
             }
 
-            var named = records.Where(record => record.SourceKind == DocumentRemovalState.SourceKind
+            var ours = records.Where(record => record.SourceKind == DocumentRemovalState.SourceKind
                 && Guid.TryParse(record.SourceId, out _)).ToArray();
+            var named = ours.Where(record => record.MemberId is null).ToArray();
             try
             {
-                // Closed first, in memory, so a removal is effective before the slower cleanup below.
+                // Closed first, in memory, so a removal is effective before the slower cleanup below. A member-scoped record denies
+                // one member and is replayed in ledger order: it can only narrow what the restored audience grants (ADR-0027 amendment 1).
+                state.ApplyMemberRecords(ours.Where(record => record.MemberId is not null));
                 state.Apply(named.Select(record => Guid.Parse(record.SourceId)));
                 foreach (var record in named) await ApplyAsync(record, ct);
+                if (full) await ReportKeptClosedAsync(ct);
             }
             catch (Exception failure) when (failure is DocumentException or IOException or UnauthorizedAccessException)
             {
@@ -61,6 +65,28 @@ internal sealed partial class DocumentRemovalReconciler(DocumentsDbContext db, I
         finally
         {
             state.Lock.Release();
+        }
+    }
+
+    /// <summary>
+    /// A restriction whose command never committed leaves a member denied who the document still lists. That only keeps something
+    /// closed; it is reported once per full pass, by count, and never reopened here.
+    /// </summary>
+    private async Task ReportKeptClosedAsync(CancellationToken ct)
+    {
+        var denied = state.Denials.All.ToDictionary(pair => new DocumentId(pair.Key), pair => pair.Value);
+        if (denied.Count == 0) return;
+        try
+        {
+            var ids = denied.Keys.ToArray();
+            var listed = await db.Set<HouseholdDocument>().AsNoTracking().Where(d => ids.Contains(d.Id) && d.DeletedAtUtc == null)
+                .Select(d => new { d.Id, Readers = d.Grants.Select(g => g.MemberId.Value).ToList() }).ToListAsync(ct);
+            var kept = listed.Sum(d => d.Readers.Count(reader => denied[d.Id].Contains(reader)));
+            if (kept > 0) LogKeptClosed(logger, kept);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            // The report is informative; a failure to build it must not decide whether reads are open.
         }
     }
 
@@ -96,6 +122,10 @@ internal sealed partial class DocumentRemovalReconciler(DocumentsDbContext db, I
     [LoggerMessage(EventId = 4902, Level = LogLevel.Critical,
         Message = "A removal record could not be applied to the documents. Document reads stay closed. Operator action: check the private document volume and the documents database.")]
     private static partial void LogCannotApply(ILogger logger, Exception exception);
+
+    [LoggerMessage(EventId = 4906, Level = LogLevel.Warning,
+        Message = "The removal ledger denies {Count} reader(s) that their document still lists, as after a restriction whose change did not commit. They stay denied until a manager lists them again.")]
+    private static partial void LogKeptClosed(ILogger logger, int count);
 
     [LoggerMessage(EventId = 4903, Level = LogLevel.Warning,
         Message = "A document that the removal ledger names was present in the restored data; it was deleted again.")]

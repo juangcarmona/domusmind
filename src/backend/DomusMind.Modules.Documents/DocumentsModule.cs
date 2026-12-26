@@ -40,6 +40,7 @@ public static class DocumentsModule
         services.AddSingleton<IDocumentSynopsisInput, PdfSynopsisInput>();
         services.AddSingleton<DocumentRemovalState>();
         services.AddScoped<DocumentRemovalReconciler>();
+        services.AddScoped<DocumentRestrictions>();
         services.AddHostedService<DocumentRemovalGuard>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
