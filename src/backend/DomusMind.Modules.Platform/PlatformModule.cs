@@ -1,4 +1,3 @@
-using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
@@ -36,7 +35,7 @@ public static class PlatformModule
         {
             services.AddSingleton<TelegramPlanningTurns>();
             services.AddScoped<TelegramPlanning>();
-            services.AddScoped<ITelegramFamilyActionPlanner>(sp => sp.GetRequiredService<TelegramPlanning>());
+            services.AddScoped<ITelegramPlanningWork>(sp => sp.GetRequiredService<TelegramPlanning>());
         }
         services.AddScoped<IKnowledgeIndexWork, KnowledgeIndexWork>();
         services.AddSingleton<WorkSignal>();
