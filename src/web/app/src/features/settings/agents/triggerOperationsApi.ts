@@ -19,11 +19,15 @@ export interface AgentOccurrence {
   owner: string;
 }
 
+export type TriggerAction = "enable" | "pause" | "resume" | "runs";
+
 const root = "/api/platform/triggers";
 
 export const triggerOperationsApi = {
   triggers: (signal: AbortSignal) => request<AgentTrigger[]>(root + "/", { signal }),
   occurrences: (id: string, signal: AbortSignal) =>
     request<AgentOccurrence[]>(`${root}/${encodeURIComponent(id)}/occurrences`, { signal }),
+  act: (id: string, action: TriggerAction) =>
+    request(`${root}/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
   retry: (id: string) => request(`${root}/occurrences/${encodeURIComponent(id)}/retry`, { method: "POST" }),
 };

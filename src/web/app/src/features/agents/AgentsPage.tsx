@@ -1,0 +1,83 @@
+import { useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { request } from "../../api/request";
+import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
+import owl from "./portraits/owl.svg";
+import beaver from "./portraits/beaver.svg";
+import "./agents.css";
+
+type FamilyAgent = { id: string; tools: string[]; delegates: string[] };
+const portraits: Record<string, string> = { owl, beaver };
+
+function Portrait({ id }: { id: string }) {
+  const src = portraits[id];
+  return <div className={`agent-portrait agent-portrait--${id}`} aria-hidden="true">
+    {src ? <img src={src} alt="" /> : <span>{id.slice(0, 1).toUpperCase()}</span>}
+  </div>;
+}
+
+export function AgentsPage() {
+  const { t } = useTranslation("agents");
+  const { agentId } = useParams();
+  const [roster, setRoster] = useState<FamilyAgent[]>();
+  const [failure, setFailure] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void request<FamilyAgent[]>("/api/agents", { signal: controller.signal }).then(agents => {
+      if (!controller.signal.aborted) setRoster(agents);
+    }).catch(() => { if (!controller.signal.aborted) setFailure(true); });
+    return () => controller.abort();
+  }, [attempt]);
+
+  const selected = agentId ? roster?.find(agent => agent.id === agentId) : roster?.[0];
+  const name = (id: string) => t(`catalog.${id}.name`, { defaultValue: id });
+
+  return <div className="agents-page page-wrap">
+    <header className="agents-page-header">
+      <h1 className="page-title">{t("directory")}</h1>
+      {agentId === "automations" ? <Link to="/agents">{t("backToAgents")}</Link>
+        : <Link to="/agents/automations">{t("automations")}</Link>}
+    </header>
+    {agentId === "automations" ? <AgentOperationsSection /> : <>
+      {failure ? <div role="alert">
+        <p>{t("directoryFailed")}</p>
+        <button type="button" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>{t("refresh")}</button>
+      </div> : !roster ? <p role="status">{t("loadingAgents")}</p>
+        : roster.length === 0 ? <p>{t("noAgents")}</p>
+        : <div className="agents-layout">
+          <nav className="agents-roster" aria-label={t("familyAgents")}>
+            {roster.map(agent => <Link className="agent-entry" key={agent.id} to={`/agents/${encodeURIComponent(agent.id)}`}
+              aria-current={selected?.id === agent.id ? "page" : undefined}>
+              <Portrait id={agent.id} />
+              <span><strong>{name(agent.id)}</strong><small>{t(`catalog.${agent.id}.role`, { defaultValue: t("familyAgent") })}</small></span>
+            </Link>)}
+          </nav>
+          {selected ? <article className="agent-detail">
+            <header className="agent-detail-header">
+              <Portrait id={selected.id} />
+              <div>
+                <h2>{name(selected.id)}</h2>
+                <p>{t(`catalog.${selected.id}.description`, { defaultValue: t("familyAgent") })}</p>
+                {selected.id === "owl" && <Link className="agent-chat-link" to="/chats">{t("openChat")}</Link>}
+              </div>
+            </header>
+            <div className="agent-detail-body">
+              <section>
+                <h3>{t("capabilities")}</h3>
+                <ul>{selected.tools.map(tool => <li key={tool}>{t(`tools.${tool}`, { defaultValue: tool })}</li>)}</ul>
+              </section>
+              {selected.delegates.length > 0 && <section>
+                <h3>{t("delegates")}</h3>
+                {selected.delegates.map(id => <Link key={id} to={`/agents/${encodeURIComponent(id)}`}>{name(id)}</Link>)}
+              </section>}
+            </div>
+          </article> : agentId ? <section className="agent-detail agent-directory-empty">
+            <h2>{t("agentUnavailable")}</h2><Link to="/agents">{t("familyAgents")}</Link>
+          </section> : null}
+        </div>}
+    </>}
+  </div>;
+}

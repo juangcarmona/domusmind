@@ -17,6 +17,7 @@ import { InboxPage } from "../features/inbox/pages/InboxPage";
 import { TelegramDocumentImportsPage } from "../features/documents/TelegramDocumentImportsPage";
 import { DocumentContentSearchPage } from "../features/documents/DocumentContentSearchPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
+import { AgentsPage } from "../features/agents/AgentsPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
 import { AssetsPage } from "../features/assets/AssetsPage";
 
@@ -63,6 +64,7 @@ export function AuthedRoutes() {
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/inbox" element={<InboxPage />} />
         <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/agents/:agentId?" element={<AgentsPage />} />
         <Route path="/agenda/members/:memberId" element={<AgendaPage />} />
         <Route path="/lists" element={<ListsPage />} />
         <Route path="/documents" element={<DocumentsPage />} />

@@ -1,4 +1,49 @@
 export default {
+  "directory": "Agentes",
+  "automations": "Automatizaciones",
+  "directoryFailed": "No se pudieron cargar los agentes de la casa.",
+  "loadingAgents": "Cargando agentes…",
+  "noAgents": "No hay agentes en la casa.",
+  "familyAgents": "Agentes de la casa",
+  "familyAgent": "Agente de la casa",
+  "openChat": "Consultar a Owl en Chats",
+  "capabilities": "En qué puede ayudarte",
+  "delegates": "Colabora con",
+  "agentUnavailable": "Agente no disponible",
+  "backToAgents": "Volver a Agentes",
+  "activateAutomation": "Activar",
+  "pauseAutomation": "Pausar",
+  "resumeAutomation": "Reanudar",
+  "runAutomation": "Ejecutar una vez",
+  "confirmAutomation": "Confirmar · {{action}}",
+  "automationFailed": "No se pudo completar la acción. Actualiza el estado y vuelve a intentarlo.",
+  "automationUpdated": "Automatización actualizada.",
+  "nextRun": "Próxima ejecución",
+  "currentState": "Estado",
+  "triggerState": {
+    "disabled": "Desactivada",
+    "paused": "Pausada",
+    "enabled": "Activa"
+  },
+  "catalog": {
+    "owl": {
+      "name": "Owl",
+      "role": "Asistente de la casa",
+      "description": "Responde preguntas de la casa y pide ayuda a otros agentes cuando hace falta."
+    },
+    "beaver": {
+      "name": "Beaver",
+      "role": "Especialista en documentos",
+      "description": "Busca información en los documentos de la casa a los que tienes acceso."
+    }
+  },
+  "tools": {
+    "search_knowledge": "Buscar en documentos autorizados",
+    "ask_specialist": "Pedir ayuda a un especialista",
+    "read_specialist_result": "Leer la respuesta del especialista",
+    "read_home": "Consultar información disponible de la casa",
+    "offer_home_action": "Proponer una acción sobre un dispositivo para que la confirmes"
+  },
   notices: "Avisos",
   noticesFailed: "No se pudieron cargar los avisos.",
   loadingNotices: "Cargando avisos…",
@@ -37,7 +82,7 @@ export default {
   "retryFailed": "No se pudo reintentar la ejecución. Actualiza el estado.",
   "dismiss": "Volver",
   "jobs": {
-    "agenda_summary": "Resumen de Agenda"
+    "source-change-summary": "Resumen de Agenda"
   },
   "runStatus": {
     "did_not_run": "Sin ejecutar",

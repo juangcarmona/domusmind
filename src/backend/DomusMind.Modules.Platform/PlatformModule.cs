@@ -73,6 +73,9 @@ public static class PlatformModule
         return routes;
     }
 
+    public static Task<IReadOnlyList<FamilyAgentModel>?> GetFamilyAgentsAsync(IQueryDispatcher queries, CancellationToken cancellationToken) =>
+        queries.Dispatch(new GetFamilyAgentsQuery(), cancellationToken);
+
     private static void MapTriggerEndpoints(IEndpointRouteBuilder routes)
     {
         var group = routes.MapTriggerRoutes();
@@ -132,6 +135,7 @@ public static class PlatformModule
         services.AddAuthentication()
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();

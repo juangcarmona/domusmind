@@ -5,6 +5,7 @@ export default {
   agenda: "Agenda",
   inbox: "Inbox",
   chats: "Chats",
+  agents: "Agents",
   lists: "Lists",
   signOut: "Sign out",
   settings: "Settings",

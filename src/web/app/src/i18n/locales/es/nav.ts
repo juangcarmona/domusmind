@@ -3,6 +3,7 @@ export default {
   documents: "Documentos",
   areas: "Áreas",
   chats: "Chats",
+  agents: "Agentes",
   agenda: "Agenda",
   lists: "Listas",
   signOut: "Cerrar sesión",

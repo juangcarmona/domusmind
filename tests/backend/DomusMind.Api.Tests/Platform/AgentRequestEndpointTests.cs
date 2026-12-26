@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using FluentAssertions;
+using DomusMind.Api.Controllers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Platform;
 
@@ -11,6 +14,30 @@ namespace DomusMind.Api.Tests.Platform;
 /// </summary>
 public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
+    [Fact]
+    public async Task The_agent_catalogue_requires_a_household_session_and_lists_real_agents()
+    {
+        await using var host = await AgentApiHost.StartAsync(database,
+            configureServices: services => services.AddControllers().AddApplicationPart(typeof(FamilyAgentsController).Assembly),
+            configureApp: app =>
+            {
+                app.MapControllers();
+                return Task.CompletedTask;
+            });
+        const string path = "/api/agents";
+
+        (await host.Client.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Outsider)))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, path, AgentApiHost.Alice));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var agents = body.RootElement.EnumerateArray().ToArray();
+        agents.Select(agent => agent.GetProperty("id").GetString()).Should().Equal("owl", "beaver");
+        agents[0].GetProperty("delegates")[0].GetString().Should().Be("beaver");
+        agents[1].GetProperty("tools")[0].GetString().Should().Be("search_knowledge");
+    }
+
     [Fact]
     public async Task A_signed_in_member_gets_202_with_a_location_and_the_request_is_queued()
     {

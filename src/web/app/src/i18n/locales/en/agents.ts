@@ -1,4 +1,49 @@
 export default {
+  "directory": "Agents",
+  "automations": "Automations",
+  "directoryFailed": "Could not load household agents.",
+  "loadingAgents": "Loading agents…",
+  "noAgents": "There are no household agents.",
+  "familyAgents": "Household agents",
+  "familyAgent": "Household agent",
+  "openChat": "Ask Owl in Chats",
+  "capabilities": "What this agent can help with",
+  "delegates": "Works with",
+  "agentUnavailable": "Agent unavailable",
+  "backToAgents": "Back to agents",
+  "activateAutomation": "Enable",
+  "pauseAutomation": "Pause",
+  "resumeAutomation": "Resume",
+  "runAutomation": "Run once",
+  "confirmAutomation": "Confirm {{action}}",
+  "automationFailed": "Could not complete the action. Refresh and try again.",
+  "automationUpdated": "Automation updated.",
+  "nextRun": "Next run",
+  "currentState": "Status",
+  "triggerState": {
+    "disabled": "Disabled",
+    "paused": "Paused",
+    "enabled": "Enabled"
+  },
+  "catalog": {
+    "owl": {
+      "name": "Owl",
+      "role": "Household assistant",
+      "description": "Handles household questions and asks specialists for help."
+    },
+    "beaver": {
+      "name": "Beaver",
+      "role": "Document specialist",
+      "description": "Looks up information in household documents that the requester may access."
+    }
+  },
+  "tools": {
+    "search_knowledge": "Search permitted documents",
+    "ask_specialist": "Ask a specialist for help",
+    "read_specialist_result": "Read the specialist’s answer",
+    "read_home": "Read available home information",
+    "offer_home_action": "Propose a device action for your confirmation"
+  },
   notices: "Notices",
   noticesFailed: "Could not load notices.",
   loadingNotices: "Loading notices…",
@@ -37,7 +82,7 @@ export default {
   "retryFailed": "Could not retry the run. Refresh its status.",
   "dismiss": "Go back",
   "jobs": {
-    "agenda_summary": "Agenda summary"
+    "source-change-summary": "Agenda summary"
   },
   "runStatus": {
     "did_not_run": "Did not run",

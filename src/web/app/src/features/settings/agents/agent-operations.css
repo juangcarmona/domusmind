@@ -1,0 +1,66 @@
+.automation-meta, .automation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  margin-block: 1rem;
+}
+
+.automation-meta dt {
+  color: var(--color-text-muted);
+  font-size: .875rem;
+}
+
+.automation-meta dd {
+  margin: .25rem 0 0;
+  font-weight: 600;
+}
+
+.automation-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+}
+
+.automation-panel h2, .automation-history h3 {
+  margin: 0;
+}
+
+.automation-picker {
+  margin-block-start: 1rem;
+  max-width: 24rem;
+}
+
+.automation-picker select {
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  padding: .5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.automation-history {
+  border-top: 1px solid var(--border);
+  margin-block-start: 1.25rem;
+  padding-block-start: 1rem;
+}
+
+.automation-history header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+
+.automation-runs {
+  list-style: none;
+  padding: 0;
+}
+
+.automation-runs li {
+  border-block-end: 1px solid var(--border);
+  padding-block: .75rem;
+}

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("Chats opens private agent requests and notices", async ({ page }) => {
+test("Agents, automations and private requests are reachable on desktop and mobile", async ({ page }) => {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const threadId = "33333333-3333-4333-8333-333333333333";
@@ -8,7 +8,12 @@ test("Chats opens private agent requests and notices", async ({ page }) => {
   const createdAtUtc = "2026-12-22T09:00:00Z";
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "synthetic-browser-test"));
   let retried = false;
+  let automationState = "enabled";
   const replies: Record<string, unknown> = {
+    "/api/agents": [
+      { id: "owl", tools: ["ask_specialist"], delegates: ["beaver"] },
+      { id: "beaver", tools: ["search_knowledge"], delegates: [] },
+    ],
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
     "/api/auth/me": { userId, email: "fixture@example.test" },
@@ -42,7 +47,13 @@ test("Chats opens private agent requests and notices", async ({ page }) => {
       return;
     }
     if (path === "/api/platform/triggers/") {
-      await route.fulfill({ json: [{ id: "summary", job: "agenda_summary", atLocal: "07:00", timeZoneId: "Europe/Madrid" }] });
+      await route.fulfill({ json: [{ id: "summary", job: "source-change-summary", state: automationState, atLocal: "07:00", timeZoneId: "Europe/Madrid" }] });
+      return;
+    }
+    if (path === "/api/platform/triggers/summary/pause") {
+      expect(route.request().method()).toBe("POST");
+      automationState = "paused";
+      await route.fulfill({ status: 204 });
       return;
     }
     if (path === "/api/platform/triggers/summary/occurrences") {
@@ -74,6 +85,12 @@ test("Chats opens private agent requests and notices", async ({ page }) => {
   await expect(page.getByText("A synthetic agenda answer")).toBeVisible();
   await expect(page.getByText("fixture-model")).toBeVisible();
 
+  await desktop.getByRole("link", { name: "Agents", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Beaver/ }).click();
+  await expect(page).toHaveURL(/\/agents\/beaver$/);
+  await expect(page.getByText("Search permitted documents")).toBeVisible();
+
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/chats");
   await expect(page.getByRole("heading", { name: "Notices" })).toBeVisible();
@@ -86,9 +103,15 @@ test("Chats opens private agent requests and notices", async ({ page }) => {
   await expect(mobile.locator('a[href="/inbox"]')).toHaveCount(0);
   await expect(mobile.getByRole("link", { name: "Chats", exact: true })).toBeVisible();
 
-  await page.goto("/settings?tab=agents");
-  await expect(page.getByRole("tab", { name: "Agent operations" })).toHaveAttribute("aria-selected", "true");
+  await mobile.getByRole("link", { name: "Agents", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Automations", exact: true }).click();
+  await expect(page).toHaveURL(/\/agents\/automations$/);
   await page.getByLabel("Automation").selectOption("summary");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  expect(automationState).toBe("enabled");
+  await page.getByRole("button", { name: "Confirm Pause", exact: true }).click();
+  await expect(page.getByText("Paused", { exact: true })).toBeVisible();
   await expect(page.getByText("The start window passed")).toBeVisible();
   await page.getByRole("button", { name: "Retry", exact: true }).click();
   expect(retried).toBe(false);
