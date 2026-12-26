@@ -11,7 +11,7 @@ Start at [`docs/README.md`](docs/README.md), which maps every kind of document.
 - **Behaviour:** the OpenSpec specs in `openspec/specs/`.
 - **Visual design:** [`docs/design/`](docs/design/README.md); `surface-system.md` and its palette are canonical.
 - **Checks, CI and releases:** [`docs/devops.md`](docs/devops.md).
-- **Planning:** epic [#442](https://github.com/juangcarmona/domusmind/issues/442) and its issues.
+- **Planning:** epic [#442](https://github.com/juangcarmona/domusmind/issues/442) and its issues. Its current state, owner decisions and work queue are in [`docs/engineering/epic-442-handoff.md`](docs/engineering/epic-442-handoff.md).
 
 Lighthouse profiles in `docs/profiles/` are engineering guidance; they do not override the product model, an accepted ADR or the surface system.
 
