@@ -22,20 +22,25 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
     private const int PoolSize = 100;
     private const int RankConstant = 60;
 
-    public async Task<SearchResult> SearchAsync(PermittedScope scope, string query, int limit, CancellationToken cancellationToken)
+    public async Task<SearchResult> SearchAsync(PermittedScope scope, string query, int limit, CancellationToken cancellationToken, bool textOnly = false)
     {
         ArgumentNullException.ThrowIfNull(scope);
         if (!await gate.IsOpenAsync(cancellationToken)) return SearchResult.Closed;
         if (scope.IsEmpty || string.IsNullOrWhiteSpace(query)) return SearchResult.Empty;
 
-        var vectors = await embedder.EmbedAsync([query], cancellationToken);
-        if (vectors is not [var queryVector]) return SearchResult.Unavailable;
+        float[]? queryVector = null;
+        if (!textOnly)
+        {
+            var vectors = await embedder.EmbedAsync([query], cancellationToken);
+            if (vectors is not [var vector]) return SearchResult.Unavailable;
+            queryVector = vector;
+        }
 
         var passages = await RankAsync(scope, query, queryVector, Math.Clamp(limit, 1, MaxLimit), cancellationToken);
         return new SearchResult(true, passages);
     }
 
-    private async Task<List<SearchPassage>> RankAsync(PermittedScope scope, string query, float[] queryVector, int limit, CancellationToken ct)
+    private async Task<List<SearchPassage>> RankAsync(PermittedScope scope, string query, float[]? queryVector, int limit, CancellationToken ct)
     {
         await db.Database.OpenConnectionAsync(ct);
         var connection = (NpgsqlConnection)db.Database.GetDbConnection();
@@ -44,7 +49,9 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
         command.Parameters.AddWithValue("modules", NpgsqlDbType.Array | NpgsqlDbType.Text, scope.Versions.Select(v => v.OwningModule).ToArray());
         command.Parameters.AddWithValue("sources", NpgsqlDbType.Array | NpgsqlDbType.Text, scope.Versions.Select(v => v.SourceId).ToArray());
         command.Parameters.AddWithValue("versions", NpgsqlDbType.Array | NpgsqlDbType.Text, scope.Versions.Select(v => v.Version).ToArray());
-        command.Parameters.Add(new NpgsqlParameter("embedding", new Vector(queryVector)));
+        command.Parameters.Add(new NpgsqlParameter { ParameterName = "embedding", DataTypeName = "vector",
+            Value = queryVector is null ? DBNull.Value : new Vector(queryVector) });
+        command.Parameters.AddWithValue("textOnly", NpgsqlDbType.Boolean, queryVector is null);
         command.Parameters.AddWithValue("words", NpgsqlDbType.Text, WordQuery(query));
         command.Parameters.AddWithValue("pool", NpgsqlDbType.Integer, PoolSize);
         command.Parameters.AddWithValue("k", NpgsqlDbType.Integer, RankConstant);
@@ -75,10 +82,10 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
             SELECT ps.id, ps.embedding, ps.tsv
             FROM knowledge.passages ps
             JOIN permitted pm ON pm.source_id = ps.source_ref AND pm.version = ps.version
-            WHERE vector_dims(ps.embedding) = vector_dims(@embedding)),
+            WHERE @textOnly OR vector_dims(ps.embedding) = vector_dims(@embedding)),
         by_meaning AS (
             SELECT id, row_number() OVER (ORDER BY embedding <=> @embedding, id) AS rank
-            FROM (SELECT id, embedding FROM scoped ORDER BY embedding <=> @embedding, id LIMIT @pool) top),
+            FROM (SELECT id, embedding FROM scoped WHERE NOT @textOnly ORDER BY embedding <=> @embedding, id LIMIT @pool) top),
         by_words AS (
             SELECT id, row_number() OVER (ORDER BY ranked DESC, id) AS rank
             FROM (SELECT sc.id, ts_rank_cd(sc.tsv, to_tsquery('simple', @words)) AS ranked

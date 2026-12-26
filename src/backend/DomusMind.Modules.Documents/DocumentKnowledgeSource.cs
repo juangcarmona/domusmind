@@ -74,20 +74,21 @@ internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAcc
     }
 
     // Only the current revision of a document admitted for indexing is eligible. A withdrawal wins over an older queue entry.
-    private IQueryable<IndexedDocument> Eligible(IQueryable<HouseholdDocument> documents) =>
+    internal IQueryable<IndexedDocument> Eligible(IQueryable<HouseholdDocument> documents) =>
         from document in documents
         from file in document.Revisions.OrderByDescending(file => file.Number).Take(1)
         where document.ExternalUrl == null
-            && !db.Set<DocumentContentIndex>().Any(index => index.DocumentId == document.Id && index.FileId == file.Id
-                && (index.State == "disabled" || index.State == "withdrawing"))
-            && (db.Set<DocumentIndexWork>().Any(work => work.DocumentId == document.Id && work.FileId == file.Id
+            && (db.Set<DocumentIndexWork>().Any(work => work.DocumentId == document.Id && work.FileId == file.Id)
+                ? db.Set<DocumentIndexWork>().Any(work => work.DocumentId == document.Id && work.FileId == file.Id
                     && work.State != "cancelled")
-                || db.Set<DocumentContentIndex>().Any(index => index.DocumentId == document.Id && index.FileId == file.Id
-                    && index.State != "disabled" && index.State != "withdrawing"))
-        select new IndexedDocument(document.Id, document.FamilyId, file.Id);
+                : db.Set<DocumentContentIndex>().Any(index => index.DocumentId == document.Id && index.FileId == file.Id
+                    && index.State != "disabled" && index.State != "withdrawing"
+                    && (!index.RequiresTelegramSearchConsent || document.TelegramGroupSearchAllowed
+                        && document.TelegramShareFileRevisionId == file.Id)))
+        select new IndexedDocument(document.Id, document.FamilyId, file.Id, file.Number, document.Title);
 
-    private PermittedVersion VersionOf(IndexedDocument file) =>
+    internal PermittedVersion VersionOf(IndexedDocument file) =>
         new(OwningModule, file.Id.Value.ToString("D"), file.FileId.ToString("D"));
 
-    private sealed record IndexedDocument(DocumentId Id, FamilyId FamilyId, Guid FileId);
+    internal sealed record IndexedDocument(DocumentId Id, FamilyId FamilyId, Guid FileId, int Number, string Title);
 }

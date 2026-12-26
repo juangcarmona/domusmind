@@ -30,7 +30,8 @@ internal static class GetDocumentsPilotStatus
 
     internal sealed class Handler(DocumentAccess access, IDocumentStorage storage, IYakerClient? yaker = null,
         IHerdDocumentAnswersClient? documentAnswers = null, IOptions<DocumentPilotOptions>? options = null,
-        FamilyFilesLocation? location = null, IHouseholdFileMembers? households = null)
+        FamilyFilesLocation? location = null, IHouseholdFileMembers? households = null,
+        NativeDocumentRetrieval? native = null, IDocumentAnswerComposer? composer = null)
         : IQueryHandler<Query, DocumentStatusModel>
     {
         public async Task<DocumentStatusModel> Handle(Query query, CancellationToken ct)
@@ -40,8 +41,9 @@ internal static class GetDocumentsPilotStatus
             var path = await access.IsManagerAsync(query.FamilyId, member, ct) ? files?.Describe() : null;
             var editable = path is not null && households is not null
                 && await households.IsOnlyHouseholdAsync(query.FamilyId, ct);
-            return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable, yaker is not null,
-                storage.IsEnabled && yaker is not null && documentAnswers?.PersonalQuestionsEnabled == true,
+            var searchConfigured = native is not null || yaker is not null;
+            return new DocumentStatusModel(storage.IsEnabled, storage.IsAvailable, searchConfigured,
+                storage.IsEnabled && searchConfigured && (composer?.PersonalQuestionsEnabled ?? documentAnswers?.PersonalQuestionsEnabled == true),
                 path is { } selected ? Path.Combine(selected.Mount, selected.Folder) : null,
                 editable ? path?.Mount : null, editable ? path?.Folder : null);
         }

@@ -41,6 +41,7 @@ public static class KnowledgeModule
         services.AddScoped<ScopeResolver>();
         services.AddScoped<KnowledgeSearch>();
         services.AddScoped<IKnowledgeSearch, ScopedKnowledgeSearch>();
+        services.AddScoped<IKnowledgeDocumentSearch, AuthorizedDocumentSearch>();
         services.TryAddSingleton<IDocumentTextExtractor, PdfTextExtractor>();
         services.TryAddSingleton<IPassageChunker, PassageChunker>();
         if (configuration.GetValue<bool>("Knowledge:NativeIndexingEnabled"))

@@ -16,12 +16,12 @@ internal sealed record DocumentQuestionSearchRequest(Guid FamilyId, Guid UserId,
 internal sealed record DocumentQuestionScope(MemberId Member, Guid? DocumentId, int? FileRevision);
 
 internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAccess access, IDocumentTextExtractor extractor,
-    IDocumentFamilyTimeZoneReader? zones = null, IYakerClient? yaker = null) : IDocumentGroupSearch
+    IDocumentFamilyTimeZoneReader? zones = null, IYakerClient? yaker = null, NativeDocumentRetrieval? native = null) : IDocumentGroupSearch
 {
     internal async Task<DocumentContentSearchModel> SearchAsync(SearchDocumentContent.Request query, CancellationToken ct)
     {
         var member = await access.RequireMemberAsync(query.FamilyId, query.UserId, ct);
-        if (yaker is null) throw Unavailable();
+        if (native is null && yaker is null) throw Unavailable();
 
         var search = query.Query?.Trim();
         if (string.IsNullOrEmpty(search) || search.EnumerateRunes().Count() > 2_000)
@@ -34,15 +34,20 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
             _ => throw new DocumentException(400, "invalid_document_content_query"),
         };
 
-        var hits = await SearchScopedAsync(search, mode, Eligible(query.FamilyId, member), Revalidate, ct);
+        var hits = native is null
+            ? await SearchScopedAsync(search, mode, Eligible(query.FamilyId, member), Revalidate, ct)
+            : await native.SearchAsync(search, query.Mode == "text", access.Readable(query.FamilyId, member),
+                async token => await CurrentMember(token) is { } current ? access.Readable(query.FamilyId, current) : null, ct);
         return new(hits.Select(hit => hit.Passage).ToArray());
 
-        async Task<IQueryable<EligibleDocument>?> Revalidate(CancellationToken token)
+        async Task<IQueryable<EligibleDocument>?> Revalidate(CancellationToken token) =>
+            await CurrentMember(token) is { } current ? Eligible(query.FamilyId, current) : null;
+
+        async Task<MemberId?> CurrentMember(CancellationToken token)
         {
             try
             {
-                var current = await access.RequireMemberAsync(query.FamilyId, query.UserId, token);
-                return Eligible(query.FamilyId, current);
+                return await access.RequireMemberAsync(query.FamilyId, query.UserId, token);
             }
             catch (DocumentException error) when (error.Status == 403)
             {
@@ -74,6 +79,14 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
     internal async Task<IReadOnlyList<GroupDocumentPassage>> SearchForQuestionAsync(DocumentQuestionSearchRequest query,
         DocumentQuestionScope scope, string question, CancellationToken ct)
     {
+        if (native is not null)
+            return await native.SearchAsync(question, false, QuestionDocuments(query.FamilyId, scope), async token =>
+            {
+                var current = await ResolveQuestionScopeAsync(query, token);
+                if (current != scope) throw new DocumentException(409, "document_changed");
+                return QuestionDocuments(query.FamilyId, current);
+            }, ct);
+
         if (yaker is null) throw Unavailable();
 
         return await SearchScopedAsync(question, YakerSearchMode.Semantic, EligibleForQuestion(query.FamilyId, scope),
@@ -91,11 +104,24 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
         var current = await ResolveQuestionScopeAsync(query, ct);
         if (current != scope) throw new DocumentException(409, "document_changed");
 
+        if (native is not null)
+        {
+            if (!await native.IsEvidenceCurrentAsync(QuestionDocuments(query.FamilyId, current), evidence, ct))
+                throw new DocumentException(409, "document_changed");
+            return;
+        }
+
         var ids = evidence.Select(item => new DocumentId(item.DocumentId)).Distinct().ToArray();
         var active = await EligibleForQuestion(query.FamilyId, current).Where(item => ids.Contains(item.Index.DocumentId))
             .Select(item => new GroupDocumentEvidence(item.Index.DocumentId.Value,
                 item.Index.SourceRevision, item.Index.FileRevision)).ToListAsync(ct);
         if (!evidence.All(active.Contains)) throw new DocumentException(409, "document_changed");
+    }
+
+    private IQueryable<HouseholdDocument> QuestionDocuments(Guid familyId, DocumentQuestionScope scope)
+    {
+        var readable = access.Readable(familyId, scope.Member);
+        return scope.DocumentId is { } id ? readable.Where(document => document.Id == new DocumentId(id)) : readable;
     }
 
     private IQueryable<EligibleDocument> EligibleForQuestion(Guid familyId, DocumentQuestionScope scope)
@@ -110,6 +136,13 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
         GroupDocumentSearchScope scope, Func<CancellationToken, Task<GroupDocumentSearchScope?>> revalidate,
         CancellationToken ct)
     {
+        if (native is not null)
+            return await native.SearchAsync(query, false, GroupDocuments(scope), async token =>
+            {
+                var current = await revalidate(token);
+                return current is null ? null : GroupDocuments(current);
+            }, ct);
+
         if (yaker is null) throw Unavailable();
         return await SearchScopedAsync(query, YakerSearchMode.Semantic, Eligible(scope), async token =>
         {
@@ -122,6 +155,7 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
         IReadOnlyList<GroupDocumentEvidence> evidence, CancellationToken ct)
     {
         if (evidence.Count == 0) return true;
+        if (native is not null) return await native.IsEvidenceCurrentAsync(GroupDocuments(scope), evidence, ct);
         var ids = evidence.Select(item => new DocumentId(item.DocumentId)).Distinct().ToArray();
         var current = await Eligible(scope).Where(item => ids.Contains(item.Index.DocumentId))
             .Select(item => new GroupDocumentEvidence(item.Index.DocumentId.Value,
@@ -131,6 +165,8 @@ internal sealed class DocumentContentSearch(DocumentsDbContext db, DocumentAcces
 
     public async Task<GroupDocumentIndexStatus> GetIndexStatusAsync(GroupDocumentSearchScope scope, CancellationToken ct)
     {
+        if (native is not null) return await native.GetIndexStatusAsync(GroupDocuments(scope), ct);
+
         var files = GroupDocuments(scope).Select(document => new
         {
             document.Id,

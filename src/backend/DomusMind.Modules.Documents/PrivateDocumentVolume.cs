@@ -15,6 +15,7 @@ internal sealed class DocumentPilotOptions
     public string? FamilyFilesHostPath { get; set; }
     public bool? Enabled { get; set; }
     public string? PilotRoot { get; set; }
+    public bool NativePersonalQuestionsEnabled { get; set; }
     public bool SyntheticPilotEnabled { get; set; }
     public string? DeletionLedgerRoot { get; set; }
 }

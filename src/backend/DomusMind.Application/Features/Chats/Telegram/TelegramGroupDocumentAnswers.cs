@@ -13,12 +13,17 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, TelegramAudiencePolicy audience,
     IDocumentGroupSearch search, ITelegramPublicLinks links, IDocumentStorage storage, TelegramAccess access,
-    IHerdDocumentAnswersClient? herd = null)
+    IHerdDocumentAnswersClient? herd = null, IDocumentAnswerComposer? composer = null)
 {
     internal const string Producer = "DomusMind · Documentos";
     public const string ComposedProducer = "Herd · Documentos";
+    public const string NativeComposedProducer = "DomusMind · Respuesta documental";
+
+    public static bool IsComposedProducer(string producer) => producer is ComposedProducer or NativeComposedProducer;
+
+    private string AnswerProducer => composer is null ? ComposedProducer : NativeComposedProducer;
     public bool Enabled => storage.IsEnabled;
-    public bool Available => Enabled && herd is not null;
+    public bool Available => Enabled && (composer?.IsAvailable ?? herd is not null);
 
     public static bool IsExplicitQuestion(string message, bool includeAnswers = false)
     {
@@ -59,10 +64,10 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             }
             catch (DocumentException error) when (error.Code == "document_question_date_required")
             {
-                return Reply("Indica una fecha concreta. Para usar fechas relativas como «ayer», «hoy» o «mañana», el hogar necesita una zona horaria configurada.", ComposedProducer);
+                return Reply("Indica una fecha concreta. Para usar fechas relativas como «ayer», «hoy» o «mañana», el hogar necesita una zona horaria configurada.", AnswerProducer);
             }
         }
-        if (compose && herd is null) return AnswerUnavailable();
+        if (compose && !Available) return AnswerUnavailable();
 
         IReadOnlyList<GroupDocumentPassage> passages;
         try
@@ -91,7 +96,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
                 _ => compose ? AbsenceText(resolved.DateLabel)
                     : "No encontré contenido en los documentos que se pueden consultar en este grupo.",
             };
-            return Reply(text, compose ? ComposedProducer : Producer);
+            return Reply(text, compose ? AnswerProducer : Producer);
         }
 
         if (compose)
@@ -110,16 +115,23 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         try
         {
             var evidence = search.PrepareEvidence(passages);
-            var answer = await herd!.AnswerAsync(new(initial.FamilyId, initial.PairingId, question, "es",
-                evidence.Excerpts.Select(item => new HerdDocumentEvidence(item.Id, item.Text)).ToArray(),
-                HerdDocumentAudienceKind.TelegramGroup), ct);
+            DocumentAnswerDraft? answer;
+            if (composer is not null)
+                answer = await composer.ComposeAsync(question, "es", evidence.Excerpts, ct);
+            else
+            {
+                var response = await herd!.AnswerAsync(new(initial.FamilyId, initial.PairingId, question, "es",
+                    evidence.Excerpts.Select(item => new HerdDocumentEvidence(item.Id, item.Text)).ToArray(),
+                    HerdDocumentAudienceKind.TelegramGroup), ct);
+                answer = response is null ? null : new DocumentAnswerDraft(response.Status,
+                    response.Quotes.Select(quote => quote is null ? null : new DocumentAnswerQuote(quote.EvidenceId, quote.Text)).ToArray());
+            }
             if (!await CanComposeAsync()) return null;
-            var result = evidence.Resolve(answer is null ? null : new DocumentAnswerDraft(answer.Status,
-                answer.Quotes.Select(quote => quote is null ? null : new DocumentAnswerQuote(quote.EvidenceId, quote.Text)).ToArray()));
+            var result = evidence.Resolve(answer);
             return result.Status == "answered"
                 ? Reply(FormatCitations(dateLabel is null ? "Según los documentos compartidos:"
-                    : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:", result.Quotes), ComposedProducer, evidence.Revisions)
-                : Reply(AbsenceText(dateLabel), ComposedProducer, evidence.Revisions);
+                    : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:", result.Quotes), AnswerProducer, evidence.Revisions)
+                : Reply(AbsenceText(dateLabel), AnswerProducer, evidence.Revisions);
         }
         catch (DocumentException error) when (error.Status is 413 or 503)
         {
@@ -160,7 +172,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
         new(TelegramAnswerText.Parts(producer, text, DocumentsUrl()), producer, DocumentEvidence: evidence);
 
     private TelegramProducedAnswer AnswerUnavailable(IReadOnlyList<GroupDocumentEvidence>? evidence = null) =>
-        Reply("La respuesta sobre documentos no está disponible. Puedes abrir Documentos en DomusMind.", ComposedProducer, evidence);
+        Reply("La respuesta sobre documentos no está disponible. Puedes abrir Documentos en DomusMind.", AnswerProducer, evidence);
 
     private async Task<bool> ConsentIsCurrentAsync(TelegramExecutionRecord execution, CancellationToken ct)
     {
