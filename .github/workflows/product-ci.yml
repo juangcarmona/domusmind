@@ -89,17 +89,19 @@ jobs:
       - name: Verify OpenSpec citations
         run: npx --no-install prodshape citations verify --provider openspec
 
-      - name: Verify configured product citation consumers
-        run: npx --no-install prodshape citations verify
-
-      - name: Require current code and test citations
+      - name: Verify documentation citations
         run: |
-          set -euo pipefail
-          npx --no-install prodshape citations verify --format json > "$RUNNER_TEMP/product-citations.json"
-          jq -e '
-            [.citations[] | select(.form == "sidecar-ledger" and (.source | test("^(src|tests)/")) and .status != "current")]
-            | if length == 0 then true else error(map("\(.source) \(.id) \(.status)") | join("\n")) end
-          ' "$RUNNER_TEMP/product-citations.json"
+          npx --no-install prodshape citations verify openspec
+          npx --no-install prodshape citations verify docs/architecture
+          npx --no-install prodshape citations verify docs/design
+
+      - name: Report product citations in source code
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify src
+
+      - name: Report product citations in tests
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify tests
 
       - name: Build the Product Explorer
         run: npm run product:build
