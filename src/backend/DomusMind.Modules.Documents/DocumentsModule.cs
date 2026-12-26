@@ -38,6 +38,9 @@ public static class DocumentsModule
         services.AddSingleton<IDocumentStorage, PrivateDocumentVolume>();
         services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
         services.AddSingleton<IDocumentSynopsisInput, PdfSynopsisInput>();
+        services.AddSingleton<DocumentRemovalState>();
+        services.AddScoped<DocumentRemovalReconciler>();
+        services.AddHostedService<DocumentRemovalGuard>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentTelegramIndexReader>(provider => provider.GetRequiredService<DocumentAccess>());

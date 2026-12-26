@@ -81,10 +81,11 @@ services:
       Jwt__Audience:  ${JWT_AUDIENCE:-${JWT_ISSUER:-domusmind}}
       Swagger__Enabled: ${SWAGGER_ENABLED:-false}
 
-      # The core trusts the Compose network, so the agents host reaches it by its internal address (see Core__Origin below),
-      # and a proxy on this host (seen as the network gateway) needs no separate entry. Add other proxies after it.
-      ReverseProxy__KnownProxies: ${REVERSE_PROXY_KNOWN_PROXIES:-}
-      ReverseProxy__KnownIPNetworks: ${DOMUSMIND_SUBNET:-172.29.240.0/24}${REVERSE_PROXY_KNOWN_IP_NETWORKS:+,${REVERSE_PROXY_KNOWN_IP_NETWORKS}}
+      # The core trusts only the agents host (a fixed address on the Compose network, so it reaches the core by its internal
+      # address) and the network gateway (a proxy on this host appears as the gateway). No other container on the network is
+      # trusted. Add proxies that reach DomusMind from elsewhere after them.
+      ReverseProxy__KnownProxies: ${AGENTS_HOST_ADDRESS:-172.29.240.10},${DOMUSMIND_GATEWAY:-172.29.240.1}${REVERSE_PROXY_KNOWN_PROXIES:+,${REVERSE_PROXY_KNOWN_PROXIES}}
+      ReverseProxy__KnownIPNetworks: ${REVERSE_PROXY_KNOWN_IP_NETWORKS:-}
       ReverseProxy__AllowedHosts: ${REVERSE_PROXY_ALLOWED_HOSTS:-}
 
       # The agents host's credentials (ADR-0022): the same client secret is given to the agents host below.
@@ -150,6 +151,10 @@ services:
       Core__ClientId: agents-host
       Core__ClientSecret: ${AGENTS_CLIENT_SECRET}
       Agents__Model: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+    networks:
+      default:
+        # A fixed address: the core trusts forwarded headers from this address, not from the whole network.
+        ipv4_address: ${AGENTS_HOST_ADDRESS:-172.29.240.10}
     # No published port: the host has no inbound traffic. The image health check probes /alive.
 
 networks:
@@ -157,6 +162,7 @@ networks:
     ipam:
       config:
         - subnet: ${DOMUSMIND_SUBNET:-172.29.240.0/24}
+          gateway: ${DOMUSMIND_GATEWAY:-172.29.240.1}
 
 volumes:
   data_protection_keys:

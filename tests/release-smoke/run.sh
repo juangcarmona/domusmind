@@ -66,7 +66,8 @@ fi
 "$root/scripts/package-deploy.sh" "$install_dir"
 chmod 755 "$install_dir"  # the PostgreSQL container's user must be able to read postgres/10-init.sh
 port="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')"
-subnet="172.29.$((RANDOM % 100 + 100)).0/24"
+subnet_prefix="172.29.$((RANDOM % 100 + 100))"
+subnet="$subnet_prefix.0/24"
 secret() { openssl rand -hex "${1:-24}"; }
 setup_token="$(secret 32)"
 cat > "$install_dir/.env" <<ENV
@@ -94,6 +95,8 @@ INBOX_INTERPRETER_MODEL=fixture
 REVERSE_PROXY_ALLOWED_HOSTS=$origin_host
 APP_PORT=$port
 DOMUSMIND_SUBNET=$subnet
+DOMUSMIND_GATEWAY=$subnet_prefix.1
+AGENTS_HOST_ADDRESS=$subnet_prefix.10
 REVERSE_PROXY_KNOWN_IP_NETWORKS=
 ENV
 chmod 600 "$install_dir/.env"
@@ -159,6 +162,11 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
   -d '{"clientId":"agents-host","clientSecret":"wrong"}' "$base/api/agent/token")"
 [ "$code" = 401 ] || [ "$code" = 403 ] || fail "the agent token route answered $code instead of refusing a wrong secret"
 
+log "Another container on the network cannot present itself as the public origin"
+spoofed="$(docker run --rm --network "${run_id}_default" alpine:3 sh -c \
+  'wget -q -S -O /dev/null --header "X-Forwarded-Proto: https" --header "X-Forwarded-Host: $1" http://domusmind:8080/api/setup/status 2>&1 || true' sh "$origin_host")"
+[[ "$spoofed" == *"421"* ]] || fail "a container other than the agents host was trusted for forwarded headers: $spoofed"
+
 log "Creating synthetic state"
 # The Production boundary wants the exact origin and an antiforgery token; its cookie is Secure, so it is passed by hand.
 csrf_response="$(call --include "$base/api/session/csrf")"
@@ -171,6 +179,7 @@ code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-T
 [ "$code" = 201 ] || fail "setup initialize answered $code"
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "setup status is not initialised"
 psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('document','smoke-record','deleted', now(), false)" >/dev/null
+psql_in removals "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('documents','$(cat /proc/sys/kernel/random/uuid)','deleted', now(), true)" >/dev/null
 docs_volume="$(docker volume ls -q --filter "label=com.docker.compose.project=$run_id" --filter "label=com.docker.compose.volume=documents")"
 docker run --rm -v "$docs_volume:/v" alpine:3 sh -c 'mkdir -m 700 /v/synthetic-household && echo SMOKE-MARKER-DOCUMENT > /v/synthetic-household/note.txt && chmod 600 /v/synthetic-household/note.txt && chown -R 1000:1000 /v/synthetic-household'
 documents_before="$(volume_fingerprint documents)"
@@ -198,6 +207,8 @@ wait_healthy
 log "Checking the restored state"
 [[ "$(call --fail "$base/api/setup/status")" == *'"isInitialized":true'* ]] || fail "the household is not initialised after the restore"
 [ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_id='smoke-record'")" = 1 ] || fail "the ledger record did not survive"
+[ "$(psql_in removals "SELECT count(*) FROM removals.records WHERE source_kind='documents'")" = 1 ] || fail "the documents ledger record did not survive"
+[[ "$(compose logs domusmind 2>&1)" == *"Documents reconciled with the removal ledger"* ]] || fail "Documents did not reconcile against the ledger after the restore"
 [ "$(psql_in domusmind "SELECT count(*) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema')")" = "$tables_before" ] \
   || fail "the core database has a different set of tables"
 [ "$(volume_fingerprint documents)" = "$documents_before" ] || fail "the documents volume differs after the restore"

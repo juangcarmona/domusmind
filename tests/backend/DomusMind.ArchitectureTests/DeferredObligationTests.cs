@@ -93,7 +93,14 @@ public sealed class DeferredObligationTests
     }
 
     /// <summary>Modules that hold removable content and so reconcile against the removal ledger (ADR-0027 decision 4). A new module with removable content is added here with its reconciliation.</summary>
-    private static readonly string[] ReconcilingModules = ["DomusMind.Modules.Knowledge"];
+    private static readonly string[] ReconcilingModules = ["DomusMind.Modules.Knowledge", "DomusMind.Modules.Documents"];
+
+    /// <summary>The read gate each reconciling module keeps closed until the latest record is applied.</summary>
+    private static readonly Dictionary<string, string> ReadGates = new()
+    {
+        ["DomusMind.Modules.Knowledge"] = "interface IKnowledgeReadGate",
+        ["DomusMind.Modules.Documents"] = "interface IDocumentReadGate",
+    };
 
     [Fact]
     public void Every_module_with_removable_content_reconciles_against_the_removal_ledger()
@@ -115,7 +122,7 @@ public sealed class DeferredObligationTests
                 $"{module} reconciles when the core starts");
             files.Should().Contain(f => f.Text.Contains("ReadAllAsync", StringComparison.Ordinal) && f.Text.Contains("ReadSinceAsync", StringComparison.Ordinal),
                 $"{module} applies the whole ledger after a restore or a rebuild and the new records while running");
-            files.Should().Contain(f => f.Text.Contains("interface IKnowledgeReadGate", StringComparison.Ordinal),
+            files.Should().Contain(f => f.Text.Contains(ReadGates[module], StringComparison.Ordinal),
                 $"{module} keeps its reads closed until the latest record is applied");
         }
     }

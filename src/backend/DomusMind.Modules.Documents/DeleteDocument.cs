@@ -5,6 +5,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Documents;
 using DomusMind.Domain.Family;
+using DomusMind.Modules.Removals.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -38,7 +39,7 @@ internal static class DeleteDocument
         : ICommand<DocumentDeletionModel>;
 
     internal sealed class Handler(DocumentsDbContext db, DocumentAccess access, IDocumentWriteLock writeLock,
-        IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
+        IDocumentStorage storage, IEventLogWriter events, IRemovalLedger ledger, TimeProvider time)
         : ICommandHandler<Command, DocumentDeletionModel>
     {
         public async Task<DocumentDeletionModel> Handle(Command command, CancellationToken ct)
@@ -59,18 +60,31 @@ internal static class DeleteDocument
                 return new(true, retained?.WithdrawalCompleted != true);
             if (document.Version != command.ExpectedVersion) throw new DocumentException(409, "document_changed");
             var index = await db.Set<DocumentContentIndex>().AsNoTracking().SingleOrDefaultAsync(x => x.DocumentId == id, ct);
-            var revisions = new[] { index?.SourceRevision, index?.ActiveSourceRevision }
-                .OfType<string>().Where(value => value.Length > 0).Distinct().ToArray();
             var now = time.GetUtcNow().UtcDateTime;
+            // The removal ledger is written first, then the module commits (ADR-0027 decision 3). If the commit fails, the record only
+            // keeps closed a document that should be open.
+            await RecordRemovalAsync(command.DocumentId, ct);
             // This independently durable intent is the point of no return. An older DB restore must respect it.
-            storage.RecordDeletion(new(command.FamilyId, command.DocumentId,
-                document.Revisions.Select(file => file.Id).ToArray(), revisions, now));
+            storage.RecordDeletion(DocumentDeletions.Describe(document, index, now));
             document.Delete(now);
             await db.Set<DocumentSynopsis>().Where(s => s.DocumentId == id && s.FamilyId == command.FamilyId).ExecuteDeleteAsync(ct);
             await events.WriteAsync([document], ct);
             await mutation.CommitAsync(ct);
             document.ClearDomainEvents();
             return new(true, true);
+        }
+
+        private async Task RecordRemovalAsync(Guid documentId, CancellationToken ct)
+        {
+            try
+            {
+                await ledger.RecordAsync(new NewRemoval(DocumentRemovalState.SourceKind, documentId.ToString("D"),
+                    RemovalReasons.Deleted, Retired: true), ct);
+            }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                throw new DocumentException(503, "document_removal_ledger_unavailable");
+            }
         }
     }
 }

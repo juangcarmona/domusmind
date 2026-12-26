@@ -95,7 +95,7 @@ public sealed partial class DocumentContentIndexPilotTests
         await SynopsisWork(p, new SynopsisGenerator(async () =>
         {
             await using var db = p.OpenDb();
-            await new DeleteDocument.Handler(db.Docs(), p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), TimeProvider.System)
+            await new DeleteDocument.Handler(db.Docs(), p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), p.Ledger, TimeProvider.System)
                 .Handle(new DeleteDocument.Command(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default);
         }));
         Assert.Equal(404, (await Assert.ThrowsAsync<DocumentException>(() => Synopsis(p, p.Owner, pdf.Id))).Status);
