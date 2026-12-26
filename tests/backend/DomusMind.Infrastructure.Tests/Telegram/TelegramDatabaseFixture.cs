@@ -91,6 +91,7 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddDocumentsModule(new ConfigurationBuilder().Build());
         // No hosted service runs here, so the removal gate is opened by hand (there is no ledger in this fixture).
         services.AddSingleton(new DomusMind.Modules.Documents.DocumentRemovalState(open: true));
+        services.AddSingleton<DomusMind.Modules.Removals.Contracts.IRemovalLedger, DomusMind.Infrastructure.Tests.Documents.InMemoryRemovalLedger>();
         services.AddDocumentsPersistence(provider => provider.GetRequiredService<DomusMindDbContext>().Database.GetDbConnection());
         services.AddScoped<DomusMind.Modules.Documents.Contracts.IDocumentWriteLock, DomusMind.Infrastructure.Documents.DocumentWriteLock>();
         services.AddListsHandlers();
