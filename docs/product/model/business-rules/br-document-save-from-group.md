@@ -14,7 +14,7 @@ uses-terms:
 
 - When a linked member sends or forwards a file, the bot may ask them whether to save it. Until they decide, in the caption or by answering, the file MUST NOT be downloaded, saved or read.
 - The bot does not ask about photos. A photo is saved only when a member asks for it, for example "save this" in the caption or "save this last photo" afterwards. Then the bot saves the photo they reply to, or the last one sent in that conversation, and says which. To do this DomusMind remembers only which message had the last photo, not the photo.
-- A saved file becomes a normal file in Nextcloud. The bot chooses the folder and says which.
+- A saved file becomes a normal file in the configured family storage. The bot chooses the folder and says which.
 - By default the file is for the people in that conversation. The bot uses a known folder that is shared with them and with nobody else, or a known private folder of the sender when they ask for that. If there is none, it asks the sender where to put it.
 - The identity and access of whoever decides are checked before the file is requested and again before it is saved.
 - Repeating the message or the answer saves one file. A file with the same name is not overwritten.

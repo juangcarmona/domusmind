@@ -44,7 +44,7 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -55,8 +55,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-          [ "$BRANCH" = "main" ] || { echo "Release must run from main"; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Release must run from main"; exit 1; }
 
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]; then
             echo "Invalid version. Allowed: x.y.z, x.y.z-beta.n, x.y.z-rc.n"
@@ -126,10 +125,28 @@ jobs:
     permissions:
       contents: read
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: domusmind_tests
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d domusmind_tests"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DOMUSMIND_TEST_POSTGRES: Host=localhost;Port=5432;Database=domusmind_tests;Username=postgres;Password=postgres
+
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -159,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -185,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 

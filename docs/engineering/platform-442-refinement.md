@@ -41,7 +41,7 @@ Updated on 23 December 2026. These are refinement assessments against the defini
 | #445 | Ready to refine: [decision brief](platform-445-decision-brief.md) | An estimate and a split. Decisions that depend on product text also wait for its acceptance |
 | #446 | Not ready | Licences, preserved branches, a history scan for secrets, layout and history decisions (A1, A2) |
 | #447 | Not ready | The Aspire 17 experiment and A3 |
-| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [slices](#next-increment). #438 needs a new outcome after the Nextcloud decisions |
+| #438, #440 | Partly implemented on `main`; not ready to continue | For #440, the first change is applied; next come the [slices](#next-increment). #438 needs a new outcome against the configured filesystem |
 | Others | Not ready | #445 and their own refinement |
 
 ## Next increment
@@ -107,7 +107,7 @@ The documents change follows; its decisions (D8 to D10) are made. The agents cha
 | 2 · capabilities | [#449](https://github.com/juangcarmona/domusmind/issues/449) Govern evolving agent instructions and skills | [#448](https://github.com/juangcarmona/domusmind/issues/448), [#450](https://github.com/juangcarmona/domusmind/issues/450) |
 | 2 · capabilities | [#450](https://github.com/juangcarmona/domusmind/issues/450) Coordinate specialist agents under shared platform policy | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447) |
 | 2 · capabilities | [#451](https://github.com/juangcarmona/domusmind/issues/451) Integrate Telegram and multiple Home Assistant instances through bounded contracts | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
-| 2 · capabilities | [#248](https://github.com/juangcarmona/domusmind/issues/248) Define platform file access and qualify the Nextcloud storage boundary | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
+| 2 · capabilities | [#515](https://github.com/juangcarmona/domusmind/issues/515) Use a configurable local filesystem for family files | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 | 2 · capabilities | [#452](https://github.com/juangcarmona/domusmind/issues/452) Manage bounded triggers, schedules and publication outcomes | [#450](https://github.com/juangcarmona/domusmind/issues/450), [#451](https://github.com/juangcarmona/domusmind/issues/451) |
 | 2 · operations | [#453](https://github.com/juangcarmona/domusmind/issues/453) Map real nodes and govern network and node capabilities | [#443](https://github.com/juangcarmona/domusmind/issues/443), [#445](https://github.com/juangcarmona/domusmind/issues/445) |
 | 2 · operations | [#454](https://github.com/juangcarmona/domusmind/issues/454) Qualify platform observability, local inference and recovery | [#446](https://github.com/juangcarmona/domusmind/issues/446), [#447](https://github.com/juangcarmona/domusmind/issues/447) |

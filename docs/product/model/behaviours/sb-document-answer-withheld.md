@@ -8,7 +8,7 @@ illustrates:
   - BR-DOCUMENT-WHO-MAY-ASK
 given:
   - An answer about a family contract is being prepared for the family group
-when: Ana stops sharing that contract with the children in Nextcloud before the answer is sent
+when: Ana removes the children from the contract’s readers before the answer is sent
 then:
   - No answer or citation from the contract is sent to the group
 uses-terms:
@@ -17,7 +17,7 @@ uses-terms:
 
 ## Intent
 
-Apply a change in Nextcloud to work that has already started.
+Apply a change to document permissions to work that has already started.
 
 ## Boundaries
 

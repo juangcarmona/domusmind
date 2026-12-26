@@ -1,4 +1,5 @@
 using DomusMind.Domain.Family;
+using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -7,8 +8,25 @@ using FamilyAggregate = DomusMind.Domain.Family.Family;
 namespace DomusMind.Modules.Family;
 
 /// <summary>Family-owned household facts for other modules, read without tracking.</summary>
-internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader
+internal sealed class HouseholdReader(FamilyDbContext db) : IHouseholdReader, IHouseholdFileMembers
 {
+    public async Task<IReadOnlyList<HouseholdFileMember>> ListAsync(CancellationToken cancellationToken)
+    {
+        var members = await db.Set<FamilyAggregate>().AsNoTracking()
+            .SelectMany(family => family.Members)
+            .Select(member => new { member.Id, member.Name, member.PreferredName, member.Role })
+            .ToListAsync(cancellationToken);
+        return members.Where(member => !member.Role.Equals(MemberRole.Pet)).Select(member =>
+            new HouseholdFileMember(member.Id.Value, member.PreferredName ?? member.Name.Value)).ToArray();
+    }
+
+    public async Task<bool> IsOnlyHouseholdAsync(Guid familyId, CancellationToken cancellationToken)
+    {
+        var id = FamilyId.From(familyId);
+        return !await db.Set<FamilyAggregate>().AsNoTracking()
+            .AnyAsync(family => family.Id != id, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken)
     {
         var family = await db.Set<FamilyAggregate>().AsNoTracking().Include(f => f.Members)

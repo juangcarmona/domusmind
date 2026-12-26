@@ -11,11 +11,11 @@ Understands the household's files: which ones DomusMind may read, how far it has
 
 ## Language
 
-The **household files** live in Nextcloud. A **known folder** is one that DomusMind may read. A **document** is a file in a known folder. Its **readiness** says how much of it can support an answer. An **evidence citation** links a fact to its page or place in the file.
+The **household files** live on the configured local filesystem. A **known folder** is one that DomusMind may read. A **document** is a file in a known folder. Its **readiness** says how much of it can support an answer. An **evidence citation** links a fact to its page or place in the file.
 
 ## Boundaries
 
-- Nextcloud owns the files, their folders, their versions, their bin and who they are shared with. DomusMind keeps no second set of permissions for files.
+- DomusMind owns document identity, permissions and revisions and uses the configured local filesystem for original bytes.
 - DomusMind owns the choice of known folders, what it has read from them, and its answers. What it has read can always be made again from the files.
 - Only household members reach the files, at home or through the household's private network. They are not published on the internet or shared with other people.
 - Photo and video collections, and personal folders that nobody chose, stay unknown to DomusMind.

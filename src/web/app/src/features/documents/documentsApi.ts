@@ -5,6 +5,9 @@ export interface DocumentStatus {
   pdfAvailable: boolean;
   contentSearchConfigured: boolean;
   questionsConfigured?: boolean;
+  familyFilesPath?: string | null;
+  familyFilesBasePath?: string | null;
+  familyFilesFolder?: string | null;
 }
 
 export interface HouseholdDocument {
@@ -45,6 +48,11 @@ const individualDocument = (familyId: string, documentId: string) => `${familyDo
 export const documentsApi = {
   status(familyId: string, signal?: AbortSignal) {
     return request<DocumentStatus>(`${familyDocuments(familyId)}/status`, { signal });
+  },
+  setStorageFolder(familyId: string, expectedFolder: string, folder: string) {
+    return request<void>(`${familyDocuments(familyId)}/storage`, {
+      method: "PUT", body: JSON.stringify({ expectedFolder, folder }),
+    });
   },
   list(familyId: string, title: string, offset: number, signal?: AbortSignal, assetId?: string) {
     const filter = new URLSearchParams({ title, offset: String(offset) });

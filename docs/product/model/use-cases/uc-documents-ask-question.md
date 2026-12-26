@@ -35,7 +35,7 @@ The file is in a known folder, and everybody in the conversation can open it.
 1. The member asks in their own words, for example what the children eat on Tuesday.
 2. DomusMind resolves the day in the household's time zone and searches only documents that everybody there can open.
 3. It answers with the facts and the page of each one.
-4. The member opens the file in Nextcloud from the citation.
+4. The member opens the file through DomusMind from the citation.
 
 ## Alternative Flows
 

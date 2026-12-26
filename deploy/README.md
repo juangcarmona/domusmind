@@ -40,6 +40,18 @@ docker compose up -d --wait
 
 `docker compose ps` reports the health of every service: `postgres` (`pg_isready`), `domusmind` (the image probes `/api/system/ping`), `agents-host` (the image probes `/alive`) and `ollama`. The compose file passes through the sign-in settings, Telegram flags, Microsoft Graph settings, the model gateway and the agents credentials; nothing needs editing in `docker-compose.yml`.
 
+### Family files on a host filesystem
+
+Append `:docker-compose.family-files.yml` to `COMPOSE_FILE` and set `DOMUSMIND_FAMILY_FILES_DIR` to the absolute path of the mounted family filesystem. This setting moves the family file bytes. The PostgreSQL databases, application keys and document access snapshots stay in the Compose volumes.
+
+On the Docker host, confirm the expected filesystem with `findmnt --mountpoint "$DOMUSMIND_FAMILY_FILES_DIR"` before creating `.domusmind-family-files` at its root. Keep the root private and writable by UID/GID 1000. On exFAT, the mount options must provide directory mode `0700` and file mode `0600`. Set the path and the mount marker in the deployment. DomusMind creates `common`, `input`, `output` and `users` only when the marker is present.
+
+Managed PDFs go under `common` with their existing household and revision IDs. Access still comes from the document record. Personal directories follow the household member's display name and stable member ID. Files placed directly in those directories or in `input` are outside the current document intake workflow.
+
+For a fresh deployment, point the candidate at a dedicated test directory on the filesystem first. The legacy volume backup commands refuse a full backup or restore in this mode. Qualify an off-host filesystem backup and database restore before switching production storage.
+
+In a single-household installation, managers can move the four family-files directories to an empty folder within the mounted root under **Settings → Household → Family storage**. A blank folder selects the mounted root itself. DomusMind resumes an interrupted move before reopening the files. To use a different disk or host mount, change the deployment configuration. Move the folders back to the mounted root before downgrading to a version that always reads from that root.
+
 ### Models
 
 The core is the only caller of models ([ADR-0028](../docs/architecture/09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). By default it uses the bundled Ollama server through its OpenAI-compatible API: `MODEL_CHAT_MODEL` answers agents and `MODEL_EMBEDDING_MODEL` feeds knowledge search. To use another OpenAI-compatible gateway or server instead, start with the override and set the endpoint in `.env`:
@@ -51,7 +63,10 @@ MODEL_ENDPOINT_BASE_URL=http://gateway.example:8080/v1
 MODEL_ENDPOINT_API_KEY=...
 MODEL_CHAT_MODEL=...
 MODEL_EMBEDDING_MODEL=...
+MODEL_EMBEDDING_DIMENSIONS=...
 ```
+
+Set the dimension to the configured model’s output size. Rebuild the knowledge index whenever the embedding model changes.
 
 Inbox interpretation has its own setting: `INBOX_INTERPRETER_PROVIDER=OpenAICompatible` with `INBOX_INTERPRETER_ENDPOINT` and `INBOX_INTERPRETER_MODEL` sends note text to that endpoint, and the Inbox discloses it. Keep the endpoint `Local` unless a manager has chosen a hosted provider.
 

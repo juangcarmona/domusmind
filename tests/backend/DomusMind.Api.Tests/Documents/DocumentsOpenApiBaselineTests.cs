@@ -97,15 +97,24 @@ public sealed class DocumentsOpenApiBaselineTests
         builder.Services.AddScoped<ICurrentUser>(_ => throw new NotImplementedException());
         builder.Services.AddAuthentication();
         builder.Services.AddAuthorization();
+        builder.Services.AddControllers()
+            .AddApplicationPart(typeof(DomusMind.Api.Controllers.FamilyStorageController).Assembly);
         builder.Services.AddDomusMindOpenApi();
         using var app = builder.Build();
         app.MapDocumentsEndpoints();
+        app.MapControllers();
         await app.StartAsync();
 
         var imports = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
             .OfType<RouteEndpoint>().Single(endpoint => endpoint.RoutePattern.RawText ==
                 "/api/families/{familyId:guid}/documents/telegram-imports");
         imports.Metadata.GetMetadata<IAuthorizeData>().Should().NotBeNull();
+
+        var storage = ((IEndpointRouteBuilder)app).DataSources.SelectMany(source => source.Endpoints)
+            .OfType<RouteEndpoint>().Single(endpoint => endpoint.RoutePattern.RawText?.TrimStart('/') ==
+                "api/families/{familyId:guid}/documents/storage");
+        storage.Metadata.GetMetadata<IAuthorizeData>().Should().NotBeNull();
+        storage.Metadata.GetMetadata<DomusMind.Api.Auth.ValidateBffAntiForgeryTokenAttribute>().Should().NotBeNull();
 
         var swagger = app.Services.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
         var actual = swagger.Paths
@@ -114,6 +123,7 @@ public sealed class DocumentsOpenApiBaselineTests
 
         actual.Should().BeEquivalentTo(
             "GET /api/families/{familyId}/documents/status",
+            "PUT /api/families/{familyId}/documents/storage",
             "GET /api/families/{familyId}/documents",
             "GET /api/families/{familyId}/documents/{documentId}",
             "POST /api/families/{familyId}/documents/pdf",

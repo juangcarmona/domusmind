@@ -27,7 +27,7 @@ flowchart LR
     telegram["Telegram"]
     idp["OIDC provider<br/>(for example Keycloak)"]
     ha["Home Assistant<br/>(one per home)"]
-    nc["Nextcloud"]
+    files["Family filesystem"]
     models["Model providers<br/>(local; hosted if chosen)"]
     outlook["Microsoft Outlook"]
     web["Public web pages"]
@@ -42,8 +42,8 @@ flowchart LR
     member -- "signs in" --> idp
     dm -- "validates sign-in" --> idp
     dm -- "reads and acts,<br/>on request only" --> ha
-    dm -- "stores and reads<br/>family files" --> nc
-    member -- "personal files" --> nc
+    dm -- "stores and reads<br/>family files" --> files
+    member -- "personal files" --> files
     dm -- "requests" --> models
     dm -- "reads calendars" --> outlook
     dm -- "reads, sends no<br/>family data" --> web
@@ -56,7 +56,7 @@ flowchart LR
 | Telegram | Messages in conversations the family set up | Both |
 | OIDC provider | Sign-in; DomusMind issues no passwords | The person, then DomusMind |
 | Home Assistant | Readings, camera images and confirmed actions; Home Assistant's own automations stay there | DomusMind, for a person's request |
-| Nextcloud | Family files, through a technical account; members also use it for personal files | DomusMind |
+| Family filesystem | Configured local storage for family files | DomusMind |
 | Model providers | Requests; hosted only when a manager chose the provider | DomusMind |
 | Microsoft Outlook | Calendar entries, read only | DomusMind |
 | Public web pages | Public lookups, without family data | DomusMind |

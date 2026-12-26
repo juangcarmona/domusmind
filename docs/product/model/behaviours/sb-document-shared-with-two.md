@@ -20,7 +20,7 @@ uses-terms:
 
 ## Intent
 
-Let the sharing in Nextcloud decide, wherever the question is asked.
+Use the current document permissions, wherever the question is asked.
 
 ## Boundaries
 

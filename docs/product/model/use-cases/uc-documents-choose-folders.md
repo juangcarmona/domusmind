@@ -23,7 +23,7 @@ A household manager opens Documents for the first time, or a member wants to ask
 
 ## Preconditions
 
-The member is signed in with their household account, which also opens Nextcloud.
+The member is signed in with their household account.
 
 ## Main Flow
 
@@ -38,7 +38,7 @@ The member is signed in with their household account, which also opens Nextcloud
 
 ## Failure Conditions
 
-- Nextcloud does not answer: nothing changes, and the screen says so.
+- The configured filesystem is unavailable: nothing changes, and the screen says so.
 
 ## Postconditions
 

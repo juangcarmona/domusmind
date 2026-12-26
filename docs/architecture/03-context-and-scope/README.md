@@ -51,7 +51,7 @@ clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
 context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed. The accepted definition goes further than this context: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ccb930a3bc6bba4de9538ab5d46424c5c2b8941982f57230df2aebff4b4dae4e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
 
 ## Technical Context
 
@@ -117,7 +117,7 @@ The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives
 
 ## Proposed storage-provider review
 
-[Nextcloud and the family platform](./nextcloud-family-platform-proposal.md) describes the proposed logical boundaries and physical placement. [CHG-DOCUMENT-STORAGE-PROVIDER](../../product/changes/superseded/chg-document-storage-provider/change.md) and [#248](https://github.com/juangcarmona/domusmind/issues/248) own the product review. Current local originals and receiver ownership remain as deployed.
+[Configured family storage](../09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) describes the active direction for [#515](https://github.com/juangcarmona/domusmind/issues/515).
 
 ## Integrated platform proposal — issue #442
 

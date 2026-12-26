@@ -14,7 +14,7 @@ How far DomusMind has read the current version of a document.
 
 ## Distinguish From
 
-Whether the file can be opened. A member can open it in Nextcloud whatever its readiness.
+Whether the file can be opened. A member can open it through DomusMind whatever its readiness.
 
 ## Usage
 

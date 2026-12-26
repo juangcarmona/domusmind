@@ -7,7 +7,7 @@
 One closed, private family group can ask the paired bot household questions and receive explicitly enabled read-only publications. This is the behavior defined by CHG-TELEGRAM-FAMILY-GROUP; this specification does not attest implementation or deployment. Web Chats remains a separate persistent conversation surface.
 
 <!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ccb930a3bc6bba4de9538ab5d46424c5c2b8941982f57230df2aebff4b4dae4e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
 <!-- pdac-drift ids="BC-CHATS, CON-PRODUCT-CURRENT-SCOPE, FR-TELEGRAM-CONVERSATIONS, FR-TELEGRAM-HOUSEHOLD-ACTIONS, FR-TELEGRAM-REMINDERS, FR-TELEGRAM-NOTICES" summary="Purpose covers questions and publications in one family group; the model adds household changes, reminders and notices there, and other private Telegram conversations with the bot" -->
 
 ## Requirements

@@ -5,7 +5,7 @@ namespace DomusMind.Modules.Documents;
 
 internal sealed partial class PrivateDocumentVolume
 {
-    private string? LedgerRoot => options.Value.DeletionLedgerRoot ?? (Root is { } root ? Path.Combine(root, ".deletions") : null);
+    private string? LedgerRoot => options.Value.DeletionLedgerRoot ?? (PrivateRoot is { } root ? Path.Combine(root, ".deletions") : null);
 
     public IReadOnlyList<Guid> DeletedDocuments(Guid familyId) => Deletions()
         .Where(item => item.FamilyId == familyId).Select(item => item.DocumentId).ToArray();
@@ -62,7 +62,7 @@ internal sealed partial class PrivateDocumentVolume
                 stream.Flush(flushToDisk: true);
             }
             File.Move(pending, Path.Combine(root, $"{deletion.FamilyId:N}-{deletion.DocumentId:N}.deleted.json"), overwrite: true);
-            StagedPdf.FlushDirectory(root);
+            FlushDirectory(root);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw LedgerUnavailable(); }
         finally { if (pending is not null) File.Delete(pending); }
@@ -113,7 +113,7 @@ internal sealed partial class PrivateDocumentVolume
                 stream.Flush(flushToDisk: true);
             }
             File.Move(pending, Path.Combine(root, $"{snapshot.FamilyId:N}-{snapshot.DocumentId:N}.access.json"), overwrite: true);
-            StagedPdf.FlushDirectory(root);
+            FlushDirectory(root);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { throw LedgerUnavailable(); }
         finally { if (pending is not null) File.Delete(pending); }
@@ -121,15 +121,18 @@ internal sealed partial class PrivateDocumentVolume
 
     public void PurgePdf(Guid familyId, Guid revisionId)
     {
-        if (!OperatingSystem.IsLinux() || !IsAvailable || familyId == Guid.Empty || revisionId == Guid.Empty)
+        if (!OperatingSystem.IsLinux() || familyId == Guid.Empty || revisionId == Guid.Empty)
             throw new DocumentException(503, "document_storage_unavailable");
-        var directory = HouseholdPath(familyId);
-        if (!Directory.Exists(directory)) return;
-        if (!IsPrivateRoot(directory)) throw new DocumentException(503, "document_storage_unavailable");
-        var path = PdfPath(directory, revisionId);
-        if (new FileInfo(path).LinkTarget is not null) throw new DocumentException(503, "document_storage_unavailable");
-        File.Delete(path);
-        StagedPdf.FlushDirectory(directory);
+        lock (_location.Gate)
+        {
+            var directory = HouseholdPath(RequireRoot(), familyId);
+            if (!Directory.Exists(directory)) return;
+            if (!IsPrivateRoot(directory)) throw new DocumentException(503, "document_storage_unavailable");
+            var path = PdfPath(directory, revisionId);
+            if (new FileInfo(path).LinkTarget is not null) throw new DocumentException(503, "document_storage_unavailable");
+            File.Delete(path);
+            FlushDirectory(directory);
+        }
     }
 
     private static DocumentException LedgerUnavailable() => new(503, "document_deletion_ledger_unavailable");

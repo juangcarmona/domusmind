@@ -6,9 +6,9 @@
 
 Move the Household Documents bounded context to the assembly and schema required by ADR-0023, using the Languages move in issue #474 as the implementation pattern. This is a physical move; product behaviour and the existing HTTP contract stay the same.
 
-<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:8ec0e67e13db0a321701c8415e5a6b5fa41366fd7c8aef317c38f7a0b80d7ea3" -->
+<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
 
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:5a4a20175fb3c0429096db5e5f1571449c78ee3a235ee9bc48cebde8aa807d7a" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 

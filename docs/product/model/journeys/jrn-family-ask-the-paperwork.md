@@ -16,7 +16,7 @@ The family finds what a paper says in the conversation where the question comes 
 
 ## Entry Conditions
 
-The family uses Nextcloud, and a manager has chosen the family folders that DomusMind may read.
+The family has configured local file storage, and a manager has chosen the family folders that DomusMind may read.
 
 ## Journey Narrative
 
@@ -28,7 +28,7 @@ The family uses Nextcloud, and a manager has chosen the family folders that Domu
 
 - A photo of a school letter is too blurred: the bot says that it could not read it.
 - A contract that only the parents can open: they ask in their own conversation. The group learns nothing about it.
-- Somebody replaces the menu in Nextcloud: the next answer uses the new one.
+- Somebody replaces the menu in the configured family storage: the next answer uses the new one.
 
 ## Completion Conditions
 

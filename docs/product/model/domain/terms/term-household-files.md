@@ -8,7 +8,7 @@ defined-in: BC-HOUSEHOLD-DOCUMENTS
 
 ## Definition
 
-The files that the household and its members keep in Nextcloud on their own server.
+The files that the household and its members keep on their configured local filesystem.
 
 ## Distinguish From
 
@@ -16,4 +16,4 @@ A document. Most files, such as photos, are never read by DomusMind.
 
 ## Usage
 
-Members open, order, share, change and delete files in Nextcloud.
+Members keep files on the local filesystem. DomusMind controls access to the documents it manages.

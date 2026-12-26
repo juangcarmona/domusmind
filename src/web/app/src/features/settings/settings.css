@@ -47,6 +47,9 @@
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--border);
 }
+.settings-storage-path {
+  overflow-wrap: anywhere;
+}
 .settings-field-group {
   background: var(--surface);
   border: 1px solid var(--border);

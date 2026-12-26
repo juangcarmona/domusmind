@@ -14,7 +14,7 @@ flowchart TB
     telegram["Telegram"]
     idp["OIDC provider"]
     ha["Home Assistant"]
-    nc["Nextcloud"]
+    files["Family filesystem"]
     outlook["Outlook"]
     pubweb["Public web pages"]
     metrics["Prometheus and Loki"]
@@ -43,7 +43,7 @@ flowchart TB
     core -- "every model call,<br/>endpoint chosen by the core" --> gateway
     gateway --> providers
     core --> ha
-    core --> nc
+    core --> files
     core --> outlook
     core -- "web lookups" --> pubweb
     core --> metrics
@@ -53,7 +53,7 @@ flowchart TB
 | Container | Owns | Does not |
 | --- | --- | --- |
 | Web app | Screens for members, managers and the operator | Hold data or call anything but the core |
-| Core | Every household record and permission; conversations; remembered facts, agent memory and handoffs; knowledge and search; durable work; sign-in; access to Home Assistant, Nextcloud and Outlook | Run agents |
+| Core | Every household record and permission; conversations; remembered facts, agent memory and handoffs; knowledge and search; durable work; sign-in; access to Home Assistant, the family filesystem and Outlook | Run agents |
 | Agents host | Agent reasoning, model calls, runs and skill versions | Read or change household data except through the core, or keep household content |
 | Node program | Observations and listed actions on its own machine, under its local policy | Accept inbound connections or run anything outside its list |
 | Core database | Household data, queue, passages and vectors | Get read by another program |

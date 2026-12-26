@@ -10,7 +10,7 @@ uses-terms:
 
 ## Definition
 
-The file, its version and the page, sheet or section that support one stated fact, with a link to the file in Nextcloud.
+The file, its version and the page, sheet or section that support one stated fact, with a link to the authorized document download.
 
 ## Distinguish From
 

@@ -4,6 +4,9 @@ namespace DomusMind.Modules.Knowledge;
 internal sealed class KnowledgeOptions
 {
     public const string Section = "Knowledge";
+    public const int DefaultEmbeddingDimensions = 768;
+
+    public int EmbeddingDimensions { get; set; } = DefaultEmbeddingDimensions;
 
     /// <summary>Longest time one document may spend in extraction and indexing (ADR-0021 decision 8).</summary>
     public TimeSpan ExtractionTimeLimit { get; set; } = TimeSpan.FromSeconds(60);

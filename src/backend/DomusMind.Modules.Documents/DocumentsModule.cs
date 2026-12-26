@@ -35,6 +35,7 @@ public static class DocumentsModule
     public static IServiceCollection AddDocumentsModule(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<DocumentPilotOptions>().Bind(configuration.GetSection("Documents"));
+        services.AddSingleton<FamilyFilesLocation>();
         services.AddSingleton<IDocumentStorage, PrivateDocumentVolume>();
         services.AddSingleton<IDocumentTextExtractor, PdfDocumentTextExtractor>();
         services.AddSingleton<IDocumentSynopsisInput, PdfSynopsisInput>();
@@ -42,6 +43,8 @@ public static class DocumentsModule
         services.AddScoped<DocumentRemovalReconciler>();
         services.AddScoped<DocumentRestrictions>();
         services.AddHostedService<DocumentRemovalGuard>();
+        if (!string.IsNullOrEmpty(configuration["Documents:FamilyFilesRoot"]))
+            services.AddHostedService<FamilyFilesWorker>();
         services.AddScoped<DocumentAccess>();
         services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentTelegramIndexReader>(provider => provider.GetRequiredService<DocumentAccess>());
@@ -64,6 +67,7 @@ public static class DocumentsModule
         services.AddScoped<IQueryHandler<AskDocumentQuestion.Query, DocumentQuestionModel>, AskDocumentQuestion.Handler>();
         services.AddScoped<ICommandHandler<DeleteDocument.Command, DocumentDeletionModel>, DeleteDocument.Handler>();
         services.AddScoped<IQueryHandler<GetDocumentsPilotStatus.Query, DocumentStatusModel>, GetDocumentsPilotStatus.Handler>();
+        services.AddScoped<ICommandHandler<SetFamilyFilesFolder, bool>, SetFamilyFilesFolderHandler>();
         services.AddScoped<IQueryHandler<ListDocuments.Query, DocumentListModel>, ListDocuments.Handler>();
         services.AddScoped<IQueryHandler<GetDocument.Query, DocumentModel>, GetDocument.Handler>();
         services.AddScoped<IQueryHandler<DownloadDocument.Query, DownloadDocument.Result>, DownloadDocument.Handler>();
@@ -81,6 +85,10 @@ public static class DocumentsModule
         services.AddHostedService<DocumentIndexObservationWorker>();
         return services;
     }
+
+    public static Task<bool> ChangeFamilyFilesFolderAsync(ICommandDispatcher commands, Guid familyId, Guid userId,
+        SetFamilyFilesFolderRequest request, CancellationToken ct) =>
+        commands.Dispatch(new SetFamilyFilesFolder(familyId, userId, request.ExpectedFolder, request.Folder), ct);
 
     public static IEndpointRouteBuilder MapDocumentsEndpoints(this IEndpointRouteBuilder routes)
     {

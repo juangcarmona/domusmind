@@ -101,8 +101,9 @@ services:
       Models__Endpoints__0__Models__0: ${MODEL_CHAT_MODEL:-llama3.2:3b}
       Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+      Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
 
-      # Family documents stay on this volume (ADR-0029 is not built). The store needs a private directory of its own.
+      # Default storage uses the private documents volume. The family-files overlay can supply a host filesystem.
       Documents__Enabled: "true"
       Documents__PrivateRoot: /var/lib/domusmind/documents
 

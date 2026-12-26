@@ -7,7 +7,7 @@ destination="${1:?Usage: package-deploy.sh <destination-directory>}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$destination/postgres" "$destination/backup"
 cd "$root/deploy"
-cp docker-compose.yml docker-compose.external-interpreter.yml telegram.override.yml telegram.env.example .env.example \
+cp docker-compose.yml docker-compose.external-interpreter.yml docker-compose.family-files.yml telegram.override.yml telegram.env.example .env.example \
    README.md README-identity.md README-telegram.md prepare-existing-identity.py prepare-identity-candidate.py "$destination/"
 cp postgres/10-init.sh "$destination/postgres/"
 cp backup/lib.sh backup/backup.sh backup/restore.sh backup/backup.env.example "$destination/backup/"

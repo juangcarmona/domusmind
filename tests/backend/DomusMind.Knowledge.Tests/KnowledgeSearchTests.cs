@@ -1,3 +1,5 @@
+using DomusMind.Modules.Knowledge;
+using Microsoft.Extensions.Options;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Search;
@@ -30,6 +32,30 @@ public sealed class KnowledgeSearchTests(TestServer server)
 
     private static PermittedScope Everything() =>
         Scope(("boiler-contract", "v1"), ("dishwasher-warranty", "v1"), ("garden-plan", "v1"));
+
+    [Fact]
+    public async Task A_configured_1024_dimension_model_can_index_and_search_alongside_legacy_passages()
+    {
+        var (_, db, embeddings) = await ArrangeAsync();
+        await using var disposable = db;
+
+        var vector = new float[1024];
+        vector[0] = 1;
+        const string text = "The boiler control sensor was replaced.";
+        const string query = "boiler inspection";
+        embeddings.Pin(text, vector);
+        embeddings.Pin(query, vector);
+        var embedder = new PassageEmbedder(embeddings,
+            Options.Create(new KnowledgeOptions { EmbeddingDimensions = 1024 }));
+        var indexer = new PassageIndexer(db, embedder, TimeProvider.System, new OpenGate());
+        await indexer.IndexAsync("documents", "boiler-service", "v2", [new("page 1", text)], CancellationToken.None);
+
+        var search = new KnowledgeSearch(db, embedder, new OpenGate());
+        var result = await search.SearchAsync(Scope(("boiler-service", "v2"), ("boiler-contract", "v1")),
+            query, 10, CancellationToken.None);
+        result.MeaningAvailable.Should().BeTrue();
+        result.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-service");
+    }
 
     [Fact]
     public async Task A_missing_scope_is_refused()
