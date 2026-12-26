@@ -11,7 +11,7 @@ given:
   - The bot asked him whether to save it
 when: He does not answer within the time limit
 then:
-  - No file is created in Nextcloud
+  - No file is created in the configured family storage
   - The file was never downloaded or read
 uses-terms:
   - TERM-HOUSEHOLD-FILES

@@ -6,7 +6,10 @@ public sealed record DocumentModel(Guid Id, string Title, string Provenance, str
     string? SearchError = null, bool CanRevokeTelegramSearch = false, bool IsFamilyDocument = false, bool ShareWithWholeFamily = false, Guid? OwnerId = null, DocumentSynopsisModel? Synopsis = null);
 
 public sealed record DocumentStatusModel(bool Available, bool PdfAvailable, bool ContentSearchConfigured = false,
-    bool QuestionsConfigured = false);
+    bool QuestionsConfigured = false, string? FamilyFilesPath = null, string? FamilyFilesBasePath = null,
+    string? FamilyFilesFolder = null);
+
+public sealed record SetFamilyFilesFolderRequest(string ExpectedFolder, string Folder);
 
 public sealed record DocumentListModel(IReadOnlyList<DocumentModel> Documents);
 

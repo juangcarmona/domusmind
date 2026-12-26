@@ -74,7 +74,8 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
         scoped AS (
             SELECT ps.id, ps.embedding, ps.tsv
             FROM knowledge.passages ps
-            JOIN permitted pm ON pm.source_id = ps.source_ref AND pm.version = ps.version),
+            JOIN permitted pm ON pm.source_id = ps.source_ref AND pm.version = ps.version
+            WHERE vector_dims(ps.embedding) = vector_dims(@embedding)),
         by_meaning AS (
             SELECT id, row_number() OVER (ORDER BY embedding <=> @embedding, id) AS rank
             FROM (SELECT id, embedding FROM scoped ORDER BY embedding <=> @embedding, id LIMIT @pool) top),

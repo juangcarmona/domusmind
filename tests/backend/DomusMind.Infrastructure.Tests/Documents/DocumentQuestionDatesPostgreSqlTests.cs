@@ -81,6 +81,45 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     [DocumentQuestionPostgreSqlFact]
+    public async Task Only_a_household_manager_can_see_the_configured_host_path()
+    {
+        await using var pilot = await Pilot.CreateAsync();
+        await using var db = pilot.OpenDb();
+        var storage = Microsoft.Extensions.Options.Options.Create(new DocumentPilotOptions
+        {
+            FamilyFilesRoot = "/container/family-files",
+            FamilyFilesHostPath = "/test/host-family-files",
+        });
+        var handler = new GetDocumentsPilotStatus.Handler(pilot.Access(db), pilot.Storage, options: storage);
+
+        var manager = await handler.Handle(new(pilot.FamilyId, pilot.Owner), CancellationToken.None);
+        var reader = await handler.Handle(new(pilot.FamilyId, pilot.Reader), CancellationToken.None);
+
+        Assert.Equal("/test/host-family-files", manager.FamilyFilesPath);
+        Assert.Null(reader.FamilyFilesPath);
+    }
+
+    [DocumentQuestionPostgreSqlFact]
+    public async Task Only_a_manager_can_move_files_in_a_single_household_installation()
+    {
+        await using var pilot = await Pilot.CreateAsync();
+        await using var db = pilot.OpenDb();
+        File.WriteAllText(Path.Combine(pilot.Volume, FamilyFileLayout.MountMarker), "");
+        var storage = new FamilyFilesLocation(Microsoft.Extensions.Options.Options.Create(new DocumentPilotOptions
+            { FamilyFilesRoot = pilot.Volume }));
+        Assert.NotNull(storage.Prepare());
+        var handler = new SetFamilyFilesFolderHandler(pilot.Access(db), storage,
+            new DomusMind.Modules.Family.HouseholdReader(db.FamilyContext));
+
+        var denied = await Assert.ThrowsAsync<DocumentException>(() =>
+            handler.Handle(new(pilot.FamilyId, pilot.Reader, "", "archive"), CancellationToken.None));
+        Assert.Equal(403, denied.Status);
+        Assert.False(Directory.Exists(Path.Combine(pilot.Volume, "archive")));
+        Assert.True(await handler.Handle(new(pilot.FamilyId, pilot.Owner, "", "archive"), CancellationToken.None));
+        Assert.Equal("archive", storage.Describe()?.Folder);
+    }
+
+    [DocumentQuestionPostgreSqlFact]
     public async Task PersonalQuestionSurfaceCanBeOffWithoutGrantingOrInvokingIt()
     {
         await using var pilot = await Pilot.CreateAsync();

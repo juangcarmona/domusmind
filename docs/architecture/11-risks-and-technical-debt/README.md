@@ -84,14 +84,14 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | Few dates understood, no people, no personal calendars, and it fails when configured agents are stopped | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
-| The family's files live in Nextcloud, and DomusMind understands the chosen folders, finds papers by what they are about and answers with the page | DomusMind stores its own PDF files, with its own upload, permissions and question box. Nextcloud is not installed | To be refined after #445 |
+| DomusMind manages selected local files, finds papers by subject, and answers with page evidence | The configured filesystem stores managed PDFs. Arbitrary intake from known folders and production Knowledge source wiring are still pending | [#515](https://github.com/juangcarmona/domusmind/issues/515) and [#448](https://github.com/juangcarmona/domusmind/issues/448) |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
 | The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
 | Managers can read a child's private lists and imported calendar entries | Imported entries are shown only to their owner, and nobody can make a list private | To be refined |
 | Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | On screen, Chats and Inbox are read-only archives. The API still accepts shared threads, `@dm` questions and Inbox proposals | #439 |
 
-<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:8ec0e67e13db0a321701c8415e5a6b5fa41366fd7c8aef317c38f7a0b80d7ea3" -->
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:5a4a20175fb3c0429096db5e5f1571449c78ee3a235ee9bc48cebde8aa807d7a" -->
+<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
 <!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:709bc5270f888ab20ef2f4a603f36c98a0b2d9cc19ba5439ad8479deaf6ede55" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->
@@ -298,20 +298,8 @@ Gaps recorded when the Knowledge module and the removal ledger were built. The A
 | The documents place access to Home Assistant in the core (platform containers) but name no module for it. Connections, per-home entity catalogue and bounded readings live in `DomusMind.Modules.Operation`, which already owns outbound connections, capability grants and confirmations. If a Home module is wanted later, the move is one assembly and schema. | ADR-0023, ADR-0017 | An owner decision on module placement |
 | Members read and act on homes through `IHomeConversations` and `IHomeActions` (Operation.Contracts), with the production grant `FamilyMemberReadGrant`. There is still no real Home Assistant transport (the default adapter is unreachable; the simulated adapter is opt in), no credential custody, no connection creation or discovery trigger, no screens to classify or restrict entities, and no Chats screen listing offers to confirm (only endpoints). The offer lifetime (10 minutes) and the verb set (turn on, turn off, open, close, lock, unlock) were decided by the owner on 25 December 2026 as accepted product values (BR-HOME-ACCESS, FR-HOME-ACTIONS); the report wait is still a smallest choice. Home questions in Telegram match English phrases only; the owner decided on 25 December 2026 that the core interprets them in the household's primary language (BR-TELEGRAM-CONVERSATIONS). Both decisions are made and implementation is pending. | BR-HOME-ACCESS, FR-HOME-READINGS, FR-HOME-ACTIONS | A credential decision, the Settings and Chats screens |
 
-## Proposed: Nextcloud storage for family files (issue #248)
+## Configured family storage (issue #515)
 
-**Proposed, nothing built.** These are the risks and gaps the refinement found. They belong to [ADR-0029](../09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md), which is Proposed.
-
-| Gap or risk | Source | Waits for |
-| --- | --- | --- |
-| The model forbids upload and DomusMind-owned sharing on the Documents screen, while the running module has both. The managed area keeps them until known folders exist | FR-DOCUMENTS-SCREEN, BR-DOCUMENT-WHO-MAY-ASK | Decided 25 December 2026: kept during the transition; removed with known folders |
-| No documented Nextcloud call gives a third party the effective rights of a member. The audience is computed from shares and can differ from Nextcloud's own evaluation; unknown cases fail closed | BR-DOCUMENT-WHO-MAY-ASK | The qualification table of slice 6 |
-| A file shared by public link, e-mail, federation or Talk has an audience that cannot be confirmed, so it would not be used | BR-DOCUMENT-WHO-MAY-ASK | Decided 25 December 2026: ignored, never used |
-| Member credentials are not used; the technical account can move or rename only files it holds a share on, so a member's personal files need a share with update rights | FR-DOCUMENTS-ONE-ACCOUNT, FR-DOCUMENTS-ORGANIZE-ON-REQUEST | Decided 25 December 2026: the technical account; delete on request is not covered |
-| `webhook_listeners` documents no authentication, retry or share events, and `notify_push` is best effort and per user; correctness rests on the scan | BR-DOCUMENT-FOLLOWS-ITS-FILE | Slice 7 |
-| Whether a file restored from the trash keeps its file id, whether `X-Hash-SHA256` is honoured and how reshares appear to a recipient are undocumented | Nextcloud documentation | Slices 3 and 6, against a pinned version |
-| No documented way for a client to learn that a file was scanned for malware | QR-DOCUMENTS-FILE-SAFETY | Known-folder work and the infrastructure choice of scanner |
-| Retention of the Nextcloud trash and old versions is not set; the backup copies them, so they count in its size and in what an older restore could show | QR-DOCUMENTS-RECOVERY | Decided 25 December 2026: Nextcloud defaults, to be written down in slice 8 |
-| The Documents deletion marker and access snapshots still live in the private volume beside the removals ledger (deletion, reader narrowings and search revocations all feed the ledger since ADR-0027 amendment 1) | ADR-0027 | Slice 2 |
-| No command re-grants Telegram group search after a revocation; the `lifted` record for the reserved subject `telegram-search` has no writer until one exists | ADR-0027 amendment 1 | The command that re-grants it writes the lift first |
-| Each document use adds one or two calls to Nextcloud, and an outage makes documents unavailable | BR-DOCUMENT-FOLLOWS-ITS-FILE | The latency budget of slice 6 |
+- Starting with the configured mount absent leaves file operations unavailable. The operator verifies the mount and places its marker.
+- Member-folder reconciliation follows adults and children. Arbitrary external file edits and a general-purpose file manager need separate product slices.
+- An off-host restore for the filesystem-backed installation remains part of [#454](https://github.com/juangcarmona/domusmind/issues/454). The existing managed-volume backup and restore do not cover the configured filesystem.

@@ -196,6 +196,6 @@ public sealed class LocalEmbeddingsTests
         var outcome = await embeddings.EmbedAsync(["The boiler service contract renews every March."], CancellationToken.None);
 
         outcome.IsAvailable.Should().BeTrue();
-        outcome.Vectors!.Single().Length.Should().Be(DomusMind.Modules.Knowledge.Infrastructure.KnowledgeDbContext.EmbeddingDimensions);
+        outcome.Vectors!.Single().Length.Should().Be(DomusMind.Modules.Knowledge.KnowledgeOptions.DefaultEmbeddingDimensions);
     }
 }

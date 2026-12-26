@@ -39,7 +39,7 @@ Everybody in the conversation is a known, linked member.
 
 - The sender declines or does not answer: nothing is saved.
 - The sender wants another folder: they say so, and the bot moves it after a yes.
-- Telegram does not let the bot download a file of that size: the bot says so, and the member uploads it to Nextcloud.
+- Telegram does not let the bot download a file of that size: the bot says so, and the member can upload it to DomusMind.
 
 ## Failure Conditions
 
@@ -48,4 +48,4 @@ Everybody in the conversation is a known, linked member.
 
 ## Postconditions
 
-One normal file exists in Nextcloud, or none.
+One normal file exists in the configured family storage, or none.

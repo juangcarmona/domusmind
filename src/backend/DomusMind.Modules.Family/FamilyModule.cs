@@ -40,6 +40,7 @@ public static class FamilyModule
         services.AddScoped<ICommandHandler<UpdateMember.UpdateMemberCommand, UpdateMemberResponse>, UpdateMember.UpdateMemberCommandHandler>();
         services.AddScoped<ICommandHandler<UpdateMemberProfile.UpdateMemberProfileCommand, UpdateMemberProfileResponse>, UpdateMemberProfile.UpdateMemberProfileCommandHandler>();
         services.AddScoped<IHouseholdReader, HouseholdReader>();
+        services.AddScoped<IHouseholdFileMembers, HouseholdReader>();
         services.AddScoped<IFamilyQueries, FamilyQueries>();
         services.AddScoped<IMemberAccessInvitations, MemberAccessInvitations>();
         services.AddScoped<IHouseholdManagers, HouseholdManagerReader>();

@@ -262,7 +262,7 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     b.Property<Vector>("Embedding")
-                        .HasColumnType("vector(768)")
+                        .HasColumnType("vector")
                         .HasColumnName("embedding");
 
                     b.Property<int>("Ordinal")

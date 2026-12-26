@@ -5,7 +5,7 @@ description: One operational original, household authorization in DomusMind and 
 
 # Proposed Nextcloud role
 
-> **Note, 23 December 2026.** The approved definition makes Nextcloud the owner of the family's files and of who can open them. This proposal gives that role to DomusMind, so [#445](https://github.com/juangcarmona/domusmind/issues/445) must replace or withdraw it.
+> Historical proposal. [ADR-0030](../09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) documents the decision to use a local filesystem.
 
 Proposal for owner review. No installation, migration, original deletion or architecture acceptance is implied. Tracking: [DomusMind #248](https://github.com/juangcarmona/domusmind/issues/248), [Product Change](../../product/changes/superseded/chg-document-storage-provider/change.md) and [infra #29](https://github.com/juangcarmona/infra.homelab/issues/29).
 

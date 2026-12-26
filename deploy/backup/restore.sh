@@ -26,6 +26,7 @@ while [ $# -gt 0 ]; do
 done
 
 load_config
+require_volume_documents
 
 if [ "$assume_yes" != true ]; then
   echo "This replaces the DomusMind databases, the documents volume and the Data Protection keys volume."

@@ -34,7 +34,7 @@ here. They are accepted constraints, not delivered behaviour: see [what is not b
 | Separate axes | One module owns each axis; cross-module read surfaces project data and never write it back. | Product decision |
 | Explicit household decisions | A member decides in the conversation where they ask. A small reversible change applies at once with Undo, and any other change needs one confirmation by the member who asked. Agents, schedules and stored memory only propose. The owning area always authorizes and validates. Publications only read and send. Scheduled calendar refresh imports read-only external data. | Product decision |
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:ccb930a3bc6bba4de9538ab5d46424c5c2b8941982f57230df2aebff4b4dae4e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
 <!-- pdac:cite id="CON-PRODUCT-HOUSEHOLD-FIRST" digest="sha256:40c8628e2f44fba175c52ed382f24022d58756b9784aeb6d53fc21b0348a2792" -->
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
 <!-- pdac:cite id="CON-PRODUCT-NO-MAGIC-AUTOMATION" digest="sha256:0921973adcf71492802dde1b34abab7b538624f599682fc2512d4ddabbb1f22a" -->

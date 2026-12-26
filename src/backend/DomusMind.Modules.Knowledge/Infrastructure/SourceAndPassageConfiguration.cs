@@ -45,7 +45,7 @@ internal sealed class PassageConfiguration : IEntityTypeConfiguration<Passage>
         builder.Property(x => x.Place).HasColumnName("place").HasMaxLength(128).IsRequired();
         builder.Property(x => x.Text).HasColumnName("text").IsRequired();
         builder.Property<Vector>("Embedding").HasColumnName("embedding")
-            .HasColumnType($"vector({KnowledgeDbContext.EmbeddingDimensions})");
+            .HasColumnType("vector");
         builder.Property<NpgsqlTsVector>("Tsv").HasColumnName("tsv")
             .HasComputedColumnSql($"to_tsvector('{TextSearchConfig}'::regconfig, \"text\")", stored: true);
         builder.HasOne<KnowledgeSource>().WithMany().HasForeignKey(x => x.SourceRef).OnDelete(DeleteBehavior.Cascade);

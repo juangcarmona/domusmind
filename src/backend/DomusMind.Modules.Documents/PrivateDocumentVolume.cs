@@ -11,19 +11,25 @@ namespace DomusMind.Modules.Documents;
 internal sealed class DocumentPilotOptions
 {
     public string? PrivateRoot { get; set; }
+    public string? FamilyFilesRoot { get; set; }
+    public string? FamilyFilesHostPath { get; set; }
     public bool? Enabled { get; set; }
     public string? PilotRoot { get; set; }
     public bool SyntheticPilotEnabled { get; set; }
     public string? DeletionLedgerRoot { get; set; }
 }
 
-internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOptions> options) : IDocumentStorage
+internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOptions> options, FamilyFilesLocation? location = null)
+    : IDocumentStorage
 {
     private const UnixFileMode PrivateDirectory = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     private const UnixFileMode PrivateFile = UnixFileMode.UserRead | UnixFileMode.UserWrite;
     private const int BufferSize = 64 * 1024;
 
-    private string? Root => options.Value.PrivateRoot ?? options.Value.PilotRoot;
+    private readonly FamilyFilesLocation _location = location ?? new(options);
+    private string? PrivateRoot => options.Value.PrivateRoot ?? options.Value.PilotRoot;
+    private string? Root => options.Value.FamilyFilesRoot is null ? PrivateRoot
+        : _location.ActiveRoot() is { } familyRoot ? Path.Combine(familyRoot, "common") : null;
     public bool IsEnabled => options.Value.Enabled ?? options.Value.SyntheticPilotEnabled;
     public bool IsAvailable => OperatingSystem.IsLinux() && IsEnabled
         && Root is { } root && Path.IsPathFullyQualified(root) && IsPrivateRoot(root)
@@ -37,60 +43,68 @@ internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOption
         if (length <= 0) throw new DocumentException(400, "invalid_document_pdf");
         if (length > DocumentPilotLimits.PdfBytes) throw new DocumentException(413, "document_pdf_too_large");
 
-        var familyDirectory = HouseholdPath(familyId);
-        var stage = Path.Combine(familyDirectory, $"stage-{Guid.NewGuid():N}.tmp");
+        string? stage = null;
         try
         {
-            var household = Directory.CreateDirectory(familyDirectory, PrivateDirectory);
-            if (household.LinkTarget is not null || File.GetUnixFileMode(familyDirectory) != PrivateDirectory)
-                throw new DocumentException(503, "document_storage_unavailable");
+            lock (_location.Gate)
+            {
+                var root = RequireRoot();
+                // In-flight uploads stay outside movable directories. Promotion resolves the current root.
+                var stagingDirectory = options.Value.FamilyFilesRoot is { } mount
+                    ? HouseholdPath(FamilyFileLayout.PrepareDirectory(Path.Combine(mount, ".document-staging")), familyId)
+                    : HouseholdPath(root, familyId);
+                FamilyFileLayout.PrepareDirectory(stagingDirectory);
+                stage = Path.Combine(stagingDirectory, $"stage-{Guid.NewGuid():N}.tmp");
+            }
 
             var (actualLength, digest) = await CopyAsync(stage, content, length, ct);
-            if (!IsValidPdf(stage)) throw new DocumentException(400, "invalid_document_pdf");
+            if (!IsValidPdf(stage))
+                throw new DocumentException(400, "invalid_document_pdf");
             ct.ThrowIfCancellationRequested();
-            return new StagedPdf(stage, familyDirectory, Root!, actualLength, digest);
+            return new StagedPdf(this, stage, familyId, actualLength, digest);
         }
-        catch (IOException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            DeleteStaged(stage);
-            throw new DocumentException(503, "document_storage_unavailable");
-        }
-        catch (UnauthorizedAccessException)
-        {
-            DeleteStaged(stage);
+            if (stage is not null) DeleteStaged(stage);
             throw new DocumentException(503, "document_storage_unavailable");
         }
         catch
         {
-            DeleteStaged(stage);
+            if (stage is not null) DeleteStaged(stage);
             throw;
         }
     }
 
     public Stream OpenPdf(Guid familyId, Guid revisionId)
     {
-        if (!OperatingSystem.IsLinux() || !IsAvailable)
+        if (!OperatingSystem.IsLinux())
             throw new DocumentException(503, "document_storage_unavailable");
-
-        try
+        lock (_location.Gate)
         {
-            var directory = HouseholdPath(familyId);
-            var file = PdfPath(directory, revisionId);
-            if (new DirectoryInfo(directory).LinkTarget is not null || new FileInfo(file).LinkTarget is not null
-                || File.GetUnixFileMode(directory) != PrivateDirectory || File.GetUnixFileMode(file) != PrivateFile)
+            try
+            {
+                var directory = HouseholdPath(RequireRoot(), familyId);
+                var file = PdfPath(directory, revisionId);
+                if (!IsPrivateRoot(directory) || new FileInfo(file).LinkTarget is not null
+                    || File.GetUnixFileMode(file) != PrivateFile)
+                    throw new DocumentException(503, "document_storage_unavailable");
+
+                return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
                 throw new DocumentException(503, "document_storage_unavailable");
-
-            return new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, BufferSize, useAsync: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            throw new DocumentException(503, "document_storage_unavailable");
+            }
         }
     }
 
-    [SupportedOSPlatform("linux")]
-    private static bool IsPrivateRoot(string path)
+    private string RequireRoot() => IsAvailable && Root is { } root ? root
+        : throw new DocumentException(503, "document_storage_unavailable");
+
+    internal static bool IsPrivateRoot(string path)
     {
+        if (!OperatingSystem.IsLinux()) return false;
         try
         {
             var root = new DirectoryInfo(Path.GetFullPath(path));
@@ -162,7 +176,7 @@ internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOption
         }
     }
 
-    private string HouseholdPath(Guid familyId) => Path.Combine(Path.GetFullPath(Root!), familyId.ToString("N"));
+    private static string HouseholdPath(string root, Guid familyId) => Path.Combine(Path.GetFullPath(root), familyId.ToString("N"));
     private static string PdfPath(string directory, Guid revisionId) => Path.Combine(directory, $"{revisionId:N}.pdf");
 
     private static void DeleteStaged(string stage)
@@ -174,16 +188,20 @@ internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOption
         }
     }
 
-    private sealed class StagedPdf(string stage, string directory, string root, long length, string digest) : IStagedPdf
+    private void Promote(string stage, Guid familyId, Guid revisionId)
     {
-        public long Length => length;
-        public string Digest => digest;
-
-        public void Promote(Guid revisionId)
+        if (!OperatingSystem.IsLinux())
+            throw new DocumentException(503, "document_storage_unavailable");
+        lock (_location.Gate)
         {
             try
             {
+                var root = RequireRoot();
+                var directory = FamilyFileLayout.PrepareDirectory(HouseholdPath(root, familyId));
                 var bytes = new DirectoryInfo(directory).EnumerateFiles().Sum(x => x.Length);
+                var stagingDirectory = Path.GetDirectoryName(stage)!;
+                if (!string.Equals(stagingDirectory, directory, StringComparison.Ordinal))
+                    bytes += new DirectoryInfo(stagingDirectory).EnumerateFiles().Sum(x => x.Length);
                 if (bytes > DocumentPilotLimits.HouseholdBytes)
                     throw new DocumentException(413, "document_household_quota");
                 File.Move(stage, PdfPath(directory, revisionId), overwrite: false);
@@ -195,20 +213,28 @@ internal sealed partial class PrivateDocumentVolume(IOptions<DocumentPilotOption
                 throw new DocumentException(503, "document_storage_unavailable");
             }
         }
+    }
+
+    private sealed class StagedPdf(PrivateDocumentVolume volume, string stage, Guid familyId, long length, string digest) : IStagedPdf
+    {
+        public long Length => length;
+        public string Digest => digest;
+
+        public void Promote(Guid revisionId) => volume.Promote(stage, familyId, revisionId);
 
         public ValueTask DisposeAsync()
         {
             DeleteStaged(stage);
             return ValueTask.CompletedTask;
         }
+    }
 
-        internal static void FlushDirectory(string path)
-        {
-            var fd = OpenDirectory(path, 0);
-            if (fd is -1) throw new IOException("Unable to open the document volume directory.");
-            using var handle = new SafeFileHandle(fd, ownsHandle: true);
-            RandomAccess.FlushToDisk(handle);
-        }
+    internal static void FlushDirectory(string path)
+    {
+        var fd = OpenDirectory(path, 0);
+        if (fd is -1) throw new IOException("Unable to open the document volume directory.");
+        using var handle = new SafeFileHandle(fd, ownsHandle: true);
+        RandomAccess.FlushToDisk(handle);
     }
 
     [DllImport("libc", EntryPoint = "open", SetLastError = true)]

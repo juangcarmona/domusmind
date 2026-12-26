@@ -13,7 +13,7 @@ uses-terms:
 ## Rule
 
 - A member may ask the bot to move, rename or delete files. The bot shows what will change and waits for that member's confirmation (BR-FAMILY-ACTION-CONFIRMATION).
-- The member MUST be allowed to make that change in Nextcloud. The bot adds no permission.
+- The member MUST have permission to make that change in DomusMind. The bot adds no permission.
 - If a move changes who can open a file, the bot says so before the confirmation.
 - A deleted file goes to the bin. The bot MUST NOT empty the bin.
 - Agents may propose putting files in order. They MUST NOT do it on their own.

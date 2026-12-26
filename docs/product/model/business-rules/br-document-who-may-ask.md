@@ -12,7 +12,7 @@ uses-terms:
 
 ## Rule
 
-- A member may learn something from a document only if they can open its file in Nextcloud at that moment. Sharing is changed only in Nextcloud, and DomusMind follows it.
+- A member may learn something from a document only if the current DomusMind permissions allow them to open it and the original file is available.
 - In a conversation with several people, a document can be used only if **every** person there may learn from it. Otherwise the answer does not reveal that the document exists.
 - Files in a member's personal folders answer only to that member in private, unless they share them.
 - Household managers may also learn from a child's files, and the child is told (BR-CHILD-INFORMATION-OPEN-TO-MANAGERS). They do not need the child's permission or the child to share the file. This is the only exception to the first rule, and it also applies in a conversation where only managers are present.

@@ -22,7 +22,7 @@ uses-terms:
 
 DomusMind MUST let household managers choose family folders and each member choose folders of their own, and MUST read only those. It MUST notice new, changed, deleted, recovered and moved files without anybody asking. It MUST understand PDF files, including scans, photos of paper, Word, spreadsheet and similar office files, and plain text and Markdown notes.
 
-A file of another kind stays in Nextcloud and is listed as not understood.
+A file of another kind stays in the configured family storage and is listed as not understood.
 
 ## Rationale
 

@@ -8,9 +8,6 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
 {
     public const string Schema = "knowledge";
 
-    /// <summary>Dimensions of the local embedding model (nomic-embed-text class). A different model is a new migration.</summary>
-    public const int EmbeddingDimensions = 768;
-
     public DbSet<KnowledgeSource> Sources => Set<KnowledgeSource>();
     public DbSet<Passage> Passages => Set<Passage>();
     public DbSet<MemoryEntry> MemoryEntries => Set<MemoryEntry>();

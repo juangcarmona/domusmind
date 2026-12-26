@@ -108,4 +108,4 @@ Verification on this branch: Release build with zero warnings and zero errors. S
 
 Open gaps (also section 11): the write lock and actor fence use the core connection and Auth and Family tables; three adapters remain in Application; the production rehearsal is an operator step; the ADR-0025 decorator is not built.
 
-<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:8ec0e67e13db0a321701c8415e5a6b5fa41366fd7c8aef317c38f7a0b80d7ea3" -->
+<!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->

@@ -38,6 +38,15 @@ log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >&2; }
 # Runs from the deploy directory so that COMPOSE_FILE and the other settings of its .env apply as an operator would run them.
 compose() { (cd "$DEPLOY_DIR" && docker compose "$@"); }
 
+require_volume_documents() {
+  local config
+  config="$(compose config)"
+  if [[ "$config" =~ (^|$'\n')[[:blank:]]*Documents__FamilyFilesRoot: ]]; then
+    echo "Family files are outside the Docker documents volume. Use a coordinated filesystem backup and restore." >&2
+    exit 2
+  fi
+}
+
 restic() { "$RESTIC_BIN" "$@"; }
 
 # Runs a PostgreSQL client inside the postgres service as the server superuser (local socket, no password on any command line).

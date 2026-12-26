@@ -25,5 +25,5 @@ A derived read reaches only the versions the owning module permits to the caller
 ## Open gaps
 
 - No command re-grants Telegram group search after a revocation, so the `lifted` record for `telegram-search` has no writer yet.
-- The access snapshots and the deletion marker still live in the private volume; their move belongs with the Nextcloud work ([ADR-0029](../../../docs/architecture/09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md) decision 8).
+- The access snapshots and the deletion marker still live in the internal Documents volume. [ADR-0030](../../../docs/architecture/09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) keeps them apart from the configured family filesystem.
 - `IPermittedVersionSource` has no production registration (see section 11), so the Knowledge check is proved with the contract, not with a Documents implementation.

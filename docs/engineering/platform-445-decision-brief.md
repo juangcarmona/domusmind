@@ -14,7 +14,7 @@ These come from the owner or from accepted decisions. They are not reopened here
 - DomusMind owns the only interactive Telegram receiver and stores conversations in its own database ([ADR-0015](../architecture/09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md)).
 - Herd stops being a separate product and becomes a module of the DomusMind backend. Whether it runs inside the monolith or as its own process is open (A3).
 - The local installation is the only known one. It can be reset, and no way back to the old version is needed (D25). Keeping its data is preferred, not required.
-- A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ is a candidate only. The owner chose Nextcloud for the household's files on 23 December 2026 ([#248](https://github.com/juangcarmona/domusmind/issues/248)).
+- A monorepo does not decide the number of processes, databases or artifacts. RabbitMQ is a candidate only. The owner selected a configured filesystem for household files in [#515](https://github.com/juangcarmona/domusmind/issues/515).
 
 ## Verified versions
 
@@ -53,7 +53,7 @@ Checked on 23 December 2026 against package registries and official documentatio
 | B3 | What replaces local JSON and SQLite in Herd? | Keep and back up; move to PostgreSQL | It must join the backup set in either case. It includes topic names from the household | Size of that state |
 | B4 | How does memory learn that household data changed? | Read the current record each time; events from DomusMind; periodic check | No source defines it. FR-AGENT-MEMORY forbids treating remembered facts as current until it is decided | Agents change, #448 |
 | B7 | How are files and copies protected at rest, and who holds the keys? | Host encryption; encrypted copies; both | The daily copy goes to a second home. A restore needs the key outside the failed machine | Owner |
-| B5 | How do Nextcloud and DomusMind work together? | Nextcloud's own interfaces and events; a shared folder on disk; a periodic check | **Nextcloud holds the files: decided.** Open: how DomusMind learns about a change or a permission in time, how it saves and moves files as the member who asks, and what happens to the current private volume | Documents change, #248 |
+| B5 | Where does DomusMind keep family files? | Configured local filesystem | Decided in [ADR-0030](../architecture/09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md), tracked in [#515](https://github.com/juangcarmona/domusmind/issues/515) |
 | B6 | Who reads scanned pages? | DomusMind; Herd; YAKER | Proposals disagree. Work must be local, bounded and separate from answering. An unpublished YAKER branch holds related work | Documents change |
 
 ### Interaction

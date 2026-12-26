@@ -12,8 +12,8 @@ State of the one-family-platform epic ([#442](https://github.com/juangcarmona/do
 
 ## Owner decisions not to reopen
 
-- Previous data does not matter. There is no history import (#446) and no production-data rehearsal of the schema moves; a new installation starts empty.
-- The first version ships **without Nextcloud**. [ADR-0029](../architecture/09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md) and `openspec/changes/issue-248-nextcloud-storage/` stay Proposed. Build none of it until the owner decides.
+- The #515 candidate passed a clean install, a separate upgrade rehearsal against a read-only household database snapshot and live sign-in with the existing bound account. Household members, sign-in bindings, Calendar records, routines and their targets were preserved. Off-host filesystem recovery remains a cutover check. Repository history remains tracked separately in #446.
+- [#515](https://github.com/juangcarmona/domusmind/issues/515) replaces the proposed Nextcloud direction. [ADR-0030](../architecture/09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) defines the configured filesystem for family files and the host volumes for internal state.
 - Agent integrations on nodes will be redesigned later. Do not extend them now.
 - Operator-only job results go only to the trigger's creator, in the internal chat. Telegram delivery waits for private Telegram pairing.
 - The verifier model of #449 is the local model behind the core gateway ([ADR-0028](../architecture/09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)).
@@ -23,6 +23,7 @@ State of the one-family-platform epic ([#442](https://github.com/juangcarmona/do
 | # | Work | Notes |
 | --- | --- | --- |
 | 1 | Check the `0.4.0-rc.1` release run; fix the workflow if it failed | The edge and release workflows were changed in #510 and had not run on GitHub before |
+| 1a | Validate configured family storage (#515) | Exercise the packaged overlay and member-directory reconciliation on an isolated candidate before production |
 | 2 | Move `Auth` to its own module (#474) | Keep authentication and member identity separate ([ADR-0002](../architecture/09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md)). `InviteMember`, `ProvisionMemberAccess` and `ManageAccessInvitation` write Auth and Family in one transaction today; keep that until item 4 |
 | 3 | Move Telegram out of the core (`Features/Chats/Telegram`, about 60 files, 5 workers, 11 tables) | Its transactions span the core, Lists and Documents. Remove `Chats` from the not-yet-moved list when done |
 | 4 | Shared-transaction decorator of [ADR-0025](../architecture/09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) | Replaces the shared-connection staging: `DocumentWriteLock`, `ListsSession`, the commit participants and the raw SQL locks on `family.*` tables. See section 11 |

@@ -29,7 +29,10 @@ public static class KnowledgeModule
     public static IServiceCollection AddKnowledgeModule(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("domusmind");
-        services.Configure<KnowledgeOptions>(configuration.GetSection(KnowledgeOptions.Section));
+        services.AddOptions<KnowledgeOptions>().Bind(configuration.GetSection(KnowledgeOptions.Section))
+            .Validate(options => options.EmbeddingDimensions is > 0 and <= 16000,
+                "Knowledge embedding dimensions must be between 1 and 16000.")
+            .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<KnowledgeDbContext>(options => KnowledgePersistence.Configure(options, connectionString));
         services.TryAddScoped<IEmbeddingGenerator<string, Embedding<float>>, GatewayEmbeddingGenerator>();

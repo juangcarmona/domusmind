@@ -69,9 +69,9 @@ Assemblies: `DomusMind.Modules.Knowledge` (+ `.Contracts`) with schema `knowledg
 
 | Decision | Value | Where it lives |
 | --- | --- | --- |
-| Tables | `sources`, `passages` (with embedding `vector(768)` and a generated full-text column), `memory_entries`, `handoffs` (with `handoff_entries` and `handoff_receipts`), `reconciliation_state`; ledger table `records` | `KnowledgeDbContext`, `RemovalsDbContext` |
+| Tables | `sources`, `passages` (with embedding `vector` and a generated full-text column), `memory_entries`, `handoffs` (with `handoff_entries` and `handoff_receipts`), `reconciliation_state`; ledger table `records` | `KnowledgeDbContext`, `RemovalsDbContext` |
 | Chunk size | At most 1000 characters, cut at sentence ends, no overlap | `PassageChunker.MaxLength` |
-| Embedding model | Whatever the core endpoint serves; the column is 768 dimensions (nomic-embed-text class), a different model is a new migration | `KnowledgeDbContext.EmbeddingDimensions` |
+| Embedding model | The core uses the configured local model and validates the configured dimensions (768 by default). Search considers passages with matching dimensions. Rebuild the index when changing the model, including models that use the same dimensions. | `KnowledgeOptions.EmbeddingDimensions` |
 | Ranking | Exact vector distance and `ts_rank_cd` over the `simple` full-text configuration, fused by reciprocal rank (constant 60, pool 100, limit at most 50); no collection-wide statistics, so scope cannot leak through ranking | `KnowledgeSearch` |
 | Extraction limit | 60 seconds per document, one at a time, `Knowledge:ExtractionTimeLimit`; a run that outlived the limit never writes | `KnowledgeIndexWorker` |
 | Routes | Web: `POST /api/knowledge/search`, `GET /api/knowledge/memory`, `GET`, `DELETE` and `POST .../accept` on `/api/knowledge/memory/{id}`. Agent: `/api/agent/knowledge/search`, `/api/agent/memory`, `/api/agent/handoffs`. One file per use case in `Endpoints/` | `KnowledgeModule.MapKnowledgeEndpoints` |

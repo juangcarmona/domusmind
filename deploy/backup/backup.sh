@@ -53,6 +53,7 @@ case "$mode" in
     ;;
   run|ledger)
     load_config
+    if [ "$mode" = run ]; then require_volume_documents; fi
     running="$(compose ps --status running --quiet postgres)"
     [ -n "$running" ] || { echo "The postgres service is not running." >&2; exit 1; }
     stage="$(mktemp -d "${BACKUP_STAGING:-${TMPDIR:-/tmp}}/domusmind-backup.XXXXXX")"

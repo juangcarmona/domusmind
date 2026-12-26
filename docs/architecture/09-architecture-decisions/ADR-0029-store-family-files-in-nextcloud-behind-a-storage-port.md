@@ -1,7 +1,7 @@
 ---
 id: ADR-0029
 title: Store family files in Nextcloud behind an asynchronous storage port
-status: Proposed
+status: Superseded by ADR-0030
 date: "2026-12-25"
 deciders: [juangcarmona]
 ---
@@ -9,7 +9,7 @@ deciders: [juangcarmona]
 <!-- markdownlint-disable-next-line MD025 -->
 # ADR-0029: Store family files in Nextcloud behind an asynchronous storage port
 
-**Proposed. The owner has not accepted this record and it binds no change.** It refines [#248](https://github.com/juangcarmona/domusmind/issues/248) and answers row B5 of the [platform decision brief](../../engineering/platform-445-decision-brief.md). The options, evidence and cited Nextcloud pages are in the [design of the OpenSpec change](../../../openspec/changes/issue-248-nextcloud-storage/design.md).
+**Historical proposal.** The owner selected the local filesystem in [ADR-0030](ADR-0030-store-family-files-on-a-configured-filesystem.md). This record preserves the earlier refinement of [#248](https://github.com/juangcarmona/domusmind/issues/248) and row B5 of the [platform decision brief](../../engineering/platform-445-decision-brief.md).
 
 ## Context
 
@@ -62,8 +62,8 @@ The owner answered the product questions of the refinement. They are inputs to t
 - [ADR-0017](ADR-0017-platform-containers.md), [ADR-0018](ADR-0018-durable-work-in-postgresql.md), [ADR-0023](ADR-0023-own-assembly-and-schema-per-new-module.md), [ADR-0025](ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md), [ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md)
 - [Proposed Nextcloud role](../03-context-and-scope/nextcloud-family-platform-proposal.md) and the [target context](../03-context-and-scope/platform-target-context.md)
 
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:5a4a20175fb3c0429096db5e5f1571449c78ee3a235ee9bc48cebde8aa807d7a" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
 <!-- pdac:cite id="BR-DOCUMENT-FOLLOWS-ITS-FILE" digest="sha256:1243a42797df86f21f70cc0d6c5f968b629a6c646e6ae517996d14b4385c26f8" -->
-<!-- pdac:cite id="FR-DOCUMENTS-ONE-ACCOUNT" digest="sha256:fcdf35abb6d8e23b0f36f3ce535c75ca9f4a8aa56bebc78f37fc3fe17d7d8a5e" -->
-<!-- pdac:cite id="QR-DOCUMENTS-RECOVERY" digest="sha256:b501f0f1eb2a0a10044df2d8863e75d1a60a6e8ddece0c5ab96b4a84ce8c7b56" -->
+<!-- pdac:cite id="FR-DOCUMENTS-ONE-ACCOUNT" digest="sha256:41304b7cb3068a35d36de32ec2c5a91f01044e2fb2cedc5f94ad35fbf66e7a29" -->
+<!-- pdac:cite id="QR-DOCUMENTS-RECOVERY" digest="sha256:c9e016ec3d0d85339553e1a18a31b37f1abd9fd5dd445fcec0b41de225b6e622" -->
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->

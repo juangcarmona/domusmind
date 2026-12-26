@@ -1,0 +1,11 @@
+services:
+  domusmind:
+    environment:
+      Documents__FamilyFilesRoot: /var/lib/domusmind/family-files
+      Documents__FamilyFilesHostPath: ${DOMUSMIND_FAMILY_FILES_DIR:?Set DOMUSMIND_FAMILY_FILES_DIR to the family-files directory on the Docker host}
+    volumes:
+      - type: bind
+        source: ${DOMUSMIND_FAMILY_FILES_DIR:?Set DOMUSMIND_FAMILY_FILES_DIR to the family-files directory on the Docker host}
+        target: /var/lib/domusmind/family-files
+        bind:
+          create_host_path: false

@@ -12,7 +12,7 @@ given:
 when: On Monday Juan asks in the family group what the children eat tomorrow
 then:
   - The answer gives Tuesday's dishes
-  - It names the second page and links to the file in Nextcloud
+  - It names the second page and links to the file through DomusMind
 uses-terms:
   - TERM-EVIDENCE-CITATION
 ---

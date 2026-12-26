@@ -1,3 +1,4 @@
+using DomusMind.Modules.Knowledge;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
@@ -23,14 +24,14 @@ internal sealed class FakeEmbeddingGenerator : IEmbeddingGenerator<string, Embed
 
     public static float[] Axis(int index, float value = 1f)
     {
-        var vector = new float[KnowledgeDbContext.EmbeddingDimensions];
+        var vector = new float[KnowledgeOptions.DefaultEmbeddingDimensions];
         vector[index] = value;
         return vector;
     }
 
     public static float[] BagOfWords(string text)
     {
-        var vector = new float[KnowledgeDbContext.EmbeddingDimensions];
+        var vector = new float[KnowledgeOptions.DefaultEmbeddingDimensions];
         foreach (var word in text.ToLowerInvariant().Split([' ', '.', ',', ';', ':', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var hash = 2166136261u;
