@@ -137,7 +137,8 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
             db.Set<DocumentIndexWork>().Add(work);
         }
         work.FileId = fileId;
-        work.State = command.Enabled ? "queued" : "cancelled";
+        work.State = !command.Enabled ? "cancelled"
+            : command.TelegramConsent is not null ? "telegram-queued" : "native-queued";
         work.NextAttemptAtUtc = default;
         work.ErrorCode = null;
         await db.SaveChangesAsync(ct);

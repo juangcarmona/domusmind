@@ -24,7 +24,8 @@ internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStor
         await DeleteAsync(ct);
         var now = time.GetUtcNow().UtcDateTime;
         var due = await db.Set<DocumentIndexWork>().AsNoTracking()
-            .Where(item => item.NextAttemptAtUtc <= now && (item.State == "queued" || item.State == "pending" || item.State == "unavailable"))
+            .Where(item => item.NextAttemptAtUtc <= now && (item.State == "queued" || item.State == "pending" || item.State == "unavailable"
+                || item.State == "telegram-queued" || item.State == "telegram-pending" || item.State == "telegram-unavailable"))
             .OrderBy(item => item.NextAttemptAtUtc).ThenBy(item => item.DocumentId).Take(3).ToListAsync(ct);
         foreach (var item in due)
         {
@@ -65,8 +66,10 @@ internal sealed class DocumentKnowledgeWork(DocumentsDbContext db, IDocumentStor
                 };
             }
             catch (Exception failure) when (DocumentContentSearch.IsUnavailable(failure, ct)) { }
+            var telegramConsent = item.State.StartsWith("telegram-", StringComparison.Ordinal);
             await db.Set<DocumentIndexWork>().Where(x => x.DocumentId == id && x.FileId == item.FileId)
-                .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, state).SetProperty(x => x.ErrorCode, error), ct);
+                .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, telegramConsent ? $"telegram-{state}" : state)
+                    .SetProperty(x => x.ErrorCode, error), ct);
         }
     }
 
