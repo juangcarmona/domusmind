@@ -19,10 +19,11 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
     internal static readonly Actor VerifierActor = new(SkillActorKinds.Verifier, "skill-verifier");
 
     public Task<string> HandleAsync(string kind, SkillWorkInput input, string workToken, Guid itemId, CancellationToken cancellationToken,
-        IVerifierModel? evaluationModel = null, Action<SkillReviewEvidence>? recordReview = null) =>
+        IVerifierModel? evaluationModel = null, Action<SkillReviewEvidence>? recordReview = null,
+        Func<CancellationToken, Task<bool>>? canAutoActivate = null) =>
         (kind, input.Action) switch
         {
-            (SkillWorkKinds.Proposal, SkillActions.Propose) => ProposeAsync(input, workToken, itemId, evaluationModel, recordReview, cancellationToken),
+            (SkillWorkKinds.Proposal, SkillActions.Propose) => ProposeAsync(input, workToken, itemId, evaluationModel, recordReview, canAutoActivate, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Approve or SkillActions.Reject) => DecideAsync(input, itemId, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Rollback) => RollbackAsync(input, cancellationToken),
             (SkillWorkKinds.Decision, SkillActions.Check) => CheckAsync(input, workToken, itemId, evaluationModel, cancellationToken),
@@ -30,7 +31,8 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         };
 
     private async Task<string> ProposeAsync(SkillWorkInput input, string workToken, Guid itemId,
-        IVerifierModel? evaluationModel, Action<SkillReviewEvidence>? recordReview, CancellationToken cancellationToken)
+        IVerifierModel? evaluationModel, Action<SkillReviewEvidence>? recordReview,
+        Func<CancellationToken, Task<bool>>? canAutoActivate, CancellationToken cancellationToken)
     {
         var content = input.Content ?? string.Empty;
         // A replay of the same work (the notice could not be written the first time) resumes the version it stored instead of storing another.
@@ -62,7 +64,11 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
 
         try
         {
-            switch (ActivationPolicy.Decide(evaluation, input.AutoActivation))
+            var decision = ActivationPolicy.Decide(evaluation, input.AutoActivation);
+            if (decision == ActivationDecision.Activate && canAutoActivate is not null && !await canAutoActivate(cancellationToken))
+                decision = ActivationDecision.Wait;
+
+            switch (decision)
             {
                 case ActivationDecision.Reject:
                     await store.TransitionAsync(version.Id, version.Sha256, SkillStates.Rejected, VerifierActor, cancellationToken: cancellationToken);

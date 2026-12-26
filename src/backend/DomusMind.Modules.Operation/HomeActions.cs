@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -19,7 +20,8 @@ internal sealed partial class HomeActions(
     IHomeActionAdapter sending,
     IHomeMembers members,
     TimeProvider time,
-    IOptions<HomeActionOptions> options) : IHomeActions
+    IOptions<HomeActionOptions> options,
+    IHouseholdProposalAdmission admission) : IHomeActions
 {
     [GeneratedRegex("^[0-9a-f]{16}$")]
     private static partial Regex CodeFormat();
@@ -50,7 +52,8 @@ internal sealed partial class HomeActions(
             || asker.Channel == HomeChannel.Telegram && asker.ConversationId is null)
             return new(HomeOfferStatus.NotAvailable);
         var member = await members.FindLinkedAsync(asker.FamilyId, asker.UserId, cancellationToken);
-        if (member is null) return new(HomeOfferStatus.NotAvailable);
+        if (member is null || !await admission.IsOpenAsync(asker.FamilyId, cancellationToken))
+            return new(HomeOfferStatus.NotAvailable);
 
         await using var db = contextFactory();
         var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
@@ -75,6 +78,7 @@ internal sealed partial class HomeActions(
             if (!member.IsAdult) return new(HomeOfferStatus.SecurityOnlyForAdults);
         }
 
+        if (!await admission.IsOpenAsync(asker.FamilyId, cancellationToken)) return new(HomeOfferStatus.NotAvailable);
         var now = time.GetUtcNow();
         var description = $"{Phrase(request.Verb)} {entity.Room} {entity.Kind} in {connection.Name}";
         var record = new HomeActionRecord(Guid.NewGuid(), NewCode(), asker.FamilyId, asker.UserId, member.MemberId, asker.Channel.ToString(),
@@ -128,7 +132,10 @@ internal sealed partial class HomeActions(
         if (before is null || before.Source != record.EntityId || before.ObservedAt > time.GetUtcNow())
             return new(HomeConfirmStatus.NotSent, record.Description);
 
-        record.Claim(time.GetUtcNow());
+        var claimedAt = time.GetUtcNow();
+        if (record.ExpiresAt <= claimedAt)
+            return new(HomeConfirmStatus.NoSuchOffer);
+        record.Claim(claimedAt);
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return new(HomeConfirmStatus.AlreadyUsed, record.Description); }
         var expected = ExpectedState(verb);
@@ -138,6 +145,8 @@ internal sealed partial class HomeActions(
             return await Finish(db, record, HomeActionRecord.NotSent, null, HomeConfirmStatus.NotSent);
 
         var sentAt = time.GetUtcNow();
+        if (record.ExpiresAt <= sentAt)
+            return await Finish(db, record, HomeActionRecord.NotSent, null, HomeConfirmStatus.NotSent);
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -219,7 +228,8 @@ internal sealed partial class HomeActions(
             || !connection.CanUse(operation.Key, operation.Definition)) return false;
         var entity = connection.Entities.SingleOrDefault(x => x.EntityId == record.EntityId);
         if (entity is null || !entity.Present || !entity.Classified || entity.Restricted) return false;
-        return !entity.IsSecurity || asker.Channel == HomeChannel.WebChats && member.IsAdult;
+        return (!entity.IsSecurity || asker.Channel == HomeChannel.WebChats && member.IsAdult)
+            && await admission.IsOpenAsync(record.FamilyId, cancellationToken);
     }
 
     private static string NewCode() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));

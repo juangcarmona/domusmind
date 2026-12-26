@@ -71,6 +71,7 @@ public static class PlatformModule
         DecideSkillVersion.MapEndpoint(routes);
         RollbackSkillVersion.MapEndpoint(routes);
         SetAutoActivation.MapEndpoint(routes);
+        GetSkillAutoActivationPermission.MapEndpoint(routes);
         ListOperatorNotices.MapEndpoint(routes);
         GetSkillVersionReview.MapEndpoint(routes);
         return routes;
@@ -145,6 +146,7 @@ public static class PlatformModule
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();
+        services.AddScoped<IHouseholdProposalAdmission, HouseholdProposalAdmission>();
         services.TryAddScoped<IModelAnswers, NoModelAnswers>();
         services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
         services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();
@@ -162,6 +164,7 @@ public static class PlatformModule
     {
         services.Configure<PlatformOperatorOptions>(configuration.GetSection(PlatformOperatorOptions.Section));
         services.TryAddSingleton<IPlatformOperators, ConfiguredPlatformOperators>();
+        services.Configure<SkillAutoActivationOptions>(configuration.GetSection(SkillAutoActivationOptions.Section));
         services.AddScoped<PlatformSettings>();
         services.AddScoped<OperatorNotices>();
         services.AddScoped<ICommandHandler<ProposeOperatorSkillVersion.Submit, CallResult<ProposedSkillResponse>>, ProposeOperatorSkillVersion.SubmitHandler>();
@@ -176,6 +179,8 @@ public static class PlatformModule
         services.AddScoped<ICommandHandler<RollbackSkillVersion.Command, CallResult<ProposedSkillResponse>>, RollbackSkillVersion.Handler>();
         services.AddScoped<IValidator<RollbackSkillVersion.Command>, RollbackSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<SetAutoActivation.Command, CallResult<bool>>, SetAutoActivation.Handler>();
+        services.AddScoped<IQueryHandler<GetSkillAutoActivationPermission.Query, CallResult<SkillAutoActivationPermission>>,
+            GetSkillAutoActivationPermission.Handler>();
         services.AddScoped<IQueryHandler<ListOperatorNotices.Query, CallResult<IReadOnlyList<OperatorNoticeResponse>>>, ListOperatorNotices.Handler>();
         services.AddScoped<IQueryHandler<GetSkillVersionReview.Query, CallResult<SkillVersionReviewResponse>>, GetSkillVersionReview.Handler>();
     }

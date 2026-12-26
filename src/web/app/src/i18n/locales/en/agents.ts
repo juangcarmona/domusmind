@@ -15,6 +15,9 @@ export default {
     }
   },
   "skills": {
+    decisionApplied: "Decision applied.",
+    decisionNotApplied: "The decision job finished without applying it.",
+    decisionTrackingFailed: "The decision was queued. Its result could not be refreshed.",
     review: "Review verified version",
     reviewUnavailable: "Review evidence is unavailable.",
     verifier: "Verifier",

@@ -59,6 +59,7 @@ export default {
     "restricted": "Restricted",
     "unclassified": "Needs classification",
     "readable": "Readable",
+    "readableWhenOpened": "Readable after opening",
     "unavailable": "Unavailable",
     "room": "Room",
     "kind": "Type",
@@ -74,6 +75,7 @@ export default {
       "Connection not configured": "The connection is not configured.",
       "Connection disabled": "The connection is disabled.",
       "Restricted": "The household cannot use this entity.",
+      "Entity reading unsupported": "The current transport cannot read this entity.",
       "Operation unavailable": "Reading is unavailable for this connection."
     }
   },

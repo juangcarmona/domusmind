@@ -90,6 +90,9 @@ public static class OperatorNoticeKinds
 /// </summary>
 public sealed record OperatorNoticeRequest(string Kind, Guid VersionId, string Digest, string Reach, IReadOnlyList<string> Reasons);
 
+/// <summary>The current owner opt-in for a still-live proposal.</summary>
+public sealed record SkillAutoActivationPermission(bool Allowed);
+
 /// <summary>Deterministic case verdicts. No scenario input or model response crosses this boundary.</summary>
 public sealed record SkillReviewCase(
     string Id, bool ActivePassed, bool ProposedPassed, IReadOnlyList<string> ActiveFailures, IReadOnlyList<string> ProposedFailures);

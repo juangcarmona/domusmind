@@ -2,6 +2,7 @@ using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Node.Protocol;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -116,4 +117,12 @@ internal sealed class OperationFixture : IAsyncDisposable
             new PolicyInfo("1", "ab12"));
 
     public ValueTask DisposeAsync() => Db.DisposeAsync();
+}
+
+
+internal sealed class TestHouseholdProposalAdmission : IHouseholdProposalAdmission
+{
+    public Func<Guid, bool> IsOpen { get; set; } = _ => true;
+    public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) =>
+        Task.FromResult(IsOpen(householdId));
 }

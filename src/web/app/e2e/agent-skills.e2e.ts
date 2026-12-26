@@ -15,6 +15,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
     "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
     [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Operator", isCurrentUser: true, isManager: true, role: "Adult" }],
     "/api/agents": [{ id: "owl", tools: ["ask_specialist"], delegates: [] }],
+    "/api/platform/skill-proposals/decision": { id: "decision", status: "completed", outcome: "applied", failureCode: null },
     "/api/platform/skill-proposals/proposal": { id: "proposal", status: "completed", outcome: "waiting", failureCode: null },
     "/api/agent-requests/suggestion": {
       id: "suggestion", status: "completed", agent: "owl", outcomeCode: null, documentsConsulted: false,
@@ -78,7 +79,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await expect(page.getByText("fixture-local")).toBeVisible();
   await page.getByRole("button", { name: "Approve version" }).click();
   await page.getByRole("button", { name: "Confirm approval" }).click();
-  await expect(page.getByText("Decision queued.")).toBeVisible();
+  await expect(page.getByText("Decision applied.")).toBeVisible();
 
   await page.getByLabel("Proposal mode").selectOption("ask");
   await page.getByLabel("What should improve?").fill("Use shorter sentences for simple requests.");

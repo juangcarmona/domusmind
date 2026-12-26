@@ -8,6 +8,7 @@ export type HomeEntity = {
   restricted: boolean;
   securityDevice: boolean;
   readable: boolean;
+  readableWhenOpened: boolean;
   reason: string | null;
 };
 export type HomeConnection = {

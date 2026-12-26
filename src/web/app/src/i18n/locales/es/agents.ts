@@ -15,6 +15,9 @@ export default {
     }
   },
   "skills": {
+    decisionApplied: "La decisión se aplicó.",
+    decisionNotApplied: "El trabajo terminó sin aplicar la decisión.",
+    decisionTrackingFailed: "La decisión está en cola. No se pudo consultar el resultado.",
     review: "Revisar la versión verificada",
     reviewUnavailable: "La evidencia de revisión no está disponible.",
     verifier: "Verificador",

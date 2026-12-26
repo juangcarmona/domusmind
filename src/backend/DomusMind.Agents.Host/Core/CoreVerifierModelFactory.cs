@@ -46,12 +46,14 @@ internal sealed class CoreVerifierModel(IChatClient chat, AITool[] tools) : IVer
 
         var calls = answer.Messages.SelectMany(message => message.Contents).OfType<FunctionCallContent>()
             .Select(call => call.Name).ToArray();
-        if (string.IsNullOrWhiteSpace(answer.Text))
+        if (string.IsNullOrWhiteSpace(answer.Text) && calls.Length == 0)
             throw new InvalidOperationException("The verifier model returned an empty answer.");
-        if (answer.FinishReason == ChatFinishReason.Length || answer.FinishReason == ChatFinishReason.ContentFilter)
+        if (answer.FinishReason != ChatFinishReason.Stop && answer.FinishReason != ChatFinishReason.ToolCalls)
             throw new InvalidOperationException("The verifier model did not complete the case.");
+        if (calls.Any(call => !tools.OfType<AIFunctionDeclaration>().Any(tool => tool.Name == call)))
+            throw new InvalidOperationException("The verifier model requested an undeclared tool.");
 
-        return new VerifierReply(answer.Text, calls);
+        return new VerifierReply(answer.Text ?? string.Empty, calls);
     }
 
     public void Dispose() => chat.Dispose();

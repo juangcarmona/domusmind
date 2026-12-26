@@ -29,7 +29,7 @@ internal static class ClassifyHomeEntity
         {
             var room = command.Room?.Trim();
             var kind = command.Kind?.Trim();
-            if (string.IsNullOrEmpty(room) || room.Length > 200 || string.IsNullOrEmpty(kind) || kind.Length > 100
+            if (string.IsNullOrEmpty(room) || room.Length > ReadHome.MaxRoomAndHomeLength || string.IsNullOrEmpty(kind) || kind.Length > ReadHome.MaxKindLength
                 || command.SecurityDevice is not { } securityDevice || command.ExpectedRevision is not >= 0)
                 throw new OperationException(OperationCodes.HomeEntityChangeInvalid);
 

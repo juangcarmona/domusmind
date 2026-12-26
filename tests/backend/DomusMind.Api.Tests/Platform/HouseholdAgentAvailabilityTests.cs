@@ -2,9 +2,11 @@ using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Platform;
 
@@ -31,6 +33,8 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
 
         using var stopped = await SetAsync(host, AgentApiHost.Brian, enabled: false);
         stopped.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await OpenForProposalsAsync(host, AgentApiHost.Household)).Should().BeFalse();
+        (await OpenForProposalsAsync(host, AgentApiHost.OtherHousehold)).Should().BeTrue();
         using var adultStart = await SetAsync(host, AgentApiHost.Brian, enabled: true);
         adultStart.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         using var requestWhileStopped = await SubmitAsync(host, AgentApiHost.Alice);
@@ -40,8 +44,16 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
         otherHousehold.StatusCode.Should().Be(HttpStatusCode.Accepted);
         using var managerStart = await SetAsync(host, AgentApiHost.Alice, enabled: true);
         managerStart.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await OpenForProposalsAsync(host, AgentApiHost.Household)).Should().BeTrue();
         using var freshRequest = await SubmitAsync(host, AgentApiHost.Brian);
         freshRequest.StatusCode.Should().Be(HttpStatusCode.Accepted);
+    }
+
+    private static async Task<bool> OpenForProposalsAsync(AgentApiHost host, Guid household)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<IHouseholdProposalAdmission>()
+            .IsOpenAsync(household, CancellationToken.None);
     }
 
     private static Task<HttpResponseMessage> SetAsync(AgentApiHost host, Guid user, bool enabled) =>

@@ -12,7 +12,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   let updateWasStale = false;
   const device = {
     entityId: deviceId, room: "", kind: "", classified: false, restricted: false, securityDevice: false,
-    readable: false, reason: "Unclassified",
+    readable: false, readableWhenOpened: false, reason: "Unclassified",
   };
   const home = { id: homeId, name: "Main home", openedToFamily: false, entities: [device], revision };
   const otherHome = { id: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
@@ -32,7 +32,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
-        homes: [{ ...home, revision }, otherHome],
+        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }] }, otherHome],
       } });
       return;
     }
@@ -47,10 +47,10 @@ test("a household manager opens, classifies, restricts and closes one home", asy
         await route.fulfill({ status: 409, json: { code: "home_revision_changed" } });
         return;
       }
-      Object.assign(device, { room: "Study", kind: "temperature", classified: true, readable: true, reason: null });
+      Object.assign(device, { room: "Study", kind: "temperature", classified: true, readableWhenOpened: true, reason: null });
     } else if (url === `${path}/${homeId}/entities/${deviceId}/restriction` && method === "PUT") {
       expect(route.request().postDataJSON()).toEqual({ restricted: true, expectedRevision: revision });
-      Object.assign(device, { restricted: true, readable: false, reason: "Restricted" });
+      Object.assign(device, { restricted: true, readableWhenOpened: false, reason: "Restricted" });
     } else if (url === `${path}/${homeId}/close` && method === "POST") {
       home.openedToFamily = false;
     } else {

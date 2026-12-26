@@ -73,7 +73,7 @@ public sealed class HomeAssistantActionTransportTests
         var home = HomeSeed.Ready();
         var transport = Transport(tokens, home.Id, outgoing);
         var actions = new HomeActions(fixture.Fresh, transport, transport, new FakeMembers(), fixture.Time,
-            Options.Create(new HomeActionOptions { ReportAttempts = 1 }));
+            Options.Create(new HomeActionOptions { ReportAttempts = 1 }), new TestHouseholdProposalAdmission());
         home.ObserveOperation("read-state", transport.RequiredDefinition, verified: true);
         home.ReviewOperation("read-state", transport.RequiredDefinition);
         fixture.Db.HomeAssistantConnections.Add(home);

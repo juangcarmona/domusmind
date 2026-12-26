@@ -14,6 +14,13 @@ namespace DomusMind.Modules.Platform.Agents;
 /// </summary>
 internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgentGrants grants, TelegramPlanning? telegram = null) : IAgentAuthority
 {
+    internal static async Task<bool> IsLiveClaimAsync(
+        WorkQueue queue, TimeProvider clock, Guid itemId, int generation, CancellationToken cancellationToken)
+    {
+        var check = await WorkCall.CheckAsync(queue, clock, itemId, generation, cancellationToken);
+        return check.Refusal is null && check.Item is { Status: WorkStatus.Claimed };
+    }
+
     public async Task<AgentDerivation> DeriveAsync(WorkTokenSubject? subject, CancellationToken cancellationToken)
     {
         if (subject is null) return AgentDerivation.Refused(AgentRefusal.Unauthorized);

@@ -24,6 +24,7 @@ using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Documents;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -174,9 +175,15 @@ internal sealed class TelegramDatabaseFixture : IAsyncDisposable
         services.AddSingleton(Home);
         services.AddSingleton<IHomeReadingAdapter>(Home);
         services.AddDbContext<OperationDbContext>(options => OperationPersistence.Configure(options, _connection));
+        services.AddSingleton<IHouseholdProposalAdmission, OpenProposalAdmission>();
         services.AddHomeConversations();
         await using var db = new OperationDbContext(OperationPersistence.Options(_connection));
         await db.Database.MigrateAsync();
+    }
+
+    private sealed class OpenProposalAdmission : IHouseholdProposalAdmission
+    {
+        public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) => Task.FromResult(true);
     }
 
     public OperationDbContext OpenOperation() => new(OperationPersistence.Options(_connection));

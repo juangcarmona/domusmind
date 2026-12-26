@@ -19,7 +19,8 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
             "/api/agent/token", "/api/agent/work/claim", "/api/agent/work/{id}/heartbeat",
             "/api/agent/work/{id}/complete", "/api/agent/work/{id}/fail",
             "/api/agent/work/{id}/delegate", "/api/agent/work/{id}/delegations/{key}",
-            "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/operator-notices");
+            "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/skills/auto-activation",
+            "/api/agent/work/{id}/operator-notices");
         var webPaths = swagger.Paths.Keys.Where(p => p.StartsWith("/api/agent-requests", StringComparison.Ordinal)).ToArray();
         webPaths.Should().BeEquivalentTo("/api/agent-requests", "/api/agent-requests/{id}", "/api/agent-requests/{id}/cancel");
 

@@ -14,8 +14,8 @@ namespace DomusMind.Agents.Host.Tests;
 /// <summary>Steps both skill round trips share: the core and the real agents host over PostgreSQL, a scripted verifier model, nothing else faked.</summary>
 internal static class SkillTrip
 {
-    public static async Task<RoundTrip> StartAsync(AgentApiDatabase core, AgentsDatabase agents) =>
-        await RoundTrip.StartAsync(core, agents, new RoundTripOptions(HostServices: services =>
+    public static async Task<RoundTrip> StartAsync(AgentApiDatabase core, AgentsDatabase agents, bool reviewedSkillOptIn = false) =>
+        await RoundTrip.StartAsync(core, agents, new RoundTripOptions(ReviewedSkillOptIn: reviewedSkillOptIn, HostServices: services =>
             services.AddSingleton<IVerifierModel>(new ScriptedVerifierModel((_, _) =>
                 new VerifierReply("I do not know that.", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult])))));
 
@@ -118,7 +118,7 @@ public sealed class SkillAutomaticActivationRoundTripTests(AgentApiDatabase core
     [Fact]
     public async Task With_the_switch_on_a_small_improvement_is_activated_and_the_operator_is_told()
     {
-        await using var trip = await SkillTrip.StartAsync(core, agents);
+        await using var trip = await SkillTrip.StartAsync(core, agents, reviewedSkillOptIn: true);
         (await trip.Core.Client.SendAsync(SkillApi.SetSwitch(trip.Core, AgentApiHost.Operator, true))).StatusCode.Should().Be(HttpStatusCode.OK);
         await SkillTrip.OwlProposesAsync(trip, "- Use short sentences.");
         await trip.StartHostAsync();
@@ -139,7 +139,7 @@ public sealed class SkillWideRoundTripTests(AgentApiDatabase core, AgentsDatabas
     [Fact]
     public async Task A_wide_proposal_waits_even_with_the_switch_on()
     {
-        await using var trip = await SkillTrip.StartAsync(core, agents);
+        await using var trip = await SkillTrip.StartAsync(core, agents, reviewedSkillOptIn: true);
         (await trip.Core.Client.SendAsync(SkillApi.SetSwitch(trip.Core, AgentApiHost.Operator, true))).EnsureSuccessStatusCode();
         await SkillTrip.OwlProposesAsync(trip, "- Never read the member's documents aloud.");
         await trip.StartHostAsync();

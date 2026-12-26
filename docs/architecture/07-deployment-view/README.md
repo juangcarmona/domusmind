@@ -103,14 +103,17 @@ Herd revision `1d1b8310cca68dd94e0d512aa9ef800082585a87` proposes common Telegra
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
 
-### Home Assistant state reads
+### Home Assistant reads and confirmed actions
 
 The core's Operation module reads an approved sensor, presence or device state from the Home Assistant connection assigned to that home. The deployment operator provides `Operation:HomeAssistant:Connections:<connection-id>:Endpoint` and `Operation:HomeAssistant:Connections:<connection-id>:TokenFile` for each connection ID before registering it. Use a trusted HTTPS origin and an absolute path to a mounted token file readable only by the core. The token file can be replaced without editing the connection record. The address and token stay in the core's private deployment configuration.
 
-The transport reads one entity with Home Assistant's `GET /api/states/{entity_id}` and reports the state, unit and time supplied by that instance. It refuses redirects and cannot issue device actions or fetch camera images. Configuration does not review the operation or open the home to members. The existing connection, household and entity checks still apply before the call and before the result is shown. Without a configured mapping the result is unavailable.
+The transport reads one entity with Home Assistant's `GET /api/states/{entity_id}` and reports the state, unit and time supplied by that instance. It refuses redirects. Camera images use a separate delivery path that is pending. Configuration does not review the operation or open the home to members. The existing connection, household and entity checks still apply before the call and before the result is shown. Without a configured mapping the result is unavailable.
 
 The operator registers the configured identity in `/api/operation/homes`, reviews the exact state-read operation, then verifies it against a known entity. Verification performs a single read against that installation and records the entity identity without storing its state. This leaves the connection disabled until the operator explicitly enables it. A reported failure during an operator verification clears that operation's verification. The operator assigns the connection to one household and the manager opens it after seeing the disclosure. The manager can classify or restrict known entities in Settings. Bulk discovery and other Home Assistant operations require separate implementation.
 
+For an independently reviewed and verified action, the core sends one request to Home Assistant's `POST /api/services/{domain}/{service}` after consuming the member's confirmation. The request names only the authorized entity. Power verbs map to the device's light, switch or fan service, open and close to cover services, and lock and unlock to lock services. Each exact service has its own operation review. The previous generic `call-service` grant cannot authorize the HTTP transport. Any uncertain response remains unknown and the command is never repeated. The operator workflows currently verify reads only, so adding a connection does not activate actions.
+
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
 <!-- pdac:cite id="BR-CONFIGURED-IS-NOT-AUTHORIZED" digest="sha256:41526ec53a90ed9cfe1da24249f24e8c46a793bc39bb07f6113e62a37402c60a" -->
 <!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->

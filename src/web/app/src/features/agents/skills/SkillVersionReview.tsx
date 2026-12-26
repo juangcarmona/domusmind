@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { skillProposalsApi, type SkillNotice, type SkillReview } from "./skillProposalsApi";
+import { skillProposalsApi, type ProposalStatus, type SkillNotice, type SkillReview } from "./skillProposalsApi";
 
 export function SkillVersionReview({ notice, refresh }: { notice: SkillNotice; refresh: () => void }) {
   const { t } = useTranslation("agents");
@@ -9,6 +9,9 @@ export function SkillVersionReview({ notice, refresh }: { notice: SkillNotice; r
   const [loadFailed, setLoadFailed] = useState(false);
   const [confirmation, setConfirmation] = useState<"approve" | "reject">();
   const [decision, setDecision] = useState<"pending" | "queued" | "failed">();
+  const [receipt, setReceipt] = useState<string>();
+  const [work, setWork] = useState<ProposalStatus>();
+  const [trackingFailed, setTrackingFailed] = useState(false);
   const { versionId, digest } = notice;
 
   useEffect(() => {
@@ -26,11 +29,33 @@ export function SkillVersionReview({ notice, refresh }: { notice: SkillNotice; r
     return () => controller.abort();
   }, [open, versionId, digest]);
 
+  useEffect(() => {
+    if (!receipt) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function read(id: string) {
+      try {
+        const response = await skillProposalsApi.status(id, controller.signal);
+        if (controller.signal.aborted) return;
+        setWork(response);
+        setTrackingFailed(false);
+        if (response.status === "queued" || response.status === "claimed") {
+          timer = setTimeout(() => { void read(id); }, 2000);
+        }
+      } catch {
+        if (!controller.signal.aborted) setTrackingFailed(true);
+      }
+    }
+    void read(receipt);
+    return () => { controller.abort(); clearTimeout(timer); };
+  }, [receipt]);
+
   async function submit(verdict: "approve" | "reject") {
     if (!review || decision === "pending" || decision === "queued") return;
     setDecision("pending");
     try {
-      await skillProposalsApi.decide(review.versionId, review.digest, verdict);
+      const accepted = await skillProposalsApi.decide(review.versionId, review.digest, verdict);
+      setReceipt(accepted.id);
       setDecision("queued");
       setConfirmation(undefined);
       refresh();
@@ -77,7 +102,10 @@ export function SkillVersionReview({ notice, refresh }: { notice: SkillNotice; r
             </button>
           </>}
         </div>}
-      {decision === "queued" && <p role="status">{t("skills.decisionQueued")}</p>}
+      {decision === "queued" && <p role="status">{t(trackingFailed ? "skills.decisionTrackingFailed"
+        : work?.outcome === "applied" ? "skills.decisionApplied"
+        : work && !["queued", "claimed"].includes(work.status) ? "skills.decisionNotApplied"
+        : "skills.decisionQueued")}</p>}
       {decision === "failed" && <p role="alert">{t("skills.decisionFailed")}</p>}
     </>}
   </details>;

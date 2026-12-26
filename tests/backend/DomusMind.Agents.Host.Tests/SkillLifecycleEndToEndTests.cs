@@ -118,6 +118,7 @@ public sealed class SkillAutomaticUseEndToEndTests(AgentApiDatabase core, Agents
         var capture = new CapturingUpstream();
         await using var trip = await RoundTrip.StartAsync(core, agents, new RoundTripOptions(
             Upstream: capture,
+            ReviewedSkillOptIn: true,
             HostServices: services => services.AddSingleton<IVerifierModel>(
                 new ScriptedVerifierModel((_, _) => new VerifierReply("I do not know that.", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult])))));
         (await trip.Core.Client.SendAsync(SkillApi.SetSwitch(trip.Core, AgentApiHost.Operator, true))).EnsureSuccessStatusCode();

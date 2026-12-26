@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Skills;
 using DomusMind.Agents.Host.Tests.Skills;
@@ -42,6 +44,99 @@ public sealed class CoreSkillVerifierEndToEndTests(AgentApiDatabase core, Agents
 
         (await SkillTrip.StateOfAsync(caseDatabase, 2)).Should().Be(expectedState);
         (await SkillTrip.StateOfAsync(caseDatabase, 1)).Should().Be("ACTIVE");
+    }
+
+    [Theory]
+    [InlineData(true, "WAITING")]
+    [InlineData(false, "PROPOSED")]
+    public async Task Tool_only_replies_produce_case_evidence_but_empty_completions_do_not(bool toolCall, string expectedState)
+    {
+        await using var caseDatabase = new AgentsDatabase();
+        await caseDatabase.InitializeAsync();
+        const string model = "skills-verifier-test";
+        var delegated = false;
+        await using var trip = await RoundTrip.StartAsync(core, caseDatabase, new RoundTripOptions(
+            Upstream: new VerifierCompletion(toolCall),
+            Endpoint: new EndpointSetting("verifier", "http://verifier.test/v1", [model]),
+            HostServices: services => services.PostConfigure<AgentsHostOptions>(options => options.VerifierModel = model),
+            CoreFilter: request =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("/delegate", StringComparison.Ordinal)) delegated = true;
+                return null;
+            }));
+
+        await SkillTrip.OwlProposesAsync(trip, "- Use short sentences.");
+        var outcome = toolCall ? "skillReview" : SkillWorkOutcomes.Unverified;
+        var previousCount = await SkillRows.CompletedWithAsync(core, outcome);
+        await trip.StartHostAsync();
+        await SkillTrip.EventuallyAsync(() => SkillRows.CompletedWithAsync(core, outcome),
+            count => count > previousCount, "the recorded verifier outcome");
+        (await SkillTrip.StateOfAsync(caseDatabase, 2)).Should().Be(expectedState);
+        delegated.Should().BeFalse("the verifier records tool requests without invoking them");
+    }
+
+    private sealed class VerifierCompletion(bool toolCall) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var calls = toolCall ? new[]
+            {
+                new
+                {
+                    id = "evaluation-call",
+                    type = "function",
+                    function = new { name = ToolNames.AskSpecialist, arguments = "{\"agent\":\"beaver\",\"question\":\"Synthetic case\"}" }
+                }
+            } : null;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = JsonContent.Create(new
+                {
+                    id = "verifier-completion", @object = "chat.completion", created = 1, model = "skills-verifier-test",
+                    choices = new[]
+                    {
+                        new
+                        {
+                            index = 0, finish_reason = toolCall ? "tool_calls" : "stop",
+                            message = new { role = "assistant", content = (string?)null, tool_calls = calls },
+                        },
+                    },
+                })
+            });
+        }
+    }
+
+    [Fact]
+    public async Task Revoking_opt_in_while_the_proposal_is_being_verified_makes_it_wait_for_review()
+    {
+        await using var caseDatabase = new AgentsDatabase();
+        await caseDatabase.InitializeAsync();
+        const string model = "skills-verifier-test";
+        var capture = new CapturingUpstream { HoldFirstCall = true };
+        await using var trip = await RoundTrip.StartAsync(core, caseDatabase, new RoundTripOptions(
+            Upstream: capture,
+            ReviewedSkillOptIn: true,
+            Endpoint: new EndpointSetting("verifier", "http://stub.test/v1", [model], IsStub: true, ApiKey: RoundTrip.StubApiKey),
+            HostServices: services => services.PostConfigure<AgentsHostOptions>(options => options.VerifierModel = model)));
+
+        (await trip.Core.Client.SendAsync(SkillApi.SetSwitch(trip.Core, AgentApiHost.Operator, true))).EnsureSuccessStatusCode();
+        await SkillTrip.OwlProposesAsync(trip, "- Use short sentences.");
+        await trip.StartHostAsync();
+        try
+        {
+            await capture.Entered.Task.WaitAsync(RoundTrip.Patience);
+            (await trip.Core.Client.SendAsync(SkillApi.SetSwitch(trip.Core, AgentApiHost.Operator, false))).EnsureSuccessStatusCode();
+        }
+        finally
+        {
+            capture.Release.TrySetResult();
+        }
+
+        await SkillTrip.EventuallyAsync(() => SkillTrip.NoticesAsync(trip),
+            notices => notices.Any(n => n.GetProperty("kind").GetString() == OperatorNoticeKinds.SkillWaiting),
+            "the proposal waits");
+        (await SkillTrip.StateOfAsync(caseDatabase, 1)).Should().Be("ACTIVE");
+        (await SkillTrip.StateOfAsync(caseDatabase, 2)).Should().Be("WAITING");
     }
 
     [Fact]

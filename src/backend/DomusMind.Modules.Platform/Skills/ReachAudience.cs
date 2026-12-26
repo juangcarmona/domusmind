@@ -12,7 +12,7 @@ internal static class ReachAudience
 
     private static readonly HashSet<string> OperatorOnly =
         [
-            "tool_change", "topic:grant", "topic:limit", "topic:cases", "topic:verifier", "topic:policy",
+            "tool_change", "instruction_order_changed", "topic:grant", "topic:limit", "topic:cases", "topic:verifier", "topic:policy",
             // Topics that move information or behaviour across the family boundary, and any change the verifier could not recognise as wording.
             "topic:share", "topic:send", "topic:tell", "topic:files", "topic:override", "topic:not wording"
         ];

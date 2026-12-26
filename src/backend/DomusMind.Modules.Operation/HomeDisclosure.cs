@@ -11,10 +11,10 @@ internal static class HomeDisclosure
 {
     public static readonly string[] Statements =
     [
-        "Once you open this home, every linked member of your household can read its sensors, device states, presence and cameras, in any of the household's conversations.",
-        "Every linked member, including children, can ask for actions on its devices from any conversation. Each action is shown first and needs one confirmation by the member who asked.",
+        "Once you open this home, every linked member of your household can ask about its permitted sensors, device states and presence. Readings require an enabled connection and a reviewed, verified read operation.",
+        "The current connection setup verifies readings only, so device actions are unavailable. When a device service is separately reviewed and verified, each action is shown first and needs one confirmation by the member who asked, including children acting on ordinary devices.",
         "Only adults can act on security devices, and only from Chats in the web app. Telegram refuses and says where to do it.",
-        "A camera image is delivered to the person or group that asked. It is not sent to a model and DomusMind does not keep it; the history keeps only that an image was shown.",
+        "Camera images are unavailable in this version. When supported, an image is delivered to the person or group that asked. It is not sent to a model and DomusMind does not keep it; the history keeps only that an image was shown.",
         "Please note that images and answers sent to Telegram are also kept there, in the conversation.",
         "You can restrict any sensor or device in Settings. A new one cannot be read or used until a manager classifies it.",
         "Home Assistant keeps the devices, their state and its own automations; DomusMind does not change them.",

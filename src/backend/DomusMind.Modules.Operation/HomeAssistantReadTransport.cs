@@ -79,8 +79,10 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
         return request;
     }
 
-    internal bool IsConfigured(Guid connectionId) =>
+    public bool IsConfigured(Guid connectionId) =>
         TryConnection(connectionId, out _, out var tokenFile) && File.Exists(tokenFile);
+
+    public bool SupportsEntity(string entityId) => IsReadableEntity(entityId);
 
     internal static bool IsReadableEntity(string? entityId) =>
         entityId is { Length: > 0 and <= 255 } && EntityId().IsMatch(entityId)

@@ -19,9 +19,10 @@ public sealed class HomeActionTests
     private static HomeAsker Web(Guid user) => new(FakeMembers.FamilyId, user, HomeChannel.WebChats);
     private static HomeAsker Telegram(Guid user, Guid? conversation = null) => new(FakeMembers.FamilyId, user, HomeChannel.Telegram, conversation ?? Pairing);
 
-    private static HomeActions Actions(OperationFixture fixture, SimulatedHomeAssistant home) =>
+    private static HomeActions Actions(OperationFixture fixture, SimulatedHomeAssistant home, TestHouseholdProposalAdmission? admission = null) =>
         new(fixture.Fresh, home, home, new FakeMembers(), fixture.Time,
-            Options.Create(new HomeActionOptions { ReportAttempts = 2, ReportInterval = TimeSpan.Zero, OfferLifetime = TimeSpan.FromMinutes(10) }));
+            Options.Create(new HomeActionOptions { ReportAttempts = 2, ReportInterval = TimeSpan.Zero, OfferLifetime = TimeSpan.FromMinutes(10) }),
+            admission ?? new TestHouseholdProposalAdmission());
 
     private static async Task<(OperationFixture Fixture, SimulatedHomeAssistant Home, HomeActions Actions, HomeAssistantConnection Connection)> StartAsync(Action<HomeAssistantConnection>? change = null)
     {
@@ -47,6 +48,46 @@ public sealed class HomeActionTests
         offer.Offer!.Description.Should().Contain("Turn off").And.Contain("Living room").And.Contain("Main house");
         offer.Offer.Code.Should().MatchRegex("^[0-9a-f]{16}$");
         offer.Offer.ExpiresAt.Should().Be(fixture.Time.GetUtcNow().AddMinutes(10));
+        home.Sent.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_stopped_household_cannot_offer_or_accept_an_existing_home_proposal(bool telegram)
+    {
+        var (fixture, home, _, _) = await StartAsync(); await using var _f = fixture;
+        var admission = new TestHouseholdProposalAdmission();
+        var actions = Actions(fixture, home, admission);
+        var asker = telegram ? Telegram(FakeMembers.AdultUser) : Web(FakeMembers.AdultUser);
+        var existing = (await actions.OfferAsync(asker, TurnOffLights, CancellationToken.None)).Offer!;
+
+        admission.IsOpen = family => family != FakeMembers.FamilyId;
+
+        (await actions.OfferAsync(asker, TurnOffLights, CancellationToken.None)).Status.Should().Be(HomeOfferStatus.NotAvailable);
+        (await actions.ConfirmAsync(asker, existing.Code, CancellationToken.None)).Status.Should().Be(HomeConfirmStatus.NotSent);
+        home.Sent.Should().BeEmpty();
+
+        admission.IsOpen = _ => true;
+        (await actions.ConfirmAsync(asker, existing.Code, CancellationToken.None)).Status.Should().Be(HomeConfirmStatus.AlreadyUsed);
+        home.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_stop_between_authorization_and_dispatch_does_not_send_the_claimed_home_action()
+    {
+        var (fixture, home, _, _) = await StartAsync(); await using var _f = fixture;
+        var checks = 0;
+        var admission = new TestHouseholdProposalAdmission();
+        var actions = Actions(fixture, home, admission);
+        var asker = Web(FakeMembers.AdultUser);
+        var existing = (await actions.OfferAsync(asker, TurnOffLights, CancellationToken.None)).Offer!;
+        admission.IsOpen = _ => ++checks == 1;
+
+        var result = await actions.ConfirmAsync(asker, existing.Code, CancellationToken.None);
+
+        result.Status.Should().Be(HomeConfirmStatus.NotSent);
+        checks.Should().Be(2);
         home.Sent.Should().BeEmpty();
     }
 
@@ -153,6 +194,26 @@ public sealed class HomeActionTests
 
         answer.Status.Should().Be(HomeConfirmStatus.ResultUnknown);
         (await actions.ConfirmAsync(Web(FakeMembers.AdultUser), offer.Code, CancellationToken.None)).Status.Should().Be(HomeConfirmStatus.AlreadyUsed);
+        home.Sent.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task Restriction_during_the_after_send_read_withholds_the_device_result()
+    {
+        var (fixture, home, actions, connection) = await StartAsync(); await using var _f = fixture;
+        var offer = (await actions.OfferAsync(Web(FakeMembers.AdultUser), TurnOffLights, CancellationToken.None)).Offer!;
+        home.DuringRead = () =>
+        {
+            if (home.Sent.Count == 0) return;
+            using var db = fixture.Fresh();
+            var current = db.HomeAssistantConnections.Include(x => x.Entities).Single(x => x.Id == connection.Id);
+            current.RestrictEntity(HomeSeed.LivingRoomLight, true);
+            db.SaveChanges();
+        };
+
+        var response = await actions.ConfirmAsync(Web(FakeMembers.AdultUser), offer.Code, CancellationToken.None);
+        response.Status.Should().Be(HomeConfirmStatus.ResultUnknown);
+        response.Reported.Should().BeNull();
         home.Sent.Should().HaveCount(1);
     }
 
@@ -295,6 +356,24 @@ public sealed class HomeActionTests
 
         (await actions.ConfirmAsync(Web(FakeMembers.AdultUser), offer.Code, CancellationToken.None)).Status.Should().Be(HomeConfirmStatus.NotSent);
         home.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Expiring_during_the_pre_send_read_does_not_claim_or_send()
+    {
+        var (fixture, home, actions, _) = await StartAsync(); await using var _f = fixture;
+        var asker = Web(FakeMembers.AdultUser);
+        var offer = (await actions.OfferAsync(asker, TurnOffLights, CancellationToken.None)).Offer!;
+        fixture.Time.Advance(TimeSpan.FromMinutes(9));
+        home.DuringRead = () => fixture.Time.Advance(TimeSpan.FromMinutes(1));
+
+        var response = await actions.ConfirmAsync(asker, offer.Code, CancellationToken.None);
+
+        response.Status.Should().Be(HomeConfirmStatus.NoSuchOffer);
+        home.Reads.Should().Be(1);
+        home.Sent.Should().BeEmpty();
+        await using var db = fixture.Fresh();
+        (await db.HomeActionRecords.SingleAsync()).State.Should().Be("Offered");
     }
 
     [Fact]

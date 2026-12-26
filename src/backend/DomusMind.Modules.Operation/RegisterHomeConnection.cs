@@ -28,7 +28,7 @@ internal static class RegisterHomeConnection
         public async Task<Done> Handle(Command command, CancellationToken cancellationToken)
         {
             var name = command.Name?.Trim();
-            if (command.ConnectionId == Guid.Empty || command.HomeId == Guid.Empty || string.IsNullOrEmpty(name) || name.Length > 200)
+            if (command.ConnectionId == Guid.Empty || command.HomeId == Guid.Empty || string.IsNullOrEmpty(name) || name.Length > ReadHome.MaxRoomAndHomeLength)
                 throw new OperationException(OperationCodes.HomeEntityChangeInvalid);
             if (!transport.IsConfigured(command.ConnectionId))
                 throw new OperationException(OperationCodes.HomeConfigurationMissing);

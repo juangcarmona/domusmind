@@ -59,6 +59,7 @@ export default {
     "restricted": "Restringido",
     "unclassified": "Pendiente de clasificación",
     "readable": "Lectura disponible",
+    "readableWhenOpened": "Disponible al abrir la casa",
     "unavailable": "No disponible",
     "room": "Estancia",
     "kind": "Tipo",
@@ -74,6 +75,7 @@ export default {
       "Connection not configured": "La conexión no está configurada.",
       "Connection disabled": "La conexión está desactivada.",
       "Restricted": "La familia no puede usar esta entidad.",
+      "Entity reading unsupported": "El transporte actual no puede leer esta entidad.",
       "Operation unavailable": "La lectura no está disponible en esta conexión."
     }
   },

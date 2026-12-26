@@ -18,7 +18,6 @@ namespace DomusMind.Modules.Operation;
 internal static class OfferHomeAction
 {
     public const string AgentPath = "/api/agent/home/offer";
-    private const int MaxTextLength = 100;
 
     private static readonly Dictionary<string, HomeActionVerb> Verbs = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -35,7 +34,10 @@ internal static class OfferHomeAction
 
                 if (!principal.MayUse(ToolNames.OfferHomeAction)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                return Results.Ok(await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb, body.Home), cancellationToken));
+                var offer = await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb, body.Home), cancellationToken);
+                return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
+                    ? Results.Ok(offer)
+                    : Results.Conflict();
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")
@@ -52,7 +54,8 @@ internal static class OfferHomeAction
     {
         public Task<ValidationResult> Validate(Command instance, CancellationToken cancellationToken) =>
             Task.FromResult(string.IsNullOrWhiteSpace(instance.Room) || string.IsNullOrWhiteSpace(instance.Kind)
-                    || instance.Room.Length > MaxTextLength || instance.Kind.Length > MaxTextLength || instance.Home?.Length > MaxTextLength
+                    || instance.Room.Length > ReadHome.MaxRoomAndHomeLength || instance.Kind.Length > ReadHome.MaxKindLength
+                    || instance.Home?.Length > ReadHome.MaxRoomAndHomeLength
                     || instance.Verb is null || !Verbs.ContainsKey(instance.Verb)
                 ? ValidationResult.Failure("home.question_invalid")
                 : ValidationResult.Success());

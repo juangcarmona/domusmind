@@ -7,6 +7,9 @@ namespace DomusMind.Modules.Operation;
 /// </summary>
 internal sealed class UnreachableHomeAssistant : IHomeReadingAdapter, IHomeActionAdapter
 {
+    public HomeActionOperation? OperationFor(string entityId, HomeActionVerb verb) => null;
+    public bool IsConfigured(Guid connectionId) => false;
+
     public Task<HomeSendResult> SendAsync(Guid connectionId, string entityId, HomeActionVerb verb, CancellationToken cancellationToken) =>
         throw new HttpRequestException("No Home Assistant transport is configured.");
 

@@ -30,7 +30,7 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
     <summary>
       <strong>{entity.entityId}</strong>
       <span>{t(entity.restricted ? "homes.restricted" : !entity.classified ? "homes.unclassified"
-        : entity.readable ? (opened ? "homes.readable" : "homes.closed") : "homes.unavailable")}</span>
+        : entity.readable && opened ? "homes.readable" : entity.readableWhenOpened ? "homes.readableWhenOpened" : "homes.unavailable")}</span>
     </summary>
     {entity.reason && <p className="home-entity-reason">{t(`homes.reasons.${entity.reason}`, { defaultValue: entity.reason })}</p>}
     <form className="home-entity-form" onSubmit={classify}>

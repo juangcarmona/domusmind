@@ -9,7 +9,7 @@ namespace DomusMind.Agents.Host.Skills;
 /// Runs one claimed skill work item: reads its input, applies it through <see cref="SkillWork"/> and completes with the outcome word.
 /// It never calls a model for the household and never logs the input, which holds skill text.
 /// </summary>
-internal sealed class SkillWorkRunner(SkillWork work, CoreVerifierModelFactory? modelFactory = null)
+internal sealed class SkillWorkRunner(SkillWork work, CoreClient core, CoreVerifierModelFactory? modelFactory = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -22,7 +22,8 @@ internal sealed class SkillWorkRunner(SkillWork work, CoreVerifierModelFactory? 
             using var model = modelFactory?.Create(claim);
             SkillReviewEvidence? review = null;
             var outcome = await work.HandleAsync(claim.Item.Kind, input, claim.WorkToken, claim.Item.Id, cancellationToken, model,
-                recordReview: evidence => review = evidence);
+                recordReview: evidence => review = evidence,
+                canAutoActivate: ct => core.IsSkillAutoActivationAllowedAsync(claim.WorkToken, claim.Item.Id, ct));
             return new RunOutcome.Completed(outcome, 0, 0, review);
         }
         catch (JsonException)

@@ -2,6 +2,8 @@ using System.Net.Http.Json;
 using System.Net;
 using DomusMind.Agents.Contracts;
 using FluentAssertions;
+using DomusMind.Modules.Platform.Persistence;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Platform;
 
@@ -23,9 +25,50 @@ public sealed class SkillActivationSwitchEndpointTests(AgentApiDatabase database
     }
 
     [Fact]
-    public async Task The_operator_turns_it_on_and_off_and_the_next_skill_work_shows_it()
+    public async Task The_operator_cannot_turn_it_on_without_reviewed_verifier_evidence()
     {
         await using var host = await AgentApiHost.StartAsync(database);
+
+        var on = await host.Client.SendAsync(SkillApi.SetSwitch(host, AgentApiHost.Operator, true));
+
+        on.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await SwitchSeenByHostAsync(host)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_review_record_cannot_opt_in_without_the_owner_action()
+    {
+        await using var host = await AgentApiHost.StartAsync(database, settings: SkillApi.ReviewedVerifierSettings());
+
+        (await SwitchSeenByHostAsync(host)).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_old_opt_in_cannot_enable_the_current_review_record(bool legacy)
+    {
+        await using var host = await AgentApiHost.StartAsync(database, settings: SkillApi.ReviewedVerifierSettings());
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            db.Settings.Add(new PlatformSetting
+            {
+                Key = "skills.auto_activation",
+                Value = legacy ? "on" : $"on:{SkillApi.Hex('a')}",
+                UpdatedAt = DateTimeOffset.UtcNow,
+                UpdatedBy = AgentApiHost.Operator,
+            });
+            await db.SaveChangesAsync();
+        }
+
+        (await SwitchSeenByHostAsync(host)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_owner_turns_it_on_and_off_and_the_next_skill_work_shows_it()
+    {
+        await using var host = await AgentApiHost.StartAsync(database, settings: SkillApi.ReviewedVerifierSettings());
 
         var on = await host.Client.SendAsync(SkillApi.SetSwitch(host, AgentApiHost.Operator, true));
         var seenOn = await SwitchSeenByHostAsync(host);

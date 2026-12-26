@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -101,6 +102,20 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
 
     public Task<ToolCall<ChildResultResponse>> ReadChildResultAsync(string workToken, Guid itemId, string key, CancellationToken cancellationToken) =>
         ToolAsync<ChildResultResponse>(HttpMethod.Get, $"api/agent/work/{itemId}/delegations/{Uri.EscapeDataString(key)}", workToken, null, cancellationToken);
+
+    public async Task<bool> IsSkillAutoActivationAllowedAsync(string workToken, Guid itemId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await ToolAsync<SkillAutoActivationPermission>(HttpMethod.Get,
+                $"api/agent/work/{itemId}/skills/auto-activation", workToken, null, cancellationToken);
+            return result is { Outcome: ToolOutcome.Ok, Value.Allowed: true };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            return false;
+        }
+    }
 
     private async Task<ToolCall<T>> ToolAsync<T>(HttpMethod method, string path, string workToken, HttpContent? content, CancellationToken cancellationToken)
         where T : class

@@ -55,6 +55,8 @@ internal sealed record HomeObservation(string Value, string? Unit, string Source
 internal interface IHomeReadingAdapter
 {
     string? RequiredDefinition => null;
+    bool IsConfigured(Guid connectionId) => true;
+    bool SupportsEntity(string entityId) => true;
     Task<HomeObservation?> ReadAsync(Guid connectionId, string entityId, CancellationToken cancellationToken);
 }
 internal enum HomeReadStatus { Available, Ambiguous, Unavailable }

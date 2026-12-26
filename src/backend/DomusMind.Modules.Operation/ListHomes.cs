@@ -1,6 +1,7 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Operation.Contracts;
+using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -24,13 +25,13 @@ internal static class ListHomes
 
     internal sealed record DisclosureModel(string Revision, IReadOnlyList<string> Statements);
 
-    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, string? Reason);
+    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason);
 
     internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities);
 
     internal sealed record Response(DisclosureModel Disclosure, IReadOnlyList<HomeModel> Homes);
 
-    internal sealed class Handler(OperationDbContext db, IHomeMembers members) : IQueryHandler<Query, Response>
+    internal sealed class Handler(OperationDbContext db, IHomeMembers members, IHomeReadingAdapter reading) : IQueryHandler<Query, Response>
     {
         public async Task<Response> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -39,9 +40,28 @@ internal static class ListHomes
 
             var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
                 .Where(x => x.AssignedFamilyId == query.FamilyId).OrderBy(x => x.Name).ToListAsync(cancellationToken);
-            var homes = connections.Select(c => new HomeModel(c.Id, c.Name, c.OpenedToFamily, c.Revision, [.. c.Coverage.Join(c.Entities, k => k.EntityId, e => e.EntityId,
-                (k, e) => new EntityModel(e.EntityId, e.Room, e.Kind, e.Classified, e.Restricted, e.IsSecurity, k.Readable, k.Reason))])).ToArray();
+            var homes = connections.Select(connection =>
+            {
+                var opened = connection.OpenedToFamily && connection.OpenedFamilyId == query.FamilyId;
+                var configured = connection.Configured && reading.IsConfigured(connection.Id);
+                var reviewed = connection.CanUse("read-state", reading.RequiredDefinition);
+                var entities = connection.Entities.Select(entity => Coverage(entity, opened, configured, connection.Enabled, reviewed));
+                return new HomeModel(connection.Id, connection.Name, opened, connection.Revision, [.. entities]);
+            }).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
+        }
+
+        private EntityModel Coverage(HomeAssistantEntity entity, bool opened, bool configured, bool enabled, bool reviewed)
+        {
+            var reason = entity.Reason(configured, enabled);
+            if (reason is null && !reading.SupportsEntity(entity.EntityId))
+                reason = "Entity reading unsupported";
+            if (reason is null && !reviewed)
+                reason = "Operation unavailable";
+
+            var readableWhenOpened = reason is null;
+            return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
+                entity.IsSecurity, opened && readableWhenOpened, readableWhenOpened, reason);
         }
     }
 }

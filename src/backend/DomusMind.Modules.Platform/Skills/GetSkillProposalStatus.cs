@@ -16,6 +16,7 @@ internal static class GetSkillProposalStatus
     private static readonly string[] Outcomes =
     [
         SkillWorkOutcomes.Waiting, SkillWorkOutcomes.Activated, SkillWorkOutcomes.Rejected, SkillWorkOutcomes.Unverified,
+        SkillWorkOutcomes.Applied, SkillWorkOutcomes.Checked, SkillWorkOutcomes.RolledBack,
     ];
 
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
@@ -37,7 +38,7 @@ internal static class GetSkillProposalStatus
             if (!operators.IsOperator(user)) return CallResult<ProposalStatus>.Failed(CallStatus.Forbidden);
 
             var item = await queue.GetAsync(new WorkItemId(query.Id), cancellationToken);
-            if (item?.Kind != SkillWorkKinds.Proposal) return CallResult<ProposalStatus>.Failed(CallStatus.NotFound);
+            if (item is null || !SkillWorkKinds.Is(item.Kind)) return CallResult<ProposalStatus>.Failed(CallStatus.NotFound);
 
             var answer = AgentRequestPayload.AnswerOf(item.Outcome);
             return CallResult<ProposalStatus>.Ok(new ProposalStatus(query.Id, item.Status,
