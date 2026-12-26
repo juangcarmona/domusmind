@@ -8,7 +8,7 @@ namespace DomusMind.Agents.Host.Skills;
 internal sealed record CaseJudge(string Kind, string? Value);
 
 /// <summary>A named case: a scripted input and the properties its reply must have. Cases hold no household data.</summary>
-internal sealed record SkillCase(string Id, string Skill, string Input, IReadOnlyList<CaseJudge> Judges);
+internal sealed record SkillCase(string Id, string Skill, string Input, IReadOnlyList<CaseJudge> Judges, bool PostActivationOnly);
 
 internal static class JudgeKinds
 {
@@ -118,7 +118,9 @@ internal sealed class SkillCaseLoader(IOptions<AgentsHostOptions> options)
             judges.Add(new CaseJudge(kind, value));
         }
 
-        return new SkillCase(id, skill, input, judges);
+        var phase = Scalar(map, "phase");
+        if (phase is not (null or "post_activation")) throw new SkillCaseException("Unknown case phase.");
+        return new SkillCase(id, skill, input, judges, PostActivationOnly: phase is not null);
     }
 
     private static string? Scalar(YamlMappingNode map, string key) =>

@@ -37,7 +37,8 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (await grants.GrantForAsync(rootId, member, cancellationToken) is not { } grant)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 
-        var tools = agent.Tools.Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
+        var improvement = AgentRequestPayload.IsSkillImprovement(item.Payload);
+        var tools = RequestGrants.ToolsFor(agent, improvement).Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, subject.Generation, rootId, agent.Name, member, grant, tools));
     }
 

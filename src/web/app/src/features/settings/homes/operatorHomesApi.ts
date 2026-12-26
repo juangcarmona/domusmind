@@ -1,0 +1,29 @@
+import { request } from "../../../api/request";
+
+export type OperatorHome = {
+  id: string;
+  homeId: string;
+  name: string;
+  configured: boolean;
+  enabled: boolean;
+  assignedFamilyId: string | null;
+  revision: number;
+  readState: { authorized: boolean; verified: boolean; observedDefinitionHash: string | null; reviewedDefinitionHash: string | null };
+};
+
+const base = "/api/operation/homes";
+const update = <T>(id: string, route: string, body: unknown, method = "PUT") =>
+  request<T>(`${base}/${encodeURIComponent(id)}/${route}`, { method, body: JSON.stringify(body) });
+
+export const operatorHomesApi = {
+  list: (signal: AbortSignal) => request<OperatorHome[]>(base, { signal }),
+  register: (connectionId: string, homeId: string, name: string) =>
+    request<{ id: string }>(base, { method: "POST", body: JSON.stringify({ connectionId, homeId, name }) }),
+  review: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
+    update<void>(id, "read-state/review", { observedDefinitionHash, expectedRevision }),
+  verify: (id: string, entityId: string, expectedRevision: number) =>
+    update<{ verified: boolean }>(id, "read-state/verify", { entityId, expectedRevision }, "POST"),
+  assign: (id: string, familyId: string) => update<void>(id, "assignment", { familyId }),
+  enable: (id: string, enabled: boolean, expectedRevision: number) =>
+    update<void>(id, "enabled", { enabled, expectedRevision }),
+};

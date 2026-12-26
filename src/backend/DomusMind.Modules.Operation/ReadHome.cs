@@ -31,7 +31,10 @@ internal static class ReadHome
                 // A tool that is not granted is refused with an empty 403, whether or not the tool exists.
                 if (!principal.MayUse(ToolNames.ReadHome)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                return Results.Ok(await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home), cancellationToken));
+                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home), cancellationToken);
+                return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
+                    ? Results.Ok(reading)
+                    : Results.Conflict();
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")

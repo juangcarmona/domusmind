@@ -23,13 +23,14 @@ public sealed record WorkItemDto(
     DateTimeOffset DeadlineAt);
 
 /// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
-public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools);
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools, IReadOnlyList<string>? EvaluationTools = null);
 
 /// <summary>Names of the typed tools an agent may be given (ADR-0028). The core decides which of them a claim may use.</summary>
 public static class ToolNames
 {
     public const string SearchKnowledge = "search_knowledge";
     public const string AskSpecialist = "ask_specialist";
+    public const string ProposeSkillVersion = "propose_skill_version";
     public const string ReadSpecialistResult = "read_specialist_result";
 
     /// <summary>Reads and requests changes on the operator's nodes (Operation, BR-MACHINE-CHANGES). No catalogue agent holds it yet, so the Operation agent group refuses every caller.</summary>
@@ -72,7 +73,7 @@ public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 public sealed record AnsweredBy(string Endpoint, string Kind);
 
 /// <summary>The answer text. Who answered is not part of it: the core reads that from its own record of the model calls.</summary>
-public sealed record CompleteWorkRequest(string Answer);
+public sealed record CompleteWorkRequest(string Answer, SkillReviewEvidence? SkillReview = null);
 
 /// <summary>Reports a failed run. <paramref name="Code"/> is one of <see cref="AgentOutcomeCodes"/>.</summary>
 public sealed record FailWorkRequest(string Code, bool Retryable);

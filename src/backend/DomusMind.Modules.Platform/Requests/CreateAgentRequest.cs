@@ -3,7 +3,9 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +30,7 @@ internal static class CreateAgentRequest
         routes.MapPost("/api/agent-requests", async (
                 NewAgentRequest body, [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
-                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent), cancellationToken);
+                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent, body.SkillImprovement), cancellationToken);
                 return result.ToHttp(accepted => Results.Accepted($"/api/agent-requests/{accepted.Id}", accepted));
             })
             .RequireAuthorization()
@@ -38,7 +40,7 @@ internal static class CreateAgentRequest
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null) : ICommand<CallResult<AcceptedAgentRequest>>;
+    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null, bool SkillImprovement = false) : ICommand<CallResult<AcceptedAgentRequest>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -57,6 +59,7 @@ internal static class CreateAgentRequest
     internal sealed class Handler(
         ICurrentUser currentUser,
         IUserFamilyAccessReader households,
+        IPlatformOperators operators,
         WorkQueue queue,
         TimeProvider clock,
         IOptions<WorkQueueOptions> options) : ICommandHandler<Command, CallResult<AcceptedAgentRequest>>
@@ -68,19 +71,24 @@ internal static class CreateAgentRequest
             if (await households.GetFamilyIdForUserAsync(member, cancellationToken) is not { } household)
                 return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
+            if (command.SkillImprovement && !operators.IsOperator(member))
+                return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
+
             var settings = options.Value;
             var agent = command.Agent ?? AgentRequestPayload.DefaultAgent;
-            var id = await queue.EnqueueAsync(
+            var id = await queue.EnqueueFamilyRequestAsync(household,
                 new EnqueueRequest(
                     AgentRequestPayload.Kind,
                     agent,
-                    AgentRequestPayload.Create(command.Text, member, household),
+                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement),
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,
-                    Routing: ModelRouting.Decide(agent)),
+                    Routing: command.SkillImprovement ? WorkRouting.LocalOnly : ModelRouting.Decide(agent)),
                 cancellationToken);
-            return CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(id.Value, AgentRequestStatuses.Queued));
+            return id is { } item
+                ? CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(item.Value, AgentRequestStatuses.Queued))
+                : CallResult<AcceptedAgentRequest>.Failed(CallStatus.Conflict);
         }
 
         /// <summary>A client key is scoped to the member, so two members using the same key never meet. Without one, every call is new.</summary>
@@ -93,4 +101,4 @@ internal static class CreateAgentRequest
 internal sealed record AcceptedAgentRequest(Guid Id, string Status);
 
 /// <summary>The POST body of a household request.</summary>
-internal sealed record NewAgentRequest(string Text, string? Agent = null);
+internal sealed record NewAgentRequest(string Text, string? Agent = null, bool SkillImprovement = false);

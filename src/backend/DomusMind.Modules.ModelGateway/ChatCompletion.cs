@@ -86,13 +86,15 @@ internal static class ChatCompletion
 
             var result = await upstream.CompleteAsync(endpoint, command.Body, cancellationToken);
             await calls.RecordTokensAsync(subject.ItemId, (result.PromptTokens ?? 0) + (result.CompletionTokens ?? 0), CancellationToken.None);
-            if (result.Outcome == UpstreamOutcome.Answered)
-            {
-                await RecordAsync(subject, endpoint, model, ModelCallStatuses.Ok, result, started, cancellationToken);
-                return GatewayResult.Answer(result.Body!, endpoint);
-            }
+            var answered = result.Outcome == UpstreamOutcome.Answered;
+            var status = answered ? ModelCallStatuses.Ok : ModelCallStatuses.ModelUnavailable;
+            await RecordAsync(subject, endpoint, model, status, result, started, cancellationToken);
 
-            await RecordAsync(subject, endpoint, model, ModelCallStatuses.ModelUnavailable, result, started, cancellationToken);
+            // The upstream call may have finished after the requester revoked its lease.
+            if (!await leases.IsCurrentAsync(subject.ItemId, subject.Generation, cancellationToken))
+                return GatewayResult.StaleLease();
+            if (answered) return GatewayResult.Answer(result.Body!, endpoint);
+
             return result.Outcome == UpstreamOutcome.TimedOut
                 ? GatewayResult.Unavailable(StatusCodes.Status504GatewayTimeout, "The model endpoint did not answer in time.")
                 : GatewayResult.Unavailable(StatusCodes.Status502BadGateway, "The model endpoint refused or failed the call.");

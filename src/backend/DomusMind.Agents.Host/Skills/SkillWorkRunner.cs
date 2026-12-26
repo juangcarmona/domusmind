@@ -1,5 +1,6 @@
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
+using DomusMind.Agents.Host.Core;
 using DomusMind.Agents.Host.Running;
 
 namespace DomusMind.Agents.Host.Skills;
@@ -8,7 +9,7 @@ namespace DomusMind.Agents.Host.Skills;
 /// Runs one claimed skill work item: reads its input, applies it through <see cref="SkillWork"/> and completes with the outcome word.
 /// It never calls a model for the household and never logs the input, which holds skill text.
 /// </summary>
-internal sealed class SkillWorkRunner(SkillWork work)
+internal sealed class SkillWorkRunner(SkillWork work, CoreVerifierModelFactory? modelFactory = null)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -18,8 +19,11 @@ internal sealed class SkillWorkRunner(SkillWork work)
         {
             var input = JsonSerializer.Deserialize<SkillWorkInput>(claim.Item.Input, Json);
             if (input is null) return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
-            var outcome = await work.HandleAsync(claim.Item.Kind, input, claim.WorkToken, claim.Item.Id, cancellationToken);
-            return new RunOutcome.Completed(outcome, 0, 0);
+            using var model = modelFactory?.Create(claim);
+            SkillReviewEvidence? review = null;
+            var outcome = await work.HandleAsync(claim.Item.Kind, input, claim.WorkToken, claim.Item.Id, cancellationToken, model,
+                recordReview: evidence => review = evidence);
+            return new RunOutcome.Completed(outcome, 0, 0, review);
         }
         catch (JsonException)
         {

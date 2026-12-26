@@ -26,7 +26,7 @@ internal static class ListHomes
 
     internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, string? Reason);
 
-    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, IReadOnlyList<EntityModel> Entities);
+    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities);
 
     internal sealed record Response(DisclosureModel Disclosure, IReadOnlyList<HomeModel> Homes);
 
@@ -39,7 +39,7 @@ internal static class ListHomes
 
             var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
                 .Where(x => x.AssignedFamilyId == query.FamilyId).OrderBy(x => x.Name).ToListAsync(cancellationToken);
-            var homes = connections.Select(c => new HomeModel(c.Id, c.Name, c.OpenedToFamily, [.. c.Coverage.Join(c.Entities, k => k.EntityId, e => e.EntityId,
+            var homes = connections.Select(c => new HomeModel(c.Id, c.Name, c.OpenedToFamily, c.Revision, [.. c.Coverage.Join(c.Entities, k => k.EntityId, e => e.EntityId,
                 (k, e) => new EntityModel(e.EntityId, e.Room, e.Kind, e.Classified, e.Restricted, e.IsSecurity, k.Readable, k.Reason))])).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
         }

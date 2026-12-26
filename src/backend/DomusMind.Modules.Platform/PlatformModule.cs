@@ -65,11 +65,14 @@ public static class PlatformModule
         ReadChildResult.MapEndpoint(routes);
         MapTriggerEndpoints(routes);
         ProposeSkillVersion.MapEndpoint(routes);
+        ProposeOperatorSkillVersion.MapEndpoint(routes);
+        GetSkillProposalStatus.MapEndpoint(routes);
         WriteOperatorNotice.MapEndpoint(routes);
         DecideSkillVersion.MapEndpoint(routes);
         RollbackSkillVersion.MapEndpoint(routes);
         SetAutoActivation.MapEndpoint(routes);
         ListOperatorNotices.MapEndpoint(routes);
+        GetSkillVersionReview.MapEndpoint(routes);
         return routes;
     }
 
@@ -136,6 +139,7 @@ public static class PlatformModule
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
+        services.AddScoped<ICommandHandler<SetHouseholdAgentAvailability.Command, CallResult<bool>>, SetHouseholdAgentAvailability.Handler>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();
@@ -160,6 +164,9 @@ public static class PlatformModule
         services.TryAddSingleton<IPlatformOperators, ConfiguredPlatformOperators>();
         services.AddScoped<PlatformSettings>();
         services.AddScoped<OperatorNotices>();
+        services.AddScoped<ICommandHandler<ProposeOperatorSkillVersion.Submit, CallResult<ProposedSkillResponse>>, ProposeOperatorSkillVersion.SubmitHandler>();
+        services.AddScoped<IValidator<ProposeOperatorSkillVersion.Submit>, ProposeOperatorSkillVersion.Validator>();
+        services.AddScoped<IQueryHandler<GetSkillProposalStatus.Query, CallResult<GetSkillProposalStatus.ProposalStatus>>, GetSkillProposalStatus.Handler>();
         services.AddScoped<ICommandHandler<ProposeSkillVersion.Command, CallResult<ProposedSkillResponse>>, ProposeSkillVersion.Handler>();
         services.AddScoped<IValidator<ProposeSkillVersion.Command>, ProposeSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<WriteOperatorNotice.Command, CallResult<bool>>, WriteOperatorNotice.Handler>();
@@ -170,6 +177,7 @@ public static class PlatformModule
         services.AddScoped<IValidator<RollbackSkillVersion.Command>, RollbackSkillVersion.Validator>();
         services.AddScoped<ICommandHandler<SetAutoActivation.Command, CallResult<bool>>, SetAutoActivation.Handler>();
         services.AddScoped<IQueryHandler<ListOperatorNotices.Query, CallResult<IReadOnlyList<OperatorNoticeResponse>>>, ListOperatorNotices.Handler>();
+        services.AddScoped<IQueryHandler<GetSkillVersionReview.Query, CallResult<SkillVersionReviewResponse>>, GetSkillVersionReview.Handler>();
     }
 
     private static void AddRequestHandlers(this IServiceCollection services)

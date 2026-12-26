@@ -4,6 +4,10 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Skills;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -51,14 +55,26 @@ internal static partial class WriteOperatorNotice
         }
     }
 
-    internal sealed class Handler(OperatorNotices notices) : ICommandHandler<Command, CallResult<bool>>
+    internal sealed class Handler(
+        OperatorNotices notices, PlatformDbContext db, WorkQueue queue, TimeProvider clock, IOptions<WorkQueueOptions> options) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!SkillWorkKinds.Is(command.Principal.Kind)) return CallResult<bool>.Failed(CallStatus.Forbidden);
 
             var notice = command.Notice;
+            var autoActivated = notice.Kind == OperatorNoticeKinds.SkillAutoActivated;
+            if (autoActivated && command.Principal.Kind != SkillWorkKinds.Proposal)
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            await using var transaction = autoActivated ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
             await notices.WriteAsync(notice.Kind, command.Principal.Agent, notice.VersionId, notice.Digest, notice.Reach, notice.Reasons, cancellationToken);
+            if (transaction is not null)
+            {
+                await SkillPostActivationChecks.EnqueueAsync(queue, options.Value, clock, command.Principal.Agent,
+                    notice.VersionId, notice.Digest, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
             return CallResult<bool>.Ok(true);
         }
     }

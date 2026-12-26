@@ -46,6 +46,8 @@ public static class OperationModule
             .RequireAuthenticatedUser()
             .RequireAssertion(context => context.User.HasClaim("roles", OperationPolicies.OperatorRole)
                                       || context.User.IsInRole(OperationPolicies.OperatorRole)));
+        services.AddOptions<OperationHomeOperatorOptions>().Bind(configuration.GetSection(OperationHomeOperatorOptions.Section));
+        services.AddOptions<AuthorizationOptions>().Configure<IOptions<OperationHomeOperatorOptions>>(OperationHomeOperatorPolicy.Configure);
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
 
@@ -71,11 +73,36 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<AssignHomeConnection.Command, Done>, AssignHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<OpenHome.Command, Done>, OpenHome.Handler>();
         services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();
+        services.AddScoped<HomeEntityChanges>();
+        services.AddScoped<HomeOperatorChanges>();
+        services.AddScoped<ICommandHandler<RegisterHomeConnection.Command, Done>, RegisterHomeConnection.Handler>();
+        services.AddScoped<IQueryHandler<ListOperatorHomeConnections.Query, IReadOnlyList<ListOperatorHomeConnections.HomeModel>>, ListOperatorHomeConnections.Handler>();
+        services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
+        services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
+        services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
+        services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
+        services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
         services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
         services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
         services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
         services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
+        services.AddOptions<HomeAssistantReadOptions>().Bind(configuration.GetSection(HomeAssistantReadOptions.Section));
+        services.AddSingleton<HomeAssistantPrivateMeterFactory>();
+        services.AddHttpClient(HomeAssistantReadTransport.ClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(10);
+            client.MaxResponseContentBufferSize = 128 * 1024;
+        }).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            UseProxy = false,
+            ActivityHeadersPropagator = null,
+            MeterFactory = provider.GetRequiredService<HomeAssistantPrivateMeterFactory>(),
+        });
+        services.AddSingleton<HomeAssistantReadTransport>();
+        services.TryAddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.AddHomeConversations();
         if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
         {
@@ -89,7 +116,7 @@ public static class OperationModule
 
     /// <summary>
     /// Registers the public port conversations use to read homes. The household facts it needs come from the core's
-    /// <c>IHomeMembers</c>. Until a real Home Assistant transport exists the default adapter never answers, so every read is unknown.
+    /// <c>IHomeMembers</c>. The standalone port has no transport unless the host supplies one.
     /// </summary>
     public static IServiceCollection AddHomeConversations(this IServiceCollection services)
     {
@@ -132,7 +159,15 @@ public static class OperationModule
         ListNodes.MapEndpoint(operatorGroup);
         ListCapabilities.MapEndpoint(operatorGroup);
         ConfirmChange.MapEndpoint(operatorGroup);
-        AssignHomeConnection.MapEndpoint(operatorGroup);
+        var homeOperatorGroup = routes.MapGroup("/api/operation")
+            .RequireAuthorization(OperationHomeOperatorPolicy.Name)
+            .WithTags("Operation");
+        AssignHomeConnection.MapEndpoint(homeOperatorGroup);
+        RegisterHomeConnection.MapEndpoint(homeOperatorGroup);
+        ListOperatorHomeConnections.MapEndpoint(homeOperatorGroup);
+        ReviewHomeReadState.MapEndpoint(homeOperatorGroup);
+        VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
+        EnableHomeConnection.MapEndpoint(homeOperatorGroup);
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
         var agentGroup = routes.MapGroup("/api/agent/operation")
@@ -158,6 +193,8 @@ public static class OperationModule
         ListHomes.MapEndpoint(homes);
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
+        ClassifyHomeEntity.MapEndpoint(homes);
+        RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
         OfferHomeAction.MapAgentEndpoint(routes);
         HomeActionOffers.MapEndpoints(routes);

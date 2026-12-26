@@ -108,7 +108,9 @@ internal sealed class HomeAssistantConnection
     {
         if (string.IsNullOrWhiteSpace(entityId) || entityId.Length > 255) throw new ArgumentException("A bounded entity identity is required.", nameof(entityId));
     }
-    public bool CanUse(string key) => Configured && Enabled && operations.Any(x => x.Key == key && x.CanUse);
+    public bool CanUse(string key, string? transportDefinition = null) => Configured && Enabled
+        && operations.Any(x => x.Key == key && x.CanUse
+            && (transportDefinition is null || x.ObservedDefinitionHash == transportDefinition));
     private HomeAssistantOperation GetOrCreate(string key)
     {
         if (string.IsNullOrWhiteSpace(key)) throw new ArgumentException("Operation key is required.", nameof(key));

@@ -19,6 +19,7 @@ internal enum DelegationOutcome
     Existing,
     BudgetExhausted,
     RootNotLive,
+    AgentUnavailable,
 }
 
 internal sealed record DelegationResult(DelegationOutcome Outcome, Guid? ChildId = null);

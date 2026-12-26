@@ -8,6 +8,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   const createdAtUtc = "2026-12-22T09:00:00Z";
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "synthetic-browser-test"));
   let retried = false;
+  let confirmed = false;
   let automationState = "enabled";
   const replies: Record<string, unknown> = {
     "/api/agents": [
@@ -57,6 +58,19 @@ test("Agents, automations and private requests are reachable on desktop and mobi
       } });
       return;
     }
+    if (path === "/api/home/action-offers/") {
+      await route.fulfill({ json: confirmed ? [] : [{
+        code: "0123456789abcdef", description: "Turn off the study light", expiresAt: "2030-01-01T10:00:00Z",
+      }] });
+      return;
+    }
+    if (path === "/api/home/action-offers/0123456789abcdef/confirm") {
+      expect(route.request().method()).toBe("POST");
+      expect(confirmed).toBe(false);
+      confirmed = true;
+      await route.fulfill({ json: { status: "ResultUnknown", reportedValue: null, reportedAt: null } });
+      return;
+    }
     if (path === "/api/platform/triggers/") {
       await route.fulfill({ json: [{ id: "summary", job: "source-change-summary", state: automationState, atLocal: "07:00", timeZoneId: "Europe/Madrid" }] });
       return;
@@ -98,6 +112,14 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByText("Agent activity", { exact: true }).click();
   await expect(page.getByText("Delegated to Beaver")).toBeVisible();
   await expect(page.getByText("Searched authorized documents and retrieved passages")).toBeVisible();
+
+  await expect(page.getByText("Turn off the study light")).toBeVisible();
+  expect(confirmed).toBe(false);
+  await page.getByRole("button", { name: "Review confirmation" }).click();
+  expect(confirmed).toBe(false);
+  await page.getByRole("button", { name: "Confirm action" }).click();
+  await expect(page.getByText("Sent once. The result is unknown.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirm action" })).toHaveCount(0);
 
   await desktop.getByRole("link", { name: "Agents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();

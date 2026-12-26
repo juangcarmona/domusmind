@@ -55,9 +55,13 @@ internal static class SearchKnowledge
 
                 // Passages are document content: from now on every call of the request is local only (ADR-0028 decision 4).
                 // The mark is a write, so it lives in this route and not in the query handler (ADR-0001).
-                if (result.Passages.Count > 0)
-                    await modelCalls.MarkDocumentDerivedAsync(principal.ItemId, principal.Generation, cancellationToken);
-                return Answer(result);
+                if (result.Passages.Count > 0
+                    && !await modelCalls.MarkDocumentDerivedAsync(principal.ItemId, principal.Generation, cancellationToken))
+                    return Results.Conflict();
+
+                return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
+                    ? Answer(result)
+                    : Results.Conflict();
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")

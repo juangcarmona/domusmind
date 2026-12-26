@@ -36,7 +36,9 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
 
         var platformPaths = swagger.Paths.Keys.Where(p => p.StartsWith("/api/platform/", StringComparison.Ordinal) && !p.StartsWith("/api/platform/triggers", StringComparison.Ordinal)).ToArray();
         platformPaths.Should().BeEquivalentTo(
-            "/api/platform/skill-versions/{versionId}/decision", "/api/platform/skills/{skill}/rollback", "/api/platform/skill-activation", "/api/platform/operator-notices");
+            "/api/platform/skill-versions/{versionId}/decision", "/api/platform/skills/{skill}/rollback", "/api/platform/skill-activation",
+            "/api/platform/operator-notices", "/api/platform/skills/{skill}/proposals", "/api/platform/skill-proposals/{id}",
+            "/api/platform/skill-versions/{versionId}/review");
         var proposal = swagger.Components.Schemas["ProposeSkillVersionRequest"];
         proposal.Properties.Keys.Should().BeEquivalentTo("format", "content", "summary");
     }

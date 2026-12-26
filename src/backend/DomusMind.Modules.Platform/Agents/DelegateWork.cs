@@ -81,6 +81,8 @@ internal static partial class DelegateWork
             {
                 case DelegationOutcome.RootNotLive:
                     return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Conflict);
+                case DelegationOutcome.AgentUnavailable:
+                    return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Forbidden);
                 case DelegationOutcome.BudgetExhausted:
                     return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Exhausted);
             }

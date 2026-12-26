@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import owl from "../../agents/portraits/owl.svg";
 import beaver from "../../agents/portraits/beaver.svg";
 import { listFamilyAgents, type FamilyAgent } from "../../agents/agentsApi";
+import { HomeActionOffers } from "../homes/HomeActionOffers";
 import { AgentActivity } from "./AgentActivity";
 import { agentRequestsApi, isPending, type AgentRequest, type RequestStatus } from "./agentRequestsApi";
 
@@ -21,6 +22,7 @@ export function AgentRequestPanel() {
   const [question, setQuestion] = useState("");
   const [submittedText, setSubmittedText] = useState("");
   const messages = useRef<HTMLDivElement>(null);
+  const [responseRevision, setResponseRevision] = useState(0);
   const [result, setResult] = useState<AgentRequest>();
   const [sending, setSending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -49,6 +51,7 @@ export function AgentRequestPanel() {
         setResult(response);
         setConnectionLost(false);
         if (isPending(response.status)) timer = setTimeout(() => { void read(id); }, 1500);
+        else setResponseRevision(value => value + 1);
       } catch {
         if (!controller.signal.aborted) setConnectionLost(true);
       }
@@ -122,6 +125,7 @@ export function AgentRequestPanel() {
           </button>
         </div>}
       </div>}
+      <HomeActionOffers responseRevision={responseRevision} />
       {connectionLost && <div className="chats-alert" role="alert">
         {t("connectionLost")} <button type="button" onClick={() => setPollAttempt(value => value + 1)}>{t("refresh")}</button>
       </div>}

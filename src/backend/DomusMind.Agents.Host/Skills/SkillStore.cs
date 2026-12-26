@@ -43,6 +43,16 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? null : ToView(row);
     }
 
+    public async Task<bool> WasTransitionAppliedByWorkAsync(
+        Guid versionId, Guid itemId, string from, string to, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        return await db.SkillEvents.AsNoTracking().AnyAsync(
+            e => e.VersionId == versionId && e.ResultId == itemId && e.FromState == from && e.ToState == to,
+            cancellationToken);
+    }
+
     /// <summary>The latest earlier version that was once active and is now retired: the one a post-activation check compares with, or null.</summary>
     public async Task<SkillVersionView?> GetPreviousRetiredAsync(string skill, int beforeNumber, CancellationToken cancellationToken = default)
     {
@@ -108,7 +118,7 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
     /// version cannot both apply.
     /// </summary>
     public async Task<SkillVersionView> TransitionAsync(
-        Guid versionId, string expectedSha256, string to, Actor actor, Guid? requireActiveVersionId = null, CancellationToken cancellationToken = default)
+        Guid versionId, string expectedSha256, string to, Actor actor, Guid? requireActiveVersionId = null, CancellationToken cancellationToken = default, Guid? resultId = null)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
@@ -129,13 +139,17 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         if (to == SkillStates.Active && skill.ActiveVersionId is { } currentId && await db.SkillVersions.SingleAsync(v => v.Id == currentId, cancellationToken) is { } current)
         {
             current.State = SkillStates.Retired;
-            db.SkillEvents.Add(NewEvent(current, SkillStates.Active, SkillStates.Retired, actor));
+            var retired = NewEvent(current, SkillStates.Active, SkillStates.Retired, actor);
+            retired.ResultId = resultId;
+            db.SkillEvents.Add(retired);
             await db.SaveChangesAsync(cancellationToken);
         }
 
         var from = version.State;
         version.State = to;
-        db.SkillEvents.Add(NewEvent(version, from, to, actor));
+        var move = NewEvent(version, from, to, actor);
+        move.ResultId = resultId;
+        db.SkillEvents.Add(move);
         if (to == SkillStates.Active) skill.ActiveVersionId = version.Id;
         else if (from == SkillStates.Active) skill.ActiveVersionId = null;
         await db.SaveChangesAsync(cancellationToken);

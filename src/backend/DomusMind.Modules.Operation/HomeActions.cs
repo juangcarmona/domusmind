@@ -57,11 +57,13 @@ internal sealed partial class HomeActions(
             .Where(x => x.AssignedFamilyId == asker.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == asker.FamilyId).ToListAsync(cancellationToken);
         var matches = connections
             .Where(c => request.Home is null || string.Equals(c.Name, request.Home, StringComparison.OrdinalIgnoreCase))
-            .Where(c => c.CanUse("read-state") && c.CanUse("call-service"))
+            .Where(c => c.CanUse("read-state", reading.RequiredDefinition))
             .SelectMany(c => c.Entities
                 .Where(e => e.Present && e.Classified && !e.Restricted
                     && string.Equals(e.Room, request.Room, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(e.Kind, request.Kind, StringComparison.OrdinalIgnoreCase))
+                .Where(e => sending.OperationFor(e.EntityId, request.Verb) is { } operation
+                    && c.CanUse(operation.Key, operation.Definition))
                 .Select(e => (Connection: c, Entity: e))).ToArray();
         if (matches.Length > 1) return new(HomeOfferStatus.Ambiguous);
         if (matches.Length == 0) return new(HomeOfferStatus.NotAvailable);
@@ -123,6 +125,8 @@ internal sealed partial class HomeActions(
         try { before = await reading.ReadAsync(record.ConnectionId, record.EntityId, cancellationToken); }
         catch (HttpRequestException) { return new(HomeConfirmStatus.NotSent, record.Description); }
         catch (TimeoutException) { return new(HomeConfirmStatus.NotSent, record.Description); }
+        if (before is null || before.Source != record.EntityId || before.ObservedAt > time.GetUtcNow())
+            return new(HomeConfirmStatus.NotSent, record.Description);
 
         record.Claim(time.GetUtcNow());
         try { await db.SaveChangesAsync(cancellationToken); }
@@ -147,19 +151,30 @@ internal sealed partial class HomeActions(
             return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
         }
 
-        var alreadyExpected = before is not null && Same(before.Value, expected);
+        var alreadyExpected = Same(before.Value, expected);
         HomeObservation? last = null;
         for (var attempt = 0; attempt < Math.Max(1, options.Value.ReportAttempts); attempt++)
         {
             if (attempt > 0 && options.Value.ReportInterval > TimeSpan.Zero)
                 await Task.Delay(options.Value.ReportInterval, time, CancellationToken.None);
-            try { last = await reading.ReadAsync(record.ConnectionId, record.EntityId, CancellationToken.None); }
+            if (!await StillAllowedAsync(asker, record, CancellationToken.None))
+                return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
+            HomeObservation? report;
+            try { report = await reading.ReadAsync(record.ConnectionId, record.EntityId, CancellationToken.None); }
             catch (Exception) { continue; }
+
+            if (report is null || report.Source != record.EntityId || report.ObservedAt > time.GetUtcNow())
+                continue;
+            if (!await StillAllowedAsync(asker, record, CancellationToken.None))
+                return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
+            last = report;
             // A report counts when the device says it is in the expected state after the command was sent.
-            if (last is not null && last.Source == record.EntityId && Same(last.Value, expected) && (last.ObservedAt >= sentAt || alreadyExpected))
-                return await Finish(db, record, HomeActionRecord.Done, last, HomeConfirmStatus.Done);
+            if (Same(report.Value, expected) && (report.ObservedAt >= sentAt || alreadyExpected))
+                return await Finish(db, record, HomeActionRecord.Done, report, HomeConfirmStatus.Done);
         }
 
+        if (last is not null && !await StillAllowedAsync(asker, record, CancellationToken.None))
+            last = null;
         return await Finish(db, record, HomeActionRecord.Unknown, last, HomeConfirmStatus.ResultUnknown);
     }
 
@@ -199,7 +214,9 @@ internal sealed partial class HomeActions(
         var connection = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
             .SingleOrDefaultAsync(x => x.Id == record.ConnectionId, cancellationToken);
         if (connection is null || connection.AssignedFamilyId != asker.FamilyId || !connection.OpenedToFamily || connection.OpenedFamilyId != asker.FamilyId
-            || !connection.CanUse("read-state") || !connection.CanUse("call-service")) return false;
+            || !connection.CanUse("read-state", reading.RequiredDefinition)
+            || sending.OperationFor(record.EntityId, Enum.Parse<HomeActionVerb>(record.Verb)) is not { } operation
+            || !connection.CanUse(operation.Key, operation.Definition)) return false;
         var entity = connection.Entities.SingleOrDefault(x => x.EntityId == record.EntityId);
         if (entity is null || !entity.Present || !entity.Classified || entity.Restricted) return false;
         return !entity.IsSecurity || asker.Channel == HomeChannel.WebChats && member.IsAdult;

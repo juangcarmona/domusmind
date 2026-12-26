@@ -90,6 +90,15 @@ public static class OperatorNoticeKinds
 /// </summary>
 public sealed record OperatorNoticeRequest(string Kind, Guid VersionId, string Digest, string Reach, IReadOnlyList<string> Reasons);
 
+/// <summary>Deterministic case verdicts. No scenario input or model response crosses this boundary.</summary>
+public sealed record SkillReviewCase(
+    string Id, bool ActivePassed, bool ProposedPassed, IReadOnlyList<string> ActiveFailures, IReadOnlyList<string> ProposedFailures);
+
+/// <summary>The verifier's review of the exact proposal revision, reported only on completion of the proposal work.</summary>
+public sealed record SkillReviewEvidence(
+    Guid VersionId, string Digest, string VerifierVersion, string ActiveDigest, string Reach, IReadOnlyList<string> Reasons,
+    bool AllPass, bool NoWorse, IReadOnlyList<SkillReviewCase> Cases);
+
 /// <summary>Outcome words of a skill work item, completed as the answer. The host reports the outcome; the core never reads them as authority.</summary>
 public static class SkillWorkOutcomes
 {

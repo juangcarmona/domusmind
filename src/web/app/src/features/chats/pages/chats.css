@@ -200,3 +200,18 @@
 .chat-activity ol { padding-inline-start: 1.2rem; }
 .chat-activity li + li { margin-block-start: .5rem; }
 .chat-activity li p { margin: .25rem 0 0; overflow-wrap: anywhere; }
+
+.chat-home-offers {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  padding: .75rem;
+  margin: .75rem;
+}
+
+.chat-home-offers h3, .chat-home-offers p { margin: 0 0 .375rem; }
+.chat-home-offers article + article { border-block-start: 1px solid var(--border); margin-top: .75rem; padding-top: .75rem; }
+.chat-home-offers time { font-size: .875rem; color: var(--color-text-muted); }
+.chat-home-offers article > div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.chat-home-offers button { background: var(--primary); }

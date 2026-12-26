@@ -100,6 +100,7 @@ services:
       Models__Endpoints__0__Kind: ${MODEL_ENDPOINT_KIND:-Local}
       Models__Endpoints__0__Models__0: ${MODEL_CHAT_MODEL:-llama3.2:3b}
       Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+      Models__Endpoints__0__Models__2: ${AGENTS_VERIFIER_MODEL:-}
       Models__ChatModel: ${MODEL_CHAT_MODEL:-}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
@@ -158,6 +159,7 @@ services:
       Core__ClientId: agents-host
       Core__ClientSecret: ${AGENTS_CLIENT_SECRET}
       Agents__Model: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+      Agents__VerifierModel: ${AGENTS_VERIFIER_MODEL:-}
     networks:
       default:
         # A fixed address: the core trusts forwarded headers from this address, not from the whole network.

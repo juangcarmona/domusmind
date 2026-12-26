@@ -38,6 +38,18 @@ internal static class ToolSet
         {
             switch (name)
             {
+                case ToolNames.ProposeSkillVersion:
+                    tools.Add(AIFunctionFactory.Create(
+                        async ([Description("Complete replacement instructions in markdown.")] string content,
+                            [Description("What changes and why.")] string summary, CancellationToken cancellationToken) =>
+                        {
+                            var response = Live(await core.ProposeSkillAsync(claim.WorkToken, claim.Item.Id, claim.Item.Agent,
+                                new ProposeSkillVersionRequest(SkillFormatNames.Markdown, content, summary), cancellationToken), state);
+                            return Refusal(response) ?? "Proposal queued for independent verification. It has not been activated.";
+                        },
+                        ToolNames.ProposeSkillVersion,
+                        "Submit one version of your own skill for independent verification. Submitting does not activate it."));
+                    break;
                 case ToolNames.SearchKnowledge:
                     tools.Add(AIFunctionFactory.Create(
                         async ([Description("Words to look for in the household's papers.")] string query, CancellationToken cancellationToken) =>

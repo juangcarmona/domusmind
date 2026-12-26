@@ -1,0 +1,188 @@
+import { expect, test } from "@playwright/test";
+
+test("a household manager opens, classifies, restricts and closes one home", async ({ page }) => {
+  const familyId = "11111111-1111-4111-8111-111111111111";
+  const userId = "22222222-2222-4222-8222-222222222222";
+  const homeId = "33333333-3333-4333-8333-333333333333";
+  const otherId = "44444444-4444-4444-8444-444444444444";
+  const path = `/api/families/${familyId}/homes`;
+  const deviceId = "sensor.study_temperature";
+  let revision = 2;
+  const disclosureRevision = "first";
+  let updateWasStale = false;
+  const device = {
+    entityId: deviceId, room: "", kind: "", classified: false, restricted: false, securityDevice: false,
+    readable: false, reason: "Unclassified",
+  };
+  const home = { id: homeId, name: "Main home", openedToFamily: false, entities: [device], revision };
+  const otherHome = { id: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
+
+  await page.addInitScript(() => localStorage.setItem("dm_access_token", "homes-browser-fixture"));
+  const replies: Record<string, unknown> = {
+    "/api/session/mode": { mode: "local-jwt" },
+    "/api/setup/status": { isInitialized: true },
+    "/api/auth/me": { userId, email: "fixture@example.test" },
+    "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
+    [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Manager", isCurrentUser: true, isManager: true, role: "Adult" }],
+  };
+  await page.route(url => url.pathname.startsWith("/api/"), async route => {
+    const url = new URL(route.request().url()).pathname;
+    if (url === "/api/operation/homes") { await route.fulfill({ status: 403 }); return; }
+    const method = route.request().method();
+    if (url === path + "/" && method === "GET") {
+      await route.fulfill({ json: {
+        disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
+        homes: [{ ...home, revision }, otherHome],
+      } });
+      return;
+    }
+    if (url === `${path}/${homeId}/open` && method === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ disclosureRevision });
+      home.openedToFamily = true;
+    } else if (url === `${path}/${homeId}/entities/${deviceId}/classification` && method === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ room: "Study", kind: "temperature", securityDevice: false, expectedRevision: revision });
+      if (!updateWasStale) {
+        updateWasStale = true;
+        revision++;
+        await route.fulfill({ status: 409, json: { code: "home_revision_changed" } });
+        return;
+      }
+      Object.assign(device, { room: "Study", kind: "temperature", classified: true, readable: true, reason: null });
+    } else if (url === `${path}/${homeId}/entities/${deviceId}/restriction` && method === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ restricted: true, expectedRevision: revision });
+      Object.assign(device, { restricted: true, readable: false, reason: "Restricted" });
+    } else if (url === `${path}/${homeId}/close` && method === "POST") {
+      home.openedToFamily = false;
+    } else {
+      const body = replies[url];
+      await route.fulfill(body === undefined ? { status: 404 } : { json: body });
+      return;
+    }
+    revision++;
+    await route.fulfill({ status: 204 });
+  });
+
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.goto("/settings?tab=homes");
+  await expect(page.getByRole("tab", { name: "Homes" })).toHaveAttribute("aria-selected", "true");
+  const main = page.getByRole("article", { name: "Main home" });
+  const second = page.getByRole("article", { name: "Second home" });
+  await main.getByRole("button", { name: "Open to the household" }).click();
+  await expect(main.getByText("Images and answers sent to Telegram stay there.")).toBeVisible();
+  await expect(main.getByRole("button", { name: "Confirm opening" })).toBeDisabled();
+  await main.getByRole("checkbox", { name: "I have read the access and privacy terms." }).check();
+  await main.getByRole("button", { name: "Confirm opening" }).click();
+  await expect(main.getByText("Open to the household", { exact: true })).toBeVisible();
+  await expect(second.getByText("Household access closed")).toBeVisible();
+
+  async function classify() {
+    await main.getByText(deviceId, { exact: true }).click();
+    await main.getByLabel("Room", { exact: true }).fill("Study");
+    await main.getByLabel("Type", { exact: true }).fill("temperature");
+    await main.getByRole("button", { name: "Save classification" }).click();
+  }
+  await classify();
+  await expect(main.getByRole("alert")).toHaveText("The home changed. Review the current settings and try again.");
+  await expect(main.getByLabel("Room", { exact: true })).toBeHidden();
+  await classify();
+  await expect(main.getByText("Readable", { exact: true })).toBeVisible();
+  await main.getByText(deviceId, { exact: true }).click();
+  await main.getByRole("button", { name: "Restrict", exact: true }).click();
+  await main.getByRole("button", { name: "Confirm restriction" }).click();
+  await expect(main.getByText("Restricted", { exact: true })).toBeVisible();
+
+  await main.getByRole("button", { name: "Close access" }).click();
+  await main.getByRole("button", { name: "Confirm closing" }).click();
+  await expect(main.getByText("Household access closed")).toBeVisible();
+  await expect(second.getByText("Household access closed")).toBeVisible();
+});
+
+test("the operator verifies a configured connection before giving the household access", async ({ page }) => {
+  const familyId = "11111111-1111-4111-8111-111111111111";
+  const userId = "22222222-2222-4222-8222-222222222222";
+  const id = "33333333-3333-4333-8333-333333333333";
+  const root = "/api/operation/homes";
+  const operations: string[] = [];
+  let registered = false;
+  const connection = {
+    id, homeId: "99999999-9999-4999-8999-999999999999", name: "Second home",
+    configured: true, enabled: false, assignedFamilyId: null as string | null, revision: 1,
+    readState: { authorized: false, verified: false, observedDefinitionHash: "home-assistant-rest-state-v1",
+      reviewedDefinitionHash: null as string | null },
+  };
+  await page.addInitScript(() => localStorage.setItem("dm_access_token", "homes-operator-fixture"));
+  const replies: Record<string, unknown> = {
+    "/api/session/mode": { mode: "local-jwt" },
+    "/api/setup/status": { isInitialized: true },
+    "/api/auth/me": { userId, email: "fixture@example.test" },
+    "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
+    [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Operator", isCurrentUser: true, isManager: true, role: "Adult" }],
+  };
+  await page.route(url => url.pathname.startsWith("/api/"), async route => {
+    const path = new URL(route.request().url()).pathname;
+    const method = route.request().method();
+    if (path === root && method === "GET") {
+      await route.fulfill({ json: registered ? [connection] : [] });
+      return;
+    }
+    if (path === `/api/families/${familyId}/homes/`) {
+      await route.fulfill({ json: {
+        disclosure: { revision: "current", statements: [] },
+        homes: connection.assignedFamilyId ? [{ ...connection, openedToFamily: false, entities: [] }] : [],
+      } });
+      return;
+    }
+    if (path === root && method === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ connectionId: id, homeId: expect.any(String), name: connection.name });
+      registered = true;
+      operations.push("register");
+      await route.fulfill({ status: 201, json: { id } });
+      return;
+    }
+    if (path.startsWith(`${root}/${id}/`)) {
+      const action = path.slice(root.length + id.length + 2);
+      const body = route.request().postDataJSON();
+      operations.push(action);
+      if (action === "read-state/review") {
+        expect(body).toEqual({ observedDefinitionHash: connection.readState.observedDefinitionHash, expectedRevision: connection.revision });
+        connection.readState.authorized = true;
+        connection.readState.reviewedDefinitionHash = connection.readState.observedDefinitionHash;
+      } else if (action === "read-state/verify") {
+        expect(body).toEqual({ entityId: "sensor.study_temperature", expectedRevision: connection.revision });
+        connection.readState.verified = true;
+      } else if (action === "enabled") {
+        expect(body).toEqual({ enabled: true, expectedRevision: connection.revision });
+        connection.enabled = true;
+      } else if (action === "assignment") {
+        expect(body).toEqual({ familyId });
+        connection.assignedFamilyId = familyId;
+      }
+      connection.revision++;
+      await route.fulfill(action === "read-state/verify" ? { json: { verified: true } } : { status: 204 });
+      return;
+    }
+    const body = replies[path];
+    await route.fulfill(body === undefined ? { status: 404 } : { json: body });
+  });
+
+  await page.goto("/settings?tab=homes");
+  await page.locator("summary").filter({ hasText: "Register a connection" }).click();
+  await page.getByLabel("Private deployment connection ID").fill(id);
+  await page.getByLabel("Home name").fill(connection.name);
+  await page.getByRole("button", { name: "Register a connection" }).click();
+  const operatorPanel = page.getByRole("region", { name: "Home Assistant connections" });
+  await operatorPanel.getByText(connection.name, { exact: true }).click();
+  await expect(operatorPanel.getByRole("button", { name: "Enable connection" })).toBeHidden();
+  await operatorPanel.getByRole("button", { name: "Review state reading" }).click();
+  await operatorPanel.getByRole("button", { name: "Authorize this state read" }).click();
+  await operatorPanel.getByLabel("Entity ID to verify").fill("sensor.study_temperature");
+  await operatorPanel.getByRole("button", { name: "Verify reading" }).click();
+  await operatorPanel.getByRole("button", { name: "Verify this entity" }).click();
+  await operatorPanel.getByRole("button", { name: "Enable connection" }).click();
+  await operatorPanel.getByRole("button", { name: "Confirm enabling" }).click();
+  await expect(operatorPanel.getByRole("button", { name: "Disable connection" })).toBeVisible();
+  await operatorPanel.getByRole("button", { name: "Assign to this household" }).click();
+  await operatorPanel.getByRole("button", { name: "Confirm assignment" }).click();
+  await expect(page.getByRole("article", { name: connection.name })).toBeVisible();
+  expect(operations).toEqual(["register", "read-state/review", "read-state/verify", "enabled", "assignment"]);
+});

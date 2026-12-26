@@ -34,7 +34,7 @@ internal sealed class PersistedHomeReadingService(
                 string.Equals(entity.Room, room, StringComparison.OrdinalIgnoreCase) &&
                 string.Equals(entity.Kind, kind, StringComparison.OrdinalIgnoreCase))
             .Select(entity => (Connection: connection, Entity: entity)))
-            .Where(match => match.Connection.CanUse("read-state")).ToArray();
+            .Where(match => match.Connection.CanUse("read-state", adapter.RequiredDefinition)).ToArray();
         var allowed = new List<(HomeAssistantConnection Connection, HomeAssistantEntity Entity)>();
         foreach (var match in matches)
             if (await grant.IsAllowedAsync(caller, match.Connection.HomeId, cancellationToken)) allowed.Add(match);
@@ -53,7 +53,7 @@ internal sealed class PersistedHomeReadingService(
         var entityCurrent = current?.Entities.Any(x => x.EntityId == selected.Entity.EntityId && x.Present && x.Classified && !x.Restricted &&
             x.Room == selected.Entity.Room && x.Kind == selected.Entity.Kind) == true;
         if (current is null || current.Revision != selected.Connection.Revision || current.AssignedFamilyId != caller.FamilyId || !current.OpenedToFamily || current.OpenedFamilyId != caller.FamilyId
-            || !current.CanUse("read-state") || !entityCurrent ||
+            || !current.CanUse("read-state", adapter.RequiredDefinition) || !entityCurrent ||
             !await grant.IsAllowedAsync(caller, current.HomeId, cancellationToken) || observation is null ||
             observation.Source != selected.Entity.EntityId || observation.ObservedAt > time.GetUtcNow())
             return new(HomeReadStatus.Unavailable);

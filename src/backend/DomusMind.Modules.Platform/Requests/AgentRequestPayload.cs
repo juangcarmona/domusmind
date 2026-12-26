@@ -12,8 +12,17 @@ internal static class AgentRequestPayload
     public const string Kind = "agent-request";
     public const string DefaultAgent = "owl";
 
-    public static string Create(string text, Guid requestedBy, Guid familyId) =>
-        new JsonObject { ["text"] = text, ["requestedBy"] = requestedBy.ToString("D"), ["familyId"] = familyId.ToString("D") }.ToJsonString();
+    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false) =>
+        new JsonObject
+        {
+            ["text"] = text,
+            ["requestedBy"] = requestedBy.ToString("D"),
+            ["familyId"] = familyId.ToString("D"),
+            ["skillImprovement"] = skillImprovement,
+        }.ToJsonString();
+
+    public static bool IsSkillImprovement(string payloadJson) =>
+        JsonNode.Parse(payloadJson)?["skillImprovement"]?.GetValue<bool>() == true;
 
     /// <summary>What the agent may see: the text, without the member or household identifiers.</summary>
     public static string InputFor(string payloadJson) =>

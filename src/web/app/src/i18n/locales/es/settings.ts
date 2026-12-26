@@ -1,4 +1,82 @@
 export default {
+  "homes": {
+    "operator": {
+      "title": "Conexiones de Home Assistant",
+      "register": "Registrar una conexión",
+      "connectionId": "Identificador de la conexión configurada",
+      "name": "Nombre de la casa",
+      "registrationFailed": "No se pudo registrar. Comprueba que la conexión esté en la configuración privada del despliegue.",
+      "configured": "Configurada",
+      "enabled": "Habilitada",
+      "authorized": "Lectura autorizada",
+      "verified": "Lectura verificada",
+      "yes": "Sí",
+      "no": "No",
+      "probe": "Identificador de la entidad para verificar",
+      "actions": {
+        "review": {
+          "label": "Revisar lectura de estados",
+          "confirm": "Autorizar esta lectura de estados"
+        },
+        "verify": {
+          "label": "Verificar lectura",
+          "confirm": "Verificar esta entidad"
+        },
+        "assign": {
+          "label": "Asignar a esta familia",
+          "confirm": "Confirmar asignación"
+        },
+        "enable": {
+          "label": "Habilitar conexión",
+          "confirm": "Confirmar habilitación"
+        },
+        "disable": {
+          "label": "Deshabilitar conexión",
+          "confirm": "Confirmar deshabilitación"
+        }
+      }
+    },
+    "title": "Casas",
+    "managerRequired": "Solo un responsable de la familia puede gestionar las casas.",
+    "loadFailed": "No se pudieron cargar las casas.",
+    "retry": "Reintentar",
+    "loading": "Cargando casas…",
+    "empty": "Todavía no hay conexiones de Home Assistant asignadas a esta familia.",
+    "opened": "Abierta a la familia",
+    "closed": "Acceso familiar cerrado",
+    "disclosure": "Qué permite abrir esta casa",
+    "acknowledge": "He leído las condiciones de acceso y privacidad.",
+    "open": "Abrir a la familia",
+    "close": "Cerrar el acceso",
+    "confirmOpen": "Confirmar apertura",
+    "confirmClose": "Confirmar cierre",
+    "cancel": "Cancelar",
+    "saved": "Cambios guardados.",
+    "changed": "La casa ha cambiado. Revisa los ajustes actuales y vuelve a intentarlo.",
+    "failed": "No se pudo guardar este cambio.",
+    "entities": "Sensores y dispositivos",
+    "noEntities": "Todavía no se han detectado sensores ni dispositivos.",
+    "restricted": "Restringido",
+    "unclassified": "Pendiente de clasificación",
+    "readable": "Lectura disponible",
+    "unavailable": "No disponible",
+    "room": "Estancia",
+    "kind": "Tipo",
+    "securityDevice": "Dispositivo de seguridad",
+    "saveClassification": "Guardar clasificación",
+    "allow": "Quitar restricción",
+    "restrict": "Restringir",
+    "confirmAllow": "Confirmar retirada de la restricción",
+    "confirmRestrict": "Confirmar restricción",
+    "reasons": {
+      "Not discovered": "La entidad ya no aparece en Home Assistant.",
+      "Unclassified": "Asigna una estancia y un tipo para habilitar esta entidad.",
+      "Connection not configured": "La conexión no está configurada.",
+      "Connection disabled": "La conexión está desactivada.",
+      "Restricted": "La familia no puede usar esta entidad.",
+      "Operation unavailable": "La lectura no está disponible en esta conexión."
+    }
+  },
   agents: "Operaciones de agentes",
   title: "Configuración",
   account: {

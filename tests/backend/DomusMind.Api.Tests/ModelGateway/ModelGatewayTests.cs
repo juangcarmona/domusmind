@@ -58,6 +58,39 @@ public sealed class ModelGatewayTests(AgentApiDatabase database) : IClassFixture
     }
 
     [Fact]
+    public async Task Cancellation_while_the_model_is_answering_withholds_its_result()
+    {
+        var received = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var upstream = new FakeUpstream(async (_, ct) =>
+        {
+            received.TrySetResult();
+            await release.Task.WaitAsync(ct);
+            return FakeUpstream.Json(HttpStatusCode.OK, FakeUpstream.ChatAnswer("Result after cancellation.", "model-a"));
+        });
+        await using var host = await GatewayHost.StartAsync(database, upstream, [LocalA]);
+        var (token, item) = await GatewayHost.ClaimedWorkAsync(host);
+        var pending = host.Client.SendAsync(GatewayHost.Chat(host, token));
+        try
+        {
+            await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            using var cancel = await host.Client.SendAsync(host.AsMember(
+                HttpMethod.Post, $"/api/agent-requests/{item}/cancel", AgentApiHost.Alice));
+            cancel.EnsureSuccessStatusCode();
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        using var response = await pending;
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await response.Content.ReadAsStringAsync()).Should().NotContain("Result after cancellation.");
+        var call = (await GatewayHost.ModelCallsAsync(database)).Should().ContainSingle().Subject;
+        call["completion_tokens"].Should().Be(3, "the issued model call still counts");
+    }
+
+    [Fact]
     public async Task The_first_configured_allowed_endpoint_that_lists_the_model_answers_and_is_named_in_the_headers()
     {
         var upstream = FakeUpstream.Answering(model: "model-b");

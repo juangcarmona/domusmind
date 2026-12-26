@@ -18,11 +18,11 @@ export function isPending(status: RequestStatus) {
 }
 
 export const agentRequestsApi = {
-  submit(text: string, key: string, agent: string) {
+  submit(text: string, key: string, agent: string, skillImprovement = false) {
     return request<RequestReceipt>("/api/agent-requests", {
       method: "POST",
       headers: { "Idempotency-Key": key },
-      body: JSON.stringify({ text, agent }),
+      body: JSON.stringify({ text, agent, ...(skillImprovement ? { skillImprovement } : {}) }),
     });
   },
   get(id: string, signal: AbortSignal) {

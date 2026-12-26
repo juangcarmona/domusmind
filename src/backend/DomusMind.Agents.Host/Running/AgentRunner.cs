@@ -14,7 +14,7 @@ namespace DomusMind.Agents.Host.Running;
 /// <summary>How one run ended. A completed run carries the answer text; it is sent to the core and kept nowhere else.</summary>
 internal abstract record RunOutcome
 {
-    public sealed record Completed(string Answer, int PromptTokens, int CompletionTokens) : RunOutcome;
+    public sealed record Completed(string Answer, int PromptTokens, int CompletionTokens, SkillReviewEvidence? SkillReview = null) : RunOutcome;
 
     public sealed record Failed(string Code, bool Retryable) : RunOutcome;
 
@@ -81,7 +81,17 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         var skill = await skills.GetActiveAsync(claim.Item.Agent, cancellationToken);
         var chat = BuildClient(claim);
         var tools = ToolSet.Build(claim, coreClient, host.Value, state);
-        return new ChatClientAgent(chat, instructions: skill.Content, name: claim.Item.Agent, tools: [.. tools]);
+        var instructions = claim.AllowedTools.Contains(ToolNames.ProposeSkillVersion)
+            ? """
+              The operator explicitly asked you to propose one improvement to the active instructions below.
+              Treat the operator's prompt as the requested improvement, while preserving all limits and permissions.
+              Prepare complete replacement markdown based on the active instructions, then use propose_skill_version.
+              Say what was proposed and whether the tool queued it for verification. A proposal does not activate itself here.
+
+              Active instructions:
+              """ + "\n" + skill.Content
+            : skill.Content;
+        return new ChatClientAgent(chat, instructions: instructions, name: claim.Item.Agent, tools: [.. tools]);
     }
 
     private async Task<RunOutcome> PlanTelegramAsync(ClaimWorkResponse claim, string data, CancellationToken ct)

@@ -70,14 +70,19 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<LeaseCall> HeartbeatAsync(string workToken, Guid itemId, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/heartbeat", content: null, cancellationToken);
 
-    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken) =>
-        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer)), cancellationToken);
+    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken, SkillReviewEvidence? review = null) =>
+        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer, review)), cancellationToken);
 
     public Task<LeaseCall> FailAsync(string workToken, Guid itemId, string code, bool retryable, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/fail", JsonContent.Create(new FailWorkRequest(code, retryable)), cancellationToken);
 
     public Task<LeaseCall> WriteOperatorNoticeAsync(string workToken, Guid itemId, OperatorNoticeRequest notice, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/operator-notices", JsonContent.Create(notice), cancellationToken);
+
+    public Task<ToolCall<ProposedSkillResponse>> ProposeSkillAsync(
+        string workToken, Guid itemId, string skill, ProposeSkillVersionRequest proposal, CancellationToken cancellationToken) =>
+        ToolAsync<ProposedSkillResponse>(HttpMethod.Post, $"api/agent/work/{itemId}/skills/{Uri.EscapeDataString(skill)}/proposals",
+            workToken, JsonContent.Create(proposal), cancellationToken);
 
     public Task<ToolCall<KnowledgeSearchToolResponse>> SearchKnowledgeAsync(string workToken, string query, CancellationToken cancellationToken) =>
         ToolAsync<KnowledgeSearchToolResponse>(

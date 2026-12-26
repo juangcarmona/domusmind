@@ -208,12 +208,12 @@ public sealed class NodeEndpointTests
     }
 
     [Fact]
-    public async Task Home_assignment_requires_operator_policy()
+    public async Task Home_assignment_requires_the_scoped_home_operator_policy()
     {
         await using var host = await NodeEndpointHost.StartAsync();
         var endpoints = host.App.Services.GetServices<EndpointDataSource>().SelectMany(d => d.Endpoints).OfType<RouteEndpoint>();
         var assignment = endpoints.Single(e => e.RoutePattern.RawText!.Contains("/homes/{connectionId:guid}/assignment", StringComparison.Ordinal));
-        assignment.Metadata.GetOrderedMetadata<IAuthorizeData>().Should().Contain(a => a.Policy == OperationPolicies.Operator);
+        assignment.Metadata.GetOrderedMetadata<IAuthorizeData>().Should().Contain(a => a.Policy == OperationHomeOperatorPolicy.Name);
     }
 
     [Fact]
@@ -227,7 +227,13 @@ public sealed class NodeEndpointTests
 
         operatorEndpoints.Should().NotBeEmpty("an empty scan would pass vacuously");
         nodeEndpoints.Select(e => e.RoutePattern.RawText).Should().BeEquivalentTo(NodeRoutes.Enrol, NodeRoutes.Claim, NodeRoutes.Results);
-        operatorEndpoints.Should().OnlyContain(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(a => a.Policy == OperationPolicies.Operator));
+        var homeEndpoints = operatorEndpoints.Where(e =>
+            e.RoutePattern.RawText!.StartsWith("/api/operation/homes", StringComparison.Ordinal)).ToArray();
+        homeEndpoints.Should().NotBeEmpty();
+        homeEndpoints.Should().OnlyContain(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Any(a => a.Policy == OperationHomeOperatorPolicy.Name));
+        operatorEndpoints.Except(homeEndpoints).Should().OnlyContain(e => e.Metadata.GetOrderedMetadata<IAuthorizeData>()
+            .Any(a => a.Policy == OperationPolicies.Operator));
         nodeEndpoints.Should().OnlyContain(e => !e.Metadata.GetOrderedMetadata<IAuthorizeData>().Any());
     }
 

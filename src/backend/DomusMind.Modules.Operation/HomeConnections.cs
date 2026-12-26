@@ -54,6 +54,7 @@ internal sealed record HomeEntity(string EntityId, string Room, string Kind);
 internal sealed record HomeObservation(string Value, string? Unit, string Source, DateTimeOffset ObservedAt);
 internal interface IHomeReadingAdapter
 {
+    string? RequiredDefinition => null;
     Task<HomeObservation?> ReadAsync(Guid connectionId, string entityId, CancellationToken cancellationToken);
 }
 internal enum HomeReadStatus { Available, Ambiguous, Unavailable }

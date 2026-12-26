@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
+import { AgentSkillProposals } from "./skills/AgentSkillProposals";
 import owl from "./portraits/owl.svg";
 import beaver from "./portraits/beaver.svg";
 import "./agents.css";
@@ -74,6 +75,7 @@ export function AgentsPage() {
                 <h3>{t("delegates")}</h3>
                 {selected.delegates.map(id => <Link key={id} to={`/agents/${encodeURIComponent(id)}`}>{name(id)}</Link>)}
               </section>}
+              <AgentSkillProposals key={selected.id} skill={selected.id} />
             </div>
           </article> : agentId ? <section className="agent-detail agent-directory-empty">
             <h2>{t("agentUnavailable")}</h2><Link to="/agents">{t("familyAgents")}</Link>

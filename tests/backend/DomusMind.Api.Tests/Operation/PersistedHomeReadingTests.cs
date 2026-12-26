@@ -140,6 +140,33 @@ public sealed class PersistedHomeReadingTests
     }
 
     [Fact]
+    public async Task A_review_of_the_old_transport_does_not_authorize_the_current_transport()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        var home = Ready(Guid.NewGuid(), "sensor.kitchen_temperature");
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        var reads = 0;
+        var adapter = new Adapter((_, entity) =>
+        {
+            reads++;
+            return new HomeObservation("21", "°C", entity, fixture.Time.GetUtcNow());
+        }, HomeOperatorChanges.ReadStateDefinition);
+        var service = new PersistedHomeReadingService(fixture.Fresh, adapter, new Grant(), fixture.Time);
+
+        var unavailable = await service.ReadAsync(Caller, home.HomeId, "Kitchen", "temperature", CancellationToken.None);
+        Assert.Equal(HomeReadStatus.Unavailable, unavailable.Status);
+        Assert.Equal(0, reads);
+
+        home.ObserveOperation("read-state", HomeOperatorChanges.ReadStateDefinition, verified: true);
+        home.ReviewOperation("read-state", HomeOperatorChanges.ReadStateDefinition);
+        await fixture.Db.SaveChangesAsync();
+        var verified = await service.ReadAsync(Caller, home.HomeId, "Kitchen", "temperature", CancellationToken.None);
+        Assert.Equal(HomeReadStatus.Available, verified.Status);
+        Assert.Equal(1, reads);
+    }
+
+    [Fact]
     public async Task Opening_state_survives_reload()
     {
         await using var fixture = await OperationFixture.CreateAsync();
@@ -175,8 +202,9 @@ public sealed class PersistedHomeReadingTests
         public Task<bool> IsAllowedAsync(HomeCaller caller, Guid homeId, CancellationToken cancellationToken) => Task.FromResult(++checks == 1);
     }
 
-    private sealed class Adapter(Func<Guid, string, HomeObservation?> read) : IHomeReadingAdapter
+    private sealed class Adapter(Func<Guid, string, HomeObservation?> read, string? definition = null) : IHomeReadingAdapter
     {
+        public string? RequiredDefinition => definition;
         public Task<HomeObservation?> ReadAsync(Guid connectionId, string entityId, CancellationToken cancellationToken) => Task.FromResult(read(connectionId, entityId));
     }
 }

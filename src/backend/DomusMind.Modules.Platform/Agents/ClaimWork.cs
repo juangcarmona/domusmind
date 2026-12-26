@@ -54,7 +54,10 @@ internal static class ClaimWork
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
             return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(
                 item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,
-                await AllowedToolsAsync(lease, cancellationToken)));
+                await AllowedToolsAsync(lease, cancellationToken),
+                SkillWorkKinds.Is(lease.Kind) && AgentCatalogue.Find(lease.Agent) is { } evaluated
+                    ? RequestGrants.ToolsFor(evaluated, improvement: false)
+                    : null));
         }
 
         /// <summary>The tool names this claim may use: the catalogue tools of the stored agent that the requester's grant allows.</summary>
@@ -62,7 +65,8 @@ internal static class ClaimWork
         {
             if (lease.Kind == TelegramPlanningWork.Kind || AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
             var grant = await grants.GrantForAsync(lease.RootId, member, cancellationToken);
-            return grant is null ? [] : [.. agent.Tools.Where(grant.Tools.Contains)];
+            var improvement = AgentRequestPayload.IsSkillImprovement(lease.PayloadJson);
+            return grant is null ? [] : [.. RequestGrants.ToolsFor(agent, improvement).Where(grant.Tools.Contains)];
         }
     }
 }

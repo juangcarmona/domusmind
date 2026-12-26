@@ -4,11 +4,12 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
 
 namespace DomusMind.Modules.Platform.Agents;
 
 // Telegram already persists the original and the actor-bound clarification and confirmation.
-// This bounded inference keeps only the lease and opaque turn reference in the work queue.
+// The queue keeps the lease, verified household ID and opaque turn reference, never the message.
 internal sealed class TelegramPlanningTurns
 {
     internal sealed record Turn(TelegramPlanningScope Scope, Guid UserId, string Data,
@@ -30,6 +31,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
     {
         if (item.DeadlineAt <= clock.GetUtcNow() || turns.Find(item.Payload) is not { } turn
             || item.Requester != turn.UserId
+            || AgentRequestPayload.FamilyIdOf(item.Payload) != turn.Scope.HouseholdId
             || await authority.ResolveAsync(turn.Scope, ct) != turn.UserId)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 
@@ -56,12 +58,18 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         var timeout = TimeSpan.FromSeconds(25);
         try
         {
-            await queue.EnqueueAsync(new EnqueueRequest(TelegramPlanningWork.Kind, "owl",
-                JsonSerializer.Serialize(new { reference }), $"telegram-planning:{reference:N}", clock.GetUtcNow() + timeout, 1,
-                Requester: userId, Routing: WorkRoutings.LocalOnly), ct);
+            var familyId = input.Scope.HouseholdId;
+            var agent = AgentRequestPayload.DefaultAgent;
+            if (await queue.EnqueueFamilyRequestAsync(familyId, new EnqueueRequest(TelegramPlanningWork.Kind, agent,
+                    JsonSerializer.Serialize(new { reference, familyId }), $"telegram-planning:{reference:N}", clock.GetUtcNow() + timeout, 1,
+                    Requester: userId, Routing: WorkRoutings.LocalOnly), ct) is null)
+                return null;
 
             var reply = await completion.Task.WaitAsync(timeout, ct);
-            return await authority.ResolveAsync(input.Scope, ct) == userId ? reply : null;
+            return await authority.ResolveAsync(input.Scope, ct) == userId
+                   && await queue.IsFamilyAgentAdmittedAsync(familyId, agent, ct)
+                ? reply
+                : null;
         }
         catch (TimeoutException)
         {
@@ -74,15 +82,18 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
     }
 
     internal async Task<string> InputForAsync(string payload, CancellationToken ct) =>
-        turns.Find(payload) is { } turn && await authority.ResolveAsync(turn.Scope, ct) == turn.UserId
+        turns.Find(payload) is { } turn && AgentRequestPayload.FamilyIdOf(payload) == turn.Scope.HouseholdId
+        && await authority.ResolveAsync(turn.Scope, ct) == turn.UserId
             ? JsonSerializer.Serialize(new { text = turn.Data }) : """{"text":""}""";
 
-    internal async Task CompleteAsync(WorkItemId id, int generation, string answer, CancellationToken ct)
+    internal async Task<LeaseResult> CompleteAsync(WorkItemId id, int generation, string answer, CancellationToken ct)
     {
         if (await queue.GetAsync(id, ct) is not { Kind: TelegramPlanningWork.Kind } item
-            || turns.Find(item.Payload) is not { } turn) return;
-        if (await queue.CompleteAsync(id, generation, "{}", ct) == LeaseResult.Applied)
-            turn.Completion.TrySetResult(answer);
+            || turns.Find(item.Payload) is not { } turn) return LeaseResult.Stale;
+
+        var result = await queue.CompleteAsync(id, generation, "{}", ct);
+        if (result == LeaseResult.Applied) turn.Completion.TrySetResult(answer);
+        return result;
     }
 
 }
