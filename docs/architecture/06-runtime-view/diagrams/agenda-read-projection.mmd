@@ -1,6 +1,6 @@
 flowchart LR
     accTitle: Agenda read projection
-    Web["Web app Agenda"] -->|GET weekly-grid| Q["GetWeeklyGrid query handler<br/>Modules.Family"]
+    Web["Web app Agenda"] -->|GET weekly-grid| Q["GetWeeklyGrid query handler<br/>Features/Family"]
     Q --> F[(Family members)]
     Q --> C[(CalendarEvent)]
     Q --> T[(HouseholdTask, Routine)]
