@@ -130,10 +130,10 @@ internal sealed class RemovalWorld : IAsyncDisposable
         await guard.StartAsync(CancellationToken.None);
     }
 
-    public async Task<RemovalRecord> RemoveAsync(string sourceId, string reason = RemovalReasons.Withdrawn, bool retired = false, string module = Documents)
+    public async Task<RemovalRecord> RemoveAsync(string sourceId, string reason = RemovalReasons.Withdrawn, bool retired = false, string module = Documents, string? memberId = null)
     {
         using var scope = Provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IRemovalLedger>().RecordAsync(new NewRemoval(module, sourceId, reason, retired), CancellationToken.None);
+        return await scope.ServiceProvider.GetRequiredService<IRemovalLedger>().RecordAsync(new NewRemoval(module, sourceId, reason, retired, memberId), CancellationToken.None);
     }
 
     /// <summary>Indexes one passage of a source through the real indexer.</summary>

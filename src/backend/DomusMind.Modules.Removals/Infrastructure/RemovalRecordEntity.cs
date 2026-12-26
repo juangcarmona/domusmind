@@ -9,4 +9,5 @@ internal sealed class RemovalRecordEntity
     public string ReasonKind { get; set; } = string.Empty;
     public DateTimeOffset RemovedAt { get; set; }
     public bool Retired { get; set; }
+    public string? MemberId { get; set; }
 }
