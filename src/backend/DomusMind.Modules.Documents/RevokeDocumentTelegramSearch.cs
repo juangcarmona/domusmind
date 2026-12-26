@@ -34,7 +34,8 @@ internal static class RevokeDocumentTelegramSearch
 
     internal sealed record Command(Guid FamilyId, Guid UserId, Guid DocumentId) : ICommand<DocumentModel>;
 
-    internal sealed class Handler(DocumentAccess access, IDocumentWriteLock writeLock, IDocumentStorage storage, TimeProvider time, DocumentWrites writes) : ICommandHandler<Command, DocumentModel>
+    internal sealed class Handler(DocumentAccess access, IDocumentWriteLock writeLock, IDocumentStorage storage, TimeProvider time, DocumentWrites writes,
+        DocumentRestrictions restrictions) : ICommandHandler<Command, DocumentModel>
     {
         public async Task<DocumentModel> Handle(Command command, CancellationToken ct)
         {
@@ -43,6 +44,8 @@ internal static class RevokeDocumentTelegramSearch
             await writeLock.FenceActorAsync(command.FamilyId, command.UserId, ct);
             await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
             var document = await writes.GetManagedAsync(command.FamilyId, owner, command.DocumentId, ct);
+            // The removal ledger first (ADR-0027 decision 3), so an older restored volume cannot bring group search back.
+            await restrictions.RecordSearchRevocationAsync(command.DocumentId, ct);
             storage.RecordAccessSnapshot(new(command.FamilyId, command.DocumentId, document.Version, 0,
                 document.ShareWithWholeFamily, document.Grants.Select(grant => grant.MemberId.Value).ToArray(), false));
             if (!document.TelegramGroupSearchAllowed) return DocumentAccess.Map(document, owner, await access.IsManagerAsync(command.FamilyId, owner, ct));

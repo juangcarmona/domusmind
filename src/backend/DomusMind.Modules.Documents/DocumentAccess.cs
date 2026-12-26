@@ -87,7 +87,7 @@ public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationSe
         var query = Active(familyId).AsNoTracking().Where(x => !x.IsFamilyDocument && x.OwnerId == memberId
             || x.IsFamilyDocument && (x.ShareWithWholeFamily || manager)
             || x.Grants.Any(grant => grant.MemberId == memberId));
-        foreach (var snapshot in storage.AccessSnapshots(familyId))
+        foreach (var snapshot in Snapshots(familyId))
         {
             var id = new DocumentId(snapshot.DocumentId);
             var allowed = snapshot.WholeFamily || snapshot.ReaderIds.Contains(memberId.Value);
@@ -95,14 +95,45 @@ public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationSe
                 || document.IsFamilyDocument && manager
                 || allowed && document.Version >= snapshot.MinimumDatabaseVersion);
         }
+
+        // A denial of the removal ledger narrows whatever the restored audience grants, with the same bypass as a snapshot.
+        var denied = removals.Denials.DocumentsDeniedTo(memberId.Value).Select(id => new DocumentId(id)).ToArray();
+        if (denied.Length > 0)
+            query = query.Where(document => !denied.Contains(document.Id) || !document.IsFamilyDocument && document.OwnerId == memberId
+                || document.IsFamilyDocument && manager);
         return query;
+    }
+
+    /// <summary>
+    /// The access snapshots of the private volume, narrowed by the removal ledger: a denied member is not a reader and a revoked
+    /// Telegram search is not allowed, whatever an older restored volume says. A snapshot never gains an audience here.
+    /// </summary>
+    internal IReadOnlyList<DocumentAccessSnapshot> Snapshots(Guid familyId)
+    {
+        var denials = removals.Denials;
+        return storage.AccessSnapshots(familyId).Select(snapshot =>
+        {
+            var denied = denials.DeniedMembers(snapshot.DocumentId);
+            var revoked = denials.IsSearchRevoked(snapshot.DocumentId);
+            return denied.Count == 0 && !revoked ? snapshot : snapshot with
+            {
+                ReaderIds = snapshot.ReaderIds.Where(id => !denied.Contains(id)).ToArray(),
+                AllowGroupSearch = snapshot.AllowGroupSearch && !revoked,
+            };
+        }).ToArray();
     }
 
     internal IQueryable<HouseholdDocument> ApplyGroupRestrictions(IQueryable<HouseholdDocument> query,
         Guid familyId, MemberId[] roster)
     {
         var members = ReadMembers(familyId).Where(member => roster.Any(id => id.Value == member.Id)).ToArray();
-        foreach (var snapshot in storage.AccessSnapshots(familyId))
+        // A document whose Telegram search was revoked, or that denies a roster member, is out of group search: narrowing only.
+        var denials = removals.Denials;
+        var excluded = denials.SearchRevoked.Concat(denials.All
+            .Where(pair => members.Any(member => pair.Value.Contains(member.Id))).Select(pair => pair.Key))
+            .Distinct().Select(id => new DocumentId(id)).ToArray();
+        if (excluded.Length > 0) query = query.Where(document => !excluded.Contains(document.Id));
+        foreach (var snapshot in Snapshots(familyId))
         {
             var id = new DocumentId(snapshot.DocumentId);
             var covered = members.Where(member => snapshot.ReaderIds.Contains(member.Id)).ToArray();
@@ -121,13 +152,20 @@ public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationSe
 
     internal DocumentModel ApplyRecoveryPolicy(Guid familyId, DocumentModel model)
     {
-        var snapshot = storage.AccessSnapshots(familyId).SingleOrDefault(item => item.DocumentId == model.Id);
-        if (snapshot is null) return model;
+        var snapshot = Snapshots(familyId).SingleOrDefault(item => item.DocumentId == model.Id);
+        var denied = removals.Denials.DeniedMembers(model.Id);
+        var revoked = removals.Denials.IsSearchRevoked(model.Id);
+        if (snapshot is null)
+            return denied.Count == 0 && !revoked ? model : model with
+            {
+                ReaderIds = model.ReaderIds.Where(id => !denied.Contains(id)).ToArray(),
+                CanRevokeTelegramSearch = model.CanRevokeTelegramSearch && !revoked,
+            };
         var current = model.Version >= snapshot.MinimumDatabaseVersion;
         var readers = !model.CanManage || !current ? []
             : model.ShareWithWholeFamily ? snapshot.ReaderIds
             : model.ReaderIds.Where(snapshot.ReaderIds.Contains).ToArray();
-        if (snapshot.WholeFamily && current) readers = model.ReaderIds.ToArray();
+        if (snapshot.WholeFamily && current) readers = model.ReaderIds.Where(id => !denied.Contains(id)).ToArray();
         return model with
         {
             ShareWithWholeFamily = current && model.ShareWithWholeFamily && snapshot.WholeFamily,
@@ -138,7 +176,8 @@ public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationSe
 
     internal bool SnapshotAllows(HouseholdDocument document, MemberId member)
     {
-        var snapshot = storage.AccessSnapshots(document.FamilyId.Value).SingleOrDefault(item => item.DocumentId == document.Id.Value);
+        if (removals.Denials.IsDenied(document.Id.Value, member.Value)) return false;
+        var snapshot = Snapshots(document.FamilyId.Value).SingleOrDefault(item => item.DocumentId == document.Id.Value);
         return snapshot is null || document.Version >= snapshot.MinimumDatabaseVersion
             && (snapshot.WholeFamily || snapshot.ReaderIds.Contains(member.Value));
     }

@@ -101,6 +101,10 @@ internal sealed partial class RemovalReconciler(
 
     private async Task ApplyAsync(RemovalRecord record, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        // A member-scoped record (restricted, revoked or lifted for one member) closes nothing for anybody else. The owning module
+        // enforces it when it answers which versions a caller may read, so it never blocks the source here (ADR-0027 amendment 1).
+        if (record.MemberId is not null) return;
+
         if (record.SourceKind == MemoryRemoval.SourceKind)
         {
             // A withdrawn memory entry: purge it if an older backup brought it back. Handoffs that list it report it as missing.

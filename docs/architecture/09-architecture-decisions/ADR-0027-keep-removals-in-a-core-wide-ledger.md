@@ -38,6 +38,20 @@ The product requires that a deletion, restriction, withdrawal, expiry or revocat
 - Every module with removable content implements reconciliation, and an architecture test lists them.
 - Starting after a restore takes as long as reconciliation; until it finishes, the affected reads say they are not available.
 
+## Amendments
+
+### Amendment 1 (26 December 2026): restrictions and revocations are member-scoped records
+
+This clarifies decisions 3 to 5; it does not change them. The ledger already lists `restricted` and `revoked` among its reasons, but a record that names only a source closes that source for everyone, so a narrowing of one member's access had no honest way to be written.
+
+1. **A restriction names a source and the member whose access was removed.** It carries the source kind, the source id, the member id and the reason `restricted` or `revoked`. It never names content and never grants access. A restriction that is not about a member, such as the Telegram group-search audience of a document, names a reserved subject in place of the member id.
+2. **Restoring access writes a `lifted` record** for the same source and member. The ledger stays append-only; nothing is updated or deleted.
+3. **Reconciliation replays a source's records in ledger order.** The net effect is the member's denial: denied when the latest restriction is newer than the latest lift.
+4. **A deletion still closes the source for everyone, and a lift never reopens a deleted source.**
+5. **Decision 3 applies unchanged.** The command writes the ledger, then commits. If the commit fails, the extra record only keeps a member out; reconciliation reports it and reopens nothing by itself. The member is let back in by a manager listing them again, which writes a lift.
+6. **After a restore, reconciliation narrows and never widens.** It narrows every audience the ledger denies. A lift only stops the ledger from denying; the owning module's own restored audience decides the rest.
+7. **A derived read still checks the owning module** (decision 2), so a restricted member gets no passage through a derived read: the owning module does not offer them the version. Knowledge ignores member-scoped records when it blocks sources, because they close nothing for anybody else.
+
 ## References
 
 - [ADR-0008](ADR-0008-collaborate-across-modules-through-persisted-domain-events.md), [ADR-0018](ADR-0018-durable-work-in-postgresql.md), [ADR-0021](ADR-0021-build-knowledge-on-dotnet-libraries.md), [ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md)

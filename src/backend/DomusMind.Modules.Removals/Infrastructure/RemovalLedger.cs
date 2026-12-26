@@ -19,6 +19,7 @@ internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : 
             ReasonKind = removal.ReasonKind,
             RemovedAt = clock.GetUtcNow(),
             Retired = removal.Retired,
+            MemberId = removal.MemberId,
         };
         db.Records.Add(entity);
 
@@ -35,12 +36,19 @@ internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : 
         await db.Records.AsNoTracking()
             .Where(r => r.Sequence > afterSequence)
             .OrderBy(r => r.Sequence)
-            .Select(r => new RemovalRecord(r.Sequence, r.SourceKind, r.SourceId, r.ReasonKind, r.RemovedAt, r.Retired))
+            .Select(r => new RemovalRecord(r.Sequence, r.SourceKind, r.SourceId, r.ReasonKind, r.RemovedAt, r.Retired, r.MemberId))
             .ToListAsync(cancellationToken);
 
     public Task<IReadOnlyList<RemovalRecord>> ReadAllAsync(CancellationToken cancellationToken) => ReadSinceAsync(0, cancellationToken);
 
-    private static RemovalRecord ToRecord(RemovalRecordEntity e) => new(e.Sequence, e.SourceKind, e.SourceId, e.ReasonKind, e.RemovedAt, e.Retired);
+    public async Task<IReadOnlyList<RemovalRecord>> ReadSourceAsync(string sourceKind, string sourceId, CancellationToken cancellationToken) =>
+        await db.Records.AsNoTracking()
+            .Where(r => r.SourceKind == sourceKind && r.SourceId == sourceId)
+            .OrderBy(r => r.Sequence)
+            .Select(r => new RemovalRecord(r.Sequence, r.SourceKind, r.SourceId, r.ReasonKind, r.RemovedAt, r.Retired, r.MemberId))
+            .ToListAsync(cancellationToken);
+
+    private static RemovalRecord ToRecord(RemovalRecordEntity e) => new(e.Sequence, e.SourceKind, e.SourceId, e.ReasonKind, e.RemovedAt, e.Retired, e.MemberId);
 
     private static void Validate(NewRemoval removal)
     {
@@ -49,6 +57,16 @@ internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : 
         Require(removal.ReasonKind, RemovalRecordConfiguration.ReasonLength, nameof(removal.ReasonKind));
         if (!RemovalReasons.All.Contains(removal.ReasonKind))
             throw new ArgumentException($"Unknown removal reason '{removal.ReasonKind}'.", nameof(removal));
+        if (removal.MemberId is null)
+        {
+            if (removal.ReasonKind == RemovalReasons.Lifted)
+                throw new ArgumentException("A lift names the member whose denial it ends.", nameof(removal));
+            return;
+        }
+
+        Require(removal.MemberId, RemovalRecordConfiguration.IdLength, nameof(removal.MemberId));
+        if (!RemovalReasons.MemberScoped.Contains(removal.ReasonKind) || removal.Retired)
+            throw new ArgumentException("A record that names a member is restricted, revoked or lifted, and never retires a source.", nameof(removal));
     }
 
     private static void Require(string value, int maxLength, string name)

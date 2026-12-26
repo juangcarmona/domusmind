@@ -21,7 +21,7 @@ public sealed class InMemoryRemovalLedger : IRemovalLedger
     public Task<RemovalRecord> RecordAsync(NewRemoval removal, CancellationToken cancellationToken)
     {
         if (Unwritable) throw new IOException("Synthetic ledger outage");
-        var record = new RemovalRecord(_records.Count + 1, removal.SourceKind, removal.SourceId, removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired);
+        var record = new RemovalRecord(_records.Count + 1, removal.SourceKind, removal.SourceId, removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired, removal.MemberId);
         _records.Add(record);
         return Task.FromResult(record);
     }

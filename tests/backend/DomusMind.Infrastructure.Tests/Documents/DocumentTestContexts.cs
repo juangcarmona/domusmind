@@ -37,7 +37,7 @@ internal static class DocumentTestContexts
 
 // The six document write use cases behind one test entry point, built from the same parts the host registers.
 internal sealed class DocumentWriter(DomusMindDbContext core, DocumentAccess access, IDocumentWriteLock writeLock,
-    IDocumentStorage storage, IEventLogWriter events, TimeProvider time)
+    IDocumentStorage storage, IEventLogWriter events, TimeProvider time, DocumentRestrictions restrictions)
 {
     private readonly DocumentsDbContext _docs = core.Docs();
 
@@ -55,12 +55,12 @@ internal sealed class DocumentWriter(DomusMindDbContext core, DocumentAccess acc
         new ReplaceDocumentPdf.Handler(_docs, access, writeLock, storage, time, Writes).Handle(command, ct);
 
     public Task<DocumentModel> Handle(SetDocumentReaders.Command command, CancellationToken ct) =>
-        new SetDocumentReaders.Handler(access, writeLock, storage, time, Writes).Handle(command, ct);
+        new SetDocumentReaders.Handler(access, writeLock, storage, time, Writes, restrictions).Handle(command, ct);
 
     public Task<DocumentModel> Handle(SetDocumentAsset.Command command, CancellationToken ct) =>
         new SetDocumentAsset.Handler(access, writeLock, time,
             DomusMind.Infrastructure.Tests.HouseholdAssets.AssetReaderForTests.Create(core), Writes).Handle(command, ct);
 
     public Task<DocumentModel> Handle(RevokeDocumentTelegramSearch.Command command, CancellationToken ct) =>
-        new RevokeDocumentTelegramSearch.Handler(access, writeLock, storage, time, Writes).Handle(command, ct);
+        new RevokeDocumentTelegramSearch.Handler(access, writeLock, storage, time, Writes, restrictions).Handle(command, ct);
 }

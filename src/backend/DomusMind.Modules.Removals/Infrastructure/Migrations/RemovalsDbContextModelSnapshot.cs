@@ -32,6 +32,11 @@ namespace DomusMind.Modules.Removals.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Sequence"));
 
+                    b.Property<string>("MemberId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("member_id");
+
                     b.Property<string>("ReasonKind")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -65,7 +70,9 @@ namespace DomusMind.Modules.Removals.Infrastructure.Migrations
 
                     b.ToTable("records", "removals", t =>
                         {
-                            t.HasCheckConstraint("ck_records_reason_kind", "reason_kind IN ('deleted','restricted','withdrawn','expired','revoked')");
+                            t.HasCheckConstraint("ck_records_member_scope", "(member_id IS NULL AND reason_kind <> 'lifted') OR (member_id IS NOT NULL AND reason_kind IN ('restricted','revoked','lifted') AND NOT retired)");
+
+                            t.HasCheckConstraint("ck_records_reason_kind", "reason_kind IN ('deleted','restricted','withdrawn','expired','revoked','lifted')");
                         });
                 });
 #pragma warning restore 612, 618

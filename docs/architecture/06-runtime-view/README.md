@@ -198,6 +198,12 @@ The worker sends bounded text or PNG pages through the separately configured Her
 
 Library/detail/synopsis reads use current DocumentAccess authorization. Edits require current document administration plus the expected document, file and synopsis versions. A new file has a new description; descriptions do not authorize group delivery or become source quotations. The Product Change remains the authority for [document metadata and access](../../product/changes/superseded/chg-household-documents/proposed/requirements/functional/fr-documents-metadata-and-access.md).
 
+## Narrowing a document audience and a restore
+
+A manager removes a reader with `SetDocumentReaders`, or revokes Telegram group search. Before the module commits, the handler reads the ledger records of that document and writes `restricted` for every removed reader (or `revoked` for the reserved subject `telegram-search`) and `lifted` for every listed reader the ledger denies. Each record names the document and the member, never content. If the ledger cannot be read or written, the request fails with 503 and nothing changes. The new records also apply in the process at once, so the narrowing does not wait for the next pass.
+
+After a restore, `DocumentRemovalReconciler` reads the whole ledger and replays the member-scoped records of each document in ledger order into `DocumentRemovalState`: a member is denied when the latest restriction is newer than the latest lift. `DocumentAccess` applies the denials to every query and to the access snapshots of the private volume, with the same owner and manager bypass as a snapshot, so an older volume or database cannot bring a wider audience back. A restriction whose change never committed keeps its member out and is reported as a warning; it is lifted when a manager lists the member again. A deletion record closes the document for everyone and a later lift never reopens it. While the ledger cannot be read, document reads answer 503.
+
 ## Node enrolment, polling and a confirmed change
 
 Built in [#453](https://github.com/juangcarmona/domusmind/issues/453) for development and tests; the [node program components](../05-building-block-view/platform-node-components.md) draw the parts.

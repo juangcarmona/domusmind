@@ -276,6 +276,7 @@ public sealed partial class DocumentContentIndexPilotTests
         public Guid ReaderMember { get; } = Guid.NewGuid();
         public InMemoryRemovalLedger Ledger { get; } = new();
         public DocumentRemovalState Removals { get; set; } = new(open: true);
+        public DocumentRestrictions Restrictions => new(Ledger, Removals);
         public string Volume => _volume;
         public string ConnectionString => _database.ConnectionString;
         public IDocumentStorage Storage => new PrivateDocumentVolume(Options.Create(
@@ -322,7 +323,7 @@ public sealed partial class DocumentContentIndexPilotTests
         public DocumentAccess Access(DomusMindDbContext db) => db.DocAccess(Storage, Removals);
 
         private DocumentWriter Writer(DomusMindDbContext db) =>
-            new(db, Access(db), db.DocLock(), Storage, db.DocEvents(), TimeProvider.System);
+            new(db, Access(db), db.DocLock(), Storage, db.DocEvents(), TimeProvider.System, Restrictions);
 
         public async Task<DocumentModel> CreatePdf(byte[] bytes, CancellationToken ct)
         {

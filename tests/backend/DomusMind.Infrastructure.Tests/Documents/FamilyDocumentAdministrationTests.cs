@@ -217,7 +217,7 @@ public sealed partial class DocumentContentIndexPilotTests
         {
             var locks = db.DocLock();
             var events = new FailingDocumentEvents();
-            var writer = new DocumentWriter(db, p.Access(db), locks, p.Storage, events, TimeProvider.System);
+            var writer = new DocumentWriter(db, p.Access(db), locks, p.Storage, events, TimeProvider.System, p.Restrictions);
             await Assert.ThrowsAsync<IOException>(() => writer.Handle(new SetDocumentReaders.Command(
                 p.FamilyId, p.Owner, pdf.Id, restricted.Version, [p.ReaderMember]), default));
         }
@@ -366,7 +366,7 @@ public sealed partial class DocumentContentIndexPilotTests
     }
 
     private static DocumentWriter Writer(Pilot p, DomusMind.Infrastructure.Persistence.DomusMindDbContext db) =>
-        new(db, p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), TimeProvider.System);
+        new(db, p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), TimeProvider.System, p.Restrictions);
     private static async Task<DocumentModel> FamilyPdf(Pilot p, Guid user, string title, Guid request, byte[]? content = null)
     {
         await using var db = p.OpenDb(); var bytes = content ?? MenuPdf("Family menu: soup.");

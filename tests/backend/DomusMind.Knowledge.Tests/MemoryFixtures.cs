@@ -36,7 +36,7 @@ internal sealed class InMemoryLedger : DomusMind.Modules.Removals.Contracts.IRem
 
     public Task<DomusMind.Modules.Removals.Contracts.RemovalRecord> RecordAsync(DomusMind.Modules.Removals.Contracts.NewRemoval removal, CancellationToken cancellationToken)
     {
-        var record = new DomusMind.Modules.Removals.Contracts.RemovalRecord(Records.Count + 1, removal.SourceKind, removal.SourceId, removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired);
+        var record = new DomusMind.Modules.Removals.Contracts.RemovalRecord(Records.Count + 1, removal.SourceKind, removal.SourceId, removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired, removal.MemberId);
         Records.Add(record);
         return Task.FromResult(record);
     }

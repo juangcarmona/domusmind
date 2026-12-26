@@ -102,7 +102,7 @@ public sealed class RemovalLedgerTests(TestServer server)
         var columns = await Sql.ColumnAsync(ledgerConnection,
             "SELECT column_name FROM information_schema.columns WHERE table_schema='removals' AND table_name='records' ORDER BY ordinal_position");
 
-        columns.Should().Equal("sequence", "source_kind", "source_id", "reason_kind", "removed_at", "retired");
+        columns.Should().Equal("sequence", "source_kind", "source_id", "reason_kind", "removed_at", "retired", "member_id");
         var textColumns = await Sql.ColumnAsync(ledgerConnection,
             "SELECT column_name FROM information_schema.columns WHERE table_schema='removals' AND table_name='records' AND data_type IN ('text','jsonb','json','bytea') ");
         textColumns.Should().BeEmpty("a record names the source, never its content (ADR-0027 decision 5)");
@@ -122,6 +122,59 @@ public sealed class RemovalLedgerTests(TestServer server)
         await unknownReason.Should().ThrowAsync<ArgumentException>();
         await tooLong.Should().ThrowAsync<ArgumentException>();
         (await ledger.ReadAllAsync(CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_member_scoped_record_keeps_its_member_and_a_lift_follows_its_restriction_in_ledger_order()
+    {
+        var (provider, _, _) = await StartedAsync();
+        await using var _p = provider;
+        using var scope = provider.CreateScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<IRemovalLedger>();
+        var member = Guid.NewGuid().ToString("D");
+
+        var restricted = await ledger.RecordAsync(new NewRemoval("documents", "doc-1", RemovalReasons.Restricted, false, member), CancellationToken.None);
+        var lifted = await ledger.RecordAsync(new NewRemoval("documents", "doc-1", RemovalReasons.Lifted, false, member), CancellationToken.None);
+        await ledger.RecordAsync(new NewRemoval("documents", "doc-2", RemovalReasons.Deleted, true), CancellationToken.None);
+
+        restricted.MemberId.Should().Be(member);
+        lifted.Sequence.Should().BeGreaterThan(restricted.Sequence);
+        var forDocument = await ledger.ReadSourceAsync("documents", "doc-1", CancellationToken.None);
+        forDocument.Select(r => (r.ReasonKind, r.MemberId)).Should().Equal((RemovalReasons.Restricted, member), (RemovalReasons.Lifted, member));
+        (await ledger.ReadAllAsync(CancellationToken.None)).Last().MemberId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(RemovalReasons.Lifted, null, false)]
+    [InlineData(RemovalReasons.Deleted, "member", false)]
+    [InlineData(RemovalReasons.Withdrawn, "member", false)]
+    [InlineData(RemovalReasons.Restricted, "member", true)]
+    public async Task A_lift_names_a_member_and_a_member_record_is_never_a_retirement_or_a_whole_source_reason(string reason, string? member, bool retired)
+    {
+        var (provider, _, _) = await StartedAsync();
+        await using var _p = provider;
+        using var scope = provider.CreateScope();
+        var ledger = scope.ServiceProvider.GetRequiredService<IRemovalLedger>();
+
+        var write = () => ledger.RecordAsync(new NewRemoval("documents", "doc-1", reason, retired, member), CancellationToken.None);
+
+        await write.Should().ThrowAsync<ArgumentException>();
+        (await ledger.ReadAllAsync(CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task The_database_itself_refuses_a_lift_without_a_member_and_a_member_on_a_whole_source_reason()
+    {
+        var (provider, ledgerConnection, _) = await StartedAsync();
+        await using var _p = provider;
+
+        var lift = () => Sql.ScalarAsync<long>(ledgerConnection,
+            "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired) VALUES ('documents','d','lifted', now(), false) RETURNING sequence");
+        var deleted = () => Sql.ScalarAsync<long>(ledgerConnection,
+            "INSERT INTO removals.records (source_kind, source_id, reason_kind, removed_at, retired, member_id) VALUES ('documents','d','deleted', now(), false, 'm') RETURNING sequence");
+
+        await lift.Should().ThrowAsync<Npgsql.PostgresException>();
+        await deleted.Should().ThrowAsync<Npgsql.PostgresException>();
     }
 
     [Fact]

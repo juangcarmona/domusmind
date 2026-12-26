@@ -36,7 +36,8 @@ internal static class SetDocumentReaders
     internal sealed record Command(Guid FamilyId, Guid UserId, Guid DocumentId,
         long ExpectedVersion, IReadOnlyList<Guid> MemberIds, bool ShareWithWholeFamily = false) : ICommand<DocumentModel>;
 
-    internal sealed class Handler(DocumentAccess access, IDocumentWriteLock writeLock, IDocumentStorage storage, TimeProvider time, DocumentWrites writes) : ICommandHandler<Command, DocumentModel>
+    internal sealed class Handler(DocumentAccess access, IDocumentWriteLock writeLock, IDocumentStorage storage, TimeProvider time, DocumentWrites writes,
+        DocumentRestrictions restrictions) : ICommandHandler<Command, DocumentModel>
     {
         public async Task<DocumentModel> Handle(Command command, CancellationToken ct)
         {
@@ -56,6 +57,14 @@ internal static class SetDocumentReaders
                 : readers.Any(member => !access.SnapshotAllows(document, member)
                     || !document.ShareWithWholeFamily && !document.Grants.Any(grant => grant.MemberId == member));
             if (!unchanged) DocumentWrites.RequireVersion(document, command.ExpectedVersion);
+
+            // The removal ledger first (ADR-0027 decision 3): a restriction for every reader this change removes, a lift for every reader
+            // it lists that the ledger denies. If the commit below fails, an extra restriction only keeps a member out.
+            var everyone = access.ReadMembers(command.FamilyId).Select(member => member.Id).ToArray();
+            var before = document.ShareWithWholeFamily ? everyone : document.Grants.Select(grant => grant.MemberId.Value).ToArray();
+            var after = command.ShareWithWholeFamily ? everyone : readers.Select(member => member.Value).ToArray();
+            await restrictions.RecordAudienceChangeAsync(command.DocumentId,
+                before.Except(after).Where(member => member != document.OwnerId.Value).ToArray(), after, ct);
             if (!command.ShareWithWholeFamily)
             {
                 var safeReaders = readers.Where(member => access.SnapshotAllows(document, member)
