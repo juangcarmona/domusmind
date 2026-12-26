@@ -156,8 +156,13 @@ fi
 [ "$(psql_in removals "SELECT count(*) FROM removals.\"__EFMigrationsHistory\"")" -ge 1 ] || fail "the removals database was not migrated"
 
 log "The agents host reaches the core through the Production origin boundary"
-host_log="$(compose logs agents-host 2>&1)"
-[[ "$host_log" =~ (421|Misdirected|Unhandled\ exception) ]] && fail "the agents host was refused by the core"
+for attempt in {1..15}; do
+  core_log="$(compose logs --no-color domusmind 2>&1)"
+  [[ "$core_log" == *"Request ExchangeAgentToken.Command completed: success"* ]] && break
+  sleep 1
+done
+[[ "$core_log" == *"Request ExchangeAgentToken.Command completed: success"* ]] \
+  || fail "the core did not accept the agents host token exchange"
 code="$(call --output /dev/null --write-out '%{http_code}' -X POST -H 'Content-Type: application/json' \
   -d '{"clientId":"agents-host","clientSecret":"wrong"}' "$base/api/agent/token")"
 [ "$code" = 401 ] || [ "$code" = 403 ] || fail "the agent token route answered $code instead of refusing a wrong secret"
