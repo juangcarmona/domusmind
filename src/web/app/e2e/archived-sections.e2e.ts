@@ -1,27 +1,63 @@
 import { expect, test } from "@playwright/test";
 
-test("retired sections stay out of desktop and mobile navigation and retain direct history links", async ({ page }) => {
+test("Chats opens private agent requests and notices", async ({ page }) => {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const threadId = "33333333-3333-4333-8333-333333333333";
+  const noticeId = "44444444-4444-4444-8444-444444444444";
   const createdAtUtc = "2026-12-22T09:00:00Z";
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "synthetic-browser-test"));
+  let retried = false;
   const replies: Record<string, unknown> = {
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
     "/api/auth/me": { userId, email: "fixture@example.test" },
     "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
-    [`/api/families/${familyId}/members`]: [],
+    [`/api/families/${familyId}/members`]: [
+      { memberId: userId, familyId, name: "Synthetic member", isCurrentUser: true, role: "Adult" },
+    ],
     "/api/inbox": [{ inboxItemId: "note", rawText: "Retained note", createdAtUtc, proposals: [
       { proposalId: "proposal", title: "Retained proposal", status: "Applied" },
     ] }],
-    "/api/chats": [{ chatThreadId: threadId, title: "Retained thread", kind: "Household" }],
-    [`/api/chats/${threadId}/messages`]: [{ chatMessageId: "message", authorName: "Synthetic member",
-      authorType: "Member", text: "Retained message", createdAtUtc }],
+    "/api/chats": [
+      { chatThreadId: threadId, title: "Retained thread", kind: "Household" },
+      { chatThreadId: noticeId, title: "Notices", kind: "Notices" },
+    ],
+    [`/api/chats/${noticeId}/messages`]: [{ chatMessageId: "message", authorName: "Synthetic agent",
+      authorType: "Assistant", text: "Private scheduled result", createdAtUtc }],
   };
-  await page.route("**/api/**", async route => {
+  await page.route(url => url.pathname.startsWith("/api/"), async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === "/api/agent-requests" && route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ text: "What is on the agenda?" });
+      expect(route.request().headers()["idempotency-key"]).toBeTruthy();
+      await route.fulfill({ status: 202, json: { id: "request", status: "queued" } });
+      return;
+    }
+    if (path === "/api/agent-requests/request") {
+      await route.fulfill({ json: {
+        id: "request", status: "completed", outcomeCode: null, answer: "A synthetic agenda answer",
+        answeredBy: { endpoint: "fixture-model", kind: "Local" }, contributions: [],
+      } });
+      return;
+    }
+    if (path === "/api/platform/triggers/") {
+      await route.fulfill({ json: [{ id: "summary", job: "agenda_summary", atLocal: "07:00", timeZoneId: "Europe/Madrid" }] });
+      return;
+    }
+    if (path === "/api/platform/triggers/summary/occurrences") {
+      const original = { id: "missed", dueAt: createdAtUtc, owner: userId, status: "did_not_run", cause: "start_window_passed" };
+      await route.fulfill({ json: retried ? [original, { id: "retry", dueAt: createdAtUtc, retryOf: "missed", status: "pending" }] : [original] });
+      return;
+    }
+    if (path === "/api/platform/triggers/occurrences/missed/retry") {
+      expect(route.request().method()).toBe("POST");
+      retried = true;
+      await route.fulfill({ status: 202, json: { occurrenceId: "retry" } });
+      return;
+    }
     expect(route.request().method()).toBe("GET");
-    const body = replies[new URL(route.request().url()).pathname];
+    const body = replies[path];
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
 
@@ -31,15 +67,32 @@ test("retired sections stay out of desktop and mobile navigation and retain dire
   await expect(page.getByText("Retained proposal")).toBeVisible();
   const desktop = page.getByRole("complementary", { name: "Primary navigation" });
   await expect(desktop.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
-  await expect(desktop.locator('a[href="/inbox"], a[href="/chats"]')).toHaveCount(0);
+  await expect(desktop.locator('a[href="/inbox"]')).toHaveCount(0);
+  await desktop.getByRole("link", { name: "Chats", exact: true }).click();
+  await page.getByRole("textbox", { name: "Your question" }).fill("What is on the agenda?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("A synthetic agenda answer")).toBeVisible();
+  await expect(page.getByText("fixture-model")).toBeVisible();
 
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/chats");
-  await page.getByRole("button", { name: "Retained thread" }).click();
-  await expect(page.getByText("Retained message")).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Notices" })).toBeVisible();
+  await expect(page.getByText("Private scheduled result")).toBeVisible();
+  await expect(page.getByText("Retained thread")).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   const mobile = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(mobile.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
-  await expect(mobile.locator('a[href="/inbox"], a[href="/chats"]')).toHaveCount(0);
+  await expect(mobile.locator('a[href="/inbox"]')).toHaveCount(0);
+  await expect(mobile.getByRole("link", { name: "Chats", exact: true })).toBeVisible();
+
+  await page.goto("/settings?tab=agents");
+  await expect(page.getByRole("tab", { name: "Agent operations" })).toHaveAttribute("aria-selected", "true");
+  await page.getByLabel("Automation").selectOption("summary");
+  await expect(page.getByText("The start window passed")).toBeVisible();
+  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  expect(retried).toBe(false);
+  await page.getByRole("button", { name: "Confirm retry" }).click();
+  await expect(page.getByText("Pending", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
 });

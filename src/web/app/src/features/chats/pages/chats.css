@@ -37,3 +37,5 @@
 .chats-empty { align-self: center; margin: auto; padding: 20px; color: var(--text-secondary, #68717e); text-align: center; }
 .chats-alert, .chats-notice { padding: 10px 14px; border-radius: 8px; background: #fff4dc; color: #694b00; }
 @media (max-width: 700px) { .chats-page { padding: 20px 12px; } .chats-header { flex-direction: column; } .chats-layout { grid-template-columns: 1fr; } .chats-list { border-right: 0; border-bottom: 1px solid var(--border, #dfe3e8); max-height: 180px; overflow: auto; } .chats-message { max-width: 95%; } .chats-create { grid-template-columns: 1fr; } .chats-create fieldset, .chats-create-actions { grid-column: auto; } }
+
+.chats-agent-request { margin-bottom: 24px; border: 1px solid var(--border, #dfe3e8); border-radius: 12px; background: var(--surface, #fff); }

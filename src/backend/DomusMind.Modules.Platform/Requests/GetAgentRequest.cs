@@ -28,7 +28,7 @@ internal static class GetAgentRequest
 
     internal sealed record Query(Guid Id) : IQuery<CallResult<AgentRequestResponse>>;
 
-    internal sealed class Handler(ICurrentUser currentUser, WorkQueue queue) : IQueryHandler<Query, CallResult<AgentRequestResponse>>
+    internal sealed class Handler(ICurrentUser currentUser, IUserFamilyAccessReader households, WorkQueue queue) : IQueryHandler<Query, CallResult<AgentRequestResponse>>
     {
         public async Task<CallResult<AgentRequestResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -37,6 +37,10 @@ internal static class GetAgentRequest
 
             var item = await queue.GetAsync(new WorkItemId(query.Id), cancellationToken);
             if (item is null || item.Depth != 0 || item.Kind != AgentRequestPayload.Kind || AgentRequestPayload.RequestedBy(item.Payload) != member)
+                return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
+
+            if (await households.GetFamilyIdForUserAsync(member, cancellationToken) is not { } household
+                || AgentRequestPayload.FamilyIdOf(item.Payload) != household)
                 return CallResult<AgentRequestResponse>.Failed(CallStatus.NotFound);
 
             var parts = await queue.ContributionsAsync(item.Id.Value, cancellationToken);

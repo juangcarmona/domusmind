@@ -96,7 +96,7 @@ public static class PlatformModule
     private static void AddTriggers(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<TriggerOptions>(configuration.GetSection(TriggerOptions.Section));
-        services.Configure<AuthorizationOptions>(PlatformPolicies.Configure);
+        services.AddOptions<AuthorizationOptions>().Configure<IPlatformOperators>(PlatformPolicies.Configure);
         services.AddScoped<ITriggerCallers, TriggerCallers>();
         services.AddScoped<IQueryHandler<PreviewTrigger.Query, CallResult<PreviewResponse>>, PreviewTrigger.Handler>();
         services.AddScoped<IValidator<PreviewTrigger.Query>, PreviewTrigger.Validator>();
