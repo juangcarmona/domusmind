@@ -42,12 +42,18 @@ internal static class CompleteWork
         }
     }
 
-    internal sealed class Handler(WorkQueue queue, IModelAnswers modelAnswers) : ICommandHandler<Command, CallResult<bool>>
+    internal sealed class Handler(WorkQueue queue, IModelAnswers modelAnswers, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             var itemId = command.Principal.ItemId;
             var generation = command.Principal.Generation;
+            if (command.Principal.Kind == TelegramPlanningWork.Kind)
+            {
+                if (telegram is null) return CallResult<bool>.Failed(CallStatus.Conflict);
+                await telegram.CompleteAsync(new WorkItemId(itemId), generation, command.Answer, cancellationToken);
+                return CallResult<bool>.Ok(true);
+            }
             // Who answered is what the core recorded for the model calls of this claim, never what the host says (ADR-0022 decision 3).
             var origin = await modelAnswers.LastAnswerAsync(itemId, generation, cancellationToken);
             var outcome = AgentRequestPayload.Outcome(

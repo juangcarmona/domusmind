@@ -114,6 +114,7 @@ services:
 
       # Telegram (ADR-0015). Off unless the operator enables it; the bot token file is mounted by telegram.override.yml.
       Telegram__Enabled: ${TELEGRAM_ENABLED:-false}
+      Telegram__NativePlanningEnabled: ${TELEGRAM_NATIVE_PLANNING_ENABLED:-false}
       Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:-}
       Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
 

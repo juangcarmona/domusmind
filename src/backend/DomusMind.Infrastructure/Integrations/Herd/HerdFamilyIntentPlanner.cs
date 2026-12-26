@@ -66,7 +66,7 @@ internal sealed class HerdFamilyIntentPlanner(IHttpClientFactory clients, IOptio
         if (reply.Status == "clarify" && reply is { Proposal: null, Clarification: { } clarification, Code: null })
         {
             if (clarification is { Reason: "ambiguous_time", Choices.Length: 2 } &&
-                Clock(clarification.Choices[0], out var first) && TelegramFamilyIntentParser.Clock(clarification.Choices[1], out var second) && first < second)
+                TelegramFamilyIntentParser.Clock(clarification.Choices[0], out var first) && TelegramFamilyIntentParser.Clock(clarification.Choices[1], out var second) && first < second)
                 return new TelegramFamilyIntent.ClarifyTime(first, second);
             if (clarification.Choices is null or { Length: 0 } &&
                 clarification.Reason is "ambiguous_time" or "missing_day" or "missing_subject" or "ambiguous_request" or "missing_list" or "missing_items")

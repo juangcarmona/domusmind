@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
@@ -31,6 +32,12 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        if (configuration.GetValue<bool>("Telegram:NativePlanningEnabled"))
+        {
+            services.AddSingleton<TelegramPlanningTurns>();
+            services.AddScoped<TelegramPlanning>();
+            services.AddScoped<ITelegramFamilyActionPlanner>(sp => sp.GetRequiredService<TelegramPlanning>());
+        }
         services.AddScoped<IKnowledgeIndexWork, KnowledgeIndexWork>();
         services.AddSingleton<WorkSignal>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<WorkListener>(sp, connectionString ?? string.Empty));

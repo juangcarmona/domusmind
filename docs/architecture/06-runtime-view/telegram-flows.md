@@ -41,6 +41,12 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 
 The existing web handler selects twelve previous messages regardless of explicit invocation; that observed history behavior is the reuse hazard. This target resolves it by excluding the entire handler/history entry path, not by promising that its existing request is safe. Web Chat semantics remain unchanged and no live disclosure test is performed by this documentation slice.
 
+## Interpret a family action through the agents host
+
+The receiver admits an explicit family action under the current binding, complete audience and family action consent. With native planning enabled, the core gives the agents host a short-lived, tool-free work lease ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). The queue holds an opaque reference and the requester identity. The bounded input and proposed result exist in memory during inference. The host calls the core's local model route, and the core checks the binding, pairing, consent and lease again on that route and on completion.
+
+The core validates the proposed intent against the available actions and the original request. A request to pick a time and the following confirmation use the existing actor-bound Telegram proposal. The Calendar command uses the current member binding once the owner of the proposal confirms. A missing or expired inference result does not create an action.
+
 ## Publish a local occurrence
 
 1. A manager explicitly enables a disabled job with the exact producer/scope/audience/local schedule/IANA zone/quiet hours/disclosures. The first producer is deterministic `DailyAgenda`, reading the selected local day through the group-safe Agenda projection and rendering without a model. An inference producer is an explicit choice of the existing household route, never an implicit Herd mission. No job mutates household state.
