@@ -63,7 +63,7 @@ Accepted target: [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use
 
 ### Evidence
 
-[`Application/Features`](../../../src/backend/DomusMind.Application/Features), [`FamiliesController.cs`](../../../src/backend/DomusMind.Api/Controllers/FamiliesController.cs), [`SyncMemberExternalCalendarConnections.cs`](../../../src/backend/DomusMind.Modules.Calendar/SyncMemberExternalCalendarConnections.cs).
+[`Application/Features`](../../../src/backend/DomusMind.Application/Features), [`GetFamily.cs`](../../../src/backend/DomusMind.Modules.Family/GetFamily.cs), [`SyncMemberExternalCalendarConnections.cs`](../../../src/backend/DomusMind.Modules.Calendar/SyncMemberExternalCalendarConnections.cs).
 
 ## Testing Strategy
 
@@ -154,7 +154,7 @@ All aggregate and entity identities. Recorded in [ADR-0009](../09-architecture-d
 
 ### Evidence
 
-[`FamilyId.cs`](../../../src/backend/DomusMind.Domain/Family/FamilyId.cs), [`FamilyConfiguration.cs`](../../../src/backend/DomusMind.Infrastructure/Persistence/Configurations/Family/FamilyConfiguration.cs).
+[`FamilyId.cs`](../../../src/backend/DomusMind.Domain/Family/FamilyId.cs), [`FamilyConfiguration.cs`](../../../src/backend/DomusMind.Modules.Family/Persistence/Configurations/FamilyConfiguration.cs).
 
 ## Authentication, Authorization and Identity Separation
 
@@ -220,7 +220,7 @@ Validation has three layers: model binding under `[ApiController]`, request vali
 
 ### Evidence
 
-[`CreateFamilyCommandHandler.cs`](../../../src/backend/DomusMind.Application/Features/Family/CreateFamily/CreateFamilyCommandHandler.cs).
+[`CreateFamily.cs`](../../../src/backend/DomusMind.Modules.Family/CreateFamily.cs).
 
 ## Time and Dates
 

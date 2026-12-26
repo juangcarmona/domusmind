@@ -18,7 +18,7 @@ Once a household has completed onboarding, the web client's authenticated router
 
 <!-- pdac:cite id="QR-PRODUCT-TODAY-AT-A-GLANCE" digest="sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37" -->
 
-Evidence: [`AuthedRoutes.tsx`](../../../src/web/app/src/app/AuthedRoutes.tsx), [`GetWeeklyGridQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Family/GetWeeklyGrid/GetWeeklyGridQueryHandler.cs), [`GetEnrichedTimelineQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Family/GetEnrichedTimeline/GetEnrichedTimelineQueryHandler.cs).
+Evidence: [`AuthedRoutes.tsx`](../../../src/web/app/src/app/AuthedRoutes.tsx), [`GetWeeklyGrid.cs`](../../../src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs), [`GetEnrichedTimeline.cs`](../../../src/backend/DomusMind.Modules.Family/GetEnrichedTimeline.cs).
 
 ### Mobile is the same product
 
