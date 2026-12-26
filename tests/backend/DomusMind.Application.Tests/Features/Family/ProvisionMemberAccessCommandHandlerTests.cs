@@ -1,12 +1,11 @@
+using static DomusMind.Modules.Family.ProvisionMemberAccess;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Auth;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.ProvisionMemberAccess;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Tests.Features.Auth;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,27 +13,27 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class ProvisionMemberAccessCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static ProvisionMemberAccessCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null,
         InMemoryAuthUserRepository? userRepo = null,
         StubFamilyAccessGranter? accessGranter = null,
         StubTemporaryPasswordGenerator? passwordGenerator = null)
         => new(
             db,
-            new EventLogWriter(db),
+            new FamilyEventLogWriter(db),
             auth ?? new StubFamilyAuthorizationService(),
             userRepo ?? new InMemoryAuthUserRepository(),
             new StubPasswordHasher(),
             passwordGenerator ?? new StubTemporaryPasswordGenerator(),
             accessGranter ?? new StubFamilyAccessGranter());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, Guid TargetMemberId)>
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, Guid TargetMemberId)>
         BuildFamilyAsync()
     {
         var db = CreateDb();

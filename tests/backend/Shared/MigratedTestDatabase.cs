@@ -8,6 +8,7 @@ using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.Lists;
 using DomusMind.Modules.Chats.Persistence;
 using DomusMind.Modules.Responsibilities.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +62,7 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
             var module = typeof(DomusMindDbContext).Assembly.ManifestModule.ModuleVersionId;
             var assetsModule = typeof(HouseholdAssetsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var tasksModule = typeof(TasksDbContext).Assembly.ManifestModule.ModuleVersionId;
+            var familyModule = typeof(FamilyDbContext).Assembly.ManifestModule.ModuleVersionId;
             var documentsModule = typeof(DocumentsDbContext).Assembly.ManifestModule.ModuleVersionId;
             var listsModule = typeof(ListsModule).Assembly.ManifestModule.ModuleVersionId;
             var calendarModule = typeof(CalendarModule).Assembly.ManifestModule.ModuleVersionId;
@@ -120,6 +122,8 @@ public sealed class MigratedTestDatabase : IAsyncDisposable
         await using (var tasks = new TasksDbContext(new DbContextOptionsBuilder<TasksDbContext>()
             .UseNpgsql(connection, npgsql => npgsql.MigrationsHistoryTable("__EFMigrationsHistory", TasksDbContext.Schema)).Options))
             await tasks.Database.MigrateAsync();
+        await using (var family = new FamilyDbContext(FamilyPersistence.Options(connection)))
+            await family.Database.MigrateAsync();
         var mealServices = new ServiceCollection();
         mealServices.AddMealPlanningPersistence(new ConfigurationBuilder().AddInMemoryCollection(
             new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = connection }).Build());

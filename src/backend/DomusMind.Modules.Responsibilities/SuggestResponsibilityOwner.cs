@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Responsibilities;
 
@@ -33,7 +34,7 @@ internal static class SuggestResponsibilityOwner
     }
     internal sealed record Query(Guid FamilyId, Guid ResponsibilityDomainId, Guid RequestedByUserId) : IQuery<SuggestResponsibilityOwnerResponse>;
 
-    internal sealed class Handler(ResponsibilitiesDbContext db, IHouseholdMemberReader memberReader,
+    internal sealed class Handler(ResponsibilitiesDbContext db, IHouseholdReader memberReader,
         IFamilyAuthorizationService authorization) : IQueryHandler<Query, SuggestResponsibilityOwnerResponse>
     {
         public async Task<SuggestResponsibilityOwnerResponse> Handle(Query query, CancellationToken cancellationToken)

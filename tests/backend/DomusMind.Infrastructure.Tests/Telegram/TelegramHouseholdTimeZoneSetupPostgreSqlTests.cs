@@ -1,7 +1,7 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Features.Chats.Telegram;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.ConfirmFamilyTimeZone;
+using DomusMind.Modules.Family.Contracts;
+using static DomusMind.Modules.Family.ConfirmFamilyTimeZone;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Infrastructure.Events;
@@ -91,6 +91,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         var tracked = await db.Families.SingleAsync(x => x.Id == id);
         Assert.Null(tracked.TimeZoneId);
         tracked.UpdateSettings(FamilyName.Create("Updated family"), "es", "sunday", "dd/MM/yyyy", f.Clock.Now.UtcDateTime);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
 
         async Task<string?> Confirm(Guid user, string zone)

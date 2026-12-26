@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family;
 using DomusMind.Modules.HouseholdAssets;
 using DomusMind.Modules.Responsibilities;
 using Microsoft.Extensions.Configuration;
@@ -163,12 +164,16 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
     public async Task TwoMembersCannotEditOrChangeLifecycleUsingTheSameStaleRevision()
     {
         var secondUser = Guid.NewGuid();
-        await using (var db = fixture.CreateContext())
+        var secondMember = MemberId.New();
+        await using (var households = fixture.CreateFamilyContext())
         {
-            var family = await db.Families.SingleAsync(x => x.Id == fixture.FamilyId);
-            var secondMember = MemberId.New();
+            var family = await households.Families.Include(x => x.Members).SingleAsync(x => x.Id == fixture.FamilyId);
             family.AddMember(secondMember, MemberName.Create("Second asset editor"), MemberRole.Adult, false, null,
                 DateTime.UtcNow, secondUser);
+            await households.SaveChangesAsync();
+        }
+        await using (var db = fixture.CreateContext())
+        {
             db.AuthUsers.Add(new AuthUser { UserId = secondUser, MemberId = secondMember.Value,
                 Email = $"{secondUser:N}@example.invalid", PasswordHash = "Test-only", CreatedAtUtc = DateTime.UtcNow });
             db.UserFamilyAccesses.Add(new UserFamilyAccess { UserId = secondUser, FamilyId = fixture.FamilyId.Value,
@@ -271,12 +276,15 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
         services.AddScoped<IEventLogWriter, EventLogWriter>();
         services.AddScoped<IAssetMutationLock, AssetMutationLock>();
         services.AddScoped<IAssetReferenceReader, AssetReferenceReader>();
+        services.AddFamilyModule();
+        services.AddFamilyPersistence(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = fixture.ConnectionString }).Build());
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<ICurrentUser, CurrentUserAccessor>();
         services.AddAuthentication("AssetTest").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("AssetTest", _ => { });
         services.AddAuthorization();
         services.AddDomusMindOpenApi();
-        services.AddControllers().AddApplicationPart(typeof(DomusMind.Api.Controllers.FamiliesController).Assembly);
+        services.AddControllers().AddApplicationPart(typeof(DomusMind.Api.Controllers.SystemController).Assembly);
     }).Configure(app =>
     {
         app.UseRouting();

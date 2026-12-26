@@ -1,6 +1,6 @@
+using static DomusMind.Modules.Family.GetEnrichedTimeline;
 using DomusMind.Application.Tests.Features.Calendar;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetEnrichedTimeline;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
@@ -9,7 +9,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,13 +17,13 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class GetEnrichedTimelineQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static GetEnrichedTimelineQueryHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
         => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), db.TaskReader(), TestCalendar.Plans(db));
 

@@ -35,7 +35,7 @@ internal sealed class TelegramLegacyAgendaFence(DomusMindDbContext db, TelegramS
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT id FROM telegram_read_grants WHERE pairing_id = {pairing.Id} AND expires_at_utc IS NULL AND revoked_at_utc IS NULL FOR SHARE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT id FROM families WHERE id = {pairing.FamilyId} FOR SHARE", ct);
+                $"SELECT id FROM family.families WHERE id = {pairing.FamilyId} FOR SHARE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT id FROM telegram_identity_bindings WHERE pairing_id = {pairing.Id} AND id = ANY({bindingIds}) ORDER BY id FOR SHARE", ct);
             var members = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking()
@@ -44,7 +44,7 @@ internal sealed class TelegramLegacyAgendaFence(DomusMindDbContext db, TelegramS
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"""SELECT "UserId" FROM auth_users WHERE "UserId" = ANY({users}) ORDER BY "UserId" FOR SHARE""", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT id FROM family_members WHERE family_id = {pairing.FamilyId} AND auth_user_id = ANY({users}) ORDER BY id FOR SHARE", ct);
+                $"SELECT id FROM family.family_members WHERE family_id = {pairing.FamilyId} AND auth_user_id = ANY({users}) ORDER BY id FOR SHARE", ct);
             await db.Database.ExecuteSqlInterpolatedAsync(
                 $"SELECT user_id FROM user_family_access WHERE user_id = ANY({users}) AND family_id = {pairing.FamilyId} ORDER BY user_id FOR SHARE", ct);
             return new Transaction(transaction);

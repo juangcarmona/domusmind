@@ -1,11 +1,11 @@
+using static DomusMind.Modules.Family.EnableMemberAccess;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.EnableMemberAccess;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Tests.Features.Auth;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,13 +13,13 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class EnableMemberAccessCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static EnableMemberAccessCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         InMemoryAuthUserRepository? users = null,
         StubFamilyAuthorizationService? auth = null)
         => new(
@@ -27,7 +27,7 @@ public sealed class EnableMemberAccessCommandHandlerTests
             auth ?? new StubFamilyAuthorizationService(),
             users ?? new InMemoryAuthUserRepository());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, Guid TargetUserId, Guid TargetMemberId)>
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, Guid TargetUserId, Guid TargetMemberId)>
         BuildFamilyWithLinkedMemberAsync(bool targetDisabled = true)
     {
         var db = CreateDb();
@@ -147,7 +147,7 @@ public sealed class EnableMemberAccessCommandHandlerTests
     }
 
     // Helper: builds a family without any members
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family)> BuildFamilyWithCleanSeedAsync()
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family)> BuildFamilyWithCleanSeedAsync()
     {
         var db = CreateDb();
         var family = Domain.Family.Family.Create(

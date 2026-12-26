@@ -1,8 +1,6 @@
 using DomusMind.Api.Auth;
-using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Family.ProvisionMemberAccess;
-using DomusMind.Application.Features.Family;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -27,15 +25,15 @@ public sealed class AccessController(IConfiguration configuration) : ControllerB
     [HttpPut("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
     [Authorize]
     public async Task<IActionResult> Invite(Guid familyId, Guid memberId, InvitationRequest request,
-        [FromServices] ICurrentUser user, [FromServices] ICommandDispatcher dispatcher, CancellationToken cancellationToken)
+        [FromServices] ICurrentUser user, [FromServices] IMemberAccessInvitations invitations, CancellationToken cancellationToken)
     {
         if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
         try
         {
-            var invitation = await dispatcher.Dispatch(new ManageAccessInvitationCommand(familyId, memberId,
-                user.UserId!.Value, request.Email), cancellationToken);
+            var invitation = await invitations.InviteAsync(familyId, memberId, user.UserId!.Value, request.Email,
+                cancellationToken);
             Response.Headers.CacheControl = "no-store";
-            return Ok(new { invitation!.Email, invitation.ExpiresAtUtc, path = "/access#" + invitation.Token });
+            return Ok(new { invitation.Email, invitation.ExpiresAtUtc, path = "/access#" + invitation.Token });
         }
         catch (FamilyException e) { return StatusCode(e.Code == FamilyErrorCode.AccessDenied ? 403 : 400, new { error = e.Message }); }
         catch (InvalidOperationException e) { return Conflict(new { error = e.Message }); }
@@ -44,12 +42,12 @@ public sealed class AccessController(IConfiguration configuration) : ControllerB
     [HttpDelete("api/families/{familyId:guid}/members/{memberId:guid}/access-invitation")]
     [Authorize]
     public async Task<IActionResult> Revoke(Guid familyId, Guid memberId, [FromServices] ICurrentUser user,
-        [FromServices] ICommandDispatcher dispatcher, CancellationToken cancellationToken)
+        [FromServices] IMemberAccessInvitations invitations, CancellationToken cancellationToken)
     {
         if (configuration["Authentication:Mode"] != "oidc-bff") return NotFound();
         try
         {
-            await dispatcher.Dispatch(new ManageAccessInvitationCommand(familyId, memberId, user.UserId!.Value, null, true), cancellationToken);
+            await invitations.RevokeAsync(familyId, memberId, user.UserId!.Value, cancellationToken);
             return NoContent();
         }
         catch (FamilyException) { return Forbid(); }

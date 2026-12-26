@@ -80,6 +80,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
                 home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
             db.CalendarEvents.Add(Event("Lleva el jersey", EventTime.Day(h.Day), f));
             db.CalendarEvents.Add(Event("Recordatorio puntual", EventTime.Moment(h.Day, new(19, 30)), f));
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
             await db.SaveCalendarAsync();
         }
@@ -92,6 +93,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         await using (var db = f.Open())
         {
             db.CalendarEvents.Add(Event("Cita con intervalo real", EventTime.Range(h.Day, new(19, 45), h.Day, new(20, 15)), f));
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
             await db.SaveCalendarAsync();
         }
@@ -114,6 +116,7 @@ public sealed partial class TelegramFamilyActionsPostgreSqlTests
         var offer = await Reply(h, "@fixture_bot añade ensayo hoy a las20:00 para mí", 125);
         await using var db = f.Open();
         db.CalendarEvents.Add(Event("Otro compromiso", EventTime.Range(h.Day, new(19, 30), h.Day, new(20, 30)), f));
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await db.SaveCalendarAsync();
         var response = await ButtonReply(h, 126, "Activar y añadir");

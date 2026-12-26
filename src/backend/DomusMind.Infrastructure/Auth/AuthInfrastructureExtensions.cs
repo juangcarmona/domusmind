@@ -99,7 +99,6 @@ public static class AuthInfrastructureExtensions
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<IFamilyAccessGranter, FamilyAccessGranter>();
         services.AddScoped<IUserFamilyAccessReader, UserFamilyAccessReader>();
-        services.AddScoped<IHouseholdManagers, HouseholdManagerReader>();
 
         return services;
     }

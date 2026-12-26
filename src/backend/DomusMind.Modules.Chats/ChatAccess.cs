@@ -1,6 +1,7 @@
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Chats.Contracts;
 using Microsoft.AspNetCore.Http;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -10,8 +11,8 @@ internal static class ChatAccess
     internal const string Route = "/api/chats";
     internal const string Tag = "Chats";
 
-    internal static async Task<IReadOnlyList<ChatHouseholdMember>> RequireHouseholdAsync(
-        IChatHouseholdMembers household, Guid familyId, CancellationToken cancellationToken) =>
+    internal static async Task<IReadOnlyList<HouseholdMember>> RequireHouseholdAsync(
+        IHouseholdReader household, Guid familyId, CancellationToken cancellationToken) =>
         await household.GetMembersAsync(familyId, cancellationToken)
         ?? throw new KeyNotFoundException("Household was not found.");
 

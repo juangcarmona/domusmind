@@ -10,8 +10,9 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Modules.MealPlanning;
 using DomusMind.Modules.MealPlanning.Persistence;
 using DomusMind.Modules.Lists;
@@ -703,7 +704,7 @@ public sealed class McpReadOnlyProofTests
         private readonly WebApplication _app;
         private readonly string _webRoot;
 
-        private ReadOnlyProofHost(WebApplication app, string webRoot, DomusMindDbContext database,
+        private ReadOnlyProofHost(WebApplication app, string webRoot, FamilyDbContext database,
             TestQueryDispatcher dispatcher, TestFamilyAuthorizationService authorization,
             Guid familyAId, Guid familyBId, Guid familyBListId, Guid requesterUserId, ConcurrentQueue<string> auditMessages)
         {
@@ -719,7 +720,7 @@ public sealed class McpReadOnlyProofTests
             AuditMessages = auditMessages;
         }
 
-        public DomusMindDbContext Database { get; }
+        public FamilyDbContext Database { get; }
         public TestQueryDispatcher Dispatcher { get; }
         public TestFamilyAuthorizationService Authorization { get; }
         public Guid FamilyAId { get; }
@@ -735,7 +736,7 @@ public sealed class McpReadOnlyProofTests
             await File.WriteAllTextAsync(Path.Combine(webRoot, "index.html"), "synthetic-only");
 
             var writeGuard = new RejectPersistenceWritesInterceptor();
-            var database = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>()
+            var database = new FamilyDbContext(new DbContextOptionsBuilder<FamilyDbContext>()
                 .UseInMemoryDatabase($"mcp-read-proof-{Guid.NewGuid():N}")
                 .AddInterceptors(writeGuard)
                 .Options);
@@ -777,11 +778,11 @@ public sealed class McpReadOnlyProofTests
                 ["Mcp:RequireOAuth"] = registerProductionTools.ToString(),
                 ["Mcp:Capabilities:HouseholdReadOnly"] = registerProductionTools.ToString(),
             }).Build();
-            builder.Services.AddSingleton<IDomusMindDbContext>(database);
             builder.Services.AddSingleton(authorization);
             builder.Services.AddSingleton<IFamilyAuthorizationService>(authorization);
             builder.Services.AddSingleton<IAuthUserRepository>(users);
             builder.Services.AddSingleton<IQueryDispatcher>(dispatcher);
+            builder.Services.AddSingleton<IFamilyQueries>(dispatcher);
             builder.Services.AddSingleton<IRoutineQueries>(new TestRoutineQueries(tasksDatabase, authorization));
             builder.Services.AddSingleton<IMealPlanQueries>(mealPlans);
             builder.Services.AddSingleton<IListQueries>(dispatcher);
@@ -859,7 +860,7 @@ public sealed class McpReadOnlyProofTests
             Directory.Delete(_webRoot, recursive: true);
         }
 
-        private static async Task<Seed> SeedAsync(DomusMindDbContext database, ListsDbContext lists, ResponsibilitiesDbContext areas, TasksDbContext tasks,
+        private static async Task<Seed> SeedAsync(FamilyDbContext database, ListsDbContext lists, ResponsibilitiesDbContext areas, TasksDbContext tasks,
             DomusMind.Modules.Calendar.Persistence.CalendarDbContext calendar)
         {
             var now = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -1089,12 +1090,12 @@ public sealed class McpReadOnlyProofTests
                 new GetMealPlan.GetMealPlanQuery(null, familyId, weekStart, requestedByUserId), cancellationToken);
     }
 
-    internal sealed class TestHouseholdResponsibilityReader(ResponsibilitiesDbContext areas, DomusMindDbContext database,
+    internal sealed class TestHouseholdResponsibilityReader(ResponsibilitiesDbContext areas, FamilyDbContext database,
         IFamilyAuthorizationService authorization) : IHouseholdResponsibilityReader
     {
         public Task<HouseholdAreasResponse> GetAreasAsync(Guid familyId, Guid requestedByUserId, bool archivedOnly,
             CancellationToken cancellationToken)
-            => new GetHouseholdAreas.Handler(areas, new DomusMind.Infrastructure.Persistence.HouseholdMemberReader(database),
+            => new GetHouseholdAreas.Handler(areas, new HouseholdReader(database),
                 authorization).Handle(new GetHouseholdAreas.Query(familyId, requestedByUserId, archivedOnly), cancellationToken);
 
         public Task<ResponsibilityVisibilityResponse> GetVisibilityAsync(Guid familyId, Guid requestedByUserId,
@@ -1116,9 +1117,9 @@ public sealed class McpReadOnlyProofTests
         public Task<IReadOnlyList<DomusMind.Modules.Calendar.Contracts.CalendarTimelineNoteRecord>> GetNotesAsync(Guid familyId, DateOnly day, int take, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
-    internal sealed class TestQueryDispatcher(DomusMindDbContext database, ListsDbContext lists,
+    internal sealed class TestQueryDispatcher(FamilyDbContext database, ListsDbContext lists,
         DomusMind.Modules.Calendar.Persistence.CalendarDbContext calendar,
-        IFamilyAuthorizationService authorization, IAuthUserRepository users) : IQueryDispatcher, IListQueries,
+        IFamilyAuthorizationService authorization, IAuthUserRepository users) : IQueryDispatcher, IListQueries, IFamilyQueries,
         DomusMind.Modules.Calendar.Contracts.ICalendarQueries
     {
         public ListsDbContext Lists => lists;
@@ -1142,17 +1143,28 @@ public sealed class McpReadOnlyProofTests
         public Task<FamilyPlansResponse> GetFamilyPlansAsync(Guid familyId, Guid? memberId, DateOnly? from, DateOnly? to,
             Guid requestedByUserId, CancellationToken cancellationToken) => throw new NotSupportedException();
 
+        public Task<FamilyResponse> GetFamilyAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken) =>
+            new GetFamily.GetFamilyQueryHandler(database, authorization)
+                .Handle(new GetFamily.GetFamilyQuery(familyId, requestedByUserId), cancellationToken);
+
+        public Task<FamilyResponse> GetMyFamilyAsync(Guid requestedByUserId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyCollection<MemberDirectoryItemResponse>> GetMembersAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) =>
+            new GetFamilyMembers.GetFamilyMembersQueryHandler(database, authorization, users)
+                .Handle(new GetFamilyMembers.GetFamilyMembersQuery(familyId, requestedByUserId), cancellationToken);
+
+        public Task<HouseholdTimelineResponse> GetHouseholdTimelineAsync(Guid familyId, Guid requestedByUserId,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public async Task<TResponse> Dispatch<TResponse>(IQuery<TResponse> query, CancellationToken cancellationToken = default)
         {
             object response = query switch
             {
-                GetFamilyTimeline.Query timeline => await new GetFamilyTimeline.Handler(calendar, new DomusMind.Infrastructure.Persistence.CalendarHouseholdReader(database), authorization,
+                GetFamilyTimeline.Query timeline => await new GetFamilyTimeline.Handler(calendar, new HouseholdReader(database), authorization,
                         new TemporalListReader(lists))
                     .Handle(timeline, cancellationToken),
-                GetFamilyMembersQuery members => await new GetFamilyMembersQueryHandler(database, authorization, users)
-                    .Handle(members, cancellationToken),
-                GetFamilyQuery family => await new GetFamilyQueryHandler(database, authorization)
-                    .Handle(family, cancellationToken),
                 _ => throw new InvalidOperationException("Unsupported query in test-only MCP dispatcher."),
             };
             return (TResponse)response;

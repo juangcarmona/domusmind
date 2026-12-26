@@ -30,6 +30,7 @@ public sealed class ExternalIdentityAccessTests
         var access = fixture.Access;
         var id = Guid.NewGuid();
         db.AuthUsers.Add(new AuthUser { UserId = id, Email = "member@example.invalid", PasswordHash = "old-private-hash", CreatedAtUtc = DateTime.UtcNow });
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync(Ct);
         var identity = new ExternalIdentity(Issuer, "member-subject", "member@example.invalid", true);
         Assert.Null(await access.FindAsync(identity, Ct));

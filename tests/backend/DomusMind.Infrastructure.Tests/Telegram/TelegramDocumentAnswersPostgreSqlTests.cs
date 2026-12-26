@@ -37,6 +37,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             var home = await db.Families.SingleAsync();
             home.UpdateSettings(home.Name, home.PrimaryLanguageCode, home.FirstDayOfWeek,
                 home.DateFormatPreference, f.Clock.Now.UtcDateTime, "Europe/Madrid");
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
         }
         await SetCurrentDocumentAnswerConsent(f, true);
@@ -91,6 +92,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             var family = await db.Families.SingleAsync();
             family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
                 family.DateFormatPreference, f.Clock.Now.UtcDateTime, "America/Los_Angeles");
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
         }
         await SetCurrentDocumentAnswerConsent(f, true);

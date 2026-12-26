@@ -19,8 +19,6 @@ public sealed class DomusMindDbContext : DbContext, IDomusMindDbContext
 
     public DbSet<RefreshTokenRecord> RefreshTokens => Set<RefreshTokenRecord>();
 
-    public DbSet<Domain.Family.Family> Families => Set<Domain.Family.Family>();
-
     public DbSet<UserFamilyAccess> UserFamilyAccesses => Set<UserFamilyAccess>();
 
     public DbSet<McpWriteApprovalRecord> McpWriteApprovals => Set<McpWriteApprovalRecord>();

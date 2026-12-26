@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Calendar;
 
@@ -40,7 +41,7 @@ internal static class CreateCalendarSubscription
 
     internal sealed class Handler(
         CalendarDbContext db,
-        ICalendarHouseholdReader household,
+        IHouseholdReader household,
         IEventLogWriter eventLog,
         IFamilyAuthorizationService authorization,
         ICalendarSubscriptionTokenGenerator tokens,

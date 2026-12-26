@@ -72,6 +72,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         meals.UpdateSlot(DomusMind.Domain.MealPlanning.Enums.DayOfWeek.Wednesday,
             MealType.AfternoonSnack, MealSourceType.FreeText, null, "NEXT-DAY-MEAL",
             null, false, false, now);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
         await using (var tasksDb = f.OpenTasks())
         {
@@ -251,6 +252,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await using var db = f.Open();
         var household = await db.Families.SingleAsync(x => x.Id == DomusMind.Domain.Family.FamilyId.From(f.FamilyId));
         household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, zone);
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync();
     }
 

@@ -164,7 +164,7 @@ public sealed partial class DocumentContentIndexPilotTests
     {
         await using var db = pilot.OpenDb();
         var search = new DocumentContentSearch(db.Docs(), pilot.Access(db),
-            new PdfDocumentTextExtractor(), new DomusMind.Application.Features.Family.DocumentFamilyTimeZoneReader(db), yaker);
+            new PdfDocumentTextExtractor(), new DomusMind.Modules.Family.DocumentFamilyTimeZoneReader(db.FamilyContext), yaker);
         return await new AskDocumentQuestion.Handler(search, herd).Handle(query, ct);
     }
 

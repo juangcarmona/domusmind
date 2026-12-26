@@ -10,6 +10,7 @@ using DomusMind.Modules.Chats.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -35,7 +36,7 @@ internal static class CreateChatThread
     internal sealed record Command(Guid FamilyId, string Title, string Kind,
         IReadOnlyList<Guid> ParticipantMemberIds, Guid UserId) : ICommand<ChatThreadModel>;
 
-    internal sealed class Handler(ChatsDbContext db, IEventLogWriter events, IChatHouseholdMembers household,
+    internal sealed class Handler(ChatsDbContext db, IEventLogWriter events, IHouseholdReader household,
         IFamilyAuthorizationService auth) : ICommandHandler<Command, ChatThreadModel>
     {
         public async Task<ChatThreadModel> Handle(Command command, CancellationToken ct)

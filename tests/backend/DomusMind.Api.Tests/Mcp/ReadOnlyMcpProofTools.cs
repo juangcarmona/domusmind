@@ -4,7 +4,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Contracts.Family;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -85,14 +85,14 @@ public static class ReadOnlyMcpProofTools
     [Description("List the members of the synthetic household associated with the test identity.")]
     public static async Task<CallToolResult> HouseholdMembersList(
         ReadOnlyMcpTestIdentity identity,
-        IQueryDispatcher dispatcher,
+        IFamilyQueries families,
         CancellationToken cancellationToken)
     {
         try
         {
-            var response = await dispatcher.Dispatch(new GetFamilyMembersQuery(
+            var response = await families.GetMembersAsync(
                 identity.FamilyId,
-                identity.RequesterUserId), cancellationToken);
+                identity.RequesterUserId, cancellationToken);
 
             var output = new HouseholdMembersOutput(response.Select(member => new HouseholdMemberOutput(
                 member.MemberId,
@@ -130,7 +130,7 @@ public static class ReadOnlyMcpProofTools
     private static bool IsAccessDenied(Exception exception)
         => exception is DomusMind.Modules.Calendar.Contracts.CalendarException calendarException &&
             calendarException.Code.ToString() == "AccessDenied"
-            || exception is DomusMind.Application.Features.Family.FamilyException familyException &&
+            || exception is DomusMind.Modules.Family.Contracts.FamilyException familyException &&
             familyException.Code.ToString() == "AccessDenied";
 
     private static DateOnly? ParseOptionalDate(string? value)

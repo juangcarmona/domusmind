@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Calendar;
 
@@ -41,13 +42,13 @@ internal static class GetMemberAgenda
         : IQueryHandler<Query, MemberAgendaResponse>
     {
         private readonly CalendarDbContext _dbContext;
-        private readonly ICalendarHouseholdReader _household;
+        private readonly IHouseholdReader _household;
         private readonly IFamilyAuthorizationService _authorizationService;
         private readonly ITemporalListReader _lists;
 
         public Handler(
             CalendarDbContext dbContext,
-            ICalendarHouseholdReader household,
+            IHouseholdReader household,
             IFamilyAuthorizationService authorizationService,
             ITemporalListReader lists)
         {

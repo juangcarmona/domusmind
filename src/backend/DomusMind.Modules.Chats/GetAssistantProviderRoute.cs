@@ -5,6 +5,7 @@ using DomusMind.Modules.Chats.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using DomusMind.Modules.Family.Contracts;
 
 namespace DomusMind.Modules.Chats;
 
@@ -24,7 +25,7 @@ internal static class GetAssistantProviderRoute
 
     internal sealed record Query(Guid FamilyId, Guid UserId) : IQuery<AssistantProviderRouteResponse>;
 
-    internal sealed class Handler(IChatHouseholdMembers household, IFamilyAuthorizationService authorization,
+    internal sealed class Handler(IHouseholdReader household, IFamilyAuthorizationService authorization,
         IAssistantProviderRouteStore routes) : IQueryHandler<Query, AssistantProviderRouteResponse>
     {
         public async Task<AssistantProviderRouteResponse> Handle(Query query, CancellationToken cancellationToken)

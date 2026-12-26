@@ -45,6 +45,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     null,
                     null,
                     DateTime.UtcNow));
+                await setup.SaveFamiliesAsync();
                 await setup.SaveChangesAsync();
                 await setup.SaveListsAsync();
             }
@@ -95,7 +96,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     DateTime.UtcNow);
                 db.Families.Add(family);
 
-                var writer = new EventLogWriter(db, new FailingDomainEventDispatcher(db, family.Id));
+                var writer = new EventLogWriter(db, new FailingDomainEventDispatcher(db, family.Id), [new DomusMind.Modules.Family.Persistence.FamilyEventCommitParticipant(db.FamilyContext)]);
                 var error = await Assert.ThrowsAsync<InvalidOperationException>(
                     () => writer.WriteAsync([family]));
                 Assert.Equal("simulated event reaction failure", error.Message);
@@ -148,7 +149,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     DateTime.UtcNow);
                 db.Families.Add(family);
 
-                var writer = new EventLogWriter(db);
+                var writer = new EventLogWriter(db, null, [new DomusMind.Modules.Family.Persistence.FamilyEventCommitParticipant(db.FamilyContext)]);
                 await Assert.ThrowsAnyAsync<Exception>(() => writer.WriteAsync([family]));
             }
 

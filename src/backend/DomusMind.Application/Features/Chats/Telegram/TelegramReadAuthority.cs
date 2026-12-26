@@ -1,6 +1,6 @@
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Chats.Contracts;
-using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
@@ -8,7 +8,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 public sealed record AuthorizedTelegramRead(TelegramPairingRecord Pairing, TelegramReadGrantRecord Grant,
     TelegramReadScope Scope, AssistantProviderRoute Route, string RouteFingerprint, string? RequesterName, bool AllowsHerd = false, Guid? RequesterUserId = null);
 
-public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access,
+public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess access, IHouseholdReader household,
     TelegramAudiencePolicy audience, TelegramReadDisclosurePolicy disclosures, TimeProvider clock)
 {
     public async Task<AuthorizedTelegramRead?> AuthorizeAsync(Guid grantId, Guid? bindingId, CancellationToken ct)
@@ -23,8 +23,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
         var scope = TelegramReadScope.Parse(grant);
         if (p is null || scope is null) return null;
         if (grant.ExpiresAtUtc is null && grant.ReadTimeZone !=
-            await db.Set<Domain.Family.Family>().Where(x => x.Id == FamilyId.From(grant.FamilyId))
-                .Select(x => x.TimeZoneId).SingleOrDefaultAsync(ct)) return null;
+            (await household.GetSettingsAsync(grant.FamilyId, ct))?.TimeZoneId) return null;
         string? requester = null; Guid? requesterUser = null;
         try
         {
@@ -36,9 +35,7 @@ public sealed class TelegramReadAuthority(IDomusMindDbContext db, TelegramAccess
                 if (binding is null) return null;
                 var person = await access.RequireMemberAsync(p.FamilyId, binding.UserId, ct);
                 if (person.PersonId != binding.PersonId) return null;
-                requester = await db.Set<Domain.Family.Family>().AsNoTracking().Where(x => x.Id == FamilyId.From(p.FamilyId))
-                    .SelectMany(x => x.Members).Where(x => x.Id == MemberId.From(binding.PersonId))
-                    .Select(x => x.Name.Value).SingleOrDefaultAsync(ct);
+                requester = (await household.FindMemberAsync(p.FamilyId, binding.PersonId, ct))?.Name;
                 if (requester is null) return null;
                 requesterUser = binding.UserId;
             }

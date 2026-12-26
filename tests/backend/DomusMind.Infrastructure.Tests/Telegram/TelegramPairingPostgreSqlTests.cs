@@ -18,6 +18,7 @@ public sealed class TelegramPairingPostgreSqlTests
         {
             await using var db = f.Open();
             db.UserFamilyAccesses.Remove(await db.UserFamilyAccesses.SingleAsync(x => x.UserId == f.ManagerId));
+            await db.SaveFamiliesAsync();
             await db.SaveChangesAsync();
         };
         var result = await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
