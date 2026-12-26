@@ -6,23 +6,30 @@ using Microsoft.Extensions.Options;
 namespace DomusMind.Modules.Knowledge.Extraction;
 
 /// <summary>
-/// Drains the index queue one document at a time. Without a wired <see cref="IIndexJobQueue"/> there is nothing to drain
-/// and the service ends after saying so once: the platform-queue adapter is a recorded gap of the #448 evidence.
+/// Discovers committed admissions and drains the index queue one document at a time.
 /// </summary>
 internal sealed partial class KnowledgeIndexHostedService(
-    IServiceScopeFactory scopes, IOptions<KnowledgeOptions> options, ILogger<KnowledgeIndexHostedService> logger) : BackgroundService
+    IServiceScopeFactory scopes, IOptions<KnowledgeOptions> options, TimeProvider time, ILogger<KnowledgeIndexHostedService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var nextDiscovery = DateTimeOffset.MinValue;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
                 using var scope = scopes.CreateScope();
-                if (scope.ServiceProvider.GetService<IIndexJobQueue>() is null or UnwiredIndexJobQueue)
+                if (scope.ServiceProvider.GetService<IIndexJobQueue>() is null)
                 {
                     LogNoQueue(logger);
                     return;
+                }
+
+                var now = time.GetUtcNow();
+                if (now >= nextDiscovery && scope.ServiceProvider.GetService<KnowledgeIndexDiscovery>() is { } discovery)
+                {
+                    nextDiscovery = now.AddSeconds(15);
+                    await discovery.EnqueueAsync(stoppingToken);
                 }
 
                 var worked = await scope.ServiceProvider.GetRequiredService<KnowledgeIndexWorker>().RunOnceAsync(stoppingToken);

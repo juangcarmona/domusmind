@@ -7,7 +7,7 @@ namespace DomusMind.Modules.Knowledge.Extraction;
 /// <summary>One unit of queued indexing work: an exact source version to extract and index.</summary>
 internal sealed record IndexJob(Guid Id, string OwningModule, string SourceId, string Version, int Attempt);
 
-/// <summary>The queue the worker drains. The platform queue (ADR-0018) is the production implementation (gap: not wired yet).</summary>
+/// <summary>The queue the worker drains. The platform queue (ADR-0018) is the production implementation.</summary>
 internal interface IIndexJobQueue
 {
     Task<IndexJob?> ClaimAsync(CancellationToken cancellationToken);
@@ -15,19 +15,6 @@ internal interface IIndexJobQueue
     Task CompleteAsync(IndexJob job, CancellationToken cancellationToken);
 
     Task FailAsync(IndexJob job, string code, bool retryable, CancellationToken cancellationToken);
-}
-
-/// <summary>
-/// The queue until the platform-queue adapter exists (recorded gap): it never has work. It exists so the worker can be built, which the
-/// host checks at start in Development; <see cref="KnowledgeIndexHostedService"/> recognises it and does not poll.
-/// </summary>
-internal sealed class UnwiredIndexJobQueue : IIndexJobQueue
-{
-    public Task<IndexJob?> ClaimAsync(CancellationToken cancellationToken) => Task.FromResult<IndexJob?>(null);
-
-    public Task CompleteAsync(IndexJob job, CancellationToken cancellationToken) => Task.CompletedTask;
-
-    public Task FailAsync(IndexJob job, string code, bool retryable, CancellationToken cancellationToken) => Task.CompletedTask;
 }
 
 /// <summary>

@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Documents.Contracts\DomusMind.Modules.Documents.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Knowledge.Contracts\DomusMind.Modules.Knowledge.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Family.Contracts\DomusMind.Modules.Family.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Modules.Removals.Contracts\DomusMind.Modules.Removals.Contracts.csproj" />
   </ItemGroup>

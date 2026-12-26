@@ -55,7 +55,8 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
     }
 
     /// <summary>Claims the oldest queued item that is not past its deadline. Rows another claimer holds are skipped, so claimers never wait on each other.</summary>
-    public async Task<WorkLease?> ClaimAsync(string claimedBy, CancellationToken ct)
+    public async Task<WorkLease?> ClaimAsync(string claimedBy, CancellationToken ct,
+        string? kind = null, TimeSpan? leaseDuration = null)
     {
         await ReadyAsync(ct);
         var now = clock.GetUtcNow();
@@ -66,12 +67,15 @@ internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock
             WHERE id = (
                 SELECT id FROM platform.work_items
                 WHERE status = 'queued' AND deadline_at > @now AND cancelled_at IS NULL
+                    AND ((@kind IS NULL AND kind <> @indexKind) OR kind = @kind)
                 ORDER BY created_at, id
                 FOR UPDATE SKIP LOCKED
                 LIMIT 1)
             RETURNING id, kind, agent, payload::text, lease_generation, attempts, max_attempts, deadline_at, lease_expires_at, root_id
             """,
-            P("until", now + Lease), P("by", claimedBy), P("now", now));
+            P("until", now + (leaseDuration ?? Lease)), P("by", claimedBy), P("now", now),
+            new NpgsqlParameter("kind", NpgsqlDbType.Text) { Value = (object?)kind ?? DBNull.Value },
+            P("indexKind", KnowledgeIndexWork.Kind));
         await using var reader = await command.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return null;
         return new WorkLease(

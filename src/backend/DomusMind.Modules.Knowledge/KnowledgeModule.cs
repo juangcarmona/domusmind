@@ -43,8 +43,12 @@ public static class KnowledgeModule
         services.AddScoped<IKnowledgeSearch, ScopedKnowledgeSearch>();
         services.TryAddSingleton<IDocumentTextExtractor, PdfTextExtractor>();
         services.TryAddSingleton<IPassageChunker, PassageChunker>();
-        services.TryAddScoped<IIndexJobQueue, UnwiredIndexJobQueue>();
-        services.AddScoped<KnowledgeIndexWorker>();
+        if (configuration.GetValue<bool>("Knowledge:NativeIndexingEnabled"))
+        {
+            services.TryAddScoped<IIndexJobQueue, PlatformIndexJobQueue>();
+            services.AddScoped<KnowledgeIndexDiscovery>();
+            services.AddScoped<KnowledgeIndexWorker>();
+        }
         services.AddHostedService<KnowledgeIndexHostedService>();
         AddRemovalGuard(services);
         services.AddScoped<IQueryHandler<SearchKnowledge.Query, SearchResult?>, SearchKnowledge.Handler>();

@@ -6,6 +6,8 @@ internal sealed class KnowledgeOptions
     public const string Section = "Knowledge";
     public const int DefaultEmbeddingDimensions = 768;
 
+    public bool NativeIndexingEnabled { get; set; }
+
     public int EmbeddingDimensions { get; set; } = DefaultEmbeddingDimensions;
 
     /// <summary>Longest time one document may spend in extraction and indexing (ADR-0021 decision 8).</summary>

@@ -26,6 +26,33 @@ public sealed class WorkQueueTests(PlatformDatabase database)
     }
 
     [Fact]
+    public async Task Index_work_is_deduplicated_and_never_claimed_by_an_agent()
+    {
+        await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        var target = new DomusMind.Modules.Platform.Contracts.KnowledgeIndexTarget(
+            "documents", Guid.NewGuid().ToString("D"), Guid.NewGuid().ToString("D"), Guid.Empty);
+        await h.WithQueueAsync(async queue =>
+        {
+            var index = new KnowledgeIndexWork(queue, h.Fake!);
+            await index.EnqueueAsync(target, default);
+            await index.EnqueueAsync(target, default);
+            return true;
+        });
+
+        (await h.ClaimAsync()).Should().BeNull();
+        await h.WithQueueAsync(async queue =>
+        {
+            var index = new KnowledgeIndexWork(queue, h.Fake!);
+            var claim = await index.ClaimAsync(TimeSpan.FromMinutes(2), default);
+            claim.Should().NotBeNull();
+            claim!.Target.Should().Be(target);
+            (await index.ClaimAsync(TimeSpan.FromMinutes(2), default)).Should().BeNull();
+            await index.CompleteAsync(claim!, default);
+            return true;
+        });
+    }
+
+    [Fact]
     public async Task Concurrent_claimers_get_distinct_items()
     {
         await using var h = await PlatformHarness.CreateAsync(database, fakeClock: true);

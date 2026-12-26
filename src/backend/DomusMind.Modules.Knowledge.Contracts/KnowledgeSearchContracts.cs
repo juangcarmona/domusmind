@@ -30,6 +30,12 @@ public interface IDocumentContentSource
     Task<Stream?> OpenAsync(string sourceId, string version, CancellationToken cancellationToken);
 }
 
+/// <summary>The owning module's current search admissions, for backfill and index rebuild.</summary>
+public interface IIndexableVersionSource
+{
+    Task<IReadOnlyList<PermittedVersion>> IndexableVersionsAsync(CancellationToken cancellationToken);
+}
+
 /// <summary>A matching passage. Every passage names its source, version and place.</summary>
 public sealed record SearchPassage(string OwningModule, string SourceId, string Version, string Place, string Text, double Score);
 

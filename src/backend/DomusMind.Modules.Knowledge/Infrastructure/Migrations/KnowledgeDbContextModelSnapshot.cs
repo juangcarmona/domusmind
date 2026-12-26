@@ -325,6 +325,10 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnType("character varying(128)")
                         .HasColumnName("database_identity");
 
+                    b.Property<Guid>("IndexGeneration")
+                        .HasColumnType("uuid")
+                        .HasColumnName("index_generation");
+
                     b.Property<long>("LastAppliedSequence")
                         .HasColumnType("bigint")
                         .HasColumnName("last_applied_sequence");
@@ -348,6 +352,7 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         new
                         {
                             Id = 1,
+                            IndexGeneration = new Guid("00000000-0000-0000-0000-000000000000"),
                             LastAppliedSequence = 0L,
                             Status = "pending"
                         });

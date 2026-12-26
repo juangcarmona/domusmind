@@ -92,6 +92,7 @@ internal sealed class ReconciliationStateConfiguration : IEntityTypeConfiguratio
         });
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+        builder.Property(x => x.IndexGeneration).HasColumnName("index_generation");
         builder.Property(x => x.LastAppliedSequence).HasColumnName("last_applied_sequence");
         builder.Property(x => x.AppliedAt).HasColumnName("applied_at");
         builder.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
