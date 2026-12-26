@@ -15,9 +15,9 @@ internal static class ListOperatorHomeConnections
             Results.Ok(await dispatcher.Dispatch(new Query(), ct)));
 
     internal sealed record Query : IQuery<IReadOnlyList<HomeModel>>;
-    internal sealed record ReadStateModel(bool Authorized, bool Verified, string? ObservedDefinitionHash, string? ReviewedDefinitionHash);
+    internal sealed record OperationStateModel(bool Authorized, bool Verified, string? ObservedDefinitionHash, string? ReviewedDefinitionHash);
     internal sealed record HomeModel(Guid Id, Guid HomeId, string Name, bool Configured, bool Enabled, Guid? AssignedFamilyId,
-        long Revision, ReadStateModel ReadState);
+        long Revision, OperationStateModel ReadState, OperationStateModel Catalogue);
 
     internal sealed class Handler(OperationDbContext db, HomeAssistantReadTransport transport)
         : IQueryHandler<Query, IReadOnlyList<HomeModel>>
@@ -29,10 +29,15 @@ internal static class ListOperatorHomeConnections
             return [.. homes.Select(home =>
             {
                 var state = home.Operations.SingleOrDefault(x => x.Key == HomeOperatorChanges.ReadState);
+                var catalogue = home.Operations.SingleOrDefault(x => x.Key == HomeOperatorChanges.Catalogue);
                 var configured = home.Configured && transport.IsConfigured(home.Id);
+                var catalogueReviewed = catalogue is { Authorized: true, ObservedDefinitionHash: HomeOperatorChanges.CatalogueDefinition,
+                    ReviewedDefinitionHash: HomeOperatorChanges.CatalogueDefinition };
                 return new HomeModel(home.Id, home.HomeId, home.Name, configured, home.Enabled, home.AssignedFamilyId, home.Revision,
-                    new ReadStateModel(state?.Authorized ?? false, configured && (state?.Verified ?? false),
-                        state?.ObservedDefinitionHash, state?.ReviewedDefinitionHash));
+                    new OperationStateModel(state?.Authorized ?? false, configured && (state?.Verified ?? false),
+                        state?.ObservedDefinitionHash, state?.ReviewedDefinitionHash),
+                    new OperationStateModel(catalogueReviewed, configured && catalogueReviewed && catalogue?.Verified == true,
+                        HomeOperatorChanges.CatalogueDefinition, catalogue?.ReviewedDefinitionHash));
             })];
         }
     }

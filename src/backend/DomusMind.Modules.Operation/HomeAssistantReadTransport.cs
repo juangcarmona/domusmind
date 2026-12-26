@@ -22,9 +22,10 @@ internal sealed class HomeAssistantReadConnection
 
 /// <summary>Reads one state from the deployment's connection. The Operation module checks the household grant before and after the read.</summary>
 internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clients, IOptions<HomeAssistantReadOptions> options)
-    : IHomeReadingAdapter, IHomeActionAdapter
+    : IHomeReadingAdapter, IHomeActionAdapter, IHomeDiscoveryAdapter
 {
     internal const string ClientName = "DomusMind.Operation.HomeAssistantRead";
+    internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
     public string RequiredDefinition => HomeOperatorChanges.ReadStateDefinition;
 
     public async Task<HomeObservation?> ReadAsync(Guid connectionId, string entityId, CancellationToken cancellationToken)
@@ -85,8 +86,9 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
     public bool SupportsEntity(string entityId) => IsReadableEntity(entityId);
 
     internal static bool IsReadableEntity(string? entityId) =>
-        entityId is { Length: > 0 and <= 255 } && EntityId().IsMatch(entityId)
-        && !entityId.StartsWith("camera.", StringComparison.Ordinal);
+        entityId is not null && IsEntityId(entityId) && !entityId.StartsWith("camera.", StringComparison.Ordinal);
+
+    private static bool IsEntityId(string entityId) => entityId is { Length: > 0 and <= 255 } && EntityId().IsMatch(entityId);
 
     private bool TryConnection(Guid id, out Uri endpoint, out string tokenFile)
     {

@@ -13,7 +13,17 @@ export default {
       "yes": "Sí",
       "no": "No",
       "probe": "Identificador de la entidad para verificar",
+      "catalogueAuthorized": "Catálogo autorizado",
+      "catalogueVerified": "Catálogo verificado",
+      "discover": "Descubrir entidades",
+      "catalogueEmpty": "No se encontraron entidades compatibles.",
+      "catalogueEntity": "Entidad descubierta para verificar",
+      "catalogueSelect": "Elige una entidad",
       "actions": {
+        "reviewCatalogue": {
+          "label": "Revisar el descubrimiento de entidades",
+          "confirm": "Autorizar el descubrimiento de entidades"
+        },
         "review": {
           "label": "Revisar lectura de estados",
           "confirm": "Autorizar esta lectura de estados"

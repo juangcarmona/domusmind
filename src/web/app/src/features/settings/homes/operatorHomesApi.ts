@@ -1,5 +1,7 @@
 import { request } from "../../../api/request";
 
+type HomeOperation = { authorized: boolean; verified: boolean; observedDefinitionHash: string | null; reviewedDefinitionHash: string | null };
+
 export type OperatorHome = {
   id: string;
   homeId: string;
@@ -8,7 +10,8 @@ export type OperatorHome = {
   enabled: boolean;
   assignedFamilyId: string | null;
   revision: number;
-  readState: { authorized: boolean; verified: boolean; observedDefinitionHash: string | null; reviewedDefinitionHash: string | null };
+  readState: HomeOperation;
+  catalogue: HomeOperation;
 };
 
 const base = "/api/operation/homes";
@@ -21,6 +24,10 @@ export const operatorHomesApi = {
     request<{ id: string }>(base, { method: "POST", body: JSON.stringify({ connectionId, homeId, name }) }),
   review: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
     update<void>(id, "read-state/review", { observedDefinitionHash, expectedRevision }),
+  reviewCatalogue: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
+    update<void>(id, "catalogue/review", { observedDefinitionHash, expectedRevision }),
+  discover: (id: string, expectedRevision: number) =>
+    update<{ verified: boolean; entityIds: string[] }>(id, "catalogue/discover", { expectedRevision }, "POST"),
   verify: (id: string, entityId: string, expectedRevision: number) =>
     update<{ verified: boolean }>(id, "read-state/verify", { entityId, expectedRevision }, "POST"),
   assign: (id: string, familyId: string) => update<void>(id, "assignment", { familyId }),

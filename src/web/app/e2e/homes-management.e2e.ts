@@ -97,17 +97,20 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(second.getByText("Household access closed")).toBeVisible();
 });
 
-test("the operator verifies a configured connection before giving the household access", async ({ page }) => {
+test("the operator discovers and verifies an entity before giving the household access", async ({ page }) => {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const id = "33333333-3333-4333-8333-333333333333";
   const root = "/api/operation/homes";
   const operations: string[] = [];
   let registered = false;
+  const discoveredId = "sensor.study_temperature";
   const connection = {
     id, homeId: "99999999-9999-4999-8999-999999999999", name: "Second home",
     configured: true, enabled: false, assignedFamilyId: null as string | null, revision: 1,
     readState: { authorized: false, verified: false, observedDefinitionHash: "home-assistant-rest-state-v1",
+      reviewedDefinitionHash: null as string | null },
+    catalogue: { authorized: false, verified: false, observedDefinitionHash: "home-assistant-rest-catalogue-v1",
       reviewedDefinitionHash: null as string | null },
   };
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "homes-operator-fixture"));
@@ -143,12 +146,24 @@ test("the operator verifies a configured connection before giving the household 
       const action = path.slice(root.length + id.length + 2);
       const body = route.request().postDataJSON();
       operations.push(action);
-      if (action === "read-state/review") {
+      if (action === "catalogue/review") {
+        expect(body).toEqual({ observedDefinitionHash: connection.catalogue.observedDefinitionHash, expectedRevision: connection.revision });
+        connection.catalogue.authorized = true;
+        connection.catalogue.reviewedDefinitionHash = connection.catalogue.observedDefinitionHash;
+      } else if (action === "catalogue/discover") {
+        expect(connection.catalogue.authorized).toBe(true);
+        expect(connection.enabled).toBe(false);
+        expect(body).toEqual({ expectedRevision: connection.revision });
+        connection.catalogue.verified = true;
+        connection.revision++;
+        await route.fulfill({ json: { verified: true, entityIds: [discoveredId] } });
+        return;
+      } else if (action === "read-state/review") {
         expect(body).toEqual({ observedDefinitionHash: connection.readState.observedDefinitionHash, expectedRevision: connection.revision });
         connection.readState.authorized = true;
         connection.readState.reviewedDefinitionHash = connection.readState.observedDefinitionHash;
       } else if (action === "read-state/verify") {
-        expect(body).toEqual({ entityId: "sensor.study_temperature", expectedRevision: connection.revision });
+        expect(body).toEqual({ entityId: discoveredId, expectedRevision: connection.revision });
         connection.readState.verified = true;
       } else if (action === "enabled") {
         expect(body).toEqual({ enabled: true, expectedRevision: connection.revision });
@@ -173,9 +188,14 @@ test("the operator verifies a configured connection before giving the household 
   const operatorPanel = page.getByRole("region", { name: "Home Assistant connections" });
   await operatorPanel.getByText(connection.name, { exact: true }).click();
   await expect(operatorPanel.getByRole("button", { name: "Enable connection" })).toBeHidden();
+  await expect(operatorPanel.getByRole("button", { name: "Discover entities" })).toBeHidden();
+  await operatorPanel.getByRole("button", { name: "Review entity discovery" }).click();
+  await operatorPanel.getByRole("button", { name: "Authorize entity discovery" }).click();
+  await operatorPanel.getByRole("button", { name: "Discover entities" }).click();
+  await operatorPanel.getByLabel("Discovered entity to verify").selectOption(discoveredId);
   await operatorPanel.getByRole("button", { name: "Review state reading" }).click();
   await operatorPanel.getByRole("button", { name: "Authorize this state read" }).click();
-  await operatorPanel.getByLabel("Entity ID to verify").fill("sensor.study_temperature");
+  await expect(operatorPanel.getByLabel("Entity ID to verify")).toHaveValue(discoveredId);
   await operatorPanel.getByRole("button", { name: "Verify reading" }).click();
   await operatorPanel.getByRole("button", { name: "Verify this entity" }).click();
   await operatorPanel.getByRole("button", { name: "Enable connection" }).click();
@@ -184,5 +204,5 @@ test("the operator verifies a configured connection before giving the household 
   await operatorPanel.getByRole("button", { name: "Assign to this household" }).click();
   await operatorPanel.getByRole("button", { name: "Confirm assignment" }).click();
   await expect(page.getByRole("article", { name: connection.name })).toBeVisible();
-  expect(operations).toEqual(["register", "read-state/review", "read-state/verify", "enabled", "assignment"]);
+  expect(operations).toEqual(["register", "catalogue/review", "catalogue/discover", "read-state/review", "read-state/verify", "enabled", "assignment"]);
 });

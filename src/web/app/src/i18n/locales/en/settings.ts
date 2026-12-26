@@ -13,7 +13,17 @@ export default {
       "yes": "Yes",
       "no": "No",
       "probe": "Entity ID to verify",
+      "catalogueAuthorized": "Catalogue authorized",
+      "catalogueVerified": "Catalogue verified",
+      "discover": "Discover entities",
+      "catalogueEmpty": "No supported entities were found.",
+      "catalogueEntity": "Discovered entity to verify",
+      "catalogueSelect": "Choose an entity",
       "actions": {
+        "reviewCatalogue": {
+          "label": "Review entity discovery",
+          "confirm": "Authorize entity discovery"
+        },
         "review": {
           "label": "Review state reading",
           "confirm": "Authorize this state read"

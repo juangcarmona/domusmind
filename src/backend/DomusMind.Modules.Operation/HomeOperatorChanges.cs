@@ -9,6 +9,8 @@ internal sealed class HomeOperatorChanges(OperationDbContext db)
     internal const string ReadState = "read-state";
     // Version of the explicitly supported read-state operation. A new transport contract requires operator review again.
     internal const string ReadStateDefinition = "home-assistant-rest-state-v1";
+    internal const string Catalogue = "entity-catalogue";
+    internal const string CatalogueDefinition = "home-assistant-rest-entity-catalogue-v1";
 
     internal async Task<HomeAssistantConnection> LoadAsync(Guid connectionId, long? expectedRevision, CancellationToken cancellationToken)
     {

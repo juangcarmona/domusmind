@@ -94,6 +94,31 @@ public sealed class HomeAssistantReadTransportTests
         }
     }
 
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("[{\"attributes\":{\"friendly_name\":\"private-label\"}}]")]
+    [InlineData("[{\"entity_id\":\"sensor.duplicate\"},{\"entity_id\":\"sensor.duplicate\"}]")]
+    public async Task An_incomplete_catalogue_cannot_replace_the_last_discovery(string body)
+    {
+        using var tokens = new TokenFiles();
+        var outgoing = new StateHandler(body);
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() => Transport(tokens, outgoing).DiscoverAsync(South, CancellationToken.None));
+        Assert.Equal("Home Assistant catalogue could not be read.", error.Message);
+        Assert.Null(error.InnerException);
+        Assert.Equal("https://south.example.test/api/states", outgoing.RequestUri?.AbsoluteUri);
+        Assert.Equal("synthetic-south", outgoing.Token);
+    }
+
+    [Fact]
+    public async Task An_oversized_catalogue_is_rejected_without_returning_a_partial_result()
+    {
+        using var tokens = new TokenFiles();
+        var body = "[]" + new string(' ', HomeAssistantReadTransport.MaxCatalogueBytes);
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            Transport(tokens, new StateHandler(body)).DiscoverAsync(North, CancellationToken.None));
+        Assert.Equal("Home Assistant catalogue could not be read.", error.Message);
+    }
+
     [Fact]
     public async Task Module_binds_the_connection_id_from_deployment_configuration()
     {

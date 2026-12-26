@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Operation;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
@@ -95,6 +96,94 @@ public sealed class HomeEnrollmentEndpointTests
     }
 
     [Fact]
+    public async Task The_reviewed_catalogue_discovers_ids_before_enabling_and_family_manager_can_classify_them()
+    {
+        var connectionId = Guid.NewGuid();
+        var tokenFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(tokenFile, Token);
+            var transport = new ProbeTransport();
+            await using var host = await NodeEndpointHost.StartAsync(configure: services =>
+            {
+                services.AddSingleton<IClaimsTransformation, TestOperator>();
+                services.AddSingleton<ICurrentUser, SignedInManager>();
+                services.AddSingleton<DomusMind.Modules.Operation.Contracts.IHomeMembers, FakeMembers>();
+                services.AddSingleton<IHttpClientFactory>(transport);
+                services.Configure<HomeAssistantReadOptions>(options => options.Connections[connectionId.ToString("D")] =
+                    new HomeAssistantReadConnection { Endpoint = Origin, TokenFile = tokenFile });
+            });
+            using var client = host.WorkClient();
+            var homeId = Guid.NewGuid();
+            var homeRoute = $"{Route}/{connectionId:D}";
+            var catalogueRoute = homeRoute + "/catalogue";
+            var registered = await client.PostAsJsonAsync(Route, new { connectionId, homeId, name = "Study" });
+            registered.StatusCode.Should().Be(HttpStatusCode.Created);
+            var home = await ReadHomeAsync(client);
+            var stale = Revision(home);
+            var definition = home.GetProperty("catalogue").GetProperty("observedDefinitionHash").GetString();
+            (await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = stale })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await client.PutAsJsonAsync(catalogueRoute + "/review", new { observedDefinitionHash = "old", expectedRevision = stale })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+            transport.Reads.Should().Be(0);
+
+            (await client.PutAsJsonAsync(catalogueRoute + "/review", new { observedDefinitionHash = definition, expectedRevision = stale })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = stale })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+            home = await ReadHomeAsync(client);
+            transport.Reads.Should().Be(0);
+            home.GetProperty("catalogue").GetProperty("authorized").GetBoolean().Should().BeTrue();
+            home.GetProperty("catalogue").GetProperty("verified").GetBoolean().Should().BeFalse();
+
+            var discovered = await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = Revision(home) });
+            discovered.StatusCode.Should().Be(HttpStatusCode.OK);
+            var json = await discovered.Content.ReadAsStringAsync();
+            json.Should().NotContain("private-label").And.NotContain("private-state").And.NotContain("camera").And.NotContain(Token).And.NotContain(Origin);
+            var catalogue = JsonSerializer.Deserialize<JsonElement>(json);
+            catalogue.GetProperty("verified").GetBoolean().Should().BeTrue();
+            catalogue.GetProperty("entityIds").EnumerateArray().Select(id => id.GetString()).Should().Equal(ProbeEntity);
+
+            home = await ReadHomeAsync(client);
+            home.GetProperty("enabled").GetBoolean().Should().BeFalse();
+            home.GetProperty("readState").GetProperty("authorized").GetBoolean().Should().BeFalse();
+            home.GetProperty("readState").GetProperty("verified").GetBoolean().Should().BeFalse();
+            home.GetProperty("catalogue").GetProperty("verified").GetBoolean().Should().BeTrue();
+            var assignment = await client.PutAsJsonAsync(homeRoute + "/assignment", new { familyId = FakeMembers.FamilyId });
+            assignment.StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var managerRoute = $"/api/families/{FakeMembers.FamilyId:D}/homes";
+            var details = (await client.GetFromJsonAsync<JsonElement>(managerRoute)).GetProperty("homes")[0];
+            var entity = details.GetProperty("entities")[0];
+            entity.GetProperty("entityId").GetString().Should().Be(ProbeEntity);
+            entity.GetProperty("classified").GetBoolean().Should().BeFalse();
+            entity.GetProperty("readable").GetBoolean().Should().BeFalse();
+            var classified = await client.PutAsJsonAsync($"{managerRoute}/{connectionId:D}/entities/{ProbeEntity}/classification",
+                new { room = "Study", kind = "temperature", securityDevice = false, expectedRevision = Revision(details) });
+            classified.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+            transport.Status = HttpStatusCode.Unauthorized;
+            var failed = await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = Revision(await ReadHomeAsync(client)) });
+            (await failed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("verified").GetBoolean().Should().BeFalse();
+
+            transport.Status = HttpStatusCode.OK;
+            transport.CatalogueBody = "[]";
+            transport.BeforeCatalogueResponse = async () =>
+            {
+                await using var concurrent = host.NewContext();
+                var connection = await concurrent.HomeAssistantConnections.Include(x => x.Operations).SingleAsync();
+                connection.RevokeOperation(HomeOperatorChanges.Catalogue);
+                await concurrent.SaveChangesAsync();
+            };
+            var staleDiscovery = await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = Revision(await ReadHomeAsync(client)) });
+            staleDiscovery.StatusCode.Should().Be(HttpStatusCode.Conflict);
+            await using var db = host.NewContext();
+            var stored = await db.HomeAssistantConnections.Include(x => x.Entities).SingleAsync();
+            stored.Entities.Should().ContainSingle(x => x.EntityId == ProbeEntity && x.Classified && x.Present);
+        }
+        finally
+        {
+            File.Delete(tokenFile);
+        }
+    }
+
+    [Fact]
     public async Task A_signed_in_caller_without_operator_authority_cannot_enroll()
     {
         await using var host = await NodeEndpointHost.StartAsync();
@@ -102,6 +191,7 @@ public sealed class HomeEnrollmentEndpointTests
         var result = await client.PostAsJsonAsync(Route, new { connectionId = Guid.NewGuid(), homeId = Guid.NewGuid(), name = "Study" });
         result.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await client.GetAsync(Route)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await client.PostAsJsonAsync($"{Route}/{Guid.NewGuid():D}/catalogue/discover", new { expectedRevision = 0 })).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -148,6 +238,14 @@ public sealed class HomeEnrollmentEndpointTests
         }
     }
 
+    private sealed class SignedInManager : ICurrentUser
+    {
+        public Guid? UserId => FakeMembers.ManagerUser;
+        public string? Email => null;
+        public bool IsAuthenticated => true;
+        public IReadOnlyCollection<string> Roles => [];
+    }
+
     private sealed class TestLocalOperator(Guid id) : IClaimsTransformation
     {
         public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
@@ -162,21 +260,30 @@ public sealed class HomeEnrollmentEndpointTests
     {
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
         public int Reads { get; private set; }
+        public string CatalogueBody { get; set; } = """
+            [{"entity_id":"sensor.study_temperature","state":"private-state","attributes":{"friendly_name":"private-label"}},{"entity_id":"camera.front"}]
+            """;
+        public Func<Task>? BeforeCatalogueResponse { get; set; }
 
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Reads++;
             request.Method.Should().Be(HttpMethod.Get);
-            request.RequestUri!.AbsoluteUri.Should().Be(Origin + "/api/states/" + ProbeEntity);
+            var catalogue = request.RequestUri!.AbsolutePath == "/api/states";
+            request.RequestUri.AbsoluteUri.Should().Be(Origin + (catalogue ? "/api/states" : "/api/states/" + ProbeEntity));
             request.Headers.Authorization!.Parameter.Should().Be(Token);
-            return Task.FromResult(new HttpResponseMessage(Status)
+            if (catalogue && BeforeCatalogueResponse is { } beforeResponse)
+                await beforeResponse();
+            return new HttpResponseMessage(Status)
             {
                 Content = new StringContent(
-                    """{"entity_id":"sensor.study_temperature","state":"19","last_updated":"2026-01-01T00:00:00Z"}""",
+                    catalogue
+                        ? CatalogueBody
+                        : """{"entity_id":"sensor.study_temperature","state":"19","last_updated":"2026-01-01T00:00:00Z"}""",
                     Encoding.UTF8, "application/json"),
-            });
+            };
         }
     }
 }

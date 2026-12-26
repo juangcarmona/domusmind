@@ -66,16 +66,38 @@ export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string
   </section>;
 }
 
-type HomeAction = "review" | "verify" | "assign" | "enable" | "disable";
+type HomeAction = "review" | "reviewCatalogue" | "verify" | "assign" | "enable" | "disable";
 
 function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; familyId: string; refresh: () => void }) {
   const { t } = useTranslation("settings");
   const [probe, setProbe] = useState("");
+  const [discovered, setDiscovered] = useState<string[]>();
   const [confirm, setConfirm] = useState<HomeAction>();
   const [working, setWorking] = useState(false);
   const [result, setResult] = useState<"saved" | "failed" | "changed">();
   const definition = home.readState.observedDefinitionHash;
   const reviewed = !!definition && home.readState.authorized && definition === home.readState.reviewedDefinitionHash;
+
+  const catalogueDefinition = home.catalogue?.observedDefinitionHash;
+  const catalogueReviewed = !!catalogueDefinition && home.catalogue.authorized &&
+    catalogueDefinition === home.catalogue.reviewedDefinitionHash;
+
+  async function discover() {
+    if (working) return;
+    setWorking(true);
+    setResult(undefined);
+    try {
+      const catalogue = await operatorHomesApi.discover(home.id, home.revision);
+      setDiscovered(catalogue.verified ? catalogue.entityIds : undefined);
+      setResult(catalogue.verified ? "saved" : "failed");
+      refresh();
+    } catch (error) {
+      setDiscovered(undefined);
+      const stale = (error as ApiError).status === 409;
+      setResult(stale ? "changed" : "failed");
+      if (stale) refresh();
+    } finally { setWorking(false); }
+  }
 
   async function apply(action: HomeAction) {
     if (working) return;
@@ -86,6 +108,10 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
         case "review":
           if (!definition) return;
           await operatorHomesApi.review(home.id, definition, home.revision);
+          break;
+        case "reviewCatalogue":
+          if (!catalogueDefinition) return;
+          await operatorHomesApi.reviewCatalogue(home.id, catalogueDefinition, home.revision);
           break;
         case "verify": {
           const check = await operatorHomesApi.verify(home.id, probe.trim(), home.revision);
@@ -118,7 +144,20 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
       <div><dt>{t("homes.operator.enabled")}</dt><dd>{t(home.enabled ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
       <div><dt>{t("homes.operator.authorized")}</dt><dd>{t(reviewed ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
       <div><dt>{t("homes.operator.verified")}</dt><dd>{t(home.readState.verified ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
+      {home.catalogue && <>
+        <div><dt>{t("homes.operator.catalogueAuthorized")}</dt><dd>{t(catalogueReviewed ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
+        <div><dt>{t("homes.operator.catalogueVerified")}</dt><dd>{t(catalogueReviewed && home.catalogue.verified ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
+      </>}
     </dl>
+    {home.configured && catalogueReviewed && discovered && (discovered.length === 0
+      ? <p>{t("homes.operator.catalogueEmpty")}</p>
+      : <label className="home-entity-form">
+        {t("homes.operator.catalogueEntity")}<select value={discovered.includes(probe) ? probe : ""}
+          onChange={event => setProbe(event.target.value)}>
+          <option value="">{t("homes.operator.catalogueSelect")}</option>
+          {discovered.map(id => <option key={id} value={id}>{id}</option>)}
+        </select>
+      </label>)}
     {home.configured && reviewed && <label className="home-entity-form">
       {t("homes.operator.probe")}<input value={probe} placeholder="sensor.example_temperature"
         maxLength={255} onChange={event => setProbe(event.target.value)} />
@@ -133,14 +172,18 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
           {t("homes.cancel")}
         </button>
       </> : <>
+        {home.configured && catalogueDefinition && !catalogueReviewed && <button type="button" className="c-button c-button--ghost"
+          disabled={working} onClick={() => setConfirm("reviewCatalogue")}>{t("homes.operator.actions.reviewCatalogue.label")}</button>}
+        {home.configured && catalogueReviewed && <button type="button" className="c-button c-button--ghost"
+          disabled={working} onClick={() => { void discover(); }}>{t("homes.operator.discover")}</button>}
         {home.configured && definition && !reviewed && <button type="button" className="c-button c-button--ghost"
-          onClick={() => setConfirm("review")}>{t("homes.operator.actions.review.label")}</button>}
+          disabled={working} onClick={() => setConfirm("review")}>{t("homes.operator.actions.review.label")}</button>}
         {home.configured && reviewed && <button type="button" className="c-button c-button--ghost"
-          disabled={!probe.trim()} onClick={() => setConfirm("verify")}>{t("homes.operator.actions.verify.label")}</button>}
+          disabled={working || !probe.trim()} onClick={() => setConfirm("verify")}>{t("homes.operator.actions.verify.label")}</button>}
         {home.assignedFamilyId === null && <button type="button" className="c-button c-button--ghost"
-          onClick={() => setConfirm("assign")}>{t("homes.operator.actions.assign.label")}</button>}
+          disabled={working} onClick={() => setConfirm("assign")}>{t("homes.operator.actions.assign.label")}</button>}
         {(home.enabled || (home.configured && reviewed && home.readState.verified)) &&
-          <button type="button" className="c-button c-button--ghost" onClick={() => setConfirm(home.enabled ? "disable" : "enable")}>
+          <button type="button" className="c-button c-button--ghost" disabled={working} onClick={() => setConfirm(home.enabled ? "disable" : "enable")}>
             {t(home.enabled ? "homes.operator.actions.disable.label" : "homes.operator.actions.enable.label")}
           </button>}
       </>}

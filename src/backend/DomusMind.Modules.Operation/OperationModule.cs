@@ -79,6 +79,8 @@ public static class OperationModule
         services.AddScoped<IQueryHandler<ListOperatorHomeConnections.Query, IReadOnlyList<ListOperatorHomeConnections.HomeModel>>, ListOperatorHomeConnections.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
+        services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
+        services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
@@ -91,7 +93,7 @@ public static class OperationModule
         services.AddSingleton<HomeAssistantPrivateMeterFactory>();
         services.AddHttpClient(HomeAssistantReadTransport.ClientName, client =>
         {
-            client.Timeout = TimeSpan.FromSeconds(10);
+            client.Timeout = HomeAssistantReadTransport.RequestTimeout;
             client.MaxResponseContentBufferSize = 128 * 1024;
         }).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(provider => new SocketsHttpHandler
         {
@@ -102,6 +104,7 @@ public static class OperationModule
             MeterFactory = provider.GetRequiredService<HomeAssistantPrivateMeterFactory>(),
         });
         services.AddSingleton<HomeAssistantReadTransport>();
+        services.TryAddSingleton<IHomeDiscoveryAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.AddHomeConversations();
         if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
@@ -167,6 +170,8 @@ public static class OperationModule
         ListOperatorHomeConnections.MapEndpoint(homeOperatorGroup);
         ReviewHomeReadState.MapEndpoint(homeOperatorGroup);
         VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
+        ReviewHomeCatalogue.MapEndpoint(homeOperatorGroup);
+        DiscoverHomeCatalogue.MapEndpoint(homeOperatorGroup);
         EnableHomeConnection.MapEndpoint(homeOperatorGroup);
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
