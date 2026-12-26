@@ -44,8 +44,9 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         {
             services.Replace(ServiceDescriptor.Singleton<ITelegramBotApi>(chat));
             services.Replace(ServiceDescriptor.Singleton<ITelegramMessages>(chat));
-            var answerWorker = services.Single(service => service.ImplementationType == typeof(TelegramAnswerWorker));
-            services.Remove(answerWorker);
+            var workers = services.Where(service => service.ImplementationType == typeof(TelegramAnswerWorker)
+                || service.ImplementationType == typeof(TelegramIngressWorker)).ToArray();
+            foreach (var worker in workers) services.Remove(worker);
         }, useRealHouseholds: true);
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(75));
         var ct = limit.Token;
