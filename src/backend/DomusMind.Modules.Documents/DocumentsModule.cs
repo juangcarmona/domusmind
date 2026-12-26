@@ -2,6 +2,7 @@ using System.Data.Common;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Documents.Persistence;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,11 @@ public static class DocumentsModule
         if (!string.IsNullOrEmpty(configuration["Documents:FamilyFilesRoot"]))
             services.AddHostedService<FamilyFilesWorker>();
         services.AddScoped<DocumentAccess>();
+        services.AddScoped<DocumentKnowledgeSource>();
+        services.AddScoped<IPermittedVersionSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
+        services.AddScoped<IDocumentContentSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
+        services.AddScoped<ISourceVersions>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
+        services.AddScoped<IIndexableVersionSource>(provider => provider.GetRequiredService<DocumentKnowledgeSource>());
         services.AddScoped<IDocumentImportReceiptReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentTelegramIndexReader>(provider => provider.GetRequiredService<DocumentAccess>());
         services.AddScoped<IDocumentIndexWriteLock, DocumentIndexWriteLock>();

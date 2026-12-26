@@ -21,7 +21,7 @@ namespace DomusMind.Api.Tests.Knowledge;
 /// yet) and the embedding model are replaced by synthetic stand-ins. The factory type argument is any type of the Api assembly, which
 /// makes the factory run the entry point of that assembly (Program.cs); `Program` itself is ambiguous with the model stub.
 /// </summary>
-public sealed class KnowledgeRemovalEndToEndTests
+public sealed partial class KnowledgeRemovalEndToEndTests
 {
     private const string Email = "owner@example.test";
     private const string Password = "Synthetic-Passw0rd!";
@@ -67,7 +67,7 @@ public sealed class KnowledgeRemovalEndToEndTests
         return new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
     }
 
-    private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger) =>
+    private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger, string? documents = null) =>
         new WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -78,10 +78,16 @@ public sealed class KnowledgeRemovalEndToEndTests
             builder.UseSetting("BootstrapAdmin:Password", Password);
             builder.UseSetting("BootstrapAdmin:DisplayName", "Synthetic Owner");
             builder.UseSetting("Jwt:SigningKey", "dev-only-signing-key-for-the-end-to-end-test-0001");
+            if (documents is not null)
+            {
+                builder.UseSetting("Documents:Enabled", "true");
+                builder.UseSetting("Documents:PrivateRoot", documents);
+                builder.UseSetting("Knowledge:NativeIndexingEnabled", "true");
+            }
             builder.ConfigureServices(services =>
             {
                 services.Replace(ServiceDescriptor.Scoped<IEmbeddingGenerator<string, Embedding<float>>, WordEmbeddings>());
-                services.AddSingleton<IPermittedVersionSource, PermitsEverything>();
+                if (documents is null) services.AddSingleton<IPermittedVersionSource, PermitsEverything>();
             });
         });
 

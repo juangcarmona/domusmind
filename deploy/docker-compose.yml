@@ -102,6 +102,7 @@ services:
       Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
+      Knowledge__NativeIndexingEnabled: ${NATIVE_KNOWLEDGE_INDEXING_ENABLED:-false}
 
       # Default storage uses the private documents volume. The family-files overlay can supply a host filesystem.
       Documents__Enabled: "true"

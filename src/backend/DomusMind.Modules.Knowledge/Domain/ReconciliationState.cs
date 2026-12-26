@@ -8,6 +8,7 @@ internal sealed class ReconciliationState
     public const string Applied = "applied";
 
     public int Id { get; set; } = SingleRowId;
+    public Guid IndexGeneration { get; set; }
     public long LastAppliedSequence { get; set; }
     public DateTimeOffset? AppliedAt { get; set; }
     public string Status { get; set; } = Pending;

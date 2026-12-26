@@ -31,6 +31,7 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        services.AddScoped<IKnowledgeIndexWork, KnowledgeIndexWork>();
         services.AddSingleton<WorkSignal>();
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<WorkListener>(sp, connectionString ?? string.Empty));
         services.AddSingleton<IHostedService>(sp => sp.GetRequiredService<WorkListener>());

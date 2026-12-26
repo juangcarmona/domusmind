@@ -8,7 +8,7 @@ namespace DomusMind.Modules.Knowledge.Removal;
 /// The rebuild command. It deletes every passage and every source row, then applies the whole removal ledger again, so only a source
 /// the ledger does not name can be indexed afterwards (ADR-0027 decision 4: after an index rebuild). Memory derived from a removed
 /// source is purged by the same pass. The rebuild is an operator command: it must run while the API is stopped, because a running process
-/// could index a source between the delete and the full pass. The owning modules then queue their current versions for indexing again.
+/// could index a source between the delete and the full pass. A fresh generation lets discovery queue current versions again.
 /// </summary>
 internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler reconciler, ReconciliationStatus status)
 {
@@ -17,10 +17,15 @@ internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler 
     {
         // From here on the stored bookkeeping is not trusted: the next pass, in this process or after a restart, applies the whole ledger.
         status.FullPassDone = false;
+        var generation = Guid.NewGuid();
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await db.Reconciliation.ExecuteUpdateAsync(
-            s => s.SetProperty(r => r.Status, ReconciliationState.Pending).SetProperty(r => r.LastAppliedSequence, 0L), cancellationToken);
+            s => s.SetProperty(r => r.Status, ReconciliationState.Pending)
+                .SetProperty(r => r.LastAppliedSequence, 0L)
+                .SetProperty(r => r.IndexGeneration, generation), cancellationToken);
         await db.Passages.ExecuteDeleteAsync(cancellationToken);
         await db.Sources.ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return await reconciler.ReconcileAsync(full: true, cancellationToken);
     }
 }
