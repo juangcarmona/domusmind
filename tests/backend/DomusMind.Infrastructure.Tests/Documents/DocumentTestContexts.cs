@@ -29,9 +29,10 @@ internal static class DocumentTestContexts
 
     internal static IDocumentFamilyMembers Members(this DomusMindDbContext core) => new DomusMind.Modules.Family.DocumentFamilyMembers(core.FamilyContext);
 
-    internal static DocumentAccess DocAccess(this DomusMindDbContext core, IDocumentStorage storage) =>
+    internal static DocumentAccess DocAccess(this DomusMindDbContext core, IDocumentStorage storage,
+        DocumentRemovalState? removals = null) =>
         new(core.Docs(), new DomusMind.Infrastructure.Auth.FamilyAuthorizationService(core),
-            new DomusMind.Infrastructure.Auth.AuthUserRepository(core), storage, core.Members());
+            new DomusMind.Infrastructure.Auth.AuthUserRepository(core), storage, core.Members(), removals ?? new DocumentRemovalState(open: true));
 }
 
 // The six document write use cases behind one test entry point, built from the same parts the host registers.

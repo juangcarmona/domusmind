@@ -291,7 +291,7 @@ public sealed partial class DocumentContentIndexPilotTests
             await revoke.UserFamilyAccesses.Where(x => x.UserId == p.Owner && x.FamilyId == p.FamilyId).ExecuteDeleteAsync();
         });
         var error = await Assert.ThrowsAsync<DocumentException>(() => new DeleteDocument.Handler(db.Docs(), p.Access(db), locks,
-            p.Storage, db.DocEvents(), TimeProvider.System)
+            p.Storage, db.DocEvents(), p.Ledger, TimeProvider.System)
             .Handle(new(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default));
         Assert.Equal(403, error.Status);
         Assert.Empty(p.Storage.Deletions());
@@ -384,7 +384,7 @@ public sealed partial class DocumentContentIndexPilotTests
     private static async Task Delete(Pilot p, DocumentModel pdf)
     {
         await using var db = p.OpenDb();
-        await new DeleteDocument.Handler(db.Docs(), p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), TimeProvider.System)
+        await new DeleteDocument.Handler(db.Docs(), p.Access(db), db.DocLock(), p.Storage, db.DocEvents(), p.Ledger, TimeProvider.System)
             .Handle(new(p.FamilyId, p.Owner, pdf.Id, pdf.Version), default);
     }
     private static async Task AssertUnavailable(Pilot p, IYakerClient index, DocumentModel pdf)

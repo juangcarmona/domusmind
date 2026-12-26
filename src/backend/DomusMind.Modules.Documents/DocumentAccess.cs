@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Modules.Documents;
 
 public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationService authorization,
-    IAuthUserRepository users, IDocumentStorage storage, IDocumentFamilyMembers familyMembers)
+    IAuthUserRepository users, IDocumentStorage storage, IDocumentFamilyMembers familyMembers, DocumentRemovalState removals)
     : IDocumentImportReceiptReader, IDocumentTelegramIndexReader
 {
     internal async Task<MemberId> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct, bool requirePilot = true)
@@ -75,7 +75,8 @@ public sealed class DocumentAccess(DocumentsDbContext db, IFamilyAuthorizationSe
 
     internal IQueryable<HouseholdDocument> Active(Guid familyId)
     {
-        var deleted = storage.DeletedDocuments(familyId).Select(id => new DocumentId(id)).ToArray();
+        removals.RequireOpen();
+        var deleted = storage.DeletedDocuments(familyId).Union(removals.Removed).Select(id => new DocumentId(id)).ToArray();
         return db.Set<HouseholdDocument>().Where(x => x.FamilyId == FamilyId.From(familyId)
             && x.DeletedAtUtc == null && !deleted.Contains(x.Id));
     }
