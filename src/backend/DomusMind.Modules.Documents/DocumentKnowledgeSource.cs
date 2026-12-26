@@ -80,9 +80,13 @@ internal sealed class DocumentKnowledgeSource(DocumentsDbContext db, DocumentAcc
         where document.ExternalUrl == null
             && (db.Set<DocumentIndexWork>().Any(work => work.DocumentId == document.Id && work.FileId == file.Id)
                 ? db.Set<DocumentIndexWork>().Any(work => work.DocumentId == document.Id && work.FileId == file.Id
-                    && (work.State != "cancelled"
-                        && (!work.State.StartsWith("telegram-") || document.TelegramGroupSearchAllowed
-                            && document.TelegramShareFileRevisionId == file.Id)))
+                    && (work.State == "native-queued" || work.State == "telegram-queued"
+                        && document.TelegramGroupSearchAllowed && document.TelegramShareFileRevisionId == file.Id
+                        || work.State != "cancelled" && work.State != "telegram-queued" && !db.Set<DocumentContentIndex>()
+                            .Any(index => index.DocumentId == document.Id && index.FileId == file.Id
+                                && (index.State == "disabled" || index.State == "withdrawing"
+                                    || index.RequiresTelegramSearchConsent && (!document.TelegramGroupSearchAllowed
+                                        || document.TelegramShareFileRevisionId != file.Id)))))
                 : db.Set<DocumentContentIndex>().Any(index => index.DocumentId == document.Id && index.FileId == file.Id
                     && index.State != "disabled" && index.State != "withdrawing"
                     && (!index.RequiresTelegramSearchConsent || document.TelegramGroupSearchAllowed

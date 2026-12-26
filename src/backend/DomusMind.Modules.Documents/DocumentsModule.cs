@@ -59,7 +59,10 @@ public static class DocumentsModule
         services.AddScoped<IngestDocumentPdf>();
         services.AddScoped<ManageDocumentContentIndex>();
         if (configuration.GetValue<bool>("Documents:NativeSearchEnabled"))
+        {
             services.AddScoped<NativeDocumentRetrieval>();
+            services.AddScoped<IDocumentTelegramIndexReader, NativeTelegramDocumentIndexReader>();
+        }
         if (configuration.GetValue<bool>("Documents:NativeAssistanceEnabled"))
         {
             services.AddScoped<LocalDocumentAssistance>();
