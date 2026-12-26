@@ -5,6 +5,8 @@ export type RequestStatus = "queued" | "claimed" | "completed" | "failed" | "exp
 type RequestReceipt = { id: string; status: RequestStatus };
 
 export interface AgentRequest extends RequestReceipt {
+  agent: string;
+  documentsConsulted: boolean;
   outcomeCode: string | null;
   answer: string | null;
   answeredBy: { endpoint: string; kind: string } | null;
@@ -16,11 +18,11 @@ export function isPending(status: RequestStatus) {
 }
 
 export const agentRequestsApi = {
-  submit(text: string, key: string) {
+  submit(text: string, key: string, agent: string) {
     return request<RequestReceipt>("/api/agent-requests", {
       method: "POST",
       headers: { "Idempotency-Key": key },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, agent }),
     });
   },
   get(id: string, signal: AbortSignal) {

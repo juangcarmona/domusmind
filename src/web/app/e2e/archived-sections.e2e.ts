@@ -34,15 +34,26 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/api/agent-requests" && route.request().method() === "POST") {
-      expect(route.request().postDataJSON()).toEqual({ text: "What is on the agenda?" });
+      const body = route.request().postDataJSON();
+      const direct = body.agent === "beaver";
+      expect(body).toEqual(direct ? { text: "Find the warranty", agent: "beaver" }
+        : { text: "What is on the agenda?", agent: "owl" });
       expect(route.request().headers()["idempotency-key"]).toBeTruthy();
-      await route.fulfill({ status: 202, json: { id: "request", status: "queued" } });
+      await route.fulfill({ status: 202, json: { id: direct ? "direct" : "request", status: "queued" } });
       return;
     }
     if (path === "/api/agent-requests/request") {
       await route.fulfill({ json: {
-        id: "request", status: "completed", outcomeCode: null, answer: "A synthetic agenda answer",
-        answeredBy: { endpoint: "fixture-model", kind: "Local" }, contributions: [],
+        id: "request", agent: "owl", documentsConsulted: true, status: "completed", outcomeCode: null, answer: "A synthetic agenda answer",
+        answeredBy: { endpoint: "fixture-model", kind: "Local" },
+        contributions: [{ agent: "beaver", part: "Find the warranty", status: "completed" }],
+      } });
+      return;
+    }
+    if (path === "/api/agent-requests/direct") {
+      await route.fulfill({ json: {
+        id: "direct", agent: "beaver", documentsConsulted: true, status: "completed", outcomeCode: null,
+        answer: "Synthetic answer from Beaver", answeredBy: null, contributions: [],
       } });
       return;
     }
@@ -84,6 +95,9 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("A synthetic agenda answer")).toBeVisible();
   await expect(page.getByText("fixture-model")).toBeVisible();
+  await page.getByText("Agent activity", { exact: true }).click();
+  await expect(page.getByText("Delegated to Beaver")).toBeVisible();
+  await expect(page.getByText("Searched authorized documents and retrieved passages")).toBeVisible();
 
   await desktop.getByRole("link", { name: "Agents", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
@@ -93,10 +107,24 @@ test("Agents, automations and private requests are reachable on desktop and mobi
 
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/chats");
+  const prompt = page.getByRole("textbox", { name: "Your question" });
+  await expect(prompt).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Notices" })).toBeHidden();
+  await prompt.focus();
+  await page.setViewportSize({ width: 393, height: 500 });
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeInViewport();
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.getByRole("button", { name: "Notices", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Notices" })).toBeVisible();
   await expect(page.getByText("Private scheduled result")).toBeVisible();
   await expect(page.getByText("Retained thread")).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Your question" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to chat" }).click();
+  await expect(prompt).toBeVisible();
+  await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("beaver");
+  await expect(page.getByRole("heading", { name: "Chat with Beaver" })).toBeVisible();
+  await prompt.fill("Find the warranty");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Synthetic answer from Beaver")).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   const mobile = page.getByRole("navigation", { name: "Mobile navigation" });
   await expect(mobile.getByRole("link", { name: "Agenda", exact: true })).toBeVisible();
@@ -107,7 +135,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await expect(page.getByRole("heading", { name: "Owl", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Automations", exact: true }).click();
   await expect(page).toHaveURL(/\/agents\/automations$/);
-  await page.getByLabel("Automation").selectOption("summary");
+  await page.getByRole("button", { name: /Agenda summary/ }).click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   expect(automationState).toBe("enabled");
   await page.getByRole("button", { name: "Confirm Pause", exact: true }).click();

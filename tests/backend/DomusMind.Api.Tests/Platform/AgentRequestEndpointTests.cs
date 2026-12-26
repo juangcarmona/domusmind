@@ -53,6 +53,27 @@ public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClas
     }
 
     [Fact]
+    public async Task A_member_can_route_a_request_to_a_catalogue_agent_only()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        const string path = "/api/agent-requests";
+        var unknown = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Alice,
+            new { text = "Find the warranty", agent = "unknown" }));
+        unknown.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var accepted = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Alice,
+            new { text = "Find the warranty", agent = "beaver" }));
+        accepted.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var receipt = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, accepted.Headers.Location!.ToString(), AgentApiHost.Alice));
+        using var body = JsonDocument.Parse(await receipt.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("agent").GetString().Should().Be("beaver");
+        body.RootElement.GetProperty("documentsConsulted").GetBoolean().Should().BeFalse();
+        var claim = await host.ClaimAsync();
+        claim.Should().NotBeNull();
+        claim!.Item.Agent.Should().Be("beaver");
+    }
+
+    [Fact]
     public async Task Posting_without_a_session_is_401_and_without_a_household_is_403()
     {
         await using var host = await AgentApiHost.StartAsync(database);

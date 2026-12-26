@@ -135,4 +135,14 @@
   .agents-layout {
     grid-template-columns: 1fr;
   }
+
+  .agents-roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .agent-entry {
+    display: grid;
+    gap: .625rem;
+    align-content: start;
+  }
 }

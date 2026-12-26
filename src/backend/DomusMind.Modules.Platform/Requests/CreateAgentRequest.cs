@@ -28,7 +28,7 @@ internal static class CreateAgentRequest
         routes.MapPost("/api/agent-requests", async (
                 NewAgentRequest body, [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
-                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey), cancellationToken);
+                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent), cancellationToken);
                 return result.ToHttp(accepted => Results.Accepted($"/api/agent-requests/{accepted.Id}", accepted));
             })
             .RequireAuthorization()
@@ -38,7 +38,7 @@ internal static class CreateAgentRequest
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden);
 
-    internal sealed record Command(string Text, string? IdempotencyKey = null) : ICommand<CallResult<AcceptedAgentRequest>>;
+    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null) : ICommand<CallResult<AcceptedAgentRequest>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -49,7 +49,9 @@ internal static class CreateAgentRequest
                     ? ValidationResult.Failure("agent_request.text_too_long")
                     : instance.IdempotencyKey is { Length: > MaxIdempotencyKeyLength }
                         ? ValidationResult.Failure("agent_request.idempotency_key_too_long")
-                        : ValidationResult.Success());
+                        : instance.Agent is { } agent && AgentCatalogue.Find(agent) is null
+                            ? ValidationResult.Failure("agent_request.unknown_agent")
+                            : ValidationResult.Success());
     }
 
     internal sealed class Handler(
@@ -67,15 +69,16 @@ internal static class CreateAgentRequest
                 return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
             var settings = options.Value;
+            var agent = command.Agent ?? AgentRequestPayload.DefaultAgent;
             var id = await queue.EnqueueAsync(
                 new EnqueueRequest(
                     AgentRequestPayload.Kind,
-                    AgentRequestPayload.DefaultAgent,
+                    agent,
                     AgentRequestPayload.Create(command.Text, member, household),
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,
-                    Routing: ModelRouting.Decide(AgentRequestPayload.DefaultAgent)),
+                    Routing: ModelRouting.Decide(agent)),
                 cancellationToken);
             return CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(id.Value, AgentRequestStatuses.Queued));
         }
@@ -90,4 +93,4 @@ internal static class CreateAgentRequest
 internal sealed record AcceptedAgentRequest(Guid Id, string Status);
 
 /// <summary>The POST body of a household request.</summary>
-internal sealed record NewAgentRequest(string Text);
+internal sealed record NewAgentRequest(string Text, string? Agent = null);

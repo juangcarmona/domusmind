@@ -55,17 +55,18 @@ export function AgentOperationsSection() {
       : !triggers ? <p role="status">{t("loadingOperations")}</p>
       : triggers.length === 0 ? <p>{t("noTriggers")}</p>
       : <>
-        <div className="form-group automation-picker"><label htmlFor="agent-trigger">{t("trigger")}</label>
-        <select id="agent-trigger" value={selected} disabled={busy} onChange={event => {
-          setSelected(event.target.value);
-          setConfirmation(undefined);
-          setActionResult(undefined);
-        }}>
-          <option value="">{t("chooseTrigger")}</option>
-          {triggers.map(trigger => <option value={trigger.id} key={trigger.id}>
-            {t(`jobs.${trigger.job}`, { defaultValue: trigger.job })} · {trigger.atLocal} · {trigger.timeZoneId}
-          </option>)}
-        </select></div>
+        <ul className="automation-picker" aria-label={t("automations")}>
+          {triggers.map(row => <li key={row.id}>
+            <button type="button" aria-pressed={selected === row.id} disabled={busy} onClick={() => {
+              setSelected(row.id);
+              setConfirmation(undefined);
+              setActionResult(undefined);
+            }}>
+              <strong>{t(`jobs.${row.job}`, { defaultValue: row.job })}</strong>
+              <span>{row.atLocal} · {row.timeZoneId}</span>
+            </button>
+          </li>)}
+        </ul>
         {trigger && <>
           <dl className="automation-meta">
             <div><dt>{t("currentState")}</dt><dd>{t(`triggerState.${trigger.state}`, { defaultValue: trigger.state })}</dd></div>

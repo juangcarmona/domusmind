@@ -27,18 +27,37 @@
 }
 
 .automation-picker {
-  margin-block-start: 1rem;
-  max-width: 24rem;
+  display: grid;
+  gap: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  list-style: none;
+  padding: 0;
+  margin-block: 1rem;
 }
 
-.automation-picker select {
-  max-width: 100%;
+.automation-picker button {
+  display: grid;
+  gap: .375rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: .75rem;
   border: 1px solid var(--border);
-  border-radius: .375rem;
-  padding: .5rem;
+  border-radius: .75rem;
   background: var(--surface);
   color: var(--text);
   font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.automation-picker button[aria-pressed="true"], .automation-picker button:hover {
+  border-color: var(--primary);
+  background: var(--surface-alt);
+}
+
+.automation-picker button span {
+  color: var(--color-text-muted);
+  font-size: .875rem;
 }
 
 .automation-history {

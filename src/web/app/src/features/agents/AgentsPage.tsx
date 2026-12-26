@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { request } from "../../api/request";
+import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import owl from "./portraits/owl.svg";
 import beaver from "./portraits/beaver.svg";
 import "./agents.css";
 
-type FamilyAgent = { id: string; tools: string[]; delegates: string[] };
 const portraits: Record<string, string> = { owl, beaver };
 
 function Portrait({ id }: { id: string }) {
@@ -26,7 +25,7 @@ export function AgentsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void request<FamilyAgent[]>("/api/agents", { signal: controller.signal }).then(agents => {
+    void listFamilyAgents(controller.signal).then(agents => {
       if (!controller.signal.aborted) setRoster(agents);
     }).catch(() => { if (!controller.signal.aborted) setFailure(true); });
     return () => controller.abort();
@@ -61,7 +60,9 @@ export function AgentsPage() {
               <div>
                 <h2>{name(selected.id)}</h2>
                 <p>{t(`catalog.${selected.id}.description`, { defaultValue: t("familyAgent") })}</p>
-                {selected.id === "owl" && <Link className="agent-chat-link" to="/chats">{t("openChat")}</Link>}
+                <Link className="agent-chat-link" to={`/chats?agent=${encodeURIComponent(selected.id)}`}>
+                  {t("chatWith", { agent: name(selected.id) })}
+                </Link>
               </div>
             </header>
             <div className="agent-detail-body">
