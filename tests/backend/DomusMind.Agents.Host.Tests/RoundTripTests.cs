@@ -151,6 +151,7 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
             var answer = await trip.WaitForStatusAsync(id, "failed");
 
             answer.GetProperty("outcomeCode").GetString().Should().Be(AgentOutcomeCodes.AgentsUnavailable);
+            await WaitForRunAsync(id, "failed", emptyDatabase);
             var runs = await emptyDatabase.RunsAsync();
             runs.Should().ContainSingle(r => (Guid)r["item_id"]! == id && (string)r["status"]! == "failed").Which["finished_at"].Should().NotBeNull();
         }
@@ -250,12 +251,13 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
         (await agentsDatabase.RunsAsync()).Should().Contain(r => (string)r["agent"]! == "beaver" && (string)r["status"]! == "completed");
     }
 
-    private async Task<Dictionary<string, object?>> WaitForRunAsync(Guid id, string status)
+    private async Task<Dictionary<string, object?>> WaitForRunAsync(Guid id, string status, AgentsDatabase? database = null)
     {
+        database ??= agentsDatabase;
         var until = DateTime.UtcNow + TimeSpan.FromSeconds(20);
         while (DateTime.UtcNow < until)
         {
-            var run = (await agentsDatabase.RunsAsync()).FirstOrDefault(r => (Guid)r["item_id"]! == id && (string)r["status"]! == status);
+            var run = (await database.RunsAsync()).FirstOrDefault(r => (Guid)r["item_id"]! == id && (string)r["status"]! == status);
             if (run is not null) return run;
             await Task.Delay(100);
         }
