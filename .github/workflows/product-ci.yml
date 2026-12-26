@@ -13,6 +13,8 @@ on:
       - '.claude/**'
       - '.agents/**'
       - 'openspec/**'
+      - 'src/**/*.citations.yml'
+      - 'tests/**/*.citations.yml'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/product-ci.yml'
@@ -47,7 +49,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -89,6 +91,15 @@ jobs:
 
       - name: Verify configured product citation consumers
         run: npx --no-install prodshape citations verify
+
+      - name: Require current code and test citations
+        run: |
+          set -euo pipefail
+          npx --no-install prodshape citations verify --format json > "$RUNNER_TEMP/product-citations.json"
+          jq -e '
+            [.citations[] | select(.form == "sidecar-ledger" and (.source | test("^(src|tests)/")) and .status != "current")]
+            | if length == 0 then true else error(map("\(.source) \(.id) \(.status)") | join("\n")) end
+          ' "$RUNNER_TEMP/product-citations.json"
 
       - name: Build the Product Explorer
         run: npm run product:build
