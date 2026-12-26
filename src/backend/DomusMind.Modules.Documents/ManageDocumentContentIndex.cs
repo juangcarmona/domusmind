@@ -16,7 +16,7 @@ internal sealed record TelegramDocumentIndexConsent(Guid PairingId, long Pairing
 
 // The content-index machinery behind the use cases, the family enrollment work and the Telegram indexing port.
 internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, DocumentAccess access, IDocumentStorage storage,
-    IDocumentTextExtractor extractor, IDocumentIndexWriteLock serialization, IYakerClient? yaker = null)
+    IDocumentTextExtractor extractor, IDocumentIndexWriteLock serialization, IYakerClient? yaker = null, NativeDocumentRetrieval? native = null)
 {
     public async Task<DocumentContentIndexModel> GetAsync(GetDocumentContentIndex.Query query, CancellationToken ct)
     {
@@ -24,6 +24,9 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         var documentId = new DocumentId(query.DocumentId);
         var pdf = await SelectFile(access.Readable(query.FamilyId, member), documentId).SingleOrDefaultAsync(ct)
             ?? throw NotFound();
+
+        if (native is not null)
+            return await native.GetStatusAsync(access.Readable(query.FamilyId, member).Where(x => x.Id == documentId), pdf.Number, ct);
 
         var index = await db.Set<DocumentContentIndex>().AsNoTracking()
             .SingleOrDefaultAsync(x => x.DocumentId == documentId && x.FamilyId == query.FamilyId, ct);
@@ -55,6 +58,14 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         if (pdf.Id is not { } fileId || pdf.Number is not { } number)
             throw new DocumentException(422, "document_index_pdf_required");
 
+        if (native is not null)
+        {
+            await SetNativeAdmissionAsync(command, documentId, fileId, ct);
+            return command.Enabled
+                ? await native.GetStatusAsync(access.Administrable(command.FamilyId, member).Where(x => x.Id == documentId), number, ct)
+                : new("disabled", number);
+        }
+
         var index = await db.Set<DocumentContentIndex>()
             .SingleOrDefaultAsync(x => x.DocumentId == documentId && x.FamilyId == command.FamilyId, ct);
         try
@@ -85,7 +96,7 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
 
     public async Task<DocumentContentIndexModel> RefreshAsync(RefreshDocumentContentIndex.Command command, CancellationToken ct)
     {
-        if (yaker is null) throw DocumentContentSearch.Unavailable();
+        if (native is null && yaker is null) throw DocumentContentSearch.Unavailable();
         var id = new DocumentId(command.DocumentId);
         var member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
         if (!await access.Administrable(command.FamilyId, member).AnyAsync(x => x.Id == id, ct)) throw NotFound();
@@ -94,6 +105,8 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         member = await access.RequireMemberAsync(command.FamilyId, command.UserId, ct);
         var pdf = await CurrentOwnedFile(command.FamilyId, id, member, ct);
         if (pdf.Number != command.FileRevision) return new("stale", pdf.Number);
+        if (native is not null)
+            return await native.GetStatusAsync(access.Administrable(command.FamilyId, member).Where(x => x.Id == id), pdf.Number, ct);
         var index = await db.Set<DocumentContentIndex>()
             .SingleOrDefaultAsync(x => x.DocumentId == id && x.FamilyId == command.FamilyId, ct);
         if (index is null) return new("disabled", pdf.Number);
@@ -103,7 +116,7 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         if (index is not { State: "pending", OperationId: { } operationId }) return new(index.State, pdf.Number);
         try
         {
-            var operation = await yaker.GetOperationAsync(operationId, ct);
+            var operation = await yaker!.GetOperationAsync(operationId, ct);
             if ((await CurrentOwnedFile(command.FamilyId, id, member, ct)).Id != pdf.Id)
                 return new("stale", pdf.Number);
             return await ObserveAsync(index, operation, ct);
@@ -112,6 +125,22 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         {
             throw DocumentContentSearch.Unavailable();
         }
+    }
+
+    private async Task SetNativeAdmissionAsync(SetDocumentContentIndex.Command command, DocumentId documentId,
+        Guid fileId, CancellationToken ct)
+    {
+        var work = await db.Set<DocumentIndexWork>().SingleOrDefaultAsync(x => x.DocumentId == documentId, ct);
+        if (work is null)
+        {
+            work = new DocumentIndexWork { DocumentId = documentId, FamilyId = command.FamilyId };
+            db.Set<DocumentIndexWork>().Add(work);
+        }
+        work.FileId = fileId;
+        work.State = command.Enabled ? "queued" : "cancelled";
+        work.NextAttemptAtUtc = default;
+        work.ErrorCode = null;
+        await db.SaveChangesAsync(ct);
     }
 
     internal async Task<DocumentContentIndexModel> EnrollFamilyAsync(Guid familyId, DocumentId id, Guid expectedFile, CancellationToken ct)
@@ -128,6 +157,8 @@ internal sealed class ManageDocumentContentIndex(DocumentsDbContext db, Document
         var file = await Current(ct);
         if (file.Id != expectedFile || file.Number is not { } number)
             throw new DocumentException(409, "document_revision_changed");
+        if (native is not null)
+            return await native.GetStatusAsync(access.Active(familyId).Where(document => document.Id == id), number, ct);
         var index = await db.Set<DocumentContentIndex>().SingleOrDefaultAsync(x => x.DocumentId == id && x.FamilyId == familyId, ct);
         return await EnrollAsync(new SetDocumentContentIndex.Command(familyId, Guid.Empty, id.Value, true), id, index, expectedFile, number, ct, Current);
     }

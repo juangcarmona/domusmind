@@ -67,7 +67,8 @@ public sealed partial class KnowledgeRemovalEndToEndTests
         return new NpgsqlConnectionStringBuilder(admin) { Database = name }.ConnectionString;
     }
 
-    private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger, string? documents = null) =>
+    private static WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary> StartHost(string core, string ledger, string? documents = null,
+        DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel? localDocumentModel = null) =>
         new WebApplicationFactory<DomusMind.Api.Auth.ProductionOriginBoundary>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
@@ -82,11 +83,16 @@ public sealed partial class KnowledgeRemovalEndToEndTests
             {
                 builder.UseSetting("Documents:Enabled", "true");
                 builder.UseSetting("Documents:PrivateRoot", documents);
+                builder.UseSetting("Documents:NativeSearchEnabled", "true");
+                builder.UseSetting("Documents:NativeAssistanceEnabled", "true");
                 builder.UseSetting("Knowledge:NativeIndexingEnabled", "true");
+                builder.UseSetting("Documents:NativePersonalQuestionsEnabled", "true");
             }
             builder.ConfigureServices(services =>
             {
                 services.Replace(ServiceDescriptor.Scoped<IEmbeddingGenerator<string, Embedding<float>>, WordEmbeddings>());
+                if (localDocumentModel is not null)
+                    services.Replace(ServiceDescriptor.Singleton<DomusMind.Modules.ModelGateway.Contracts.ILocalDocumentModel>(localDocumentModel));
                 if (documents is null) services.AddSingleton<IPermittedVersionSource, PermitsEverything>();
             });
         });
