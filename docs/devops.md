@@ -75,7 +75,7 @@ DomusMind uses semantic versioning with explicit prerelease lanes. [`release.yml
 | Commit build | [`docker-edge.yml`](../.github/workflows/docker-edge.yml), on every push to `main` | `sha-<fullsha>` and `edge` | Commit tag identifies one source revision; `edge` moves |
 | Release | [`release.yml`](../.github/workflows/release.yml), manual | `v<version>`, `<version>`, `sha-<shortsha>` | Immutable |
 
-Both channels publish to `ghcr.io/<owner>/domusmind` and build from the same Dockerfile, sharing one GitHub Actions build cache. Each commit build records the pushed image digest and publishes a `build-<fullsha>` prerelease with an Aspire-generated installation bundle. It does not deploy to any consumer host. Use `edge` only to test the current tip of `main`. Existing installations pin an exact stable release version. The release workflow never publishes `latest`, `edge` or `MAJOR.MINOR` tags.
+Both channels publish two images with the same tags, `ghcr.io/<owner>/domusmind` (the core, built from [`DomusMind.Api/Dockerfile`](../src/backend/DomusMind.Api/Dockerfile)) and `ghcr.io/<owner>/domusmind-agents` (the agents host of [ADR-0017](architecture/09-architecture-decisions/ADR-0017-platform-containers.md), built from [`DomusMind.Agents.Host/Dockerfile`](../src/backend/DomusMind.Agents.Host/Dockerfile)), each with its own GitHub Actions build cache. Each commit build records the pushed image digests and publishes a `build-<fullsha>` prerelease with the installation zip. It does not deploy to any consumer host. Use `edge` only to test the current tip of `main`. Existing installations pin an exact stable release version. The release workflow never publishes `latest`, `edge` or `MAJOR.MINOR` tags.
 
 ## Release Pipeline
 
@@ -84,8 +84,8 @@ Both channels publish to `ghcr.io/<owner>/domusmind` and build from the same Doc
 1. **Prepare release.** Checks that the run is on `main` and the version is allowed, rejects a tag that already exists locally or on origin, and computes the tag, short SHA, release date and image tags.
 2. **Backend validation** and **Web app validation**, which run in parallel. The backend job restores, builds and tests `DomusMind.slnx` in Release. The web app job runs `npm ci` and `npm run build`.
 3. **Create tag.** Creates and pushes an annotated `v<version>` tag.
-4. **Build and push image.** Generates `src/web/app/src/generated/version.ts` (`APP_VERSION`, `APP_RELEASE_DATE`, `APP_COMMIT_SHA`, `APP_IS_PRERELEASE`) and `release-manifest.json`, then builds and pushes the immutable tags with OCI `source`, `revision` and `version` labels.
-5. **Publish GitHub Release.** Validates the maintained Compose file, generates and validates a second installation bundle through the distribution Aspire AppHost, then publishes the release with generated notes and the summary. The release assets include the existing `deploy/docker-compose.yml`, `deploy/.env.example`, `deploy/README.md`, `release-manifest.json`, and `domusmind-aspire-<version>.zip`.
+4. **Build and push images.** Generates `src/web/app/src/generated/version.ts` (`APP_VERSION`, `APP_RELEASE_DATE`, `APP_COMMIT_SHA`, `APP_IS_PRERELEASE`) and `release-manifest.json`, then builds and pushes the immutable tags of the core and of the agents host with OCI `source`, `revision` and `version` labels.
+5. **Publish GitHub Release.** Validates the maintained Compose file, packages the installation files with [`scripts/package-deploy.sh`](../scripts/package-deploy.sh), then publishes the release with generated notes and the summary. The release assets are `domusmind-deploy-<version>.zip` (the Compose stack, `.env.example`, the PostgreSQL initialisation, the backup scripts and the runbooks), `deploy/README.md` and `release-manifest.json`. The Aspire-generated installation bundle and its `DomusMind.Deployment` project were retired: they could express neither the PostgreSQL initialisation, the agents host nor the backup scripts, and a second copy of every setting was not maintainable.
 
 A release can be traced through the git tag, the GitHub Release, the immutable image tags, the OCI labels and the in-app version metadata. The web app's Settings, About screen shows the version metadata. The backend has no version endpoint and logs no version at startup.
 
@@ -106,6 +106,7 @@ Warnings are treated as defects: a warning that reaches CI fails the build.
 | [`backend-ci.yml`](../.github/workflows/backend-ci.yml) | `backend build` | Aggregating gate over parallel legs: one `backend tests (<project>)` leg per test project (Domain, Application, Api, Infrastructure; each restores, builds and tests only that project, with PostgreSQL 17 as a service and a NuGet package cache) and `backend publish`, which publishes the API as a run artifact. `backend build` always reports; it passes when the legs pass or were skipped and fails when any leg failed or was cancelled |
 | [`development-bff-e2e.yml`](../.github/workflows/development-bff-e2e.yml) | `Aspire, Keycloak and Vite browser security journey` | Runs the disposable two-identity OIDC BFF browser journey through Aspire and the Vite proxy (the AppHost build runs alongside the web app install; NuGet packages and Playwright browsers are cached), including forwarded Origin, CSRF, logout revocation and session expiry |
 | [`image-postgres-smoke.yml`](../.github/workflows/image-postgres-smoke.yml) | `image postgres smoke` | Builds the release Dockerfile and starts the image with a disposable PostgreSQL database; verifies startup migrations, first-run setup status, API ping and the built SPA, then removes the containers, network and volumes |
+| [`release-smoke.yml`](../.github/workflows/release-smoke.yml) | `release smoke` | On pull requests touching `deploy/`, the two Dockerfiles, the agents host or the smoke test, and on demand: runs [`tests/release-smoke/run.sh`](../tests/release-smoke/run.sh), which builds both images, installs the packaged stack, checks health, backs it up with restic, removes every container and volume, restores and checks health and state again. Not a required check |
 | [`webapp-ci.yml`](../.github/workflows/webapp-ci.yml) | `webapp build` | `npm ci`, lint, test, build in `src/web/app` |
 | [`public-site-ci.yml`](../.github/workflows/public-site-ci.yml) | `Validate Astro site` | Lint, Astro check and build in `src/web/public`; pull requests and candidate pushes |
 | [`codeql.yml`](../.github/workflows/codeql.yml) | `Analyze (csharp)`, `Analyze (javascript-typescript)` | CodeQL, both with `build-mode: none` (no traced solution build); also weekly on schedule |
@@ -192,7 +193,13 @@ All installation-specific values live in a host-side `.env` next to the compose 
 | --- | --- |
 | `IMAGE_REGISTRY`, `IMAGE_OWNER` | Where the image is pulled from (default `ghcr.io/juangcarmona`) |
 | `VERSION` | Image tag to run. Pin an exact release version |
-| `DB_USER`, `DB_PASSWORD` | PostgreSQL credentials |
+| `DB_USER`, `DB_PASSWORD` | PostgreSQL superuser, used by the server and the backup scripts |
+| `DB_CORE_PASSWORD`, `DB_AGENTS_PASSWORD`, `DB_REMOVALS_PASSWORD` | Passwords of the roles `domusmind_core`, `domusmind_agents` and `domusmind_removals`, each limited to its own database (created on first initialisation by `deploy/postgres/10-init.sh`) |
+| `IDENTITY_AUTHORITY`, `IDENTITY_CLIENT_ID`, `IDENTITY_CLIENT_SECRET`, `DOMUSMIND_ORIGIN`, `IDENTITY_SETUP_TOKEN` | Production OIDC sign-in ([ADR-0013](architecture/09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md)); the first four are required, the setup token only until the first administrator exists |
+| `AGENTS_CLIENT_SECRET`, `AGENTS_WORK_TOKEN_KEY` | Credentials shared by the core and the agents host ([ADR-0022](architecture/09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)); the key needs at least 32 characters |
+| `MODEL_CHAT_MODEL`, `MODEL_EMBEDDING_MODEL`, `MODEL_ENDPOINT_NAME`, `MODEL_ENDPOINT_BASE_URL`, `MODEL_ENDPOINT_API_KEY`, `MODEL_ENDPOINT_KIND` | The one OpenAI-compatible endpoint the core offers to agents and knowledge ([ADR-0028](architecture/09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)); defaults to the bundled Ollama |
+| `DOMUSMIND_SUBNET`, `DOMUSMIND_BACKEND_BIND` | The Compose network (trusted for forwarded headers; default `172.29.240.0/24`) and the bind address of the published port (default loopback) |
+| `TELEGRAM_ENABLED`, `TELEGRAM_APPLICATION_BASE_URL`, `TELEGRAM_SUGGESTED_CHAT_ID` | Telegram flags passed to the core; the bot token file is mounted by `telegram.override.yml` |
 | `JWT_SECRET` | Signing key of at least 32 characters, generated per installation (`openssl rand -hex 32`) |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | Token issuer and audience (default `domusmind`; the audience defaults to the issuer) |
 | `APP_PORT` | Host port (default `24365`) |
@@ -205,7 +212,7 @@ All installation-specific values live in a host-side `.env` next to the compose 
 
 When Outlook is enabled, the API fails before database migrations if its client credentials, exact callback URI or 32-byte Base64 encryption key are invalid. Keep the encryption key stable across restarts and back it up with the database. Changing it makes existing Outlook token caches unreadable and requires each affected member to reconnect.
 
-PostgreSQL requirements of the Knowledge and Removals modules: the server must offer the `vector` extension ([ADR-0021](architecture/09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)), and the removal ledger needs a database named `removals` of its own ([ADR-0027](architecture/09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)), given to the API as `ConnectionStrings__removals`; the API refuses to start without it. `deploy/docker-compose.yml` therefore uses the `pgvector/pgvector:pg17` image (the same PostgreSQL major as before, but Debian-based rather than Alpine, so a volume created by `postgres:17-alpine` should be checked for collation changes with `REINDEX DATABASE` after the switch) and creates `removals` on first initialisation. On an existing data volume run once: `docker compose exec postgres psql -U "$DB_USER" -d domusmind -c 'CREATE DATABASE removals'`. CI runs its PostgreSQL services on the same image.
+PostgreSQL requirements of the Knowledge and Removals modules: the server must offer the `vector` extension ([ADR-0021](architecture/09-architecture-decisions/ADR-0021-build-knowledge-on-dotnet-libraries.md)), and the removal ledger needs a database named `removals` of its own ([ADR-0027](architecture/09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)), given to the API as `ConnectionStrings__removals`; the API refuses to start without it. `deploy/docker-compose.yml` therefore uses the `pgvector/pgvector:pg17` image and, on first initialisation, creates the roles and the three databases (`domusmind` with the `vector` extension, `agents`, `removals`) through `deploy/postgres/10-init.sh`. Module schemas are created by the core's migrations at start and the agents host migrates its own database. The first household installation starts empty: nothing is migrated from an earlier volume. CI runs its PostgreSQL services on the same image.
 
 The Outlook OAuth hardening migration clears token caches and cached access tokens created by older versions, which stored them without authenticated encryption. The connection records, selected calendars and imported entries remain. After upgrading, each member must authorize the same Microsoft account again; DomusMind replaces credentials on the existing connection and preserves its calendar data. This is a one-time reconnect requirement, not a database restore requirement.
 
@@ -220,24 +227,17 @@ EF Core migrations run automatically when the application starts. Schema changes
 
 ## Backup and Restore
 
-PostgreSQL holds all persistent state, in the `postgres_data` volume. Two approaches are supported:
+Persistent state is three PostgreSQL databases (`domusmind`, `agents` and the removal ledger `removals`), the `documents` volume and the `data_protection_keys` volume. [`deploy/backup/`](../deploy/backup/) holds a generic, scripted backup and restore built on restic: logical dumps of each database, the ledger as a snapshot of its own, the two volumes as archives, all encrypted and versioned in a repository whose target the operator provides (the second home over the private network). `backup.sh run` takes a full copy and applies retention, `backup.sh ledger` copies only the ledger and is meant to run often, and `restore.sh` restores in the order ledger, databases, volumes, then starts the stack so the core reconciles against the ledger ([ADR-0027](architecture/09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)). The runbook is in [`deploy/README.md`](../deploy/README.md#backup-and-restore) and the deployment view in [section 07](architecture/07-deployment-view/README.md#backup-and-restore).
 
-- **Logical dump** (portable across PostgreSQL versions):
-
-  ```bash
-  docker compose exec -T postgres pg_dump -U "$DB_USER" domusmind > domusmind_$(date +%Y%m%d_%H%M%S).sql
-  docker compose exec -T postgres psql -U "$DB_USER" -d domusmind < domusmind_YYYYMMDD_HHMMSS.sql
-  ```
-
-- **Volume archive**, taken with the stack stopped, as described in [`deploy/README.md`](../deploy/README.md#volumes).
+Never restore the core databases with a cluster-level or point-in-time method; do not copy the `postgres_data` volume as a backup. [`tests/release-smoke/run.sh`](../tests/release-smoke/run.sh) proves the whole flow with synthetic data (install from the packaged files, health, backup, wipe, restore, health and state).
 
 ## Operational Rules
 
 - Pin exact versions in installations. `edge` is for testing only.
 - Releases come only from `release.yml` on `main`. Release tags are never reused or moved.
 - Every release has release notes, plus migration notes when it changes the schema.
-- Back up before every upgrade.
-- Keep the runtime to one application instance and one database. Inbox interpretation selects `Ollama` or `OpenAICompatible` through `Inbox:Interpreter:Provider`; Aspire is for development only.
+- Back up before every upgrade (`deploy/backup/backup.sh run`).
+- Keep the runtime to one core instance, one agents host and one PostgreSQL server. Inbox interpretation selects `Ollama` or `OpenAICompatible` through `Inbox:Interpreter:Provider`; Aspire is for development only.
 - Secrets live only in the host `.env`, GitHub Actions secrets or local user secrets.
 - Put an HTTPS reverse proxy in front of any installation that is reachable beyond the local network.
 
@@ -249,4 +249,4 @@ The optional [Telegram runbook](../deploy/README-telegram.md), [Compose overlay]
 
 ## Production OIDC cutover
 
-Production now requires the [OIDC runbook](../deploy/README-identity.md) and its private configuration overlay. The legacy local-password bootstrap described above applies only to development or pre-cutover versions. Do not remove the working installation until genuine owner MFA, explicit existing-account binding, DNS/TLS and browser acceptance are qualified. The production image runs as UID/GID 1000; persistent Data Protection keys and mounted private configuration must be readable by that identity.
+Production requires the [OIDC runbook](../deploy/README-identity.md); its settings are read from the private `.env` by the maintained Compose file. The legacy local-password bootstrap described above applies only to development or pre-cutover versions. Do not remove the working installation until genuine owner MFA, explicit existing-account binding, DNS/TLS and browser acceptance are qualified. The production image runs as UID/GID 1000; persistent Data Protection keys and mounted private configuration must be readable by that identity.

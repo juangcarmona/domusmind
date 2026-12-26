@@ -30,7 +30,10 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*
 COPY --from=backend-build --chown=1000:1000 /app/publish .
-RUN mkdir -p /var/lib/domusmind/data-protection-keys && chown -R 1000:1000 /var/lib/domusmind
+# The documents volume mounts here. The document store accepts only a directory that is owned by the app and private (0700).
+RUN mkdir -p /var/lib/domusmind/data-protection-keys /var/lib/domusmind/documents \
+    && chown -R 1000:1000 /var/lib/domusmind \
+    && chmod 700 /var/lib/domusmind/documents
 USER 1000:1000
 
 ARG DOMUSMIND_VERSION=local

@@ -39,6 +39,7 @@ jobs:
         run: |
           OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
           echo "DOMUSMIND_IMAGE=ghcr.io/${OWNER}/domusmind" >> "$GITHUB_ENV"
+          echo "DOMUSMIND_AGENTS_IMAGE=ghcr.io/${OWNER}/domusmind-agents" >> "$GITHUB_ENV"
 
       - name: Generate commit version metadata
         run: |
@@ -71,36 +72,37 @@ jobs:
           cache-from: type=gha,scope=domusmind
           cache-to:   type=gha,scope=domusmind,mode=max
 
-      - name: Record published image
+      - name: Build and push agents host image
+        id: build-agents
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/backend/DomusMind.Agents.Host/Dockerfile
+          build-args: |
+            DOMUSMIND_VERSION=build-${{ github.sha }}
+            DOMUSMIND_COMMIT=${{ github.sha }}
+          push: true
+          tags: |
+            ${{ env.DOMUSMIND_AGENTS_IMAGE }}:edge
+            ${{ env.DOMUSMIND_AGENTS_IMAGE }}:sha-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=build-${{ github.sha }}
+          cache-from: type=gha,scope=domusmind-agents
+          cache-to:   type=gha,scope=domusmind-agents,mode=max
+
+      - name: Record published images
         run: |
           echo "Image: \`${DOMUSMIND_IMAGE}@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "Commit tag: \`${DOMUSMIND_IMAGE}:sha-${{ github.sha }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Agents host image: \`${DOMUSMIND_AGENTS_IMAGE}@${{ steps.build-agents.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit tag: \`sha-${{ github.sha }}\` on both images" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Install Aspire CLI
+      - name: Package installation files
         run: |
-          dotnet tool install --global Aspire.Cli --version 13.6.5
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-
-      - name: Generate installation bundle with Aspire
-        env:
-          Image__Tag: sha-${{ github.sha }}
-        run: |
-          aspire publish --apphost src/backend/DomusMind.Deployment/DomusMind.Deployment.csproj \
-            --environment Production --non-interactive --nologo \
-            --output-path "$RUNNER_TEMP/domusmind-distribution"
-          cp deploy/README-aspire.md "$RUNNER_TEMP/domusmind-distribution/README.md"
-          mv "$RUNNER_TEMP/domusmind-distribution/.env" "$RUNNER_TEMP/domusmind-distribution/env.example"
-          DB_USER=ci DB_PASSWORD=ci JWT_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-            IDENTITY_AUTHORITY=https://identity.example.invalid/realms/household \
-            IDENTITY_CLIENT_ID=fixture IDENTITY_CLIENT_SECRET=fixture DOMUSMIND_ORIGIN=https://app.example.invalid \
-            IDENTITY_SETUP_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-            REVERSE_PROXY_KNOWN_PROXIES=127.0.0.1 REVERSE_PROXY_ALLOWED_HOSTS=app.example.invalid \
-            docker compose --file "$RUNNER_TEMP/domusmind-distribution/docker-compose.yaml" config --quiet
+          set -euo pipefail
+          scripts/package-deploy.sh "$RUNNER_TEMP/domusmind-deploy"
+          (cd "$RUNNER_TEMP/domusmind-deploy" && zip -qr "$RUNNER_TEMP/domusmind-deploy-sha-${GITHUB_SHA}.zip" .)
 
       - name: Publish commit release
         uses: softprops/action-gh-release@v3
@@ -112,8 +114,7 @@ jobs:
           generate_release_notes: true
           body: |
             Image: `${{ env.DOMUSMIND_IMAGE }}@${{ steps.build.outputs.digest }}`
+            Agents host image: `${{ env.DOMUSMIND_AGENTS_IMAGE }}@${{ steps.build-agents.outputs.digest }}`
             This release is tied to a commit. Stable SemVer releases remain available separately.
           files: |
-            ${{ runner.temp }}/domusmind-distribution/docker-compose.yaml
-            ${{ runner.temp }}/domusmind-distribution/env.example
-            ${{ runner.temp }}/domusmind-distribution/README.md
+            ${{ runner.temp }}/domusmind-deploy-sha-${{ github.sha }}.zip

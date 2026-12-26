@@ -1,43 +1,60 @@
+# The household installation (ADR-0017): PostgreSQL, the core, the agents host and, by default, a local model server.
+# Everything below is configured from the host-side .env; see .env.example and README.md.
+name: domusmind
+
 services:
 
   postgres:
-    # pgvector is required by the Knowledge module (ADR-0021); same PostgreSQL major as before.
+    # pgvector is required by the Knowledge module (ADR-0021).
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
-      POSTGRES_USER:     ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB:       domusmind
+      POSTGRES_USER:     ${DB_USER:?Set DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      # One role and one database per program (ADR-0017); the removal ledger has its own database (ADR-0027).
+      DOMUSMIND_CORE_PASSWORD:     ${DB_CORE_PASSWORD:?Set DB_CORE_PASSWORD}
+      DOMUSMIND_AGENTS_PASSWORD:   ${DB_AGENTS_PASSWORD:?Set DB_AGENTS_PASSWORD}
+      DOMUSMIND_REMOVALS_PASSWORD: ${DB_REMOVALS_PASSWORD:?Set DB_REMOVALS_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # ADR-0027: creates the removals database on first initialisation only; see docs/devops.md for existing volumes.
-      - ./postgres-init-removals.sql:/docker-entrypoint-initdb.d/20-removals.sql:ro
+      # Creates the three roles and databases on first initialisation only. Module schemas are created by the core's migrations.
+      - ./postgres/10-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d domusmind"]
       interval: 10s
       timeout: 5s
       retries: 5
-    # Postgres is intentionally not exposed on a host port.
-    # Access through the domusmind service only.
+    # Postgres is intentionally not exposed on a host port. Backups run through `docker compose exec` (backup/backup.sh).
 
   ollama:
     image: ollama/ollama:0.40.6
     restart: unless-stopped
     volumes:
       - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
 
   ollama-model:
     image: ollama/ollama:0.40.6
     depends_on:
       ollama:
-        condition: service_started
+        condition: service_healthy
+    # The model names come from the same .env that the core and the agents host read.
     environment:
       OLLAMA_HOST: http://ollama:11434
-    entrypoint: ["/bin/sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull llama3.2:3b"]
+      MODEL_CHAT_MODEL: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+      MODEL_EMBEDDING_MODEL: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - ollama pull "$${MODEL_CHAT_MODEL}" && ollama pull "$${MODEL_EMBEDDING_MODEL}"
     restart: "no"
 
   domusmind:
-    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-juangcarmona}/domusmind:${VERSION:-edge}
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-juangcarmona}/domusmind:${VERSION:?Set VERSION to an exact release version}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -46,37 +63,103 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__domusmind: "Host=postgres;Database=domusmind;Username=${DB_USER};Password=${DB_PASSWORD}"
-      ConnectionStrings__removals: "Host=postgres;Database=removals;Username=${DB_USER};Password=${DB_PASSWORD}"
+      ConnectionStrings__domusmind: "Host=postgres;Database=domusmind;Username=domusmind_core;Password=${DB_CORE_PASSWORD}"
+      ConnectionStrings__removals: "Host=postgres;Database=removals;Username=domusmind_removals;Password=${DB_REMOVALS_PASSWORD}"
       DataProtection__KeysPath: /var/lib/domusmind/data-protection-keys
+
+      # Production sign-in (ADR-0013): an external OIDC provider with MFA, same-origin HTTPS behind the operator's proxy.
+      Authentication__Mode: oidc-bff
+      Bff__Authority: ${IDENTITY_AUTHORITY:?Configure the canonical HTTPS issuer}
+      Bff__ClientId: ${IDENTITY_CLIENT_ID:?Configure the confidential client}
+      Bff__ClientSecret: ${IDENTITY_CLIENT_SECRET:?Set the client secret}
+      Bff__Origin: ${DOMUSMIND_ORIGIN:?Configure the canonical HTTPS application origin}
+      Bff__SetupToken: ${IDENTITY_SETUP_TOKEN:-}
+      Bff__SessionLifetimeSeconds: ${IDENTITY_SESSION_LIFETIME_SECONDS:-1800}
+      BootstrapAdmin__Enabled: "false"
+      Jwt__SigningKey: ${JWT_SECRET:?Set JWT_SECRET}
+      Jwt__Issuer:    ${JWT_ISSUER:-domusmind}
+      Jwt__Audience:  ${JWT_AUDIENCE:-${JWT_ISSUER:-domusmind}}
+      Swagger__Enabled: ${SWAGGER_ENABLED:-false}
+
+      # The core trusts the Compose network, so the agents host reaches it by its internal address (see Core__Origin below),
+      # and a proxy on this host (seen as the network gateway) needs no separate entry. Add other proxies after it.
+      ReverseProxy__KnownProxies: ${REVERSE_PROXY_KNOWN_PROXIES:-}
+      ReverseProxy__KnownIPNetworks: ${DOMUSMIND_SUBNET:-172.29.240.0/24}${REVERSE_PROXY_KNOWN_IP_NETWORKS:+,${REVERSE_PROXY_KNOWN_IP_NETWORKS}}
+      ReverseProxy__AllowedHosts: ${REVERSE_PROXY_ALLOWED_HOSTS:-}
+
+      # The agents host's credentials (ADR-0022): the same client secret is given to the agents host below.
+      Agents__ClientId: agents-host
+      Agents__ClientSecret: ${AGENTS_CLIENT_SECRET:?Set AGENTS_CLIENT_SECRET}
+      Agents__WorkTokenKey: ${AGENTS_WORK_TOKEN_KEY:?Set AGENTS_WORK_TOKEN_KEY (at least 32 characters)}
+
+      # Model gateway (ADR-0028): the core is the only caller of models. One OpenAI-compatible endpoint, local by default.
+      Models__Endpoints__0__Name: ${MODEL_ENDPOINT_NAME:-local}
+      Models__Endpoints__0__BaseUrl: ${MODEL_ENDPOINT_BASE_URL:-http://ollama:11434/v1}
+      Models__Endpoints__0__ApiKey: ${MODEL_ENDPOINT_API_KEY:-ollama}
+      Models__Endpoints__0__Kind: ${MODEL_ENDPOINT_KIND:-Local}
+      Models__Endpoints__0__Models__0: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+      Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+      Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+
+      # Family documents stay on this volume (ADR-0029 is not built). The store needs a private directory of its own.
+      Documents__Enabled: "true"
+      Documents__PrivateRoot: /var/lib/domusmind/documents
+
+      # Telegram (ADR-0015). Off unless the operator enables it; the bot token file is mounted by telegram.override.yml.
+      Telegram__Enabled: ${TELEGRAM_ENABLED:-false}
+      Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:-}
+      Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
+
+      # Inbox interpretation.
       Inbox__Interpreter__Provider: ${INBOX_INTERPRETER_PROVIDER:-Ollama}
       Inbox__Interpreter__Endpoint: ${INBOX_INTERPRETER_ENDPOINT:-}
       Inbox__Interpreter__Model: ${INBOX_INTERPRETER_MODEL:-}
       Inbox__Interpreter__ApiKey: ${INBOX_INTERPRETER_API_KEY:-}
       OLLAMA_LLAMA3_2_URI: http://ollama:11434
-      OLLAMA_LLAMA3_2_MODEL: llama3.2:3b
-      Jwt__SigningKey: ${JWT_SECRET}
-      Jwt__Issuer:    ${JWT_ISSUER:-domusmind}
-      Jwt__Audience:  ${JWT_AUDIENCE:-${JWT_ISSUER:-domusmind}}
-      Swagger__Enabled: ${SWAGGER_ENABLED:-false}
-      ReverseProxy__KnownProxies: ${REVERSE_PROXY_KNOWN_PROXIES:-}
-      ReverseProxy__KnownIPNetworks: ${REVERSE_PROXY_KNOWN_IP_NETWORKS:-}
-      ReverseProxy__AllowedHosts: ${REVERSE_PROXY_ALLOWED_HOSTS:-}
+      OLLAMA_LLAMA3_2_MODEL: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+
+      # Outlook calendar (optional, ADR-0003). Set all four together.
       MicrosoftGraph__ClientId: ${MICROSOFT_GRAPH_CLIENT_ID:-}
       MicrosoftGraph__ClientSecret: ${MICROSOFT_GRAPH_CLIENT_SECRET:-}
       MicrosoftGraph__TenantId: ${MICROSOFT_GRAPH_TENANT_ID:-common}
       MicrosoftGraph__TokenEncryptionKey: ${MICROSOFT_GRAPH_TOKEN_ENCRYPTION_KEY:-}
       MicrosoftGraph__AllowedRedirectUris__0: ${MICROSOFT_GRAPH_REDIRECT_URI:-}
-      # First-run bootstrap admin - disable after initial setup.
-      # BootstrapAdmin__Enabled:     true
-      # BootstrapAdmin__Email:        ${BOOTSTRAP_ADMIN_EMAIL}
-      # BootstrapAdmin__Password:     ${BOOTSTRAP_ADMIN_PASSWORD}
     ports:
-      - "${APP_PORT:-24365}:8080"
+      # Loopback by default: the operator's HTTPS proxy forwards to it.
+      - "${DOMUSMIND_BACKEND_BIND:-127.0.0.1}:${APP_PORT:-24365}:8080"
     volumes:
       - data_protection_keys:/var/lib/domusmind/data-protection-keys
+      - documents:/var/lib/domusmind/documents
+    # The image health check probes /api/system/ping; `docker compose ps` reports it.
+
+  agents-host:
+    # Its own process (ADR-0017). It pulls work from the core and keeps only run records and skill versions.
+    image: ${IMAGE_REGISTRY:-ghcr.io}/${IMAGE_OWNER:-juangcarmona}/domusmind-agents:${VERSION:?Set VERSION to an exact release version}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      domusmind:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__agents: "Host=postgres;Database=agents;Username=domusmind_agents;Password=${DB_AGENTS_PASSWORD}"
+      # The internal address of the core, addressed as its public origin (the core accepts only that origin over HTTPS).
+      Core__BaseUrl: http://domusmind:8080
+      Core__Origin: ${DOMUSMIND_ORIGIN}
+      Core__ClientId: agents-host
+      Core__ClientSecret: ${AGENTS_CLIENT_SECRET}
+      Agents__Model: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+    # No published port: the host has no inbound traffic. The image health check probes /alive.
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOMUSMIND_SUBNET:-172.29.240.0/24}
 
 volumes:
   data_protection_keys:
+  documents:
   postgres_data:
   ollama_data:
