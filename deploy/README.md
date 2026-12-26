@@ -1,103 +1,65 @@
-# DomusMind - Self-hosted Installation
+# DomusMind - household installation
 
-DomusMind runs as a Docker Compose stack: **postgres**, **ollama**, the one-shot **ollama-model** downloader, and **domusmind**.
+DomusMind runs as a Docker Compose stack of one host:
+
+| Service | Purpose | Image |
+| --- | --- | --- |
+| `postgres` | The three databases: `domusmind` (core), `agents` (agents host) and `removals` (the removal ledger, [ADR-0027](../docs/architecture/09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)) | `pgvector/pgvector:pg17` |
+| `domusmind` | The core: web app, API, sign-in, Telegram, knowledge, the model gateway | `domusmind` |
+| `agents-host` | The agents ([ADR-0017](../docs/architecture/09-architecture-decisions/ADR-0017-platform-containers.md)); it only calls the core | `domusmind-agents` |
+| `ollama`, `ollama-model` | Optional local model server and its one-shot model download | `ollama/ollama` |
+
+The core and the agents host are released together under the same tag. A fresh `docker compose up -d` creates the roles, the three databases and the `vector` extension, and the core's migrations create every module schema at start. The install starts empty.
 
 ## Prerequisites
 
-- Docker Engine 24+ with the Compose plugin (`docker compose version`)
-- A GitHub Container Registry token or access to the GHCR namespace where images are published
-- Enough memory and disk space for the local `llama3.2:3b` model (downloaded on first start)
+- Docker Engine 24+ with the Compose plugin (`docker compose version`), on a host that restarts Docker at boot.
+- An external OIDC provider with MFA and an HTTPS reverse proxy you operate: DomusMind serves plain HTTP and refuses any other origin in Production. See [the identity runbook](README-identity.md).
+- Disk and memory for the local models when you keep Ollama (`llama3.2:3b` and `nomic-embed-text` are downloaded on first start), or an OpenAI-compatible endpoint you operate.
+- For backups: `restic` on this host and a reachable target (see [Backup and restore](#backup-and-restore)).
 
-## Production identity
-
-Configure the external OIDC provider, MFA and your trusted HTTPS frontend first, following [the identity runbook](README-identity.md). Production requires the identity overlay and cannot use local passwords. Keep domains and credentials in the protected host `.env`. Existing installations must follow the staged cutover procedure before replacing their working image.
-
-## Quick start
+## Install
 
 ```bash
-# 1. Download the release assets
-#    (or unzip the release archive - docker-compose.yml and .env.example are included)
+# 1. Download domusmind-deploy-<version>.zip from the GitHub Release and unpack it into an operator-owned directory.
+#    Keep that directory readable and traversable by others (0755): the PostgreSQL container reads postgres/10-init.sh
+#    from it. Only .env is private.
+cp .env.example .env && chmod 600 .env
 
-# 2. Create your .env file
-cp .env.example .env
+# 2. Edit .env. Every value marked REQUIRED must be set: VERSION (an exact release without the leading v), the four
+#    database passwords, the OIDC settings, JWT_SECRET, AGENTS_CLIENT_SECRET and AGENTS_WORK_TOKEN_KEY.
+#    Generate secrets with: openssl rand -hex 32
 
-# 3. Edit .env and fill in at minimum:
-#    IMAGE_OWNER  - GitHub username or org that published the release
-#    DB_PASSWORD  - a strong random password for the database
-#    JWT_SECRET   - at least 32 random characters (openssl rand -hex 32)
-#    VERSION      - an exact stable release version without the leading v
+# 3. Check the resolved configuration, then start.
+docker compose config --quiet
+docker compose up -d --wait
 
-# 4. Configure IDENTITY_AUTHORITY, IDENTITY_CLIENT_ID, IDENTITY_CLIENT_SECRET,
-#    DOMUSMIND_ORIGIN, proxy trust, and a private initial IDENTITY_SETUP_TOKEN.
-#    Route your HTTPS frontend to the loopback backend.
-docker compose -f docker-compose.yml -f identity.override.yml up -d
-
-# 5. Open the web UI and complete the first-run setup wizard
-#    Use the configured HTTPS DOMUSMIND_ORIGIN.
-#
-#    The wizard is served at the root URL on first visit.
-#    Enter the private operator token and designate the first administrator email.
-#    That person signs in with their verified OIDC account and MFA; no password is created here.
-#    The setup endpoint is permanently server-gated: it cannot be called twice.
-````
-
-By default, Inbox uses the local Ollama model, whose first download can take several minutes. Set `INBOX_INTERPRETER_PROVIDER=OpenAICompatible`, `INBOX_INTERPRETER_ENDPOINT`, `INBOX_INTERPRETER_MODEL`, and optionally `INBOX_INTERPRETER_API_KEY` in `.env` to select an OpenAI-compatible provider. Start that mode with `docker compose -f docker-compose.yml -f docker-compose.external-interpreter.yml up -d`; this skips Ollama and its model download. The Inbox discloses when text is sent outside the deployment. Ollama is not published on a host port. Household assistant credentials configured in Settings are protected with ASP.NET Core Data Protection; preserve the `data_protection_keys` volume together with PostgreSQL when moving or restoring an installation.
-
-## Authentication and recovery
-
-The production [identity runbook](README-identity.md) covers the independent confidential client, exact callbacks, operator initialization, invitations, explicit existing-account binding, backups, cutover and recovery. The legacy `BootstrapAdmin` password seed is disabled in BFF mode. `JWT_SECRET` remains required for retained development/internal registrations and grants no production browser access. Keep the provider independent from the application database and preserve household authorization in DomusMind.
-
-## Outlook calendar integration (optional)
-
-The Compose file passes these optional values to the API:
-`MICROSOFT_GRAPH_CLIENT_ID`, `MICROSOFT_GRAPH_CLIENT_SECRET`,
-`MICROSOFT_GRAPH_TOKEN_ENCRYPTION_KEY`, and `MICROSOFT_GRAPH_REDIRECT_URI`.
-Set these four values to enable Outlook, register the exact redirect URI in the
-Microsoft Entra app, and keep the Base64 encryption key stable across restarts.
-`MICROSOFT_GRAPH_TENANT_ID` is optional and defaults to `common`. The example
-environment file lists each setting and the callback URI shape.
-
-## Image tags
-
-The release workflow publishes these exact image tags:
-
-| Tag | Meaning | Guidance |
-| --- | --- | --- |
-| `1.2.3` | Exact stable release version; the same image also has `v1.2.3` and `sha-<shortsha>` tags | Use an exact stable version for persistent household installations |
-| `1.2.3-beta.1`, `1.2.3-rc.1` | Exact prerelease versions; also tagged `v<version>` and `sha-<shortsha>` | Testing only; not a stable installation target |
-| `edge` | Latest successful image build from `main` | Short-lived testing only; moves on each build |
-
-The project does not publish `latest`, `MAJOR.MINOR`, or `alpha` tags. Set
-`VERSION` to the exact stable version from the release you intend to install;
-do not leave the template placeholder or use `edge` for a persistent install.
-
-## Updates
-
-```bash
-docker compose pull
-docker compose up -d
+# 4. Route the HTTPS frontend to http://127.0.0.1:${APP_PORT}, open DOMUSMIND_ORIGIN and complete the first-run setup
+#    with the private IDENTITY_SETUP_TOKEN (see README-identity.md). Remove the token afterwards.
 ```
 
-Migrations run automatically on app startup. Back up your `postgres_data`
-volume before upgrading.
+`docker compose ps` reports the health of every service: `postgres` (`pg_isready`), `domusmind` (the image probes `/api/system/ping`), `agents-host` (the image probes `/alive`) and `ollama`. The compose file passes through the sign-in settings, Telegram flags, Microsoft Graph settings, the model gateway and the agents credentials; nothing needs editing in `docker-compose.yml`.
 
-## HTTP and reverse proxy
+### Models
 
-The app container listens on HTTP port 8080. Direct local access through
-`http://localhost:${APP_PORT}` remains available without a proxy. For public
-access, terminate TLS at your reverse proxy and forward `X-Forwarded-For`,
-`X-Forwarded-Proto`, and `X-Forwarded-Host` to DomusMind.
+The core is the only caller of models ([ADR-0028](../docs/architecture/09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). By default it uses the bundled Ollama server through its OpenAI-compatible API: `MODEL_CHAT_MODEL` answers agents and `MODEL_EMBEDDING_MODEL` feeds knowledge search. To use another OpenAI-compatible gateway or server instead, start with the override and set the endpoint in `.env`:
 
-Set `REVERSE_PROXY_KNOWN_PROXIES` to the proxy's source IP as seen by the app
-container, or `REVERSE_PROXY_KNOWN_IP_NETWORKS` to a narrowly scoped CIDR. Do
-not trust a network that includes untrusted clients. Set
-`REVERSE_PROXY_ALLOWED_HOSTS` to the public host name when you want to restrict
-forwarded host values. The proxy should redirect public HTTP traffic to HTTPS;
-DomusMind uses the forwarded scheme to build correct redirects and URLs. Keep
-the app port reachable only from the proxy and trusted local operators.
+```bash
+# in .env
+COMPOSE_FILE=docker-compose.yml:docker-compose.external-interpreter.yml
+MODEL_ENDPOINT_BASE_URL=http://gateway.example:8080/v1
+MODEL_ENDPOINT_API_KEY=...
+MODEL_CHAT_MODEL=...
+MODEL_EMBEDDING_MODEL=...
+```
 
-For Nginx, the HTTPS virtual host can pass the request metadata like this. Keep
-the HTTP virtual host's redirect to HTTPS at the proxy:
+Inbox interpretation has its own setting: `INBOX_INTERPRETER_PROVIDER=OpenAICompatible` with `INBOX_INTERPRETER_ENDPOINT` and `INBOX_INTERPRETER_MODEL` sends note text to that endpoint, and the Inbox discloses it. Keep the endpoint `Local` unless a manager has chosen a hosted provider.
+
+### Reverse proxy and trust
+
+The container listens on HTTP port 8080, published on `${DOMUSMIND_BACKEND_BIND}:${APP_PORT}` (loopback by default). The Compose network (`DOMUSMIND_SUBNET`, default `172.29.240.0/24`) is trusted for forwarded headers; this is how the agents host reaches the core by its internal address while addressing the public origin, and it also covers a proxy on the same host, which the core sees as the network gateway. Add proxies that reach DomusMind from elsewhere with `REVERSE_PROXY_KNOWN_PROXIES` or `REVERSE_PROXY_KNOWN_IP_NETWORKS`, and set `REVERSE_PROXY_ALLOWED_HOSTS` to the host name of `DOMUSMIND_ORIGIN`. If `DOMUSMIND_SUBNET` collides with a network you use, choose another before the first start. Do not trust a network that includes untrusted clients.
+
+The proxy must overwrite `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`, pass `text/event-stream` responses without buffering and redirect HTTP to HTTPS:
 
 ```nginx
 location / {
@@ -106,35 +68,102 @@ location / {
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header X-Forwarded-Host $host;
+    proxy_buffering off;
 }
 ```
 
-Swagger UI is off by default in Production. Set `SWAGGER_ENABLED=true` only
-when it is exposed to a trusted network. The app's Docker health status probes
-`/api/system/ping`; `docker compose ps` reports that status. Startup logs report
-the app version and commit when supplied by the published image.
+Swagger UI is off by default in Production. Set `SWAGGER_ENABLED=true` only on a trusted network.
+
+## Optional integrations
+
+- **Telegram.** `TELEGRAM_ENABLED` defaults to `false`. Enable it only after the [Telegram runbook](README-telegram.md); `telegram.override.yml` mounts the bot token file.
+- **Outlook calendar.** Set `MICROSOFT_GRAPH_CLIENT_ID`, `MICROSOFT_GRAPH_CLIENT_SECRET`, `MICROSOFT_GRAPH_TOKEN_ENCRYPTION_KEY` and `MICROSOFT_GRAPH_REDIRECT_URI` together, register the exact redirect URI in the Microsoft Entra app, and keep the Base64 key stable (`openssl rand -base64 32`). `MICROSOFT_GRAPH_TENANT_ID` defaults to `common`.
+
+## Image tags
+
+The release workflow publishes these exact tags for both `domusmind` and `domusmind-agents`:
+
+| Tag | Meaning | Guidance |
+| --- | --- | --- |
+| `1.2.3` | Exact stable release version; the same image also has `v1.2.3` and `sha-<shortsha>` tags | Use an exact stable version for a household installation |
+| `1.2.3-beta.1`, `1.2.3-rc.1` | Exact prerelease versions; also tagged `v<version>` and `sha-<shortsha>` | Testing only |
+| `edge` | Latest successful build of `main`; also `sha-<fullsha>` | Short-lived testing only; moves on each build |
+
+The project does not publish `latest`, `MAJOR.MINOR` or `alpha` tags. `docker compose` refuses to start while `VERSION` is empty.
+
+## Updates
+
+```bash
+backup/backup.sh run           # always back up first
+# set VERSION in .env to the new exact release
+docker compose pull
+docker compose up -d --wait
+```
+
+Migrations run automatically when the core and the agents host start. Read the release notes first.
 
 ## Volumes
 
-| Volume          | Contents             |
-| --------------- | -------------------- |
-| `postgres_data` | All application data |
+| Volume | Contents | Backed up |
+| --- | --- | --- |
+| `postgres_data` | PostgreSQL: the three databases | As logical dumps, never as a volume copy |
+| `documents` | Family documents (PDF originals) | Yes |
+| `data_protection_keys` | ASP.NET Core Data Protection keys: saved assistant credentials and tokens are unreadable without them | Yes |
+| `ollama_data` | Downloaded model weights; they hold no household data | No: downloaded again |
 
-Back up with:
+## Backup and restore
+
+The scripts in [`backup/`](backup/) back up to a [restic](https://restic.net) repository, which encrypts every file and keeps versioned snapshots. They hold no host name or path of any installation: the target is yours to provide.
+
+Operator inputs, in `backup/backup.env` (copy `backup/backup.env.example`, mode 0600):
+
+- `RESTIC_REPOSITORY`: the target, for example a repository on the second home over the private network (`sftp:<user>@<address>:/path`). The key of that account lets this host append snapshots; protect it accordingly.
+- `RESTIC_PASSWORD_FILE`: the repository passphrase. Keep a copy outside both homes: without it the backup cannot be read.
+- Optionally `COMPOSE_FILE` in `.env` when you use an override, `KEEP_DAILY`, `KEEP_WEEKLY`, `KEEP_MONTHLY` and `LEDGER_KEEP_LAST`.
+
+What is backed up, and how:
+
+| Snapshot tag | Contents |
+| --- | --- |
+| `core` | `pg_dump` custom-format dumps of `domusmind` and `agents`; the `documents` and `data_protection_keys` volumes as tar archives; a manifest with checksums |
+| `ledger` | The `pg_dump` of `removals`, the removal ledger, on its own |
+
+The ledger is its own snapshot because it must outlive a restore of the core: it is restored first, and a content removal recorded after an older backup stays removed.
 
 ```bash
-docker run --rm \
-  -v domusmind_postgres_data:/data \
-  -v $(pwd):/backup \
-  alpine tar czf /backup/postgres_data_$(date +%Y%m%d).tar.gz -C /data .
+backup/backup.sh init      # once: create the encrypted repository on the target
+backup/backup.sh run       # full backup; applies retention (7 daily, 4 weekly, 12 monthly by default)
+backup/backup.sh ledger    # ledger only: cheap, run it every few minutes or on every removal
+backup/backup.sh verify    # restic check of the repository
 ```
+
+Schedule `run` daily and `ledger` far more often with the host's scheduler (a systemd timer or cron). The script dumps the volumes first, then the databases, then the ledger: every row refers to a file already in the copy, and the ledger is never older than the data it protects.
+
+### Restore runbook
+
+Restore onto a host that has this directory, the same `.env` and a working Docker. On a replacement host run `docker compose up -d postgres` first only if you want to check the roles; `restore.sh` does it for you. The steps are fixed in this order:
+
+1. **The ledger.** `removals` is recreated and restored from the latest `ledger` snapshot. Pass `--keep-ledger` when the running ledger is newer than every backup (for example, only the core data was lost): it is then left untouched.
+2. **The DomusMind databases.** `domusmind` and `agents` are recreated and restored from the `core` snapshot.
+3. **The volumes.** `documents` and `data_protection_keys` are emptied and restored.
+4. **Start.** The core and the agents host start. The core reconciles every module against the ledger before it opens reads of removable content; until it has finished those reads answer that they are unavailable. Check `docker compose logs domusmind` and `docker compose ps`.
+
+```bash
+backup/restore.sh                      # latest core and ledger snapshots, asks for confirmation
+backup/restore.sh --snapshot <id> --ledger-snapshot <id>
+backup/restore.sh --keep-ledger --yes  # leave the running ledger as it is
+```
+
+Restore only with these logical dumps. Never restore the core databases with a cluster-level or point-in-time method: it would roll the ledger back together with the data it protects. The agents host keeps skill versions in its own database; restoring it together with the core keeps every version and rollback ([section 07](../docs/architecture/07-deployment-view/README.md#backup-and-restore)). A person-facing restore rehearsal on another machine, timed, is recommended before the household depends on the backups. [`tests/release-smoke/run.sh`](../tests/release-smoke/run.sh) automates the same flow with synthetic data.
+
+## Authentication and recovery
+
+The production [identity runbook](README-identity.md) covers the confidential client, exact callbacks, operator initialization, invitations, backups, cutover and recovery. Local passwords are not available in Production; `JWT_SECRET` remains required for retained internal registrations and grants no browser access.
 
 ## Troubleshooting
 
 ```bash
-# View logs
-docker compose logs -f domusmind
-
-# Check configuration before starting
-docker compose config
+docker compose logs -f domusmind agents-host   # logs
+docker compose config --quiet                  # configuration check (names the missing REQUIRED values)
+docker compose ps                              # health of every service
 ```

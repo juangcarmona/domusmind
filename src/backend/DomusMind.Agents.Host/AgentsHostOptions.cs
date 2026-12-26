@@ -42,6 +42,15 @@ public sealed class CoreConnectionOptions
     public const string Section = "Core";
 
     public string BaseUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The core's canonical HTTPS origin. The Production core answers only requests addressed to that origin over HTTPS and
+    /// takes the scheme and host from forwarded headers sent by a trusted proxy. When this is set, the host sends those headers
+    /// on every call to the core, so it can use the internal address in <see cref="BaseUrl"/> and the core trusts the
+    /// network the host runs in. Empty means no forwarded headers (development, where the core has no origin boundary).
+    /// </summary>
+    public string Origin { get; set; } = string.Empty;
+
     public string ClientId { get; set; } = string.Empty;
     public string ClientSecret { get; set; } = string.Empty;
 }

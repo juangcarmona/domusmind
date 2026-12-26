@@ -1,0 +1,32 @@
+name: release smoke
+
+# Installs the packaged household stack from images built in this run, backs it up with restic, wipes every volume,
+# restores it and checks health and state again (tests/release-smoke/run.sh). Synthetic data and a local repository only.
+
+on:
+  pull_request:
+    paths:
+      - 'deploy/**'
+      - 'scripts/package-deploy.sh'
+      - 'tests/release-smoke/**'
+      - 'src/backend/DomusMind.Api/Dockerfile'
+      - 'src/backend/DomusMind.Agents.Host/**'
+      - '.github/workflows/release-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: release smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install restic
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends restic
+
+      - name: Install, back up, wipe, restore
+        run: tests/release-smoke/run.sh

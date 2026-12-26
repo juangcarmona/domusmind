@@ -12,17 +12,20 @@ DomusMind has three materially different deployment variants: the **self-hosted 
 
 ### Overview
 
-A household runs DomusMind on one Docker host as a Compose stack. Stable releases use the maintained [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml), including PostgreSQL, the API and SPA, and the selected Inbox interpreter. Commit builds also provide a Compose file generated from the separate [`DomusMind.Deployment`](../../../src/backend/DomusMind.Deployment/AppHost.cs) Aspire AppHost; this bundle currently covers a fresh installation with the default Ollama provider. Ollama is the default local provider; an OpenAI-compatible endpoint can be selected with the external-interpreter Compose override in the stable release. The operator supplies installation values in a host-side `.env` (stable template: [`deploy/.env.example`](../../../deploy/.env.example)) and, for external access, their own TLS-terminating reverse proxy.
+A household runs DomusMind on one Docker host as a Compose stack, defined by the one maintained [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml) and shipped with the release as `domusmind-deploy-<version>.zip` (the same files are packaged for commit builds by [`scripts/package-deploy.sh`](../../../scripts/package-deploy.sh)). The stack follows [ADR-0017](../09-architecture-decisions/ADR-0017-platform-containers.md): PostgreSQL, the core (API and SPA), the agents host and, by default, a local Ollama server for Inbox interpretation and the model gateway. An OpenAI-compatible endpoint can replace Ollama with the external-interpreter Compose override. The operator supplies installation values in a host-side `.env` (template: [`deploy/.env.example`](../../../deploy/.env.example)) and, for external access, their own TLS-terminating reverse proxy. The earlier Aspire-generated installation bundle is retired: it could not express the PostgreSQL initialisation, the agents host or the backup scripts.
 
 ![DomusMind deployment overview](./diagrams/domusmind-deployment-overview.png)
 <!-- diagram-source: ./diagrams/domusmind-deployment-overview.mmd sha256:df907c1f03392f9583290a05237619f7bce716ccd5e52b2c6f507a4a226477bd png-sha256:4f7c09d8dc14ce5ababd11655a3f5e763c34fd7738e66c2b9d55f096d140812d -->
 
 - **`domusmind`** is the only published service. Its image is built by [`src/backend/DomusMind.Api/Dockerfile`](../../../src/backend/DomusMind.Api/Dockerfile): a Node stage builds the web app, a .NET SDK stage publishes the API with the web app's `dist` copied into `wwwroot`, and the runtime stage is `mcr.microsoft.com/dotnet/aspnet:10.0` listening on plain HTTP port 8080. The container maps to host port `APP_PORT` (default `24365`).
-- **`postgres`** (`postgres:17-alpine`) has no host port; only the app reaches it over the Compose network. The app waits for its `pg_isready` health check before starting.
-- **`postgres_data`** holds application and event-log state. **`data_protection_keys`** persists the ASP.NET Core Data Protection key ring used to protect saved assistant provider credentials. **`ollama_data`** persists the optional local model download; model weights do not contain household notes. Preserve the Data Protection volume when moving or restoring an installation so saved credentials remain readable (see [DevOps](../../devops.md#backup-and-restore)).
+- **`agents-host`** is a second image of the same release ([`DomusMind.Agents.Host/Dockerfile`](../../../src/backend/DomusMind.Agents.Host/Dockerfile), `ghcr.io/<owner>/domusmind-agents`, same tags). It has no published port and no database but its own. It reaches the core at `http://domusmind:8080` and addresses it by the public origin (`Core__Origin`): the Production core accepts only requests for its HTTPS origin, so the host sends `X-Forwarded-Proto` and `X-Forwarded-Host`, and the core trusts the Compose network (`DOMUSMIND_SUBNET`, which also contains the host-side gateway a local reverse proxy appears as) for forwarded headers. The host starts after the core is healthy and migrates its own database.
+- **`postgres`** (`pgvector/pgvector:pg17`) has no host port; only the programs reach it over the Compose network, and the backup scripts run inside it with `docker compose exec`. On first initialisation [`postgres/10-init.sh`](../../../deploy/postgres/10-init.sh) creates one role and one database per program: `domusmind` (with the `vector` extension), `agents` and the removal ledger `removals` ([ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)); each role connects only to its own database. Module schemas are created by the core's migrations at start. The programs wait for its `pg_isready` health check before starting.
+- **Model gateway.** The core is the only caller of models ([ADR-0028](../09-architecture-decisions/ADR-0028-route-every-model-call-through-the-core.md)). Compose passes it one OpenAI-compatible endpoint (`Models__Endpoints__0__*`, local by default and pointing at the bundled Ollama, with the chat and embedding model names) and gives the agents host only the model name. A different gateway is an operator input.
+- **`postgres_data`** holds the three databases. **`documents`** holds the family documents on the core's own private directory (the first household release ships without Nextcloud). **`data_protection_keys`** persists the ASP.NET Core Data Protection key ring used to protect saved assistant provider credentials. **`ollama_data`** persists the optional local model download; model weights do not contain household notes. Preserve the Data Protection volume when moving or restoring an installation so saved credentials remain readable (see [Backup and restore](#backup-and-restore)).
 - **`ollama`** is reachable only on the Compose network. The one-shot `ollama-model` resource downloads `llama3.2:3b` into `ollama_data` before the API starts in the default configuration. The external-interpreter override omits both resources and sends note text to the configured endpoint; the Inbox discloses that data flow. <!-- pdac:cite id="QR-INBOX-PRIVATE-HOUSEHOLD-DATA" digest="sha256:c99869fcf965c6e4358a8b385e562ffe7a0e6e53eba33b6f2fe89c901c19f611" -->
 - **Reverse proxy** is not part of the stack. The container speaks HTTP only; HTTPS and external exposure are the operator's responsibility, following the pattern `<https://domusmind.example.com> -> <http://host:24365`>. Forwarded scheme, host and client address are honored only from explicitly configured proxy IPs or networks; forwarded hosts can also be allowlisted. The proxy owns public HTTP-to-HTTPS redirection.
 - **Application diagnostics** use the image health check against `/api/system/ping`; Compose exposes its health status. The API logs the image version and commit at startup. Swagger is enabled in Development and disabled by default in Production, where an operator can enable it through configuration.
+- **Sign-in and Telegram** are passed through as settings: Production requires `Authentication__Mode=oidc-bff` with the operator's OIDC provider ([ADR-0013](../09-architecture-decisions/ADR-0013-production-oidc-and-explicit-access-binding.md)); Telegram is off unless the operator enables it and mounts the bot token file with the overlay.
 - **Microsoft identity platform and Graph** are reached outbound only when a member connects an Outlook calendar; the Graph client and the periodic refresh worker run inside the `domusmind` process (see [ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md)).
 - **MCP** uses the same API container and database. OAuth and household capability switches are disabled by default; enabling a named-agent agenda grant requires the operator's TLS endpoint, OAuth issuer and resource configuration. No separate MCP service is deployed ([ADR-0011](../09-architecture-decisions/ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md)).
 
@@ -38,7 +41,7 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 ### Quality and Performance Characteristics
 
 - **Single instance.** The stack runs one application replica. The external-calendar sync lease (a database-backed lease per connection) prevents overlapping syncs between the worker and user-triggered syncs. Shared-list change notices use an in-process notifier and server-sent events, so multiple application replicas would need a shared notification channel. The reverse proxy must pass `text/event-stream` responses through without buffering; clients reconnect and reload the list after a disconnect.
-- **Availability** relies on `restart: unless-stopped` for both services. PostgreSQL and the application have health checks; the app probe calls `GET /api/system/ping` from inside the image.
+- **Availability** relies on `restart: unless-stopped` for every service. PostgreSQL, the core (`GET /api/system/ping`) and the agents host (`GET /alive`) have health checks that Compose reports; the agents host waits for a healthy core. When the agents host is down, the web app, Agenda and lists keep working.
 - **Upgrades** replace the image and restart; schema migration happens at startup, so an upgrade is a restart that may take longer while migrations run.
 - **Transport security** is outside the container. The container has no HTTPS listener. Forwarded-header middleware runs before HTTPS redirection and accepts headers only from configured proxy sources; production requires the configured HTTPS origin through a trusted proxy; direct HTTP and mismatched hosts are denied except for the internal health probe. Development retains its isolated HTTP option. The production overlay binds the backend to loopback by default.
 
@@ -50,10 +53,14 @@ Keeping PostgreSQL off the host network makes the application the single entry p
 | `DomusMind.Mcp` protocol adapter | Inside the `domusmind` container; `/mcp` on the same published port when configured | Self-hosted |
 | Web app (`src/web/app`, React + Vite build) | Static files in the `domusmind` container's `wwwroot`, SPA fallback in ASP.NET Core | Self-hosted |
 | `ExternalCalendarRefreshWorker` hosted service | Inside the `domusmind` process | Self-hosted |
-| `DomusMindDbContext` schema and event log | `postgres` container, database `domusmind`, volume `postgres_data` | Self-hosted |
+| `DomusMindDbContext` schema, event log and module schemas | `postgres` container, database `domusmind`, volume `postgres_data` | Self-hosted |
+| `DomusMind.Agents.Host` | `agents-host` container; database `agents` | Self-hosted |
+| Removal ledger (`DomusMind.Modules.Removals`) | `postgres` container, database `removals`, backed up as its own snapshot | Self-hosted |
+| Private document store (`DomusMind.Modules.Documents`) | `documents` volume at `/var/lib/domusmind/documents` | Self-hosted |
+| Backup and restore scripts | [`deploy/backup/`](../../../deploy/backup/), run on the Docker host against a restic repository the operator provides | Self-hosted |
 | ASP.NET Core Data Protection key ring | `domusmind` container, volume `data_protection_keys` | Self-hosted |
-| Container image | GHCR `ghcr.io/<owner>/domusmind` | Registry |
-| Compose file, `.env.example`, install README | Stable and commit-build GitHub Release assets | Distribution |
+| Container images | GHCR `ghcr.io/<owner>/domusmind` and `ghcr.io/<owner>/domusmind-agents` | Registry |
+| Compose file, `.env.example`, PostgreSQL initialisation, backup scripts, runbooks | `domusmind-deploy-<version>.zip`, a stable or commit-build GitHub Release asset | Distribution |
 
 ## Proposed Telegram placement and cutover
 
@@ -139,9 +146,27 @@ Aspire provisions PostgreSQL (the pgvector image, with one database and one role
 | Local model | Aspire Ollama resource with `llama3.2:3b` when `AppHost:StartOllama` is `true` (opt-in); also offered as a model endpoint when `AppHost:AgentsOllamaModel` is set | Development |
 | External interpreter | Configured OpenAI-compatible endpoint when selected | Development or self-hosted |
 
-## Skill versions in backups
+## Backup and restore
 
-The agents database holds every stored skill version, its evaluations and its history. A backup of an installation includes the `agents` database together with the core database: restoring only the core would leave the host seeding version 1 again and lose every later version and the rollback history. Seeding never overwrites a stored version, and a repository file that differs from a stored first version is reported, not applied. No backup tooling for the agents database is built ([section 11](../11-risks-and-technical-debt/README.md#skills-slice-issue-449)).
+The backup is scripted in [`deploy/backup/`](../../../deploy/backup/) and uses [restic](https://restic.net): every file is encrypted client-side, snapshots are versioned, and the target is any restic repository. The target is an operator input: for the household it is the second home, reached over the private network, with the passphrase held outside both homes. Hostnames, addresses and paths stay in the owner's private infrastructure repository. restic was chosen over a hand-written archive pipeline because it already provides encryption, deduplication, retention and integrity checks, and no new architectural decision is needed.
+
+| Snapshot | Contents |
+| --- | --- |
+| `core` | `pg_dump` custom-format dumps of `domusmind` and `agents`; the `documents` and `data_protection_keys` volumes as tar archives; a manifest with checksums |
+| `ledger` | The `pg_dump` of `removals` on its own, so it can be taken often and restored first |
+
+A full run copies the volumes first, then the databases, then the ledger, so every row refers to a file already in the copy and the ledger is never older than the data it protects. Retention keeps 7 daily, 4 weekly and 12 monthly `core` snapshots and the last 96 `ledger` snapshots by default. The agents database is part of the `core` snapshot: it holds every stored skill version, its evaluations and its history, so restoring only the core would let the host seed version 1 again and lose every later version and the rollback history.
+
+**Restore order**, enforced by `restore.sh`:
+
+1. **The ledger.** `removals` is recreated from the latest `ledger` snapshot, or left untouched with `--keep-ledger` when the running ledger is newer than every backup.
+2. **The DomusMind databases.** `domusmind` and `agents` are recreated and restored.
+3. **The volumes.** `documents` and `data_protection_keys` are emptied and restored.
+4. **Start.** The core and the agents host start; the core reconciles every module against the ledger and keeps reads of removable content closed until it has applied the latest record ([ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md)). A skill version waiting for a person is checked against the approvals recorded in the core before activation.
+
+Only logical dumps are restored. A cluster-level or point-in-time restore of the PostgreSQL server must not be used, because it would roll the ledger back with the data it protects; the ledger shares the server with the other databases only because the backup keeps it apart and the restore never copies the cluster. The operator runbook is in [`deploy/README.md`](../../../deploy/README.md#backup-and-restore). [`tests/release-smoke/run.sh`](../../../tests/release-smoke/run.sh) proves the flow with synthetic data. The recovery quality requirement still needs a timed restore on another machine and a supervised power-off before the family depends on it.
+<!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
+<!-- pdac:cite id="QR-PLATFORM-RECOVERY" digest="sha256:71c71b3216c6f51bfeb8a98b26119192a4eb4cd04b648b0ca9f478658ddbc943" -->
 
 ## Production identity
 
@@ -153,13 +178,13 @@ The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-arc
 
 ## Proposed: Nextcloud as the store for family files — issue #248
 
-**Proposed, not deployed.** [ADR-0029](../09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md) is Proposed. Hostnames, addresses, paths and capacity figures belong to the owner's private infrastructure repository.
+**Proposed, not deployed, and not part of the first household release.** The owner decided on 26 December 2026 to ship without Nextcloud: documents stay on the `documents` volume described above, and the backup covers it. [ADR-0029](../09-architecture-decisions/ADR-0029-store-family-files-in-nextcloud-behind-a-storage-port.md) is Proposed. Hostnames, addresses, paths and capacity figures belong to the owner's private infrastructure repository.
 
 | Element | Proposed placement |
 | --- | --- |
 | Nextcloud | One instance in the main home, with its own database and cache, reachable by the core and by members over the private network; no public exposure |
 | Technical account | One account whose app password is a deployment secret of the core; it owns the managed area and is a group administrator of the family groups only |
-| Private document volume | Retired. The new storage starts empty and nothing is migrated |
+| Private document volume | Kept for the first release; retired only if and when this placement is accepted and built. The new storage would start empty and nothing would be migrated |
 | Backups | Encrypted and versioned, covering Nextcloud data, its database and its configuration, the DomusMind databases, and the removals ledger on its own cluster. The copy goes to the second home over the private network and the keys are held outside both homes |
 | Restore order | Ledger untouched, DomusMind databases, Nextcloud, then the reconciliation scan; document reads stay closed until the scan has finished |
 | Change notices | The `webhook_listeners` app may call the core as a hint; correctness does not depend on it |

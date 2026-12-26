@@ -28,6 +28,11 @@ public static class AgentsHostApp
             var core = services.GetRequiredService<IOptions<CoreConnectionOptions>>().Value;
             client.BaseAddress = new Uri(core.BaseUrl.TrimEnd('/') + "/");
             client.Timeout = Timeout.InfiniteTimeSpan;
+            if (Uri.TryCreate(core.Origin, UriKind.Absolute, out var origin))
+            {
+                client.DefaultRequestHeaders.Add("X-Forwarded-Proto", origin.Scheme);
+                client.DefaultRequestHeaders.Add("X-Forwarded-Host", origin.Authority);
+            }
         });
         builder.Services.AddSingleton<CoreClient>();
         builder.Services.TryAddSingleton(TimeProvider.System);
