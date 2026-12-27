@@ -9,8 +9,8 @@ internal sealed class WorkRequesters(WorkQueue queue, TimeProvider clock) : IWor
 {
     public async Task<Guid?> RequesterOfAsync(Guid itemId, int generation, CancellationToken cancellationToken)
     {
-        var check = await WorkCall.CheckAsync(queue, clock, itemId, generation, cancellationToken);
-        return check is { Refusal: null, Item: { Status: WorkStatus.Claimed, Kind: AgentRequestPayload.Kind } item }
+        var item = await AgentAuthority.GetLiveClaimAsync(queue, clock, itemId, generation, cancellationToken);
+        return item is { Kind: AgentRequestPayload.Kind }
             ? AgentRequestPayload.RequestedBy(item.Payload)
             : null;
     }
