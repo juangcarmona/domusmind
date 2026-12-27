@@ -120,6 +120,9 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<Guid>("OwnerAccountId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("Paused")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Purpose")
                         .IsRequired()
                         .HasMaxLength(1000)

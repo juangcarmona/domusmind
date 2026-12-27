@@ -48,6 +48,7 @@ internal sealed class PersonalAgentWorkAdmission(
         // Definition editing and deletion use the same PostgreSQL row. An invalidation winning that row first
         // invalidates this generation before the answer can commit.
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        await queue.LockFamilyAdmissionAsync(request.HouseholdId, ct);
         if (await ResolveAsync(request, true, ct) is null) return LeaseResult.Stale;
 
         var completed = await queue.CompleteAsync(id, generation, outcome, ct);
@@ -68,7 +69,7 @@ internal sealed class PersonalAgentWorkAdmission(
                 """)
             : db.PersonalAgentDrafts;
         var definition = await query.AsNoTracking().SingleOrDefaultAsync(draft => draft.Id == request.AgentId, ct);
-        if (definition is null || definition.Revision != request.Revision || definition.ActiveRevision != request.Revision
+        if (definition is null || definition.Paused || definition.Revision != request.Revision || definition.ActiveRevision != request.Revision
             || definition.HouseholdId != request.HouseholdId || definition.MemberId != request.MemberId
             || definition.OwnerAccountId != request.OwnerAccountId)
             return null;
@@ -76,7 +77,8 @@ internal sealed class PersonalAgentWorkAdmission(
         if (await members.FindMemberByAccountAsync(request.HouseholdId, request.OwnerAccountId, ct) is not { Role: "Adult" or "Child" } current
             || current.Id != definition.MemberId || definition.DisclosedChildDraft != (current.Role == "Child")
             || await access.GetFamilyIdForUserAsync(request.OwnerAccountId, ct) != request.HouseholdId
-            || await retirement.IsRetiredAsync(definition.Id, ct) is not false)
+            || await retirement.IsRetiredAsync(definition.Id, ct) is not false
+            || await queue.IsHouseholdPersonalWorkStoppedAsync(request.HouseholdId, ct))
             return null;
         return definition;
     }

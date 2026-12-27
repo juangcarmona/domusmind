@@ -28,7 +28,8 @@ internal static class SetHouseholdAgentAvailability
                 return CallResult<bool>.Failed(CallStatus.NotFound);
 
             var agents = command.All ? AgentCatalogue.Names : [command.Agent!];
-            await queue.SetNativeFamilyAgentsDisabledAsync(family, agents, !command.Enabled, user, cancellationToken);
+            await queue.SetNativeFamilyAgentsDisabledAsync(family, agents, !command.Enabled, user, cancellationToken,
+                includePersonalAgents: command.All);
             return CallResult<bool>.Ok(true);
         }
     }

@@ -1,0 +1,5 @@
+citations:
+  - id: BR-STOPPING-AGENTS
+    digest: sha256:18d0c6930bd3177b4c6488d69332ac68e2b78b3fc254520ab245e1c4a22591e8
+  - id: UC-STOP-AGENTS
+    digest: sha256:cbba32543ff83110de3f8d9d5473cff99c38a5e9b86b706fb05845f343504b6b

@@ -175,6 +175,7 @@ public static class PlatformModule
         services.AddScoped<PersonalAgentRetirement>();
         services.AddHostedService<PersonalAgentRetirementReconciliation>();
         services.AddScoped<ICommandHandler<SetHouseholdAgentAvailability.Command, CallResult<bool>>, SetHouseholdAgentAvailability.Handler>();
+        services.AddScoped<ICommandHandler<SetPersonalAgentAvailability.Command, CallResult<bool>>, SetPersonalAgentAvailability.Handler>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();

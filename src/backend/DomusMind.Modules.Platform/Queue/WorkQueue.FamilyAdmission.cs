@@ -15,6 +15,7 @@ internal sealed partial class WorkQueue
     // BR-STOPPING-AGENTS: household work admission. This switch stays internal until the remaining
     // family entry points and notifications use the same lifecycle.
     private static string FamilyAgentKey(Guid family, string agent) => $"native.disabled:{family:N}:{agent}";
+    private static string HouseholdPersonalAgentKey(Guid family) => $"personal-agent.household-stop:{family:N}";
     private static string AdmissionLockKey(Guid family) => $"native.family-admission:{family:N}";
     private const string AdmissionLockSql = "SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))";
 
@@ -30,7 +31,7 @@ internal sealed partial class WorkQueue
         return item;
     }
 
-    private async Task LockFamilyAdmissionAsync(Guid family, CancellationToken ct)
+    internal async Task LockFamilyAdmissionAsync(Guid family, CancellationToken ct)
     {
         // Acquire before any work-tree row lock. Admission and revocation commit in one order across core processes.
         await using var command = Command(AdmissionLockSql, P("key", AdmissionLockKey(family)));
@@ -69,20 +70,39 @@ internal sealed partial class WorkQueue
         return !await db.Settings.AsNoTracking().AnyAsync(row => (row.Key == owl || row.Key == selected) && row.Value == "on", ct);
     }
 
-    internal async Task SetNativeFamilyAgentsDisabledAsync(Guid family, IReadOnlyList<string> agents, bool disabled, Guid actor, CancellationToken ct)
+    internal Task<bool> IsHouseholdPersonalWorkStoppedAsync(Guid family, CancellationToken ct) =>
+        db.Settings.AsNoTracking().AnyAsync(row => row.Key == HouseholdPersonalAgentKey(family) && row.Value == "on", ct);
+
+    internal async Task CancelPersonalAgentWorkAsync(Guid family, Guid? agentId, CancellationToken ct)
+    {
+        await using var cancel = Command("""
+            UPDATE platform.work_items
+            SET cancelled_at = @now, updated_at = @now, status = 'cancelled',
+                outcome_code = 'cancelled', completed_at = @now, lease_expires_at = NULL
+            WHERE kind = @kind AND payload->>'householdId' = @family
+                AND (@all OR agent = @agent) AND status IN ('queued', 'claimed') AND cancelled_at IS NULL
+            """,
+            P("now", clock.GetUtcNow()), P("kind", PersonalAgentWork.Kind), P("family", family.ToString("D")),
+            P("all", agentId is null), P("agent", agentId?.ToString("D") ?? string.Empty));
+        await cancel.ExecuteNonQueryAsync(ct);
+    }
+
+    internal async Task SetNativeFamilyAgentsDisabledAsync(Guid family, IReadOnlyList<string> agents, bool disabled, Guid actor,
+        CancellationToken ct, bool includePersonalAgents = false)
     {
         if (agents.Count == 0 || agents.Any(agent => AgentCatalogue.Find(agent) is null))
             throw new ArgumentException("Unknown family agent.", nameof(agents));
         await ReadyAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockFamilyAdmissionAsync(family, ct);
-        var keys = agents.Select(agent => FamilyAgentKey(family, agent)).Distinct().ToArray();
+        var keys = agents.Select(agent => FamilyAgentKey(family, agent)).Distinct();
+        if (includePersonalAgents) keys = keys.Append(HouseholdPersonalAgentKey(family));
         var now = clock.GetUtcNow();
         await using (var setting = Command("""
             INSERT INTO platform.settings (key, value, updated_at, updated_by)
             SELECT selected.key, @value, @now, @actor FROM unnest(@keys) AS selected(key)
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by
-            """, P("keys", keys), P("value", disabled ? "on" : "off"), P("now", now), P("actor", actor)))
+            """, P("keys", keys.ToArray()), P("value", disabled ? "on" : "off"), P("now", now), P("actor", actor)))
         {
             await setting.ExecuteNonQueryAsync(ct);
         }
@@ -116,6 +136,7 @@ internal sealed partial class WorkQueue
                 P("trigger", TriggerRunPayload.Kind), P("family", family.ToString("D")), P("scope", family), P("now", now),
                 P("all", agents.Contains(AgentRequestPayload.DefaultAgent)), P("agents", agents.ToArray()));
             await cancel.ExecuteNonQueryAsync(ct);
+            if (includePersonalAgents) await CancelPersonalAgentWorkAsync(family, null, ct);
         }
 
         await tx.CommitAsync(ct);

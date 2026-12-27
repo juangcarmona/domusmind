@@ -1,5 +1,6 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Api.Controllers;
+using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Agents;
@@ -214,19 +215,102 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         (await db.PersonalAgentDrafts.AsNoTracking().AnyAsync(draft => draft.Id == saved.Id)).Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Stopping_Owl_alone_preserves_personal_work_but_explicit_household_stop_fences_it()
+    {
+        await using var host = await StartAsync(new Roster());
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        var work = await EnqueuePersonalAsync(host, draft, active: true);
+        var claim = await host.ClaimAsync();
+        claim.Should().NotBeNull();
+        var queued = await EnqueuePersonalAsync(host, draft, active: true);
+
+        using var owl = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Brian,
+            new SetHouseholdAgentAvailability.Command("owl", Enabled: false));
+        owl.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await using var scope = host.Services.CreateAsyncScope();
+        var models = scope.ServiceProvider.GetRequiredService<IWorkModelCalls>();
+        (await models.TryChargeCallAsync(work.Value, claim!.Item.Generation, CancellationToken.None)).Should().BeTrue();
+
+        using var all = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Brian,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: false, All: true));
+        all.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var personalQueue = scope.ServiceProvider.GetRequiredService<WorkQueue>();
+        (await personalQueue.GetAsync(queued, CancellationToken.None))!.Status.Should().Be(WorkStatus.Cancelled);
+        (await personalQueue.GetAsync(work, CancellationToken.None))!.Status.Should().Be(WorkStatus.Cancelled);
+        (await models.TryChargeCallAsync(work.Value, claim.Item.Generation, CancellationToken.None)).Should().BeFalse();
+        using var late = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{work.Value}/complete", claim.WorkToken, new CompleteWorkRequest("No late answer")));
+        late.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+        using var individualRestart = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(draft.Id, draft.Revision, Enabled: true));
+        individualRestart.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var ordinaryRestart = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Brian,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: true, All: true));
+        ordinaryRestart.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        using var allRestart = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Alice,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: true, All: true));
+        allRestart.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await host.ClaimAsync()).Should().BeNull();
+        var fresh = await EnqueuePersonalAsync(host, draft, active: true);
+        (await host.ClaimAsync())!.Item.Id.Should().Be(fresh.Value);
+    }
+
+    [Fact]
+    public async Task Personal_pause_belongs_to_the_owner_or_current_child_manager_and_survives_household_restart()
+    {
+        await using var host = await StartAsync(new Roster());
+        var adult = await CreateAsync(host, AgentApiHost.Brian);
+        var child = await CreateAsync(host, AgentApiHost.Carol, acknowledge: true);
+        var adultWork = await EnqueuePersonalAsync(host, adult, active: true);
+        var childWork = await EnqueuePersonalAsync(host, child, active: true);
+
+        using var managerOverAdult = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Alice,
+            new SetPersonalAgentAvailability.Command(adult.Id, adult.Revision, Enabled: false));
+        managerOverAdult.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var nonManagerOverChild = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(child.Id, child.Revision, Enabled: false));
+        nonManagerOverChild.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var managerOverChild = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Alice,
+            new SetPersonalAgentAvailability.Command(child.Id, child.Revision, Enabled: false));
+        managerOverChild.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await host.ClaimAsync())!.Item.Id.Should().Be(adultWork.Value);
+        using var ownerPause = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(adult.Id, adult.Revision, Enabled: false));
+        ownerPause.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        using var all = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Alice,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: false, All: true));
+        all.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var allRestart = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Alice,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: true, All: true));
+        allRestart.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await EnqueuePersonalAsync(host, adult, active: true);
+        (await host.ClaimAsync()).Should().BeNull();
+        await using var scope = host.Services.CreateAsyncScope();
+        (await scope.ServiceProvider.GetRequiredService<WorkQueue>().GetAsync(childWork, CancellationToken.None))!
+            .Status.Should().Be(WorkStatus.Cancelled);
+        using var ownerRestart = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(adult.Id, adult.Revision, Enabled: true));
+        ownerRestart.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var fresh = await EnqueuePersonalAsync(host, adult, active: true);
+        (await host.ClaimAsync())!.Item.Id.Should().Be(fresh.Value);
+    }
+
     private static async Task<WorkItemId> EnqueuePersonalAsync(AgentApiHost host, PersonalAgentDraftView draft, bool active)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var stored = (await db.PersonalAgentDrafts.FindAsync(draft.Id))!;
         if (active)
         {
-            var stored = await db.PersonalAgentDrafts.FindAsync(draft.Id);
-            stored!.ActiveRevision = draft.Revision;
+            stored.ActiveRevision = draft.Revision;
             await db.SaveChangesAsync();
         }
 
         var request = new PersonalAgentWorkAdmission.StoredRequest(
-            draft.Id, draft.Revision, AgentApiHost.Household, AgentApiHost.Brian, AgentApiHost.Brian, Guid.NewGuid(), "Help me organize notes");
+            draft.Id, draft.Revision, stored.HouseholdId, stored.MemberId, stored.OwnerAccountId, Guid.NewGuid(), "Help me organize notes");
         return await scope.ServiceProvider.GetRequiredService<WorkQueue>().EnqueueAsync(new EnqueueRequest(
             PersonalAgentWork.Kind, draft.Id.ToString("D"), PersonalAgentWorkAdmission.Write(request), Guid.NewGuid().ToString("N"),
             DateTimeOffset.UtcNow.AddMinutes(2), 1, Routing: WorkRouting.LocalOnly), CancellationToken.None);
@@ -248,6 +332,10 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         if (bff)
             app.MapGet("/_test/csrf", (HttpContext http, IAntiforgery antiforgery) =>
                 Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken!));
+        app.MapPost("/fixture/personal-agents", async (SetPersonalAgentAvailability.Command command, ICommandDispatcher dispatcher, CancellationToken ct) =>
+            (await dispatcher.Dispatch(command, ct)).ToHttp(_ => Results.NoContent())).RequireAuthorization();
+        app.MapPost("/fixture/household-agents", async (SetHouseholdAgentAvailability.Command command, ICommandDispatcher dispatcher, CancellationToken ct) =>
+            (await dispatcher.Dispatch(command, ct)).ToHttp(_ => Results.NoContent())).RequireAuthorization();
     });
 
     private sealed class MemoryLedger : IRemovalLedger
