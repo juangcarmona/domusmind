@@ -100,50 +100,52 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
       setQuestion("");
       selectConversation(next);
     }} />
-    {child && <ChildChatDisclosure key={disclosureAttempt} accepted={acceptedDisclosure} onChange={setAcceptedDisclosure} />}
-    <div className="chat-stream" ref={messages}>
-      {conversation.loading && <p className="chat-stream-status" role="status">{t("conversation.loading")}</p>}
-      {conversation.loadFailed && <p className="chat-stream-status" role="alert">{t("conversation.loadFailed")}{" "}
-        <button type="button" className="chats-secondary" onClick={conversation.retryLoad}>{t("conversation.retry")}</button>
-      </p>}
-      {!id && <div className="chat-empty">
-        {agentPortraits[agentId] && <img src={agentPortraits[agentId]} alt="" width="56" height="56" />}
-        <h2>{t("chatWith", { agent: agentName(agentId) })}</h2>
-      </div>}
-      {conversation.current && <div className="chats-messages">
-        {conversation.current.hasOlder && <div className="chat-older">
-          <button type="button" className="chats-secondary" disabled={conversation.olderStatus === "loading"}
-            onClick={() => { void conversation.loadOlder(); }}>{t("conversation.older")}</button>
-          {conversation.olderStatus === "failed" && <p role="alert">{t("conversation.loadFailed")}</p>}
+    <div className="chat-conversation-pane">
+      {child && <ChildChatDisclosure key={disclosureAttempt} accepted={acceptedDisclosure} onChange={setAcceptedDisclosure} />}
+      <div className="chat-stream" ref={messages}>
+        {conversation.loading && <p className="chat-stream-status" role="status">{t("conversation.loading")}</p>}
+        {conversation.loadFailed && <p className="chat-stream-status" role="alert">{t("conversation.loadFailed")}{" "}
+          <button type="button" className="chats-secondary" onClick={conversation.retryLoad}>{t("conversation.retry")}</button>
+        </p>}
+        {!id && <div className="chat-empty">
+          {agentPortraits[agentId] && <img src={agentPortraits[agentId]} alt="" width="56" height="56" />}
+          <h2>{t("chatWith", { agent: agentName(agentId) })}</h2>
         </div>}
-        {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn}
-          latest={turn.request.id === lastRequest} cancelling={cancelling}
-          cancel={turn.request.id === conversation.liveId ? () => { void cancel(); } : undefined} />)}
-      </div>}
-      <HomeActionOffers responseRevision={conversation.responseRevision} />
-      {conversation.connectionLost && <div className="chats-alert" role="alert">
-        {t("connectionLost")} <button type="button" onClick={conversation.retryStatus}>{t("refresh")}</button>
-      </div>}
-      {failed && <p className="chats-alert" role="alert">{t("actionFailed")}</p>}
+        {conversation.current && <div className="chats-messages">
+          {conversation.current.hasOlder && <div className="chat-older">
+            <button type="button" className="chats-secondary" disabled={conversation.olderStatus === "loading"}
+              onClick={() => { void conversation.loadOlder(); }}>{t("conversation.older")}</button>
+            {conversation.olderStatus === "failed" && <p role="alert">{t("conversation.loadFailed")}</p>}
+          </div>}
+          {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn}
+            latest={turn.request.id === lastRequest} cancelling={cancelling}
+            cancel={turn.request.id === conversation.liveId ? () => { void cancel(); } : undefined} />)}
+        </div>}
+        <HomeActionOffers responseRevision={conversation.responseRevision} />
+        {conversation.connectionLost && <div className="chats-alert" role="alert">
+          {t("connectionLost")} <button type="button" onClick={conversation.retryStatus}>{t("refresh")}</button>
+        </div>}
+        {failed && <p className="chats-alert" role="alert">{t("actionFailed")}</p>}
+      </div>
+      <form className="chats-compose" onSubmit={event => { void submit(event); }}>
+        <label className="u-visually-hidden" htmlFor="agent-request-question">{t("question")}</label>
+        <textarea id="agent-request-question" value={question} onChange={event => setQuestion(event.target.value)}
+          placeholder={t("messageAgent", { agent: agentName(agentId) })} maxLength={QuestionLimit} rows={1} required />
+        <ChatAgentSelector family={agents} personal={personal} selected={{ familyId: agentId }}
+          disabled={sending || !!conversation.liveId} onFamilySelect={chosen => {
+            setParams(current => { const next = new URLSearchParams(current); next.set("agent", chosen); return next; }, { replace: true });
+          }} />
+        {(catalogUnavailable || availableAgents?.length === 0) && <span className="chat-composer-status" role="status">
+          {t(catalogUnavailable ? "directoryFailed" : "agentUnavailable")}
+        </span>}
+        <button className="chat-send" type="submit" aria-label={t(sending ? "sending" : "send")}
+          disabled={!question.trim() || !canSend}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
+            strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M10 16V4m-5 5 5-5 5 5" />
+          </svg>
+        </button>
+      </form>
     </div>
-    <form className="chats-compose" onSubmit={event => { void submit(event); }}>
-      <label className="u-visually-hidden" htmlFor="agent-request-question">{t("question")}</label>
-      <textarea id="agent-request-question" value={question} onChange={event => setQuestion(event.target.value)}
-        placeholder={t("messageAgent", { agent: agentName(agentId) })} maxLength={QuestionLimit} rows={1} required />
-      <ChatAgentSelector family={agents} personal={personal} selected={{ familyId: agentId }}
-        disabled={sending || !!conversation.liveId} onFamilySelect={chosen => {
-          setParams(current => { const next = new URLSearchParams(current); next.set("agent", chosen); return next; }, { replace: true });
-        }} />
-      {(catalogUnavailable || availableAgents?.length === 0) && <span className="chat-composer-status" role="status">
-        {t(catalogUnavailable ? "directoryFailed" : "agentUnavailable")}
-      </span>}
-      <button className="chat-send" type="submit" aria-label={t(sending ? "sending" : "send")}
-        disabled={!question.trim() || !canSend}>
-        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-          strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M10 16V4m-5 5 5-5 5 5" />
-        </svg>
-      </button>
-    </form>
   </section>;
 }
