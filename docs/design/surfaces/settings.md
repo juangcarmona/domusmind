@@ -10,7 +10,7 @@ Settings answers:
 - how personal connection-based integrations are managed
 - where status and maintenance actions live when they do not belong in operational surfaces
 
-Settings is where phase 1 Outlook calendar connections are managed.
+Settings is where phase 1 Outlook calendar connections are managed. The [Homes design](homes.md) places daily use and house management in the house surface and reserves Settings for Home Assistant connections.
 
 ---
 
