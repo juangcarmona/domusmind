@@ -6,6 +6,7 @@ export type PersonalAgentDraft = {
   purpose: string;
   revision: string;
   canEdit: boolean;
+  confirmed?: boolean;
   ownerName?: string | null;
 };
 

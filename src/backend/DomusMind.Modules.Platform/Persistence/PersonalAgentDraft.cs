@@ -13,6 +13,9 @@ internal sealed class PersonalAgentDraft
     public required string Name { get; set; }
     public required string Purpose { get; set; }
     public Guid Revision { get; set; }
+    public Guid? ActiveRevision { get; set; }
+    public bool Paused { get; set; }
+    public Guid? ExecutionAuthorizationId { get; set; }
 }
 
 internal sealed class PersonalAgentDraftConfiguration : IEntityTypeConfiguration<PersonalAgentDraft>

@@ -48,6 +48,13 @@ internal sealed class RemovalLedger(RemovalsDbContext db, TimeProvider clock) : 
             .Select(r => new RemovalRecord(r.Sequence, r.SourceKind, r.SourceId, r.ReasonKind, r.RemovedAt, r.Retired, r.MemberId))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<RemovalRecord>> ReadKindAsync(string sourceKind, CancellationToken cancellationToken) =>
+        await db.Records.AsNoTracking()
+            .Where(r => r.SourceKind == sourceKind)
+            .OrderBy(r => r.Sequence)
+            .Select(r => new RemovalRecord(r.Sequence, r.SourceKind, r.SourceId, r.ReasonKind, r.RemovedAt, r.Retired, r.MemberId))
+            .ToListAsync(cancellationToken);
+
     private static RemovalRecord ToRecord(RemovalRecordEntity e) => new(e.Sequence, e.SourceKind, e.SourceId, e.ReasonKind, e.RemovedAt, e.Retired, e.MemberId);
 
     private static void Validate(NewRemoval removal)

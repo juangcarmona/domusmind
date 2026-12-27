@@ -1,4 +1,5 @@
 using DomusMind.Application.Abstractions.Security;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
@@ -40,6 +41,7 @@ internal sealed class PlatformHarness : IAsyncDisposable
         var services = new ServiceCollection();
         var households = new HouseholdAccess();
         services.AddSingleton<IUserFamilyAccessReader>(households);
+        services.AddSingleton<IHouseholdReader>(households);
         services.AddLogging(b => b.SetMinimumLevel(LogLevel.Warning));
         if (fake is not null) services.AddSingleton<TimeProvider>(fake);
         services.AddPlatformModule(configuration);
@@ -83,11 +85,36 @@ internal sealed class PlatformHarness : IAsyncDisposable
         NpgsqlConnection.ClearAllPools();
     }
 
-    private sealed class HouseholdAccess : IUserFamilyAccessReader
+    private sealed class HouseholdAccess : IUserFamilyAccessReader, IHouseholdReader
     {
         public Dictionary<Guid, Guid> Assignments { get; } = [];
 
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Assignments.TryGetValue(userId, out var family) ? (Guid?)family : null);
+
+        public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(Assignments.Where(pair => pair.Value == familyId)
+                .Select(pair => Member(pair.Key)).ToArray());
+
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Assignments.TryGetValue(userId, out var family) && family == familyId ? Member(userId) : null);
+
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) =>
+            Task.FromResult(Assignments.ContainsKey(userId) ? Member(userId) : null);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+            FindMemberByAccountAsync(familyId, memberId, cancellationToken);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
+            FindMemberByAccountAsync(memberId, cancellationToken);
+
+        public async Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+            await FindMemberAsync(familyId, memberId, cancellationToken) is not null;
+
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
+            Task.FromResult<HouseholdSettings?>(null);
+
+        private static HouseholdMember Member(Guid account) => new(account, "Fixture member", "Fixture member", account, "Adult", false);
+
     }
 }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Configuration;
 using DomusMind.Api.Auth;
+using DomusMind.Api.Controllers;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.DataProtection;
@@ -28,6 +29,19 @@ public sealed class BffRequestBoundaryTests
         request.Headers.Add("Origin", client.BaseAddress!.GetLeftPart(UriPartial.Authority));
         var response = await client.SendAsync(request);
         Assert.Equal(400, (int)response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(typeof(PersonalAgentChatsController), "/api/agents/personal/09a8ebe5-9ec7-4894-8e23-d0e075692ef8/confirmation")]
+    [InlineData(typeof(PersonalAgentChatsController), "/api/agents/personal/09a8ebe5-9ec7-4894-8e23-d0e075692ef8/chat")]
+    [InlineData(typeof(PersonalAgentChatsController), "/api/agents/personal/09a8ebe5-9ec7-4894-8e23-d0e075692ef8/availability")]
+    [InlineData(typeof(PersonalAgentDraftsController), "/api/agents/personal-drafts")]
+    public async Task PrivateAgentMutationsRequireTheSameOriginBrowserToken(Type controller, string path)
+    {
+        Assert.True(Attribute.IsDefined(controller, typeof(ValidateBffAntiForgeryTokenAttribute)));
+        var context = Context("POST", path, "https://other.test");
+        await Boundary().InvokeAsync(context, new FakeAntiforgery(true));
+        Assert.Equal(StatusCodes.Status403Forbidden, context.Response.StatusCode);
     }
 
     [Theory]

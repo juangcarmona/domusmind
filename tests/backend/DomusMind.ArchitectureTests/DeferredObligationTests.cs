@@ -92,21 +92,19 @@ public sealed class DeferredObligationTests
         traces.AllText().Should().NotContain(Marker);
     }
 
-    /// <summary>Modules that hold removable content and so reconcile against the removal ledger (ADR-0027 decision 4). A new module with removable content is added here with its reconciliation.</summary>
-    private static readonly string[] ReconcilingModules = ["DomusMind.Modules.Knowledge", "DomusMind.Modules.Documents"];
-
-    /// <summary>The read gate each reconciling module keeps closed until the latest record is applied.</summary>
-    private static readonly Dictionary<string, string> ReadGates = new()
+    /// <summary>ADR-0027 startup and live reconciliation for each module that holds removable content.</summary>
+    private static readonly Dictionary<string, (string Gate, string Startup, string Live)> ReconcilingModules = new()
     {
-        ["DomusMind.Modules.Knowledge"] = "interface IKnowledgeReadGate",
-        ["DomusMind.Modules.Documents"] = "interface IDocumentReadGate",
+        ["DomusMind.Modules.Knowledge"] = ("interface IKnowledgeReadGate", "ReadAllAsync", "ReadSinceAsync"),
+        ["DomusMind.Modules.Documents"] = ("interface IDocumentReadGate", "ReadAllAsync", "ReadSinceAsync"),
+        ["DomusMind.Modules.Platform"] = ("class PersonalAgentRetirement(", "ReadKindAsync", "ReadSourceAsync"),
     };
 
     [Fact]
     public void Every_module_with_removable_content_reconciles_against_the_removal_ledger()
     {
         ReconcilingModules.Should().NotBeEmpty("a scan over no module would pass vacuously");
-        foreach (var module in ReconcilingModules)
+        foreach (var (module, reconciliation) in ReconcilingModules)
         {
             var directory = Path.Combine(RepositoryPaths.Backend, module);
             Directory.Exists(directory).Should().BeTrue($"{module} must exist");
@@ -120,9 +118,9 @@ public sealed class DeferredObligationTests
 
             files.Should().Contain(f => f.Text.Contains(": IHostedService", StringComparison.Ordinal) && f.Text.Contains("Reconcil", StringComparison.Ordinal),
                 $"{module} reconciles when the core starts");
-            files.Should().Contain(f => f.Text.Contains("ReadAllAsync", StringComparison.Ordinal) && f.Text.Contains("ReadSinceAsync", StringComparison.Ordinal),
+            files.Should().Contain(f => f.Text.Contains(reconciliation.Startup, StringComparison.Ordinal) && f.Text.Contains(reconciliation.Live, StringComparison.Ordinal),
                 $"{module} applies the whole ledger after a restore or a rebuild and the new records while running");
-            files.Should().Contain(f => f.Text.Contains(ReadGates[module], StringComparison.Ordinal),
+            files.Should().Contain(f => f.Text.Contains(reconciliation.Gate, StringComparison.Ordinal),
                 $"{module} keeps its reads closed until the latest record is applied");
         }
     }
@@ -136,6 +134,6 @@ public sealed class DeferredObligationTests
             .Select(d => Path.GetFileName(d))
             .ToArray();
 
-        readers.Should().BeSubsetOf(ReconcilingModules, "every module that reads the ledger is declared as a reconciling module");
+        readers.Should().BeSubsetOf(ReconcilingModules.Keys, "every module that reads the ledger is declared as a reconciling module");
     }
 }
