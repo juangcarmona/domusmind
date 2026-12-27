@@ -15,11 +15,14 @@ export type OperatorHome = {
   camera?: HomeOperation;
 };
 
+export type RegistrableHome = { id: string; label: string | null };
+
 const base = "/api/operation/homes";
 const update = <T>(id: string, route: string, body: unknown, method = "PUT") =>
   request<T>(`${base}/${encodeURIComponent(id)}/${route}`, { method, body: JSON.stringify(body) });
 
 export const operatorHomesApi = {
+  registrable: (signal: AbortSignal) => request<RegistrableHome[]>(`${base}/registrable`, { signal }),
   list: (signal: AbortSignal) => request<OperatorHome[]>(base, { signal }),
   compatibleServices: (id: string, revision: number) =>
     request<{ available: boolean; services: string[] }>(`${base}/${encodeURIComponent(id)}/compatible-services?expectedRevision=${revision}`),

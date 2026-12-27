@@ -77,6 +77,7 @@ public static class OperationModule
         services.AddScoped<HomeOperatorChanges>();
         services.AddScoped<ICommandHandler<RegisterHomeConnection.Command, Done>, RegisterHomeConnection.Handler>();
         services.AddScoped<IQueryHandler<ListOperatorHomeConnections.Query, IReadOnlyList<ListOperatorHomeConnections.HomeModel>>, ListOperatorHomeConnections.Handler>();
+        services.AddScoped<IQueryHandler<ListRegistrableHomeConnections.Query, IReadOnlyList<ListRegistrableHomeConnections.MappingModel>>, ListRegistrableHomeConnections.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
@@ -173,6 +174,7 @@ public static class OperationModule
         AssignHomeConnection.MapEndpoint(homeOperatorGroup);
         RegisterHomeConnection.MapEndpoint(homeOperatorGroup);
         ListOperatorHomeConnections.MapEndpoint(homeOperatorGroup);
+        ListRegistrableHomeConnections.MapEndpoint(homeOperatorGroup);
         ReviewHomeReadState.MapEndpoint(homeOperatorGroup);
         VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
         ReviewHomeCatalogue.MapEndpoint(homeOperatorGroup);

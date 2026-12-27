@@ -18,6 +18,7 @@ internal sealed class HomeAssistantReadConnection
 {
     public string? Endpoint { get; set; }
     public string? TokenFile { get; set; }
+    public string? Label { get; set; }
 }
 
 /// <summary>Reads one state from the deployment's connection. The Operation module checks the household grant before and after the read.</summary>
@@ -82,6 +83,20 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
 
     public bool IsConfigured(Guid connectionId) =>
         TryConnection(connectionId, out _, out var tokenFile) && File.Exists(tokenFile);
+
+    internal IEnumerable<(Guid Id, string? Label)> RegistrableMappings()
+    {
+        foreach (var (key, mapping) in options.Value.Connections)
+        {
+            if (Guid.TryParseExact(key, "D", out var id) && id != Guid.Empty && IsConfigured(id))
+            {
+                var label = mapping.Label?.Trim();
+                var displayable = label is { Length: > 0 and <= 100 } &&
+                    label.All(character => char.IsLetterOrDigit(character) || character is ' ' or '-' or '_');
+                yield return (id, displayable ? label : null);
+            }
+        }
+    }
 
     public bool SupportsEntity(string entityId) => IsReadableEntity(entityId);
 
