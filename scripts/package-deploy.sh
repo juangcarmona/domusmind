@@ -8,10 +8,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 mkdir -p "$destination/postgres" "$destination/backup"
 cd "$root/deploy"
 cp docker-compose.yml docker-compose.external-interpreter.yml docker-compose.family-files.yml telegram.override.yml telegram.env.example .env.example \
-   README.md README-identity.md README-telegram.md prepare-existing-identity.py prepare-identity-candidate.py "$destination/"
+   README.md README-identity.md README-telegram.md verified-deploy.sh prepare-existing-identity.py prepare-identity-candidate.py "$destination/"
 cp postgres/10-init.sh "$destination/postgres/"
 cp backup/lib.sh backup/backup.sh backup/restore.sh backup/backup.env.example "$destination/backup/"
 # Normalise modes: files readable by the container users, scripts executable, whatever the packager's umask was.
 find "$destination" -type d -exec chmod 755 {} +
 find "$destination" -type f -exec chmod 644 {} +
-chmod 755 "$destination/postgres/10-init.sh" "$destination/backup/"*.sh
+chmod 755 "$destination/verified-deploy.sh" "$destination/postgres/10-init.sh" "$destination/backup/"*.sh

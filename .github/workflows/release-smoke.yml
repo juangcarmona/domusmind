@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Test exact-digest deployment gates
+        run: bash tests/release-smoke/verified-deploy.test.sh
+
       - name: Install restic
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends restic
 

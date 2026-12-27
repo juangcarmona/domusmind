@@ -139,6 +139,20 @@ Migrations run automatically when the core and the agents host start. Read the r
 | `data_protection_keys` | ASP.NET Core Data Protection keys: saved assistant credentials and tokens are unreadable without them | Yes |
 | `ollama_data` | Downloaded model weights; they hold no household data | No: downloaded again |
 
+## Deploy a verified image pair
+
+The release notes for a commit build identify the full commit and both GHCR image digests. After the checks for that exact commit pass, an installation-side job can run the packaged script from the existing Compose directory. Pass the same project, environment file and overlays used by the running installation.
+
+```bash
+./verified-deploy.sh "$COMMIT" "$CORE_DIGEST_REF" "$AGENTS_DIGEST_REF" "$PING_URL" -- \
+  -p "$COMPOSE_PROJECT_NAME" --env-file "$COMPOSE_ENV_FILE" \
+  -f docker-compose.yml -f "$INSTALLATION_OVERRIDE"
+```
+
+Set `PING_URL` to the installation's trusted HTTPS `/api/system/ping` URL. The script pulls the exact digests, requires both OCI revision labels to match the supplied commit, and preflights the Compose configuration. It writes the image pins to `verified-images.yml`, switches only the core and agents services, and checks their actual image IDs, container health, and the HTTPS response. Include `-f verified-images.yml` last when managing the stack afterwards.
+
+The installation owner supplies the trigger and production host access. The caller must qualify the exact build before invoking this command and complete any release-specific migration or backup steps. A failed postflight exits nonzero and keeps the attempted pins for recovery, since startup may already have migrated the database.
+
 ## Backup and restore
 
 The scripts in [`backup/`](backup/) back up to a [restic](https://restic.net) repository, which encrypts every file and keeps versioned snapshots. They hold no host name or path of any installation: the target is yours to provide.
