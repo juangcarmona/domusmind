@@ -5,6 +5,8 @@ import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import { AgentSkillProposals } from "./skills/AgentSkillProposals";
 import { agentPortraits } from "./agentPortraits";
+import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
+import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import "./agents.css";
 
 function Portrait({ id }: { id: string }) {
@@ -15,7 +17,7 @@ function Portrait({ id }: { id: string }) {
 }
 
 export function AgentsPage() {
-  const { t } = useTranslation("agents");
+  const { t, i18n } = useTranslation("agents");
   const { agentId } = useParams();
   const [roster, setRoster] = useState<FamilyAgent[]>();
   const [failure, setFailure] = useState(false);
@@ -35,10 +37,13 @@ export function AgentsPage() {
   return <div className="agents-page page-wrap">
     <header className="agents-page-header">
       <h1 className="page-title">{t("directory")}</h1>
-      {agentId === "automations" ? <Link to="/agents">{t("backToAgents")}</Link>
-        : <Link to="/agents/automations">{t("automations")}</Link>}
+      {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
+        : <nav className="agents-page-links">
+          <Link to="/agents/personal">{personalAgentDraftMessages(i18n.resolvedLanguage).title}</Link>
+          <Link to="/agents/automations">{t("automations")}</Link>
+        </nav>}
     </header>
-    {agentId === "automations" ? <AgentOperationsSection /> : <>
+    {agentId === "automations" ? <AgentOperationsSection /> : agentId === "personal" ? <PersonalAgentDraftsPanel /> : <>
       {failure ? <div role="alert">
         <p>{t("directoryFailed")}</p>
         <button type="button" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>{t("refresh")}</button>

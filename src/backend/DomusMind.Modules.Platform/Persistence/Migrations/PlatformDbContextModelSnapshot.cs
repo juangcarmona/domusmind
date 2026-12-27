@@ -94,6 +94,45 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.PersonalAgentDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DisclosedChildDraft")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "OwnerAccountId");
+
+                    b.ToTable("personal_agent_drafts", "platform");
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.PlatformSetting", b =>
                 {
                     b.Property<string>("Key")

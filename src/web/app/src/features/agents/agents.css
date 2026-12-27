@@ -218,3 +218,27 @@
   color: var(--lh-text-muted, var(--color-text-muted));
   font-weight: 600;
 }
+
+.agents-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3, 0.75rem);
+}
+
+.personal-agent-drafts {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  padding: var(--space-4, 1rem);
+}
+
+.personal-agent-draft {
+  overflow-wrap: anywhere;
+}
+
+.personal-agent-drafts fieldset {
+  display: grid;
+  gap: var(--space-3, 0.75rem);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
