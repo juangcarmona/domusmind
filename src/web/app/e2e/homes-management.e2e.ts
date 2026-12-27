@@ -166,6 +166,13 @@ test("the operator discovers and verifies an entity before giving the household 
     }
     if (path.startsWith(`${root}/${id}/`)) {
       const action = path.slice(root.length + id.length + 2);
+      if (action === "compatible-services") {
+        expect(method).toBe("GET");
+        expect(new URL(route.request().url()).searchParams.get("expectedRevision")).toBe(String(connection.revision));
+        operations.push(action);
+        await route.fulfill({ json: { available: true, services: ["light.turn_on"] } });
+        return;
+      }
       const body = route.request().postDataJSON();
       operations.push(action);
       if (action === "catalogue/review") {
@@ -218,6 +225,10 @@ test("the operator discovers and verifies an entity before giving the household 
   await operatorPanel.getByText(connection.name, { exact: true }).click();
   await expect(operatorPanel.getByRole("button", { name: "Enable connection" })).toBeHidden();
   await expect(operatorPanel.getByRole("button", { name: "Discover entities" })).toBeHidden();
+  await operatorPanel.getByRole("button", { name: "Check Home Assistant services" }).click();
+  await expect(operatorPanel.getByText("light.turn_on", { exact: true })).toBeVisible();
+  await expect(operatorPanel.getByText("Advertised services.", { exact: false })).toBeVisible();
+  await expect(operatorPanel.getByRole("button", { name: "Enable connection" })).toBeHidden();
   await operatorPanel.getByRole("button", { name: "Review entity discovery" }).click();
   await operatorPanel.getByRole("button", { name: "Authorize entity discovery" }).click();
   await operatorPanel.getByRole("button", { name: "Discover entities" }).click();
@@ -239,7 +250,7 @@ test("the operator discovers and verifies an entity before giving the household 
   await operatorPanel.getByRole("button", { name: "Verify snapshot" }).click();
   await operatorPanel.getByRole("button", { name: "Verify this camera" }).click();
   await expect.poll(() => connection.camera.verified).toBe(true);
-  expect(operations).toEqual(["register", "catalogue/review", "catalogue/discover", "read-state/review", "read-state/verify",
+  expect(operations).toEqual(["register", "compatible-services", "catalogue/review", "catalogue/discover", "read-state/review", "read-state/verify",
     "enabled", "assignment", "camera/review", "camera/verify"]);
 });
 

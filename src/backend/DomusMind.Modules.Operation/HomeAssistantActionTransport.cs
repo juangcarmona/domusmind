@@ -61,15 +61,17 @@ internal sealed partial class HomeAssistantReadTransport
         if (!IsReadableEntity(entityId))
             return null;
         var domain = entityId[..entityId.IndexOf('.')];
-        return (domain, verb) switch
-        {
-            ("light" or "switch" or "fan", HomeActionVerb.TurnOn) => new(domain, "turn_on"),
-            ("light" or "switch" or "fan", HomeActionVerb.TurnOff) => new(domain, "turn_off"),
-            ("cover", HomeActionVerb.Open) => new(domain, "open_cover"),
-            ("cover", HomeActionVerb.Close) => new(domain, "close_cover"),
-            ("lock", HomeActionVerb.Lock) => new(domain, "lock"),
-            ("lock", HomeActionVerb.Unlock) => new(domain, "unlock"),
-            _ => null,
-        };
+        return ResolveDomainService(domain, verb);
     }
+
+    private static ServiceRoute? ResolveDomainService(string domain, HomeActionVerb verb) => (domain, verb) switch
+    {
+        ("light" or "switch" or "fan", HomeActionVerb.TurnOn) => new(domain, "turn_on"),
+        ("light" or "switch" or "fan", HomeActionVerb.TurnOff) => new(domain, "turn_off"),
+        ("cover", HomeActionVerb.Open) => new(domain, "open_cover"),
+        ("cover", HomeActionVerb.Close) => new(domain, "close_cover"),
+        ("lock", HomeActionVerb.Lock) => new(domain, "lock"),
+        ("lock", HomeActionVerb.Unlock) => new(domain, "unlock"),
+        _ => null,
+    };
 }

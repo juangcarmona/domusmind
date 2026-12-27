@@ -83,6 +83,7 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCamera.Command, Done>, ReviewHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeCamera.Command, VerifyHomeCamera.Response>, VerifyHomeCamera.Handler>();
+        services.AddScoped<IQueryHandler<PreviewHomeServices.Query, PreviewHomeServices.Response>, PreviewHomeServices.Handler>();
         services.AddScoped<IQueryHandler<ReadHomeCamera.List, IReadOnlyList<ReadHomeCamera.CameraModel>>, ReadHomeCamera.Handler>();
         services.AddScoped<IQueryHandler<ReadHomeCamera.Snapshot, HomeCameraImage>, ReadHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
@@ -178,6 +179,7 @@ public static class OperationModule
         DiscoverHomeCatalogue.MapEndpoint(homeOperatorGroup);
         ReviewHomeCamera.MapEndpoint(homeOperatorGroup);
         VerifyHomeCamera.MapEndpoint(homeOperatorGroup);
+        PreviewHomeServices.MapEndpoint(homeOperatorGroup);
         EnableHomeConnection.MapEndpoint(homeOperatorGroup);
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
