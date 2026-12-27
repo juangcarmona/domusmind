@@ -41,7 +41,9 @@ internal static class SetPersonalAgentAvailability
             var retired = await retirement.IsRetiredAsync(definition.Id, ct);
             if (retired is null) return CallResult<bool>.Failed(CallStatus.Unavailable);
             if (retired.Value) return CallResult<bool>.Failed(CallStatus.NotFound);
-            if (definition.Revision != command.ExpectedRevision || definition.ActiveRevision != definition.Revision
+            var superseded = await retirement.IsRevisionRetiredAsync(definition.Revision, ct);
+            if (superseded is null) return CallResult<bool>.Failed(CallStatus.Unavailable);
+            if (superseded.Value || definition.Revision != command.ExpectedRevision || definition.ActiveRevision != definition.Revision
                 || definition.ExecutionAuthorizationId is not { } authorization
                 || (command.Enabled && await queue.ReadOpenHouseholdExecutionAsync(family, ct) is null))
                 return CallResult<bool>.Failed(CallStatus.Conflict);

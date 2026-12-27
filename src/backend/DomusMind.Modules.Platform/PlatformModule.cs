@@ -171,6 +171,7 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
+        PersonalAgentChats.AddHandlers(services);
         services.AddScoped<PersonalAgentWorkAdmission>();
         services.AddScoped<PersonalAgentRetirement>();
         services.AddHostedService<PersonalAgentRetirementReconciliation>();

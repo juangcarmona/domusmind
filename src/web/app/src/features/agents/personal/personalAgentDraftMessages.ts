@@ -2,6 +2,8 @@ const messages = {
   en: {
     title: "Personal agents",
     draft: "Draft",
+    confirmed: "Confirmed",
+    openChat: "Open private chat",
     draftScope: "Prepare a definition. Drafts cannot access data, take actions or join chats.",
     childNotice: "The adults who manage your household can read your new personal agent drafts. Only you can change them.",
     acknowledge: "I understand who can read my draft.",
@@ -22,6 +24,8 @@ const messages = {
   es: {
     title: "Agentes personales",
     draft: "Borrador",
+    confirmed: "Confirmado",
+    openChat: "Abrir chat privado",
     draftScope: "Prepara una definición. Los borradores aún no tienen acceso a datos, acciones ni chats.",
     childNotice: "Los adultos que gestionan tu hogar pueden leer tus nuevos borradores de agentes personales. Solo tú puedes cambiarlos.",
     acknowledge: "Entiendo quién puede leer mi borrador.",

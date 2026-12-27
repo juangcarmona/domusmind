@@ -79,20 +79,21 @@ internal sealed class PersonalAgentWorkAdmission(
             || current.Id != definition.MemberId || definition.DisclosedChildDraft != (current.Role == "Child")
             || await access.GetFamilyIdForUserAsync(request.OwnerAccountId, ct) != request.HouseholdId
             || await retirement.IsRetiredAsync(definition.Id, ct) is not false
+            || await retirement.IsRevisionRetiredAsync(definition.Revision, ct) is not false
             || await retirement.IsExecutionRetiredAsync(request.ExecutionAuthorizationId, ct) is not false
             || await queue.ReadOpenHouseholdExecutionAsync(request.HouseholdId, ct) != request.HouseholdExecutionId)
             return null;
         return definition;
     }
 
-    private static StoredRequest? Read(string agent, string payload)
+    internal static StoredRequest? Read(string agent, string payload)
     {
         try
         {
             var parsed = JsonSerializer.Deserialize<StoredRequest>(payload, Json);
             if (parsed is null || parsed.AgentId == Guid.Empty || parsed.Revision == Guid.Empty
                 || parsed.HouseholdId == Guid.Empty || parsed.MemberId == Guid.Empty
-                || parsed.OwnerAccountId == Guid.Empty || parsed.ConversationId == Guid.Empty
+                || parsed.OwnerAccountId == Guid.Empty || parsed.ConversationId != parsed.AgentId
                 || parsed.ExecutionAuthorizationId == Guid.Empty || parsed.HouseholdExecutionId == Guid.Empty
                 || !string.Equals(agent, parsed.AgentId.ToString("D"), StringComparison.Ordinal)
                 || string.IsNullOrWhiteSpace(parsed.Text))

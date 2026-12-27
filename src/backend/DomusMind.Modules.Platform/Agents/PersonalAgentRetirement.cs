@@ -12,6 +12,7 @@ internal sealed partial class PersonalAgentRetirement(
     ILogger<PersonalAgentRetirement> logger, IRemovalLedger? ledger = null)
 {
     internal const string SourceKind = "personal-agent";
+    internal const string RevisionKind = "personal-agent-revision";
     internal const string ExecutionKind = "personal-agent-execution";
     internal const string HouseholdExecutionKind = "personal-household-execution";
 
@@ -39,6 +40,8 @@ internal sealed partial class PersonalAgentRetirement(
 
     public Task<bool?> IsRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(SourceKind, id, ct);
 
+    public Task<bool?> IsRevisionRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(RevisionKind, id, ct);
+
     public Task<bool?> IsExecutionRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(ExecutionKind, id, ct);
 
     public Task<bool?> IsHouseholdExecutionRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(HouseholdExecutionKind, id, ct);
@@ -58,6 +61,8 @@ internal sealed partial class PersonalAgentRetirement(
     }
 
     public Task<bool> RetireAsync(Guid id, CancellationToken ct) => RetireAsync(SourceKind, id, ct);
+
+    public Task<bool> RetireRevisionAsync(Guid id, CancellationToken ct) => RetireAsync(RevisionKind, id, ct);
 
     public Task<bool> RetireExecutionAsync(Guid id, CancellationToken ct) => RetireAsync(ExecutionKind, id, ct);
 

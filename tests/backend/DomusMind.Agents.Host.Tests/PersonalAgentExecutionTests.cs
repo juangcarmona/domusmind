@@ -21,11 +21,14 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         created.StatusCode.Should().Be(HttpStatusCode.Created);
         var definition = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
 
-        // Test the Core and Agents Host against a pre-admitted revision. Public activation and enrolment are separate.
-        var id = Guid.NewGuid();
+        var route = $"/api/agents/personal/{definition.Id}";
+        using var confirm = await trip.Member.PostAsJsonAsync($"{route}/confirmation", new ConfirmPersonalAgent(definition.Revision, true));
+        confirm.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        using var sent = await trip.Member.PostAsJsonAsync($"{route}/chat", new NewPersonalAgentMessage(question, Guid.NewGuid(), definition.Revision));
+        sent.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var id = (await sent.Content.ReadFromJsonAsync<PersonalAgentMessageAccepted>())!.Id;
         await using var connection = new NpgsqlConnection(trip.CoreConnection);
         await connection.OpenAsync();
-        await QueuePersonalAsync(connection, definition.Id, id, question);
 
         await trip.StartHostAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -54,6 +57,15 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
 
             await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
         }
+
+        var chat = await trip.Member.GetFromJsonAsync<PersonalAgentChatView>($"{route}/chat", timeout.Token);
+        chat!.AgentId.Should().Be(definition.Id);
+        chat.CanSend.Should().BeTrue();
+        var turn = chat.Turns.Should().ContainSingle().Subject;
+        turn.Id.Should().Be(id);
+        turn.Question.Should().Be(question);
+        turn.Status.Should().Be("completed");
+        turn.Answer.Should().NotBeNullOrWhiteSpace();
 
         trip.Model.OwlCalls.Should().Be(0);
         trip.Model.SpecialistQuestions.Should().ContainSingle().Which.Should().Be(question);
@@ -92,6 +104,9 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         using var edit = await trip.Member.PutAsJsonAsync($"/api/agents/personal-drafts/{definition.Id}",
             new SavePersonalAgentDraft("Retired", "Do not replace", definition.Revision));
         edit.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        using var hidden = await trip.Member.GetAsync($"/api/agents/personal/{definition.Id}/chat");
+        hidden.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         var id = Guid.NewGuid();
         await QueuePersonalAsync(connection, definition.Id, id, "This request must never reach the model.");
@@ -136,6 +151,14 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
                 oldId, RemovalReasons.Revoked, Retired: true), CancellationToken.None);
         }
 
+        var route = $"/api/agents/personal/{definition.Id}/chat";
+        var view = (await trip.Member.GetFromJsonAsync<PersonalAgentChatView>(route))!;
+        view.State.Should().Be(household ? "household_stopped" : "paused");
+        view.CanSend.Should().BeFalse();
+        using var refused = await trip.Member.PostAsJsonAsync(route,
+            new NewPersonalAgentMessage("Must not start after restore", Guid.NewGuid(), definition.Revision));
+        refused.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
         await trip.StartHostAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await using var status = new NpgsqlCommand("SELECT status FROM platform.work_items WHERE id = @id", connection);
@@ -145,6 +168,53 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
 
         trip.Model.OwlCalls.Should().Be(0);
         trip.Model.SpecialistQuestions.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_superseded_revision_stays_closed_after_restoring_an_old_definition()
+    {
+        await using var trip = await CoordinationTrip.StartAsync(agentsDatabase);
+        using var created = await trip.Member.PostAsJsonAsync("/api/agents/personal-drafts",
+            new SavePersonalAgentDraft("Sketchbook", "Original instructions.", null));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var definition = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        var route = $"/api/agents/personal/{definition.Id}";
+        using var approval = await trip.Member.PostAsJsonAsync($"{route}/confirmation", new ConfirmPersonalAgent(definition.Revision, true));
+        approval.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        await using var connection = new NpgsqlConnection(trip.CoreConnection);
+        await connection.OpenAsync();
+        await using (var snapshot = new NpgsqlCommand("""
+            CREATE TEMP TABLE old_personal_definition AS
+            SELECT * FROM platform.personal_agent_drafts WHERE "Id" = @definition
+            """, connection))
+        {
+            snapshot.Parameters.AddWithValue("definition", definition.Id);
+            await snapshot.ExecuteNonQueryAsync();
+        }
+
+        using var edited = await trip.Member.PutAsJsonAsync($"/api/agents/personal-drafts/{definition.Id}",
+            new SavePersonalAgentDraft("Updated sketchbook", "Risk removed from these instructions.", definition.Revision));
+        edited.StatusCode.Should().Be(HttpStatusCode.OK);
+        await using (var restore = new NpgsqlCommand("""
+            UPDATE platform.personal_agent_drafts AS live SET
+                "Revision" = old."Revision", "ActiveRevision" = old."ActiveRevision",
+                "ExecutionAuthorizationId" = old."ExecutionAuthorizationId"
+            FROM old_personal_definition AS old WHERE live."Id" = old."Id"
+            """, connection))
+            (await restore.ExecuteNonQueryAsync()).Should().Be(1);
+
+        var restored = (await trip.Member.GetFromJsonAsync<PersonalAgentChatView>($"{route}/chat"))!;
+        restored.State.Should().Be("superseded");
+        restored.CanSend.Should().BeFalse();
+        restored.CanSetAvailability.Should().BeFalse();
+        using var confirm = await trip.Member.PostAsJsonAsync($"{route}/confirmation", new ConfirmPersonalAgent(definition.Revision, true));
+        confirm.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var resume = await trip.Member.PutAsJsonAsync($"{route}/availability", new PersonalAgentAvailability(definition.Revision, true));
+        resume.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var send = await trip.Member.PostAsJsonAsync($"{route}/chat",
+            new NewPersonalAgentMessage("Instructions that were superseded must never be used", Guid.NewGuid(), definition.Revision));
+        send.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     private static async Task QueuePersonalAsync(NpgsqlConnection connection, Guid definition, Guid id, string question)
@@ -174,7 +244,7 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
             seed.Parameters.AddWithValue("id", id);
             seed.Parameters.AddWithValue("definition", definition);
             seed.Parameters.AddWithValue("kind", PersonalAgentWork.Kind);
-            seed.Parameters.AddWithValue("conversation", Guid.NewGuid());
+            seed.Parameters.AddWithValue("conversation", definition);
             seed.Parameters.AddWithValue("execution", Guid.NewGuid());
             seed.Parameters.AddWithValue("question", question);
             seed.Parameters.AddWithValue("routing", WorkRoutings.LocalOnly);

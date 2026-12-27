@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("a child acknowledges who can read their personal agent draft before creation", async ({ page }) => {
+test("a child acknowledges disclosure, confirms their personal agent and chats on mobile", async ({ page }) => {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   let drafts: object[] = [];
+  let active = false;
+  let paused = false;
+  let turns: object[] = [];
+  const privateRoute = `/api/agents/personal/${userId}`;
   await page.setViewportSize({ width: 393, height: 852 });
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "personal-draft-browser-fixture"));
   const replies: Record<string, unknown> = {
@@ -24,6 +28,34 @@ test("a child acknowledges who can read their personal agent draft before creati
       await route.fulfill({ status: 201, json: draft });
       return;
     }
+    if (path === `${privateRoute}/confirmation`) {
+      expect(route.request().postDataJSON()).toEqual({ revision: familyId, acknowledgedScope: true });
+      active = true;
+      await route.fulfill({ status: 204 });
+      return;
+    }
+    if (path === `${privateRoute}/chat` && route.request().method() === "POST") {
+      const input = route.request().postDataJSON();
+      expect(input).toMatchObject({ text: "What should I draw today?", revision: familyId });
+      expect(input.requestId).toBeTruthy();
+      turns = [{ id: userId, question: input.text, status: "completed", answer: "Draw three leaves." }];
+      await route.fulfill({ status: 202, json: { id: userId } });
+      return;
+    }
+    if (path === `${privateRoute}/chat`) {
+      await route.fulfill({ json: {
+        agentId: userId, revision: familyId, name: "Sketchbook", purpose: "Help me plan drawing practice",
+        state: active ? paused ? "paused" : "running" : "draft", canConfirm: !active,
+        canSend: active && !paused, canSetAvailability: active, disclosedToManagers: true, turns,
+      } });
+      return;
+    }
+    if (path === `${privateRoute}/availability`) {
+      expect(route.request().postDataJSON()).toEqual({ revision: familyId, enabled: false });
+      paused = true;
+      await route.fulfill({ status: 204 });
+      return;
+    }
     const body = path === "/api/agents/personal-drafts" ? { child: true, drafts } : replies[path];
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
@@ -39,6 +71,16 @@ test("a child acknowledges who can read their personal agent draft before creati
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("heading", { name: "Sketchbook" })).toBeVisible();
   await expect(page.getByText("Drafts cannot access data, take actions or join chats.")).toBeVisible();
-  await expect(page.getByRole("link", { name: /chat with sketchbook/i })).toHaveCount(0);
+  await page.getByRole("link", { name: "Open private chat" }).click();
+  await expect(page.getByRole("heading", { name: "Sketchbook" })).toBeVisible();
+  await expect(page.getByText("The adults who manage your household can read your questions and replies.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Confirm and start chatting" }).click();
+  await page.getByRole("textbox", { name: "Message your agent" }).fill("What should I draw today?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Draw three leaves.")).toBeVisible();
+  await page.getByRole("button", { name: "Pause agent" }).click();
+  await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
+  await expect(page.getByText("Draw three leaves.")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
 });

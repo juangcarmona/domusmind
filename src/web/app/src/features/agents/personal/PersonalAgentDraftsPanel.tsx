@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { type ApiError } from "../../../api/request";
 import { personalAgentDraftMessages } from "./personalAgentDraftMessages";
@@ -84,8 +85,9 @@ export function PersonalAgentDraftsPanel() {
         {data.child && <p>{copy.childNotice}</p>}
         {data.drafts.map(draft => <article key={draft.id} className="personal-agent-draft">
           <h3>{draft.name}</h3>
-          <p>{copy.draft}{draft.ownerName && ` · ${draft.ownerName}`}</p>
+          <p>{draft.confirmed ? copy.confirmed : copy.draft}{draft.ownerName && ` · ${draft.ownerName}`}</p>
           <p>{draft.purpose}</p>
+          <Link to={`/chats/personal/${draft.id}`}>{copy.openChat}</Link>
           {draft.canEdit && <>
             <button type="button" disabled={working} onClick={() => editDraft(draft)}>{copy.edit}</button>
             <button type="button" disabled={working} onClick={() => {

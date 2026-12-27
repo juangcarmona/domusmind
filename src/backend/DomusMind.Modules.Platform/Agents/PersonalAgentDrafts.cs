@@ -95,6 +95,9 @@ internal static class PersonalAgentDrafts
             if (draft.Revision != command.Input.Revision)
                 return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Conflict);
 
+            if (!await retirement.RetireRevisionAsync(draft.Revision, ct))
+                return CallResult<PersonalAgentDraftView>.Failed(CallStatus.Unavailable);
+
             draft.Name = command.Input.Name!.Trim();
             draft.Purpose = command.Input.Purpose!.Trim();
             draft.Revision = Guid.NewGuid();
@@ -170,7 +173,8 @@ internal static class PersonalAgentDrafts
             (caller.Member.Role != "Child" || input.AcknowledgedChildDisclosure);
 
         private static PersonalAgentDraftView View(PersonalAgentDraft draft, bool canEdit, string? ownerName = null) =>
-            new(draft.Id, draft.Name, draft.Purpose, draft.Revision, canEdit, ownerName);
+            new(draft.Id, draft.Name, draft.Purpose, draft.Revision, canEdit, ownerName,
+                draft.ActiveRevision == draft.Revision && draft.ExecutionAuthorizationId is not null);
 
         private CallResult<T> Refused<T>() =>
             CallResult<T>.Failed(user.UserId is null ? CallStatus.Unauthorized : CallStatus.Forbidden);
