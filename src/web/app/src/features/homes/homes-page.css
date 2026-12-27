@@ -23,3 +23,11 @@
 
 .homes-page > .chat-camera-panel { margin-block-start: var(--space-4); padding: 0; border: 0; background: transparent; }
 .homes-page .chat-camera-selection { display: grid; gap: var(--space-1); min-width: 0; }
+
+.homes-directory-link strong { overflow-wrap: anywhere; }
+.homes-overview-toolbar + p { margin-block-start: var(--space-3); }
+
+@media (max-width: 640px) {
+  .homes-page { padding: var(--space-3); }
+  .homes-breadcrumb { min-height: var(--space-7); align-items: center; }
+}
