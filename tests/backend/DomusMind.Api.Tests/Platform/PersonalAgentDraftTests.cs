@@ -6,12 +6,14 @@ using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Removals.Contracts;
 using FluentAssertions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 
@@ -171,6 +173,47 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         complete.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task An_unavailable_removal_ledger_closes_definition_reads_edits_and_claims()
+    {
+        var ledger = new MemoryLedger();
+        await using var host = await StartAsync(new Roster(), ledger);
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        await EnqueuePersonalAsync(host, draft, active: true);
+
+        ledger.Available = false;
+        using var list = await SendAsync(host, HttpMethod.Get, Route, AgentApiHost.Brian);
+        list.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        using var update = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", AgentApiHost.Brian,
+            new SavePersonalAgentDraft("Attempt", "Do not replace saved content", draft.Revision));
+        update.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        using var removal = await SendAsync(host, HttpMethod.Delete, $"{Route}/{draft.Id}?revision={draft.Revision}", AgentApiHost.Brian);
+        removal.StatusCode.Should().Be(HttpStatusCode.ServiceUnavailable);
+        (await host.ClaimAsync()).Should().BeNull();
+
+        ledger.Available = true;
+        var preserved = (await ListAsync(host, AgentApiHost.Brian)).Drafts.Should().ContainSingle().Subject;
+        preserved.Revision.Should().Be(draft.Revision);
+    }
+
+    [Fact]
+    public async Task Startup_reconciliation_purges_a_retired_definition_restored_to_core()
+    {
+        await using var host = await StartAsync(new Roster());
+        var saved = await CreateAsync(host, AgentApiHost.Brian);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var original = await db.PersonalAgentDrafts.AsNoTracking().SingleAsync(draft => draft.Id == saved.Id);
+        using var removed = await SendAsync(host, HttpMethod.Delete, $"{Route}/{saved.Id}?revision={saved.Revision}", AgentApiHost.Brian);
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        db.PersonalAgentDrafts.Add(original);
+        await db.SaveChangesAsync();
+        var reconciliation = host.Services.GetServices<IHostedService>().OfType<PersonalAgentRetirementReconciliation>().Single();
+        await reconciliation.StartAsync(CancellationToken.None);
+        (await db.PersonalAgentDrafts.AsNoTracking().AnyAsync(draft => draft.Id == saved.Id)).Should().BeFalse();
+    }
+
     private static async Task<WorkItemId> EnqueuePersonalAsync(AgentApiHost host, PersonalAgentDraftView draft, bool active)
     {
         await using var scope = host.Services.CreateAsyncScope();
@@ -189,11 +232,12 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             DateTimeOffset.UtcNow.AddMinutes(2), 1, Routing: WorkRouting.LocalOnly), CancellationToken.None);
     }
 
-    private Task<AgentApiHost> StartAsync(Roster roster, bool bff = false) => AgentApiHost.StartAsync(database,
+    private Task<AgentApiHost> StartAsync(Roster roster, MemoryLedger? ledger = null, bool bff = false) => AgentApiHost.StartAsync(database,
         settings: new() { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
     {
         services.AddSingleton<IUserFamilyAccessReader>(roster);
         services.AddSingleton<IHouseholdReader>(roster);
+        services.AddSingleton<IRemovalLedger>(ledger ?? new MemoryLedger());
         services.AddControllersWithViews().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
         services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
     }, configureApp: async app =>
@@ -205,6 +249,33 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             app.MapGet("/_test/csrf", (HttpContext http, IAntiforgery antiforgery) =>
                 Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken!));
     });
+
+    private sealed class MemoryLedger : IRemovalLedger
+    {
+        private readonly List<RemovalRecord> records = [];
+        public bool Available { get; set; } = true;
+
+        public Task<RemovalRecord> RecordAsync(NewRemoval removal, CancellationToken ct)
+        {
+            if (!Available) return Task.FromException<RemovalRecord>(new IOException("unavailable test ledger"));
+            lock (records)
+            {
+                var record = new RemovalRecord(records.Count + 1, removal.SourceKind, removal.SourceId,
+                    removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired, removal.MemberId);
+                records.Add(record);
+                return Task.FromResult(record);
+            }
+        }
+
+        public Task<IReadOnlyList<RemovalRecord>> ReadSinceAsync(long afterSequence, CancellationToken ct)
+        {
+            if (!Available) return Task.FromException<IReadOnlyList<RemovalRecord>>(new IOException("unavailable test ledger"));
+            lock (records)
+                return Task.FromResult<IReadOnlyList<RemovalRecord>>(records.Where(record => record.Sequence > afterSequence).ToArray());
+        }
+
+        public Task<IReadOnlyList<RemovalRecord>> ReadAllAsync(CancellationToken ct) => ReadSinceAsync(0, ct);
+    }
 
     private static async Task<PersonalAgentDraftView> CreateAsync(AgentApiHost host, Guid actor, bool acknowledge = false)
     {

@@ -172,6 +172,8 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
         services.AddScoped<PersonalAgentWorkAdmission>();
+        services.AddScoped<PersonalAgentRetirement>();
+        services.AddHostedService<PersonalAgentRetirementReconciliation>();
         services.AddScoped<ICommandHandler<SetHouseholdAgentAvailability.Command, CallResult<bool>>, SetHouseholdAgentAvailability.Handler>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();

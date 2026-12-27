@@ -50,6 +50,10 @@ public interface IRemovalLedger
 
     Task<IReadOnlyList<RemovalRecord>> ReadAllAsync(CancellationToken cancellationToken);
 
+    /// <summary>Every record for the given kind of source, in sequence order.</summary>
+    async Task<IReadOnlyList<RemovalRecord>> ReadKindAsync(string sourceKind, CancellationToken cancellationToken) =>
+        (await ReadAllAsync(cancellationToken)).Where(record => record.SourceKind == sourceKind).ToArray();
+
     /// <summary>Every record that names one source, in sequence order.</summary>
     async Task<IReadOnlyList<RemovalRecord>> ReadSourceAsync(string sourceKind, string sourceId, CancellationToken cancellationToken) =>
         (await ReadAllAsync(cancellationToken)).Where(r => r.SourceKind == sourceKind && r.SourceId == sourceId).ToArray();

@@ -11,7 +11,7 @@ namespace DomusMind.Modules.Platform.Agents;
 
 /// <summary>The admission boundary for personal work. Shared household-agent tools and grants cannot confer access here.</summary>
 internal sealed class PersonalAgentWorkAdmission(
-    PlatformDbContext db, IUserFamilyAccessReader access, IHouseholdReader members, WorkQueue queue)
+    PlatformDbContext db, IUserFamilyAccessReader access, IHouseholdReader members, WorkQueue queue, PersonalAgentRetirement retirement)
 {
     internal sealed record StoredRequest(Guid AgentId, Guid Revision, Guid HouseholdId, Guid MemberId, Guid OwnerAccountId,
         Guid ConversationId, string Text);
@@ -75,7 +75,8 @@ internal sealed class PersonalAgentWorkAdmission(
 
         if (await members.FindMemberByAccountAsync(request.HouseholdId, request.OwnerAccountId, ct) is not { Role: "Adult" or "Child" } current
             || current.Id != definition.MemberId || definition.DisclosedChildDraft != (current.Role == "Child")
-            || await access.GetFamilyIdForUserAsync(request.OwnerAccountId, ct) != request.HouseholdId)
+            || await access.GetFamilyIdForUserAsync(request.OwnerAccountId, ct) != request.HouseholdId
+            || await retirement.IsRetiredAsync(definition.Id, ct) is not false)
             return null;
         return definition;
     }

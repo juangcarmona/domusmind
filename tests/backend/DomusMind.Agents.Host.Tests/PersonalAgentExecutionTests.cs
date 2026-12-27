@@ -23,34 +23,7 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         var id = Guid.NewGuid();
         await using var connection = new NpgsqlConnection(trip.CoreConnection);
         await connection.OpenAsync();
-        await using (var seed = new NpgsqlCommand("""
-            WITH approved AS (
-                UPDATE platform.personal_agent_drafts SET "ActiveRevision" = "Revision"
-                WHERE "Id" = @definition RETURNING *
-            ), queued AS (
-                INSERT INTO platform.work_items
-                    (id, kind, agent, payload, status, attempts, max_attempts, deadline_at,
-                     lease_generation, idempotency_key, created_at, updated_at, root_id, requester, routing)
-                SELECT @id, @kind, "Id"::text, jsonb_build_object(
-                    'agentId', "Id", 'revision', "Revision", 'householdId', "HouseholdId",
-                    'memberId', "MemberId", 'ownerAccountId', "OwnerAccountId",
-                    'conversationId', @conversation, 'text', @question
-                ), 'queued', 0, 1, now() + interval '1 minute', 0, @id::text, now(), now(), @id,
-                    "OwnerAccountId", @routing FROM approved RETURNING id
-            )
-            INSERT INTO platform.work_budgets
-                (root_id, model_calls_limit, model_calls_used, tokens_limit, tokens_used, children_limit, children_used)
-            SELECT id, 2, 0, 5000, 0, 0, 0 FROM queued
-            """, connection))
-        {
-            seed.Parameters.AddWithValue("id", id);
-            seed.Parameters.AddWithValue("definition", definition.Id);
-            seed.Parameters.AddWithValue("kind", PersonalAgentWork.Kind);
-            seed.Parameters.AddWithValue("conversation", Guid.NewGuid());
-            seed.Parameters.AddWithValue("question", question);
-            seed.Parameters.AddWithValue("routing", WorkRoutings.LocalOnly);
-            (await seed.ExecuteNonQueryAsync()).Should().Be(1);
-        }
+        await QueuePersonalAsync(connection, definition.Id, id, question);
 
         await trip.StartHostAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -83,4 +56,85 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         trip.Model.OwlCalls.Should().Be(0);
         trip.Model.SpecialistQuestions.Should().ContainSingle().Which.Should().Be(question);
     }
+    [Fact]
+    public async Task Ledger_retirement_blocks_a_personal_definition_and_claim_brought_back_from_an_older_core_copy()
+    {
+        await using var trip = await CoordinationTrip.StartAsync(agentsDatabase);
+        using var created = await trip.Member.PostAsJsonAsync("/api/agents/personal-drafts",
+            new SavePersonalAgentDraft("Old sketchbook", "Original instructions.", null));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var definition = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+
+        await using var connection = new NpgsqlConnection(trip.CoreConnection);
+        await connection.OpenAsync();
+        await using (var snapshot = new NpgsqlCommand("""
+            CREATE TEMP TABLE old_personal_definition AS
+            SELECT * FROM platform.personal_agent_drafts WHERE "Id" = @definition
+            """, connection))
+        {
+            snapshot.Parameters.AddWithValue("definition", definition.Id);
+            await snapshot.ExecuteNonQueryAsync();
+        }
+
+        using var removed = await trip.Member.DeleteAsync($"/api/agents/personal-drafts/{definition.Id}?revision={definition.Revision}");
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await using (var restore = new NpgsqlCommand("""
+            INSERT INTO platform.personal_agent_drafts SELECT * FROM old_personal_definition
+            """, connection))
+        {
+            (await restore.ExecuteNonQueryAsync()).Should().Be(1);
+        }
+
+        var drafts = await trip.Member.GetFromJsonAsync<PersonalAgentDraftList>("/api/agents/personal-drafts");
+        drafts!.Drafts.Should().BeEmpty();
+        using var edit = await trip.Member.PutAsJsonAsync($"/api/agents/personal-drafts/{definition.Id}",
+            new SavePersonalAgentDraft("Retired", "Do not replace", definition.Revision));
+        edit.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var id = Guid.NewGuid();
+        await QueuePersonalAsync(connection, definition.Id, id, "This request must never reach the model.");
+        await trip.StartHostAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var status = new NpgsqlCommand("SELECT status FROM platform.work_items WHERE id = @id", connection);
+        status.Parameters.AddWithValue("id", id);
+        while ((string?)await status.ExecuteScalarAsync(timeout.Token) != "failed")
+            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+
+        trip.Model.OwlCalls.Should().Be(0);
+        trip.Model.SpecialistQuestions.Should().BeEmpty();
+    }
+
+    private static async Task QueuePersonalAsync(NpgsqlConnection connection, Guid definition, Guid id, string question)
+    {
+        await using (var seed = new NpgsqlCommand("""
+            WITH approved AS (
+                UPDATE platform.personal_agent_drafts SET "ActiveRevision" = "Revision"
+                WHERE "Id" = @definition RETURNING *
+            ), queued AS (
+                INSERT INTO platform.work_items
+                    (id, kind, agent, payload, status, attempts, max_attempts, deadline_at,
+                     lease_generation, idempotency_key, created_at, updated_at, root_id, requester, routing)
+                SELECT @id, @kind, "Id"::text, jsonb_build_object(
+                    'agentId', "Id", 'revision', "Revision", 'householdId', "HouseholdId",
+                    'memberId', "MemberId", 'ownerAccountId', "OwnerAccountId",
+                    'conversationId', @conversation, 'text', @question
+                ), 'queued', 0, 1, now() + interval '1 minute', 0, @id::text, now(), now(), @id,
+                    "OwnerAccountId", @routing FROM approved RETURNING id
+            )
+            INSERT INTO platform.work_budgets
+                (root_id, model_calls_limit, model_calls_used, tokens_limit, tokens_used, children_limit, children_used)
+            SELECT id, 2, 0, 5000, 0, 0, 0 FROM queued
+            """, connection))
+        {
+            seed.Parameters.AddWithValue("id", id);
+            seed.Parameters.AddWithValue("definition", definition);
+            seed.Parameters.AddWithValue("kind", PersonalAgentWork.Kind);
+            seed.Parameters.AddWithValue("conversation", Guid.NewGuid());
+            seed.Parameters.AddWithValue("question", question);
+            seed.Parameters.AddWithValue("routing", WorkRoutings.LocalOnly);
+            (await seed.ExecuteNonQueryAsync()).Should().Be(1);
+        }
+
+    }
+
 }
