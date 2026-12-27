@@ -28,6 +28,9 @@ internal sealed class AssetConfiguration : IEntityTypeConfiguration<Asset>
             x => x.HasValue ? MemberId.From(x.Value) : (MemberId?)null).HasColumnName("responsible_member_id");
         builder.Property(x => x.ResponsibleAreaId).HasConversion(x => x.HasValue ? x.Value.Value : (Guid?)null,
             x => x.HasValue ? ResponsibilityDomainId.From(x.Value) : (ResponsibilityDomainId?)null).HasColumnName("responsible_area_id");
+        builder.Property(x => x.Placement).HasColumnName("placement").HasMaxLength(300);
+        builder.Property(x => x.Quantity).HasColumnName("quantity");
+        builder.Property(x => x.Vintage).HasColumnName("vintage");
         builder.Property(x => x.IsArchived).HasColumnName("is_archived");
         builder.Property(x => x.Version).HasColumnName("version").IsConcurrencyToken();
         builder.HasAlternateKey(x => new { x.FamilyId, x.Id });

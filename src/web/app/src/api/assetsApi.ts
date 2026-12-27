@@ -1,11 +1,26 @@
 import { request } from "./request";
 
+export interface AssetLocation {
+  id: string;
+  name: string;
+  address: string | null;
+  homeId?: string | null;
+}
+
+export interface AssetStorage {
+  placement: string | null;
+  quantity: number | null;
+  vintage: number | null;
+}
+
 export interface RegisterAssetRequest {
   name: string;
   category: string;
   make?: string;
   model?: string;
   serialNumber?: string;
+  locationId?: string;
+  storage?: AssetStorage;
 }
 
 export interface HouseholdAsset {
@@ -23,6 +38,7 @@ export interface HouseholdAsset {
   locationId: string | null;
   responsibleMemberId: string | null;
   responsibleAreaId: string | null;
+  storage?: AssetStorage | null;
 }
 
 function assetPath(familyId: string) {
@@ -30,6 +46,12 @@ function assetPath(familyId: string) {
 }
 
 export const assetsApi = {
+  locations: (familyId: string, signal?: AbortSignal) =>
+    request<AssetLocation[]>(`/api/families/${familyId}/asset-locations`, { signal }),
+
+  createLocation: (familyId: string, name: string, homeId: string | null) =>
+    request<AssetLocation>(`/api/families/${familyId}/asset-locations`, { method: "POST", body: JSON.stringify({ name, homeId }) }),
+
   list: (familyId: string, signal?: AbortSignal) =>
     request<HouseholdAsset[]>(assetPath(familyId), { signal }),
 
@@ -57,6 +79,7 @@ export const assetsApi = {
         responsibleMemberId: asset.responsibleMemberId,
         responsibleAreaId: asset.responsibleAreaId,
         expectedRevision: asset.revision,
+        storage: asset.storage,
       }),
     }),
 

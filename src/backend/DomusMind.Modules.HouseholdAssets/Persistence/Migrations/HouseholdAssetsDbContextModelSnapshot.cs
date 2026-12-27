@@ -67,6 +67,15 @@ namespace DomusMind.Modules.HouseholdAssets.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("parent_asset_id");
 
+                    b.Property<string>("Placement")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("placement");
+
+                    b.Property<int?>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
                     b.Property<Guid?>("ResponsibleAreaId")
                         .HasColumnType("uuid")
                         .HasColumnName("responsible_area_id");
@@ -83,6 +92,10 @@ namespace DomusMind.Modules.HouseholdAssets.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint")
                         .HasColumnName("version");
+
+                    b.Property<int?>("Vintage")
+                        .HasColumnType("integer")
+                        .HasColumnName("vintage");
 
                     b.HasKey("Id");
 
@@ -108,6 +121,10 @@ namespace DomusMind.Modules.HouseholdAssets.Persistence.Migrations
                     b.Property<Guid>("FamilyId")
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
+
+                    b.Property<Guid?>("HomeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("home_id");
 
                     b.Property<string>("Name")
                         .IsRequired()

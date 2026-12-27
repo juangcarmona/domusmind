@@ -2,6 +2,12 @@ export default {
   familyIcon: {"label": "Icono de la familia", "hint": "Elige una imagen PNG, JPEG o WebP de hasta 8 MB. Se verá en el encabezado y en la pestaña del navegador.", "reset": "Usar iniciales", "invalid": "No se pudo leer la imagen. Prueba con otro archivo."},
   "homes": {
     "directory": {
+      "openHome": "Abrir casa",
+      "openNamed": "Abrir {{home}}",
+      "inventory": "Inventario",
+      "inventoryNamed": "Inventario de {{home}}",
+      "roomCount_one": "{{count}} habitación",
+      "roomCount_other": "{{count}} habitaciones",
       "settings": "Conexiones del hogar",
       "settingsDescription": "Configura aquí las conexiones de Home Assistant. Para ver una casa y gestionar su acceso, abre",
       "navigation": "Navegación de casas",

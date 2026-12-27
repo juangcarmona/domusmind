@@ -148,6 +148,7 @@ public static class OperationModule
         });
         services.TryAddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<IHomeReadingAdapter>() as IHomeActionAdapter ?? new UnreachableHomeAssistant());
         services.AddOptions<HomeActionOptions>();
+        services.TryAddScoped<IAssignedHomeReader, AssignedHomeReader>();
         services.TryAddScoped<IHomeConversations, HomeConversations>();
         services.TryAddScoped<IHomeActions, HomeActions>();
         return services;

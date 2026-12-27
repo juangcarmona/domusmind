@@ -39,9 +39,10 @@ internal sealed class GetAssetLocationsQueryHandler(HouseholdAssetsDbContext db,
     public async Task<IReadOnlyList<AssetLocationResponse>> Handle(GetAssetLocationsQuery query, CancellationToken cancellationToken)
     {
         await AssetAccess.Authorize(authorization, query.RequestedByUserId, query.FamilyId, cancellationToken);
-        var locations = await db.Set<AssetLocation>().AsNoTracking().Where(x => x.FamilyId == FamilyId.From(query.FamilyId))
-            .OrderBy(x => x.Name).ThenBy(x => x.Id).ToListAsync(cancellationToken);
-        return locations.Select(x => new AssetLocationResponse(x.Id.Value, x.FamilyId.Value, x.Name, x.Address)).ToArray();
+        return await db.Set<AssetLocation>().AsNoTracking().Where(x => x.FamilyId == FamilyId.From(query.FamilyId))
+            .OrderBy(x => x.Name).ThenBy(x => x.Id)
+            .Select(x => new AssetLocationResponse(x.Id.Value, x.FamilyId.Value, x.Name, x.Address, x.HomeId))
+            .ToArrayAsync(cancellationToken);
     }
 }
 

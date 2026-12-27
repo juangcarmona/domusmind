@@ -109,15 +109,15 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   });
 
   await page.goto("/homes");
-  await expect(page.getByRole("link", { name: /Main home.*Household access closed/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Second home.*Connection unavailable/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Main home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Second home" })).toBeVisible();
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.getByRole("link", { name: /Second home.*Connection unavailable/ }).click();
+  await page.getByRole("link", { name: "Open Second home" }).click();
   await expect(page).toHaveURL(new RegExp(`/homes/${otherId}$`));
   await expect(page.getByRole("heading", { name: "Second home", level: 1 })).toBeVisible();
   await expect(page.getByText("Home Assistant connection is ready", { exact: false })).toBeVisible();
   await page.getByRole("navigation", { name: "Homes navigation" }).getByRole("link", { name: "Homes" }).click();
-  await page.getByRole("link", { name: /Main home.*Household access closed/ }).click();
+  await page.getByRole("link", { name: "Open Main home" }).click();
   await page.getByRole("link", { name: "Manage home" }).click();
   await expect(page.getByRole("heading", { name: "Main home", level: 1 })).toBeVisible();
   const main = page.getByRole("article", { name: "Main home" });

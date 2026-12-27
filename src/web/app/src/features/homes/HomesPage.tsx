@@ -52,13 +52,22 @@ function HomesDirectory({ familyId, homeId, manage }: { familyId: string; homeId
 
 function HomeList({ homes }: { homes: HomeDirectoryEntry[] }) {
   const { t } = useTranslation("settings");
-  return homes.length ? <ul className="homes-directory">
+  return homes.length ? <ul className="home-cards">
     {homes.map(home => <li key={home.id}>
-      <Link className="homes-directory-link" to={`/homes/${home.id}`}>
-        <strong>{home.name}</strong>
-        <span>{t(`homes.directory.status.${home.status}`)}</span>
-        <span aria-hidden="true">›</span>
-      </Link>
+      <article className="home-card">
+        <h2><Link to={`/homes/${home.id}`}>{home.name}</Link></h2>
+        <p>{t(`homes.directory.status.${home.status}`)}
+          {home.rooms.length > 0 && <> · {t("homes.directory.roomCount", { count: home.rooms.length })}</>}
+        </p>
+        <div className="home-card-links">
+          <Link to={`/homes/${home.id}`} aria-label={t("homes.directory.openNamed", { home: home.name })}>
+            {t("homes.directory.openHome")} <span aria-hidden="true">›</span>
+          </Link>
+          <Link to={`/assets?home=${home.id}`} aria-label={t("homes.directory.inventoryNamed", { home: home.name })}>
+            {t("homes.directory.inventory")}
+          </Link>
+        </div>
+      </article>
     </li>)}
   </ul> : <p>{t("homes.empty")}</p>;
 }
@@ -68,6 +77,7 @@ function HomeOverview({ home, familyId, canManage }: { home: HomeDirectoryEntry;
   return <>
     <div className="homes-overview-toolbar">
       <p>{t(`homes.directory.status.${home.status}`)}</p>
+      <Link to={`/assets?home=${home.id}`}>{t("homes.directory.inventory")}</Link>
       {canManage && <Link className="c-button c-button--ghost" to={`/homes/${home.id}/manage`}>{t("homes.directory.manage")}</Link>}
     </div>
     {home.status === "disconnected" || home.status === "setup" ? <p>{t("homes.directory.pending")}</p>

@@ -15,6 +15,7 @@ internal sealed class AssetLocationConfiguration : IEntityTypeConfiguration<Asse
         builder.Property(x => x.FamilyId).HasConversion(x => x.Value, x => FamilyId.From(x)).HasColumnName("family_id");
         builder.Property(x => x.Name).HasColumnName("name").IsRequired();
         builder.Property(x => x.Address).HasColumnName("address");
+        builder.Property(x => x.HomeId).HasColumnName("home_id");
         builder.HasAlternateKey(x => new { x.FamilyId, x.Id });
         builder.Ignore(x => x.DomainEvents);
         builder.Ignore(x => x.AggregateId);
