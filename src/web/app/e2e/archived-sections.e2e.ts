@@ -198,6 +198,12 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     expect(entry!.width).toBeLessThanOrEqual(928);
     expect(Math.abs((entry!.x + entry!.width / 2) - (pane!.x + pane!.width / 2))).toBeLessThan(12);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await testInfo.attach(`private-chats-${width}.png`, { body: await page.screenshot(), contentType: "image/png" });
+    if (width === 1440) {
+      const desktopAxe = await new AxeBuilder({ page }).include(".chats-agent-request")
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      expect(desktopAxe.violations).toEqual([]);
+    }
   }
   await page.setViewportSize({ width: 1440, height: 960 });
 
