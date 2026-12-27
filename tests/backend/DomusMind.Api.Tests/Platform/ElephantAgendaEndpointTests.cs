@@ -33,7 +33,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
 
         claim.AllowedTools.Should().Equal(ToolNames.ReadAgenda);
         claim.Item.Agent.Should().Be("elephant");
-        var response = await ReadAsync(host, claim, new AgendaReadToolRequest("today"));
+        var response = await ReadAsync(host, claim, "today");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         var result = (await response.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
@@ -46,22 +46,28 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     public async Task Unauthorized_callers_and_out_of_contract_selectors_cannot_read_the_agenda()
     {
         await using var host = await StartAsync();
-        (await host.Client.PostAsJsonAsync(Path, new AgendaReadToolRequest("today"))).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await host.Client.GetAsync(Path + "?day=today")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Carol,
             new { text = "Read the Agenda", agent = "elephant" }))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
         var owl = await ClaimAsync(host, "owl");
-        (await ReadAsync(host, owl, new AgendaReadToolRequest("today"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await ReadAsync(host, owl, "today")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var elephant = await ClaimAsync(host, "elephant");
-        (await ReadAsync(host, elephant, new { day = "today", familyId = AgentApiHost.OtherHousehold })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await ReadAsync(host, elephant, new AgendaReadToolRequest("next Friday"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Get,
+            $"{Path}?day=today&familyId={AgentApiHost.OtherHousehold}", elephant.WorkToken)))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Get, Path + "?day=today&day=tomorrow", elephant.WorkToken)))
+            .StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, Path + "?day=today", AgentApiHost.Alice)))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ReadAsync(host, elephant, "next Friday")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        var relative = await ReadAsync(host, elephant, new AgendaReadToolRequest("today"));
+        var relative = await ReadAsync(host, elephant, "today");
         relative.StatusCode.Should().Be(HttpStatusCode.OK);
         (await relative.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!.Day.Should().BeNull("the fixture has no household time zone");
         (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"/api/agent-requests/{elephant.Item.Id}/cancel", AgentApiHost.Alice)))
             .StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await ReadAsync(host, elephant, new AgendaReadToolRequest("2027-01-18"))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await ReadAsync(host, elephant, "2027-01-18")).StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     private Task<AgentApiHost> StartAsync(string? timeZone = null) => AgentApiHost.StartAsync(database,
@@ -110,6 +116,6 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         return (await host.ClaimAsync())!;
     }
 
-    private static Task<HttpResponseMessage> ReadAsync(AgentApiHost host, ClaimWorkResponse claim, object request) =>
-        host.Client.SendAsync(host.WithBearer(HttpMethod.Post, Path, claim.WorkToken, request));
+    private static Task<HttpResponseMessage> ReadAsync(AgentApiHost host, ClaimWorkResponse claim, string day) =>
+        host.Client.SendAsync(host.WithBearer(HttpMethod.Get, $"{Path}?day={Uri.EscapeDataString(day)}", claim.WorkToken));
 }

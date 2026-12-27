@@ -92,7 +92,7 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
 
     public Task<ToolCall<AgendaReadToolResponse>> ReadAgendaAsync(string workToken, string day, CancellationToken cancellationToken) =>
         ToolAsync<AgendaReadToolResponse>(
-            HttpMethod.Post, "api/agent/agenda/read", workToken, JsonContent.Create(new AgendaReadToolRequest(day)), cancellationToken);
+            HttpMethod.Get, $"api/agent/agenda/read?day={Uri.EscapeDataString(day)}", workToken, null, cancellationToken);
 
     public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, string room, string kind, string? home, CancellationToken cancellationToken) =>
         ToolAsync<HomeReadToolResponse>(

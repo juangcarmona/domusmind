@@ -13,9 +13,9 @@ namespace DomusMind.Api.Controllers;
 [Route("api/agent/agenda")]
 public sealed class AgentAgendaController(IAgentAuthority authority, IWorkLeases leases, IQueryDispatcher queries) : ControllerBase
 {
-    [HttpPost("read")]
+    [HttpGet("read")]
     [ProducesResponseType<AgendaReadToolResponse>(StatusCodes.Status200OK)]
-    public async Task<IActionResult> Read(AgendaReadToolRequest body, CancellationToken ct)
+    public async Task<IActionResult> Read([FromQuery] string day, CancellationToken ct)
     {
         var subject = AgentWorkAccess.SubjectOf(User);
         var derived = await authority.DeriveAsync(subject, ct);
@@ -26,11 +26,12 @@ public sealed class AgentAgendaController(IAgentAuthority authority, IWorkLeases
         if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, ct))
             return Conflict();
 
-        if (body.Day is not ("today" or "tomorrow") &&
-            !DateOnly.TryParseExact(body.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        if (Request.Query.Count != 1 || Request.Query["day"].Count != 1 ||
+            (day is not ("today" or "tomorrow") &&
+             !DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)))
             return BadRequest();
 
-        var answer = await PlatformModule.ReadAgendaForAgentAsync(queries, principal, body.Day, ct);
+        var answer = await PlatformModule.ReadAgendaForAgentAsync(queries, principal, day, ct);
         var current = await authority.DeriveAsync(subject, ct);
         if (current.Principal is not { } live)
             return Refused(current.Refusal);

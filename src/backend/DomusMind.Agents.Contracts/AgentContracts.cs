@@ -68,10 +68,6 @@ public sealed record KnowledgePassage(string OwningModule, string SourceId, stri
 /// <summary>The answer of the Knowledge agent search. <paramref name="MeaningAvailable"/> is false when the meaning search could not run.</summary>
 public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);
 
-/// <summary>One ISO household civil day or the selectors today/tomorrow. No member, household or personal calendar selector.</summary>
-[System.Text.Json.Serialization.JsonUnmappedMemberHandling(System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow)]
-public sealed record AgendaReadToolRequest(string Day);
-
 /// <summary>A scheduled shared Calendar Plan from the requester's household.</summary>
 public sealed record AgendaPlanToolItem(Guid PlanId, string Title, DateOnly Date, TimeOnly? Time, DateOnly? EndDate, TimeOnly? EndTime);
 

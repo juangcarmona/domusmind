@@ -72,11 +72,11 @@ public sealed class ToolSetTests
         var answer = await tools.InvokeAsync(ToolNames.ReadAgenda, ("day", "today"));
 
         var call = core.Calls.Should().ContainSingle().Subject;
+        call.Method.Should().Be(HttpMethod.Get);
         call.Path.Should().Be("/api/agent/agenda/read");
+        call.Query.Should().Be("?day=today");
         call.Bearer.Should().Be(ToolFixture.WorkToken);
-        using var body = JsonDocument.Parse(call.Body);
-        body.RootElement.EnumerateObject().Select(property => property.Name).Should().Equal("day");
-        body.RootElement.GetProperty("day").GetString().Should().Be("today");
+        call.Body.Should().BeEmpty();
         answer.Should().Contain(planId).And.Contain("Shared appointment").And.Contain("2027-01-18");
     }
 
