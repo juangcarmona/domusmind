@@ -65,6 +65,7 @@ export function AgentsPage() {
               </div>
             </header>
             <div className="agent-detail-body">
+              <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected.id)} />
               <section>
                 <h3>{t("capabilities")}</h3>
                 <ul>{selected.tools.map(tool => <li key={tool}>{t(`tools.${tool}`, { defaultValue: tool })}</li>)}</ul>
@@ -73,7 +74,6 @@ export function AgentsPage() {
                 <h3>{t("delegates")}</h3>
                 {selected.delegates.map(id => <Link key={id} to={`/agents/${encodeURIComponent(id)}`}>{name(id)}</Link>)}
               </section>}
-              <AgentSkillProposals key={selected.id} skill={selected.id} />
             </div>
           </article> : agentId ? <section className="agent-detail agent-directory-empty">
             <h2>{t("agentUnavailable")}</h2><Link to="/agents">{t("familyAgents")}</Link>

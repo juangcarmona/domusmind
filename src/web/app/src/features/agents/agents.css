@@ -152,6 +152,8 @@
   padding-block-start: 1rem;
 }
 
+.agent-skill-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
+
 .agent-skills summary { cursor: pointer; font-weight: 600; }
 
 .agent-skill-form, .agent-skill-form label {
