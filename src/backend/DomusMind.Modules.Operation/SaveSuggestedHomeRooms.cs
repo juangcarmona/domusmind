@@ -29,7 +29,7 @@ internal static class SaveSuggestedHomeRooms
             if (command.ExpectedRevision is not >= 0 || command.Fingerprint is not { Length: 64 })
                 throw new OperationException(OperationCodes.HomeEntityChangeInvalid);
             var preview = await suggestions.ReadAsync(command.FamilyId, command.UserId, command.ConnectionId,
-                command.ExpectedRevision.Value, ct);
+                command.ExpectedRevision.Value, includeDisplayLabels: false, ct);
             if (!preview.Available)
                 throw new OperationException(OperationCodes.HomeAreaSuggestionsUnavailable);
             if (!string.Equals(preview.Fingerprint, command.Fingerprint, StringComparison.Ordinal))

@@ -56,10 +56,10 @@ export function HomeAreaSuggestions({ familyId, homeId, revision, eligible, maxi
       {confirming ? <>
         <p>{t("homes.batch.confirmRoomSave", { count: savable.length })}</p>
         <ul aria-label={t("homes.batch.roomSaveRooms")}>
-          {[...saveRooms].sort(([left], [right]) => left.localeCompare(right)).map(([area, ids]) =>
+          {[...saveRooms].sort(([left], [right]) => left.localeCompare(right)).map(([area, entries]) =>
             <li key={area}><details>
-              <summary>{t("homes.batch.roomSaveSummary", { area, count: ids.length })}</summary>
-              <ul className="home-room-save-entities">{ids.map(id => <li key={id}>{id}</li>)}</ul>
+              <summary>{t("homes.batch.roomSaveSummary", { area, count: entries.length })}</summary>
+              <ul className="home-room-save-entities">{entries.map(entry => <AreaEntity key={entry.entityId} entry={entry} />)}</ul>
             </details></li>)}
         </ul>
         <div className="homes-actions">
@@ -71,20 +71,35 @@ export function HomeAreaSuggestions({ familyId, homeId, revision, eligible, maxi
       </button>}
     </div>}
     {current?.available && (rooms.size ? <ul>
-      {[...rooms].sort(([left], [right]) => left.localeCompare(right)).map(([area, ids]) => <li key={area}>
-        <button type="button" className="c-button c-button--ghost" disabled={busy || ids.length > maximumBatchSize}
-          onClick={() => onChoose(area, ids)}>{t("homes.batch.useArea", { area, count: ids.length })}</button>
+      {[...rooms].sort(([left], [right]) => left.localeCompare(right)).map(([area, entries]) => <li key={area}>
+        <button type="button" className="c-button c-button--ghost" disabled={busy || entries.length > maximumBatchSize}
+          onClick={() => onChoose(area, entries.map(entry => entry.entityId))}>{t("homes.batch.useArea", { area, count: entries.length })}</button>
+        {!confirming && entries.some(entry => entry.display) && <details>
+          <summary>{t("homes.batch.showRegistryNames")}</summary>
+          <ul className="home-room-save-entities">{entries.map(entry => <AreaEntity key={entry.entityId} entry={entry} />)}</ul>
+        </details>}
       </li>)}
     </ul> : <p role="status">{t("homes.batch.noAreaSuggestions")}</p>)}
   </section>;
 }
 
-function groupByRoom(assignments: HomeAreaPreview["assignments"]): Map<string, string[]> {
-  const rooms = new Map<string, string[]>();
-  for (const { entityId, area } of assignments) {
-    const ids = rooms.get(area);
-    if (ids) ids.push(entityId);
-    else rooms.set(area, [entityId]);
+type AreaAssignment = HomeAreaPreview["assignments"][number];
+
+function AreaEntity({ entry }: { entry: AreaAssignment }) {
+  const { t } = useTranslation("settings");
+  const names = [entry.display?.deviceName, entry.display?.entityName].filter((value): value is string => !!value);
+  return <li>
+    {names.length > 0 && <span title={t("homes.batch.registryNameSource")}>{[...new Set(names)].join(" · ")} </span>}
+    <code>{entry.entityId}</code>
+  </li>;
+}
+
+function groupByRoom(assignments: AreaAssignment[]): Map<string, AreaAssignment[]> {
+  const rooms = new Map<string, AreaAssignment[]>();
+  for (const assignment of assignments) {
+    const entries = rooms.get(assignment.area);
+    if (entries) entries.push(assignment);
+    else rooms.set(assignment.area, [assignment]);
   }
   return rooms;
 }

@@ -1,6 +1,8 @@
 export default {
   "homes": {
     "batch": {
+      "showRegistryNames": "Ver nombres de Home Assistant",
+      "registryNameSource": "Nombre del registro de Home Assistant",
       "saveSuggestedRooms": "Guardar habitaciones sugeridas",
       "confirmRoomSave_one": "Se asignará una habitación a {{count}} dispositivo. Para usarlo seguirá faltando el tipo.",
       "confirmRoomSave_other": "Se asignará una habitación a {{count}} dispositivos. Para usarlos seguirá faltando el tipo.",
@@ -78,6 +80,7 @@ export default {
       "cameraHint": "Para verificar una cámara, la casa debe estar abierta con el consentimiento vigente y la cámara clasificada y sin restricciones.",
       "cameraProbe": "Cámara que quieres verificar",
       "actions": {
+        "reviewAreaLabels": { "label": "Revisar nombres de Home Assistant", "confirm": "Autorizar los nombres en la vista previa para responsables" },
         "reviewAreas": { "label": "Revisar el acceso a habitaciones", "confirm": "Autorizar consulta de habitaciones" },
         "reviewCamera": { "label": "Revisar el acceso a imágenes", "confirm": "Autorizar imágenes de cámara" },
         "verifyCamera": { "label": "Verificar imagen", "confirm": "Verificar esta cámara" },

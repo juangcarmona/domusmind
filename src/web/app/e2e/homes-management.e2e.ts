@@ -43,7 +43,8 @@ test("a household manager opens, classifies, restricts and closes one home", asy
       await route.fulfill({ json: { revision, available: true, assignments: [
         { entityId: "sensor.west_one", area: "West room" }, { entityId: "sensor.west_two", area: "West room" },
         { entityId: "sensor.retired", area: "West room" },
-        { entityId: "sensor.east", area: "East room", canSaveRoom: roomSaves === 0 },
+        { entityId: "sensor.east", area: "East room", canSaveRoom: roomSaves === 0,
+          display: { entityName: "Temperature", deviceName: "East radiator sensor" } },
       ], unmatched: [], fingerprint: roomSaves === 0 ? fingerprint : null } });
       return;
     }
@@ -138,7 +139,11 @@ test("a household manager opens, classifies, restricts and closes one home", asy
 
   await batch.getByRole("button", { name: "Find rooms in Home Assistant" }).click();
   await batch.getByRole("button", { name: "Save suggested rooms" }).click();
-  await expect(batch.getByRole("list", { name: "Rooms to save" })).toContainText("East room");
+  const review = batch.getByRole("list", { name: "Rooms to save" });
+  await expect(review).toContainText("East room");
+  await review.getByText("East room · 1 device", { exact: true }).click();
+  await expect(review.getByText("East radiator sensor · Temperature", { exact: true })).toBeVisible();
+  await expect(review.getByText("sensor.east", { exact: true })).toBeVisible();
   expect(roomSaves).toBe(0);
   await batch.getByRole("button", { name: "Confirm room assignments" }).click();
   await expect.poll(() => roomSaves).toBe(1);

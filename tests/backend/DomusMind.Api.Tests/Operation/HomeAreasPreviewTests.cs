@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Contracts;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -37,10 +39,40 @@ public sealed class HomeAreasPreviewTests
 
         var result = HomeAssistantReadTransport.ReadAreaAssignments(areas.RootElement, devices.RootElement, entities.RootElement, candidates);
 
-        result.Should().BeEquivalentTo(new Dictionary<string, string>
+        result.Should().BeEquivalentTo(new Dictionary<string, HomeAreaRegistryEntry>
         {
-            ["sensor.explicit"] = "Study", ["sensor.device"] = "Hall", ["sensor.inherited"] = "Hall",
+            ["sensor.explicit"] = new("Study"), ["sensor.device"] = new("Hall"), ["sensor.inherited"] = new("Hall"),
         });
+    }
+
+    [Fact]
+    public void Reads_only_bounded_registry_display_names_and_prefers_user_names()
+    {
+        using var areas = JsonDocument.Parse("""[{"area_id":"study","name":"Study"}]""");
+        using var devices = JsonDocument.Parse("""
+            [{"id":"parent","area_id":"study","name":"Device original","name_by_user":"My device","serial_number":"hidden"},
+             {"id":"child","parent_device_id":"parent"},
+             {"id":"invalid","area_id":"study","name":"Device fallback","name_by_user":"Control\u202e"}]
+            """);
+        using var entities = JsonDocument.Parse("""
+            [{"entity_id":"sensor.explicit","device_id":"parent","original_name":"Entity original","name":"My entity","unique_id":"hidden"},
+             {"entity_id":"sensor.child","device_id":"child","original_name":"Child sensor"},
+             {"entity_id":"sensor.invalid","device_id":"invalid","name":"Control\u202e"},
+             {"entity_id":"sensor.unselected","device_id":"parent","name":"Unselected entity"}]
+            """);
+        var candidates = new HashSet<string> { "sensor.explicit", "sensor.child", "sensor.invalid" };
+
+        var labelled = HomeAssistantReadTransport.ReadAreaAssignments(
+            areas.RootElement, devices.RootElement, entities.RootElement, candidates, includeLabels: true);
+        labelled.Should().BeEquivalentTo(new Dictionary<string, HomeAreaRegistryEntry>
+        {
+            ["sensor.explicit"] = new("Study", new("My entity", "My device")),
+            ["sensor.child"] = new("Study", new("Child sensor", null)),
+            ["sensor.invalid"] = new("Study", new(null, "Device fallback")),
+        });
+        var unlabelled = HomeAssistantReadTransport.ReadAreaAssignments(
+            areas.RootElement, devices.RootElement, entities.RootElement, candidates);
+        unlabelled.Values.Should().OnlyContain(entry => entry.Display == null);
     }
 
     [Fact]
@@ -61,6 +93,7 @@ public sealed class HomeAreasPreviewTests
             await using var host = await NodeEndpointHost.StartAsync(configure: services =>
             {
                 services.AddSingleton<ICurrentUser>(user);
+                services.AddSingleton<IClaimsTransformation>(new OperatorClaims(user));
                 services.AddSingleton<IHomeMembers>(members);
                 services.AddSingleton<IHomeAreaPreviewAdapter>(adapter);
                 services.Configure<HomeAssistantReadOptions>(options => options.Connections[home.Id.ToString("D")] =
@@ -96,9 +129,23 @@ public sealed class HomeAreasPreviewTests
             preview!.Assignments.Should().ContainSingle().Which.Should().Be(new PreviewHomeAreas.Assignment("sensor.new", "Study", true));
             preview.Unmatched.Should().ContainSingle().Which.Should().Be("sensor.unknown");
             adapter.Candidates.Should().BeEquivalentTo("sensor.new", "sensor.unknown");
+            adapter.LabelsRequested.Should().BeFalse();
+            var labelsRoute = $"/api/operation/homes/{home.Id}/areas/labels/review";
+            (await client.PutAsJsonAsync(labelsRoute, new { observedDefinitionHash = ReviewHomeAreas.LabelsDefinition, expectedRevision = home.Revision }))
+                .StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
+            user.IsOperator = true;
+            (await client.PutAsJsonAsync(labelsRoute, new { observedDefinitionHash = ReviewHomeAreas.Definition, expectedRevision = home.Revision }))
+                .StatusCode.Should().Be(HttpStatusCode.Conflict);
+            (await client.PutAsJsonAsync(labelsRoute, new { observedDefinitionHash = ReviewHomeAreas.LabelsDefinition, expectedRevision = home.Revision }))
+                .StatusCode.Should().Be(HttpStatusCode.NoContent);
+            var withLabels = await client.GetFromJsonAsync<PreviewHomeAreas.Response>($"{route}?expectedRevision={home.Revision + 2}");
+            withLabels!.Assignments.Should().ContainSingle().Which.Display.Should().Be(new HomeAreaLabels("Room sensor", "My device"));
+            adapter.LabelsRequested.Should().BeTrue();
+
+            user.IsOperator = false;
             adapter.RevokeDuringRead = true;
-            (await client.GetAsync($"{route}?expectedRevision={home.Revision}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await client.GetAsync($"{route}?expectedRevision={home.Revision + 2}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         }
         finally
         {
@@ -184,9 +231,21 @@ public sealed class HomeAreasPreviewTests
     private sealed class SignedInUser(Guid userId) : ICurrentUser
     {
         public Guid? UserId { get; set; } = userId;
+        public bool IsOperator { get; set; }
         public string? Email => null;
         public bool IsAuthenticated => true;
         public IReadOnlyCollection<string> Roles => [];
+    }
+
+    private sealed class OperatorClaims(SignedInUser user) : IClaimsTransformation
+    {
+        public Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
+        {
+            if (user.IsOperator && principal.Identity is ClaimsIdentity { IsAuthenticated: true } identity &&
+                !principal.IsInRole(OperationPolicies.OperatorRole))
+                identity.AddClaim(new Claim(identity.RoleClaimType, OperationPolicies.OperatorRole));
+            return Task.FromResult(principal);
+        }
     }
 
     private sealed class RevocableMembers : IHomeMembers
@@ -204,21 +263,29 @@ public sealed class HomeAreasPreviewTests
         public string NewArea { get; set; } = "Study";
         public int Requests { get; private set; }
         public IReadOnlySet<string>? Candidates { get; private set; }
-        public Task<IReadOnlyDictionary<string, string>> ListAreaAssignmentsAsync(Guid connectionId, IReadOnlySet<string> candidateIds,
-            CancellationToken cancellationToken)
+        public bool LabelsRequested { get; private set; }
+
+        public Task<IReadOnlyDictionary<string, HomeAreaRegistryEntry>> ListAreaAssignmentsAsync(Guid connectionId, IReadOnlySet<string> candidateIds,
+            bool includeLabels, CancellationToken cancellationToken)
         {
             Requests++;
             Candidates = candidateIds;
+            LabelsRequested = includeLabels;
             if (RevokeDuringRead)
                 members.Revoked = true;
-            var result = new Dictionary<string, string> { ["sensor.new"] = NewArea, ["sensor.restricted"] = "Do not show" };
+            // Deliberately return display metadata even when the caller did not request it.
+            var result = new Dictionary<string, HomeAreaRegistryEntry>
+            {
+                ["sensor.new"] = new(NewArea, new("Room sensor", "My device")),
+                ["sensor.restricted"] = new("Do not show"),
+            };
             if (IncludeOtherMappings)
             {
-                result["sensor.manual"] = "Another room";
-                result["sensor.absent"] = "Absent room";
-                result["camera.front"] = "Front";
+                result["sensor.manual"] = new("Another room");
+                result["sensor.absent"] = new("Absent room");
+                result["camera.front"] = new("Front");
             }
-            return Task.FromResult<IReadOnlyDictionary<string, string>>(result);
+            return Task.FromResult<IReadOnlyDictionary<string, HomeAreaRegistryEntry>>(result);
         }
     }
 }

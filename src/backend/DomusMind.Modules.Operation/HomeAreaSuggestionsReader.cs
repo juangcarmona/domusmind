@@ -11,7 +11,7 @@ internal sealed class HomeAreaSuggestionsReader(OperationDbContext db, IHomeMemb
     HomeAssistantReadTransport transport, IHomeAreaPreviewAdapter areas)
 {
     internal async Task<PreviewHomeAreas.Response> ReadAsync(
-        Guid familyId, Guid userId, Guid connectionId, long expectedRevision, CancellationToken ct)
+        Guid familyId, Guid userId, Guid connectionId, long expectedRevision, bool includeDisplayLabels, CancellationToken ct)
     {
         await EnsureManagerAsync(familyId, userId, ct);
         var home = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Operations).Include(x => x.Entities)
@@ -20,8 +20,7 @@ internal sealed class HomeAreaSuggestionsReader(OperationDbContext db, IHomeMemb
         HomeEntityChanges.EnsureRevision(home, expectedRevision);
         if (!home.Configured || !home.Enabled || !transport.IsConfigured(home.Id))
             throw new OperationException(OperationCodes.HomeConfigurationMissing);
-        if (!home.Operations.Any(x => x is { Key: ReviewHomeAreas.Operation, Authorized: true,
-            ObservedDefinitionHash: ReviewHomeAreas.Definition, ReviewedDefinitionHash: ReviewHomeAreas.Definition }))
+        if (!ReviewHomeAreas.Reviewed(home, ReviewHomeAreas.Operation, ReviewHomeAreas.Definition))
             throw new OperationException(OperationCodes.ReviewDoesNotMatchDefinition);
 
         var candidates = home.Entities.Where(x => x.Present && !x.Restricted && !x.Classified)
@@ -29,8 +28,10 @@ internal sealed class HomeAreaSuggestionsReader(OperationDbContext db, IHomeMemb
         if (candidates.Count == 0)
             return new(home.Revision, true, [], [], null);
 
-        IReadOnlyDictionary<string, string>? suggestions;
-        try { suggestions = await areas.ListAreaAssignmentsAsync(home.Id, candidates.Keys.ToHashSet(StringComparer.Ordinal), ct); }
+        var labelsReviewed = includeDisplayLabels &&
+            ReviewHomeAreas.Reviewed(home, ReviewHomeAreas.LabelsOperation, ReviewHomeAreas.LabelsDefinition);
+        IReadOnlyDictionary<string, HomeAreaRegistryEntry>? suggestions;
+        try { suggestions = await areas.ListAreaAssignmentsAsync(home.Id, candidates.Keys.ToHashSet(StringComparer.Ordinal), labelsReviewed, ct); }
         catch (HttpRequestException) { suggestions = null; }
 
         await EnsureManagerAsync(familyId, userId, ct);
@@ -44,9 +45,11 @@ internal sealed class HomeAreaSuggestionsReader(OperationDbContext db, IHomeMemb
 
         var ids = candidates.Keys.Order(StringComparer.Ordinal).ToArray();
         var assignments = ids.Where(suggestions.ContainsKey)
-            .Select(id => new PreviewHomeAreas.Assignment(id, suggestions[id], candidates[id].CanSaveSuggestedRoom))
+            .Select(id => new PreviewHomeAreas.Assignment(id, suggestions[id].Area, candidates[id].CanSaveSuggestedRoom,
+                labelsReviewed && !candidates[id].IsSecurity ? suggestions[id].Display : null))
             .ToArray();
-        var savable = assignments.Where(assignment => assignment.CanSaveRoom).ToArray();
+        var savable = assignments.Where(assignment => assignment.CanSaveRoom)
+            .Select(assignment => new { assignment.EntityId, assignment.Area }).ToArray();
         // An optimistic snapshot of the manager's preview, not a permission grant.
         var fingerprint = savable.Length == 0 ? null : Convert.ToHexStringLower(SHA256.HashData(
             JsonSerializer.SerializeToUtf8Bytes(new { home.Id, home.Revision, Rooms = savable })));

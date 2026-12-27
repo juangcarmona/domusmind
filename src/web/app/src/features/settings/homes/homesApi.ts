@@ -26,7 +26,12 @@ export type HomeConnection = {
 export type HomeAreaPreview = {
   revision: number;
   available: boolean;
-  assignments: { entityId: string; area: string; canSaveRoom?: boolean }[];
+  assignments: {
+    entityId: string;
+    area: string;
+    canSaveRoom?: boolean;
+    display?: { entityName: string | null; deviceName: string | null } | null;
+  }[];
   unmatched: string[];
   fingerprint?: string | null;
 };

@@ -21,13 +21,13 @@ internal static class PreviewHomeAreas
                 }));
 
     internal sealed record Query(Guid FamilyId, Guid UserId, Guid ConnectionId, long ExpectedRevision) : IQuery<Response>;
-    internal sealed record Assignment(string EntityId, string Area, bool CanSaveRoom = false);
+    internal sealed record Assignment(string EntityId, string Area, bool CanSaveRoom = false, HomeAreaLabels? Display = null);
     internal sealed record Response(long Revision, bool Available, IReadOnlyList<Assignment> Assignments,
         IReadOnlyList<string> Unmatched, string? Fingerprint);
 
     internal sealed class Handler(HomeAreaSuggestionsReader suggestions) : IQueryHandler<Query, Response>
     {
         public Task<Response> Handle(Query query, CancellationToken cancellationToken) =>
-            suggestions.ReadAsync(query.FamilyId, query.UserId, query.ConnectionId, query.ExpectedRevision, cancellationToken);
+            suggestions.ReadAsync(query.FamilyId, query.UserId, query.ConnectionId, query.ExpectedRevision, includeDisplayLabels: true, cancellationToken);
     }
 }

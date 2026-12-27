@@ -1,6 +1,8 @@
 export default {
   "homes": {
     "batch": {
+      "showRegistryNames": "Show Home Assistant names",
+      "registryNameSource": "Name from the Home Assistant registry",
       "saveSuggestedRooms": "Save suggested rooms",
       "confirmRoomSave_one": "{{count}} device will get a room. It still needs a device type before it can be used.",
       "confirmRoomSave_other": "{{count}} devices will get a room. They still need a device type before they can be used.",
@@ -78,6 +80,7 @@ export default {
       "cameraHint": "Camera verification needs a home opened with current consent and a classified, unrestricted camera.",
       "cameraProbe": "Camera to verify",
       "actions": {
+        "reviewAreaLabels": { "label": "Review Home Assistant display names", "confirm": "Authorize display names in the manager preview" },
         "reviewAreas": { "label": "Review room access", "confirm": "Authorize room lookup" },
         "reviewCamera": { "label": "Review camera snapshots", "confirm": "Authorize camera snapshots" },
         "verifyCamera": { "label": "Verify snapshot", "confirm": "Verify this camera" },
