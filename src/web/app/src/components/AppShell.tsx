@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthProvider";
+import { useFamilyTabIdentity } from "./useFamilyTabIdentity";
 import { HouseholdLogo } from "./HouseholdLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { useAppSelector } from "../store/hooks";
@@ -104,6 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { t: tNav } = useTranslation("nav");
   const { t: tCommon } = useTranslation("common");
   const family = useAppSelector((s) => s.household.family);
+  useFamilyTabIdentity(family?.name, family?.iconPng);
   const documentsAvailable = useDocumentsAvailable(family?.familyId);
   const navItems = documentsAvailable
     ? [...NAV_ITEMS, { to: "/documents", labelKey: "documents", icon: IconDocuments }]

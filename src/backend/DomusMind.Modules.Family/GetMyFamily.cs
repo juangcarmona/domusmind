@@ -76,7 +76,8 @@ internal static class GetMyFamily
                 family.Members.Count,
                 family.FirstDayOfWeek,
                 family.DateFormatPreference,
-                family.TimeZoneId);
+                family.TimeZoneId,
+                family.IconPng);
         }
     }
 }

@@ -155,6 +155,7 @@ const householdSlice = createSlice({
           state.family.firstDayOfWeek = action.payload.firstDayOfWeek;
           state.family.dateFormatPreference = action.payload.dateFormatPreference;
           state.family.timeZoneId = action.payload.timeZoneId;
+          if (action.payload.iconPng !== undefined) state.family.iconPng = action.payload.iconPng;
         }
       });
   },

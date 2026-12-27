@@ -55,9 +55,10 @@ public sealed class FamilyMigrationPostgreSqlTests
             await module.Database.MigrateAsync();
             (await CountAsync(connectionString, "SELECT count(*) FROM family.families")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM family.family_members")).Should().Be(1);
-            (await CountAsync(connectionString, "SELECT count(*) FROM family.\"__EFMigrationsHistory\"")).Should().Be(1);
-            (await module.Families.AsNoTracking().Include(x => x.Members).SingleAsync())
-                .Members.Should().ContainSingle(x => x.Id.Value == member);
+            (await module.Database.GetAppliedMigrationsAsync()).Should().Equal(module.Database.GetMigrations());
+            var upgraded = await module.Families.AsNoTracking().Include(x => x.Members).SingleAsync();
+            upgraded.Members.Should().ContainSingle(x => x.Id.Value == member);
+            upgraded.IconPng.Should().BeNull();
 
             await module.GetService<IMigrator>().MigrateAsync("0");
             (await CountAsync(connectionString, "SELECT count(*) FROM public.families")).Should().Be(1);

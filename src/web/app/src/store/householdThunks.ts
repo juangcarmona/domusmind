@@ -246,6 +246,7 @@ export const updateHouseholdSettings = createAsyncThunk(
         firstDayOfWeek: payload.firstDayOfWeek,
         dateFormatPreference: payload.dateFormatPreference,
         timeZoneId: payload.timeZoneId,
+        ...(payload.iconPng !== undefined && { iconPng: payload.iconPng }),
       });
     } catch (err: unknown) {
       return rejectWithValue(

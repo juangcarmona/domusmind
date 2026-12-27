@@ -1,4 +1,5 @@
 export default {
+  familyIcon: {"label": "Icono de la familia", "hint": "Elige una imagen PNG, JPEG o WebP de hasta 8 MB. Se verá en el encabezado y en la pestaña del navegador.", "reset": "Usar iniciales", "invalid": "No se pudo leer la imagen. Prueba con otro archivo."},
   "homes": {
     "directory": {
       "settings": "Conexiones del hogar",
