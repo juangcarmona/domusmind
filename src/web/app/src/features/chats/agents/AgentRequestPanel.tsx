@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "../../agents/agentsApi";
 import { HomeActionOffers } from "../homes/HomeActionOffers";
-import { ChatTurn, portraits } from "./ChatTurn";
+import { ChatTurn } from "./ChatTurn";
+import { agentPortraits } from "../../agents/agentPortraits";
 import { ChildChatDisclosure } from "./ChildChatDisclosure";
 import { ConversationHistory } from "./ConversationHistory";
 import { agentRequestsApi } from "./agentRequestsApi";
@@ -114,7 +115,7 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
         <button type="button" className="chats-secondary" onClick={conversation.retryLoad}>{t("conversation.retry")}</button>
       </p>}
       {!id && <div className="chat-empty">
-        {portraits[agentId] && <img src={portraits[agentId]} alt="" width="56" height="56" />}
+        {agentPortraits[agentId] && <img src={agentPortraits[agentId]} alt="" width="56" height="56" />}
         <h2>{t("chatWith", { agent: agentName(agentId) })}</h2>
       </div>}
       {conversation.current && <div className="chats-messages">

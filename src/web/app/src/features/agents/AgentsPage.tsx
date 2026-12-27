@@ -4,14 +4,11 @@ import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import { AgentSkillProposals } from "./skills/AgentSkillProposals";
-import owl from "./portraits/owl.svg";
-import beaver from "./portraits/beaver.svg";
+import { agentPortraits } from "./agentPortraits";
 import "./agents.css";
 
-const portraits: Record<string, string> = { owl, beaver };
-
 function Portrait({ id }: { id: string }) {
-  const src = portraits[id];
+  const src = agentPortraits[id];
   return <div className={`agent-portrait agent-portrait--${id}`} aria-hidden="true">
     {src ? <img src={src} alt="" /> : <span>{id.slice(0, 1).toUpperCase()}</span>}
   </div>;
