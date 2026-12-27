@@ -108,7 +108,11 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(main.getByRole("list", { name: "Device actions" })).toContainText("Action service awaits verification");
   await main.getByText("light.study", { exact: true }).click();
 
+  const inventory = main.locator("details.home-unassigned");
   const sensor = main.locator("details.home-entity").filter({ hasText: deviceId });
+  await expect(sensor.getByText(deviceId, { exact: true })).toBeHidden();
+  await inventory.getByText("Connection inventory · 4 without a room", { exact: true }).click();
+  await expect(inventory.getByText(deviceId, { exact: true })).toBeVisible();
   async function classify() {
     await sensor.getByText(deviceId, { exact: true }).click();
     await sensor.getByLabel("Room", { exact: true }).fill("Study");
@@ -120,6 +124,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(sensor.getByLabel("Room", { exact: true })).toBeHidden();
   await classify();
   await expect(sensor.getByText("Readable", { exact: true })).toBeVisible();
+  await expect(inventory.getByText(deviceId, { exact: true })).toHaveCount(0);
   await sensor.getByText(deviceId, { exact: true }).click();
   await sensor.getByRole("button", { name: "Restrict", exact: true }).click();
   await sensor.getByRole("button", { name: "Confirm restriction" }).click();
@@ -331,6 +336,7 @@ test("the operator discovers and verifies an entity before giving the household 
   await householdHome.getByRole("checkbox", { name: "I have read the access and privacy terms." }).check();
   await householdHome.getByRole("button", { name: "Confirm opening" }).click();
   await expect(operatorPanel.getByRole("link", { name: "Classify a sensor in this home" })).toBeVisible();
+  await householdHome.locator("details.home-unassigned > summary").click();
   const sensor = householdHome.locator("details.home-entity").filter({ hasText: discoveredId });
   await sensor.getByText(discoveredId, { exact: true }).click();
   await sensor.getByLabel("Room", { exact: true }).fill("Study");
