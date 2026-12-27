@@ -107,6 +107,53 @@ public sealed class HomeAssistantActionTransportTests
         Assert.Equal(1, outgoing.Sends);
     }
 
+    [Fact]
+    public async Task The_operator_preview_reports_only_advertised_supported_services_and_leaves_actions_unverified()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        using var tokens = new PrivateToken();
+        var outgoing = new StateAndServiceHandler
+        {
+            CatalogueJson = """
+                [{"domain":"light","services":{"turn_on":{"name":"private metadata"},"toggle":{}}},
+                 {"domain":"lock","services":{"unlock":{}}},
+                 {"domain":"automation","services":{"turn_on":{}}}]
+                """,
+        };
+        var home = HomeSeed.Ready();
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+        var revision = home.Revision;
+        var transport = Transport(tokens, home.Id, outgoing);
+        var handler = new PreviewHomeServices.Handler(new HomeOperatorChanges(fixture.Db), fixture.Db, transport);
+
+        var answer = await handler.Handle(new PreviewHomeServices.Query(home.Id, revision), CancellationToken.None);
+
+        Assert.True(answer.Available);
+        Assert.Equal(["light.turn_on", "lock.unlock"], answer.Services);
+        Assert.Equal(1, outgoing.ServicePreviews);
+        Assert.Equal(0, outgoing.Sends);
+        Assert.Equal(revision, home.Revision);
+        Assert.DoesNotContain(home.Operations, operation => operation.Key.StartsWith("call-service:", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("""[{"domain":"light","services":[]}]""")]
+    public async Task The_service_preview_refuses_incomplete_catalogue_responses(string response)
+    {
+        using var tokens = new PrivateToken();
+        var outgoing = new StateAndServiceHandler { CatalogueJson = response };
+        var connection = Guid.NewGuid();
+        var transport = Transport(tokens, connection, outgoing);
+
+        var error = await Assert.ThrowsAsync<HttpRequestException>(() =>
+            transport.ListCompatibleServicesAsync(connection, CancellationToken.None));
+
+        Assert.Equal("Home Assistant catalogue could not be read.", error.Message);
+        Assert.Equal(0, outgoing.Sends);
+    }
+
     private static HomeAssistantReadTransport Transport(PrivateToken tokens, Guid connection, StateAndServiceHandler handler) =>
         new(handler, Options.Create(new HomeAssistantReadOptions
         {
@@ -119,6 +166,8 @@ public sealed class HomeAssistantActionTransportTests
     private sealed class StateAndServiceHandler : HttpMessageHandler, IHttpClientFactory
     {
         public int Reads { get; private set; }
+        public int ServicePreviews { get; private set; }
+        public string? CatalogueJson { get; init; }
         public int Sends { get; private set; }
         public string? ActionPath { get; private set; }
         public string? ActionEntity { get; private set; }
@@ -139,6 +188,13 @@ public sealed class HomeAssistantActionTransportTests
                 ActionEntity = body.GetProperty("entity_id").GetString();
                 Assert.Single(body.EnumerateObject());
                 return new HttpResponseMessage(ActionStatus);
+            }
+
+            if (request.RequestUri!.AbsolutePath == "/api/services")
+            {
+                Assert.Equal(HttpMethod.Get, request.Method);
+                ServicePreviews++;
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(CatalogueJson!) };
             }
 
             Reads++;

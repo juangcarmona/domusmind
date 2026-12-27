@@ -21,6 +21,8 @@ const update = <T>(id: string, route: string, body: unknown, method = "PUT") =>
 
 export const operatorHomesApi = {
   list: (signal: AbortSignal) => request<OperatorHome[]>(base, { signal }),
+  compatibleServices: (id: string, revision: number) =>
+    request<{ available: boolean; services: string[] }>(`${base}/${encodeURIComponent(id)}/compatible-services?expectedRevision=${revision}`),
   register: (connectionId: string, homeId: string, name: string) =>
     request<{ id: string }>(base, { method: "POST", body: JSON.stringify({ connectionId, homeId, name }) }),
   review: (id: string, observedDefinitionHash: string, expectedRevision: number) =>

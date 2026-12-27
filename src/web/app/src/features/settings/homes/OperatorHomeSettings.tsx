@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../../../api/request";
 import { operatorHomesApi, type OperatorHome } from "./operatorHomesApi";
+import { HomeServicePreview } from "./HomeServicePreview";
 
 export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string; onChanged: () => void }) {
   const { t } = useTranslation("settings");
@@ -218,6 +219,7 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
           </button>}
       </>}
     </div>
+    {home.configured && <HomeServicePreview key={home.revision} home={home} />}
     {result && <p role={result === "saved" ? "status" : "alert"}>{t(`homes.${result}`)}</p>}
   </details>;
 }
