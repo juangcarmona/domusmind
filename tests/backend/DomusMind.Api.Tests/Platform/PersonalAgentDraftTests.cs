@@ -32,12 +32,21 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         using var tokenRequest = host.AsMember(HttpMethod.Get, "/_test/csrf", AgentApiHost.Brian);
         using var token = await host.Client.SendAsync(tokenRequest);
         token.EnsureSuccessStatusCode();
+        var requestToken = await token.Content.ReadAsStringAsync();
+        var cookie = token.Headers.GetValues("Set-Cookie").Single().Split(';', 2)[0];
         using var accepted = host.AsMember(HttpMethod.Post, Route, AgentApiHost.Brian, draft);
         accepted.Headers.Add("Origin", origin);
-        accepted.Headers.Add("X-CSRF-TOKEN", await token.Content.ReadAsStringAsync());
-        accepted.Headers.Add("Cookie", token.Headers.GetValues("Set-Cookie").Single().Split(';', 2)[0]);
+        accepted.Headers.Add("X-CSRF-TOKEN", requestToken);
+        accepted.Headers.Add("Cookie", cookie);
         using var response = await host.Client.SendAsync(accepted);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+        var created = (await response.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        using var cleanup = host.AsMember(HttpMethod.Delete, $"{Route}/{created.Id}?revision={created.Revision}", AgentApiHost.Brian);
+        cleanup.Headers.Add("Origin", origin);
+        cleanup.Headers.Add("X-CSRF-TOKEN", requestToken);
+        cleanup.Headers.Add("Cookie", cookie);
+        using var removed = await host.Client.SendAsync(cleanup);
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
     [Fact]
