@@ -7,6 +7,10 @@ scope: Household conversations and explicit read-only assistant questions
 
 # Surface Spec — Chats
 
+## Visual checks for the current surface
+
+Use flat panels and the shared DomusMind radii for compact controls. The desktop toolbar and send button should fit the compact row scale, while the mobile send target remains 44 px. Keep history and activity readable without adding another surrounding card. The web lint command checks for local radius overrides in Chats, Agents and Homes. The browser journey checks the computed composer and button geometry at mobile and desktop widths.
+
 ## Purpose
 
 > In current Chats, each thread is a private conversation between one member and the household's agents. On wide screens, the history and **New chat** stay to the left of the conversation. The history list and transcript scroll independently, with the composer at the bottom of the conversation. On mobile, History opens the conversation list. Agent activity shows the recorded contributions for an answer. The sections below describe the earlier shared-thread surface.

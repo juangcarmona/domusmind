@@ -65,7 +65,7 @@
 
 .personal-agent-composer textarea {
   border: 1px solid var(--border, #cbd0d8);
-  border-radius: .75rem;
+  border-radius: var(--radius-sm);
   background: var(--surface, #fff);
   color: inherit;
 }

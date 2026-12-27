@@ -37,6 +37,7 @@ export function ChatsPage() {
   }, []);
 
   const canAsk = familyId && (member?.role === "Adult" || member?.role === "Child");
+  const showNotices = view === "notices" || (!!member && !canAsk);
   return <div ref={frame} className={`chats-page chats-page--${view}`}>
     <header className="chats-header">
       <h1>Chats</h1>
@@ -59,7 +60,9 @@ export function ChatsPage() {
     {canAsk && <AgentRequestPanel key={`${member.memberId}:${member.role}`} child={member.role === "Child"} />}
     {view === "managed" && children.length > 0 && <ManagedConversations key={familyId} children={children} />}
     {view === "cameras" && familyId && member && <HomeCameras key={familyId} familyId={familyId} />}
-    {familyId && <div className="chat-notices" id="chat-notices"><Notices key={familyId} familyId={familyId} /></div>}
+    {familyId && <div className="chat-notices" id="chat-notices" hidden={!showNotices}>
+      {showNotices && <Notices key={familyId} familyId={familyId} />}
+    </div>}
   </div>;
 }
 

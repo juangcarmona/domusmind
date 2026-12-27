@@ -4,11 +4,11 @@
 }
 
 .homes-card {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: .875rem;
-  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--lh-surface, var(--surface));
+  color: var(--lh-text, var(--text));
+  border: 1px solid var(--lh-border, var(--border));
+  border-radius: 0;
+  padding: var(--space-4);
 }
 
 .homes-card header, .homes-actions, .home-entity summary {
@@ -40,7 +40,7 @@
 .home-entity-form input:not([type="checkbox"]), .home-entity-form select {
   width: min(100%, 22rem);
   border: 1px solid var(--border);
-  border-radius: .375rem;
+  border-radius: var(--radius-sm);
   padding: .5rem;
   font: inherit;
   color: var(--text);
@@ -73,7 +73,7 @@
   max-block-size: 16rem;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: .375rem;
+  border-radius: var(--radius-sm);
   padding: .5rem;
 }
 
