@@ -33,7 +33,7 @@ public sealed class AgentRequestEndpointTests(AgentApiDatabase database) : IClas
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var agents = body.RootElement.EnumerateArray().ToArray();
-        agents.Select(agent => agent.GetProperty("id").GetString()).Should().Equal("owl", "beaver", "elephant");
+        agents.Select(agent => agent.GetProperty("id").GetString()).Should().Equal("owl", "beaver", "elephant", "squirrel");
         agents[0].GetProperty("delegates")[0].GetString().Should().Be("beaver");
         agents[1].GetProperty("tools")[0].GetString().Should().Be("search_knowledge");
     }

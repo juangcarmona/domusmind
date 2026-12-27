@@ -36,8 +36,8 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                 ? new RequestGrant(rootId, member, new HashSet<string>(ProposalTools, StringComparer.Ordinal))
                 : null;
 
-        // This first Elephant slice requires an adult's native private chat; child Agenda grants are a separate policy.
-        if (item.Agent == AgentCatalogue.Elephant &&
+        // Specialists admitted only to adult native chats must retain the linked role when work runs.
+        if (AgentCatalogue.RequiresAdultChat(item.Agent) &&
             (members is null || AgentRequestPayload.ConversationIdOf(item.Payload) is null ||
              AgentRequestPayload.FamilyIdOf(item.Payload) is not { } family ||
              await members.FindMemberByAccountAsync(family, member, cancellationToken) is not { Role: "Adult" }))

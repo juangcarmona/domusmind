@@ -81,6 +81,23 @@ public sealed class ToolSetTests
     }
 
     [Fact]
+    public async Task Read_shopping_uses_only_the_work_token_and_returns_typed_shopping_items()
+    {
+        var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,
+            """{"lists":["Weekly shop"],"pending":[{"list":"Weekly shop","name":"Flour","quantity":"1 kg"}],"truncated":false}"""));
+        var tools = new ToolFixture(core, "squirrel", [ToolNames.ReadShopping]);
+        var answer = await tools.InvokeAsync(ToolNames.ReadShopping);
+
+        var call = core.Calls.Should().ContainSingle().Subject;
+        call.Method.Should().Be(HttpMethod.Get);
+        call.Path.Should().Be("/api/agent/shopping/read");
+        call.Query.Should().BeEmpty();
+        call.Bearer.Should().Be(ToolFixture.WorkToken);
+        call.Body.Should().BeEmpty();
+        answer.Should().Contain("Weekly shop").And.Contain("Flour").And.Contain("1 kg");
+    }
+
+    [Fact]
     public async Task Read_home_calls_the_agent_home_read_with_the_work_token_and_names_nobody()
     {
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,

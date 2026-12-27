@@ -68,6 +68,10 @@ public static class PlatformModule
     }
 
     /// <summary>Reads scoped shared Agenda evidence through the typed agent controller.</summary>
+    public static Task<ShoppingReadToolResponse?> ReadShoppingForAgentAsync(
+        IQueryDispatcher dispatcher, AgentPrincipal agent, CancellationToken ct) =>
+        dispatcher.Dispatch(new ReadAgentShopping.Query(agent), ct);
+
     public static Task<AgendaReadToolResponse?> ReadAgendaForAgentAsync(
         IQueryDispatcher dispatcher, AgentPrincipal agent, string day, CancellationToken ct) =>
         dispatcher.Dispatch(new ReadAgentAgenda.Query(agent, day), ct);
@@ -163,6 +167,7 @@ public static class PlatformModule
         services.AddAuthentication()
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IQueryHandler<ReadAgentShopping.Query, ShoppingReadToolResponse?>, ReadAgentShopping.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
