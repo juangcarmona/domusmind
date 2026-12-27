@@ -11,7 +11,6 @@ using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Platform;
@@ -71,14 +70,7 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
     }
 
     private Task<AgentApiHost> StartAsync() => AgentApiHost.StartAsync(database,
-        configureServices: services =>
-        {
-            services.AddControllers().AddApplicationPart(typeof(AgentShoppingController).Assembly);
-            using var configuration = new ConfigurationManager();
-            configuration["ConnectionStrings:domusmind"] = database.ConnectionString;
-            services.AddListsPersistence(configuration);
-            services.AddListsHandlers();
-        },
+        configureServices: services => services.AddControllers().AddApplicationPart(typeof(AgentShoppingController).Assembly),
         configureApp: async app =>
         {
             app.MapControllers();
