@@ -26,6 +26,8 @@
 .home-disclosure li + li { margin-block-start: .375rem; }
 .home-checkbox { display: flex; align-items: baseline; gap: .5rem; }
 .home-entities h4 { margin-block-end: .5rem; }
+.home-unassigned { border-block-start: 1px solid var(--border); }
+.home-unassigned > summary { padding-block: .75rem; cursor: pointer; }
 
 .home-entity {
   padding: .5rem 0;

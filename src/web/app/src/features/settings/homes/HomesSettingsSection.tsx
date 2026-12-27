@@ -79,6 +79,13 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
     } finally { setBusy(false); }
   }
 
+  const located = home.entities.filter(entity => entity.room);
+  const unassigned = home.entities.filter(entity => !entity.room);
+  const renderEntity = (entity: HomeSettingsCardProps["home"]["entities"][number]) => (
+    <HomeEntitySettings key={`${entity.entityId}:${home.revision}`} familyId={familyId} homeId={home.id}
+      entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change} />
+  );
+
   return <article className="homes-card" aria-labelledby={`home-${home.id}`}>
     <header>
       <h3 id={`home-${home.id}`} tabIndex={-1}>{home.name}</h3>
@@ -112,9 +119,12 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
     <section className="home-entities" aria-label={t("homes.entities")}>
       <h4>{t("homes.entities")}</h4>
       <HomeBatchClassification familyId={familyId} home={home} busy={busy} change={change} />
-      {home.entities.length === 0 ? <p>{t("homes.noEntities")}</p>
-        : home.entities.map(entity => <HomeEntitySettings key={`${entity.entityId}:${home.revision}`}
-          familyId={familyId} homeId={home.id} entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change} />)}
+      {located.length > 0 ? located.map(renderEntity) : <p>{t("homes.noLocatedDevices")}</p>}
+      {unassigned.length > 0 && <details className="home-unassigned">
+        <summary>{t("homes.connectionInventory", { count: unassigned.length })}</summary>
+        <p>{t("homes.connectionInventoryDescription")}</p>
+        {unassigned.map(renderEntity)}
+      </details>}
     </section>
   </article>;
 }
