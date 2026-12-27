@@ -1,6 +1,13 @@
 export default {
   "homes": {
     "batch": {
+      "saveSuggestedRooms": "Guardar habitaciones sugeridas",
+      "confirmRoomSave_one": "Se asignará una habitación a {{count}} dispositivo. Para usarlo seguirá faltando el tipo.",
+      "confirmRoomSave_other": "Se asignará una habitación a {{count}} dispositivos. Para usarlos seguirá faltando el tipo.",
+      "roomSaveRooms": "Habitaciones que se guardarán",
+      "roomSaveSummary_one": "{{area}} · {{count}} dispositivo",
+      "roomSaveSummary_other": "{{area}} · {{count}} dispositivos",
+      "applyRooms": "Confirmar habitaciones",
       "areaSource": "Habitaciones sugeridas por Home Assistant",
       "loadAreas": "Buscar habitaciones en Home Assistant",
       "loadingAreas": "Buscando habitaciones…",

@@ -1,6 +1,13 @@
 export default {
   "homes": {
     "batch": {
+      "saveSuggestedRooms": "Save suggested rooms",
+      "confirmRoomSave_one": "{{count}} device will get a room. It still needs a device type before it can be used.",
+      "confirmRoomSave_other": "{{count}} devices will get a room. They still need a device type before they can be used.",
+      "roomSaveRooms": "Rooms to save",
+      "roomSaveSummary_one": "{{area}} · {{count}} device",
+      "roomSaveSummary_other": "{{area}} · {{count}} devices",
+      "applyRooms": "Confirm room assignments",
       "areaSource": "Home Assistant room suggestions",
       "loadAreas": "Find rooms in Home Assistant",
       "loadingAreas": "Reading rooms…",

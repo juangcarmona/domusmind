@@ -29,6 +29,7 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
   return <details className="home-entity">
     <summary>
       <strong>{entity.entityId}</strong>
+      {!entity.classified && entity.room && <span>{entity.room}</span>}
       <span>{t(entity.restricted ? "homes.restricted" : !entity.classified ? "homes.unclassified"
         : entity.snapshot ? "homes.snapshot" : entity.snapshotWhenOpened ? "homes.snapshotWhenOpened"
         : entity.readable && opened ? "homes.readable" : entity.readableWhenOpened ? "homes.readableWhenOpened" : "homes.unavailable")}</span>

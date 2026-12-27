@@ -93,12 +93,87 @@ public sealed class HomeAreasPreviewTests
             response.StatusCode.Should().Be(HttpStatusCode.OK);
             response.Headers.CacheControl!.NoStore.Should().BeTrue();
             var preview = await response.Content.ReadFromJsonAsync<PreviewHomeAreas.Response>();
-            preview!.Assignments.Should().ContainSingle().Which.Should().Be(new PreviewHomeAreas.Assignment("sensor.new", "Study"));
+            preview!.Assignments.Should().ContainSingle().Which.Should().Be(new PreviewHomeAreas.Assignment("sensor.new", "Study", true));
             preview.Unmatched.Should().ContainSingle().Which.Should().Be("sensor.unknown");
             adapter.Candidates.Should().BeEquivalentTo("sensor.new", "sensor.unknown");
 
             adapter.RevokeDuringRead = true;
             (await client.GetAsync($"{route}?expectedRevision={home.Revision}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+        finally
+        {
+            File.Delete(token);
+        }
+    }
+
+    [Fact]
+    public async Task Saves_only_confirmed_missing_rooms_on_current_review_without_classifying_devices()
+    {
+        var home = HomeSeed.Ready();
+        home.ObserveEntities(["sensor.new", "sensor.manual", "sensor.restricted", "camera.front"]);
+        home.ObserveEntity("sensor.absent");
+        home.ObserveEntities(["sensor.new", "sensor.manual", "sensor.restricted", "camera.front"]);
+        home.SaveSuggestedRooms(new Dictionary<string, string> { ["sensor.manual"] = "Manual room" });
+        home.RestrictEntity("sensor.restricted", true);
+        home.ObserveOperation(ReviewHomeAreas.Operation, ReviewHomeAreas.Definition, false);
+        home.ReviewOperation(ReviewHomeAreas.Operation, ReviewHomeAreas.Definition);
+
+        var token = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(token, "synthetic-token");
+            var user = new SignedInUser(FakeMembers.ManagerUser);
+            var members = new RevocableMembers();
+            var adapter = new AreaAdapter(members) { IncludeOtherMappings = true };
+            await using var host = await NodeEndpointHost.StartAsync(configure: services =>
+            {
+                services.AddSingleton<ICurrentUser>(user);
+                services.AddSingleton<IHomeMembers>(members);
+                services.AddSingleton<IHomeAreaPreviewAdapter>(adapter);
+                services.Configure<HomeAssistantReadOptions>(options => options.Connections[home.Id.ToString("D")] =
+                    new HomeAssistantReadConnection { Endpoint = "https://private-home.example.test", TokenFile = token });
+            });
+            await using (var context = host.NewContext())
+            {
+                context.HomeAssistantConnections.Add(home);
+                await context.SaveChangesAsync();
+            }
+
+            using var client = host.WorkClient();
+            var root = $"/api/families/{FakeMembers.FamilyId}/homes/{home.Id}";
+            var preview = (await client.GetFromJsonAsync<PreviewHomeAreas.Response>(
+                $"{root}/area-preview?expectedRevision={home.Revision}"))!;
+            preview.Assignments.Where(assignment => assignment.CanSaveRoom).Should().ContainSingle()
+                .Which.Should().Be(new PreviewHomeAreas.Assignment("sensor.new", "Study", true));
+            var body = new { expectedRevision = preview.Revision, fingerprint = preview.Fingerprint };
+            user.UserId = FakeMembers.AdultUser;
+            (await client.PutAsJsonAsync(root + "/suggested-rooms", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            user.UserId = FakeMembers.ManagerUser;
+            adapter.RevokeDuringRead = true;
+            (await client.PutAsJsonAsync(root + "/suggested-rooms", body)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            members.Revoked = false;
+            adapter.RevokeDuringRead = false;
+            adapter.NewArea = "Different room";
+            (await client.PutAsJsonAsync(root + "/suggested-rooms", body)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+
+            adapter.NewArea = "Study";
+            (await client.PutAsJsonAsync(root + "/suggested-rooms", body)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+            (await client.PutAsJsonAsync(root + "/suggested-rooms", body)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+            await using var check = host.NewContext();
+            var saved = await check.HomeAssistantConnections.Include(x => x.Entities).Include(x => x.Operations).SingleAsync();
+            saved.Revision.Should().Be(home.Revision + 1);
+            var devices = saved.Entities.ToDictionary(device => device.EntityId);
+            devices["sensor.new"].Room.Should().Be("Study");
+            devices["sensor.new"].Kind.Should().BeNull();
+            devices["sensor.new"].Classified.Should().BeFalse();
+            devices["sensor.new"].SecurityDevice.Should().BeFalse();
+            devices["sensor.manual"].Room.Should().Be("Manual room");
+            devices["sensor.restricted"].Room.Should().BeNull();
+            devices["sensor.restricted"].Restricted.Should().BeTrue();
+            devices["sensor.absent"].Room.Should().BeNull();
+            devices["camera.front"].Room.Should().BeNull();
+            saved.Coverage.Single(row => row.EntityId == "sensor.new").Readable.Should().BeFalse();
+            saved.Operations.Single(operation => operation.Key == ReviewHomeAreas.Operation).Authorized.Should().BeTrue();
         }
         finally
         {
@@ -125,6 +200,8 @@ public sealed class HomeAreasPreviewTests
     private sealed class AreaAdapter(RevocableMembers members) : IHomeAreaPreviewAdapter
     {
         public bool RevokeDuringRead { get; set; }
+        public bool IncludeOtherMappings { get; set; }
+        public string NewArea { get; set; } = "Study";
         public int Requests { get; private set; }
         public IReadOnlySet<string>? Candidates { get; private set; }
         public Task<IReadOnlyDictionary<string, string>> ListAreaAssignmentsAsync(Guid connectionId, IReadOnlySet<string> candidateIds,
@@ -134,11 +211,14 @@ public sealed class HomeAreasPreviewTests
             Candidates = candidateIds;
             if (RevokeDuringRead)
                 members.Revoked = true;
-            IReadOnlyDictionary<string, string> result = new Dictionary<string, string>
+            var result = new Dictionary<string, string> { ["sensor.new"] = NewArea, ["sensor.restricted"] = "Do not show" };
+            if (IncludeOtherMappings)
             {
-                ["sensor.new"] = "Study", ["sensor.restricted"] = "Do not show",
-            };
-            return Task.FromResult(result);
+                result["sensor.manual"] = "Another room";
+                result["sensor.absent"] = "Absent room";
+                result["camera.front"] = "Front";
+            }
+            return Task.FromResult<IReadOnlyDictionary<string, string>>(result);
         }
     }
 }

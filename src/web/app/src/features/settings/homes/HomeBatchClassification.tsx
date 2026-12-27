@@ -42,7 +42,7 @@ export function HomeBatchClassification({ familyId, home, busy, change }: Props)
     <summary>{t("homes.batch.title")}</summary>
     <form className="home-entity-form" onSubmit={submit}>
       <HomeAreaSuggestions familyId={familyId} homeId={home.id} revision={home.revision}
-        eligible={new Set(eligible.map(entity => entity.entityId))} maximumBatchSize={maximumBatchSize} busy={busy}
+        change={change} eligible={new Set(eligible.map(entity => entity.entityId))} maximumBatchSize={maximumBatchSize} busy={busy}
         onChoose={(area, ids) => {
           setSelection(ids);
           setRoom(area);

@@ -32,6 +32,7 @@ internal static class OperationHttp
             or OperationCodes.ConfirmationUsed or OperationCodes.ConfirmationNotLive or OperationCodes.DisclosureNotAcknowledged => StatusCodes.Status409Conflict,
         OperationCodes.EnrolmentTokenInvalid or OperationCodes.NodeDisabled or OperationCodes.NodeNotEnabled
             or OperationCodes.CertificateBoundToAnotherNode or OperationCodes.GrantNotUsable or OperationCodes.CanOnlyObserve or OperationCodes.NotAManager => StatusCodes.Status403Forbidden,
+        OperationCodes.HomeAreaSuggestionsUnavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest
     };
 
