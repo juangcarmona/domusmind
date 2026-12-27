@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { ApiError } from "../../../api/request";
 import { useAppSelector } from "../../../store/hooks";
 import { OperatorHomeSettings } from "./OperatorHomeSettings";
+import { HomeBatchClassification } from "./HomeBatchClassification";
 import { HomeEntitySettings } from "./HomeEntitySettings";
 import { homesApi, type HomeConnection, type HomeDisclosure } from "./homesApi";
 import "./homes.css";
@@ -110,6 +111,7 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
     {message && <p role={message === "saved" ? "status" : "alert"}>{t(`homes.${message}`)}</p>}
     <section className="home-entities" aria-label={t("homes.entities")}>
       <h4>{t("homes.entities")}</h4>
+      <HomeBatchClassification familyId={familyId} home={home} busy={busy} change={change} />
       {home.entities.length === 0 ? <p>{t("homes.noEntities")}</p>
         : home.entities.map(entity => <HomeEntitySettings key={`${entity.entityId}:${home.revision}`}
           familyId={familyId} homeId={home.id} entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change} />)}

@@ -68,17 +68,24 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
         if (!TryConnection(connectionId, out var endpoint, out var tokenFile))
             return null;
 
-        var file = new FileInfo(tokenFile);
-        if (!file.Exists || file.Length is < 1 or > 4096)
-            return null;
-        var token = (await File.ReadAllTextAsync(file.FullName, cancellationToken)).Trim();
-        if (!BearerToken().IsMatch(token))
+        var token = await ReadTokenAsync(tokenFile, cancellationToken);
+        if (token is null)
             return null;
 
         var request = new HttpRequestMessage(method, new Uri(endpoint, path));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         return request;
+    }
+
+    private static async Task<string?> ReadTokenAsync(string tokenFile, CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(tokenFile);
+        if (!file.Exists || file.Length is < 1 or > 4096)
+            return null;
+
+        var token = (await File.ReadAllTextAsync(file.FullName, cancellationToken)).Trim();
+        return token.Length <= 4096 && BearerToken().IsMatch(token) ? token : null;
     }
 
     public bool IsConfigured(Guid connectionId) =>

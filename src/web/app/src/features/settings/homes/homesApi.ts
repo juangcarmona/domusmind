@@ -5,6 +5,7 @@ export type HomeEntity = {
   room: string | null;
   kind: string | null;
   classified: boolean;
+  canBatchClassify?: boolean;
   restricted: boolean;
   securityDevice: boolean;
   readable: boolean;
@@ -22,6 +23,12 @@ export type HomeConnection = {
   revision: number;
   entities: HomeEntity[];
 };
+export type HomeAreaPreview = {
+  revision: number;
+  available: boolean;
+  assignments: { entityId: string; area: string }[];
+  unmatched: string[];
+};
 export type HomeDisclosure = { revision: string; statements: string[] };
 type HomesOverview = { disclosure: HomeDisclosure; homes: HomeConnection[] };
 type Classification = { room: string; kind: string; securityDevice: boolean };
@@ -33,6 +40,8 @@ const entity = (familyId: string, homeId: string, entityId: string) =>
 
 export const homesApi = {
   list: (familyId: string, signal: AbortSignal) => request<HomesOverview>(root(familyId) + "/", { signal }),
+  previewAreas: (familyId: string, homeId: string, expectedRevision: number) =>
+    request<HomeAreaPreview>(`${home(familyId, homeId)}/area-preview?expectedRevision=${expectedRevision}`),
   open: (familyId: string, homeId: string, disclosureRevision: string) =>
     request<void>(`${home(familyId, homeId)}/open`, { method: "POST", body: JSON.stringify({ disclosureRevision }) }),
   close: (familyId: string, homeId: string) =>
@@ -40,6 +49,10 @@ export const homesApi = {
   classify: (familyId: string, homeId: string, entityId: string, values: Classification, expectedRevision: number) =>
     request<void>(`${entity(familyId, homeId, entityId)}/classification`, {
       method: "PUT", body: JSON.stringify({ ...values, expectedRevision }),
+    }),
+  classifyBatch: (familyId: string, homeId: string, entityIds: string[], values: Omit<Classification, "securityDevice">, expectedRevision: number) =>
+    request<void>(`${home(familyId, homeId)}/entities/classification`, {
+      method: "PUT", body: JSON.stringify({ entityIds, ...values, expectedRevision }),
     }),
   restrict: (familyId: string, homeId: string, entityId: string, restricted: boolean, expectedRevision: number) =>
     request<void>(`${entity(familyId, homeId, entityId)}/restriction`, {

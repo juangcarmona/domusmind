@@ -80,6 +80,8 @@ public static class OperationModule
         services.AddScoped<IQueryHandler<ListRegistrableHomeConnections.Query, IReadOnlyList<ListRegistrableHomeConnections.MappingModel>>, ListRegistrableHomeConnections.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
+        services.AddScoped<ICommandHandler<ReviewHomeAreas.Command, Done>, ReviewHomeAreas.Handler>();
+        services.AddScoped<IQueryHandler<PreviewHomeAreas.Query, PreviewHomeAreas.Response>, PreviewHomeAreas.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCamera.Command, Done>, ReviewHomeCamera.Handler>();
@@ -88,6 +90,7 @@ public static class OperationModule
         services.AddScoped<IQueryHandler<ReadHomeCamera.List, IReadOnlyList<ReadHomeCamera.CameraModel>>, ReadHomeCamera.Handler>();
         services.AddScoped<IQueryHandler<ReadHomeCamera.Snapshot, HomeCameraImage>, ReadHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
+        services.AddScoped<ICommandHandler<ClassifyHomeEntities.Command, Done>, ClassifyHomeEntities.Handler>();
         services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
@@ -110,6 +113,7 @@ public static class OperationModule
             MeterFactory = provider.GetRequiredService<HomeAssistantPrivateMeterFactory>(),
         });
         services.AddSingleton<HomeAssistantReadTransport>();
+        services.TryAddSingleton<IHomeAreaPreviewAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeDiscoveryAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.AddHomeConversations();
@@ -177,6 +181,7 @@ public static class OperationModule
         ListRegistrableHomeConnections.MapEndpoint(homeOperatorGroup);
         ReviewHomeReadState.MapEndpoint(homeOperatorGroup);
         VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
+        ReviewHomeAreas.MapEndpoint(homeOperatorGroup);
         ReviewHomeCatalogue.MapEndpoint(homeOperatorGroup);
         DiscoverHomeCatalogue.MapEndpoint(homeOperatorGroup);
         ReviewHomeCamera.MapEndpoint(homeOperatorGroup);
@@ -206,10 +211,12 @@ public static class OperationModule
         // Household managers (web, signed in) open and close homes; the agent tool reads under the work token policy.
         var homes = routes.MapGroup("/api/families/{familyId:guid}/homes").RequireAuthorization().WithTags("Homes");
         ListHomes.MapEndpoint(homes);
+        PreviewHomeAreas.MapEndpoint(homes);
         ReadHomeCamera.MapEndpoints(homes);
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
         ClassifyHomeEntity.MapEndpoint(homes);
+        ClassifyHomeEntities.MapEndpoint(homes);
         RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
         OfferHomeAction.MapAgentEndpoint(routes);

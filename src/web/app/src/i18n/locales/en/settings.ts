@@ -1,5 +1,24 @@
 export default {
   "homes": {
+    "batch": {
+      "areaSource": "Home Assistant room suggestions",
+      "loadAreas": "Find rooms in Home Assistant",
+      "loadingAreas": "Reading rooms…",
+      "areasUnavailable": "Room suggestions unavailable. Check that the connection is enabled and room discovery was authorized.",
+      "noAreaSuggestions": "There are no Home Assistant room assignments for these devices.",
+      "useArea_one": "{{area}} · Select {{count}} device",
+      "useArea_other": "{{area}} · Select {{count}} devices",
+      "title": "Classify multiple devices",
+      "filter": "Filter by entity ID",
+      "selectMatches": "Select matching devices",
+      "clearSelection": "Clear selection",
+      "matchCount_one": "{{count}} matching device",
+      "matchCount_other": "{{count}} matching devices",
+      "noMatches": "No devices match this filter.",
+      "limit": "Select up to {{count}} devices at once.",
+      "save_one": "Classify {{count}} device",
+      "save_other": "Classify {{count}} devices",
+    },
     "deviceActions": "Device actions",
     "adultChats": "Adults in Chats, with confirmation",
     "requiresConfirmation": "Available with confirmation",
@@ -52,6 +71,7 @@ export default {
       "cameraHint": "Camera verification needs a home opened with current consent and a classified, unrestricted camera.",
       "cameraProbe": "Camera to verify",
       "actions": {
+        "reviewAreas": { "label": "Review room access", "confirm": "Authorize room lookup" },
         "reviewCamera": { "label": "Review camera snapshots", "confirm": "Authorize camera snapshots" },
         "verifyCamera": { "label": "Verify snapshot", "confirm": "Verify this camera" },
         "reviewCatalogue": {

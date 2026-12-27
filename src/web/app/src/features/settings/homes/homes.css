@@ -65,3 +65,31 @@
 
 .home-setup p, .home-setup .homes-actions { margin: 0; }
 .home-setup label { width: 100%; min-width: 0; }
+
+.home-batch-entities {
+  min-inline-size: 0;
+  max-block-size: 16rem;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: .375rem;
+  padding: .5rem;
+}
+
+.home-batch-entities .home-checkbox {
+  min-block-size: 2.75rem;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.home-area-suggestions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.home-area-suggestions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

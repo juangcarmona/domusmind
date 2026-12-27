@@ -1,5 +1,24 @@
 export default {
   "homes": {
+    "batch": {
+      "areaSource": "Habitaciones sugeridas por Home Assistant",
+      "loadAreas": "Buscar habitaciones en Home Assistant",
+      "loadingAreas": "Buscando habitaciones…",
+      "areasUnavailable": "No se pudieron consultar las habitaciones. Comprueba que la conexión está habilitada y que se autorizó consultar las habitaciones.",
+      "noAreaSuggestions": "Home Assistant no tiene habitaciones asignadas para estos dispositivos.",
+      "useArea_one": "{{area}} · Seleccionar {{count}} dispositivo",
+      "useArea_other": "{{area}} · Seleccionar {{count}} dispositivos",
+      "title": "Clasificar varios dispositivos",
+      "filter": "Filtrar por identificador",
+      "selectMatches": "Seleccionar coincidencias",
+      "clearSelection": "Limpiar selección",
+      "matchCount_one": "{{count}} dispositivo coincide",
+      "matchCount_other": "{{count}} dispositivos coinciden",
+      "noMatches": "Ningún dispositivo coincide con el filtro.",
+      "limit": "Selecciona hasta {{count}} dispositivos por lote.",
+      "save_one": "Clasificar {{count}} dispositivo",
+      "save_other": "Clasificar {{count}} dispositivos",
+    },
     "deviceActions": "Acciones del dispositivo",
     "adultChats": "Adultos en Chats, con confirmación",
     "requiresConfirmation": "Disponible con confirmación",
@@ -52,6 +71,7 @@ export default {
       "cameraHint": "Para verificar una cámara, la casa debe estar abierta con el consentimiento vigente y la cámara clasificada y sin restricciones.",
       "cameraProbe": "Cámara que quieres verificar",
       "actions": {
+        "reviewAreas": { "label": "Revisar el acceso a habitaciones", "confirm": "Autorizar consulta de habitaciones" },
         "reviewCamera": { "label": "Revisar el acceso a imágenes", "confirm": "Autorizar imágenes de cámara" },
         "verifyCamera": { "label": "Verificar imagen", "confirm": "Verificar esta cámara" },
         "reviewCatalogue": {
