@@ -88,6 +88,8 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
         return token.Length <= 4096 && BearerToken().IsMatch(token) ? token : null;
     }
 
+    internal bool HasMapping(Guid connectionId) => TryConnection(connectionId, out _, out _);
+
     public bool IsConfigured(Guid connectionId) =>
         TryConnection(connectionId, out _, out var tokenFile) && File.Exists(tokenFile);
 

@@ -1,4 +1,5 @@
 export default {
+  homes: "Homes",
   assets: "Inventory",
   documents: "Documents",
   areas: "Areas",

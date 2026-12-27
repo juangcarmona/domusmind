@@ -34,6 +34,10 @@ Route names are proposed. A dwelling ID is independent of the Home Assistant con
 
 On desktop, keep the application rail, a compact heading and a list or workspace. Keep a device detail in the adjacent inspector when space permits. On mobile, show one level at a time with an explicit back link. Preserve the selected dwelling, room and filter in the URL so Back, reload and direct links work. Use headings and rows to show hierarchy, with quiet borders at the existing product scale. Keep touch targets usable while using compact desktop controls.
 
+## Connection-backed homes
+
+The current directory groups assigned connections by their recorded home ID. A household manager sees assigned homes with incomplete setup and can open a dedicated management page for each home. Other linked members see homes with household access open. The overview lists rooms with authorized devices and offers snapshots only from that home's eligible cameras. Settings retains technical connection work. Creating a dwelling without a connection, stable room links and individual device readings from the home overview depend on the corresponding product slices.
+
 ## Daily use, management and connection setup
 
 - **Daily use.** A member starts from a house or room and sees the capabilities they can use now. A reading shows its source and freshness. A device with an unsupported or unverified operation has a clear status. Camera controls surface only when the existing authorization permits them.

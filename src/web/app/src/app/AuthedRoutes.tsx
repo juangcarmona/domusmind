@@ -8,6 +8,7 @@ import { SplashScreen } from "../components/SplashScreen";
 import { OnboardingPage } from "../features/onboarding/pages/OnboardingPage";
 import { AreaDetailPage } from "../features/areas/pages/AreaDetailPage";
 import { AreasPage } from "../features/areas/pages/AreasPage";
+import { HomesPage } from "../features/homes/HomesPage";
 import { SettingsPage } from "../features/settings/pages/SettingsPage";
 import { AgendaPage } from "../features/agenda/pages/AgendaPage";
 import { ListsPage } from "../features/lists/pages/ListsPage";
@@ -79,6 +80,9 @@ export function AuthedRoutes() {
         <Route path="/areas" element={<AreasPage />} />
         <Route path="/areas/:areaId" element={<AreaDetailPage />} />
         <Route path="/assets/:assetId?" element={<AssetsPage />} />
+        <Route path="/homes" element={<HomesPage />} />
+        <Route path="/homes/:homeId" element={<HomesPage />} />
+        <Route path="/homes/:homeId/manage" element={<HomesPage manage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="/settings/oauth/outlook/callback" element={<SettingsPage defaultTab="connectedCalendars" />} />
 

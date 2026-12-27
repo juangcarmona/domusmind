@@ -80,6 +80,12 @@ const IconAgents = (
   </svg>
 );
 
+const IconHomes = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 8 9 2l7 6M4 7v9h10V7M7 16v-5h4v5" />
+  </svg>
+);
+
 const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
   { to: "/chats", labelKey: "chats", icon: IconChats },
@@ -87,6 +93,7 @@ const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/lists", labelKey: "lists", icon: IconLists },
   { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals },
   { to: "/recipes", labelKey: "recipes", icon: IconRecipes },
+  { to: "/homes", labelKey: "homes", icon: IconHomes },
   { to: "/areas", labelKey: "areas", icon: IconAreas },
   { to: "/assets", labelKey: "assets", icon: IconAssets },
 ] as const;

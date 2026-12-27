@@ -1,4 +1,5 @@
 export default {
+  homes: "住まい",
   assets: "持ち物",
   areas: "エリア",
   chats: "チャット",

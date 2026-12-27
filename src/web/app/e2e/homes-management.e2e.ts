@@ -24,8 +24,8 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   const excluded = { ...device, entityId: "sensor.other_source", restricted: true };
   const group = ["sensor.west_one", "sensor.west_two", "sensor.east"].map(entityId =>
     ({ ...device, entityId, canBatchClassify: true }));
-  const home = { id: homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
-  const otherHome = { id: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
+  const home = { id: homeId, homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
+  const otherHome = { id: otherId, homeId: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
 
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "homes-browser-fixture"));
   const replies: Record<string, unknown> = {
@@ -47,6 +47,21 @@ test("a household manager opens, classifies, restricts and closes one home", asy
         { entityId: "sensor.east", area: "East room", canSaveRoom: roomSaves === 0,
           display: { entityName: "Temperature", deviceName: "East radiator sensor" } },
       ], unmatched: [], fingerprint: roomSaves === 0 ? fingerprint : null } });
+      return;
+    }
+    if (url === path + "/directory" && method === "GET") {
+      await route.fulfill({ json: { canManage: true, homes: [
+        { id: homeId, name: home.name, status: home.openedToFamily ? "connected" : "closed",
+          connectionIds: [homeId], rooms: home.openedToFamily ? [{ name: "Study", deviceCount: 1 }] : [], hasCameras: home.openedToFamily },
+        { id: otherId, name: otherHome.name, status: "disconnected", connectionIds: [otherId], rooms: [], hasCameras: false },
+      ] } });
+      return;
+    }
+    if (url === path + "/cameras") {
+      await route.fulfill({ json: [
+        { connectionId: homeId, home: home.name, room: "Study", entityId: "camera.study" },
+        { connectionId: otherId, home: otherHome.name, room: "Patio", entityId: "camera.patio" },
+      ] });
       return;
     }
     if (url === path + "/" && method === "GET") {
@@ -93,18 +108,32 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     await route.fulfill({ status: 204 });
   });
 
+  await page.goto("/homes");
+  await expect(page.getByRole("link", { name: /Main home.*Household access closed/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Second home.*Connection unavailable/ })).toBeVisible();
   await page.setViewportSize({ width: 393, height: 852 });
-  await page.goto("/settings?tab=homes");
-  await expect(page.getByRole("tab", { name: "Homes" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: /Second home.*Connection unavailable/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/homes/${otherId}$`));
+  await expect(page.getByRole("heading", { name: "Second home", level: 1 })).toBeVisible();
+  await expect(page.getByText("Home Assistant connection is ready", { exact: false })).toBeVisible();
+  await page.getByRole("navigation", { name: "Homes navigation" }).getByRole("link", { name: "Homes" }).click();
+  await page.getByRole("link", { name: /Main home.*Household access closed/ }).click();
+  await page.getByRole("link", { name: "Manage home" }).click();
+  await expect(page.getByRole("heading", { name: "Main home", level: 1 })).toBeVisible();
   const main = page.getByRole("article", { name: "Main home" });
-  const second = page.getByRole("article", { name: "Second home" });
+  await expect(page.getByRole("article", { name: "Second home" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Home Assistant connections" })).toHaveCount(0);
   await main.getByRole("button", { name: "Open to the household" }).click();
   await expect(main.getByText("Images and answers sent to Telegram stay there.")).toBeVisible();
   await expect(main.getByRole("button", { name: "Confirm opening" })).toBeDisabled();
   await main.getByRole("checkbox", { name: "I have read the access and privacy terms." }).check();
   await main.getByRole("button", { name: "Confirm opening" }).click();
   await expect(main.getByText("Open to the household", { exact: true })).toBeVisible();
-  await expect(second.getByText("Household access closed")).toBeVisible();
+  await page.getByRole("navigation", { name: "Homes navigation" }).getByRole("link", { name: home.name }).click();
+  await expect(page.getByRole("heading", { name: "Rooms" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Main home · Study" })).toHaveCount(1);
+  await expect(page.getByRole("option", { name: "Second home · Patio" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Manage home" }).click();
   await main.getByText("light.study", { exact: true }).click();
   await expect(main.getByRole("list", { name: "Device actions" })).toContainText("Action service awaits verification");
   await main.getByText("light.study", { exact: true }).click();
@@ -174,7 +203,6 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await main.getByRole("button", { name: "Close access" }).click();
   await main.getByRole("button", { name: "Confirm closing" }).click();
   await expect(main.getByText("Household access closed")).toBeVisible();
-  await expect(second.getByText("Household access closed")).toBeVisible();
 });
 
 test("the operator discovers and verifies an entity before giving the household access", async ({ page }) => {
@@ -230,6 +258,13 @@ test("the operator discovers and verifies an entity before giving the household 
       classified = true;
       operations.push("classify");
       await route.fulfill({ status: 204 });
+      return;
+    }
+    if (path === householdRoot + "/directory") {
+      await route.fulfill({ json: { canManage: true, homes: connection.assignedFamilyId ? [
+        { id: connection.homeId, name: connection.name, status: opened ? "connected" : connection.enabled ? "closed" : "setup",
+          connectionIds: [id], rooms: [], hasCameras: false },
+      ] : [] } });
       return;
     }
     if (path === `${householdRoot}/`) {
@@ -337,22 +372,24 @@ test("the operator discovers and verifies an entity before giving the household 
   await operatorPanel.getByRole("button", { name: "Confirm enabling" }).click();
   const householdHome = page.getByRole("article", { name: connection.name });
   await operatorPanel.getByRole("link", { name: "Open this home to the household" }).click();
-  await expect(page).toHaveURL(new RegExp(`#home-${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/homes/${connection.homeId}/manage$`));
   await householdHome.getByRole("button", { name: "Open to the household" }).click();
   await householdHome.getByRole("checkbox", { name: "I have read the access and privacy terms." }).check();
   await householdHome.getByRole("button", { name: "Confirm opening" }).click();
-  await expect(operatorPanel.getByRole("link", { name: "Classify a sensor in this home" })).toBeVisible();
   await householdHome.locator("details.home-unassigned > summary").click();
   const sensor = householdHome.locator("details.home-entity").filter({ hasText: discoveredId });
   await sensor.getByText(discoveredId, { exact: true }).click();
   await sensor.getByLabel("Room", { exact: true }).fill("Study");
   await sensor.getByLabel("Type", { exact: true }).fill("temperature");
   await sensor.getByRole("button", { name: "Save classification" }).click();
-  await expect(operatorPanel.getByRole("link", { name: "Manage household access" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
+  await page.goto("/settings?tab=homes");
+  await operatorPanel.getByText(connection.name, { exact: true }).click();
+  await expect(operatorPanel.getByRole("link", { name: "Manage household access" })).toBeVisible();
+  await operatorPanel.getByText("Cameras and services", { exact: true }).click();
   await operatorPanel.getByRole("button", { name: "Review camera snapshots" }).click();
   await operatorPanel.getByRole("button", { name: "Authorize camera snapshots" }).click();
-  await operatorPanel.getByLabel("Camera to verify").selectOption(cameraId);
+  await operatorPanel.getByLabel("Camera to verify").fill(cameraId);
   await operatorPanel.getByRole("button", { name: "Verify snapshot" }).click();
   await operatorPanel.getByRole("button", { name: "Verify this camera" }).click();
   await expect.poll(() => connection.camera.verified).toBe(true);

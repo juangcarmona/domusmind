@@ -1,5 +1,22 @@
 export default {
   "homes": {
+    "directory": {
+      "settings": "Conexiones del hogar",
+      "settingsDescription": "Configura aquí las conexiones de Home Assistant. Para ver una casa y gestionar su acceso, abre",
+      "navigation": "Navegación de casas",
+      "manage": "Gestionar casa",
+      "notFound": "Esta casa no está disponible para tu cuenta.",
+      "rooms": "Habitaciones",
+      "devices_one": "{{count}} dispositivo",
+      "devices_other": "{{count}} dispositivos",
+      "pending": "Los dispositivos y las habitaciones aparecerán cuando esté lista la conexión con Home Assistant.",
+      "status": {
+        "disconnected": "Conexión no disponible",
+        "setup": "Configuración pendiente",
+        "closed": "Acceso familiar cerrado",
+        "connected": "Acceso familiar abierto"
+      }
+    },
     "batch": {
       "showRegistryNames": "Ver nombres de Home Assistant",
       "registryNameSource": "Nombre del registro de Home Assistant",
