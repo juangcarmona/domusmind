@@ -55,7 +55,8 @@ internal static class AssetAccess
                 details.ManagementBasis, details.ParentAssetId is { } parent ? AssetId.From(parent) : null,
                 details.LocationId is { } location ? AssetLocationId.From(location) : null,
                 details.ResponsibleMemberId is { } member ? MemberId.From(member) : null,
-                details.ResponsibleAreaId is { } area ? ResponsibilityDomainId.From(area) : null);
+                details.ResponsibleAreaId is { } area ? ResponsibilityDomainId.From(area) : null,
+                details.Storage is { } storage ? new AssetStorage(storage.Placement, storage.Quantity, storage.Vintage) : null);
         }
         catch (ArgumentException ex)
         {
@@ -72,7 +73,11 @@ internal static class AssetAccess
     internal static AssetResponse Map(Asset asset) => new(asset.Id.Value, asset.FamilyId.Value, asset.Name,
         asset.Category, asset.Make, asset.Model, asset.SerialNumber, asset.ManagementBasis,
         asset.ParentAssetId?.Value, asset.LocationId?.Value, asset.ResponsibleMemberId?.Value,
-        asset.ResponsibleAreaId?.Value, asset.IsArchived ? "Archived" : "Active") { Revision = asset.Version };
+        asset.ResponsibleAreaId?.Value, asset.IsArchived ? "Archived" : "Active") {
+        Revision = asset.Version,
+        Storage = asset.Placement is null && asset.Quantity is null && asset.Vintage is null
+            ? null : new AssetStorageDetails(asset.Placement, asset.Quantity, asset.Vintage),
+    };
 
     private static AssetsException InvalidReference() => new(AssetsErrorCode.InvalidInput,
         "Asset relationships must refer to existing records in this household.");

@@ -1,5 +1,6 @@
 using DomusMind.Modules.Family;
 using DomusMind.Modules.HouseholdAssets;
+using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Responsibilities;
 using Microsoft.Extensions.Configuration;
 using System.Net;
@@ -41,6 +42,42 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
 {
     private string Assets => $"/api/families/{fixture.FamilyId.Value}/assets";
     private string Locations => $"/api/families/{fixture.FamilyId.Value}/asset-locations";
+
+    [AssetPostgreSqlFact]
+    public async Task HouseholdStorageKeepsItsHomePlacementAndWineDetails()
+    {
+        var home = Guid.NewGuid();
+        using var server = await CreateHost(new AssignedTestHome(fixture.FamilyId.Value, home));
+        using var client = AuthorizedClient(server);
+        var rejected = await client.PostAsJsonAsync(Locations, new CreateAssetLocationRequest("Outside", HomeId: Guid.NewGuid()));
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        var created = await client.PostAsJsonAsync(Locations, new CreateAssetLocationRequest("Storage room", HomeId: home));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var location = (await created.Content.ReadFromJsonAsync<AssetLocationResponse>())!;
+        Assert.Equal(home, location.HomeId);
+        Assert.Contains(location, (await client.GetFromJsonAsync<AssetLocationResponse[]>(Locations))!);
+
+        var recorded = new AssetStorageDetails("Shelf B, blue box", 12, 2019);
+        var details = new AssetDetailsRequest("Reserve", "Wine", Make: "Sample winery", LocationId: location.Id, Storage: recorded);
+        var asset = await Register(client, details);
+        Assert.Equal(recorded, asset.Storage);
+        var legacy = await client.PutAsJsonAsync($"{Assets}/{asset.Id}", details with { Storage = null });
+        Assert.Equal(HttpStatusCode.OK, legacy.StatusCode);
+        var preserved = (await legacy.Content.ReadFromJsonAsync<AssetResponse>())!;
+        Assert.Equal(recorded, preserved.Storage);
+
+        var other = await CreateLocation(client, "Pantry");
+        var moved = await client.PutAsJsonAsync($"{Assets}/{asset.Id}", details with
+        {
+            ExpectedRevision = preserved.Revision,
+            LocationId = other.Id,
+            Storage = recorded with { Placement = "Bottom shelf", Quantity = 0 },
+        });
+        Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+        var current = (await client.GetFromJsonAsync<AssetResponse>($"{Assets}/{asset.Id}"))!;
+        Assert.Equal(other.Id, current.LocationId);
+        Assert.Equal(new AssetStorageDetails("Bottom shelf", 0, 2019), current.Storage);
+    }
 
     [AssetPostgreSqlFact]
     public async Task LifecycleUsesRealAuthorizationAndPreservesIdentityDetailsReferencesAndHistory()
@@ -257,7 +294,7 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
         return (await response.Content.ReadFromJsonAsync<AssetLocationResponse>())!;
     }
 
-    private Task<IHost> CreateHost() => new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer().ConfigureServices(services =>
+    private Task<IHost> CreateHost(IAssignedHomeReader? homes = null) => new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer().ConfigureServices(services =>
     {
         services.AddLogging();
         services.AddHttpContextAccessor();
@@ -268,6 +305,7 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
         services.AddScoped<IDomusMindDbContext>(sp => sp.GetRequiredService<DomusMindDbContext>());
         services.AddApplication();
         services.AddHouseholdAssetsModule();
+        if (homes is not null) services.AddSingleton(homes);
         services.AddResponsibilitiesHandlers();
         services.AddResponsibilitiesPersistence(new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:domusmind"] = fixture.ConnectionString }).Build());
@@ -292,6 +330,12 @@ public sealed partial class HouseholdAssetsApiTests(AssetPostgreSqlFixture fixtu
         app.UseAuthorization();
         app.UseEndpoints(endpoints => { endpoints.MapControllers(); endpoints.MapHouseholdAssetsEndpoints(); });
     })).StartAsync();
+
+    private sealed class AssignedTestHome(Guid family, Guid home) : IAssignedHomeReader
+    {
+        public Task<bool> IsAssignedAsync(Guid familyId, Guid homeId, CancellationToken cancellationToken) =>
+            Task.FromResult(familyId == family && homeId == home);
+    }
 
     private sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)
         : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)

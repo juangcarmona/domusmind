@@ -71,3 +71,9 @@ Preserve keyboard navigation, labeled controls, focus management in the inspecto
 - Which list row metadata and attention states are most useful without creating visual noise.
 - Which metadata fields and grant/revoke controls are useful for authorized links; document metadata is visible only to explicitly granted household members, and upload belongs to a later separately approved storage capability.
 - How much recurrence detail is legible in list and Agenda cues.
+
+## Household storage
+
+A home opens its own inventory. A member can register a reusable Location such as a storage room, attic or cupboard for that home. Assets use that Location and may record a free placement description for a shelf, box or other position. Existing household Locations remain available in the global inventory. The home inventory shows active records in its Locations and offers search and filters for Location and category.
+
+An asset may record a quantity. A Wine entry can also show its producer and vintage. Each entry describes one wine and vintage at a Location, so different vintages or storage positions can have their own counts. Members can correct the location and count through the ordinary asset edit flow.

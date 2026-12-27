@@ -9,6 +9,7 @@ using DomusMind.Contracts.HouseholdAssets;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.HouseholdAssets;
 using Microsoft.EntityFrameworkCore;
+using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Modules.HouseholdAssets;
 
@@ -36,20 +37,23 @@ internal static class RegisterAssetLocation
     internal sealed record RegisterAssetLocationCommand(Guid FamilyId, Guid RequestedByUserId, CreateAssetLocationRequest Details) : ICommand<AssetLocationResponse>;
 
 internal sealed class RegisterAssetLocationCommandHandler(HouseholdAssetsDbContext db, IFamilyAuthorizationService authorization,
-    IAssetMutationLock mutationLock, IEventLogWriter events) : ICommandHandler<RegisterAssetLocationCommand, AssetLocationResponse>
+    IAssetMutationLock mutationLock, IEventLogWriter events, IAssignedHomeReader? homes = null) : ICommandHandler<RegisterAssetLocationCommand, AssetLocationResponse>
 {
     public async Task<AssetLocationResponse> Handle(RegisterAssetLocationCommand command, CancellationToken cancellationToken)
     {
         await AssetAccess.Authorize(authorization, command.RequestedByUserId, command.FamilyId, cancellationToken);
         await using var mutation = await mutationLock.BeginAsync(command.FamilyId, cancellationToken);
+        if (command.Details.HomeId is { } homeId &&
+            (homeId == Guid.Empty || homes is null || !await homes.IsAssignedAsync(command.FamilyId, homeId, cancellationToken)))
+            throw new AssetsException(AssetsErrorCode.InvalidInput, "Choose a home assigned to this household.");
         AssetLocation location;
-        try { location = AssetLocation.Create(AssetLocationId.New(), FamilyId.From(command.FamilyId), command.Details.Name, command.Details.Address); }
+        try { location = AssetLocation.Create(AssetLocationId.New(), FamilyId.From(command.FamilyId), command.Details.Name, command.Details.Address, command.Details.HomeId); }
         catch (ArgumentException ex) { throw new AssetsException(AssetsErrorCode.InvalidInput, ex.Message); }
         db.Set<AssetLocation>().Add(location);
         await events.WriteAsync([location], cancellationToken);
         await mutation.CommitAsync(cancellationToken);
         location.ClearDomainEvents();
-        return new(location.Id.Value, location.FamilyId.Value, location.Name, location.Address);
+        return new(location.Id.Value, location.FamilyId.Value, location.Name, location.Address, location.HomeId);
     }
 }
 

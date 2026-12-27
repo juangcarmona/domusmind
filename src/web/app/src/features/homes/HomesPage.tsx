@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { assetsApi, type AssetLocation } from "../../api/assetsApi";
 import { useAppSelector } from "../../store/hooks";
 import { HomeCameras } from "../chats/homes/HomeCameras";
 import { homesApi, type HomeDirectory, type HomeDirectoryEntry } from "../settings/homes/homesApi";
@@ -42,7 +43,7 @@ function HomesDirectory({ familyId, homeId, manage }: { familyId: string; homeId
     {failed ? <p role="alert">{t("homes.loadFailed")}{" "}
       <button type="button" className="c-button c-button--ghost" onClick={refresh}>{t("homes.retry")}</button>
     </p> : !directory ? <p role="status">{t("homes.loading")}</p>
-      : !homeId ? <HomeList homes={directory.homes} />
+      : !homeId ? <HomeList homes={directory.homes} familyId={familyId} />
       : !home ? <p>{t("homes.directory.notFound")}</p>
       : manage ? directory.canManage ? <ManageHome key={home.id} familyId={familyId} homeId={home.id} onChanged={refresh} />
         : <p>{t("homes.managerRequired")}</p>
@@ -50,16 +51,36 @@ function HomesDirectory({ familyId, homeId, manage }: { familyId: string; homeId
   </div>;
 }
 
-function HomeList({ homes }: { homes: HomeDirectoryEntry[] }) {
+function HomeList({ homes, familyId }: { homes: HomeDirectoryEntry[]; familyId: string }) {
   const { t } = useTranslation("settings");
-  return homes.length ? <ul className="homes-directory">
-    {homes.map(home => <li key={home.id}>
-      <Link className="homes-directory-link" to={`/homes/${home.id}`}>
-        <strong>{home.name}</strong>
-        <span>{t(`homes.directory.status.${home.status}`)}</span>
-        <span aria-hidden="true">›</span>
-      </Link>
-    </li>)}
+  const [inventory, setInventory] = useState<AssetLocation[]>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void assetsApi.locations(familyId, controller.signal).then(result => {
+      if (!controller.signal.aborted) setInventory(result);
+    }).catch(() => undefined);
+    return () => controller.abort();
+  }, [familyId]);
+
+  return homes.length ? <ul className="home-cards">
+    {homes.map(home => {
+      const storage = inventory?.filter(location => location.homeId === home.id);
+      return <li key={home.id}>
+        <article className="home-card">
+          <h2><Link to={`/homes/${home.id}`}>{home.name}<span aria-hidden="true">›</span></Link></h2>
+          <p>{t(`homes.directory.status.${home.status}`)}
+            {home.rooms.length > 0 && <> · {t("homes.directory.roomCount", { count: home.rooms.length })}</>}
+          </p>
+          <div className="home-card-links">
+            <Link to={`/assets?home=${home.id}`} aria-label={t("homes.directory.inventoryNamed", { home: home.name })}>
+              {t("homes.directory.inventory")}
+            </Link>
+            {storage && <span>{t("homes.directory.locationCount", { count: storage.length })}</span>}
+          </div>
+        </article>
+      </li>;
+    })}
   </ul> : <p>{t("homes.empty")}</p>;
 }
 
@@ -68,6 +89,7 @@ function HomeOverview({ home, familyId, canManage }: { home: HomeDirectoryEntry;
   return <>
     <div className="homes-overview-toolbar">
       <p>{t(`homes.directory.status.${home.status}`)}</p>
+      <Link to={`/assets?home=${home.id}`}>{t("homes.directory.inventory")}</Link>
       {canManage && <Link className="c-button c-button--ghost" to={`/homes/${home.id}/manage`}>{t("homes.directory.manage")}</Link>}
     </div>
     {home.status === "disconnected" || home.status === "setup" ? <p>{t("homes.directory.pending")}</p>

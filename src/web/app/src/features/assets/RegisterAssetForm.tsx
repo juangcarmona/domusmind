@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { assetsApi, type HouseholdAsset } from "../../api/assetsApi";
+import { assetsApi, type AssetLocation, type HouseholdAsset } from "../../api/assetsApi";
+import { StorageFields } from "./StorageFields";
+import { readStorage } from "./readStorage";
 import type { ApiError } from "../../api/request";
 
 interface RegisterAssetFormProps {
   familyId: string;
+  locations: readonly AssetLocation[];
+  locationId?: string;
+  requireLocation?: boolean;
   onRegistered: (asset: HouseholdAsset) => void;
 }
 
-export function RegisterAssetForm({ familyId, onRegistered }: RegisterAssetFormProps) {
+export function RegisterAssetForm({ familyId, locations, locationId, requireLocation, onRegistered }: RegisterAssetFormProps) {
   const { t } = useTranslation("assets");
   const { t: tCommon } = useTranslation("common");
+  const [category, setCategory] = useState("");
   const [categories, setCategories] = useState<string[] | null>(null);
   const [categoriesFailed, setCategoriesFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +59,8 @@ export function RegisterAssetForm({ familyId, onRegistered }: RegisterAssetFormP
         make: String(fields.get("make") ?? "").trim() || undefined,
         model: String(fields.get("model") ?? "").trim() || undefined,
         serialNumber: String(fields.get("serialNumber") ?? "").trim() || undefined,
+        locationId: String(fields.get("locationId") ?? "") || undefined,
+        storage: readStorage(fields),
       });
       if (active.current) onRegistered(asset);
     } catch (error) {
@@ -77,19 +85,24 @@ export function RegisterAssetForm({ familyId, onRegistered }: RegisterAssetFormP
         </div>
         <div className="form-group">
           <label htmlFor="asset-category">{t("category")}</label>
-          <select id="asset-category" className="form-control" name="category" defaultValue="" required>
+          <select id="asset-category" className="form-control" name="category" value={category} onChange={event => setCategory(event.target.value)} required>
             <option value="" disabled>{t("chooseCategory")}</option>
             {categories.map((category) => <option key={category} value={category}>
               {t(`categories.${category}`, { defaultValue: category })}
             </option>)}
           </select>
         </div>
+        <StorageFields prefix="asset" locations={locations} locationId={locationId} requireLocation={requireLocation} wine={category === "Wine"} />
+        {category === "Wine" && <div className="form-group">
+          <label htmlFor="asset-producer">{t("storage.producer")}</label>
+          <input id="asset-producer" className="form-control" name="make" />
+        </div>}
         <details className="assets-form-details">
           <summary>{t("identityDetails")}</summary>
-          <div className="form-group">
+          {category !== "Wine" && <div className="form-group">
             <label htmlFor="asset-make">{t("make")}</label>
             <input id="asset-make" className="form-control" name="make" />
-          </div>
+          </div>}
           <div className="form-group">
             <label htmlFor="asset-model">{t("model")}</label>
             <input id="asset-model" className="form-control" name="model" />

@@ -9,6 +9,7 @@ internal sealed class AssetLocation : AggregateRoot<AssetLocationId>
     public FamilyId FamilyId { get; private set; }
     public string Name { get; private set; }
     public string? Address { get; private set; }
+    public Guid? HomeId { get; private set; }
 
     private AssetLocation(AssetLocationId id, FamilyId familyId, string name, string? address) : base(id)
     {
@@ -19,9 +20,11 @@ internal sealed class AssetLocation : AggregateRoot<AssetLocationId>
         Address = address;
     }
 
-    public static AssetLocation Create(AssetLocationId id, FamilyId familyId, string name, string? address = null)
+    public static AssetLocation Create(AssetLocationId id, FamilyId familyId, string name, string? address = null, Guid? homeId = null)
     {
-        var location = new AssetLocation(id, familyId, name, address);
+        if (homeId == Guid.Empty)
+            throw new ArgumentException("Home identity cannot be empty.", nameof(homeId));
+        var location = new AssetLocation(id, familyId, name, address) { HomeId = homeId };
         location.RaiseDomainEvent(new AssetLocationRegistered(id.Value, familyId.Value, DateTime.UtcNow));
         return location;
     }

@@ -4,7 +4,7 @@ internal static class AssetCategories
 {
     public static IReadOnlyList<string> All { get; } = Array.AsReadOnly(new[]
     {
-        "Property", "Vehicle", "Appliance", "Equipment", "Other"
+        "Property", "Vehicle", "Appliance", "Equipment", "Wine", "Other"
     });
 
     public static string Require(string category)
