@@ -46,8 +46,10 @@ internal static class PersonalAgentChats
             var revisionRetired = await retirement.IsRevisionRetiredAsync(definition.Revision, ct);
             if (revisionRetired is null) return CallResult<PersonalAgentChatView>.Failed(CallStatus.Unavailable);
             var active = IsConfirmed(definition);
-            var canActivate = Owns(caller, definition) && MatchesDisclosure(caller.Member, definition);
-            var state = revisionRetired.Value ? "superseded" : !active ? "draft" : authorization is not null ? "running" :
+            var isOwner = Owns(caller, definition);
+            var canActivate = isOwner && MatchesDisclosure(caller.Member, definition);
+            var state = revisionRetired.Value ? "superseded" : isOwner && !canActivate ? "role_changed" :
+                !active ? "draft" : authorization is not null ? "running" :
                 householdAuthorization is null ? "household_stopped" : "paused";
             var work = await db.WorkItems.AsNoTracking()
                 .Where(item => item.Kind == PersonalAgentWork.Kind && item.Agent == definition.Id.ToString("D") &&
@@ -77,8 +79,8 @@ internal static class PersonalAgentChats
                 : CallResult<PersonalAgentChatView>.Ok(new PersonalAgentChatView(definition.Id, definition.Revision,
                     definition.Name, definition.Purpose, state,
                     !active && canActivate && !revisionRetired.Value, authorization is not null && canActivate,
-                    active && !revisionRetired.Value && householdAuthorization is not null && (!Owns(caller, definition) || canActivate),
-                    definition.DisclosedChildDraft, turns));
+                    active && !revisionRetired.Value && householdAuthorization is not null && (!isOwner || canActivate),
+                    isOwner && canActivate && definition.DisclosedChildDraft, turns));
         }
 
         public async Task<CallResult<bool>> Handle(Confirm command, CancellationToken ct)

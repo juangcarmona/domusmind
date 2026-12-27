@@ -17,7 +17,8 @@ const messages = {
     you: "You",
     empty: "Send a question to start this conversation.",
     readOnly: "You can read this chat.",
-    state: { draft: "Draft", running: "Available", paused: "Paused", household_stopped: "Household agents are paused", superseded: "This definition was replaced. Edit it to continue." },
+    state: { draft: "Draft", running: "Available", paused: "Paused", household_stopped: "Household agents are paused", superseded: "This definition was replaced. Edit it to continue.",
+      role_changed: "Your household role changed. Create a new personal agent to keep chatting." },
     status: { queued: "Queued", claimed: "Working", completed: "Answered", failed: "Failed", expired: "Timed out", cancelled: "Cancelled" },
   },
   es: {
@@ -38,7 +39,8 @@ const messages = {
     you: "Tú",
     empty: "Envía una pregunta para empezar.",
     readOnly: "Puedes leer este chat.",
-    state: { draft: "Borrador", running: "Disponible", paused: "Pausado", household_stopped: "Los agentes del hogar están pausados", superseded: "Esta definición se sustituyó. Edítala para continuar." },
+    state: { draft: "Borrador", running: "Disponible", paused: "Pausado", household_stopped: "Los agentes del hogar están pausados", superseded: "Esta definición se sustituyó. Edítala para continuar.",
+      role_changed: "Tu rol en el hogar ha cambiado. Crea un agente personal para seguir chateando." },
     status: { queued: "En cola", claimed: "Trabajando", completed: "Respondida", failed: "Fallida", expired: "Tiempo agotado", cancelled: "Cancelada" },
   },
 };

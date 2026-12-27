@@ -79,6 +79,7 @@ test("a child acknowledges disclosure, confirms their personal agent and chats o
   await page.getByRole("textbox", { name: "Message your agent" }).fill("What should I draw today?");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Draw three leaves.")).toBeVisible();
+  await expect(page.getByText("The adults who manage your household can read your questions and replies.")).toBeVisible();
   await page.getByRole("button", { name: "Pause agent" }).click();
   await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
   await expect(page.getByText("Draw three leaves.")).toBeVisible();

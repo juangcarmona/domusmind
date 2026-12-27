@@ -168,6 +168,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         managerChat.StatusCode.Should().Be(HttpStatusCode.OK);
         var disclosed = (await managerChat.Content.ReadFromJsonAsync<PersonalAgentChatView>())!;
         disclosed.CanSend.Should().BeFalse();
+        disclosed.DisclosedToManagers.Should().BeFalse();
         disclosed.CanConfirm.Should().BeFalse();
         disclosed.CanSetAvailability.Should().BeTrue();
         disclosed.Turns.Should().ContainSingle(turn => turn.Question == childQuestion.Text);
@@ -179,6 +180,11 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         roster.CarolRole = "Adult";
         using var formerAudience = await SendAsync(host, HttpMethod.Get, $"{route}/chat", AgentApiHost.Alice);
         formerAudience.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var formerChild = await SendAsync(host, HttpMethod.Get, $"{route}/chat", AgentApiHost.Carol);
+        var formerChildView = (await formerChild.Content.ReadFromJsonAsync<PersonalAgentChatView>())!;
+        formerChildView.State.Should().Be("role_changed");
+        formerChildView.DisclosedToManagers.Should().BeFalse();
+        formerChildView.CanSend.Should().BeFalse();
         (await ListAsync(host, AgentApiHost.Alice)).Drafts.Should().BeEmpty();
         (await ListAsync(host, AgentApiHost.Carol)).Drafts.Should().HaveCount(2);
     }

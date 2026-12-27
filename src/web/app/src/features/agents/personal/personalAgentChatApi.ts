@@ -5,7 +5,7 @@ export type PersonalAgentChat = {
   revision: string;
   name: string;
   purpose: string;
-  state: "draft" | "running" | "paused" | "household_stopped" | "superseded";
+  state: "draft" | "running" | "paused" | "household_stopped" | "superseded" | "role_changed";
   canConfirm: boolean;
   canSend: boolean;
   canSetAvailability: boolean;
