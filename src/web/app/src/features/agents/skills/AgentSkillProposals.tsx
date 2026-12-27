@@ -10,12 +10,12 @@ type ProposalMode = "write" | "ask";
 
 const initialProposal: SkillProposal = { format: "markdown", content: "", summary: "" };
 
-export function AgentSkillProposals({ skill }: { skill: string }) {
+export function AgentSkillProposals({ skill, agentName }: { skill: string; agentName: string }) {
   const { t, i18n } = useTranslation("agents");
   const [notices, setNotices] = useState<SkillNotice[]>();
   const [accessFailure, setAccessFailure] = useState<number>();
   const [draft, setDraft] = useState(initialProposal);
-  const [mode, setMode] = useState<ProposalMode>("write");
+  const [mode, setMode] = useState<ProposalMode>();
   const [submittedMode, setSubmittedMode] = useState<ProposalMode>("write");
   const [agentAnswer, setAgentAnswer] = useState<string>();
   const [status, setStatus] = useState<ProposalStatus>();
@@ -23,6 +23,7 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
   const [submitFailed, setSubmitFailed] = useState(false);
   const [pollFailed, setPollFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const summaryField = useRef<HTMLTextAreaElement>(null);
   const submission = useRef<{ fingerprint: string; key: string } | undefined>(undefined);
   const pendingId = status && ["queued", "claimed"].includes(status.status) ? status.id : undefined;
   const terminalWorkId = pendingId ? undefined : status?.id;
@@ -65,9 +66,13 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
     return () => { controller.abort(); clearTimeout(timer); };
   }, [pendingId, refresh, submittedMode]);
 
+  useEffect(() => {
+    if (mode) summaryField.current?.focus();
+  }, [mode]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting || pendingId || !draft.summary.trim() || (mode === "write" && !draft.content.trim())) return;
+    if (!mode || submitting || pendingId || !draft.summary.trim() || (mode === "write" && !draft.content.trim())) return;
     setSubmitting(true);
     setAgentAnswer(undefined);
     setSubmitFailed(false);
@@ -89,19 +94,21 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
     <h3 id="agent-skills-title">{t("skills.title")}</h3>
     {accessFailure ? <p role="status">{t(accessFailure === 403 ? "skills.operatorRequired" : "skills.loadFailed")}</p>
       : !notices ? <p role="status">{t("skills.loading")}</p> : <>
-        <details>
-          <summary>{t("skills.newProposal")}</summary>
-          <form onSubmit={event => { void submit(event); }} className="agent-skill-form">
-            <label>{t("skills.mode")}
-              <select value={mode} disabled={submitting || !!pendingId} onChange={event => {
-                setMode(event.currentTarget.value === "ask" ? "ask" : "write");
-              }}>
-                <option value="write">{t("skills.write")}</option>
-                <option value="ask">{t("skills.ask")}</option>
-              </select>
-            </label>
+        <div className="agent-skill-actions">
+          <button type="button" className="c-button"
+            aria-expanded={mode === "ask"} aria-controls={mode === "ask" ? "agent-skill-proposal" : undefined}
+            disabled={submitting || !!pendingId} onClick={() => setMode(mode === "ask" ? undefined : "ask")}>
+            {t("skills.ask", { agent: agentName })}
+          </button>
+          <button type="button" className="c-button c-button--ghost"
+            aria-expanded={mode === "write"} aria-controls={mode === "write" ? "agent-skill-proposal" : undefined}
+            disabled={submitting || !!pendingId} onClick={() => setMode(mode === "write" ? undefined : "write")}>
+            {t("skills.write")}
+          </button>
+        </div>
+        {mode && <form id="agent-skill-proposal" onSubmit={event => { void submit(event); }} className="agent-skill-form">
             <label>{t(mode === "ask" ? "skills.requestedChange" : "skills.summary")}
-              <input value={draft.summary} maxLength={500} required
+              <textarea ref={summaryField} rows={3} value={draft.summary} maxLength={500} required
                 onChange={event => setDraft(value => ({ ...value, summary: event.target.value }))} />
             </label>
             {mode === "write" && <>
@@ -122,8 +129,7 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
               disabled={submitting || !!pendingId || !draft.summary.trim() || (mode === "write" && !draft.content.trim())}>
               {t(mode === "ask" ? "skills.request" : "skills.submit")}
             </button></div>
-          </form>
-        </details>
+        </form>}
         {status && <p role="status">{t(`skills.outcomes.${status.outcome ?? status.status}`, {
           defaultValue: t("skills.outcomes.unknown"),
         })}</p>}
