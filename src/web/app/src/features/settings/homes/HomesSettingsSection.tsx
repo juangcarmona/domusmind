@@ -40,7 +40,7 @@ function HomesSettings({ familyId }: { familyId: string }) {
       : overview.homes.length === 0 ? <p>{t("homes.empty")}</p>
       : overview.homes.map(home => <HomeSettingsCard key={home.id} familyId={familyId}
         home={home} disclosure={overview.disclosure} refresh={() => setRevision(value => value + 1)} />)}
-    <OperatorHomeSettings familyId={familyId} onChanged={() => setRevision(value => value + 1)} />
+    <OperatorHomeSettings householdHomes={overview?.homes} familyId={familyId} onChanged={() => setRevision(value => value + 1)} />
   </section>;
 }
 
@@ -80,7 +80,7 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
 
   return <article className="homes-card" aria-labelledby={`home-${home.id}`}>
     <header>
-      <h3 id={`home-${home.id}`}>{home.name}</h3>
+      <h3 id={`home-${home.id}`} tabIndex={-1}>{home.name}</h3>
       <span>{t(home.openedToFamily ? "homes.opened" : "homes.closed")}</span>
     </header>
     {confirm === "open" && <section className="home-disclosure" aria-label={t("homes.disclosure")}>
