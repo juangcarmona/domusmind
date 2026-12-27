@@ -90,7 +90,7 @@ internal static class CreateAgentRequest
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
                 childConversation = linked.Role == "Child";
-                if (childConversation && command.Agent == AgentCatalogue.Elephant)
+                if (childConversation && AgentCatalogue.RequiresAdultChat(command.Agent))
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
                 if (childConversation)
                 {

@@ -33,6 +33,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
       { id: "owl", tools: ["ask_specialist"], delegates: ["beaver"] },
       { id: "beaver", tools: ["search_knowledge"], delegates: [] },
       { id: "elephant", tools: ["read_agenda"], delegates: [] },
+      { id: "squirrel", tools: ["read_shopping"], delegates: [] },
     ],
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
@@ -183,6 +184,9 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Beaver/ }).click();
   await expect(page).toHaveURL(/\/agents\/beaver$/);
   await expect(page.getByText("Search permitted documents")).toBeVisible();
+  await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Squirrel/ }).click();
+  await expect(page.getByRole("heading", { name: "Squirrel", exact: true })).toBeVisible();
+  await expect(page.getByText("Read shared shopping lists", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/chats");

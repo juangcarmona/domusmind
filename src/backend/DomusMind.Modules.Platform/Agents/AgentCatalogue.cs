@@ -11,6 +11,7 @@ namespace DomusMind.Modules.Platform.Agents;
 internal static class AgentCatalogue
 {
     internal const string Elephant = "elephant";
+    internal const string Squirrel = "squirrel";
 
     internal sealed record Entry(string Name, string[] Tools, string[] Delegates);
 
@@ -19,6 +20,7 @@ internal static class AgentCatalogue
         new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver"]),
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
+        new(Squirrel, [ToolNames.ReadShopping], []),
     ];
 
     public static IReadOnlyList<FamilyAgentModel> GetFamilyAgents() =>
@@ -27,6 +29,8 @@ internal static class AgentCatalogue
     public static IReadOnlyList<string> Names => [.. Entries.Select(e => e.Name)];
 
     public static Entry? Find(string name) => Entries.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal));
+
+    internal static bool RequiresAdultChat(string? name) => name is Elephant or Squirrel;
 
     public static IReadOnlySet<string> AllTools() => Entries.SelectMany(e => e.Tools).ToHashSet(StringComparer.Ordinal);
 }

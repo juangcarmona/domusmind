@@ -193,6 +193,11 @@ export default {
       "role": "Household assistant",
       "description": "Handles household questions and asks specialists for help."
     },
+    "squirrel": {
+      "name": "Squirrel",
+      "role": "Shopping specialist",
+      "description": "Reads pending products in the household’s shared shopping lists."
+    },
     "elephant": {
       "name": "Elephant",
       "role": "Shared Agenda specialist",
@@ -205,6 +210,7 @@ export default {
     }
   },
   "tools": {
+    "read_shopping": "Read shared shopping lists",
     "read_agenda": "Read shared Agenda Plans",
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",

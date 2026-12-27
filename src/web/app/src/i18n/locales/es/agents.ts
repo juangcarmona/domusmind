@@ -193,6 +193,11 @@ export default {
       "role": "Asistente de la casa",
       "description": "Responde preguntas de la casa y pide ayuda a otros agentes cuando hace falta."
     },
+    "squirrel": {
+      "name": "Squirrel",
+      "role": "Especialista en compras",
+      "description": "Consulta los productos pendientes en las listas de compra compartidas."
+    },
     "elephant": {
       "name": "Elephant",
       "role": "Especialista en Agenda compartida",
@@ -205,6 +210,7 @@ export default {
     }
   },
   "tools": {
+    "read_shopping": "Consultar las listas de compra compartidas",
     "read_agenda": "Consultar planes de la Agenda compartida",
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",

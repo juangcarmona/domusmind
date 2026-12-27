@@ -30,6 +30,7 @@ public static class ToolNames
 {
     public const string SearchKnowledge = "search_knowledge";
     public const string ReadAgenda = "read_agenda";
+    public const string ReadShopping = "read_shopping";
     public const string AskSpecialist = "ask_specialist";
     public const string ProposeSkillVersion = "propose_skill_version";
     public const string ReadSpecialistResult = "read_specialist_result";
@@ -69,6 +70,9 @@ public sealed record KnowledgePassage(string OwningModule, string SourceId, stri
 public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);
 
 /// <summary>A scheduled shared Calendar Plan from the requester's household.</summary>
+public sealed record ShoppingPendingToolItem(string List, string Name, string? Quantity);
+public sealed record ShoppingReadToolResponse(IReadOnlyList<string> Lists, IReadOnlyList<ShoppingPendingToolItem> Pending, bool Truncated);
+
 public sealed record AgendaPlanToolItem(Guid PlanId, string Title, DateOnly Date, TimeOnly? Time, DateOnly? EndDate, TimeOnly? EndTime);
 
 /// <summary>A null day means the household time zone could not resolve a relative day. An empty list for a day is a valid read.</summary>

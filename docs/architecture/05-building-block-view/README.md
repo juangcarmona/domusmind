@@ -161,8 +161,9 @@ Owl and Beaver work as one team on a request. Nothing here serves a household ye
 
 | Building block | Where | What it owns |
 | --- | --- | --- |
-| Agent catalogue and principal | `DomusMind.Modules.Platform` (`Agents/AgentCatalogue.cs`, `Agents/AgentAuthority.cs`), `IAgentAuthority` and `IAgentGrants` in `.Platform.Contracts` | The code-defined agents (`owl` asks and reads specialist results, `beaver` searches knowledge, and `elephant` reads scheduled shared Plans), and the derivation of agent, member, grant, allowed tools and budget from the stored item on every agent call. The agent route group (`MapAgentRoutes`) applies it as an endpoint filter, so a handler never derives identity |
+| Agent catalogue and principal | `DomusMind.Modules.Platform` (`Agents/AgentCatalogue.cs`, `Agents/AgentAuthority.cs`), `IAgentAuthority` and `IAgentGrants` in `.Platform.Contracts` | The code-defined agents (`owl` asks and reads specialist results, `beaver` searches knowledge, `elephant` reads scheduled shared Plans, and `squirrel` reads shared shopping), and the derivation of agent, member, grant, allowed tools and budget from the stored item on every agent call. The agent route group (`MapAgentRoutes`) applies it as an endpoint filter, so a handler never derives identity |
 | Elephant shared Agenda | Platform `Agents/ReadAgentAgenda.cs` and Calendar `ICalendarPlanReader` | A linked adult selects Elephant in private Chats. Its only tool reads at most 30 shared scheduled Plans on one household day. The core takes authority from the work claim and rechecks it before release. It reads no personal calendar, child-specific Agenda, routine or task. Child session admission and named child-Agenda grants remain separate qualification under [#545](https://github.com/juangcarmona/domusmind/issues/545). |
+| Squirrel shared shopping | Platform `Agents/ReadAgentShopping.cs` and Lists `IHouseholdListReader` | A linked adult selects Squirrel in private Chats. It reads pending products from active shared shopping lists with bounds of 12 lists and 40 items. The core derives the household from the live work claim and rechecks authority before returning. Meal planning and shopping changes remain outside this tool. |
 | Work tree | `work_items` columns `parent_id`, `root_id`, `depth`, `requester`, `routing`, `document_derived`, `cancelled_at`; tables `work_budgets` and `work_contributions` (migration `WorkTreeAndBudget`) | A delegated part is a child item of the request. The budget is one row per request. Contributions name root, child, agent and part label and hold no text |
 | Delegation and cancel use cases | `Agents/DelegateWork.cs`, `Agents/ReadChildResult.cs`, `Requests/CancelWork.cs` | One file per use case with its endpoint; delegation is idempotent on (root, key) |
 | Routing and charging | `Agents/ModelRouting.cs`, `Agents/WorkModelCalls.cs`, the model endpoint in `DomusMind.Modules.ModelGateway` | The routing decision at request creation, and the atomic charge of each model call against the shared budget |
@@ -172,6 +173,8 @@ Owl and Beaver work as one team on a request. Nothing here serves a household ye
 | Claim loops | `Agents/AgentsWorker.cs`, option `Agents:Concurrency` (default 4) | Several claim loops in one host, so the loop Owl holds while it waits is not the loop that must claim its parts |
 
 The [agents host components view](platform-agents-host-components.md) shows the host side. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#agents-coordination-slice-issue-450) and [for skills](../11-risks-and-technical-debt/README.md#skills-slice-issue-449).
+
+<!-- pdac:cite id="TERM-FAMILY-AGENT" digest="sha256:f327f12c71a901a201517d718eb44bff0c626100a19f0f253f29d5c91a9a2676" -->
 
 ### Built in #452: work triggers
 
