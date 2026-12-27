@@ -216,9 +216,17 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await testInfo.attach(`private-chats-${width}.png`, { body: await page.screenshot(), contentType: "image/png" });
     if (width === 1440) {
-      const desktopAxe = await new AxeBuilder({ page }).include(".chats-agent-request")
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-      expect(desktopAxe.violations).toEqual([]);
+      const originalTheme = await page.locator("html").getAttribute("data-theme");
+      for (const theme of ["light", "dark"]) {
+        await page.locator("html").evaluate((root, mode) => root.setAttribute("data-theme", mode), theme);
+        const desktopAxe = await new AxeBuilder({ page }).include(".chats-agent-request")
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(desktopAxe.violations, theme).toEqual([]);
+      }
+      await page.locator("html").evaluate((root, theme) => {
+        if (theme) root.setAttribute("data-theme", theme);
+        else root.removeAttribute("data-theme");
+      }, originalTheme);
     }
   }
   await page.setViewportSize({ width: 1440, height: 960 });
