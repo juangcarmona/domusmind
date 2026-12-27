@@ -101,7 +101,7 @@ internal static class ToolSet
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(
                         async (
-                            [Description("The specialist to ask, for example beaver.")] string agent,
+                            [Description("The identifier of a specialist listed in this tool description.")] string agent,
                             [Description("The question for the specialist, complete in itself.")] string question,
                             [Description("Optional short label for this part, lowercase words.")] string? part = null,
                             CancellationToken cancellationToken = default) =>
@@ -111,7 +111,7 @@ internal static class ToolSet
                             return DelegatedText(Live(call, state), key);
                         },
                         ToolNames.AskSpecialist,
-                        "Ask a specialist agent for one part of the answer. Returns a key to read the result with."));
+                        DescribeDelegates(claim.AllowedDelegates)));
                     break;
                 case ToolNames.ReadSpecialistResult:
                     tools.Add(AIFunctionFactory.Create(
@@ -124,6 +124,19 @@ internal static class ToolSet
         }
 
         return tools;
+    }
+
+    private static string DescribeDelegates(IReadOnlyList<string>? allowed)
+    {
+        const string purpose = "Ask for one part and get its result key";
+        var specialties = (allowed ?? ["beaver"]).Select(agent => agent switch
+        {
+            "beaver" => "beaver (documents)",
+            "elephant" => "elephant (dated shared plans)",
+            "squirrel" => "squirrel (pending shared shopping)",
+            _ => agent,
+        });
+        return $"{purpose}: {string.Join(", ", specialties)}.";
     }
 
     /// <summary>The same delegation always has the same key, so a retried call creates one child (ADR-0022).</summary>

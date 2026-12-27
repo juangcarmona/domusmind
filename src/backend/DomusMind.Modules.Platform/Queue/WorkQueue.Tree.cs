@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Persistence;
 
 namespace DomusMind.Modules.Platform.Queue;
 
@@ -168,6 +170,19 @@ internal sealed partial class WorkQueue
         if (own is not null) await own.CommitAsync(ct);
         return changed;
     }
+
+    internal async Task<List<AdultSpecialistContribution>> AdultSpecialistContributionsAsync(WorkItemId rootId, CancellationToken ct)
+    {
+        await ReadyAsync(ct);
+        var specialists = AgentCatalogue.AdultChatSpecialists;
+        return await (from part in db.WorkContributions.AsNoTracking()
+                      join child in db.WorkItems.AsNoTracking() on part.ChildId equals child.Id
+                      where part.RootId == rootId && specialists.Contains(part.Agent)
+                      select new AdultSpecialistContribution(part.Agent, child.Status == WorkStatus.Completed))
+            .Distinct().ToListAsync(ct);
+    }
+
+    internal sealed record AdultSpecialistContribution(string Agent, bool Completed);
 
     /// <summary>The parts of a request in the order they were delegated. The status comes from the child item.</summary>
     public async Task<IReadOnlyList<Contribution>> ContributionsAsync(Guid rootId, CancellationToken ct)

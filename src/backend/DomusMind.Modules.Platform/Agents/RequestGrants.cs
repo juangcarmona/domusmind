@@ -36,13 +36,25 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                 ? new RequestGrant(rootId, member, new HashSet<string>(ProposalTools, StringComparer.Ordinal))
                 : null;
 
-        // Specialists admitted only to adult native chats must retain the linked role when work runs.
-        if (AgentCatalogue.RequiresAdultChat(item.Agent) &&
-            (members is null || AgentRequestPayload.ConversationIdOf(item.Payload) is null ||
-             AgentRequestPayload.FamilyIdOf(item.Payload) is not { } family ||
-             await members.FindMemberByAccountAsync(family, member, cancellationToken) is not { Role: "Adult" }))
+        var adultChat = AgentRequestPayload.IsAdultConversation(item.Payload)
+            && AgentRequestPayload.FamilyIdOf(item.Payload) is { } adultFamily
+            && members is not null
+            && await members.FindMemberByAccountAsync(adultFamily, member, cancellationToken) is { Role: "Adult" };
+        if (AgentCatalogue.RequiresAdultChat(item.Agent) && !adultChat)
             return null;
 
-        return new RequestGrant(rootId, member, AgentCatalogue.AllTools());
+        // Once an adult-only part is admitted, the root cannot relay its answer after that authorization is lost.
+        if (item.Agent == AgentCatalogue.Owl)
+        {
+            var specialists = await queue.AdultSpecialistContributionsAsync(item.Id, cancellationToken);
+            if (specialists.Count > 0 && !adultChat)
+                return null;
+            foreach (var specialist in specialists.Where(part => part.Completed))
+                if (AgentRequestPayload.FamilyIdOf(item.Payload) is not { } family ||
+                    !await queue.IsFamilyAgentAdmittedAsync(family, specialist.Agent, cancellationToken))
+                    return null;
+        }
+
+        return new RequestGrant(rootId, member, AgentCatalogue.ToolsForRequest(adultChat));
     }
 }

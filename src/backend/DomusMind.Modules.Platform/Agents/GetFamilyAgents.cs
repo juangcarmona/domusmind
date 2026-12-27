@@ -18,6 +18,9 @@ internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader
 
         var agents = await queue.ReadFamilyAgentAvailabilityAsync(family, cancellationToken);
         var linked = await members.FindMemberByAccountAsync(family, userId, cancellationToken);
-        return linked is { Role: "Adult" } ? agents : agents.Where(agent => !AgentCatalogue.RequiresAdultChat(agent.Id)).ToArray();
+        return linked is { Role: "Adult" } ? agents : agents
+            .Where(agent => !AgentCatalogue.RequiresAdultChat(agent.Id))
+            .Select(agent => agent with { Delegates = agent.Delegates.Where(id => !AgentCatalogue.RequiresAdultChat(id)).ToArray() })
+            .ToArray();
     }
 }

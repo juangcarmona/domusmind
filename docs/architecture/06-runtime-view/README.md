@@ -269,6 +269,12 @@ The first bounded collaboration is Owl delegating parts of a family request to B
 
 Every agent call, including model calls, re-derives the principal from the stored item (lease generation and expiry, cancellation, deadline, grant) and charges the shared budget atomically.
 
+An admitted adult private conversation also lets Owl ask Elephant for shared Calendar plans on one household date and Squirrel for pending items on shared shopping lists. The core offers only the specialists in the request's grant. The root keeps the admitted audience for its entire life and the core checks the current linked adult role before making these reads available. After admitting an adult-only part, the root must keep that authority to claim, read and finish the coordinated answer. The same tool routes still derive the household from the work grant. The activity uses the existing contribution receipt with the agent, status and a fixed label for each of the two new kinds of parts.
+
+<!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
+<!-- pdac:cite id="FR-AGENT-COLLABORATION" digest="sha256:614ab0959bba2acf03243318988ae4db8b1b5c08ac9aa2afabc1ae57cd01fc11" -->
+<!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
+
 ### Failure behaviour
 
 - **One part fails:** after the child's own attempts the contribution is `failed`; Owl's answer says the part is missing and that the answer is not complete. A child that retries spends another model call from the shared budget.
