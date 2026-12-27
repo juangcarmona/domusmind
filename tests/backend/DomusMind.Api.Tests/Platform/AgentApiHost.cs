@@ -11,7 +11,6 @@ using DomusMind.Infrastructure.Messaging;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Lists;
-using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Platform;
 using DomusMind.Tests.Shared;
@@ -137,7 +136,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddListsPersistence(builder.Configuration);
-        builder.Services.AddScoped<IHouseholdListReader, HouseholdListReader>();
+        builder.Services.AddHouseholdListReads();
         builder.Services.AddAuthentication("WebTest")
             .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
         builder.Services.AddAuthorization();
