@@ -88,6 +88,7 @@ internal static class PersonalAgentDrafts
             draft.Name = command.Input.Name!.Trim();
             draft.Purpose = command.Input.Purpose!.Trim();
             draft.Revision = Guid.NewGuid();
+            draft.ActiveRevision = null;
             return await SaveAsync(View(draft, true), ct);
         }
 

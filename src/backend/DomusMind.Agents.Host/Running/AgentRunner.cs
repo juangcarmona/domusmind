@@ -34,6 +34,9 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
     {
         try
         {
+            if (claim.Item.Kind == PersonalAgentWork.Kind)
+                return await RunPersonalAsync(claim, cancellationToken);
+
             using var input = JsonDocument.Parse(claim.Item.Input);
             var text = input.RootElement.GetProperty("text").GetString() ?? string.Empty;
             if (claim.Item.Kind == TelegramPlanningWork.Kind)
@@ -79,6 +82,22 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             // A skill without an active version, an invalid agent name, an input without text or any other framework failure ends the run with a code the member can read.
             return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
         }
+    }
+
+    private async Task<RunOutcome> RunPersonalAsync(ClaimWorkResponse claim, CancellationToken ct)
+    {
+        if (claim.AllowedTools.Count != 0 || JsonSerializer.Deserialize<PersonalAgentInput>(claim.Item.Input) is not { } input)
+            return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+
+        var instructions = "You are a private personal assistant. Answer from this request and general knowledge only. "
+            + "You cannot access household data, use tools or make changes. "
+            + "The owner described your purpose as follows: " + input.Purpose;
+        var agent = new ChatClientAgent(BuildClient(claim), instructions: instructions, name: input.Name, tools: []);
+        var response = await agent.RunAsync(input.Text, cancellationToken: ct);
+        return string.IsNullOrWhiteSpace(response.Text)
+            ? new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true)
+            : new RunOutcome.Completed(Shorten(response.Text), (int)(response.Usage?.InputTokenCount ?? 0),
+                (int)(response.Usage?.OutputTokenCount ?? 0));
     }
 
     private async Task<AIAgent> BuildAsync(ClaimWorkResponse claim, RunState state, CancellationToken cancellationToken, bool hasEarlierQuestions)

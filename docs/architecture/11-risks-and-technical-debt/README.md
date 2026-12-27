@@ -217,6 +217,8 @@ Gaps recorded when the queue, model gateway, agents host and development start w
 
 ## Personal agent runtime (issue #542)
 
+The internal work path has a separate personal-agent kind. Claims resolve a current owner link and the exact activated revision before returning the definition. Model calls use the same check, typed tools have an empty allowlist, and legacy requester lookups do not recognize this work kind. Completion locks the definition row and checks it again so a prior edit or deletion fences a late answer. Test fixtures can seed activated revisions. Web and Telegram still have no way to activate or queue personal work.
+
 The first executable increment is a confirmed, tool-free personal agent for the linked owner's private web conversation. Keep its stable identity separate from its definition revision and from shared Owl skill versions. The web selector lists the owner's activated personal agents. A manager can read disclosed material from a child while the child's current link and role qualify.
 
 1. The Core resolves the personal agent in `CreateAgentRequest` against the requester's live household, linked member, current owner account and activated revision. The private conversation binds the owner and personal agent. The existing Owl and Beaver admission retains its catalogue.

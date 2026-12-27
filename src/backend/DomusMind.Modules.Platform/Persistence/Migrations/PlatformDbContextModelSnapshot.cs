@@ -100,6 +100,9 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("ActiveRevision")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("DisclosedChildDraft")
                         .HasColumnType("boolean");
 

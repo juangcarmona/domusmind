@@ -1,11 +1,16 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Api.Controllers;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
 using FluentAssertions;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
@@ -107,6 +112,83 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         (await ListAsync(host, AgentApiHost.Carol)).Drafts.Should().HaveCount(2);
     }
 
+    [Fact]
+    public async Task Exact_personal_revision_can_call_the_model_and_complete_but_has_no_tools_or_legacy_requester_grant()
+    {
+        var roster = new Roster();
+        await using var host = await StartAsync(roster);
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        var work = await EnqueuePersonalAsync(host, draft, active: true);
+
+        var claim = await host.ClaimAsync();
+        claim.Should().NotBeNull();
+        claim!.Item.Id.Should().Be(work.Value);
+        claim.Item.Agent.Should().Be(draft.Id.ToString("D"));
+        claim.Item.Kind.Should().Be(PersonalAgentWork.Kind);
+        claim.AllowedTools.Should().BeEmpty();
+        claim.Item.Input.Should().Contain(draft.Purpose).And.NotContain(AgentApiHost.Brian.ToString("D"))
+            .And.NotContain(AgentApiHost.Household.ToString("D"));
+
+        await using var scope = host.Services.CreateAsyncScope();
+        var tools = await scope.ServiceProvider.GetRequiredService<IAgentAuthority>()
+            .DeriveAsync(new WorkTokenSubject(work.Value, claim.Item.Generation), CancellationToken.None);
+        tools.Principal!.Tools.Should().BeEmpty();
+        (await scope.ServiceProvider.GetRequiredService<IWorkRequesters>()
+            .RequesterOfAsync(work.Value, claim.Item.Generation, CancellationToken.None)).Should().BeNull();
+        var models = scope.ServiceProvider.GetRequiredService<IWorkModelCalls>();
+        (await models.RoutingOfAsync(work.Value, claim.Item.Generation, CancellationToken.None)).Should().Be(WorkRouting.LocalOnly);
+        (await models.TryChargeCallAsync(work.Value, claim.Item.Generation, CancellationToken.None)).Should().BeTrue();
+
+        using var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{work.Value}/complete", claim.WorkToken, new CompleteWorkRequest("Prepared your notes.")));
+        completed.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task No_definition_is_released_without_activation_and_edit_or_lost_owner_link_revokes_a_live_claim()
+    {
+        var roster = new Roster();
+        await using var host = await StartAsync(roster);
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        await EnqueuePersonalAsync(host, draft, active: false);
+        (await host.ClaimAsync()).Should().BeNull();
+
+        var work = await EnqueuePersonalAsync(host, draft, active: true);
+        var claim = await host.ClaimAsync();
+        claim.Should().NotBeNull();
+        roster.BrianLinked = false;
+        await using var scope = host.Services.CreateAsyncScope();
+        var models = scope.ServiceProvider.GetRequiredService<IWorkModelCalls>();
+        (await models.TryChargeCallAsync(work.Value, claim!.Item.Generation, CancellationToken.None)).Should().BeFalse();
+
+        roster.BrianLinked = true;
+        using var changed = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", AgentApiHost.Brian,
+            new SavePersonalAgentDraft("Reader", "Edited instructions", draft.Revision));
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await models.TryChargeCallAsync(work.Value, claim.Item.Generation, CancellationToken.None)).Should().BeFalse();
+        using var complete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{work.Value}/complete", claim.WorkToken, new CompleteWorkRequest("Late answer")));
+        complete.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static async Task<WorkItemId> EnqueuePersonalAsync(AgentApiHost host, PersonalAgentDraftView draft, bool active)
+    {
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        if (active)
+        {
+            var stored = await db.PersonalAgentDrafts.FindAsync(draft.Id);
+            stored!.ActiveRevision = draft.Revision;
+            await db.SaveChangesAsync();
+        }
+
+        var request = new PersonalAgentWorkAdmission.StoredRequest(
+            draft.Id, draft.Revision, AgentApiHost.Household, AgentApiHost.Brian, AgentApiHost.Brian, Guid.NewGuid(), "Help me organize notes");
+        return await scope.ServiceProvider.GetRequiredService<WorkQueue>().EnqueueAsync(new EnqueueRequest(
+            PersonalAgentWork.Kind, draft.Id.ToString("D"), PersonalAgentWorkAdmission.Write(request), Guid.NewGuid().ToString("N"),
+            DateTimeOffset.UtcNow.AddMinutes(2), 1, Routing: WorkRouting.LocalOnly), CancellationToken.None);
+    }
+
     private Task<AgentApiHost> StartAsync(Roster roster, bool bff = false) => AgentApiHost.StartAsync(database,
         settings: new() { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
     {
@@ -114,13 +196,14 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         services.AddSingleton<IHouseholdReader>(roster);
         services.AddControllersWithViews().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
         services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
-    }, configureApp: app =>
+    }, configureApp: async app =>
     {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<PlatformDbContext>().PersonalAgentDrafts.ExecuteDeleteAsync();
         app.MapControllers();
         if (bff)
             app.MapGet("/_test/csrf", (HttpContext http, IAntiforgery antiforgery) =>
                 Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken!));
-        return Task.CompletedTask;
     });
 
     private static async Task<PersonalAgentDraftView> CreateAsync(AgentApiHost host, Guid actor, bool acknowledge = false)
@@ -149,6 +232,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
     {
         private static readonly Guid CarolMember = Guid.NewGuid();
         public string CarolRole { get; set; } = "Child";
+        public bool BrianLinked { get; set; } = true;
 
         private IReadOnlyList<HouseholdMember> Members => [
             new(AgentApiHost.Alice, "Alice", "Alice", AgentApiHost.Alice, "Adult", true),
@@ -157,7 +241,8 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         ];
 
         public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken ct = default) =>
-            Task.FromResult<Guid?>(Members.Any(m => m.AuthUserId == userId) ? AgentApiHost.Household : null);
+            Task.FromResult<Guid?>((userId != AgentApiHost.Brian || BrianLinked) &&
+                Members.Any(m => m.AuthUserId == userId) ? AgentApiHost.Household : null);
 
         public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == AgentApiHost.Household ? Members : null);
