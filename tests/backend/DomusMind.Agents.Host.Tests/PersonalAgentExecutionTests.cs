@@ -14,8 +14,27 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
     [Fact]
     public async Task A_bound_personal_revision_uses_the_real_host_and_local_gateway_without_a_catalogue_alias()
     {
-        const string question = "Give me one practice idea for drawing leaves.";
         await using var trip = await CoordinationTrip.StartAsync(agentsDatabase);
+        await AssertPersonalReplyAsync(trip, "dev-stub-1", AnsweredByKinds.Stub, TimeSpan.FromSeconds(30));
+    }
+
+    [RealModelFact]
+    public async Task A_bound_personal_revision_answers_with_the_configured_local_model()
+    {
+        var model = Environment.GetEnvironmentVariable(RealModelFactAttribute.ModelVariable) ?? "default";
+        await using var trip = await CoordinationTrip.StartAsync(agentsDatabase, settings: new()
+        {
+            ["Models:Endpoints:0:BaseUrl"] = Environment.GetEnvironmentVariable(RealModelFactAttribute.EndpointVariable),
+            ["Models:Endpoints:0:ApiKey"] = Environment.GetEnvironmentVariable(RealModelFactAttribute.KeyVariable),
+            ["Models:Endpoints:0:IsStub"] = "false",
+            ["Models:Endpoints:0:Models:0"] = model,
+        }, upstream: new HttpClientHandler());
+        await AssertPersonalReplyAsync(trip, model, AnsweredByKinds.Real, TimeSpan.FromSeconds(80));
+    }
+
+    private static async Task AssertPersonalReplyAsync(CoordinationTrip trip, string model, string expectedOrigin, TimeSpan timeoutDuration)
+    {
+        const string question = "Give me one practice idea for drawing leaves.";
         using var created = await trip.Member.PostAsJsonAsync("/api/agents/personal-drafts",
             new SavePersonalAgentDraft("Sketchbook", "Help with drawing practice.", null));
         created.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -30,11 +49,11 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         await using var connection = new NpgsqlConnection(trip.CoreConnection);
         await connection.OpenAsync();
 
-        await trip.StartHostAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await trip.StartHostAsync(model);
+        using var timeout = new CancellationTokenSource(timeoutDuration);
         await using var result = new NpgsqlCommand("""
             SELECT w.status, coalesce(w.outcome->>'answer',''), w.outcome_code,
-                b.model_calls_used, b.children_used, w.agent
+                b.model_calls_used, b.children_used, w.agent, w.outcome->'answeredBy'->>'kind'
             FROM platform.work_items w JOIN platform.work_budgets b ON w.id = b.root_id WHERE w.id = @id
             """, connection);
         result.Parameters.AddWithValue("id", id);
@@ -51,6 +70,7 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
                     row.GetInt32(3).Should().Be(1);
                     row.GetInt32(4).Should().Be(0);
                     row.GetString(5).Should().Be(definition.Id.ToString("D"));
+                    row.GetString(6).Should().Be(expectedOrigin);
                     break;
                 }
             }
@@ -70,6 +90,7 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         trip.Model.OwlCalls.Should().Be(0);
         trip.Model.SpecialistQuestions.Should().ContainSingle().Which.Should().Be(question);
     }
+
     [Fact]
     public async Task Ledger_retirement_blocks_a_personal_definition_and_claim_brought_back_from_an_older_core_copy()
     {
