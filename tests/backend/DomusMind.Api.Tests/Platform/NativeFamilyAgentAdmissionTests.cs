@@ -196,6 +196,6 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
     {
         await using var scope = host.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<WorkQueue>()
-            .SetNativeFamilyAgentDisabledAsync(AgentApiHost.Household, agent, disabled, AgentApiHost.Alice, CancellationToken.None);
+            .SetNativeFamilyAgentsDisabledAsync(AgentApiHost.Household, [agent], disabled, AgentApiHost.Alice, CancellationToken.None);
     }
 }

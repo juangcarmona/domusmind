@@ -69,19 +69,20 @@ internal sealed partial class WorkQueue
         return !await db.Settings.AsNoTracking().AnyAsync(row => (row.Key == owl || row.Key == selected) && row.Value == "on", ct);
     }
 
-    internal async Task SetNativeFamilyAgentDisabledAsync(Guid family, string agent, bool disabled, Guid actor, CancellationToken ct)
+    internal async Task SetNativeFamilyAgentsDisabledAsync(Guid family, IReadOnlyList<string> agents, bool disabled, Guid actor, CancellationToken ct)
     {
-        if (AgentCatalogue.Find(agent) is null) throw new ArgumentException("Unknown family agent.", nameof(agent));
+        if (agents.Count == 0 || agents.Any(agent => AgentCatalogue.Find(agent) is null))
+            throw new ArgumentException("Unknown family agent.", nameof(agents));
         await ReadyAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockFamilyAdmissionAsync(family, ct);
-        var key = FamilyAgentKey(family, agent);
+        var keys = agents.Select(agent => FamilyAgentKey(family, agent)).Distinct().ToArray();
         var now = clock.GetUtcNow();
         await using (var setting = Command("""
             INSERT INTO platform.settings (key, value, updated_at, updated_by)
-            VALUES (@key, @value, @now, @actor)
+            SELECT selected.key, @value, @now, @actor FROM unnest(@keys) AS selected(key)
             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by
-            """, P("key", key), P("value", disabled ? "on" : "off"), P("now", now), P("actor", actor)))
+            """, P("keys", keys), P("value", disabled ? "on" : "off"), P("now", now), P("actor", actor)))
         {
             await setting.ExecuteNonQueryAsync(ct);
         }
@@ -106,14 +107,14 @@ internal sealed partial class WorkQueue
                 UPDATE platform.work_items
                 SET cancelled_at = @now, updated_at = @now, status = 'cancelled',
                     outcome_code = 'cancelled', completed_at = @now, lease_expires_at = NULL
-                WHERE (@all OR agent = @agent) AND status IN ('queued', 'claimed') AND cancelled_at IS NULL AND (
+                WHERE (@all OR agent = ANY(@agents)) AND status IN ('queued', 'claimed') AND cancelled_at IS NULL AND (
                     kind IN (@kind, @telegram) AND payload->>'familyId' = @family
                     OR kind = @trigger AND EXISTS (
                         SELECT 1 FROM platform.trigger_occurrences o
                         WHERE o.work_item_id = work_items.id AND o.household_id = @scope))
                 """, P("kind", AgentRequestPayload.Kind), P("telegram", TelegramPlanningWork.Kind),
                 P("trigger", TriggerRunPayload.Kind), P("family", family.ToString("D")), P("scope", family), P("now", now),
-                P("all", agent == AgentRequestPayload.DefaultAgent), P("agent", agent));
+                P("all", agents.Contains(AgentRequestPayload.DefaultAgent)), P("agents", agents.ToArray()));
             await cancel.ExecuteNonQueryAsync(ct);
         }
 
