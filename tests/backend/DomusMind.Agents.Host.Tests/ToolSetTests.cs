@@ -63,6 +63,24 @@ public sealed class ToolSetTests
     }
 
     [Fact]
+    public async Task Read_agenda_sends_only_one_day_and_returns_typed_plan_evidence()
+    {
+        const string planId = "7830f069-5ed0-46a1-9ae0-e83d3624add1";
+        var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,
+            $$"""{"day":"2027-01-18","plans":[{"planId":"{{planId}}","title":"Shared appointment","date":"2027-01-18","time":"09:00:00"}],"truncated":false}"""));
+        var tools = new ToolFixture(core, "elephant", [ToolNames.ReadAgenda]);
+        var answer = await tools.InvokeAsync(ToolNames.ReadAgenda, ("day", "today"));
+
+        var call = core.Calls.Should().ContainSingle().Subject;
+        call.Method.Should().Be(HttpMethod.Get);
+        call.Path.Should().Be("/api/agent/agenda/read");
+        call.Query.Should().Be("?day=today");
+        call.Bearer.Should().Be(ToolFixture.WorkToken);
+        call.Body.Should().BeEmpty();
+        answer.Should().Contain(planId).And.Contain("Shared appointment").And.Contain("2027-01-18");
+    }
+
+    [Fact]
     public async Task Read_home_calls_the_agent_home_read_with_the_work_token_and_names_nobody()
     {
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK,

@@ -32,6 +32,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     "/api/agents": [
       { id: "owl", tools: ["ask_specialist"], delegates: ["beaver"] },
       { id: "beaver", tools: ["search_knowledge"], delegates: [] },
+      { id: "elephant", tools: ["read_agenda"], delegates: [] },
     ],
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
@@ -202,7 +203,9 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByText("History", { exact: true }).click();
   await page.getByRole("button", { name: "What is on the agenda?", exact: true }).click();
   await expect(page.getByText("A synthetic agenda answer")).toBeVisible();
-  await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("beaver");
+  const agentSelector = page.getByRole("combobox", { name: "Agent", exact: true });
+  await expect(agentSelector.getByRole("option", { name: "Elephant", exact: true })).toHaveAttribute("value", "elephant");
+  await agentSelector.selectOption("beaver");
   await prompt.fill("Find the warranty");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Synthetic answer from Beaver")).toBeVisible();

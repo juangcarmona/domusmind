@@ -193,6 +193,11 @@ export default {
       "role": "Household assistant",
       "description": "Handles household questions and asks specialists for help."
     },
+    "elephant": {
+      "name": "Elephant",
+      "role": "Shared Agenda specialist",
+      "description": "Reads scheduled household Plans for one day."
+    },
     "beaver": {
       "name": "Beaver",
       "role": "Document specialist",
@@ -200,6 +205,7 @@ export default {
     }
   },
   "tools": {
+    "read_agenda": "Read shared Agenda Plans",
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
     "read_specialist_result": "Read the specialist’s answer",

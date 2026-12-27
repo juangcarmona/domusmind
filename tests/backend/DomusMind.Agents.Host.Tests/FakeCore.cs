@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace DomusMind.Agents.Host.Tests;
 
-internal sealed record RecordedCall(HttpMethod Method, string Path, string? Bearer, string Body, IReadOnlyList<string> Headers);
+internal sealed record RecordedCall(HttpMethod Method, string Path, string Query, string? Bearer, string Body, IReadOnlyList<string> Headers);
 
 /// <summary>A core that answers by a function and records every call, so a test sees exactly what a tool sent.</summary>
 internal sealed class FakeCore : HttpMessageHandler, IHttpClientFactory
@@ -33,7 +33,7 @@ internal sealed class FakeCore : HttpMessageHandler, IHttpClientFactory
     {
         var body = request.Content is null ? string.Empty : await request.Content.ReadAsStringAsync(cancellationToken);
         var call = new RecordedCall(
-            request.Method, request.RequestUri!.AbsolutePath, request.Headers.Authorization?.Parameter, body,
+            request.Method, request.RequestUri!.AbsolutePath, request.RequestUri.Query, request.Headers.Authorization?.Parameter, body,
             [.. request.Headers.Select(h => h.Key)]);
         lock (gate) calls.Add(call);
         return respond(call);

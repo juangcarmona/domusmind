@@ -8,6 +8,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Messaging;
+using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Platform;
@@ -136,6 +137,8 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddAuthentication("WebTest")
             .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
         builder.Services.AddAuthorization();
+        builder.Services.AddCalendarPersistence(builder.Configuration);
+        builder.Services.AddCalendarPlanReader();
         builder.Services.AddPlatformModule(builder.Configuration);
         if (gateway) builder.Services.AddModelGatewayModule(builder.Configuration);
         configureServices?.Invoke(builder.Services);
@@ -233,7 +236,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         public Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(userId == Alice);
     }
 
-    private sealed class Roster : IHouseholdReader
+    private sealed class Roster(IConfiguration settings) : IHouseholdReader
     {
         private static readonly HouseholdMember[] Main =
         [
@@ -265,7 +268,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             throw new NotSupportedException();
 
         public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
-            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(null, null, "en", null));
+            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(settings["Tests:HouseholdTimeZone"], null, "en", null));
     }
 
     private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

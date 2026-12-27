@@ -90,6 +90,8 @@ internal static class CreateAgentRequest
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
                 childConversation = linked.Role == "Child";
+                if (childConversation && command.Agent == AgentCatalogue.Elephant)
+                    return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
                 if (childConversation)
                 {
                     var disclosure = ChildChatDisclosure.For((await members.GetSettingsAsync(household, cancellationToken))?.PrimaryLanguageCode);

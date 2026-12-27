@@ -3,27 +3,14 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Modules.Platform.Agents;
 
 /// <summary>Private definition drafts under UC-CREATE-PERSONAL-AGENT. A draft grants no work admission.</summary>
-public static class PersonalAgentDrafts
+internal static class PersonalAgentDrafts
 {
-    public static async Task<IResult> ListAsync(IQueryDispatcher queries, CancellationToken ct) =>
-        (await queries.Dispatch(new List(), ct)).ToHttp(Results.Ok);
-
-    public static async Task<IResult> CreateAsync(ICommandDispatcher commands, SavePersonalAgentDraft input, CancellationToken ct) =>
-        (await commands.Dispatch(new Create(input), ct)).ToHttp(value => Results.Json(value, statusCode: StatusCodes.Status201Created));
-
-    public static async Task<IResult> ChangeAsync(ICommandDispatcher commands, Guid id, SavePersonalAgentDraft input, CancellationToken ct) =>
-        (await commands.Dispatch(new Change(id, input), ct)).ToHttp(Results.Ok);
-
-    public static async Task<IResult> RemoveAsync(ICommandDispatcher commands, Guid id, Guid revision, CancellationToken ct) =>
-        (await commands.Dispatch(new Remove(id, revision), ct)).ToHttp(_ => Results.NoContent());
-
     internal static void AddHandlers(IServiceCollection services)
     {
         services.AddScoped<IQueryHandler<List, CallResult<PersonalAgentDraftList>>, Handler>();
@@ -32,10 +19,10 @@ public static class PersonalAgentDrafts
         services.AddScoped<ICommandHandler<Remove, CallResult<bool>>, Handler>();
     }
 
-    private sealed record List : IQuery<CallResult<PersonalAgentDraftList>>;
-    private sealed record Create(SavePersonalAgentDraft Input) : ICommand<CallResult<PersonalAgentDraftView>>;
-    private sealed record Change(Guid Id, SavePersonalAgentDraft Input) : ICommand<CallResult<PersonalAgentDraftView>>;
-    private sealed record Remove(Guid Id, Guid Revision) : ICommand<CallResult<bool>>;
+    internal sealed record List : IQuery<CallResult<PersonalAgentDraftList>>;
+    internal sealed record Create(SavePersonalAgentDraft Input) : ICommand<CallResult<PersonalAgentDraftView>>;
+    internal sealed record Change(Guid Id, SavePersonalAgentDraft Input) : ICommand<CallResult<PersonalAgentDraftView>>;
+    internal sealed record Remove(Guid Id, Guid Revision) : ICommand<CallResult<bool>>;
     private sealed record Caller(Guid Household, Guid Account, HouseholdMember Member);
 
     private sealed class Handler(PlatformDbContext db, ICurrentUser user, IUserFamilyAccessReader access, IHouseholdReader household)
