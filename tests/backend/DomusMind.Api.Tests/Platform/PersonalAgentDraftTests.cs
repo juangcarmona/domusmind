@@ -1,0 +1,141 @@
+using DomusMind.Api.Controllers;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Platform.Contracts;
+using FluentAssertions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+using System.Net.Http.Json;
+
+namespace DomusMind.Api.Tests.Platform;
+
+public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+{
+    private const string Route = "/api/agents/personal-drafts";
+
+    [Fact]
+    public async Task Owner_edits_and_removes_a_private_draft_and_it_is_never_an_executable_agent()
+    {
+        var roster = new Roster();
+        await using var host = await StartAsync(roster);
+        using var anonymous = await host.Client.GetAsync(Route);
+        anonymous.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        using var unlinked = await SendAsync(host, HttpMethod.Post, Route, AgentApiHost.Outsider,
+            new SavePersonalAgentDraft("Helper", "Private notes", null));
+        unlinked.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        (await ListAsync(host, AgentApiHost.Alice)).Drafts.Should().NotContain(item => item.Id == draft.Id);
+        using var otherWrite = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", AgentApiHost.Alice,
+            new SavePersonalAgentDraft("Attempt", "Other person's draft", draft.Revision));
+        otherWrite.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        using var changed = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", AgentApiHost.Brian,
+            new SavePersonalAgentDraft("Reader", "Shorter notes", draft.Revision));
+        changed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var revision = (await changed.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!.Revision;
+
+        using var claim = await SendAsync(host, HttpMethod.Post, "/api/agent-requests", AgentApiHost.Brian,
+            new { agent = draft.Id.ToString(), text = "Can't execute this draft" });
+        claim.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        using var stale = await SendAsync(host, HttpMethod.Delete, $"{Route}/{draft.Id}?revision={draft.Revision}", AgentApiHost.Brian);
+        stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        using var removed = await SendAsync(host, HttpMethod.Delete, $"{Route}/{draft.Id}?revision={revision}", AgentApiHost.Brian);
+        removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ListAsync(host, AgentApiHost.Brian)).Drafts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_manager_may_read_only_disclosed_child_drafts_and_visibility_ends_with_the_child_role()
+    {
+        var roster = new Roster { CarolRole = "Adult" };
+        await using var host = await StartAsync(roster);
+        var adult = await CreateAsync(host, AgentApiHost.Carol);
+        roster.CarolRole = "Child";
+
+        using var undisclosed = await SendAsync(host, HttpMethod.Post, Route, AgentApiHost.Carol,
+            new SavePersonalAgentDraft("Helper", "School notes", null));
+        undisclosed.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var child = await CreateAsync(host, AgentApiHost.Carol, acknowledge: true);
+        var managerView = (await ListAsync(host, AgentApiHost.Alice)).Drafts.Should().ContainSingle().Subject;
+        managerView.Id.Should().Be(child.Id);
+        managerView.Id.Should().NotBe(adult.Id);
+        managerView.CanEdit.Should().BeFalse();
+        managerView.OwnerName.Should().Be("Carol");
+        (await ListAsync(host, AgentApiHost.Brian)).Drafts.Should().BeEmpty();
+
+        using var managerDelete = await SendAsync(host, HttpMethod.Delete, $"{Route}/{child.Id}?revision={child.Revision}", AgentApiHost.Alice);
+        managerDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        roster.CarolRole = "Adult";
+        (await ListAsync(host, AgentApiHost.Alice)).Drafts.Should().BeEmpty();
+        (await ListAsync(host, AgentApiHost.Carol)).Drafts.Should().HaveCount(2);
+    }
+
+    private Task<AgentApiHost> StartAsync(Roster roster) => AgentApiHost.StartAsync(database, configureServices: services =>
+    {
+        services.AddSingleton<IUserFamilyAccessReader>(roster);
+        services.AddSingleton<IHouseholdReader>(roster);
+        services.AddControllers().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
+    }, configureApp: app =>
+    {
+        app.MapControllers();
+        return Task.CompletedTask;
+    });
+
+    private static async Task<PersonalAgentDraftView> CreateAsync(AgentApiHost host, Guid actor, bool acknowledge = false)
+    {
+        using var response = await SendAsync(host, HttpMethod.Post, Route, actor,
+            new SavePersonalAgentDraft("Helper", "Organize private notes", null, acknowledge));
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+        return (await response.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+    }
+
+    private static async Task<PersonalAgentDraftList> ListAsync(AgentApiHost host, Guid actor)
+    {
+        using var response = await SendAsync(host, HttpMethod.Get, Route, actor);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        return (await response.Content.ReadFromJsonAsync<PersonalAgentDraftList>())!;
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(AgentApiHost host, HttpMethod method, string route, Guid actor, object? body = null)
+    {
+        using var request = host.AsMember(method, route, actor, body);
+        return await host.Client.SendAsync(request);
+    }
+
+    private sealed class Roster : IUserFamilyAccessReader, IHouseholdReader
+    {
+        private static readonly Guid CarolMember = Guid.NewGuid();
+        public string CarolRole { get; set; } = "Child";
+
+        private IReadOnlyList<HouseholdMember> Members => [
+            new(AgentApiHost.Alice, "Alice", "Alice", AgentApiHost.Alice, "Adult", true),
+            new(AgentApiHost.Brian, "Brian", "Brian", AgentApiHost.Brian, "Adult", false),
+            new(CarolMember, "Carol", "Carol", AgentApiHost.Carol, CarolRole, false),
+        ];
+
+        public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken ct = default) =>
+            Task.FromResult<Guid?>(Members.Any(m => m.AuthUserId == userId) ? AgentApiHost.Household : null);
+
+        public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == AgentApiHost.Household ? Members : null);
+
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct) =>
+            Task.FromResult(familyId == AgentApiHost.Household ? Members.SingleOrDefault(m => m.AuthUserId == userId) : null);
+
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) =>
+            FindMemberByAccountAsync(AgentApiHost.Household, userId, ct);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
+            Task.FromResult(familyId == AgentApiHost.Household ? Members.SingleOrDefault(m => m.Id == memberId) : null);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => FindMemberAsync(AgentApiHost.Household, memberId, ct);
+
+        public async Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) =>
+            await FindMemberAsync(familyId, memberId, ct) is not null;
+
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => Task.FromResult<HouseholdSettings?>(null);
+    }
+}
