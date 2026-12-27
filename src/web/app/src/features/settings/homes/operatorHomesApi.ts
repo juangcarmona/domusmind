@@ -13,6 +13,7 @@ export type OperatorHome = {
   readState: HomeOperation;
   catalogue: HomeOperation;
   camera?: HomeOperation;
+  areas?: Pick<HomeOperation, "authorized" | "observedDefinitionHash">;
 };
 
 export type RegistrableHome = { id: string; label: string | null };
@@ -32,6 +33,8 @@ export const operatorHomesApi = {
     update<void>(id, "read-state/review", { observedDefinitionHash, expectedRevision }),
   reviewCatalogue: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
     update<void>(id, "catalogue/review", { observedDefinitionHash, expectedRevision }),
+  reviewAreas: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
+    update<void>(id, "areas/review", { observedDefinitionHash, expectedRevision }),
   reviewCamera: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
     update<void>(id, "camera/review", { observedDefinitionHash, expectedRevision }),
   verifyCamera: (id: string, entityId: string, expectedRevision: number) =>

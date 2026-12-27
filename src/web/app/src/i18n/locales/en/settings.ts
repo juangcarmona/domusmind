@@ -71,6 +71,7 @@ export default {
       "cameraHint": "Camera verification needs a home opened with current consent and a classified, unrestricted camera.",
       "cameraProbe": "Camera to verify",
       "actions": {
+        "reviewAreas": { "label": "Review room access", "confirm": "Authorize room lookup" },
         "reviewCamera": { "label": "Review camera snapshots", "confirm": "Authorize camera snapshots" },
         "verifyCamera": { "label": "Verify snapshot", "confirm": "Verify this camera" },
         "reviewCatalogue": {

@@ -5,7 +5,7 @@ import { operatorHomesApi, type OperatorHome } from "./operatorHomesApi";
 import { HomeServicePreview } from "./HomeServicePreview";
 import type { HomeConnection } from "./homesApi";
 
-type HomeAction = "review" | "reviewCatalogue" | "reviewCamera" | "verifyCamera" | "verify" | "assign" | "enable" | "disable";
+type HomeAction = "review" | "reviewCatalogue" | "reviewCamera" | "reviewAreas" | "verifyCamera" | "verify" | "assign" | "enable" | "disable";
 
 export function OperatorConnection({ home, familyId, householdHome, refresh }: {
   home: OperatorHome; familyId: string; householdHome?: HomeConnection; refresh: (onReady?: () => void) => void;
@@ -68,6 +68,12 @@ export function OperatorConnection({ home, familyId, householdHome, refresh }: {
           if (!catalogueDefinition) return;
           await operatorHomesApi.reviewCatalogue(home.id, catalogueDefinition, home.revision);
           break;
+        case "reviewAreas": {
+          const areasDefinition = home.areas?.observedDefinitionHash;
+          if (!areasDefinition) return;
+          await operatorHomesApi.reviewAreas(home.id, areasDefinition, home.revision);
+          break;
+        }
         case "reviewCamera":
           if (!cameraDefinition) return;
           await operatorHomesApi.reviewCamera(home.id, cameraDefinition, home.revision);
@@ -185,6 +191,8 @@ export function OperatorConnection({ home, familyId, householdHome, refresh }: {
           cameraAuthorized: cameraReviewed, cameraVerified: home.camera?.verified }).map(([label, status]) =>
           <div key={label}><dt>{t(`homes.operator.${label}`)}</dt><dd>{t(status ? "homes.operator.yes" : "homes.operator.no")}</dd></div>)}
       </dl>
+      {home.configured && home.areas?.observedDefinitionHash && !home.areas.authorized &&
+        <div className="home-setup">{actionControl("reviewAreas")}</div>}
       {home.configured && catalogueReviewed && <button type="button" className="c-button c-button--ghost"
         disabled={busy} onClick={() => { void discover(); }}>{t("homes.operator.refreshCatalogue")}</button>}
       {home.configured && reviewed && home.readState.verified && <div className="home-setup">

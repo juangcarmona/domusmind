@@ -71,6 +71,7 @@ export default {
       "cameraHint": "Para verificar una cámara, la casa debe estar abierta con el consentimiento vigente y la cámara clasificada y sin restricciones.",
       "cameraProbe": "Cámara que quieres verificar",
       "actions": {
+        "reviewAreas": { "label": "Revisar el acceso a habitaciones", "confirm": "Autorizar consulta de habitaciones" },
         "reviewCamera": { "label": "Revisar el acceso a imágenes", "confirm": "Autorizar imágenes de cámara" },
         "verifyCamera": { "label": "Verificar imagen", "confirm": "Verificar esta cámara" },
         "reviewCatalogue": {
