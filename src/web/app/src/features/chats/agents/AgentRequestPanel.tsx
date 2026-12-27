@@ -1,19 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import owl from "../../agents/portraits/owl.svg";
-import beaver from "../../agents/portraits/beaver.svg";
 import { listFamilyAgents, type FamilyAgent } from "../../agents/agentsApi";
 import { HomeActionOffers } from "../homes/HomeActionOffers";
-import { AgentActivity } from "./AgentActivity";
+import { ChatTurn, portraits } from "./ChatTurn";
+import { ChildChatDisclosure } from "./ChildChatDisclosure";
 import { ConversationHistory } from "./ConversationHistory";
 import { agentRequestsApi } from "./agentRequestsApi";
 import { useAgentConversation } from "./useAgentConversation";
 
 const QuestionLimit = 4000;
-const portraits: Record<string, string> = { owl, beaver };
 
-export function AgentRequestPanel() {
+export function AgentRequestPanel({ child = false }: { child?: boolean }) {
   const { t } = useTranslation("agents");
   const [params, setParams] = useSearchParams();
   const id = params.get("conversation") || undefined;
@@ -25,6 +23,8 @@ export function AgentRequestPanel() {
   const agentId = availableAgents?.find(agent => agent.id === preferred)?.id ?? availableAgents?.[0]?.id ?? preferred;
   const agentName = (agent: string) => t(`catalog.${agent}.name`, { defaultValue: agent });
   const [question, setQuestion] = useState("");
+  const [acceptedDisclosure, setAcceptedDisclosure] = useState<string>();
+  const [disclosureAttempt, setDisclosureAttempt] = useState(0);
   const [historyRevision, setHistoryRevision] = useState(0);
   const [sending, setSending] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -32,7 +32,7 @@ export function AgentRequestPanel() {
   const messages = useRef<HTMLDivElement>(null);
   const activeLocation = useRef(id);
   const submission = useRef<{ text: string; key: string; agent: string; conversation?: string }>(null);
-  const canSend = !!availableAgents?.length && !conversation.loading && !conversation.loadFailed && !conversation.liveId && !sending;
+  const canSend = (!child || !!acceptedDisclosure) && !!availableAgents?.length && !conversation.loading && !conversation.loadFailed && !conversation.liveId && !sending;
   const lastRequest = conversation.current?.turns.at(-1)?.request.id;
 
   useEffect(() => { activeLocation.current = id; }, [id]);
@@ -70,7 +70,7 @@ export function AgentRequestPanel() {
     setSending(true);
     setFailed(false);
     try {
-      const receipt = await agentRequestsApi.submit(text, submission.current.key, agentId, false, id);
+      const receipt = await agentRequestsApi.submit(text, submission.current.key, agentId, false, id, child ? acceptedDisclosure : undefined);
       if (!receipt.conversationId) throw new Error("Missing conversation ID");
       submission.current = null;
       setHistoryRevision(value => value + 1);
@@ -81,7 +81,15 @@ export function AgentRequestPanel() {
       });
       setQuestion("");
       if (!id) selectConversation(receipt.conversationId, true);
-    } catch { if (activeLocation.current === id) setFailed(true); }
+    } catch (error) {
+      if (activeLocation.current === id) {
+        setFailed(true);
+        if (child && (error as { status?: number }).status === 409) {
+          setAcceptedDisclosure(undefined);
+          setDisclosureAttempt(value => value + 1);
+        }
+      }
+    }
     finally { setSending(false); }
   }
 
@@ -99,6 +107,7 @@ export function AgentRequestPanel() {
       setQuestion("");
       selectConversation(next);
     }} />
+    {child && <ChildChatDisclosure key={disclosureAttempt} accepted={acceptedDisclosure} onChange={setAcceptedDisclosure} />}
     <div className="chat-stream" ref={messages}>
       {conversation.loading && <p className="chat-stream-status" role="status">{t("conversation.loading")}</p>}
       {conversation.loadFailed && <p className="chat-stream-status" role="alert">{t("conversation.loadFailed")}{" "}
@@ -114,22 +123,9 @@ export function AgentRequestPanel() {
             onClick={() => { void conversation.loadOlder(); }}>{t("conversation.older")}</button>
           {conversation.olderStatus === "failed" && <p role="alert">{t("conversation.loadFailed")}</p>}
         </div>}
-        {conversation.current.turns.map(({ request, text, createdAt }) => <div className="chat-turn" key={request.id}>
-          <article className="chats-message chat-question"><p>{text}</p></article>
-          {request.answer ? <article className="chats-message assistant">
-            <div>{portraits[request.agent] && <img className="chat-sender-portrait" src={portraits[request.agent]} alt="" />}
-              <strong>{agentName(request.agent)}</strong>
-              <time dateTime={createdAt}>{new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time></div>
-            <p>{request.answer}</p>
-            {request.answeredBy && <small className="chats-provider-disclosure">{request.answeredBy.endpoint}</small>}
-          </article> : <p className="chat-turn-status" role={request.id === lastRequest ? "status" : undefined}>{t(`status.${request.status}`)}</p>}
-          <AgentActivity request={request} />
-          {request.id === conversation.liveId && <div>
-            <button className="chats-secondary" type="button" disabled={cancelling} onClick={() => { void cancel(); }}>
-              {t("cancel")}
-            </button>
-          </div>}
-        </div>)}
+        {conversation.current.turns.map(turn => <ChatTurn key={turn.request.id} turn={turn}
+          latest={turn.request.id === lastRequest} cancelling={cancelling}
+          cancel={turn.request.id === conversation.liveId ? () => { void cancel(); } : undefined} />)}
       </div>}
       <HomeActionOffers responseRevision={conversation.responseRevision} />
       {conversation.connectionLost && <div className="chats-alert" role="alert">

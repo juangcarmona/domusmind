@@ -21,6 +21,8 @@ export interface AgentOccurrence {
   status: string;
   cause: string | null;
   delivery: string;
+  draft: string | null;
+  result: string | null;
   retryOf: string | null;
   owner: string;
   origin: "scheduled" | "manual" | "retry";
@@ -49,5 +51,6 @@ export const triggerOperationsApi = {
     action === "remove"
       ? request(`${root}/${encodeURIComponent(id)}`, { method: "DELETE" })
       : request(`${root}/${encodeURIComponent(id)}/${action}`, { method: "POST" }),
+  publish: (id: string) => request(`${root}/occurrences/${encodeURIComponent(id)}/publish`, { method: "POST" }),
   retry: (id: string) => request(`${root}/occurrences/${encodeURIComponent(id)}/retry`, { method: "POST" }),
 };

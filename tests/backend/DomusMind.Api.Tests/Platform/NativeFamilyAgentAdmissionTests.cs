@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Requests;
 using System.Net;
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
@@ -90,8 +91,10 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         finish.EnsureSuccessStatusCode();
     }
 
-    [Fact]
-    public async Task Internal_revocation_blocks_telegram_planning_and_refuses_a_late_answer()
+    [Theory]
+    [InlineData(TelegramPlanningPurpose.FamilyAction, "family_action")]
+    [InlineData(TelegramPlanningPurpose.HomeRead, "home_read")]
+    public async Task Internal_revocation_blocks_telegram_planning_and_refuses_a_late_answer(TelegramPlanningPurpose purpose, string wirePurpose)
     {
         await using var host = await AgentApiHost.StartAsync(database,
             settings: new() { ["Telegram:NativePlanningEnabled"] = "true" },
@@ -99,13 +102,20 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         await using var scope = host.Services.CreateAsyncScope();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var planner = scope.ServiceProvider.GetRequiredService<ITelegramPlanningWork>();
-        var input = new TelegramPlanningInput(new(Guid.NewGuid(), AgentApiHost.Household, Guid.NewGuid()),
-            "Add an event", null, [], false);
+        var action = purpose == TelegramPlanningPurpose.HomeRead ? "home.read" : "agenda.create";
+        var input = new TelegramPlanningInput(new(Guid.NewGuid(), AgentApiHost.Household, Guid.NewGuid(), purpose),
+            "Una petición del hogar", null, [action], false, "es");
 
         var pending = planner.InterpretAsync(input, limit.Token);
         var claim = await host.ClaimAsync(waitSeconds: 5);
         claim.Should().NotBeNull();
         claim!.Item.Kind.Should().Be(TelegramPlanningWork.Kind);
+        claim.AllowedTools.Should().BeEmpty();
+        using var wire = JsonDocument.Parse(claim.Item.Input);
+        using var data = JsonDocument.Parse(wire.RootElement.GetProperty("text").GetString()!);
+        data.RootElement.GetProperty("purpose").GetString().Should().Be(wirePurpose);
+        data.RootElement.GetProperty("language").GetString().Should().Be("es");
+        data.RootElement.GetProperty("allowed")[0].GetString().Should().Be(action);
 
         await SetDisabledAsync(host, "owl", true);
         using var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
@@ -176,7 +186,11 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
     }
 
     private static Task<HttpResponseMessage> SubmitAsync(AgentApiHost host, Guid user, string agent) =>
-        host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new { text = "Find a document", agent }));
+        host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new
+        {
+            text = "Find a document", agent,
+            childDisclosureRevision = user == AgentApiHost.Carol ? ChildChatDisclosure.For("en").Revision : null,
+        }));
 
     private static async Task SetDisabledAsync(AgentApiHost host, string agent, bool disabled)
     {

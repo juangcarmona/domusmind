@@ -34,6 +34,13 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
         : entity.readable && opened ? "homes.readable" : entity.readableWhenOpened ? "homes.readableWhenOpened" : "homes.unavailable")}</span>
     </summary>
     {entity.reason && <p className="home-entity-reason">{t(`homes.reasons.${entity.reason}`, { defaultValue: entity.reason })}</p>}
+    {!!entity.actions?.length && <ul className="home-capabilities" aria-label={t("homes.deviceActions")}>
+      {entity.actions.map(action => <li key={action.verb}>
+        <strong>{t(`homes.verbs.${action.verb}`, { defaultValue: action.verb })}</strong>{" · "}
+        {action.reason ? t(`homes.reasons.${action.reason}`, { defaultValue: action.reason })
+          : t(entity.securityDevice ? "homes.adultChats" : "homes.requiresConfirmation")}
+      </li>)}
+    </ul>}
     <form className="home-entity-form" onSubmit={classify}>
       <label>{t("homes.room")}<input value={room} maxLength={200} required onChange={event => setRoom(event.target.value)} /></label>
       <label>{t("homes.kind")}<input value={kind} maxLength={100} required onChange={event => setKind(event.target.value)} /></label>

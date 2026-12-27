@@ -52,3 +52,6 @@
 }
 .home-connection-state dt { font-size: .875rem; color: var(--color-text-muted); }
 .home-connection-state dd { margin: .25rem 0 0; font-weight: 600; }
+
+.home-capabilities { padding-inline-start: 1.125rem; color: var(--lh-text-muted, var(--color-text-muted)); }
+.home-capabilities li + li { margin-block-start: .25rem; }

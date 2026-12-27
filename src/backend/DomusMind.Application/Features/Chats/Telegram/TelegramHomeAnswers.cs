@@ -10,20 +10,21 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 /// </summary>
 public sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? actions = null)
 {
-    public async Task<string> AnswerAsync(AuthorizedTelegramRead authorization, TelegramHomeRequest request, CancellationToken ct)
+    public async Task<(string Text, IReadOnlyList<HomeReadRevision>? Disclosure)> AnswerAsync(AuthorizedTelegramRead authorization, TelegramHomeRequest request, CancellationToken ct, string language = "en")
     {
-        if (authorization.RequesterUserId is not { } user) return "I can only answer home questions for a person in this group.";
+        if (authorization.RequesterUserId is not { } user) return ("I can only answer home questions for a person in this group.", null);
         var asker = new HomeAsker(authorization.Pairing.FamilyId, user, HomeChannel.Telegram, authorization.Pairing.Id);
         switch (request)
         {
             case TelegramHomeRequest.Read read:
-                return Render(await homes.ReadAsync(asker, new HomeReadQuestion(read.Room, read.Kind, read.Home), ct), read);
+                var answer = await homes.ReadAsync(asker, new HomeReadQuestion(read.Room, read.Kind, read.Home), ct);
+                return (language == "es" ? RenderSpanish(answer, read) : Render(answer, read), answer.Disclosure);
             case TelegramHomeRequest.Act act when actions is not null:
-                return RenderOffer(await actions.OfferAsync(asker, new HomeActionRequest(act.Room, act.Kind, act.Verb, act.Home), ct));
+                return (RenderOffer(await actions.OfferAsync(asker, new HomeActionRequest(act.Room, act.Kind, act.Verb, act.Home), ct)), null);
             case TelegramHomeRequest.Decide decide when actions is not null:
-                return RenderDecision(decide.Cancel ? await actions.CancelAsync(asker, decide.Code, ct) : await actions.ConfirmAsync(asker, decide.Code, ct));
+                return (RenderDecision(decide.Cancel ? await actions.CancelAsync(asker, decide.Code, ct) : await actions.ConfirmAsync(asker, decide.Code, ct)), null);
             default:
-                return "I could not understand that home request.";
+                return ("I could not understand that home request.", null);
         }
     }
 
@@ -64,6 +65,46 @@ public sealed class TelegramHomeAnswers(IHomeConversations homes, IHomeActions? 
             : "The home cannot be reached, so the answer is unknown.",
         _ => "That is not available. If it is new, a manager has to classify it before anyone can read it.",
     };
+
+    private static string RenderSpanish(HomeReadAnswer answer, TelegramHomeRequest.Read question) => answer.Outcome switch
+    {
+        HomeReadOutcome.Available when answer.Reading is { } reading =>
+            $"{Title(reading.Room)} · {KindInSpanish(reading.Kind)}: {StateInSpanish(reading.Value)}{(string.IsNullOrEmpty(reading.Unit) ? "" : " " + reading.Unit)}\n" +
+            $"Casa: {reading.Home}. Fuente: {reading.Source}. Lectura de {AgoInSpanish(reading.Age)} ({reading.ObservedAt.ToUniversalTime():yyyy-MM-dd HH:mm} UTC).",
+        HomeReadOutcome.Ambiguous => $"Hay más de una casa que coincide. Indica cuál: {string.Join(", ", answer.Homes ?? [])}.",
+        _ when answer.Reason == HomeUnavailableReason.Unreachable => question.Kind.Equals("presence", StringComparison.OrdinalIgnoreCase)
+            ? "La casa no responde. Se desconoce si hay alguien."
+            : "La casa no responde. No se conoce el valor.",
+        _ => "La lectura no está disponible. Si el dispositivo es nuevo, un gestor debe clasificarlo.",
+    };
+
+    private static string KindInSpanish(string kind) => kind switch
+    {
+        "temperature" => "temperatura",
+        "humidity" => "humedad",
+        "presence" => "presencia",
+        "light" => "luz",
+        "state" => "estado",
+        _ => kind,
+    };
+
+    private static string StateInSpanish(string value) => value switch
+    {
+        "on" => "encendido",
+        "off" => "apagado",
+        "home" => "en casa",
+        "not_home" => "fuera de casa",
+        "open" => "abierto",
+        "closed" => "cerrado",
+        _ => value,
+    };
+
+    private static string AgoInSpanish(TimeSpan age) => age.TotalMinutes < 1 ? "hace menos de un minuto"
+        : age.TotalHours < 1 ? AgoInSpanish((int)age.TotalMinutes, "minuto")
+        : age.TotalDays < 1 ? AgoInSpanish((int)age.TotalHours, "hora") : AgoInSpanish((int)age.TotalDays, "día");
+
+    private static string AgoInSpanish(int count, string unit) =>
+        string.Create(CultureInfo.InvariantCulture, $"hace {count} {unit}{(count == 1 ? "" : "s")}");
 
     internal static string Ago(TimeSpan age) => age.TotalMinutes < 1 ? "just now"
         : age.TotalHours < 1 ? Plural((int)age.TotalMinutes, "minute")

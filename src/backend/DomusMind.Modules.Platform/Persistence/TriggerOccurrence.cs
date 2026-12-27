@@ -35,6 +35,7 @@ internal sealed class TriggerOccurrence
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
+    public DateTimeOffset? MissedNoticeHandledAt { get; set; }
 
     public bool IsActive => Status is OccurrenceStatuses.Pending or OccurrenceStatuses.Running;
 }

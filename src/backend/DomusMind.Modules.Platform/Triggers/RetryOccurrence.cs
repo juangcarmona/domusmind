@@ -32,7 +32,8 @@ internal static class RetryOccurrence
             if (await callers.ResolveAsync(cancellationToken) is not { } caller) return CallResult<StartedOccurrence>.Failed(CallStatus.Forbidden);
             var original = await db.TriggerOccurrences.AsNoTracking()
                 .SingleOrDefaultAsync(o => o.Id == new OccurrenceId(command.Id) && o.HouseholdId == caller.HouseholdId, cancellationToken);
-            if (original is null) return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
+            if (original is null || original.Cause == OccurrenceCauses.StartWindowPassed && original.OwnerId != caller.UserId)
+                return CallResult<StartedOccurrence>.Failed(CallStatus.NotFound);
 
             var key = $"r:{original.Id.Value:N}";
             OccurrenceId retry;

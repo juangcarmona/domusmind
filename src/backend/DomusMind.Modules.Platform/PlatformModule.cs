@@ -129,6 +129,7 @@ public static class PlatformModule
         services.AddScoped<OccurrenceScanner>();
         services.AddScoped<OccurrenceRunner>();
         services.AddScoped<OccurrenceCompletion>();
+        services.AddScoped<MissedTriggerNotices>();
         services.AddScoped<TriggerEngine>();
         services.AddHostedService<TriggerScheduler>();
     }
@@ -193,6 +194,7 @@ public static class PlatformModule
         services.AddScoped<IValidator<CreateAgentRequest.Command>, CreateAgentRequest.Validator>();
         services.AddScoped<ICommandHandler<CancelWork.Command, CallResult<bool>>, CancelWork.Handler>();
         services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
+        services.AddScoped<IQueryHandler<ChildChatDisclosure.Query, CallResult<ChildChatDisclosure.Disclosure>>, ChildChatDisclosure.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.List, CallResult<IReadOnlyList<AgentConversationSummary>>>, ReadAgentConversations.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentConversations.Detail, CallResult<AgentConversation>>, ReadAgentConversations.Handler>();
     }

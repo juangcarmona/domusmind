@@ -1,8 +1,11 @@
 namespace DomusMind.Modules.Platform.Contracts;
 
-public sealed record TelegramPlanningScope(Guid ExecutionId, Guid HouseholdId, Guid PairingId);
+public enum TelegramPlanningPurpose { FamilyAction, HomeRead }
+
+public sealed record TelegramPlanningScope(Guid ExecutionId, Guid HouseholdId, Guid PairingId,
+    TelegramPlanningPurpose Purpose = TelegramPlanningPurpose.FamilyAction);
 public sealed record TelegramPlanningInput(TelegramPlanningScope Scope, string Text, DateOnly? HouseholdDate,
-    IReadOnlyList<string> AllowedIntents, bool HasCurrentShoppingList);
+    IReadOnlyList<string> AllowedIntents, bool HasCurrentShoppingList, string? LanguageCode = null);
 
 /// <summary>Tool-free interpretation leased to the local agent host. The owning Telegram slice validates the result.</summary>
 public interface ITelegramPlanningWork

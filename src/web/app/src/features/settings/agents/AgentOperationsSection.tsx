@@ -4,8 +4,9 @@ import { useAuth } from "../../../auth/AuthProvider";
 import { useAppSelector } from "../../../store/hooks";
 import { AgendaTriggerForm } from "./AgendaTriggerForm";
 import { TriggerPermissions } from "./TriggerPermissions";
+import { TriggerRuns } from "./TriggerRuns";
 import type { ApiError } from "../../../api/request";
-import { triggerOperationsApi, type AgentOccurrence, type AgentTrigger, type TriggerAction } from "./triggerOperationsApi";
+import { triggerOperationsApi, type AgentTrigger, type TriggerAction } from "./triggerOperationsApi";
 
 import "./agent-operations.css";
 
@@ -113,77 +114,8 @@ export function AgentOperationsSection() {
               <button className="c-button c-button--ghost" type="button" onClick={() => setConfirmation("remove")}>{actionLabels.remove}</button>
             </>}
           </div>
-          <TriggerRuns key={trigger.id} id={trigger.id} operationsRevision={refresh} />
+          <TriggerRuns key={trigger.id} id={trigger.id} operationsRevision={refresh} publicationGranted={trigger.grants?.publication === true} />
         </>}
       </>}
-  </section>;
-}
-
-function TriggerRuns({ id, operationsRevision }: { id: string; operationsRevision: number }) {
-  const { t, i18n } = useTranslation("agents");
-  const { user } = useAuth();
-  const [runs, setRuns] = useState<AgentOccurrence[]>();
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [mutationFailed, setMutationFailed] = useState(false);
-  const [refresh, setRefresh] = useState(0);
-  const [retrying, setRetrying] = useState<string>();
-  const [confirm, setConfirm] = useState<string>();
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void triggerOperationsApi.occurrences(id, controller.signal).then(result => {
-      if (!controller.signal.aborted) {
-        setRuns(result);
-        setLoadFailed(false);
-      }
-    }).catch(() => { if (!controller.signal.aborted) setLoadFailed(true); });
-    return () => controller.abort();
-  }, [id, refresh, operationsRevision]);
-
-  async function retry(id: string) {
-    setRetrying(id);
-    setMutationFailed(false);
-    try {
-      await triggerOperationsApi.retry(id);
-      setConfirm(undefined);
-    } catch { setMutationFailed(true); }
-    finally {
-      setRetrying(undefined);
-      setRefresh(value => value + 1);
-    }
-  }
-
-  return <section className="automation-history" aria-label={t("runs")}>
-    <header>
-      <h3>{t("runs")}</h3>
-      <button className="c-button c-button--ghost" type="button" onClick={() => setRefresh(value => value + 1)}>{t("refresh")}</button>
-    </header>
-    {loadFailed && <p role="alert">{t("operationLoadFailed")}</p>}
-    {mutationFailed && <p role="alert">{t("retryFailed")}</p>}
-    {!runs && !loadFailed && <p role="status">{t("loadingOperations")}</p>}
-    {runs?.length === 0 && <p>{t("noRuns")}</p>}
-    {runs && runs.length > 0 && <ul className="automation-runs">
-      {[...runs].reverse().map(run => <li key={run.id}>
-        <time dateTime={run.dueAt}>{new Date(run.dueAt).toLocaleString(i18n.resolvedLanguage)}</time>
-        {" · "}{t(`runStatus.${run.status}`, { defaultValue: run.status })}
-        {run.origin && <p className="automation-run-meta">
-          {t(`triggerEditor.origins.${run.origin}`)} · {t("triggerEditor.policyRevision", { revision: run.definitionRevision })}
-        </p>}
-        {run.grants && <p className="automation-run-meta">
-          {t("triggerEditor.permissions")}{" · "}
-          {(["source", "execution", "publication"] as const).map(grant =>
-            `${t(`triggerEditor.grants.${grant}`)}: ${t(run.grants[grant] ? "triggerEditor.allowed" : "triggerEditor.denied")}`).join(" · ")}
-        </p>}
-        {run.cause && <p>{t(`runCauses.${run.cause}`, { defaultValue: run.cause })}</p>}
-        {run.owner === user?.userId && run.status === "did_not_run" && !runs.some(candidate => candidate.retryOf === run.id) && (
-          confirm === run.id
-            ? <div>
-              <button className="c-button c-button--ghost" type="button" disabled={!!retrying} onClick={() => { void retry(run.id); }}>{t("confirmRetry")}</button>
-              <button className="c-button c-button--ghost" type="button" disabled={!!retrying} onClick={() => setConfirm(undefined)}>{t("dismiss")}</button>
-            </div>
-            : <button className="c-button c-button--ghost" type="button" disabled={!!retrying} onClick={() => setConfirm(run.id)}>{t("retry")}</button>
-        )}
-      </li>)}
-    </ul>}
   </section>;
 }

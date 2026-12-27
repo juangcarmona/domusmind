@@ -14,6 +14,16 @@ export default {
   },
   agentStopped: "Detenido",
   triggerEditor: {
+    "viewDraft": "Revisar borrador",
+    "publish": "Publicar en los avisos del creador",
+    "confirmPublish": "Confirmar publicación en los avisos del creador",
+    "publishFailed": "No se pudo completar la publicación. Comprueba el estado de entrega.",
+    "delivery": {
+      "claimed": "Enviando",
+      "delivered": "Publicado en Avisos",
+      "failed": "Fallo en la entrega",
+      "uncertain": "Entrega incierta"
+    },
     "new": "Programar un resumen de Agenda",
     "disabledOnSave": "La programación se guarda desactivada y sin permisos.",
     "atLocal": "Hora diaria",
@@ -46,6 +56,12 @@ export default {
     }
   },
   conversation: {
+    disclosureUnavailable: "No se pudo cargar el aviso de privacidad. El envío no está disponible.",
+    disclosureRead: "He leído quién puede ver este chat.",
+    childChats: "Chats de menores",
+    managerReadOnly: "Puedes ver estas conversaciones. Solo el menor puede escribir en ellas.",
+    chooseChild: "Menor",
+    childPlaceholder: "Elige a un menor",
     title: "Chats privados",
     history: "Historial",
     new: "Nuevo chat",

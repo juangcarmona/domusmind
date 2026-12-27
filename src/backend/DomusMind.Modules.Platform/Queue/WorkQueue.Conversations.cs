@@ -9,18 +9,25 @@ internal sealed partial class WorkQueue
 {
     internal const int ConversationPageSize = 100;
 
-    private IQueryable<WorkItem> ConversationItems(Guid household, Guid owner, Guid conversation)
+    private IQueryable<WorkItem> ConversationItems(Guid household, Guid owner, Guid conversation, bool? disclosedChild)
     {
+        const string childAudience = """{"disclosedChildConversation":true}""";
         var scope = System.Text.Json.JsonSerializer.Serialize(new { familyId = household, conversationId = conversation });
-        return db.WorkItems.AsNoTracking().Where(item => item.Depth == 0 &&
+        var items = db.WorkItems.AsNoTracking().Where(item => item.Depth == 0 &&
             item.Kind == AgentRequestPayload.Kind && item.Requester == owner && EF.Functions.JsonContains(item.Payload, scope));
+        return disclosedChild switch
+        {
+            true => items.Where(item => EF.Functions.JsonContains(item.Payload, childAudience)),
+            false => items.Where(item => !EF.Functions.JsonContains(item.Payload, childAudience)),
+            null => items,
+        };
     }
 
-    internal Task<bool> HasConversationAsync(Guid household, Guid owner, Guid conversation, CancellationToken ct) =>
-        ConversationItems(household, owner, conversation).AnyAsync(ct);
+    internal Task<bool> HasConversationAsync(Guid household, Guid owner, Guid conversation, CancellationToken ct, bool? disclosedChild = null) =>
+        ConversationItems(household, owner, conversation, disclosedChild).AnyAsync(ct);
 
-    internal Task<List<WorkItem>> ReadConversationAsync(Guid household, Guid owner, Guid conversation, int offset, CancellationToken ct) =>
-        ConversationItems(household, owner, conversation).OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+    internal Task<List<WorkItem>> ReadConversationAsync(Guid household, Guid owner, Guid conversation, int offset, CancellationToken ct, bool? disclosedChild = null) =>
+        ConversationItems(household, owner, conversation, disclosedChild).OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
             .Skip(offset).Take(ConversationPageSize + 1).ToListAsync(ct);
 
     internal async Task<string[]> ReadEarlierQuestionsAsync(Guid household, Guid owner, Guid conversation, WorkItemId current, CancellationToken ct)
@@ -58,7 +65,7 @@ internal sealed partial class WorkQueue
             .ToDictionary(group => group.Key, group => group.Select(part => new AgentContribution(part.Agent, part.Part, part.Status)).ToArray());
     }
 
-    internal async Task<IReadOnlyList<AgentConversationSummary>> ListConversationsAsync(Guid household, Guid owner, int offset, CancellationToken ct)
+    internal async Task<IReadOnlyList<AgentConversationSummary>> ListConversationsAsync(Guid household, Guid owner, int offset, CancellationToken ct, bool onlyDisclosedChild = false)
     {
         await ReadyAsync(ct);
         await using var command = Command("""
@@ -71,13 +78,14 @@ internal sealed partial class WorkQueue
                 FROM platform.work_items
                 WHERE kind = @kind AND depth = 0 AND requester = @owner
                     AND payload->>'familyId' = @family AND payload->>'conversationId' IS NOT NULL
+                    AND (NOT @childOnly OR payload @> '{"disclosedChildConversation":true}'::jsonb)
                 WINDOW chronology AS (PARTITION BY payload->>'conversationId' ORDER BY created_at, id)
             ) conversations
             WHERE position = 1
             ORDER BY updated_at DESC, conversation_id
             OFFSET @offset LIMIT @size
             """, P("kind", AgentRequestPayload.Kind), P("owner", owner), P("family", household.ToString("D")),
-            P("offset", offset), P("size", ConversationPageSize));
+            P("offset", offset), P("size", ConversationPageSize), P("childOnly", onlyDisclosedChild));
         await using var reader = await command.ExecuteReaderAsync(ct);
         var results = new List<AgentConversationSummary>();
         while (await reader.ReadAsync(ct))

@@ -1,5 +1,16 @@
 export default {
   "homes": {
+    "deviceActions": "Device actions",
+    "adultChats": "Adults in Chats, with confirmation",
+    "requiresConfirmation": "Available with confirmation",
+    "verbs": {
+      "TurnOn": "Turn on",
+      "TurnOff": "Turn off",
+      "Open": "Open",
+      "Close": "Close",
+      "Lock": "Lock",
+      "Unlock": "Unlock"
+    },
     "operator": {
       "title": "Home Assistant connections",
       "register": "Register a connection",
@@ -90,6 +101,11 @@ export default {
     "confirmAllow": "Confirm removal of restriction",
     "confirmRestrict": "Confirm restriction",
     "reasons": {
+      "Action service unavailable": "Action service awaits verification",
+      "Household access closed": "Household access closed",
+      "Household agents stopped": "Household agents are stopped",
+      "Camera operation unavailable": "Camera operation unavailable",
+      "Camera opening consent required": "Updated access must be accepted",
       "Not discovered": "The entity is no longer present in Home Assistant.",
       "Unclassified": "Assign a room and type before anyone can use this entity.",
       "Connection not configured": "The connection is not configured.",

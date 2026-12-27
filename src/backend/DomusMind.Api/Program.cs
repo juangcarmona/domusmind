@@ -86,8 +86,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddDocumentsModule(builder.Configuration);
 builder.Services.AddSetupModule(builder.Configuration);
 builder.Services.AddLanguagesModule();
-builder.Services.AddInboxInterpretation();
-builder.Services.AddInboxHandlers();
 builder.Services.AddInboxPersistence(builder.Configuration);
 builder.Services.AddCalendarHandlers(builder.Configuration);
 builder.Services.AddCalendarPersistence(builder.Configuration);

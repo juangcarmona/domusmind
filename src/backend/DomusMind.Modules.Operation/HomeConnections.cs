@@ -1,3 +1,5 @@
+using DomusMind.Modules.Operation.Contracts;
+
 namespace DomusMind.Modules.Operation;
 
 // Connection identity and authority stay in the core. Transport credentials are never part of these results.
@@ -61,7 +63,8 @@ internal interface IHomeReadingAdapter
 }
 internal enum HomeReadStatus { Available, Ambiguous, Unavailable }
 internal sealed record HomeReadResult(HomeReadStatus Status, string? Value = null, string? Unit = null, string? Source = null, DateTimeOffset? ObservedAt = null, TimeSpan? Age = null,
-    string? HomeName = null, string? Room = null, string? Kind = null, bool Unreachable = false, IReadOnlyList<string>? Homes = null);
+    string? HomeName = null, string? Room = null, string? Kind = null, bool Unreachable = false, IReadOnlyList<string>? Homes = null,
+    IReadOnlyList<HomeReadRevision>? Disclosure = null);
 
 internal sealed class HomeReadingService(IEnumerable<HomeConnection> connections, IHomeReadingAdapter adapter)
 {

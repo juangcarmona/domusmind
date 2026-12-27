@@ -180,6 +180,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         .HasColumnType("date")
                         .HasColumnName("local_date");
 
+                    b.Property<DateTimeOffset?>("MissedNoticeHandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("missed_notice_handled_at");
+
                     b.Property<string>("Origin")
                         .IsRequired()
                         .HasMaxLength(16)

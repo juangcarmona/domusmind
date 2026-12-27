@@ -36,7 +36,11 @@ public enum HomeUnavailableReason
 /// <summary>A reading with its exact source and the age it had when it was read. No age makes it stale (FR-HOME-READINGS).</summary>
 public sealed record HomeReading(string Home, string Room, string Kind, string Value, string? Unit, string Source, DateTimeOffset ObservedAt, TimeSpan Age);
 
-public sealed record HomeReadAnswer(HomeReadOutcome Outcome, HomeReading? Reading = null, HomeUnavailableReason? Reason = null, IReadOnlyList<string>? Homes = null);
+/// <summary>Opaque authority for a disclosed reading or choice, independently checked before deferred delivery.</summary>
+public sealed record HomeReadRevision(Guid ConnectionId, long Revision);
+
+public sealed record HomeReadAnswer(HomeReadOutcome Outcome, HomeReading? Reading = null, HomeUnavailableReason? Reason = null,
+    IReadOnlyList<string>? Homes = null, IReadOnlyList<HomeReadRevision>? Disclosure = null);
 
 /// <summary>
 /// The only way conversations read homes (ADR-0023, ADR-0026): Telegram and the Chats agent tool call it and never read
@@ -45,4 +49,7 @@ public sealed record HomeReadAnswer(HomeReadOutcome Outcome, HomeReading? Readin
 public interface IHomeConversations
 {
     Task<HomeReadAnswer> ReadAsync(HomeAsker asker, HomeReadQuestion question, CancellationToken cancellationToken);
+
+    /// <summary>Rechecks captured authority without reading a device or returning household data.</summary>
+    Task<bool> IsDisclosureCurrentAsync(HomeAsker asker, IReadOnlyList<HomeReadRevision> disclosure, CancellationToken cancellationToken);
 }

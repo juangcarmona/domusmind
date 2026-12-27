@@ -2,6 +2,7 @@ using System.Text.Json;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Operation.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
@@ -11,7 +12,7 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
     ITelegramMessages messages, ITelegramTransientBodies bodies, ITelegramPairingInvalidator invalidator,
     TelegramExecutionFinalizer finalizer, TelegramSendPacer pacer, TelegramPublicationPolicy publications, TimeProvider clock,
     TelegramGroupDocumentAnswers? documents = null, TelegramShoppingAuthority? shoppingAuthority = null,
-    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null)
+    ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, IHomeConversations? homes = null)
 {
     public async Task DeliverAsync(Guid id, CancellationToken ct)
     {
@@ -47,6 +48,8 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             { await finalizer.CloseAsync(id, "Skipped", "invocation_expired", ct, true); return; }
             if (await publications.DeliveryReasonAsync(row, ct) is { } blockedAtSend)
             { await finalizer.CloseAsync(id, "Skipped", blockedAtSend, ct, true); return; }
+            if (result.HomeDisclosure is { } disclosure && !await IsHomeDisclosureCurrentAsync(row, disclosure, ct))
+            { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct, true); return; }
             var replyTo = row.JobId is null ? (long?)row.ReplyToMessageId : null;
             TelegramSendResult outcome;
             if (part.KeyboardCiphertext is not null)
@@ -61,6 +64,18 @@ public sealed class TelegramResultDelivery(DomusMindDbContext db, TelegramStream
             if (!await CommitAsync(row, index, claim, outcome, ct)) { bodies.Forget(id); return; }
             if (outcome.Outcome != "Confirmed") return;
         }
+    }
+
+    private async Task<bool> IsHomeDisclosureCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<HomeReadRevision> disclosure,
+        CancellationToken ct)
+    {
+        if (homes is null || row.BindingId is not { } bindingId || row.JobId is not null) return false;
+        var user = await db.Set<TelegramIdentityBindingRecord>().AsNoTracking()
+            .Where(binding => binding.Id == bindingId && binding.PairingId == row.PairingId && binding.FamilyId == row.FamilyId
+                && binding.Revision == row.BindingRevision && binding.RevokedAtUtc == null)
+            .Select(binding => (Guid?)binding.UserId).SingleOrDefaultAsync(ct);
+        return user is { } userId && await homes.IsDisclosureCurrentAsync(
+            new HomeAsker(row.FamilyId, userId, HomeChannel.Telegram, row.PairingId), disclosure, ct);
     }
 
     private async Task<bool> CanDeliverAsync(TelegramExecutionRecord row, TelegramProducedAnswer result, CancellationToken ct)

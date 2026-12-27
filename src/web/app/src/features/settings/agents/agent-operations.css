@@ -112,3 +112,7 @@
 .automation-permissions summary { cursor: pointer; min-height: 2.75rem; padding-block-start: .625rem; }
 .automation-permissions .automation-runs button { margin-inline-start: .75rem; }
 .automation-run-meta { margin-block: .25rem; color: var(--lh-text-muted, var(--color-text-muted)); font-size: .875rem; }
+
+.automation-draft { margin-block: .625rem; }
+.automation-draft summary { cursor: pointer; min-height: 2rem; }
+.automation-draft p { white-space: pre-wrap; overflow-wrap: anywhere; }

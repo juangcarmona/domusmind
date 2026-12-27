@@ -1,5 +1,16 @@
 export default {
   "homes": {
+    "deviceActions": "Acciones del dispositivo",
+    "adultChats": "Adultos en Chats, con confirmación",
+    "requiresConfirmation": "Disponible con confirmación",
+    "verbs": {
+      "TurnOn": "Encender",
+      "TurnOff": "Apagar",
+      "Open": "Abrir",
+      "Close": "Cerrar",
+      "Lock": "Bloquear",
+      "Unlock": "Desbloquear"
+    },
     "operator": {
       "title": "Conexiones de Home Assistant",
       "register": "Registrar una conexión",
@@ -90,6 +101,11 @@ export default {
     "confirmAllow": "Confirmar retirada de la restricción",
     "confirmRestrict": "Confirmar restricción",
     "reasons": {
+      "Action service unavailable": "El servicio de acción requiere verificación",
+      "Household access closed": "Acceso al hogar cerrado",
+      "Household agents stopped": "Los agentes del hogar están detenidos",
+      "Camera operation unavailable": "Operación de cámara no disponible",
+      "Camera opening consent required": "Hay que aceptar el acceso actualizado",
       "Not discovered": "La entidad ya no aparece en Home Assistant.",
       "Unclassified": "Asigna una estancia y un tipo para habilitar esta entidad.",
       "Connection not configured": "La conexión no está configurada.",

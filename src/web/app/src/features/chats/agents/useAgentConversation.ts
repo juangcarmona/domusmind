@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { agentConversationsApi, type AgentConversation, type ConversationTurn } from "./agentConversationsApi";
 import { agentRequestsApi, isPending } from "./agentRequestsApi";
 
-export function useAgentConversation(id?: string) {
+export function useAgentConversation(id?: string, childId?: string) {
   const [snapshot, setSnapshot] = useState<AgentConversation>();
   const [failedId, setFailedId] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
@@ -11,19 +11,19 @@ export function useAgentConversation(id?: string) {
   const [responseRevision, setResponseRevision] = useState(0);
   const [olderState, setOlderState] = useState<{ id: string; status: "loading" | "failed" }>();
   const current = snapshot?.id === id ? snapshot : undefined;
-  const liveId = current?.turns.filter(turn => isPending(turn.request.status)).at(-1)?.request.id;
+  const liveId = !childId ? current?.turns.filter(turn => isPending(turn.request.status)).at(-1)?.request.id : undefined;
 
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
-    void agentConversationsApi.get(id, controller.signal).then(result => {
+    void agentConversationsApi.get(id, controller.signal, 0, childId).then(result => {
       if (!controller.signal.aborted) {
         setSnapshot(result);
         setFailedId(undefined);
       }
     }).catch(() => { if (!controller.signal.aborted) setFailedId(id); });
     return () => controller.abort();
-  }, [id, loadAttempt]);
+  }, [id, childId, loadAttempt]);
 
   useEffect(() => {
     if (!id || !liveId) return;
@@ -60,7 +60,7 @@ export function useAgentConversation(id?: string) {
     const conversationId = current.id;
     setOlderState({ id: conversationId, status: "loading" });
     try {
-      const earlier = await agentConversationsApi.get(conversationId, undefined, current.turns.length);
+      const earlier = await agentConversationsApi.get(conversationId, undefined, current.turns.length, childId);
       setSnapshot(old => {
         if (old?.id !== conversationId) return old;
         const known = new Set(old.turns.map(turn => turn.request.id));

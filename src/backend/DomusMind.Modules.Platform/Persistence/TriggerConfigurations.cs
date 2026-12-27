@@ -72,6 +72,7 @@ internal sealed class TriggerOccurrenceConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
         builder.Property(x => x.CompletedAt).HasColumnName("completed_at");
+        builder.Property(x => x.MissedNoticeHandledAt).HasColumnName("missed_notice_handled_at");
         builder.Ignore(x => x.IsActive);
         builder.HasOne<WorkTrigger>().WithMany().HasForeignKey(x => x.TriggerId).OnDelete(DeleteBehavior.Cascade);
         // The once-only rule: one occurrence per trigger and slot, whatever process or owner creates it.

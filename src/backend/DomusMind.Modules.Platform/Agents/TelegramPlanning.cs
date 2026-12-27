@@ -52,6 +52,8 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
             date = input.HouseholdDate,
             allowed = input.AllowedIntents,
             hasCurrentShoppingList = input.HasCurrentShoppingList,
+            purpose = input.Scope.Purpose == TelegramPlanningPurpose.HomeRead ? "home_read" : "family_action",
+            language = input.LanguageCode,
         });
         var turn = new TelegramPlanningTurns.Turn(input.Scope, userId, data, completion);
         if (!turns.Pending.TryAdd(reference, turn)) return null;

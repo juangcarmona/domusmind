@@ -21,7 +21,7 @@ public sealed class HomeOpeningTests
         var (fixture, _) = await WithHomeAsync();
         await using var _f = fixture;
 
-        var homes = await new ListHomes.Handler(fixture.Db, new FakeMembers(), HomeSeed.Simulated(fixture.Time)).Handle(new ListHomes.Query(FakeMembers.FamilyId, FakeMembers.ManagerUser), CancellationToken.None);
+        var homes = await new ListHomes.Handler(fixture.Db, new FakeMembers(), HomeSeed.Simulated(fixture.Time), new UnreachableHomeAssistant(), new TestHouseholdProposalAdmission()).Handle(new ListHomes.Query(FakeMembers.FamilyId, FakeMembers.ManagerUser), CancellationToken.None);
 
         var text = string.Join("\n", homes.Disclosure.Statements);
         text.Should().Contain("read").And.Contain("every linked member").And.Contain("sensors");
@@ -46,7 +46,7 @@ public sealed class HomeOpeningTests
         await fixture.Db.SaveChangesAsync();
 
         var query = new ListHomes.Query(FakeMembers.FamilyId, FakeMembers.ManagerUser);
-        var handler = new ListHomes.Handler(fixture.Db, new FakeMembers(), new StateOnlyAdapter());
+        var handler = new ListHomes.Handler(fixture.Db, new FakeMembers(), new StateOnlyAdapter(), new UnreachableHomeAssistant(), new TestHouseholdProposalAdmission());
         var homes = await handler.Handle(query, CancellationToken.None);
         var disclosure = string.Join(" ", homes.Disclosure.Statements);
         disclosure.Should().Contain("Camera images are unavailable in Telegram").And.Contain("verifies readings only");
@@ -65,6 +65,49 @@ public sealed class HomeOpeningTests
         var opened = (await handler.Handle(query, CancellationToken.None)).Homes.Single(x => x.Id == home.Id);
         opened.Entities.Single(x => x.EntityId == HomeSeed.KitchenTemperature).Readable.Should().BeTrue();
         opened.Entities.Single(x => x.EntityId == "camera.study").Readable.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Action_coverage_requires_the_exact_verified_service_an_open_home_and_live_agent_admission()
+    {
+        await using var fixture = await OperationFixture.CreateAsync();
+        const string light = "light.study";
+        var home = HomeSeed.Ready(open: false);
+        home.ObserveEntity(light);
+        home.ClassifyEntity(light, "Study", "light", false);
+        home.ObserveOperation(HomeOperatorChanges.ReadState, HomeOperatorChanges.ReadStateDefinition, verified: true);
+        home.ReviewOperation(HomeOperatorChanges.ReadState, HomeOperatorChanges.ReadStateDefinition);
+        home.ObserveOperation("test-service:TurnOn", "definition", verified: true);
+        home.ReviewOperation("test-service:TurnOn", "definition");
+        fixture.Db.HomeAssistantConnections.Add(home);
+        await fixture.Db.SaveChangesAsync();
+
+        var admission = new TestHouseholdProposalAdmission();
+        var handler = new ListHomes.Handler(fixture.Db, new FakeMembers(), new StateOnlyAdapter(), new StudyLightActions(), admission);
+        var query = new ListHomes.Query(FakeMembers.FamilyId, FakeMembers.ManagerUser);
+        async Task<IReadOnlyList<ListHomes.ActionModel>> Coverage() =>
+            (await handler.Handle(query, CancellationToken.None)).Homes.Single().Entities.Single(e => e.EntityId == light).Actions;
+
+        var closed = await Coverage();
+        closed.Should().Contain(action => action.Verb == "TurnOn" && !action.Available && action.Reason == "Household access closed");
+        closed.Should().Contain(action => action.Verb == "TurnOff" && !action.Available && action.Reason == "Action service unavailable");
+
+        home.OpenToFamily(FakeMembers.FamilyId, Guid.NewGuid(), fixture.Time.GetUtcNow());
+        await fixture.Db.SaveChangesAsync();
+        (await Coverage()).Should().Contain(action => action.Verb == "TurnOn" && action.Available);
+
+        admission.IsOpen = _ => false;
+        (await Coverage()).Should().Contain(action => action.Verb == "TurnOn" && !action.Available && action.Reason == "Household agents stopped");
+    }
+
+    private sealed class StudyLightActions : IHomeActionAdapter
+    {
+        public HomeActionOperation? OperationFor(string entityId, HomeActionVerb verb) =>
+            entityId == "light.study" && verb is HomeActionVerb.TurnOn or HomeActionVerb.TurnOff
+                ? new($"test-service:{verb}", "definition") : null;
+
+        public Task<HomeSendResult> SendAsync(Guid connectionId, string entityId, HomeActionVerb verb, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Coverage never sends an action.");
     }
 
     private sealed class StateOnlyAdapter : IHomeReadingAdapter

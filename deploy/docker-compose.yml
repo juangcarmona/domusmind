@@ -120,11 +120,6 @@ services:
       Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:-}
       Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
 
-      # Inbox interpretation.
-      Inbox__Interpreter__Provider: ${INBOX_INTERPRETER_PROVIDER:-Ollama}
-      Inbox__Interpreter__Endpoint: ${INBOX_INTERPRETER_ENDPOINT:-}
-      Inbox__Interpreter__Model: ${INBOX_INTERPRETER_MODEL:-}
-      Inbox__Interpreter__ApiKey: ${INBOX_INTERPRETER_API_KEY:-}
       OLLAMA_LLAMA3_2_URI: http://ollama:11434
       OLLAMA_LLAMA3_2_MODEL: ${MODEL_CHAT_MODEL:-llama3.2:3b}
 

@@ -7,9 +7,18 @@ export type AgentConversation = { id: string; turns: ConversationTurn[]; hasOlde
 
 const root = "/api/agent-conversations";
 
+function collectionPath(path: string, offset = 0, childId?: string) {
+  const params = new URLSearchParams();
+  if (offset > 0) params.set("offset", String(offset));
+  if (childId) params.set("childId", childId);
+  return params.size ? `${path}?${params}` : path;
+}
+
 export const agentConversationsApi = {
-  list: (signal?: AbortSignal, offset = 0) =>
-    request<ConversationSummary[]>(offset ? `${root}?offset=${offset}` : root, { signal }),
-  get: (id: string, signal?: AbortSignal, offset = 0) =>
-    request<AgentConversation>(`${root}/${encodeURIComponent(id)}${offset ? `?offset=${offset}` : ""}`, { signal }),
+  list: (signal?: AbortSignal, offset = 0, childId?: string) =>
+    request<ConversationSummary[]>(collectionPath(root, offset, childId), { signal }),
+  get: (id: string, signal?: AbortSignal, offset = 0, childId?: string) =>
+    request<AgentConversation>(collectionPath(`${root}/${encodeURIComponent(id)}`, offset, childId), { signal }),
+  disclosure: (signal: AbortSignal) =>
+    request<{ revision: string; text: string }>(`${root}/disclosure`, { signal }),
 };

@@ -11,6 +11,7 @@ export type HomeEntity = {
   readableWhenOpened: boolean;
   snapshot?: boolean;
   snapshotWhenOpened?: boolean;
+  actions?: { verb: string; available: boolean; reason: string | null }[];
   reason: string | null;
 };
 export type HomeConnection = {

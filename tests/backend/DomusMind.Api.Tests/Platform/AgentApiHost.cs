@@ -265,7 +265,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             throw new NotSupportedException();
 
         public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
+            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(null, null, "en", null));
     }
 
     private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

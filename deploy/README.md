@@ -81,7 +81,7 @@ docker compose up -d domusmind agents-host
 
 The rebuild clears derived passages and source registrations, reapplies the removal ledger and queues admitted current versions again through discovery when native indexing is enabled. Wait for indexing, then verify an authorized source is found and a withdrawn source stays absent. Keep the previous image and matching model profile with the original backup for rollback.
 
-Inbox interpretation has its own setting: `INBOX_INTERPRETER_PROVIDER=OpenAICompatible` with `INBOX_INTERPRETER_ENDPOINT` and `INBOX_INTERPRETER_MODEL` sends note text to that endpoint, and the Inbox discloses it. Keep the endpoint `Local` unless a manager has chosen a hosted provider.
+The earlier Inbox data remains in its database schema for existing installations. New note creation uses Agenda and does not require an interpreter.
 
 ### Reverse proxy and trust
 

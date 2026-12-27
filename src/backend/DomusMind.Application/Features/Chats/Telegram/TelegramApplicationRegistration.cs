@@ -11,6 +11,7 @@ public static class TelegramApplicationRegistration
     {
         services.AddScoped<ITelegramFamilyActionPlanner, NativeTelegramFamilyActionPlanner>();
         services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
+        services.AddScoped<TelegramHomeInterpreter>();
     }
 
     public static IServiceCollection AddTelegramApplication(this IServiceCollection services)

@@ -14,6 +14,16 @@ export default {
   },
   agentStopped: "Stopped",
   triggerEditor: {
+    "viewDraft": "Review draft",
+    "publish": "Publish to the creator’s notices",
+    "confirmPublish": "Confirm publication to the creator’s notices",
+    "publishFailed": "Publication could not complete. Check the current delivery state.",
+    "delivery": {
+      "claimed": "Sending",
+      "delivered": "Published to Notices",
+      "failed": "Delivery failed",
+      "uncertain": "Delivery is uncertain"
+    },
     "new": "Schedule an Agenda summary",
     "disabledOnSave": "The new trigger is saved disabled, with all permissions off.",
     "atLocal": "Daily time",
@@ -46,6 +56,12 @@ export default {
     }
   },
   conversation: {
+    disclosureUnavailable: "Could not load the privacy notice. Sending is unavailable.",
+    disclosureRead: "I have read who can see this chat.",
+    childChats: "Children’s chats",
+    managerReadOnly: "You can view these conversations. Only the child can write in them.",
+    chooseChild: "Child",
+    childPlaceholder: "Choose a child",
     title: "Private chats",
     history: "History",
     new: "New chat",

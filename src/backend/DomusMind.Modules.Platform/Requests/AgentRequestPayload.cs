@@ -12,7 +12,7 @@ internal static class AgentRequestPayload
     public const string Kind = "agent-request";
     public const string DefaultAgent = "owl";
 
-    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false, Guid? conversationId = null) =>
+    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false, Guid? conversationId = null, bool disclosedChildConversation = false) =>
         new JsonObject
         {
             ["text"] = text,
@@ -20,6 +20,7 @@ internal static class AgentRequestPayload
             ["familyId"] = familyId.ToString("D"),
             ["skillImprovement"] = skillImprovement,
             ["conversationId"] = conversationId?.ToString("D"),
+            ["disclosedChildConversation"] = disclosedChildConversation,
         }.ToJsonString();
 
     public static Guid? ConversationIdOf(string payloadJson) =>

@@ -31,7 +31,7 @@ internal static class CreateAgentRequest
         routes.MapPost("/api/agent-requests", async (
                 NewAgentRequest body, [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
-                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent, body.SkillImprovement, body.ConversationId), cancellationToken);
+                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent, body.SkillImprovement, body.ConversationId, body.ChildDisclosureRevision), cancellationToken);
                 return result.ToHttp(accepted => Results.Accepted($"/api/agent-requests/{accepted.Id}", accepted));
             })
             .RequireAuthorization()
@@ -40,9 +40,10 @@ internal static class CreateAgentRequest
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
-            .Produces(StatusCodes.Status404NotFound);
+            .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null) : ICommand<CallResult<AcceptedAgentRequest>>;
+    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null, string? ChildDisclosureRevision = null) : ICommand<CallResult<AcceptedAgentRequest>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -81,16 +82,25 @@ internal static class CreateAgentRequest
             if (conversation == Guid.Empty || command.SkillImprovement && conversation is not null)
                 return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Invalid);
 
-            // A child needs manager visibility and a disclosure before durable history is admitted.
+            var childConversation = false;
             if (!command.SkillImprovement)
             {
-                var isAdult = await members.FindMemberByAccountAsync(household, member, cancellationToken) is { Role: "Adult" };
-                if (!isAdult && conversation is not null)
+                var linked = await members.FindMemberByAccountAsync(household, member, cancellationToken);
+                if (linked is not { Role: "Adult" or "Child" })
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
-                if (conversation is { } existing && !await queue.HasConversationAsync(household, member, existing, cancellationToken))
+
+                childConversation = linked.Role == "Child";
+                if (childConversation)
+                {
+                    var disclosure = ChildChatDisclosure.For((await members.GetSettingsAsync(household, cancellationToken))?.PrimaryLanguageCode);
+                    if (!string.Equals(command.ChildDisclosureRevision, disclosure.Revision, StringComparison.Ordinal))
+                        return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Conflict);
+                }
+
+                // Preserve the audience of the original conversation if the member's role changes later.
+                if (conversation is { } existing && !await queue.HasConversationAsync(household, member, existing, cancellationToken, childConversation))
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.NotFound);
-                if (isAdult)
-                    conversation ??= Guid.NewGuid();
+                conversation ??= Guid.NewGuid();
             }
 
             var settings = options.Value;
@@ -99,7 +109,7 @@ internal static class CreateAgentRequest
                 new EnqueueRequest(
                     AgentRequestPayload.Kind,
                     agent,
-                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement, conversation),
+                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement, conversation, childConversation),
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,
@@ -126,4 +136,4 @@ internal static class CreateAgentRequest
 internal sealed record AcceptedAgentRequest(Guid Id, string Status, Guid? ConversationId = null);
 
 /// <summary>The POST body of a household request.</summary>
-internal sealed record NewAgentRequest(string Text, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null);
+internal sealed record NewAgentRequest(string Text, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null, string? ChildDisclosureRevision = null);

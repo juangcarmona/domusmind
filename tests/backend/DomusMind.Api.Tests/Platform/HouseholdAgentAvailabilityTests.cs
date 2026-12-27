@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Requests;
 using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Api.Controllers;
@@ -89,5 +90,5 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
         host.Client.SendAsync(host.AsMember(HttpMethod.Post, FixturePath, user, new { agent = "owl", enabled }));
 
     private static Task<HttpResponseMessage> SubmitAsync(AgentApiHost host, Guid user) =>
-        host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new { text = "Help me plan" }));
+        host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", user, new { text = "Help me plan", childDisclosureRevision = user == AgentApiHost.Carol ? ChildChatDisclosure.For("en").Revision : null }));
 }

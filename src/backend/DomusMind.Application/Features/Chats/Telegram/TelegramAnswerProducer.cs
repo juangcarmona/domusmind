@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Modules.Chats.Contracts;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Operation.Contracts;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
@@ -13,16 +14,18 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
     Guid? TargetId = null, string? Model = null, bool FallbackOccurred = false, IReadOnlyList<GroupDocumentEvidence>? DocumentEvidence = null,
     TelegramSpecialistProvenance? Specialist = null,
     IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null, DateTime? OfferExpiresAtUtc = null,
-    bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null);
+    bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null,
+    IReadOnlyList<HomeReadRevision>? HomeDisclosure = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
-    ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null, IHomeConversations? homes = null, IHomeActions? homeActions = null)
+    ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null, IHomeConversations? homes = null, IHomeActions? homeActions = null,
+    TelegramHomeInterpreter? homeInterpreter = null, IHouseholdReader? household = null)
 {
-    public Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct) =>
-        ProduceAsync(authorization, original, TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow()), ct);
+    public Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original, CancellationToken ct, Guid? executionId = null) =>
+        ProduceAsync(authorization, original, TelegramQuestion.Parse(original, authorization.Scope.TimeZone, clock.GetUtcNow()), ct, executionId);
 
     public async Task<TelegramProducedAnswer> ProduceAsync(AuthorizedTelegramRead authorization, string original,
-        TelegramQuestion question, CancellationToken ct)
+        TelegramQuestion question, CancellationToken ct, Guid? executionId = null)
     {
         var requester = authorization.RequesterName ?? "Consulta de grupo";
         TelegramProducedAnswer Direct(string text, string producer = "DomusMind · consulta directa",
@@ -32,8 +35,25 @@ public sealed class TelegramAnswerProducer(TelegramAudienceContext context, ICha
                 readUrl is null ? "Consulta DomusMind" : readLabel), producer);
         // Opening a home is the consent for reading it (BR-HOME-ACCESS), so a home question needs no read capability; it still needs
         // the verified audience, a bound member and a current grant, which authorized this call.
-        if (homes is not null && TelegramHomeRequest.Parse(original, homeActions is not null) is { } homeRequest)
-            return Direct(await new TelegramHomeAnswers(homes, homeActions).AnswerAsync(authorization, homeRequest, ct), "DomusMind · home", appendLink: false);
+        if (homes is not null)
+        {
+            var homeRequest = TelegramHomeRequest.Parse(original, homeActions is not null);
+            var useInterpreter = homeRequest is null && homeInterpreter is not null && executionId.HasValue
+                && authorization.Grant.AllowInference && TelegramHomeInterpreter.MayInterpret(question);
+            if (homeRequest is not null || useInterpreter)
+            {
+                var language = household is null ? "en"
+                    : (await household.GetSettingsAsync(authorization.Pairing.FamilyId, ct))?.PrimaryLanguageCode ?? "en";
+                if (useInterpreter)
+                    homeRequest = await homeInterpreter!.InterpretAsync(executionId!.Value, authorization, original, language, ct);
+                if (homeRequest is not null)
+                {
+                    var (text, disclosure) = await new TelegramHomeAnswers(homes, homeActions).AnswerAsync(authorization, homeRequest, ct, language);
+                    return Direct(text, language == "es" ? "DomusMind · Hogar" : "DomusMind · home", appendLink: false)
+                        with { HomeDisclosure = disclosure };
+                }
+            }
+        }
         if (question.IsAction) return Direct(ActionUnavailable);
         if (question.Clarification is not null) return Direct(question.Clarification);
         if (question.Capability is null || !authorization.Scope.Allows(question.Capability))

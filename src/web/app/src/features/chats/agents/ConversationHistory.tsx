@@ -6,12 +6,13 @@ const PageSize = 100;
 
 type Props = {
   selected?: string;
+  childId?: string;
   revision: number;
   disabled: boolean;
   onSelect: (id?: string) => void;
 };
 
-export function ConversationHistory({ selected, revision, disabled, onSelect }: Props) {
+export function ConversationHistory({ selected, childId, revision, disabled, onSelect }: Props) {
   const { t } = useTranslation("agents");
   const [conversations, setConversations] = useState<ConversationSummary[]>();
   const [failed, setFailed] = useState(false);
@@ -25,7 +26,7 @@ export function ConversationHistory({ selected, revision, disabled, onSelect }: 
   useEffect(() => {
     const controller = new AbortController();
     listGeneration.current += 1;
-    void agentConversationsApi.list(controller.signal).then(result => {
+    void agentConversationsApi.list(controller.signal, 0, childId).then(result => {
       if (!controller.signal.aborted) {
         setConversations(result);
         setFailed(false);
@@ -35,14 +36,14 @@ export function ConversationHistory({ selected, revision, disabled, onSelect }: 
       }
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [revision, retry]);
+  }, [revision, retry, childId]);
 
   async function loadMore() {
     if (moreStatus === "loading") return;
     const generation = listGeneration.current;
     setMoreStatus("loading");
     try {
-      const result = await agentConversationsApi.list(undefined, offset);
+      const result = await agentConversationsApi.list(undefined, offset, childId);
       if (listGeneration.current !== generation) return;
       setConversations(current => {
         const ids = new Set(current?.map(item => item.id));
@@ -84,8 +85,8 @@ export function ConversationHistory({ selected, revision, disabled, onSelect }: 
         {moreStatus === "failed" && <p role="alert">{t("conversation.listFailed")}</p>}
       </div>
     </details>
-    <button className="chats-secondary" type="button" disabled={disabled || !selected} onClick={() => select()}>
+    {selected && !childId && <button className="chats-secondary" type="button" disabled={disabled} onClick={() => select()}>
       {t("conversation.new")}
-    </button>
+    </button>}
   </nav>;
 }

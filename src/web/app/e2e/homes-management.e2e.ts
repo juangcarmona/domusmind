@@ -14,6 +14,11 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     entityId: deviceId, room: "", kind: "", classified: false, restricted: false, securityDevice: false,
     readable: false, readableWhenOpened: false, reason: "Unclassified",
   };
+  const light = {
+    entityId: "light.study", room: "Study", kind: "light", classified: true, restricted: false, securityDevice: false,
+    readable: false, readableWhenOpened: true, reason: null,
+    actions: [{ verb: "TurnOn", available: false, reason: "Action service unavailable" }],
+  };
   const home = { id: homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
   const otherHome = { id: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
 
@@ -32,7 +37,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
-        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }] }, otherHome],
+        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light] }, otherHome],
       } });
       return;
     }
@@ -75,6 +80,9 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await main.getByRole("button", { name: "Confirm opening" }).click();
   await expect(main.getByText("Open to the household", { exact: true })).toBeVisible();
   await expect(second.getByText("Household access closed")).toBeVisible();
+  await main.getByText("light.study", { exact: true }).click();
+  await expect(main.getByRole("list", { name: "Device actions" })).toContainText("Action service awaits verification");
+  await main.getByText("light.study", { exact: true }).click();
 
   async function classify() {
     await main.getByText(deviceId, { exact: true }).click();
