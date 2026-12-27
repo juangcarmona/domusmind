@@ -8,11 +8,9 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar;
-using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -73,14 +71,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     private Task<AgentApiHost> StartAsync(string? timeZone = null) => AgentApiHost.StartAsync(database,
         fakeClock: timeZone is not null,
         settings: new Dictionary<string, string?> { ["Tests:HouseholdTimeZone"] = timeZone },
-        configureServices: services =>
-        {
-            services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly);
-            using var configuration = new ConfigurationManager();
-            configuration["ConnectionStrings:domusmind"] = database.ConnectionString;
-            services.AddCalendarPersistence(configuration);
-            services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
-        },
+        configureServices: services => services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly),
         configureApp: async app =>
         {
             app.MapControllers();
