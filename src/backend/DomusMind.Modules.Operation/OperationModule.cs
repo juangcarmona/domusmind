@@ -23,6 +23,9 @@ namespace DomusMind.Modules.Operation;
 /// </summary>
 public static class OperationModule
 {
+    public static Task<HomeDirectoryModel?> ReadHomeDirectoryAsync(IQueryDispatcher queries, Guid familyId, Guid userId,
+        CancellationToken ct) => queries.Dispatch(new ListHomeDirectory.Query(familyId, userId), ct);
+
     /// <summary>Registers services, the persistence, and, when configured, the mutual TLS node listener. One call from Program.cs.</summary>
     public static WebApplicationBuilder AddOperationModule(this WebApplicationBuilder builder)
     {
@@ -70,6 +73,7 @@ public static class OperationModule
 
         // Homes: the disclosure and opening by a manager, and the read through the public port (BR-HOME-ACCESS).
         services.AddScoped<IQueryHandler<ListHomes.Query, ListHomes.Response>, ListHomes.Handler>();
+        services.AddScoped<IQueryHandler<ListHomeDirectory.Query, HomeDirectoryModel?>, ListHomeDirectory.Handler>();
         services.AddScoped<ICommandHandler<AssignHomeConnection.Command, Done>, AssignHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<OpenHome.Command, Done>, OpenHome.Handler>();
         services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../../../api/request";
 import { operatorHomesApi, type OperatorHome } from "./operatorHomesApi";
@@ -163,9 +164,9 @@ export function OperatorConnection({ home, familyId, householdHome, refresh }: {
         }} />}
       </label>}
       {setupAction && actionControl(setupAction)}
-      {next === "householdAccess" && <a className="c-button c-button--ghost" href={`#home-${home.id}`}>
+      {next === "householdAccess" && <Link className="c-button c-button--ghost" to={`/homes/${home.homeId}/manage`}>
         {t(`homes.operator.${householdStep}`)}
-      </a>}
+      </Link>}
       {result && <p role={result === "saved" ? "status" : "alert"}>{t(`homes.${result}`)}</p>}
     </div>
     {home.configured && <details className="home-entity">

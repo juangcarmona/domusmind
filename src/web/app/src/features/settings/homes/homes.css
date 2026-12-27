@@ -101,3 +101,5 @@
   overflow: auto;
   overflow-wrap: anywhere;
 }
+
+.home-device-room h5 { margin: var(--space-3) 0 var(--space-1); font-size: .95rem; }

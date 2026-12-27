@@ -17,6 +17,7 @@ export type HomeEntity = {
 };
 export type HomeConnection = {
   id: string;
+  homeId: string;
   name: string;
   openedToFamily: boolean;
   disclosureCurrent?: boolean;
@@ -37,6 +38,15 @@ export type HomeAreaPreview = {
 };
 export type HomeDisclosure = { revision: string; statements: string[] };
 type HomesOverview = { disclosure: HomeDisclosure; homes: HomeConnection[] };
+export type HomeDirectoryEntry = {
+  id: string;
+  name: string;
+  status: "disconnected" | "setup" | "closed" | "connected";
+  connectionIds: string[];
+  rooms: { name: string; deviceCount: number }[];
+  hasCameras: boolean;
+};
+export type HomeDirectory = { canManage: boolean; homes: HomeDirectoryEntry[] };
 type Classification = { room: string; kind: string; securityDevice: boolean };
 
 const root = (familyId: string) => `/api/families/${encodeURIComponent(familyId)}/homes`;
@@ -45,6 +55,7 @@ const entity = (familyId: string, homeId: string, entityId: string) =>
   `${home(familyId, homeId)}/entities/${encodeURIComponent(entityId)}`;
 
 export const homesApi = {
+  directory: (familyId: string, signal: AbortSignal) => request<HomeDirectory>(`${root(familyId)}/directory`, { signal }),
   list: (familyId: string, signal: AbortSignal) => request<HomesOverview>(root(familyId) + "/", { signal }),
   previewAreas: (familyId: string, homeId: string, expectedRevision: number) =>
     request<HomeAreaPreview>(`${home(familyId, homeId)}/area-preview?expectedRevision=${expectedRevision}`),

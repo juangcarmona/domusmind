@@ -30,7 +30,7 @@ internal static class ListHomes
 
     internal sealed record ActionModel(string Verb, bool Available, string? Reason);
 
-    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities, bool DisclosureCurrent);
+    internal sealed record HomeModel(Guid Id, Guid HomeId, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities, bool DisclosureCurrent);
 
     internal sealed record Response(DisclosureModel Disclosure, IReadOnlyList<HomeModel> Homes);
 
@@ -54,7 +54,7 @@ internal static class ListHomes
                 var cameraReady = connection.CanUse(HomeCameraAccess.Operation, HomeCameraAccess.Definition);
                 var entities = connection.Entities.Select(entity =>
                     Coverage(entity, connection, opened, configured, reviewed, cameraReady, cameraConsent, proposalsOpen));
-                return new HomeModel(connection.Id, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
+                return new HomeModel(connection.Id, connection.HomeId, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
             }).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
         }

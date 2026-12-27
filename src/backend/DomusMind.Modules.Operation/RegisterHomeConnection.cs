@@ -30,7 +30,7 @@ internal static class RegisterHomeConnection
             var name = command.Name?.Trim();
             if (command.ConnectionId == Guid.Empty || command.HomeId == Guid.Empty || string.IsNullOrEmpty(name) || name.Length > ReadHome.MaxRoomAndHomeLength)
                 throw new OperationException(OperationCodes.HomeEntityChangeInvalid);
-            if (!transport.IsConfigured(command.ConnectionId))
+            if (!transport.HasMapping(command.ConnectionId))
                 throw new OperationException(OperationCodes.HomeConfigurationMissing);
             if (await db.HomeAssistantConnections.AnyAsync(x => x.Id == command.ConnectionId, cancellationToken))
                 throw new OperationException(OperationCodes.HomeConnectionAlreadyRegistered);
