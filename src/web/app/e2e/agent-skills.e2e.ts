@@ -36,6 +36,10 @@ test("an operator can submit a skill draft or ask the agent for an independently
         id: "unverified", kind: "skill_unverified", skill: "owl",
         versionId: "55555555-5555-4555-8555-555555555555", digest: "c".repeat(64), reach: "Wide",
         reasons: ["verification_unavailable"], at: "2026-12-26T22:00:00Z",
+      }, {
+        id: "post-check-unverified", kind: "skill_post_check_unverified", skill: "owl",
+        versionId: "66666666-6666-4666-8666-666666666666", digest: "d".repeat(64), reach: "Wide",
+        reasons: ["verification_unavailable"], at: "2026-12-27T22:00:00Z",
       }];
       if (waiting) notices.unshift({
         id: "notice", kind: "skill_waiting", skill: "owl", versionId, digest, reach: "Wide",
@@ -94,6 +98,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/agents/owl");
   await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toBeVisible();
+  await expect(page.getByText("Post-activation verification was unavailable. The active version was kept.")).toBeVisible();
   await expect(page.getByText("Review verified version", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ask Owl to improve" })).toBeVisible();
   await page.getByRole("button", { name: "Write a skill version" }).click();

@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("platform")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -86,7 +86,7 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_operator_notices_audience", "audience IN ('family','operator')");
 
-                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back','skill_unverified')");
+                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back','skill_unverified','skill_post_check_unverified')");
 
                             t.HasCheckConstraint("ck_operator_notices_reach", "reach IN ('Small','Wide')");
 

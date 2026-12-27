@@ -54,26 +54,26 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             cancellationToken);
     }
 
-    public async Task<SkillVersionView?> GetUnverifiedProposalAsync(Guid workId, CancellationToken cancellationToken)
+    public async Task<SkillVersionView?> GetUnverifiedAttemptAsync(Guid workId, string unchangedState, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
         var row = await (from entry in db.SkillEvents.AsNoTracking()
                          join version in db.SkillVersions.AsNoTracking() on entry.VersionId equals version.Id
                          where entry.Id == workId && entry.ResultId == workId
-                            && entry.FromState == SkillStates.Proposed && entry.ToState == SkillStates.Proposed
+                            && entry.FromState == unchangedState && entry.ToState == unchangedState
                          select version).SingleOrDefaultAsync(cancellationToken);
         return row is null ? null : ToView(row);
     }
 
     /// <summary>Records a verifier attempt without moving the version. The work id makes notice replay idempotent.</summary>
-    public async Task RecordUnverifiedProposalAsync(SkillVersionView version, Guid workId, Actor verifier, CancellationToken cancellationToken)
+    public async Task RecordUnverifiedAttemptAsync(SkillVersionView version, Guid workId, Actor verifier, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO skill_events (id, version_id, from_state, to_state, actor_kind, actor_id, at, sha256, result_id)
-            VALUES ({workId}, {version.Id}, {SkillStates.Proposed}, {SkillStates.Proposed},
+            VALUES ({workId}, {version.Id}, {version.State}, {version.State},
                 {verifier.Kind}, {verifier.Id}, {clock.GetUtcNow()}, {version.Sha256}, {workId})
             ON CONFLICT (id) DO NOTHING
             """, cancellationToken);
@@ -99,7 +99,7 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             where s.Name == skill && active.State == SkillStates.Active
             let evaluation = db.SkillEvaluations.Where(e => e.VersionId == active.Id && e.Sha256 == active.Sha256 &&
                 db.SkillEvents.Any(move => move.VersionId == active.Id && move.ToState == SkillStates.Active &&
-                    move.FromState != SkillStates.Retired && move.At >= e.At))
+                    move.FromState != SkillStates.Active && move.FromState != SkillStates.Retired && move.At >= e.At))
                 .OrderByDescending(e => e.At).FirstOrDefault()
             from previous in db.SkillVersions.AsNoTracking()
             where evaluation != null && previous.Id == evaluation.ActiveVersionId && previous.Sha256 == evaluation.ActiveSha256 &&
@@ -121,7 +121,7 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             .Where(v => v.Skill == skill && v.Sha256 == sha256 && v.ProposerKind == proposer.Kind && v.ProposerId == proposer.Id
                 && (v.State == SkillStates.Proposed || v.State == SkillStates.Waiting
                     || (v.State == SkillStates.Active && !db.SkillEvents.Any(e => e.VersionId == v.Id && e.ToState == SkillStates.Active
-                        && (e.ActorKind != verifier.Kind || e.ActorId != verifier.Id)))))
+                        && e.FromState != SkillStates.Active && (e.ActorKind != verifier.Kind || e.ActorId != verifier.Id)))))
             .OrderBy(v => v.Number).FirstOrDefaultAsync(cancellationToken);
         return row is null ? null : ToView(row);
     }
