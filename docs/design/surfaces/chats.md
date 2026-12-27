@@ -9,7 +9,7 @@ scope: Household conversations and explicit read-only assistant questions
 
 ## Visual checks for the current surface
 
-Use flat panels and the shared DomusMind radii for compact controls. The desktop toolbar and send button should fit the compact row scale, while the mobile send target remains 44 px. Keep history and activity readable without adding another surrounding card. The web lint command checks for local radius overrides in Chats, Agents and Homes. The browser journey checks the computed composer and button geometry at mobile and desktop widths.
+Use flat panels and the shared DomusMind radii for compact controls. The desktop toolbar and send button should fit the compact row scale, while the mobile send target remains 44 px. Keep history and activity readable without adding another surrounding card. On desktop the workspace reaches the shell edges and the composer spans the conversation pane. Limit the measure of message text independently of the workspace width. The web lint command checks for local radius overrides in Chats, Agents and Homes. The browser journey checks the computed composer and button geometry at mobile and desktop widths.
 
 ## Purpose
 

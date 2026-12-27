@@ -107,9 +107,9 @@
   gap: .625rem;
   flex: none;
   padding: .625rem;
-  margin: 0 .75rem .75rem;
+  margin: 0;
   background: var(--lh-surface, var(--surface));
-  border: 1px solid var(--lh-border, var(--border));
+  border-block-start: 1px solid var(--lh-border, var(--border));
   border-radius: 0;
 }
 
@@ -409,6 +409,8 @@
 }
 
 @media (min-width: 960px) {
+  .app-main:has(> .chats-page) { padding: 0; }
+
   .chats-page {
     display: flex;
     flex: 1;
@@ -421,6 +423,13 @@
     padding: 0;
   }
 
+  .chats-page .chats-header {
+    gap: var(--space-2);
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border-block-end: 1px solid var(--lh-border);
+  }
+  .chats-page .chats-header h1 { margin: 0; font-size: 1.25rem; }
   .chats-page .chats-header-actions { flex-wrap: wrap; }
   .chats-page .chats-notice-toggle { display: inline-flex; }
   .chats-page--chat:has(.chats-agent-request) .chat-notices,
@@ -432,6 +441,7 @@
     flex: 1;
     min-height: 0;
     margin: 0;
+    border: 0;
   }
 
   .chats-agent-request .chat-history {
@@ -440,7 +450,7 @@
     align-items: stretch;
     justify-content: start;
     min-height: 0;
-    padding: 1rem .75rem;
+    padding: var(--space-2);
     border-block-end: 0;
     border-inline-end: 1px solid var(--lh-border, var(--border));
   }
@@ -461,14 +471,21 @@
   .chats-agent-request .chat-history-menu ul { padding: .25rem 0; }
 
   .chats-agent-request .chat-stream { min-height: 0; max-height: none; }
-  .chats-agent-request .chats-messages,
-  .chats-agent-request .chat-home-offers,
-  .chats-agent-request .chats-compose {
+  .chats-agent-request .chats-messages {
     box-sizing: border-box;
-    width: min(calc(100% - 2rem), 58rem);
-    margin-inline: auto;
+    width: 100%;
+    margin-inline: 0;
+    padding: var(--space-3);
   }
-
-  .chats-agent-request .chats-messages { padding-inline: 0; }
+  .chats-agent-request .chat-home-offers { margin-inline: var(--space-3); }
+  .chats-agent-request .chats-compose { padding-inline: var(--space-3); }
+  .chats-agent-request .chat-empty {
+    align-content: start;
+    justify-items: start;
+    min-height: 0;
+    padding: var(--space-3);
+    text-align: start;
+  }
+  .chats-agent-request .chat-empty .agent-portrait { width: var(--row-height-compact); }
   .chats-agent-request .chat-disclosure { flex: none; }
 }

@@ -209,10 +209,10 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     expect(await history.locator(".chat-history-menu").evaluate(menu => menu.scrollHeight > menu.clientHeight)).toBe(true);
     expect(rail!.width).toBeGreaterThanOrEqual(224);
     expect(rail!.x + rail!.width).toBeLessThanOrEqual(pane!.x + 1);
-    expect(panel!.width / main!.width).toBeGreaterThan(.9);
-    expect(entry!.width).toBeGreaterThan(width > 2000 ? 900 : 730);
-    expect(entry!.width).toBeLessThanOrEqual(928);
-    expect(Math.abs((entry!.x + entry!.width / 2) - (pane!.x + pane!.width / 2))).toBeLessThan(12);
+    expect(Math.abs(panel!.x - main!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(panel!.width - main!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(entry!.x - pane!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(entry!.width - pane!.width)).toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await testInfo.attach(`private-chats-${width}.png`, { body: await page.screenshot(), contentType: "image/png" });
     if (width === 1440) {
