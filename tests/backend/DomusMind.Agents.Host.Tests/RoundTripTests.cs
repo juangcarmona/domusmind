@@ -33,6 +33,29 @@ public sealed class RoundTripTests(AgentApiDatabase coreDatabase, AgentsDatabase
     }
 
     [Fact]
+    public async Task A_resumed_conversation_supplies_only_earlier_member_questions_to_the_local_model()
+    {
+        var upstream = FakeUpstream.Answering("Prior model output must not be replayed", "dev-stub-1");
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(Upstream: upstream));
+        using var first = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, "/api/agent-requests",
+            trip.Member, new { text = "Where is the kitchen thermometer?" }));
+        var receipt = await first.Content.ReadFromJsonAsync<JsonElement>();
+        var conversationId = receipt.GetProperty("conversationId").GetGuid();
+        await trip.StartHostAsync();
+        await trip.WaitForStatusAsync(receipt.GetProperty("id").GetGuid(), "completed");
+
+        using var second = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Post, "/api/agent-requests",
+            trip.Member, new { conversationId, text = "Could you tell me more about it?" }));
+        var followUp = await second.Content.ReadFromJsonAsync<JsonElement>();
+        await trip.WaitForStatusAsync(followUp.GetProperty("id").GetGuid(), "completed");
+
+        upstream.Calls.Should().HaveCount(2);
+        upstream.Calls[1].Body.Should().Contain("currentRequest").And.Contain("earlierQuestions")
+            .And.Contain("Where is the kitchen thermometer").And.Contain("Could you tell me more")
+            .And.NotContain("Prior model output must not be replayed").And.NotContain(conversationId.ToString());
+    }
+
+    [Fact]
     public async Task The_host_keeps_a_run_record_without_any_text()
     {
         await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase);

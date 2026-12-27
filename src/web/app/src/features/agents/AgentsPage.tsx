@@ -61,9 +61,10 @@ export function AgentsPage() {
               <div>
                 <h2>{name(selected.id)}</h2>
                 <p>{t(`catalog.${selected.id}.description`, { defaultValue: t("familyAgent") })}</p>
-                <Link className="agent-chat-link" to={`/chats?agent=${encodeURIComponent(selected.id)}`}>
-                  {t("chatWith", { agent: name(selected.id) })}
-                </Link>
+                {selected.enabled === false ? <span className="agent-status">{t("agentStopped")}</span>
+                  : <Link className="agent-chat-link" to={`/chats?agent=${encodeURIComponent(selected.id)}`}>
+                    {t("chatWith", { agent: name(selected.id) })}
+                  </Link>}
               </div>
             </header>
             <div className="agent-detail-body">

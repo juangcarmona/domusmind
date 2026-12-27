@@ -1,3 +1,4 @@
+using System.Data.Common;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
@@ -9,4 +10,7 @@ internal sealed class HouseholdProposalAdmission(WorkQueue queue) : IHouseholdPr
 {
     public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) =>
         queue.IsFamilyAgentAdmittedAsync(householdId, AgentRequestPayload.DefaultAgent, cancellationToken);
+
+    public Task<bool> LockDecisionAsync(Guid householdId, DbTransaction transaction, CancellationToken cancellationToken) =>
+        WorkQueue.LockHouseholdProposalDecisionAsync(householdId, transaction, cancellationToken);
 }

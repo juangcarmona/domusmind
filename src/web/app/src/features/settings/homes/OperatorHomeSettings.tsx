@@ -66,12 +66,13 @@ export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string
   </section>;
 }
 
-type HomeAction = "review" | "reviewCatalogue" | "verify" | "assign" | "enable" | "disable";
+type HomeAction = "review" | "reviewCatalogue" | "reviewCamera" | "verifyCamera" | "verify" | "assign" | "enable" | "disable";
 
 function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; familyId: string; refresh: () => void }) {
   const { t } = useTranslation("settings");
   const [probe, setProbe] = useState("");
   const [discovered, setDiscovered] = useState<string[]>();
+  const [cameraProbe, setCameraProbe] = useState("");
   const [confirm, setConfirm] = useState<HomeAction>();
   const [working, setWorking] = useState(false);
   const [result, setResult] = useState<"saved" | "failed" | "changed">();
@@ -81,6 +82,12 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
   const catalogueDefinition = home.catalogue?.observedDefinitionHash;
   const catalogueReviewed = !!catalogueDefinition && home.catalogue.authorized &&
     catalogueDefinition === home.catalogue.reviewedDefinitionHash;
+
+  const cameraDefinition = home.camera?.observedDefinitionHash;
+  const cameraReviewed = !!cameraDefinition && !!home.camera?.authorized &&
+    cameraDefinition === home.camera.reviewedDefinitionHash;
+  const cameraIds = discovered?.filter(id => id.startsWith("camera.")) ?? [];
+  const stateIds = discovered?.filter(id => !id.startsWith("camera.")) ?? [];
 
   async function discover() {
     if (working) return;
@@ -113,8 +120,15 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
           if (!catalogueDefinition) return;
           await operatorHomesApi.reviewCatalogue(home.id, catalogueDefinition, home.revision);
           break;
-        case "verify": {
-          const check = await operatorHomesApi.verify(home.id, probe.trim(), home.revision);
+        case "reviewCamera":
+          if (!cameraDefinition) return;
+          await operatorHomesApi.reviewCamera(home.id, cameraDefinition, home.revision);
+          break;
+        case "verify":
+        case "verifyCamera": {
+          const check = action === "verifyCamera"
+            ? await operatorHomesApi.verifyCamera(home.id, cameraProbe.trim(), home.revision)
+            : await operatorHomesApi.verify(home.id, probe.trim(), home.revision);
           setResult(check.verified ? "saved" : "failed");
           setConfirm(undefined);
           refresh();
@@ -148,23 +162,35 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
         <div><dt>{t("homes.operator.catalogueAuthorized")}</dt><dd>{t(catalogueReviewed ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
         <div><dt>{t("homes.operator.catalogueVerified")}</dt><dd>{t(catalogueReviewed && home.catalogue.verified ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
       </>}
+      {home.camera && <>
+        <div><dt>{t("homes.operator.cameraAuthorized")}</dt><dd>{t(cameraReviewed ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
+        <div><dt>{t("homes.operator.cameraVerified")}</dt><dd>{t(cameraReviewed && home.camera.verified ? "homes.operator.yes" : "homes.operator.no")}</dd></div>
+      </>}
     </dl>
-    {home.configured && catalogueReviewed && discovered && (discovered.length === 0
-      ? <p>{t("homes.operator.catalogueEmpty")}</p>
-      : <label className="home-entity-form">
-        {t("homes.operator.catalogueEntity")}<select value={discovered.includes(probe) ? probe : ""}
+    {home.configured && catalogueReviewed && discovered?.length === 0 && <p>{t("homes.operator.catalogueEmpty")}</p>}
+    {home.configured && catalogueReviewed && stateIds.length > 0 && <label className="home-entity-form">
+        {t("homes.operator.catalogueEntity")}<select value={stateIds.includes(probe) ? probe : ""}
           onChange={event => setProbe(event.target.value)}>
           <option value="">{t("homes.operator.catalogueSelect")}</option>
-          {discovered.map(id => <option key={id} value={id}>{id}</option>)}
+          {stateIds.map(id => <option key={id} value={id}>{id}</option>)}
         </select>
-      </label>)}
+      </label>}
+    {home.configured && cameraReviewed && <p className="home-entity-reason">{t("homes.operator.cameraHint")}</p>}
+    {home.configured && cameraReviewed && <label className="home-entity-form">
+      {t("homes.operator.cameraProbe")}
+      {cameraIds.length > 0 ? <select value={cameraProbe} onChange={event => setCameraProbe(event.target.value)}>
+        <option value="">{t("homes.operator.catalogueSelect")}</option>
+        {cameraIds.map(id => <option key={id} value={id}>{id}</option>)}
+      </select> : <input value={cameraProbe} placeholder="camera.example" maxLength={255}
+        onChange={event => setCameraProbe(event.target.value)} />}
+    </label>}
     {home.configured && reviewed && <label className="home-entity-form">
       {t("homes.operator.probe")}<input value={probe} placeholder="sensor.example_temperature"
         maxLength={255} onChange={event => setProbe(event.target.value)} />
     </label>}
     <div className="homes-actions">
       {confirm ? <>
-        <button type="button" className="c-button" disabled={working || (confirm === "verify" && !probe.trim())}
+        <button type="button" className="c-button" disabled={working || (confirm === "verify" && !probe.trim()) || (confirm === "verifyCamera" && !cameraProbe.trim())}
           onClick={() => { void apply(confirm); }}>
           {t(`homes.operator.actions.${confirm}.confirm`)}
         </button>
@@ -176,6 +202,10 @@ function OperatorConnection({ home, familyId, refresh }: { home: OperatorHome; f
           disabled={working} onClick={() => setConfirm("reviewCatalogue")}>{t("homes.operator.actions.reviewCatalogue.label")}</button>}
         {home.configured && catalogueReviewed && <button type="button" className="c-button c-button--ghost"
           disabled={working} onClick={() => { void discover(); }}>{t("homes.operator.discover")}</button>}
+        {home.configured && cameraDefinition && !cameraReviewed && <button type="button" className="c-button c-button--ghost"
+          disabled={working} onClick={() => setConfirm("reviewCamera")}>{t("homes.operator.actions.reviewCamera.label")}</button>}
+        {home.configured && cameraReviewed && <button type="button" className="c-button c-button--ghost"
+          disabled={working || !cameraProbe.trim()} onClick={() => setConfirm("verifyCamera")}>{t("homes.operator.actions.verifyCamera.label")}</button>}
         {home.configured && definition && !reviewed && <button type="button" className="c-button c-button--ghost"
           disabled={working} onClick={() => setConfirm("review")}>{t("homes.operator.actions.review.label")}</button>}
         {home.configured && reviewed && <button type="button" className="c-button c-button--ghost"

@@ -9,6 +9,7 @@ using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.Memory;
 using DomusMind.Modules.Knowledge.Removal;
 using DomusMind.Modules.Knowledge.Search;
+using DomusMind.Modules.ModelGateway.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -30,8 +31,11 @@ public static class KnowledgeModule
     {
         var connectionString = configuration.GetConnectionString("domusmind");
         services.AddOptions<KnowledgeOptions>().Bind(configuration.GetSection(KnowledgeOptions.Section))
+            .PostConfigure(options => options.EmbeddingModel = configuration["Models:EmbeddingModel"] ?? ILocalEmbeddings.DefaultModel)
             .Validate(options => options.EmbeddingDimensions is > 0 and <= 16000,
                 "Knowledge embedding dimensions must be between 1 and 16000.")
+            .Validate(options => !string.IsNullOrWhiteSpace(options.EmbeddingModel) && options.EmbeddingModel.Length <= 200
+                && options.EmbeddingRevision is { Length: <= 200 }, "The embedding model and revision must be bounded identifiers.")
             .ValidateOnStart();
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<KnowledgeDbContext>(options => KnowledgePersistence.Configure(options, connectionString));

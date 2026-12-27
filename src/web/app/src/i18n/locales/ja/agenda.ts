@@ -1,4 +1,14 @@
 export default {
+  timelineNotes: {
+    title: "予定表のメモ",
+    add: "メモを追加",
+    text: "メモ",
+    save: "メモを保存",
+    cancel: "キャンセル",
+    saveFailed: "メモを保存できませんでした。",
+    loadFailed: "メモを読み込めませんでした。",
+    retry: "再試行",
+  },
   nav: {
     back: "戻る",
     prevDay: "前の日",

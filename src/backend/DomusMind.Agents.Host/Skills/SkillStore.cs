@@ -54,6 +54,31 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             cancellationToken);
     }
 
+    public async Task<SkillVersionView?> GetUnverifiedProposalAsync(Guid workId, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        var row = await (from entry in db.SkillEvents.AsNoTracking()
+                         join version in db.SkillVersions.AsNoTracking() on entry.VersionId equals version.Id
+                         where entry.Id == workId && entry.ResultId == workId
+                            && entry.FromState == SkillStates.Proposed && entry.ToState == SkillStates.Proposed
+                         select version).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : ToView(row);
+    }
+
+    /// <summary>Records a verifier attempt without moving the version. The work id makes notice replay idempotent.</summary>
+    public async Task RecordUnverifiedProposalAsync(SkillVersionView version, Guid workId, Actor verifier, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO skill_events (id, version_id, from_state, to_state, actor_kind, actor_id, at, sha256, result_id)
+            VALUES ({workId}, {version.Id}, {SkillStates.Proposed}, {SkillStates.Proposed},
+                {verifier.Kind}, {verifier.Id}, {clock.GetUtcNow()}, {version.Sha256}, {workId})
+            ON CONFLICT (id) DO NOTHING
+            """, cancellationToken);
+    }
+
     /// <summary>The latest earlier version that was once active and is now retired: the one a post-activation check compares with, or null.</summary>
     public async Task<SkillVersionView?> GetPreviousRetiredAsync(string skill, int beforeNumber, CancellationToken cancellationToken = default)
     {

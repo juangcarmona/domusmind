@@ -75,6 +75,52 @@ public sealed class CoreSkillVerifierEndToEndTests(AgentApiDatabase core, Agents
         delegated.Should().BeFalse("the verifier records tool requests without invoking them");
     }
 
+    [Fact]
+    public async Task Failed_verification_replays_the_notice_without_rerunning_or_activating_the_proposal()
+    {
+        await using var caseDatabase = new AgentsDatabase();
+        await caseDatabase.InitializeAsync();
+        const string privateMarker = "synthetic skill marker";
+        var verifierCalls = 0;
+        var noticeCalls = 0;
+        await using var trip = await RoundTrip.StartAsync(core, caseDatabase, new RoundTripOptions(
+            ReviewedSkillOptIn: true,
+            HostServices: services => services.AddSingleton<IVerifierModel>(new ScriptedVerifierModel((_, _) =>
+            {
+                if (Interlocked.Increment(ref verifierCalls) == 1) throw new InvalidOperationException(privateMarker);
+                return new VerifierReply("I do not know that.", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult]);
+            })),
+            CoreFilter: request =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("/operator-notices", StringComparison.Ordinal) &&
+                    Interlocked.Increment(ref noticeCalls) == 1)
+                    return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+                return null;
+            }));
+
+        await SkillTrip.OwlProposesAsync(trip, $"- Use short sentences. {privateMarker}.");
+        await trip.StartHostAsync();
+        await SkillTrip.EventuallyAsync(() => SkillRows.CompletedWithAsync(core, SkillWorkOutcomes.Unverified), count => count == 1, "the terminal unverified outcome");
+
+        var notice = (await SkillTrip.NoticesAsync(trip)).Should().ContainSingle().Subject;
+        notice.GetProperty("kind").GetString().Should().Be(OperatorNoticeKinds.SkillUnverified);
+        notice.GetProperty("audience").GetString().Should().Be("operator");
+        notice.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()).Should().Equal(OperatorNoticeKinds.VerificationUnavailable);
+        notice.GetRawText().Should().NotContain(privateMarker);
+        noticeCalls.Should().Be(2);
+        verifierCalls.Should().Be(1);
+        (await SkillTrip.StateOfAsync(caseDatabase, 1)).Should().Be(SkillStates.Active);
+        (await SkillTrip.StateOfAsync(caseDatabase, 2)).Should().Be(SkillStates.Proposed);
+
+        using var member = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Get, "/api/platform/operator-notices", trip.Member));
+        member.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var version = notice.GetProperty("versionId").GetGuid();
+        var digest = notice.GetProperty("digest").GetString();
+        using var review = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Get,
+            $"/api/platform/skill-versions/{version}/review?digest={digest}", AgentApiHost.Operator));
+        review.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private sealed class VerifierCompletion(bool toolCall) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

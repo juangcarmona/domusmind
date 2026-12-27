@@ -136,10 +136,10 @@ public sealed class HomeEnrollmentEndpointTests
             var discovered = await client.PostAsJsonAsync(catalogueRoute + "/discover", new { expectedRevision = Revision(home) });
             discovered.StatusCode.Should().Be(HttpStatusCode.OK);
             var json = await discovered.Content.ReadAsStringAsync();
-            json.Should().NotContain("private-label").And.NotContain("private-state").And.NotContain("camera").And.NotContain(Token).And.NotContain(Origin);
+            json.Should().NotContain("private-label").And.NotContain("private-state").And.NotContain(Token).And.NotContain(Origin);
             var catalogue = JsonSerializer.Deserialize<JsonElement>(json);
             catalogue.GetProperty("verified").GetBoolean().Should().BeTrue();
-            catalogue.GetProperty("entityIds").EnumerateArray().Select(id => id.GetString()).Should().Equal(ProbeEntity);
+            catalogue.GetProperty("entityIds").EnumerateArray().Select(id => id.GetString()).Should().Equal("camera.front", ProbeEntity);
 
             home = await ReadHomeAsync(client);
             home.GetProperty("enabled").GetBoolean().Should().BeFalse();
@@ -150,7 +150,7 @@ public sealed class HomeEnrollmentEndpointTests
             assignment.StatusCode.Should().Be(HttpStatusCode.NoContent);
             var managerRoute = $"/api/families/{FakeMembers.FamilyId:D}/homes";
             var details = (await client.GetFromJsonAsync<JsonElement>(managerRoute)).GetProperty("homes")[0];
-            var entity = details.GetProperty("entities")[0];
+            var entity = details.GetProperty("entities").EnumerateArray().Single(row => row.GetProperty("entityId").GetString() == ProbeEntity);
             entity.GetProperty("entityId").GetString().Should().Be(ProbeEntity);
             entity.GetProperty("classified").GetBoolean().Should().BeFalse();
             entity.GetProperty("readable").GetBoolean().Should().BeFalse();

@@ -1,3 +1,4 @@
+using DomusMind.Domain.Chats;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Chats;
@@ -35,7 +36,7 @@ internal static class GetChatMessages
         {
             var threadId = ChatThreadId.From(query.ChatThreadId);
             var thread = await db.Threads.AsNoTracking().Include(x => x.Participants)
-                .SingleOrDefaultAsync(x => x.Id == threadId, ct) ?? throw new KeyNotFoundException("Chat thread was not found.");
+                .SingleOrDefaultAsync(x => x.Id == threadId && x.Kind == ChatThread.NoticesKind, ct) ?? throw new KeyNotFoundException("Chat thread was not found.");
             await ChatAccess.RequireFamilyAccessAsync(auth, query.UserId, thread.FamilyId.Value, ct);
 
             var roster = await ChatAccess.RequireHouseholdAsync(household, thread.FamilyId.Value, ct);

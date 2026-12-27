@@ -1,3 +1,6 @@
+using System.Text.Json;
+using DomusMind.Modules.ModelGateway.Contracts;
+
 namespace DomusMind.Modules.Knowledge;
 
 /// <summary>Configuration section "Knowledge".</summary>
@@ -9,6 +12,10 @@ internal sealed class KnowledgeOptions
     public bool NativeIndexingEnabled { get; set; }
 
     public int EmbeddingDimensions { get; set; } = DefaultEmbeddingDimensions;
+    internal string EmbeddingModel { get; set; } = ILocalEmbeddings.DefaultModel;
+    public string EmbeddingRevision { get; set; } = string.Empty;
+
+    internal string EmbeddingProfile => JsonSerializer.Serialize(new { EmbeddingModel, EmbeddingRevision, EmbeddingDimensions });
 
     /// <summary>Longest time one document may spend in extraction and indexing (ADR-0021 decision 8).</summary>
     public TimeSpan ExtractionTimeLimit { get; set; } = TimeSpan.FromSeconds(60);

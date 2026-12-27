@@ -1,4 +1,62 @@
 export default {
+  camera: {
+    "title": "Cámaras",
+    "listFailed": "No se pudieron cargar las cámaras disponibles.",
+    "loading": "Cargando cámaras…",
+    "empty": "No tienes cámaras disponibles.",
+    "choose": "Cámara",
+    "placeholder": "Elige una cámara",
+    "capture": "Ver imagen",
+    "hide": "Ocultar imagen",
+    "waiting": "Obteniendo la imagen…",
+    "unavailable": "La imagen no está disponible. Reintenta o comprueba que la cámara sigue disponible.",
+    "image": "Imagen de la cámara de {{label}}"
+  },
+  agentStopped: "Detenido",
+  triggerEditor: {
+    "new": "Programar un resumen de Agenda",
+    "disabledOnSave": "La programación se guarda desactivada y sin permisos.",
+    "atLocal": "Hora diaria",
+    "timeZone": "Zona horaria",
+    "preview": "Ver próximas horas",
+    "save": "Guardar programación",
+    "nextTimes": "Próximas horas programadas",
+    "skipped": "Se omite porque esta hora local no existe.",
+    "remove": "Retirar programación",
+    "owner": "Responsable",
+    "you": "Tú",
+    "ownerUnavailable": "Responsable no disponible",
+    "permissions": "Permisos",
+    "grants": {
+      "source": "Leer la Agenda",
+      "execution": "Ejecutar el resumen",
+      "publication": "Publicar el resultado"
+    },
+    "allowed": "Permitido",
+    "denied": "Denegado",
+    "allow": "Permitir",
+    "revoke": "Revocar",
+    "confirmAllow": "Confirmar permiso",
+    "confirmRevoke": "Confirmar revocación",
+    "policyRevision": "Revisión {{revision}}",
+    "origins": {
+      "scheduled": "Programada",
+      "manual": "Manual",
+      "retry": "Reintento"
+    }
+  },
+  conversation: {
+    title: "Chats privados",
+    history: "Historial",
+    new: "Nuevo chat",
+    empty: "Todavía no hay conversaciones.",
+    loading: "Cargando conversación…",
+    listFailed: "No se pudieron cargar tus conversaciones.",
+    loadFailed: "No se pudo abrir esta conversación.",
+    retry: "Reintentar",
+    more: "Más chats",
+    older: "Ver mensajes anteriores",
+  },
   "homeActions": {
     "title": "Acciones de casa",
     "expires": "Caduca el {{date}}",
@@ -75,7 +133,8 @@ export default {
     "noticeKinds": {
       "skill_waiting": "Pendiente de revisión",
       "skill_auto_activated": "Activada automáticamente",
-      "skill_rolled_back": "Versión revertida"
+      "skill_rolled_back": "Versión revertida",
+      "skill_unverified": "No se pudo verificar. La propuesta quedó inactiva."
     },
     "reach": {
       "Small": "Alcance reducido",

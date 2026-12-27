@@ -12,6 +12,7 @@ export type OperatorHome = {
   revision: number;
   readState: HomeOperation;
   catalogue: HomeOperation;
+  camera?: HomeOperation;
 };
 
 const base = "/api/operation/homes";
@@ -26,6 +27,10 @@ export const operatorHomesApi = {
     update<void>(id, "read-state/review", { observedDefinitionHash, expectedRevision }),
   reviewCatalogue: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
     update<void>(id, "catalogue/review", { observedDefinitionHash, expectedRevision }),
+  reviewCamera: (id: string, observedDefinitionHash: string, expectedRevision: number) =>
+    update<void>(id, "camera/review", { observedDefinitionHash, expectedRevision }),
+  verifyCamera: (id: string, entityId: string, expectedRevision: number) =>
+    update<{ verified: boolean }>(id, "camera/verify", { entityId, expectedRevision }, "POST"),
   discover: (id: string, expectedRevision: number) =>
     update<{ verified: boolean; entityIds: string[] }>(id, "catalogue/discover", { expectedRevision }, "POST"),
   verify: (id: string, entityId: string, expectedRevision: number) =>

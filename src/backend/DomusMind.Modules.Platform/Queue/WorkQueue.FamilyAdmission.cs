@@ -1,4 +1,7 @@
+using System.Data.Common;
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
+using Npgsql;
 using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Requests;
@@ -12,6 +15,8 @@ internal sealed partial class WorkQueue
     // BR-STOPPING-AGENTS: household work admission. This switch stays internal until the remaining
     // family entry points and notifications use the same lifecycle.
     private static string FamilyAgentKey(Guid family, string agent) => $"native.disabled:{family:N}:{agent}";
+    private static string AdmissionLockKey(Guid family) => $"native.family-admission:{family:N}";
+    private const string AdmissionLockSql = "SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))";
 
     public async Task<WorkItemId?> EnqueueFamilyRequestAsync(Guid family, EnqueueRequest request, CancellationToken ct)
     {
@@ -28,9 +33,33 @@ internal sealed partial class WorkQueue
     private async Task LockFamilyAdmissionAsync(Guid family, CancellationToken ct)
     {
         // Acquire before any work-tree row lock. Admission and revocation commit in one order across core processes.
-        await using var command = Command("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))",
-            P("key", $"native.family-admission:{family:N}"));
+        await using var command = Command(AdmissionLockSql, P("key", AdmissionLockKey(family)));
         await command.ExecuteNonQueryAsync(ct);
+    }
+
+    internal async Task<IReadOnlyList<FamilyAgentModel>> ReadFamilyAgentAvailabilityAsync(Guid family, CancellationToken ct)
+    {
+        var agents = AgentCatalogue.GetFamilyAgents();
+        var keys = agents.Select(agent => FamilyAgentKey(family, agent.Id)).ToArray();
+        var disabled = await db.Settings.AsNoTracking().Where(row => keys.Contains(row.Key) && row.Value == "on")
+            .Select(row => row.Key).ToListAsync(ct);
+        var owlDisabled = disabled.Contains(FamilyAgentKey(family, AgentRequestPayload.DefaultAgent));
+        return [.. agents.Select(agent => agent with { Enabled = !owlDisabled && !disabled.Contains(FamilyAgentKey(family, agent.Id)) })];
+    }
+
+    internal static async Task<bool> LockHouseholdProposalDecisionAsync(Guid family, DbTransaction transaction, CancellationToken ct)
+    {
+        if (transaction is not NpgsqlTransaction { Connection: { } connection } active)
+            throw new InvalidOperationException("A household proposal decision requires an open Core transaction.");
+
+        await using var fence = new NpgsqlCommand(AdmissionLockSql, connection, active);
+        fence.Parameters.Add(P("key", AdmissionLockKey(family)));
+        await fence.ExecuteNonQueryAsync(ct);
+
+        await using var current = new NpgsqlCommand(
+            "SELECT NOT EXISTS (SELECT 1 FROM platform.settings WHERE key = @key AND value = 'on')", connection, active);
+        current.Parameters.Add(P("key", FamilyAgentKey(family, AgentRequestPayload.DefaultAgent)));
+        return await current.ExecuteScalarAsync(ct) is true;
     }
 
     internal async Task<bool> IsFamilyAgentAdmittedAsync(Guid family, string agent, CancellationToken ct)

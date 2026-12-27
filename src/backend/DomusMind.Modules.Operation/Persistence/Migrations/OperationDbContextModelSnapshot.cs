@@ -248,6 +248,10 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.Property<Guid?>("OpenedByMemberId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("OpenedDisclosureRevision")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<Guid?>("OpenedFamilyId")
                         .HasColumnType("uuid");
 

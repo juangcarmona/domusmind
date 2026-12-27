@@ -53,7 +53,7 @@ type HomeSettingsCardProps = {
 
 function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsCardProps) {
   const { t } = useTranslation("settings");
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<"open" | "close">();
   const [acknowledged, setAcknowledged] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<"saved" | "changed" | "failed">();
@@ -65,7 +65,7 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
     try {
       await operation();
       refresh();
-      setConfirm(false);
+      setConfirm(undefined);
       setAcknowledged(undefined);
       setMessage("saved");
     } catch (error) {
@@ -83,7 +83,7 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
       <h3 id={`home-${home.id}`}>{home.name}</h3>
       <span>{t(home.openedToFamily ? "homes.opened" : "homes.closed")}</span>
     </header>
-    {confirm && !home.openedToFamily && <section className="home-disclosure" aria-label={t("homes.disclosure")}>
+    {confirm === "open" && <section className="home-disclosure" aria-label={t("homes.disclosure")}>
       <h4>{t("homes.disclosure")}</h4>
       <ul>{disclosure.statements.map(statement => <li key={statement}>{statement}</li>)}</ul>
       <label className="home-checkbox"><input type="checkbox" checked={acknowledged === disclosure.revision}
@@ -91,16 +91,21 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
     </section>}
     <div className="homes-actions">
       {confirm ? <>
-        <button type="button" className="c-button" disabled={busy || (!home.openedToFamily && acknowledged !== disclosure.revision)}
-          onClick={() => { void change(() => home.openedToFamily ? homesApi.close(familyId, home.id)
+        <button type="button" className="c-button" disabled={busy || (confirm === "open" && acknowledged !== disclosure.revision)}
+          onClick={() => { void change(() => confirm === "close" ? homesApi.close(familyId, home.id)
             : homesApi.open(familyId, home.id, disclosure.revision)); }}>
-          {t(home.openedToFamily ? "homes.confirmClose" : "homes.confirmOpen")}
+          {t(confirm === "close" ? "homes.confirmClose" : home.openedToFamily ? "homes.confirmReview" : "homes.confirmOpen")}
         </button>
         <button type="button" className="c-button c-button--ghost" disabled={busy}
-          onClick={() => { setConfirm(false); setAcknowledged(undefined); }}>{t("homes.cancel")}</button>
-      </> : <button type="button" className="c-button c-button--ghost" disabled={busy} onClick={() => setConfirm(true)}>
-        {t(home.openedToFamily ? "homes.close" : "homes.open")}
-      </button>}
+          onClick={() => { setConfirm(undefined); setAcknowledged(undefined); }}>{t("homes.cancel")}</button>
+      </> : <>
+        <button type="button" className="c-button c-button--ghost" disabled={busy}
+          onClick={() => setConfirm(home.openedToFamily ? "close" : "open")}>
+          {t(home.openedToFamily ? "homes.close" : "homes.open")}
+        </button>
+        {home.openedToFamily && home.disclosureCurrent === false && <button type="button" className="c-button c-button--ghost"
+          disabled={busy} onClick={() => setConfirm("open")}>{t("homes.reviewAccess")}</button>}
+      </>}
     </div>
     {message && <p role={message === "saved" ? "status" : "alert"}>{t(`homes.${message}`)}</p>}
     <section className="home-entities" aria-label={t("homes.entities")}>

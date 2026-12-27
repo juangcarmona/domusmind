@@ -56,6 +56,7 @@ public static class PlatformModule
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
+        ReadAgentConversations.MapEndpoints(routes);
         ExchangeAgentToken.MapEndpoint(routes);
         ClaimWork.MapEndpoint(routes);
         HeartbeatWork.MapEndpoint(routes);
@@ -192,6 +193,8 @@ public static class PlatformModule
         services.AddScoped<IValidator<CreateAgentRequest.Command>, CreateAgentRequest.Validator>();
         services.AddScoped<ICommandHandler<CancelWork.Command, CallResult<bool>>, CancelWork.Handler>();
         services.AddScoped<IQueryHandler<GetAgentRequest.Query, CallResult<AgentRequestResponse>>, GetAgentRequest.Handler>();
+        services.AddScoped<IQueryHandler<ReadAgentConversations.List, CallResult<IReadOnlyList<AgentConversationSummary>>>, ReadAgentConversations.Handler>();
+        services.AddScoped<IQueryHandler<ReadAgentConversations.Detail, CallResult<AgentConversation>>, ReadAgentConversations.Handler>();
     }
 
     /// <summary>Applies the module migrations. Run after the core and Languages migrations.</summary>

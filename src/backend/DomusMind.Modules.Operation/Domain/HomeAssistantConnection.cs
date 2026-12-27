@@ -19,6 +19,7 @@ internal sealed class HomeAssistantConnection
     public Guid? OpenedFamilyId { get; private set; }
     public Guid? OpenedByMemberId { get; private set; }
     public DateTimeOffset? OpenedAt { get; private set; }
+    public string? OpenedDisclosureRevision { get; private set; }
     public long Revision { get; private set; }
     public IReadOnlyCollection<HomeAssistantOperation> Operations => operations;
     public IReadOnlyCollection<HomeAssistantEntity> Entities => entities;
@@ -39,7 +40,7 @@ internal sealed class HomeAssistantConnection
         AssignedFamilyId = familyId;
         Revision++;
     }
-    public void OpenToFamily(Guid familyId, Guid openedByMemberId, DateTimeOffset at)
+    public void OpenToFamily(Guid familyId, Guid openedByMemberId, DateTimeOffset at, string? disclosureRevision = null)
     {
         if (familyId == Guid.Empty || openedByMemberId == Guid.Empty) throw new ArgumentException("The household and the manager are required.");
         if (AssignedFamilyId != familyId) throw new InvalidOperationException("The connection is not assigned to this household.");
@@ -48,6 +49,7 @@ internal sealed class HomeAssistantConnection
         OpenedFamilyId = familyId;
         OpenedByMemberId = openedByMemberId;
         OpenedAt = at;
+        OpenedDisclosureRevision = disclosureRevision;
         Revision++;
     }
     public void CloseToFamily()
@@ -56,6 +58,7 @@ internal sealed class HomeAssistantConnection
         OpenedFamilyId = null;
         OpenedByMemberId = null;
         OpenedAt = null;
+        OpenedDisclosureRevision = null;
         Revision++;
     }
     public void ObserveOperation(string key, string definitionHash, bool verified)

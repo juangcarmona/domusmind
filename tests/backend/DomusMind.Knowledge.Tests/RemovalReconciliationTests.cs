@@ -156,6 +156,28 @@ public sealed class RemovalReconciliationTests(TestServer server)
     }
 
     [Fact]
+    public async Task A_rebuild_after_a_same_dimension_revision_change_reseals_the_index_and_reapplies_the_ledger()
+    {
+        await using var world = await WorldWithTwoSourcesAsync(server);
+        await world.RemoveAsync("boiler-contract");
+        await world.RestartAsync(embeddingRevision: "new-weights");
+
+        var before = await SearchAsync(world, "garden-plan");
+        before.MeaningAvailable.Should().BeFalse();
+        Func<Task> blocked = () => world.IndexAsync("garden-plan");
+        await blocked.Should().ThrowAsync<EmbeddingProfileMismatchException>();
+
+        (await DomusMind.Modules.Knowledge.KnowledgeModule.RebuildIndexAsync(world.Provider, CancellationToken.None)).Should().BeTrue();
+        (await world.CountAsync("passages")).Should().Be(0);
+        Func<Task> withdrawn = () => world.IndexAsync("boiler-contract");
+        await withdrawn.Should().ThrowAsync<SourceNotPublishableException>();
+        await world.IndexAsync("garden-plan", text: "The garden boiler service record.");
+        var after = await SearchAsync(world, "boiler-contract", "garden-plan");
+        after.MeaningAvailable.Should().BeTrue();
+        after.Passages.Should().ContainSingle().Which.SourceId.Should().Be("garden-plan");
+    }
+
+    [Fact]
     public async Task The_rebuild_command_of_the_module_fails_closed_when_the_ledger_cannot_be_read_and_never_trusts_the_old_bookkeeping()
     {
         await using var world = await WorldWithTwoSourcesAsync(server);

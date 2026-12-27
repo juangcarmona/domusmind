@@ -12,21 +12,27 @@ internal static class AgentRequestPayload
     public const string Kind = "agent-request";
     public const string DefaultAgent = "owl";
 
-    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false) =>
+    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false, Guid? conversationId = null) =>
         new JsonObject
         {
             ["text"] = text,
             ["requestedBy"] = requestedBy.ToString("D"),
             ["familyId"] = familyId.ToString("D"),
             ["skillImprovement"] = skillImprovement,
+            ["conversationId"] = conversationId?.ToString("D"),
         }.ToJsonString();
+
+    public static Guid? ConversationIdOf(string payloadJson) =>
+        Guid.TryParse(JsonNode.Parse(payloadJson)?["conversationId"]?.GetValue<string>(), out var id) ? id : null;
+
+    public static string TextOf(string payloadJson) => JsonNode.Parse(payloadJson)?["text"]?.GetValue<string>() ?? string.Empty;
 
     public static bool IsSkillImprovement(string payloadJson) =>
         JsonNode.Parse(payloadJson)?["skillImprovement"]?.GetValue<bool>() == true;
 
     /// <summary>What the agent may see: the text, without the member or household identifiers.</summary>
     public static string InputFor(string payloadJson) =>
-        new JsonObject { ["text"] = JsonNode.Parse(payloadJson)?["text"]?.GetValue<string>() ?? string.Empty }.ToJsonString();
+        new JsonObject { ["text"] = TextOf(payloadJson) }.ToJsonString();
 
     public static Guid? RequestedBy(string payloadJson) =>
         Guid.TryParse(JsonNode.Parse(payloadJson)?["requestedBy"]?.GetValue<string>(), out var id) ? id : null;

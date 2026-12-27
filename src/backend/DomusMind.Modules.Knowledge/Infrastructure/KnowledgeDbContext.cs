@@ -15,6 +15,7 @@ internal sealed class KnowledgeDbContext(DbContextOptions<KnowledgeDbContext> op
     public DbSet<HandoffEntry> HandoffEntries => Set<HandoffEntry>();
     public DbSet<HandoffReceipt> HandoffReceipts => Set<HandoffReceipt>();
     public DbSet<ReconciliationState> Reconciliation => Set<ReconciliationState>();
+    public DbSet<IndexEmbeddingProfile> IndexProfile => Set<IndexEmbeddingProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

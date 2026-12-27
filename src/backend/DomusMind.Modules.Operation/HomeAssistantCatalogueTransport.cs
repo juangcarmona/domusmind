@@ -51,7 +51,7 @@ internal sealed partial class HomeAssistantReadTransport
                 throw CatalogueUnavailable();
         }
 
-        return [.. entityIds.Where(IsReadableEntity).Order(StringComparer.Ordinal)];
+        return [.. entityIds.Where(id => IsReadableEntity(id) || IsCameraEntity(id)).Order(StringComparer.Ordinal)];
     }
 
     private static HttpRequestException CatalogueUnavailable() => new("Home Assistant catalogue could not be read.");

@@ -29,10 +29,16 @@ test("an operator can submit a skill draft or ask the agent for an independently
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
     if (path === "/api/platform/operator-notices" && method === "GET") {
-      await route.fulfill(operator ? { json: waiting ? [{
+      const notices = [{
+        id: "unverified", kind: "skill_unverified", skill: "owl",
+        versionId: "55555555-5555-4555-8555-555555555555", digest: "c".repeat(64), reach: "Wide",
+        reasons: ["verification_unavailable"], at: "2026-12-26T22:00:00Z",
+      }];
+      if (waiting) notices.unshift({
         id: "notice", kind: "skill_waiting", skill: "owl", versionId, digest, reach: "Wide",
         reasons: [], at: "2026-12-26T23:00:00Z",
-      }] : [] } : { status: 403 });
+      });
+      await route.fulfill(operator ? { json: notices } : { status: 403 });
       return;
     }
     if (path === `/api/platform/skill-versions/${versionId}/review`) {
@@ -83,6 +89,8 @@ test("an operator can submit a skill draft or ask the agent for an independently
   });
 
   await page.goto("/agents/owl");
+  await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toBeVisible();
+  await expect(page.getByText("Review verified version", { exact: true })).toHaveCount(0);
   await page.getByText("Propose an improvement", { exact: true }).click();
   await page.getByLabel("What changes and why").fill("Shorten routine answers");
   await page.getByLabel("Full instructions").fill("# Owl\n\nUse short sentences.");
@@ -107,6 +115,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   operator = false;
   await page.reload();
   await expect(page.getByText("Skill proposals require operator access.")).toBeVisible();
+  await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toHaveCount(0);
   await expect(page.getByText("Propose an improvement", { exact: true })).toBeHidden();
   await expect(page.getByRole("button", { name: "Find previous version" })).toBeHidden();
 });

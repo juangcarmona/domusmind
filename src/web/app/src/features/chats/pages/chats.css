@@ -215,3 +215,132 @@
 .chat-home-offers time { font-size: .875rem; color: var(--color-text-muted); }
 .chat-home-offers article > div { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 .chat-home-offers button { background: var(--primary); }
+
+.chat-history {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem .875rem;
+  border-block-end: 1px solid var(--lh-border, var(--border));
+}
+
+.chat-history summary {
+  display: list-item;
+  padding: .625rem .5rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.chat-history-menu {
+  position: absolute;
+  inset-inline-start: .875rem;
+  inset-block-start: 100%;
+  width: min(24rem, calc(100% - 1.75rem));
+  max-height: min(21rem, 55dvh);
+  overflow: auto;
+  border: 1px solid var(--lh-border, var(--border));
+  border-radius: .875rem;
+  background: var(--lh-surface, var(--surface));
+  color: var(--lh-text, var(--text));
+  box-shadow: var(--lh-shadow-overlay, 0 8px 22px #0002);
+}
+
+.chat-history-menu p, .chat-history-menu ul { margin: 0; padding: .5rem; }
+.chat-history-menu ul { list-style: none; }
+.chats-page .chat-history-menu li button {
+  width: 100%;
+  min-height: 2.75rem;
+  text-align: start;
+  background: transparent;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.chats-page .chat-history-menu li button:hover,
+.chats-page .chat-history-menu li button[aria-current] {
+  background: color-mix(in srgb, var(--lh-action, var(--primary)) 14%, var(--lh-surface, var(--surface)));
+}
+
+.chats-agent-request .chats-messages {
+  flex: none;
+  width: min(100%, 46rem);
+  margin-inline: auto;
+  overflow: visible;
+}
+.chat-turn { display: flex; flex-direction: column; gap: .625rem; }
+.chat-turn + .chat-turn { margin-block-start: .75rem; }
+.chat-turn .chats-message.assistant {
+  border-color: var(--lh-border, var(--border));
+}
+.chat-turn-status, .chat-stream-status, .chat-composer-status {
+  color: var(--lh-text-muted, var(--color-text-muted));
+}
+.chat-turn-status { margin: 0; }
+.chat-stream-status { margin: 1rem; }
+.chat-composer-status { grid-column: 1 / -1; }
+.chat-turn .chat-activity { align-self: flex-start; max-width: 100%; }
+.chat-older { align-self: center; }
+
+@media (min-width: 641px) {
+  .chats-agent-request .chat-stream { min-height: 15rem; max-height: 65dvh; }
+}
+
+.chat-history-more { margin: .25rem .5rem .5rem; }
+
+.chats-page--cameras .chats-agent-request,
+.chats-page--cameras .chat-notices,
+.chats-page--cameras .chats-notice-toggle,
+.chats-page--notices .chat-camera-toggle { display: none; }
+
+.chat-camera-panel {
+  min-height: 0;
+  overflow: auto;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid var(--lh-border, var(--border));
+  border-radius: .875rem;
+  background: var(--lh-surface, var(--surface));
+}
+.chat-camera-panel h2 { margin: 0 0 .75rem; }
+.chat-camera-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+
+.chat-camera-controls select {
+  max-width: 100%;
+  min-height: 2.75rem;
+  background: var(--lh-surface, var(--surface));
+  color: var(--lh-text, var(--text));
+  font: inherit;
+  border: 1px solid var(--lh-border, var(--border));
+  padding-inline: .5rem;
+  border-radius: .5rem;
+}
+.chat-snapshot { display: block; max-width: 100%; max-height: 70dvh; margin-block-start: 1rem; border-radius: .5rem; }
+
+@media (max-width: 640px) {
+  .chat-camera-panel { border: 0; border-radius: 0; }
+  .chats-header-actions { gap: .375rem; }
+  .chats-page .chats-header-actions button { padding-inline: .5rem; }
+}
+
+.chat-sender-portrait {
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: .2rem;
+  border-radius: .45rem;
+  background: color-mix(in srgb, var(--lh-action, var(--primary)) 15%, var(--lh-surface, var(--surface)));
+}
+.chat-turn .chat-activity:not([open]) {
+  border-color: transparent;
+  padding-block: .4rem;
+  padding-inline: .5rem;
+  color: var(--lh-text-muted, var(--color-text-muted));
+  font-size: .875rem;
+}
+.chat-turn .chat-activity summary { min-height: 1.5rem; }
+
+@media (max-width: 360px) {
+  .chats-page .chats-header { flex-wrap: wrap; }
+  .chats-header-actions { flex-wrap: wrap; }
+}
+.chat-camera-selection { display: grid; gap: .375rem; min-width: 0; }

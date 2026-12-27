@@ -125,4 +125,7 @@ internal sealed class TestHouseholdProposalAdmission : IHouseholdProposalAdmissi
     public Func<Guid, bool> IsOpen { get; set; } = _ => true;
     public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) =>
         Task.FromResult(IsOpen(householdId));
+
+    public Task<bool> LockDecisionAsync(Guid householdId, System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken) =>
+        Task.FromResult(IsOpen(householdId));
 }

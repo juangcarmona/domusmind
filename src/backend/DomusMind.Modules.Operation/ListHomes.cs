@@ -25,9 +25,9 @@ internal static class ListHomes
 
     internal sealed record DisclosureModel(string Revision, IReadOnlyList<string> Statements);
 
-    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason);
+    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason, bool Snapshot, bool SnapshotWhenOpened);
 
-    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities);
+    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities, bool DisclosureCurrent);
 
     internal sealed record Response(DisclosureModel Disclosure, IReadOnlyList<HomeModel> Homes);
 
@@ -45,15 +45,26 @@ internal static class ListHomes
                 var opened = connection.OpenedToFamily && connection.OpenedFamilyId == query.FamilyId;
                 var configured = connection.Configured && reading.IsConfigured(connection.Id);
                 var reviewed = connection.CanUse("read-state", reading.RequiredDefinition);
-                var entities = connection.Entities.Select(entity => Coverage(entity, opened, configured, connection.Enabled, reviewed));
-                return new HomeModel(connection.Id, connection.Name, opened, connection.Revision, [.. entities]);
+                var cameraConsent = HomeCameraAccess.HasConsent(connection, query.FamilyId);
+                var cameraReady = connection.CanUse(HomeCameraAccess.Operation, HomeCameraAccess.Definition);
+                var entities = connection.Entities.Select(entity =>
+                    Coverage(entity, opened, configured, connection.Enabled, reviewed, cameraReady, cameraConsent));
+                return new HomeModel(connection.Id, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
             }).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
         }
 
-        private EntityModel Coverage(HomeAssistantEntity entity, bool opened, bool configured, bool enabled, bool reviewed)
+        private EntityModel Coverage(HomeAssistantEntity entity, bool opened, bool configured, bool enabled, bool reviewed, bool cameraReady, bool cameraConsent)
         {
             var reason = entity.Reason(configured, enabled);
+            if (HomeAssistantReadTransport.IsCameraEntity(entity.EntityId))
+            {
+                var ready = reason is null && cameraReady;
+                return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
+                    entity.IsSecurity, false, false, reason ?? (!cameraReady ? "Camera operation unavailable" : !cameraConsent ? "Camera opening consent required" : null),
+                    ready && cameraConsent, ready);
+            }
+
             if (reason is null && !reading.SupportsEntity(entity.EntityId))
                 reason = "Entity reading unsupported";
             if (reason is null && !reviewed)
@@ -61,7 +72,7 @@ internal static class ListHomes
 
             var readableWhenOpened = reason is null;
             return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
-                entity.IsSecurity, opened && readableWhenOpened, readableWhenOpened, reason);
+                entity.IsSecurity, opened && readableWhenOpened, readableWhenOpened, reason, false, false);
         }
     }
 }

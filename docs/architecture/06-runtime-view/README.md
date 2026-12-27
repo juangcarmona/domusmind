@@ -60,7 +60,7 @@ The API publishes an empty invalidation notice only after a Lists command has co
 
 ## Capture and interpret an Inbox note
 
-This flow and the next one still run. The accepted definition retires them, and [#439](https://github.com/juangcarmona/domusmind/issues/439) removes them.
+This flow records the retired Inbox behavior. The API no longer maps capture, consultation or approval. The old browser URL goes to Agenda, where a household member can add a note to the selected day. Existing Inbox rows remain in storage. [#439](https://github.com/juangcarmona/domusmind/issues/439)
 
 The authenticated capture request stores the raw note in the Inbox aggregate first. A separate command invokes the configured interpreter so an unavailable provider never loses the captured note. The provider-neutral application port returns structured proposals; the Inbox handler persists them as pending. Infrastructure selects Ollama or an OpenAI-compatible endpoint from configuration, and the Inbox tells the member when text is sent outside the deployment.
 
@@ -69,7 +69,16 @@ The authenticated capture request stores the raw note in the Inbox aggregate fir
 
 The member's approval command changes one Inbox aggregate and emits `InboxProposalApproved`. Its synchronous domain-event reaction dispatches the normal Calendar or Tasks command, then marks the proposal applied. The owning area handler repeats household authorization and input validation. The event writer keeps all aggregate and event-log writes in one PostgreSQL transaction, so a failed action leaves the proposal pending and creates no Plan or Task. Rejected proposals update only Inbox state. <!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
 
+## Private native agent conversations
+
+A linked adult submits a private turn to the native agent request endpoint. The Core records its conversation ID, owner and household with the root work item. One insert binds the turn to its queued work, and an idempotent retry returns the original conversation. The history endpoints filter roots on the current household and requesting account, and show completed, failed and unfinished turns with their recorded agent activity. Skill improvement work and legacy shared threads have no native conversation ID. When access is current, the Core may add up to five earlier completed questions from the same owner and conversation as background, each bounded to 800 characters. These requests use local-only routing. Past answers, tool results and retrieved sources are excluded from model context because their underlying read authority may have changed.
+
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+
 ## Household conversation and explicit assistant request
+
+The flow below records the retired shared web Chats. Their write routes are gone. The old read routes expose only the requesting member’s Notices. Provider configuration remains available.
 
 The Chats controller reads the authenticated user and dispatches commands and queries. Handlers resolve the household member, enforce thread participation, and persist each message through the event-log writer. For an explicit `@dm` request, the application gathers information through the invoking member's authorized read path and asks the household's ordered provider route. Only retryable availability or required-capability failures advance to the next target. The assistant response records the handling target and whether fallback occurred; route details and saved credentials are managed through a household-scoped application slice, with credentials protected by ASP.NET Core Data Protection.
 

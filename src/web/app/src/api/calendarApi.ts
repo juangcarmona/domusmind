@@ -3,6 +3,7 @@ import type {
   ScheduleEventRequest,
   ScheduleEventResponse,
   FamilyTimelineResponse,
+  FamilyTimelineNoteItem,
   RescheduleEventRequest,
 } from "./types/calendarTypes";
 import type { WeeklyGridResponse } from "../features/agenda-today/types";
@@ -11,11 +12,16 @@ export const calendarApi = {
   scheduleEvent: (body: ScheduleEventRequest) =>
     request<ScheduleEventResponse>("/api/events", { method: "POST", body: JSON.stringify(body) }),
 
-  getEvents: (familyId: string, from?: string, to?: string) => {
+  addTimelineNote: (familyId: string, date: string, text: string) =>
+    request<FamilyTimelineNoteItem>("/api/events/timeline-notes", {
+      method: "POST", body: JSON.stringify({ familyId, date, text }),
+    }),
+
+  getEvents: (familyId: string, from?: string, to?: string, signal?: AbortSignal) => {
     const params = new URLSearchParams({ familyId });
     if (from) params.set("from", from);
     if (to) params.set("to", to);
-    return request<FamilyTimelineResponse>(`/api/events?${params}`);
+    return request<FamilyTimelineResponse>(`/api/events?${params}`, { signal });
   },
 
   rescheduleEvent: (id: string, body: RescheduleEventRequest) =>

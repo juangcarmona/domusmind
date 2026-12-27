@@ -2,6 +2,7 @@ using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Application.Abstractions.Validation;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
@@ -30,7 +31,7 @@ internal static class CreateAgentRequest
         routes.MapPost("/api/agent-requests", async (
                 NewAgentRequest body, [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
             {
-                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent, body.SkillImprovement), cancellationToken);
+                var result = await dispatcher.Dispatch(new Command(body.Text, idempotencyKey, body.Agent, body.SkillImprovement, body.ConversationId), cancellationToken);
                 return result.ToHttp(accepted => Results.Accepted($"/api/agent-requests/{accepted.Id}", accepted));
             })
             .RequireAuthorization()
@@ -38,9 +39,10 @@ internal static class CreateAgentRequest
             .Produces<AcceptedAgentRequest>(StatusCodes.Status202Accepted)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status403Forbidden);
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
 
-    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null, bool SkillImprovement = false) : ICommand<CallResult<AcceptedAgentRequest>>;
+    internal sealed record Command(string Text, string? IdempotencyKey = null, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null) : ICommand<CallResult<AcceptedAgentRequest>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -60,6 +62,7 @@ internal static class CreateAgentRequest
         ICurrentUser currentUser,
         IUserFamilyAccessReader households,
         IPlatformOperators operators,
+        IHouseholdReader members,
         WorkQueue queue,
         TimeProvider clock,
         IOptions<WorkQueueOptions> options) : ICommandHandler<Command, CallResult<AcceptedAgentRequest>>
@@ -74,21 +77,43 @@ internal static class CreateAgentRequest
             if (command.SkillImprovement && !operators.IsOperator(member))
                 return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
+            var conversation = command.ConversationId;
+            if (conversation == Guid.Empty || command.SkillImprovement && conversation is not null)
+                return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Invalid);
+
+            // A child needs manager visibility and a disclosure before durable history is admitted.
+            if (!command.SkillImprovement)
+            {
+                var isAdult = await members.FindMemberByAccountAsync(household, member, cancellationToken) is { Role: "Adult" };
+                if (!isAdult && conversation is not null)
+                    return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
+                if (conversation is { } existing && !await queue.HasConversationAsync(household, member, existing, cancellationToken))
+                    return CallResult<AcceptedAgentRequest>.Failed(CallStatus.NotFound);
+                if (isAdult)
+                    conversation ??= Guid.NewGuid();
+            }
+
             var settings = options.Value;
             var agent = command.Agent ?? AgentRequestPayload.DefaultAgent;
             var id = await queue.EnqueueFamilyRequestAsync(household,
                 new EnqueueRequest(
                     AgentRequestPayload.Kind,
                     agent,
-                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement),
+                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement, conversation),
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,
-                    Routing: command.SkillImprovement ? WorkRouting.LocalOnly : ModelRouting.Decide(agent)),
+                    Routing: command.SkillImprovement || conversation is not null ? WorkRouting.LocalOnly : ModelRouting.Decide(agent)),
                 cancellationToken);
-            return id is { } item
-                ? CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(item.Value, AgentRequestStatuses.Queued))
-                : CallResult<AcceptedAgentRequest>.Failed(CallStatus.Conflict);
+            if (id is not { } item)
+                return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Conflict);
+
+            // An idempotent retry may arrive with a different default conversation ID.
+            var stored = await queue.GetAsync(item, cancellationToken);
+            if (stored is null || AgentRequestPayload.FamilyIdOf(stored.Payload) != household)
+                return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Conflict);
+            return CallResult<AcceptedAgentRequest>.Ok(new AcceptedAgentRequest(item.Value, AgentRequestStatuses.Queued,
+                AgentRequestPayload.ConversationIdOf(stored.Payload)));
         }
 
         /// <summary>A client key is scoped to the member, so two members using the same key never meet. Without one, every call is new.</summary>
@@ -98,7 +123,7 @@ internal static class CreateAgentRequest
 }
 
 /// <summary>The 202 body: the id to poll and the status it starts in.</summary>
-internal sealed record AcceptedAgentRequest(Guid Id, string Status);
+internal sealed record AcceptedAgentRequest(Guid Id, string Status, Guid? ConversationId = null);
 
 /// <summary>The POST body of a household request.</summary>
-internal sealed record NewAgentRequest(string Text, string? Agent = null, bool SkillImprovement = false);
+internal sealed record NewAgentRequest(string Text, string? Agent = null, bool SkillImprovement = false, Guid? ConversationId = null);

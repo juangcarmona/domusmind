@@ -86,7 +86,10 @@ public static class OperatorNoticeKinds
     public const string SkillAutoActivated = "skill_auto_activated";
     public const string SkillRolledBack = "skill_rolled_back";
 
-    public static readonly string[] All = [SkillWaiting, SkillAutoActivated, SkillRolledBack];
+    public const string SkillUnverified = "skill_unverified";
+    public const string VerificationUnavailable = "verification_unavailable";
+
+    public static readonly string[] All = [SkillWaiting, SkillAutoActivated, SkillRolledBack, SkillUnverified];
 }
 
 /// <summary>

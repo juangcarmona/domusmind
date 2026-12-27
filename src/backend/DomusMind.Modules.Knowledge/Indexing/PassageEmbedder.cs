@@ -13,6 +13,8 @@ internal sealed class PassageEmbedder(
     private const int BatchSize = 32;
     private readonly int _dimensions = options?.Value.EmbeddingDimensions ?? KnowledgeOptions.DefaultEmbeddingDimensions;
 
+    public string Profile { get; } = (options?.Value ?? new KnowledgeOptions()).EmbeddingProfile;
+
     public async Task<float[][]?> EmbedAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken)
     {
         var vectors = new List<float[]>(inputs.Count);

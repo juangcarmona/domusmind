@@ -51,6 +51,9 @@ internal static partial class WriteOperatorNotice
             if (notice.VersionId == Guid.Empty) errors.Add("notice.version_required");
             if (notice.Digest is null || !Digest().IsMatch(notice.Digest)) errors.Add("notice.digest_invalid");
             if (notice.Reasons is null || notice.Reasons.Count > MaxReasons || notice.Reasons.Any(r => r is null || !Reason().IsMatch(r))) errors.Add("notice.reasons_invalid");
+            if (notice.Kind == OperatorNoticeKinds.SkillUnverified && (notice.Reach != "Wide" ||
+                notice.Reasons is not [OperatorNoticeKinds.VerificationUnavailable]))
+                errors.Add("notice.unverified_metadata_invalid");
             return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
         }
     }
@@ -68,7 +71,8 @@ internal static partial class WriteOperatorNotice
 
             var notice = command.Notice;
             var autoActivated = notice.Kind == OperatorNoticeKinds.SkillAutoActivated;
-            if (autoActivated && command.Principal.Kind != SkillWorkKinds.Proposal)
+            if ((autoActivated || notice.Kind == OperatorNoticeKinds.SkillUnverified) &&
+                command.Principal.Kind != SkillWorkKinds.Proposal)
                 return CallResult<bool>.Failed(CallStatus.Forbidden);
 
             await using var transaction = autoActivated ? await db.Database.BeginTransactionAsync(cancellationToken) : null;

@@ -19,7 +19,13 @@ export default {
       "catalogueEmpty": "No se encontraron entidades compatibles.",
       "catalogueEntity": "Entidad descubierta para verificar",
       "catalogueSelect": "Elige una entidad",
+      "cameraAuthorized": "Cámara autorizada",
+      "cameraVerified": "Cámara verificada",
+      "cameraHint": "Para verificar una cámara, la casa debe estar abierta con el consentimiento vigente y la cámara clasificada y sin restricciones.",
+      "cameraProbe": "Cámara que quieres verificar",
       "actions": {
+        "reviewCamera": { "label": "Revisar el acceso a imágenes", "confirm": "Autorizar imágenes de cámara" },
+        "verifyCamera": { "label": "Verificar imagen", "confirm": "Verificar esta cámara" },
         "reviewCatalogue": {
           "label": "Revisar el descubrimiento de entidades",
           "confirm": "Autorizar el descubrimiento de entidades"
@@ -46,6 +52,10 @@ export default {
         }
       }
     },
+    "reviewAccess": "Revisar el acceso actualizado",
+    "confirmReview": "Aceptar el acceso actualizado",
+    "snapshot": "Imagen disponible",
+    "snapshotWhenOpened": "Imagen disponible al abrir la casa",
     "title": "Casas",
     "managerRequired": "Solo un responsable de la familia puede gestionar las casas.",
     "loadFailed": "No se pudieron cargar las casas.",

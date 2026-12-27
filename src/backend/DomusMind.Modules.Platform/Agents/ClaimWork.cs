@@ -1,6 +1,8 @@
 using System.Security.Claims;
+using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
@@ -33,7 +35,7 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -41,12 +43,13 @@ internal static class ClaimWork
             var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
 
-            // Skill work carries the operator's switch as it is at this claim; a household request carries only its text.
+            // Skill work carries the operator's switch as it is at this claim; native conversation history is scoped before sending any earlier questions to the host.
             var input = lease.Kind switch
             {
                 TelegramPlanningWork.Kind when telegram is not null => await telegram.InputForAsync(lease.PayloadJson, cancellationToken),
                 _ when SkillWorkKinds.Is(lease.Kind) =>
                     SkillWorkPayload.InputFor(lease.PayloadJson, await settings.AutoActivationAsync(cancellationToken)),
+                AgentRequestPayload.Kind => await ConversationInputAsync(lease, cancellationToken),
                 _ => AgentRequestPayload.InputFor(lease.PayloadJson),
             };
             var item = new WorkItemDto(
@@ -60,6 +63,20 @@ internal static class ClaimWork
                 AgentCatalogue.Find(lease.Agent) is { } evaluated
                     ? RequestGrants.ToolsFor(evaluated, improvement: false)
                     : null));
+        }
+
+        private async Task<string> ConversationInputAsync(WorkLease lease, CancellationToken ct)
+        {
+            if (lease.Id.Value != lease.RootId || AgentRequestPayload.ConversationIdOf(lease.PayloadJson) is not { } conversation
+                || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } owner
+                || AgentRequestPayload.FamilyIdOf(lease.PayloadJson) is not { } household)
+                return AgentRequestPayload.InputFor(lease.PayloadJson);
+            if (await households.GetFamilyIdForUserAsync(owner, ct) != household)
+                return """{"text":""}""";
+
+            var earlierQuestions = await queue.ReadEarlierQuestionsAsync(household, owner, conversation, lease.Id, ct);
+            if (earlierQuestions.Length == 0) return AgentRequestPayload.InputFor(lease.PayloadJson);
+            return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions });
         }
 
         /// <summary>The tool names this claim may use: the catalogue tools of the stored agent that the requester's grant allows.</summary>

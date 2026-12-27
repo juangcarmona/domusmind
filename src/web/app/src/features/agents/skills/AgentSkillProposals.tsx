@@ -141,7 +141,8 @@ export function AgentSkillProposals({ skill }: { skill: string }) {
           {notices.map(notice => <li key={notice.id}>
             <strong>{t(`skills.noticeKinds.${notice.kind}`, { defaultValue: notice.kind })}</strong>
             <time dateTime={notice.at}>{new Date(notice.at).toLocaleString(i18n.resolvedLanguage)}</time>
-            <span>{t(`skills.reach.${notice.reach}`, { defaultValue: notice.reach })}</span>
+            {notice.kind !== "skill_unverified" &&
+              <span>{t(`skills.reach.${notice.reach}`, { defaultValue: notice.reach })}</span>}
             {notice.kind === "skill_waiting" && <SkillVersionReview notice={notice}
               refresh={() => setRefresh(value => value + 1)} />}
           </li>)}

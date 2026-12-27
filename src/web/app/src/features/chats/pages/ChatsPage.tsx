@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppSelector } from "../../../store/hooks";
 import { chatsApi, type ChatMessage, type ChatThread } from "../../../api/chatsApi";
+import { HomeCameras } from "../homes/HomeCameras";
 import { AgentRequestPanel } from "../agents/AgentRequestPanel";
 import "./chats.css";
 
@@ -11,7 +12,7 @@ export function ChatsPage() {
   const member = useAppSelector((s) => s.household.members.find(row => row.isCurrentUser));
   const { t } = useTranslation("agents");
   const frame = useRef<HTMLDivElement>(null);
-  const [showNotices, setShowNotices] = useState(false);
+  const [view, setView] = useState<"chat" | "notices" | "cameras">("chat");
 
   useEffect(() => {
     const element = frame.current;
@@ -33,18 +34,23 @@ export function ChatsPage() {
   }, []);
 
   const canAsk = familyId && member?.role === "Adult";
-  return <div ref={frame} className={`chats-page${showNotices ? " chats-page--notices" : ""}`}>
+  return <div ref={frame} className={`chats-page chats-page--${view}`}>
     <header className="chats-header">
       <h1>Chats</h1>
       <div className="chats-header-actions">
         <Link to="/agents/owl">{t("directory")}</Link>
         {familyId && <button className="chats-secondary chats-notice-toggle" type="button" aria-controls="chat-notices"
-          aria-pressed={showNotices} onClick={() => setShowNotices(value => !value)}>
-          {t(showNotices ? "backToChat" : "notices")}
+          aria-pressed={view === "notices"} onClick={() => setView(value => value === "notices" ? "chat" : "notices")}>
+          {t(view === "notices" ? "backToChat" : "notices")}
+        </button>}
+        {familyId && member && <button className="chats-secondary chat-camera-toggle" type="button"
+          aria-pressed={view === "cameras"} onClick={() => setView(value => value === "cameras" ? "chat" : "cameras")}>
+          {t(view === "cameras" ? "backToChat" : "camera.title")}
         </button>}
       </div>
     </header>
     {canAsk && <AgentRequestPanel key={member.memberId} />}
+    {view === "cameras" && familyId && member && <HomeCameras key={familyId} familyId={familyId} />}
     {familyId && <div className="chat-notices" id="chat-notices"><Notices key={familyId} familyId={familyId} /></div>}
   </div>;
 }

@@ -209,3 +209,10 @@
   gap: .625rem;
   margin-block-start: 1rem;
 }
+
+.agent-status {
+  display: inline-block;
+  margin-top: .75rem;
+  color: var(--lh-text-muted, var(--color-text-muted));
+  font-weight: 600;
+}

@@ -7,7 +7,6 @@ import { weekApi } from "../../agenda-today/api/weekApi";
 import type { WeeklyGridResponse } from "../../agenda-today/types";
 import type { ApiError } from "../../../api/domusmindApi";
 import { externalCalendarApi } from "../../../api/externalCalendarApi";
-import { calendarApi } from "../../../api/calendarApi";
 import { mealPlanningApi } from "../../../api/mealPlanningApi";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchRoutines } from "../../../store/routinesSlice";
@@ -15,6 +14,7 @@ import { fetchTimeline } from "../../../store/timelineSlice";
 import { PlanningAddModal } from "../../agenda-planning/components/modals/PlanningAddModal";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
+import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
@@ -74,7 +74,6 @@ export function AgendaPage() {
   const [grid, setGrid] = useState<WeeklyGridResponse | null>(null);
   const [gridLoading, setGridLoading] = useState(false);
   const [gridError, setGridError] = useState<string | null>(null);
-  const [timelineNotes, setTimelineNotes] = useState<{ timelineNoteId: string; text: string; date: string }[]>([]);
 
   const [selectedEntry, setSelectedEntry] = useState<CalendarEntry | null>(null);
   const [selectionHydrationError, setSelectionHydrationError] = useState<string | null>(null);
@@ -165,14 +164,6 @@ export function AgendaPage() {
       fetchGrid(weekStartForSelected);
     }
   }, [weekStartForSelected, fetchGrid, familyId]);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
-    if (!familyId || !isHousehold) { setTimelineNotes([]); return; }
-    void calendarApi.getEvents(familyId, selectedDate, selectedDate)
-      .then((result) => setTimelineNotes(result.notes ?? []))
-      .catch(() => setTimelineNotes([]));
-  }, [familyId, isHousehold, selectedDate]);
 
   useEffect(() => {
     setSearchParams(
@@ -461,10 +452,9 @@ export function AgendaPage() {
 
           {!gridLoading && !gridError && (
             <>
-              {isHousehold && timelineNotes.length > 0 && <section className="agenda-timeline-notes" aria-label="Timeline notes">
-                <h2>Timeline notes</h2>
-                {timelineNotes.map((note) => <p key={note.timelineNoteId}>{note.text}</p>)}
-              </section>}
+              {isHousehold && familyId && (
+                <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
+              )}
               {isHousehold && view === "day" && (
                 <TodayBoard
                   grid={grid}

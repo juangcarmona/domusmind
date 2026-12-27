@@ -19,7 +19,13 @@ export default {
       "catalogueEmpty": "No supported entities were found.",
       "catalogueEntity": "Discovered entity to verify",
       "catalogueSelect": "Choose an entity",
+      "cameraAuthorized": "Camera authorized",
+      "cameraVerified": "Camera verified",
+      "cameraHint": "Camera verification needs a home opened with current consent and a classified, unrestricted camera.",
+      "cameraProbe": "Camera to verify",
       "actions": {
+        "reviewCamera": { "label": "Review camera snapshots", "confirm": "Authorize camera snapshots" },
+        "verifyCamera": { "label": "Verify snapshot", "confirm": "Verify this camera" },
         "reviewCatalogue": {
           "label": "Review entity discovery",
           "confirm": "Authorize entity discovery"
@@ -46,6 +52,10 @@ export default {
         }
       }
     },
+    "reviewAccess": "Review updated access",
+    "confirmReview": "Accept updated access",
+    "snapshot": "Snapshot available",
+    "snapshotWhenOpened": "Snapshot available once opened",
     "title": "Homes",
     "managerRequired": "Home management requires a household manager.",
     "loadFailed": "Could not load the homes.",

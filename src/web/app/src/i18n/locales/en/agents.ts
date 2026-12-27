@@ -1,4 +1,62 @@
 export default {
+  camera: {
+    "title": "Cameras",
+    "listFailed": "Could not load available cameras.",
+    "loading": "Loading cameras…",
+    "empty": "There are no cameras available to you.",
+    "choose": "Camera",
+    "placeholder": "Choose a camera",
+    "capture": "Show snapshot",
+    "hide": "Hide snapshot",
+    "waiting": "Getting the snapshot…",
+    "unavailable": "The snapshot is unavailable. Try again or check that the camera is still available.",
+    "image": "Camera snapshot from {{label}}"
+  },
+  agentStopped: "Stopped",
+  triggerEditor: {
+    "new": "Schedule an Agenda summary",
+    "disabledOnSave": "The new trigger is saved disabled, with all permissions off.",
+    "atLocal": "Daily time",
+    "timeZone": "Time zone",
+    "preview": "Preview times",
+    "save": "Save schedule",
+    "nextTimes": "Next scheduled times",
+    "skipped": "Skipped because this local time does not exist.",
+    "remove": "Remove schedule",
+    "owner": "Owner",
+    "you": "You",
+    "ownerUnavailable": "Owner unavailable",
+    "permissions": "Permissions",
+    "grants": {
+      "source": "Read Agenda",
+      "execution": "Run summary",
+      "publication": "Publish result"
+    },
+    "allowed": "Allowed",
+    "denied": "Denied",
+    "allow": "Allow",
+    "revoke": "Revoke",
+    "confirmAllow": "Confirm permission",
+    "confirmRevoke": "Confirm revocation",
+    "policyRevision": "Revision {{revision}}",
+    "origins": {
+      "scheduled": "Scheduled",
+      "manual": "Manual",
+      "retry": "Retry"
+    }
+  },
+  conversation: {
+    title: "Private chats",
+    history: "History",
+    new: "New chat",
+    empty: "No conversations yet.",
+    loading: "Loading conversation…",
+    listFailed: "Could not load your conversations.",
+    loadFailed: "Could not open this conversation.",
+    retry: "Try again",
+    more: "More chats",
+    older: "Show earlier messages",
+  },
   "homeActions": {
     "title": "Home actions",
     "expires": "Expires {{date}}",
@@ -75,7 +133,8 @@ export default {
     "noticeKinds": {
       "skill_waiting": "Waiting for review",
       "skill_auto_activated": "Activated automatically",
-      "skill_rolled_back": "Rolled back"
+      "skill_rolled_back": "Rolled back",
+      "skill_unverified": "Verification unavailable. The proposal was left inactive."
     },
     "reach": {
       "Small": "Small reach",

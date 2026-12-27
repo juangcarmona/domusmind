@@ -358,6 +358,24 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Knowledge.Infrastructure.IndexEmbeddingProfile", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Profile")
+                        .HasColumnType("text")
+                        .HasColumnName("profile");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("index_embedding_profile", "knowledge", t =>
+                        t.HasCheckConstraint("ck_index_embedding_profile_single_row", "id = 1"));
+
+                    b.HasData(new { Id = 1 });
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Knowledge.Domain.HandoffEntry", b =>
                 {
                     b.HasOne("DomusMind.Modules.Knowledge.Domain.Handoff", null)

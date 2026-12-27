@@ -168,7 +168,6 @@ app.MapDomusMindEndpoints(webRootPath);
 app.MapSetupEndpoints();
 app.MapLanguagesEndpoints();
 app.MapDocumentsEndpoints();
-app.MapInboxEndpoints();
 app.MapListsEndpoints();
 app.MapCalendarEndpoints();
 app.MapHouseholdAssetsEndpoints();

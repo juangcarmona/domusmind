@@ -104,6 +104,7 @@ services:
       Models__ChatModel: ${MODEL_CHAT_MODEL:-}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
+      Knowledge__EmbeddingRevision: ${MODEL_EMBEDDING_REVISION:-}
       Knowledge__NativeIndexingEnabled: ${NATIVE_KNOWLEDGE_INDEXING_ENABLED:-false}
 
       # Default storage uses the private documents volume. The family-files overlay can supply a host filesystem.

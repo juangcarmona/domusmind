@@ -1,6 +1,7 @@
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DomusMind.Modules.Knowledge.Removal;
 
@@ -10,7 +11,7 @@ namespace DomusMind.Modules.Knowledge.Removal;
 /// source is purged by the same pass. The rebuild is an operator command: it must run while the API is stopped, because a running process
 /// could index a source between the delete and the full pass. A fresh generation lets discovery queue current versions again.
 /// </summary>
-internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler reconciler, ReconciliationStatus status)
+internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler reconciler, ReconciliationStatus status, IOptions<KnowledgeOptions> options)
 {
     /// <summary>Returns false when the ledger could not be read; the passages are then already gone and reads stay closed.</summary>
     public async Task<bool> RebuildAsync(CancellationToken cancellationToken)
@@ -19,6 +20,7 @@ internal sealed class KnowledgeRebuild(KnowledgeDbContext db, RemovalReconciler 
         status.FullPassDone = false;
         var generation = Guid.NewGuid();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await IndexProfileFence.SetAsync(db, options.Value.EmbeddingProfile, cancellationToken);
         await db.Reconciliation.ExecuteUpdateAsync(
             s => s.SetProperty(r => r.Status, ReconciliationState.Pending)
                 .SetProperty(r => r.LastAppliedSequence, 0L)

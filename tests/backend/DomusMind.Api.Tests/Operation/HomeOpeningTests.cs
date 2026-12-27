@@ -25,7 +25,7 @@ public sealed class HomeOpeningTests
 
         var text = string.Join("\n", homes.Disclosure.Statements);
         text.Should().Contain("read").And.Contain("every linked member").And.Contain("sensors");
-        text.Should().Contain("Camera images are unavailable in this version").And.Contain("current connection setup verifies readings only");
+        text.Should().Contain("Camera images are unavailable in Telegram").And.Contain("current connection setup verifies readings only");
         text.Should().Contain("one confirmation").And.Contain("Only adults").And.Contain("security devices").And.Contain("Chats in the web app");
         text.Should().Contain("Telegram").And.Contain("images and answers").And.Contain("kept");
         homes.Disclosure.Revision.Should().NotBeNullOrWhiteSpace();
@@ -49,12 +49,12 @@ public sealed class HomeOpeningTests
         var handler = new ListHomes.Handler(fixture.Db, new FakeMembers(), new StateOnlyAdapter());
         var homes = await handler.Handle(query, CancellationToken.None);
         var disclosure = string.Join(" ", homes.Disclosure.Statements);
-        disclosure.Should().Contain("Camera images are unavailable").And.Contain("verifies readings only");
+        disclosure.Should().Contain("Camera images are unavailable in Telegram").And.Contain("verifies readings only");
         var closed = homes.Homes.Single(x => x.Id == home.Id);
         var temperature = closed.Entities.Single(x => x.EntityId == HomeSeed.KitchenTemperature);
         temperature.Readable.Should().BeFalse();
         temperature.ReadableWhenOpened.Should().BeTrue();
-        closed.Entities.Single(x => x.EntityId == "camera.study").Reason.Should().Be("Entity reading unsupported");
+        closed.Entities.Single(x => x.EntityId == "camera.study").Reason.Should().Be("Camera operation unavailable");
         var stale = homes.Homes.Single(x => x.Id == oldDefinition.Id).Entities.Single(x => x.EntityId == HomeSeed.KitchenTemperature);
         stale.Readable.Should().BeFalse();
         stale.ReadableWhenOpened.Should().BeFalse();

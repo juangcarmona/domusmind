@@ -81,6 +81,10 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
+        services.AddScoped<ICommandHandler<ReviewHomeCamera.Command, Done>, ReviewHomeCamera.Handler>();
+        services.AddScoped<ICommandHandler<VerifyHomeCamera.Command, VerifyHomeCamera.Response>, VerifyHomeCamera.Handler>();
+        services.AddScoped<IQueryHandler<ReadHomeCamera.List, IReadOnlyList<ReadHomeCamera.CameraModel>>, ReadHomeCamera.Handler>();
+        services.AddScoped<IQueryHandler<ReadHomeCamera.Snapshot, HomeCameraImage>, ReadHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
@@ -172,6 +176,8 @@ public static class OperationModule
         VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
         ReviewHomeCatalogue.MapEndpoint(homeOperatorGroup);
         DiscoverHomeCatalogue.MapEndpoint(homeOperatorGroup);
+        ReviewHomeCamera.MapEndpoint(homeOperatorGroup);
+        VerifyHomeCamera.MapEndpoint(homeOperatorGroup);
         EnableHomeConnection.MapEndpoint(homeOperatorGroup);
 
         // ADR-0022 decision 4: the agent route group serves only the agent principal; the gate decides before any handler runs.
@@ -196,6 +202,7 @@ public static class OperationModule
         // Household managers (web, signed in) open and close homes; the agent tool reads under the work token policy.
         var homes = routes.MapGroup("/api/families/{familyId:guid}/homes").RequireAuthorization().WithTags("Homes");
         ListHomes.MapEndpoint(homes);
+        ReadHomeCamera.MapEndpoints(homes);
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
         ClassifyHomeEntity.MapEndpoint(homes);

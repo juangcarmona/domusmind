@@ -76,6 +76,10 @@ internal sealed class KnowledgeIndexWorker(
         {
             await queue.FailAsync(job, "content_too_large", false, cancellationToken);
         }
+        catch (EmbeddingProfileMismatchException)
+        {
+            await queue.FailAsync(job, "embedding_profile_mismatch", false, cancellationToken);
+        }
         catch (EmbeddingUnavailableException)
         {
             await queue.FailAsync(job, "embedding_unavailable", true, cancellationToken);

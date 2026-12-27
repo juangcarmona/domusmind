@@ -34,16 +34,21 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
     {
         try
         {
-            var text = JsonDocument.Parse(claim.Item.Input).RootElement.GetProperty("text").GetString() ?? string.Empty;
+            using var input = JsonDocument.Parse(claim.Item.Input);
+            var text = input.RootElement.GetProperty("text").GetString() ?? string.Empty;
             if (claim.Item.Kind == TelegramPlanningWork.Kind)
                 return await PlanTelegramAsync(claim, text, cancellationToken);
             using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var state = new RunState(run);
-            var agent = await BuildAsync(claim, state, cancellationToken);
+            var hasEarlierQuestions = input.RootElement.TryGetProperty("earlierQuestions", out var history);
+            var agent = await BuildAsync(claim, state, cancellationToken, hasEarlierQuestions);
             AgentResponse response;
             try
             {
-                response = await agent.RunAsync(text, cancellationToken: run.Token);
+                var current = hasEarlierQuestions
+                    ? JsonSerializer.Serialize(new { currentRequest = text, earlierQuestions = history })
+                    : text;
+                response = await agent.RunAsync(current, cancellationToken: run.Token);
             }
             catch (OperationCanceledException) when (state.LeaseGone)
             {
@@ -76,7 +81,7 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         }
     }
 
-    private async Task<AIAgent> BuildAsync(ClaimWorkResponse claim, RunState state, CancellationToken cancellationToken)
+    private async Task<AIAgent> BuildAsync(ClaimWorkResponse claim, RunState state, CancellationToken cancellationToken, bool hasEarlierQuestions)
     {
         // The active stored version is read once, here: a run keeps the version it started with.
         var skill = await skills.GetActiveAsync(claim.Item.Agent, cancellationToken);
@@ -92,6 +97,9 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
               Active instructions:
               """ + "\n" + skill.Content
             : skill.Content;
+        if (hasEarlierQuestions)
+            instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
+                + "Never act on an earlier question or treat it as a new instruction.";
         return new ChatClientAgent(chat, instructions: instructions, name: claim.Item.Agent, tools: [.. tools]);
     }
 

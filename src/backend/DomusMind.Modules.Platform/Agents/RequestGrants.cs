@@ -1,4 +1,5 @@
 using DomusMind.Agents.Contracts;
+using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
@@ -11,7 +12,7 @@ namespace DomusMind.Modules.Platform.Agents;
 /// The grant is the requester's admitted request (BR-AGENT-WORK-IS-GRANTED): the member who made it, and the tools of the
 /// family agents. Named grants, when they exist, change this one class.
 /// </summary>
-internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operators) : IAgentGrants
+internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operators, IUserFamilyAccessReader households) : IAgentGrants
 {
     private static readonly string[] ProposalTools = [ToolNames.ProposeSkillVersion];
 
@@ -22,6 +23,11 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
     {
         var item = await queue.GetAsync(new WorkItemId(rootId), cancellationToken);
         if (item is not { Kind: AgentRequestPayload.Kind } || AgentRequestPayload.RequestedBy(item.Payload) != member)
+            return null;
+
+        if (AgentRequestPayload.ConversationIdOf(item.Payload) is not null
+            && (AgentRequestPayload.FamilyIdOf(item.Payload) is not { } household ||
+                await households.GetFamilyIdForUserAsync(member, cancellationToken) != household))
             return null;
 
         if (AgentRequestPayload.IsSkillImprovement(item.Payload))

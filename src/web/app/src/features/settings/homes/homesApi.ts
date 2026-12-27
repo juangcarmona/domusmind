@@ -9,12 +9,15 @@ export type HomeEntity = {
   securityDevice: boolean;
   readable: boolean;
   readableWhenOpened: boolean;
+  snapshot?: boolean;
+  snapshotWhenOpened?: boolean;
   reason: string | null;
 };
 export type HomeConnection = {
   id: string;
   name: string;
   openedToFamily: boolean;
+  disclosureCurrent?: boolean;
   revision: number;
   entities: HomeEntity[];
 };
