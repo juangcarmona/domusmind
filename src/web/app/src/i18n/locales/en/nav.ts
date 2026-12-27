@@ -1,5 +1,5 @@
 export default {
-  assets: "My things",
+  assets: "Inventory",
   documents: "Documents",
   areas: "Areas",
   agenda: "Agenda",
