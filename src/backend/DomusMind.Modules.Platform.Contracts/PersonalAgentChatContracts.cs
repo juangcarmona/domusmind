@@ -7,4 +7,4 @@ public sealed record NewPersonalAgentMessage(string? Text, Guid RequestId, Guid 
 public sealed record PersonalAgentMessageAccepted(Guid Id);
 public sealed record PersonalAgentTurn(Guid Id, string Question, string Status, string? Answer);
 public sealed record PersonalAgentChatView(Guid AgentId, Guid Revision, string Name, string Purpose, string State,
-    bool CanConfirm, bool CanSend, bool CanSetAvailability, bool DisclosedToManagers, IReadOnlyList<PersonalAgentTurn> Turns);
+    bool CanConfirm, bool CanSend, bool CanSetAvailability, bool DisclosedToManagers, IReadOnlyList<PersonalAgentTurn> Turns, string? Portrait = null);

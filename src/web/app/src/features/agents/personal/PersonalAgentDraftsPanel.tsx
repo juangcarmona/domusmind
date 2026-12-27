@@ -2,11 +2,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { type ApiError } from "../../../api/request";
+import { AgentPortrait } from "../AgentPortrait";
+import { agentPortraits } from "../agentPortraits";
 import { personalAgentDraftMessages } from "./personalAgentDraftMessages";
 import { personalAgentDraftsApi, type PersonalAgentDraft } from "./personalAgentDraftsApi";
 
 type DraftList = Awaited<ReturnType<typeof personalAgentDraftsApi.list>>;
-type Editor = { draft?: PersonalAgentDraft; name: string; purpose: string };
+type Editor = { draft?: PersonalAgentDraft; name: string; purpose: string; portrait: string };
 
 export function PersonalAgentDraftsPanel() {
   const { i18n } = useTranslation();
@@ -44,7 +46,7 @@ export function PersonalAgentDraftsPanel() {
     setError(undefined);
     setRemoving(undefined);
     setAcknowledged(false);
-    setEdit({ draft, name: draft?.name ?? "", purpose: draft?.purpose ?? "" });
+    setEdit({ draft, name: draft?.name ?? "", purpose: draft?.purpose ?? "", portrait: draft?.portrait ?? "initial" });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -55,7 +57,7 @@ export function PersonalAgentDraftsPanel() {
     try {
       const input = {
         name: edit.name.trim(), purpose: edit.purpose.trim(),
-        revision: edit.draft?.revision, acknowledgedChildDisclosure: acknowledged,
+        revision: edit.draft?.revision, acknowledgedChildDisclosure: acknowledged, portrait: edit.portrait,
       };
       if (edit.draft) await personalAgentDraftsApi.change(edit.draft.id, input);
       else await personalAgentDraftsApi.create(input);
@@ -84,7 +86,10 @@ export function PersonalAgentDraftsPanel() {
       : !data ? <p role="status">{copy.loading}</p> : <>
         {data.child && <p>{copy.childNotice}</p>}
         {data.drafts.map(draft => <article key={draft.id} className="personal-agent-draft">
-          <h3>{draft.name}</h3>
+          <div className="personal-agent-portrait-row">
+            <AgentPortrait name={draft.name} portrait={draft.portrait} />
+            <h3>{draft.name}</h3>
+          </div>
           <p>{draft.confirmed ? copy.confirmed : copy.draft}{draft.ownerName && ` · ${draft.ownerName}`}</p>
           <p>{draft.purpose}</p>
           <Link to={`/chats/personal/${draft.id}`}>{copy.openChat}</Link>
@@ -112,6 +117,17 @@ export function PersonalAgentDraftsPanel() {
             <label>{copy.purpose}
               <textarea required maxLength={1000} rows={4} value={edit.purpose} onChange={event => setEdit({ ...edit, purpose: event.target.value })} />
             </label>
+            <div className="personal-agent-portrait-row">
+              <AgentPortrait name={edit.name} portrait={edit.portrait} />
+              <label>{copy.portrait}
+                <select value={edit.portrait} onChange={event => setEdit({ ...edit, portrait: event.target.value })}>
+                  <option value="initial">{copy.portraits.initial}</option>
+                  {Object.keys(agentPortraits).map(portrait => <option key={portrait} value={portrait}>
+                    {copy.portraits[portrait as keyof typeof copy.portraits]}
+                  </option>)}
+                </select>
+              </label>
+            </div>
             <button className="c-button" type="submit">{copy.save}</button>
           </fieldset>
           <button type="button" disabled={working} onClick={() => { setEdit(undefined); setError(undefined); }}>{copy.cancel}</button>

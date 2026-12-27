@@ -83,6 +83,18 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         (await ChatOptionsAsync(host, owner)).Should().ContainSingle()
             .Which.Should().Be(new PersonalAgentChatOption(draft.Id, draft.Name));
         (await ChatOptionsAsync(host, other)).Should().BeEmpty();
+        using var rejectedPortrait = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", owner,
+            new SavePersonalAgentDraft(draft.Name, draft.Purpose, draft.Revision, Portrait: "https://example.test/portrait.svg"));
+        rejectedPortrait.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var changedPortrait = await SendAsync(host, HttpMethod.Put, $"{Route}/{draft.Id}", owner,
+            new SavePersonalAgentDraft(draft.Name, draft.Purpose, draft.Revision, Portrait: "elephant"));
+        changedPortrait.StatusCode.Should().Be(HttpStatusCode.OK);
+        var decorated = (await changedPortrait.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        decorated.Portrait.Should().Be("elephant");
+        decorated.Revision.Should().Be(draft.Revision);
+        decorated.Confirmed.Should().BeTrue();
+        (await ListAsync(host, owner)).Drafts.Should().ContainSingle(item => item.Id == draft.Id && item.Portrait == "elephant");
+
         await ExpectAsync(HttpMethod.Post, "chat", other, HttpStatusCode.NotFound, message);
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Conflict, message with { Revision = Guid.NewGuid() });
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Accepted, message);
@@ -92,6 +104,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         conversation.Headers.CacheControl!.NoStore.Should().BeTrue();
         var view = (await conversation.Content.ReadFromJsonAsync<PersonalAgentChatView>())!;
         view.CanSend.Should().BeTrue();
+        view.Portrait.Should().Be("elephant");
         view.Turns.Should().ContainSingle(turn => turn.Question == message.Text && turn.Status == "queued");
 
         var visibility = new PersonalAgentAvailability(draft.Revision, false);
@@ -180,6 +193,9 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         disclosed.CanConfirm.Should().BeFalse();
         disclosed.CanSetAvailability.Should().BeTrue();
         disclosed.Turns.Should().ContainSingle(turn => turn.Question == childQuestion.Text);
+        using var managerPortrait = await SendAsync(host, HttpMethod.Put, $"{Route}/{child.Id}", AgentApiHost.Alice,
+            new SavePersonalAgentDraft(child.Name, child.Purpose, child.Revision, Portrait: "squirrel"));
+        managerPortrait.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var managerSend = await SendAsync(host, HttpMethod.Post, $"{route}/chat", AgentApiHost.Alice, childQuestion);
         managerSend.StatusCode.Should().Be(HttpStatusCode.NotFound);
 

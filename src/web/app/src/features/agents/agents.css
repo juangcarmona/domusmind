@@ -242,3 +242,17 @@
   padding: 0;
   border: 0;
 }
+
+
+.agent-portrait--elephant { background: #e9ebfb; }
+.agent-portrait--squirrel { background: #fbede5; }
+
+.personal-agent-portrait-row {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: .625rem;
+}
+
+.personal-agent-portrait-row .agent-portrait { flex: 0 0 auto; }
+.personal-agent-portrait-row h3 { margin: 0; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { AgentPortrait } from "../AgentPortrait";
 import { ChatAgentSelector } from "../../chats/agents/ChatAgentSelector";
 import { useChatAgentOptions } from "../../chats/agents/useChatAgentOptions";
 import type { ApiError } from "../../../api/request";
@@ -82,10 +83,13 @@ function PrivateChat({ agentId }: { agentId: string }) {
   return <div className="chats-page personal-agent-chat">
     <header className="chats-header">
       <Link to="/chats">Chats</Link>
-      <h1>{chat?.name ?? copy.title}</h1>
+      <div className="personal-agent-portrait-row">
+        {chat && <AgentPortrait name={chat.name} portrait={chat.portrait} />}
+        <h1>{chat?.name ?? copy.title}</h1>
+      </div>
       {chat && <ChatAgentSelector family={family}
         personal={chat.canSend ? personal : personal.filter(option => option.id !== agentId)}
-        selected={{ personalId: agentId }} disabled={busy}
+        selected={{ personalId: agentId, portrait: chat.portrait }} disabled={busy}
         onFamilySelect={chosen => navigate(`/chats?agent=${encodeURIComponent(chosen)}`)} />}
     </header>
     {readFailed ? <p role="alert">{copy.readFailed} <button type="button" onClick={refresh}>{copy.reload}</button></p>

@@ -126,6 +126,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<bool>("Paused")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Portrait")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<string>("Purpose")
                         .IsRequired()
                         .HasMaxLength(1000)

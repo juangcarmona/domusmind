@@ -1,4 +1,6 @@
 import owl from "./portraits/owl.svg";
 import beaver from "./portraits/beaver.svg";
+import elephant from "./portraits/elephant.svg";
+import squirrel from "./portraits/squirrel.svg";
 
-export const agentPortraits: Record<string, string> = { owl, beaver };
+export const agentPortraits: Record<string, string> = { owl, beaver, elephant, squirrel };
