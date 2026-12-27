@@ -36,6 +36,14 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     const url = new URL(route.request().url()).pathname;
     if (url === "/api/operation/homes" || url === "/api/operation/homes/registrable") { await route.fulfill({ status: 403 }); return; }
     const method = route.request().method();
+    if (url === `${path}/${homeId}/area-preview` && method === "GET") {
+      expect(new URL(route.request().url()).searchParams.get("expectedRevision")).toBe(String(revision));
+      await route.fulfill({ json: { revision, available: true, assignments: [
+        { entityId: "sensor.west_one", area: "West room" }, { entityId: "sensor.west_two", area: "West room" },
+        { entityId: "sensor.retired", area: "West room" },
+      ], unmatched: ["sensor.east"] } });
+      return;
+    }
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
@@ -111,9 +119,12 @@ test("a household manager opens, classifies, restricts and closes one home", asy
 
   await main.getByText("Classify multiple devices", { exact: true }).click();
   const batch = main.locator("details").filter({ hasText: "Classify multiple devices" });
-  await batch.getByLabel("Filter by entity ID").fill("west");
+  await batch.getByLabel("Filter by entity ID").fill("east");
   await batch.getByRole("button", { name: "Select matching devices" }).click();
-  await batch.getByLabel("Room", { exact: true }).fill("West room");
+  await batch.getByRole("button", { name: "Find rooms in Home Assistant" }).click();
+  await batch.getByRole("button", { name: "West room · Select 2 devices" }).click();
+  await expect(batch.getByLabel("Room", { exact: true })).toHaveValue("West room");
+  await expect(batch.getByRole("checkbox", { name: "sensor.east" })).not.toBeChecked();
   await batch.getByLabel("Type", { exact: true }).fill("temperature");
   await batch.getByRole("button", { name: "Classify 2 devices" }).click();
   await expect(batch.getByRole("button", { name: "Clear selection" })).toBeDisabled();

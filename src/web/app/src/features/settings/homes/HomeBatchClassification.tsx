@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { HomeAreaSuggestions } from "./HomeAreaSuggestions";
 import { homesApi, type HomeConnection } from "./homesApi";
 
 const maximumBatchSize = 256;
@@ -40,6 +41,13 @@ export function HomeBatchClassification({ familyId, home, busy, change }: Props)
   return <details className="home-entity">
     <summary>{t("homes.batch.title")}</summary>
     <form className="home-entity-form" onSubmit={submit}>
+      <HomeAreaSuggestions familyId={familyId} homeId={home.id} revision={home.revision}
+        eligible={new Set(eligible.map(entity => entity.entityId))} maximumBatchSize={maximumBatchSize} busy={busy}
+        onChoose={(area, ids) => {
+          setSelection(ids);
+          setRoom(area);
+          setQuery("");
+        }} />
       <label>{t("homes.batch.filter")}<input type="search" value={query} onChange={event => setQuery(event.target.value)} /></label>
       <div className="homes-actions">
         <button type="button" className="c-button c-button--ghost"

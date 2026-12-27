@@ -80,3 +80,16 @@
   align-items: center;
   overflow-wrap: anywhere;
 }
+
+.home-area-suggestions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.home-area-suggestions button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

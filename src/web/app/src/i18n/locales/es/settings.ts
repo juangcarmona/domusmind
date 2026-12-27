@@ -1,6 +1,13 @@
 export default {
   "homes": {
     "batch": {
+      "areaSource": "Habitaciones sugeridas por Home Assistant",
+      "loadAreas": "Buscar habitaciones en Home Assistant",
+      "loadingAreas": "Buscando habitaciones…",
+      "areasUnavailable": "No se pudieron consultar las habitaciones. Comprueba que la conexión está habilitada y que se autorizó consultar las habitaciones.",
+      "noAreaSuggestions": "Home Assistant no tiene habitaciones asignadas para estos dispositivos.",
+      "useArea_one": "{{area}} · Seleccionar {{count}} dispositivo",
+      "useArea_other": "{{area}} · Seleccionar {{count}} dispositivos",
       "title": "Clasificar varios dispositivos",
       "filter": "Filtrar por identificador",
       "selectMatches": "Seleccionar coincidencias",

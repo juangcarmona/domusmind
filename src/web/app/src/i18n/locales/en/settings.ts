@@ -1,6 +1,13 @@
 export default {
   "homes": {
     "batch": {
+      "areaSource": "Home Assistant room suggestions",
+      "loadAreas": "Find rooms in Home Assistant",
+      "loadingAreas": "Reading rooms…",
+      "areasUnavailable": "Room suggestions unavailable. Check that the connection is enabled and room discovery was authorized.",
+      "noAreaSuggestions": "There are no Home Assistant room assignments for these devices.",
+      "useArea_one": "{{area}} · Select {{count}} device",
+      "useArea_other": "{{area}} · Select {{count}} devices",
       "title": "Classify multiple devices",
       "filter": "Filter by entity ID",
       "selectMatches": "Select matching devices",

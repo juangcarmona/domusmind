@@ -23,6 +23,12 @@ export type HomeConnection = {
   revision: number;
   entities: HomeEntity[];
 };
+export type HomeAreaPreview = {
+  revision: number;
+  available: boolean;
+  assignments: { entityId: string; area: string }[];
+  unmatched: string[];
+};
 export type HomeDisclosure = { revision: string; statements: string[] };
 type HomesOverview = { disclosure: HomeDisclosure; homes: HomeConnection[] };
 type Classification = { room: string; kind: string; securityDevice: boolean };
@@ -34,6 +40,8 @@ const entity = (familyId: string, homeId: string, entityId: string) =>
 
 export const homesApi = {
   list: (familyId: string, signal: AbortSignal) => request<HomesOverview>(root(familyId) + "/", { signal }),
+  previewAreas: (familyId: string, homeId: string, expectedRevision: number) =>
+    request<HomeAreaPreview>(`${home(familyId, homeId)}/area-preview?expectedRevision=${expectedRevision}`),
   open: (familyId: string, homeId: string, disclosureRevision: string) =>
     request<void>(`${home(familyId, homeId)}/open`, { method: "POST", body: JSON.stringify({ disclosureRevision }) }),
   close: (familyId: string, homeId: string) =>
