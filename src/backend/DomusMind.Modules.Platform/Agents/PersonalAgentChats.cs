@@ -6,7 +6,6 @@ using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
-using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -14,22 +13,8 @@ using Microsoft.Extensions.Options;
 namespace DomusMind.Modules.Platform.Agents;
 
 /// <summary>One private web conversation per personal agent. The public family-agent request path cannot submit personal work.</summary>
-public static class PersonalAgentChats
+internal static class PersonalAgentChats
 {
-    public static async Task<IResult> ReadAsync(IQueryDispatcher queries, Guid id, CancellationToken ct) =>
-        (await queries.Dispatch(new Read(id), ct)).ToHttp(Results.Ok);
-
-    public static async Task<IResult> ConfirmAsync(ICommandDispatcher commands, Guid id, ConfirmPersonalAgent body, CancellationToken ct) =>
-        (await commands.Dispatch(new Confirm(id, body), ct)).ToHttp(_ => Results.NoContent());
-
-    public static async Task<IResult> SendAsync(ICommandDispatcher commands, Guid id, NewPersonalAgentMessage body, CancellationToken ct) =>
-        (await commands.Dispatch(new Send(id, body), ct))
-            .ToHttp(accepted => Results.Accepted($"/api/agents/personal/{id}/chat", accepted));
-
-    public static async Task<IResult> SetAvailabilityAsync(ICommandDispatcher commands, Guid id, PersonalAgentAvailability body, CancellationToken ct) =>
-        (await commands.Dispatch(new SetPersonalAgentAvailability.Command(id, body.Revision, body.Enabled), ct))
-            .ToHttp(_ => Results.NoContent());
-
     internal static void AddHandlers(IServiceCollection services)
     {
         services.AddScoped<IQueryHandler<Read, CallResult<PersonalAgentChatView>>, Handler>();
@@ -37,9 +22,9 @@ public static class PersonalAgentChats
         services.AddScoped<ICommandHandler<Send, CallResult<PersonalAgentMessageAccepted>>, Handler>();
     }
 
-    private sealed record Read(Guid Id) : IQuery<CallResult<PersonalAgentChatView>>;
-    private sealed record Confirm(Guid Id, ConfirmPersonalAgent Body) : ICommand<CallResult<bool>>;
-    private sealed record Send(Guid Id, NewPersonalAgentMessage Body) : ICommand<CallResult<PersonalAgentMessageAccepted>>;
+    internal sealed record Read(Guid Id) : IQuery<CallResult<PersonalAgentChatView>>;
+    internal sealed record Confirm(Guid Id, ConfirmPersonalAgent Body) : ICommand<CallResult<bool>>;
+    internal sealed record Send(Guid Id, NewPersonalAgentMessage Body) : ICommand<CallResult<PersonalAgentMessageAccepted>>;
     private sealed record Caller(Guid Household, Guid Account, HouseholdMember Member);
 
     private sealed class Handler(PlatformDbContext db, WorkQueue queue, ICurrentUser user, IUserFamilyAccessReader access,
