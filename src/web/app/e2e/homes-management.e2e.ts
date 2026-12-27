@@ -84,20 +84,21 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(main.getByRole("list", { name: "Device actions" })).toContainText("Action service awaits verification");
   await main.getByText("light.study", { exact: true }).click();
 
+  const sensor = main.locator("details.home-entity").filter({ hasText: deviceId });
   async function classify() {
-    await main.getByText(deviceId, { exact: true }).click();
-    await main.getByLabel("Room", { exact: true }).fill("Study");
-    await main.getByLabel("Type", { exact: true }).fill("temperature");
-    await main.getByRole("button", { name: "Save classification" }).click();
+    await sensor.getByText(deviceId, { exact: true }).click();
+    await sensor.getByLabel("Room", { exact: true }).fill("Study");
+    await sensor.getByLabel("Type", { exact: true }).fill("temperature");
+    await sensor.getByRole("button", { name: "Save classification" }).click();
   }
   await classify();
   await expect(main.getByRole("alert")).toHaveText("The home changed. Review the current settings and try again.");
-  await expect(main.getByLabel("Room", { exact: true })).toBeHidden();
+  await expect(sensor.getByLabel("Room", { exact: true })).toBeHidden();
   await classify();
-  await expect(main.getByText("Readable", { exact: true })).toBeVisible();
-  await main.getByText(deviceId, { exact: true }).click();
-  await main.getByRole("button", { name: "Restrict", exact: true }).click();
-  await main.getByRole("button", { name: "Confirm restriction" }).click();
+  await expect(sensor.getByText("Readable", { exact: true })).toBeVisible();
+  await sensor.getByText(deviceId, { exact: true }).click();
+  await sensor.getByRole("button", { name: "Restrict", exact: true }).click();
+  await sensor.getByRole("button", { name: "Confirm restriction" }).click();
   await expect(main.getByText("Restricted", { exact: true })).toBeVisible();
 
   disclosureRevision = "updated-camera-disclosure";

@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DomusMind.Agents.Host;
-using DomusMind.Application.Abstractions.Security;
 using DomusMind.Dev.ModelStub;
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
@@ -32,14 +31,6 @@ internal sealed class SwitchableGrants : IAgentGrants
         Task.FromResult(Revoked
             ? null
             : new RequestGrant(rootId, member, new HashSet<string>([ToolNames.SearchKnowledge, ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult], StringComparer.Ordinal)));
-}
-
-/// <summary>A household that every signed-in member belongs to, so the real Program.cs pipeline can queue a request without a family setup.</summary>
-internal sealed class OneHousehold : IUserFamilyAccessReader
-{
-    public static readonly Guid Id = Guid.Parse("44444444-4444-4444-4444-444444444444");
-
-    public Task<Guid?> GetFamilyIdForUserAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult<Guid?>(Id);
 }
 
 /// <summary>
@@ -177,7 +168,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
     public SwitchableGrants Grants { get; }
     public CapturingLoggerProvider HostLogs { get; } = new();
 
-    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool useRealHouseholds = false)
+    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool onboardHousehold = true)
     {
         model ??= new ScriptedModel();
         var stub = ModelStubApp.Create([], builder =>
@@ -221,7 +212,6 @@ internal sealed class CoordinationTrip : IAsyncDisposable
             foreach (var pair in all) builder.UseSetting(pair.Key, pair.Value);
             builder.ConfigureServices(services =>
             {
-                if (!useRealHouseholds) services.Replace(ServiceDescriptor.Scoped<IUserFamilyAccessReader, OneHousehold>());
                 services.Replace(ServiceDescriptor.Singleton<IAgentGrants>(grants));
                 services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => model));
                 configure?.Invoke(services);
@@ -232,6 +222,15 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         login.EnsureSuccessStatusCode();
         var token = (await login.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        if (onboardHousehold)
+        {
+            using var household = await client.PostAsJsonAsync("/api/families", new { name = "Coordination fixture", primaryLanguageCode = "en" });
+            household.EnsureSuccessStatusCode();
+            var familyId = (await household.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("familyId").GetGuid();
+            using var onboarding = await client.PostAsJsonAsync($"/api/families/{familyId}/onboarding",
+                new { selfName = "Synthetic owner", additionalMembers = Array.Empty<object>() });
+            onboarding.EnsureSuccessStatusCode();
+        }
         return new CoordinationTrip(stub, agentsDatabase, core, client, coreDatabase, model, grants, created);
     }
 

@@ -47,7 +47,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             var workers = services.Where(service => service.ImplementationType == typeof(TelegramAnswerWorker)
                 || service.ImplementationType == typeof(TelegramIngressWorker)).ToArray();
             foreach (var worker in workers) services.Remove(worker);
-        }, useRealHouseholds: true);
+        }, onboardHousehold: false);
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(75));
         var ct = limit.Token;
         using var familyResponse = await trip.Member.PostAsJsonAsync("/api/families", new { name = "Fixture", primaryLanguageCode = "es" }, ct);
