@@ -9,7 +9,7 @@ scope: Household conversations and explicit read-only assistant questions
 
 ## Purpose
 
-> This page describes the earlier surface. The web app now shows Chats as a read-only archive, without a composer. The accepted definition makes each thread a private conversation between one member and the household's agents, with no `@dm` and no messages between people. Household managers can read a child's threads. [#439](https://github.com/juangcarmona/domusmind/issues/439) redesigns the surface.
+> In current Chats, each thread is a private conversation between one member and the household's agents. On wide screens, the history and **New chat** stay to the left of the conversation. The history list and transcript scroll independently, with the composer at the bottom of the conversation. On mobile, History opens the conversation list. Agent activity shows the recorded contributions for an answer. The sections below describe the earlier shared-thread surface.
 
 The web Chats surface gives household members one place to coordinate in household conversations and private groups, with an explicitly invoked, read-only `@dm` assistant.
 

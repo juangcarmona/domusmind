@@ -1,8 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { agentConversationsApi, type ConversationSummary } from "./agentConversationsApi";
 
 const PageSize = 100;
+const SidebarQuery = "(min-width: 960px)";
+
+function subscribeToSidebarWidth(onChange: () => void) {
+  const media = window.matchMedia(SidebarQuery);
+  media.addEventListener("change", onChange);
+  return () => media.removeEventListener("change", onChange);
+}
+
+function hasSidebarWidth() {
+  return window.matchMedia(SidebarQuery).matches;
+}
 
 type Props = {
   selected?: string;
@@ -20,6 +31,7 @@ export function ConversationHistory({ selected, childId, revision, disabled, onS
   const [offset, setOffset] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [moreStatus, setMoreStatus] = useState<"loading" | "failed">();
+  const sidebar = useSyncExternalStore(subscribeToSidebarWidth, hasSidebarWidth) && !childId;
   const listGeneration = useRef(0);
   const details = useRef<HTMLDetailsElement>(null);
 
@@ -63,30 +75,40 @@ export function ConversationHistory({ selected, childId, revision, disabled, onS
     }
   }
 
+  const menu = <div className="chat-history-menu">
+    {failed && <p role="alert">{t("conversation.listFailed")}{" "}
+      <button type="button" className="chats-secondary" onClick={() => setRetry(value => value + 1)}>
+        {t("conversation.retry")}
+      </button>
+    </p>}
+    {!failed && !conversations && <p role="status">{t("conversation.loading")}</p>}
+    {!failed && conversations?.length === 0 && <p>{t("conversation.empty")}</p>}
+    {!!conversations?.length && <ul>
+      {conversations.map(conversation => <li key={conversation.id}>
+        <button type="button" aria-current={selected === conversation.id ? "page" : undefined}
+          disabled={disabled} onClick={() => select(conversation.id)}>{conversation.title}</button>
+      </li>)}
+    </ul>}
+    {hasMore && <button className="chats-secondary chat-history-more" type="button" disabled={moreStatus === "loading"}
+      onClick={() => { void loadMore(); }}>{t("conversation.more")}</button>}
+    {moreStatus === "failed" && <p role="alert">{t("conversation.listFailed")}</p>}
+  </div>;
+
+  const newConversation = <button className="chats-secondary" type="button" disabled={disabled} onClick={() => select()}>
+    {t("conversation.new")}
+  </button>;
+
   return <nav className="chat-history" aria-label={t("conversation.history")}>
-    <details ref={details}>
-      <summary>{t("conversation.history")}</summary>
-      <div className="chat-history-menu">
-        {failed && <p role="alert">{t("conversation.listFailed")}{" "}
-          <button type="button" className="chats-secondary" onClick={() => setRetry(value => value + 1)}>
-            {t("conversation.retry")}
-          </button>
-        </p>}
-        {!failed && !conversations && <p role="status">{t("conversation.loading")}</p>}
-        {!failed && conversations?.length === 0 && <p>{t("conversation.empty")}</p>}
-        {!!conversations?.length && <ul>
-          {conversations.map(conversation => <li key={conversation.id}>
-            <button type="button" aria-current={selected === conversation.id ? "page" : undefined}
-              disabled={disabled} onClick={() => select(conversation.id)}>{conversation.title}</button>
-          </li>)}
-        </ul>}
-        {hasMore && <button className="chats-secondary chat-history-more" type="button" disabled={moreStatus === "loading"}
-          onClick={() => { void loadMore(); }}>{t("conversation.more")}</button>}
-        {moreStatus === "failed" && <p role="alert">{t("conversation.listFailed")}</p>}
-      </div>
-    </details>
-    {selected && !childId && <button className="chats-secondary" type="button" disabled={disabled} onClick={() => select()}>
-      {t("conversation.new")}
-    </button>}
+    {sidebar ? <>
+      {newConversation}
+      <div className="chat-history-title">{t("conversation.history")}</div>
+      {menu}
+    </> : <>
+      <details ref={details}>
+        <summary>{t("conversation.history")}</summary>
+        {menu}
+      </details>
+      {selected && !childId && newConversation}
+    </>}
   </nav>;
 }
