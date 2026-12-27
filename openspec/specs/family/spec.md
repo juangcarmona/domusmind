@@ -509,7 +509,7 @@ The directory includes server-computed access flags. Clients must not re-derive 
 
 ### Requirement: Household Settings
 
-A household manager SHALL be able to change the household's name, primary language, first day of week, and date format. These settings apply to everyone in the household. A person who is not a manager cannot change them.
+A household manager SHALL be able to change the household's name, optional icon, primary language, first day of week, and date format. These settings apply to everyone in the household. A person who is not a manager cannot change them.
 
 #### Scenario: Manager changes household settings
 
@@ -535,6 +535,13 @@ A household manager SHALL be able to change the household's name, primary langua
 
 - WHEN a manager changes the household name
 - THEN the new name is shown to household members
+
+#### Scenario: Household branding is shared
+
+- GIVEN a household member has signed in
+- THEN the browser tab shows the household name and icon
+- AND the application header uses the same icon
+- AND when the icon is unset the app uses initials from the household name
 
 ---
 

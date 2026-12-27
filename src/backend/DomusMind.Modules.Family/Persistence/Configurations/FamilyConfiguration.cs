@@ -45,6 +45,8 @@ internal sealed class FamilyConfiguration : IEntityTypeConfiguration<FamilyAggre
             .HasColumnName("time_zone_id")
             .HasMaxLength(100);
 
+        builder.Property(f => f.IconPng).HasColumnName("icon_png").HasMaxLength(131_072);
+
         builder.Property(f => f.CreatedAtUtc)
             .HasColumnName("created_at_utc")
             .IsRequired();

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -25,7 +26,7 @@ internal static class UpdateFamilySettings
             try
             {
                 var response = await commands.Dispatch(new UpdateFamilySettingsCommand(familyId, currentUser.UserId.Value, request.Name, request.PrimaryLanguageCode,
-                    request.FirstDayOfWeek, request.DateFormatPreference, request.TimeZoneId), ct);
+                    request.FirstDayOfWeek, request.DateFormatPreference, request.TimeZoneId, request.IconPng), ct);
                 return Results.Ok(response);
             }
             catch (FamilyException ex)
@@ -42,7 +43,8 @@ internal static class UpdateFamilySettings
         string? PrimaryLanguageCode,
         string? FirstDayOfWeek,
         string? DateFormatPreference,
-        string? TimeZoneId = null) : ICommand<UpdateFamilySettingsResponse>;
+        string? TimeZoneId = null,
+        string? IconPng = null) : ICommand<UpdateFamilySettingsResponse>;
 
     internal sealed class UpdateFamilySettingsCommandHandler
         : ICommandHandler<UpdateFamilySettingsCommand, UpdateFamilySettingsResponse>
@@ -126,10 +128,11 @@ internal static class UpdateFamilySettings
                 (command.TimeZoneId.Length > 100 || !TimeZoneInfo.TryFindSystemTimeZoneById(command.TimeZoneId, out var zone) || !zone.HasIanaId))
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Provide a supported IANA household time zone.");
 
+            var icon = NormalizeIcon(command.IconPng);
             var name = FamilyName.Create(command.Name);
             var now = DateTime.UtcNow;
 
-            family.UpdateSettings(name, languageCode, command.FirstDayOfWeek, command.DateFormatPreference, now, command.TimeZoneId);
+            family.UpdateSettings(name, languageCode, command.FirstDayOfWeek, command.DateFormatPreference, now, command.TimeZoneId, icon);
 
             await _eventLogWriter.WriteAsync([family], cancellationToken);
             family.ClearDomainEvents();
@@ -140,7 +143,33 @@ internal static class UpdateFamilySettings
                 family.PrimaryLanguageCode,
                 family.FirstDayOfWeek,
                 family.DateFormatPreference,
-                family.TimeZoneId);
+                family.TimeZoneId,
+                family.IconPng);
         }
+
+        private static string? NormalizeIcon(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return value;
+            if (value.Length > 131_072)
+                throw InvalidIcon();
+
+            var buffer = new byte[value.Length / 4 * 3];
+            if (!Convert.TryFromBase64String(value, buffer, out var length) || length < 45)
+                throw InvalidIcon();
+
+            ReadOnlySpan<byte> png = buffer.AsSpan(0, length);
+            if (!png[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })
+                || BinaryPrimitives.ReadUInt32BigEndian(png[8..]) != 13
+                || !png[12..16].SequenceEqual("IHDR"u8)
+                || BinaryPrimitives.ReadUInt32BigEndian(png[16..]) is < 1 or > 128
+                || BinaryPrimitives.ReadUInt32BigEndian(png[20..]) is < 1 or > 128
+                || !png[^8..^4].SequenceEqual("IEND"u8))
+                throw InvalidIcon();
+
+            return Convert.ToBase64String(png);
+        }
+
+        private static FamilyException InvalidIcon() =>
+            new(FamilyErrorCode.InvalidInput, "Provide a PNG family icon of up to 128 by 128 pixels.");
     }
 }

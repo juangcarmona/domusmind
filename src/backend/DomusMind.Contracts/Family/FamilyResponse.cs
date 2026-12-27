@@ -8,4 +8,5 @@ public sealed record FamilyResponse(
     int MemberCount,
     string? FirstDayOfWeek,
     string? DateFormatPreference,
-    string? TimeZoneId = null);
+    string? TimeZoneId = null,
+    string? IconPng = null);

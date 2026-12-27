@@ -12,6 +12,7 @@ export interface FamilyResponse {
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
   timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface CreateFamilyRequest {
@@ -194,6 +195,7 @@ export interface UpdateFamilySettingsRequest {
   firstDayOfWeek?: string | null;
   dateFormatPreference?: string | null;
   timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface UpdateFamilySettingsResponse {
@@ -203,6 +205,7 @@ export interface UpdateFamilySettingsResponse {
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
   timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface AdditionalMemberRequest {
