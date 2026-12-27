@@ -233,7 +233,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         public Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(userId == Alice);
     }
 
-    private sealed class Roster : IHouseholdReader
+    private sealed class Roster(IConfiguration settings) : IHouseholdReader
     {
         private static readonly HouseholdMember[] Main =
         [
@@ -265,7 +265,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             throw new NotSupportedException();
 
         public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
-            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(null, null, "en", null));
+            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(settings["Tests:HouseholdTimeZone"], null, "en", null));
     }
 
     private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

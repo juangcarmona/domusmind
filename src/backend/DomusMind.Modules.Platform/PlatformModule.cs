@@ -50,6 +50,11 @@ public static class PlatformModule
         return services;
     }
 
+    /// <summary>Reads scoped shared Agenda evidence through the typed agent controller.</summary>
+    public static Task<AgendaReadToolResponse?> ReadAgendaForAgentAsync(
+        IQueryDispatcher dispatcher, AgentPrincipal agent, string day, CancellationToken ct) =>
+        dispatcher.Dispatch(new ReadAgentAgenda.Query(agent, day), ct);
+
     /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
     {
@@ -141,6 +146,7 @@ public static class PlatformModule
         services.AddAuthentication()
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
         services.AddScoped<ICommandHandler<SetHouseholdAgentAvailability.Command, CallResult<bool>>, SetHouseholdAgentAvailability.Handler>();

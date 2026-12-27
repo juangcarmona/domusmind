@@ -90,6 +90,10 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<KnowledgeSearchToolResponse>(
             HttpMethod.Post, "api/agent/knowledge/search", workToken, JsonContent.Create(new KnowledgeSearchToolRequest(query, null)), cancellationToken);
 
+    public Task<ToolCall<AgendaReadToolResponse>> ReadAgendaAsync(string workToken, string day, CancellationToken cancellationToken) =>
+        ToolAsync<AgendaReadToolResponse>(
+            HttpMethod.Post, "api/agent/agenda/read", workToken, JsonContent.Create(new AgendaReadToolRequest(day)), cancellationToken);
+
     public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, string room, string kind, string? home, CancellationToken cancellationToken) =>
         ToolAsync<HomeReadToolResponse>(
             HttpMethod.Post, "api/agent/home/read", workToken, JsonContent.Create(new HomeReadToolRequest(room, kind, home)), cancellationToken);

@@ -193,6 +193,11 @@ export default {
       "role": "Asistente de la casa",
       "description": "Responde preguntas de la casa y pide ayuda a otros agentes cuando hace falta."
     },
+    "elephant": {
+      "name": "Elephant",
+      "role": "Especialista en Agenda compartida",
+      "description": "Consulta los planes programados de la familia para un día."
+    },
     "beaver": {
       "name": "Beaver",
       "role": "Especialista en documentos",
@@ -200,6 +205,7 @@ export default {
     }
   },
   "tools": {
+    "read_agenda": "Consultar planes de la Agenda compartida",
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",
     "read_specialist_result": "Leer la respuesta del especialista",
