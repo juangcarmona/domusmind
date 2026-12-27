@@ -1,14 +1,21 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("a child acknowledges disclosure, confirms their personal agent and chats on mobile", async ({ page }) => {
+for (const width of [393, 1440]) {
+  test(`opens a confirmed personal agent from Chats at ${width}px`, async ({ page }) => {
+    await checkPersonalPicker(page, width);
+  });
+}
+
+async function checkPersonalPicker(page: Page, width: number) {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   let drafts: object[] = [];
   let active = false;
   let paused = false;
+  let manager = false;
   let turns: object[] = [];
   const privateRoute = `/api/agents/personal/${userId}`;
-  await page.setViewportSize({ width: 393, height: 852 });
+  await page.setViewportSize({ width, height: 852 });
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "personal-draft-browser-fixture"));
   const replies: Record<string, unknown> = {
     "/api/session/mode": { mode: "local-jwt" },
@@ -20,6 +27,14 @@ test("a child acknowledges disclosure, confirms their personal agent and chats o
   };
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/agents/personal/chat-options") {
+      await route.fulfill({ json: active && !paused && !manager ? [{ id: userId, name: "Sketchbook" }] : [] });
+      return;
+    }
+    if (manager && path === `/api/families/${familyId}/members`) {
+      await route.fulfill({ json: [{ memberId: familyId, familyId, name: "Manager", isCurrentUser: true, isManager: true, role: "Adult" }] });
+      return;
+    }
     if (path === "/api/agents/personal-drafts" && route.request().method() === "POST") {
       const input = route.request().postDataJSON();
       expect(input).toEqual({ name: "Sketchbook", purpose: "Help me plan drawing practice", acknowledgedChildDisclosure: true });
@@ -46,7 +61,7 @@ test("a child acknowledges disclosure, confirms their personal agent and chats o
       await route.fulfill({ json: {
         agentId: userId, revision: familyId, name: "Sketchbook", purpose: "Help me plan drawing practice",
         state: active ? paused ? "paused" : "running" : "draft", canConfirm: !active,
-        canSend: active && !paused, canSetAvailability: active, disclosedToManagers: true, turns,
+        canSend: active && !paused && !manager, canSetAvailability: active, disclosedToManagers: !manager, turns,
       } });
       return;
     }
@@ -76,12 +91,31 @@ test("a child acknowledges disclosure, confirms their personal agent and chats o
   await expect(page.getByText("The adults who manage your household can read your questions and replies.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
   await page.getByRole("button", { name: "Confirm and start chatting" }).click();
+  await expect(page.getByRole("textbox", { name: "Message your agent" })).toBeVisible();
+  await page.getByRole("link", { name: "Chats", exact: true }).last().click();
+  const selector = page.getByRole("combobox", { name: "Agent", exact: true });
+  await expect(selector.getByRole("option", { name: "Sketchbook" })).toHaveCount(1);
+  await selector.selectOption({ label: "Sketchbook" });
+  await expect(page).toHaveURL(new RegExp(`/chats/personal/${userId}$`));
+  await expect(selector).toHaveValue(`personal:${userId}`);
   await page.getByRole("textbox", { name: "Message your agent" }).fill("What should I draw today?");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Draw three leaves.")).toBeVisible();
   await expect(page.getByText("The adults who manage your household can read your questions and replies.")).toBeVisible();
+  await selector.selectOption("owl");
+  await expect(page).toHaveURL(/\/chats\?agent=owl$/);
+  await selector.selectOption({ label: "Sketchbook" });
+  await expect(page.getByText("Draw three leaves.")).toBeVisible();
   await page.getByRole("button", { name: "Pause agent" }).click();
   await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
   await expect(page.getByText("Draw three leaves.")).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(393);
-});
+  await expect(selector.getByRole("option", { name: "Sketchbook" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  paused = false;
+  manager = true;
+  await page.goto(`/chats/personal/${userId}`);
+  await expect(page.getByText("Draw three leaves.")).toBeVisible();
+  await expect(page.getByText("You can read this chat.")).toBeVisible();
+  await expect(selector.getByRole("option", { name: "Sketchbook" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
+}

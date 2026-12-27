@@ -1,6 +1,7 @@
 namespace DomusMind.Modules.Platform.Contracts;
 
 public sealed record ConfirmPersonalAgent(Guid Revision, bool AcknowledgedScope);
+public sealed record PersonalAgentChatOption(Guid Id, string Name);
 public sealed record PersonalAgentAvailability(Guid Revision, bool Enabled);
 public sealed record NewPersonalAgentMessage(string? Text, Guid RequestId, Guid Revision);
 public sealed record PersonalAgentMessageAccepted(Guid Id);

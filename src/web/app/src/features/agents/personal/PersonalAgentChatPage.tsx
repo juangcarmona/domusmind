@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ChatAgentSelector } from "../../chats/agents/ChatAgentSelector";
+import { useChatAgentOptions } from "../../chats/agents/useChatAgentOptions";
 import type { ApiError } from "../../../api/request";
 import { personalAgentChatApi as api, type PersonalAgentChat } from "./personalAgentChatApi";
 import { personalAgentChatMessages } from "./personalAgentChatMessages";
@@ -15,9 +17,11 @@ export function PersonalAgentChatPage() {
 function PrivateChat({ agentId }: { agentId: string }) {
   const { i18n } = useTranslation();
   const copy = personalAgentChatMessages(i18n.resolvedLanguage);
+  const navigate = useNavigate();
   const [chat, setChat] = useState<PersonalAgentChat>();
   const [readFailed, setReadFailed] = useState(false);
   const [readVersion, setReadVersion] = useState(0);
+  const { family, personal } = useChatAgentOptions(readVersion);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<"changed" | "actionFailed">();
   const [text, setText] = useState("");
@@ -77,8 +81,12 @@ function PrivateChat({ agentId }: { agentId: string }) {
 
   return <div className="chats-page personal-agent-chat">
     <header className="chats-header">
-      <Link to="/agents/personal">{copy.directory}</Link>
+      <Link to="/chats">Chats</Link>
       <h1>{chat?.name ?? copy.title}</h1>
+      {chat && <ChatAgentSelector family={family}
+        personal={chat.canSend ? personal : personal.filter(option => option.id !== agentId)}
+        selected={{ personalId: agentId }} disabled={busy}
+        onFamilySelect={chosen => navigate(`/chats?agent=${encodeURIComponent(chosen)}`)} />}
     </header>
     {readFailed ? <p role="alert">{copy.readFailed} <button type="button" onClick={refresh}>{copy.reload}</button></p>
       : !chat ? <p role="status">{copy.loading}</p>
