@@ -53,6 +53,7 @@ internal sealed class ScriptedModel : DelegatingHandler
     public string[] Questions { get; set; } = ["Which month does the boiler service contract renew?", "Where is the guarantee for the washing machine kept?"];
     public int OwlCalls;
     public Func<JsonElement, string>? TelegramPlan { get; set; }
+    public Func<JsonElement, CancellationToken, Task<HttpResponseMessage>>? ChatScript { get; init; }
 
     public IReadOnlyList<string> SpecialistQuestions
     {
@@ -71,6 +72,9 @@ internal sealed class ScriptedModel : DelegatingHandler
             ? list.EnumerateArray().Select(t => t.GetProperty("function").GetProperty("name").GetString()).ToHashSet()
             : [];
         var messages = root.GetProperty("messages").EnumerateArray().ToList();
+
+        if (ChatScript is { } script)
+            return await script(root, cancellationToken);
 
         if (TelegramPlan is { } plan)
             return Text(root.GetProperty("model").GetString()!, plan(root));
@@ -112,13 +116,13 @@ internal sealed class ScriptedModel : DelegatingHandler
         return Text(model, text.ToString());
     }
 
-    private static HttpResponseMessage ToolCalls(string model, IEnumerable<(string Name, string Arguments)> calls)
+    internal static HttpResponseMessage ToolCalls(string model, IEnumerable<(string Name, string Arguments)> calls)
     {
         var entries = calls.Select((c, i) => new { id = $"call_{i}", type = "function", function = new { name = c.Name, arguments = c.Arguments } });
         return Answer(model, new { role = "assistant", content = (string?)null, tool_calls = entries }, "tool_calls");
     }
 
-    private static HttpResponseMessage Text(string model, string content) => Answer(model, new { role = "assistant", content }, "stop");
+    internal static HttpResponseMessage Text(string model, string content) => Answer(model, new { role = "assistant", content }, "stop");
 
     private static HttpResponseMessage Answer(string model, object message, string finish)
     {
@@ -168,7 +172,9 @@ internal sealed class CoordinationTrip : IAsyncDisposable
     public SwitchableGrants Grants { get; }
     public CapturingLoggerProvider HostLogs { get; } = new();
 
-    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool onboardHousehold = true, HttpMessageHandler? upstream = null)
+    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null,
+        Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null,
+        bool onboardHousehold = true, HttpMessageHandler? upstream = null, bool useRealGrants = false)
     {
         model ??= new ScriptedModel();
         var stub = ModelStubApp.Create([], builder =>
@@ -212,7 +218,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
             foreach (var pair in all) builder.UseSetting(pair.Key, pair.Value);
             builder.ConfigureServices(services =>
             {
-                services.Replace(ServiceDescriptor.Singleton<IAgentGrants>(grants));
+                if (!useRealGrants) services.Replace(ServiceDescriptor.Singleton<IAgentGrants>(grants));
                 services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => model));
                 configure?.Invoke(services);
             });

@@ -23,7 +23,8 @@ public sealed record WorkItemDto(
     DateTimeOffset DeadlineAt);
 
 /// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
-public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools, IReadOnlyList<string>? EvaluationTools = null);
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools, IReadOnlyList<string>? EvaluationTools = null,
+    IReadOnlyList<string>? AllowedDelegates = null);
 
 /// <summary>Names of the typed tools an agent may be given (ADR-0028). The core decides which of them a claim may use.</summary>
 public static class ToolNames

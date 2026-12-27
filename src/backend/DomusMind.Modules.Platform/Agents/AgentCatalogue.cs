@@ -10,6 +10,7 @@ namespace DomusMind.Modules.Platform.Agents;
 /// </summary>
 internal static class AgentCatalogue
 {
+    internal const string Owl = "owl";
     internal const string Elephant = "elephant";
     internal const string Squirrel = "squirrel";
 
@@ -17,7 +18,7 @@ internal static class AgentCatalogue
 
     private static readonly Entry[] Entries =
     [
-        new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver"]),
+        new(Owl, [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver", Elephant, Squirrel]),
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
         new(Squirrel, [ToolNames.ReadShopping], []),
@@ -30,7 +31,17 @@ internal static class AgentCatalogue
 
     public static Entry? Find(string name) => Entries.FirstOrDefault(e => string.Equals(e.Name, name, StringComparison.Ordinal));
 
+    private static readonly string[] AdultChatAgents = [Elephant, Squirrel];
+
+    internal static IReadOnlyList<string> AdultChatSpecialists => AdultChatAgents;
+
     internal static bool RequiresAdultChat(string? name) => name is Elephant or Squirrel;
 
-    public static IReadOnlySet<string> AllTools() => Entries.SelectMany(e => e.Tools).ToHashSet(StringComparer.Ordinal);
+    internal static bool MayDelegate(Entry source, string target, RequestGrant grant) =>
+        source.Delegates.Contains(target, StringComparer.Ordinal) &&
+        Find(target) is { } specialist && specialist.Tools.All(grant.Tools.Contains);
+
+    public static IReadOnlySet<string> ToolsForRequest(bool adultChat) => Entries
+        .Where(entry => adultChat || !RequiresAdultChat(entry.Name))
+        .SelectMany(entry => entry.Tools).ToHashSet(StringComparer.Ordinal);
 }

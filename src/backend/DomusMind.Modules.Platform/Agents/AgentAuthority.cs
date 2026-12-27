@@ -53,6 +53,8 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
 
         var improvement = AgentRequestPayload.IsSkillImprovement(item.Payload);
         var tools = RequestGrants.ToolsFor(agent, improvement).Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
+        if (!improvement && AgentCatalogue.RequiresAdultChat(agent.Name) && !agent.Tools.All(tools.Contains))
+            return AgentDerivation.Refused(AgentRefusal.Forbidden);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, subject.Generation, rootId, agent.Name, member, grant, tools));
     }
 
