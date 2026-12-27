@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../../../api/request";
-import { operatorHomesApi, type OperatorHome } from "./operatorHomesApi";
+import { operatorHomesApi, type OperatorHome, type RegistrableHome } from "./operatorHomesApi";
 import { HomeServicePreview } from "./HomeServicePreview";
 
 export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string; onChanged: () => void }) {
   const { t } = useTranslation("settings");
   const [connections, setConnections] = useState<OperatorHome[]>();
+  const [registrable, setRegistrable] = useState<RegistrableHome[]>([]);
   const [revision, setRevision] = useState(0);
   const [failure, setFailure] = useState<number>();
   const [connectionId, setConnectionId] = useState("");
@@ -22,10 +23,12 @@ export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string
 
   useEffect(() => {
     const controller = new AbortController();
-    void operatorHomesApi.list(controller.signal).then(result => {
+    void Promise.all([operatorHomesApi.list(controller.signal), operatorHomesApi.registrable(controller.signal)]).then(([homes, mappings]) => {
       if (!controller.signal.aborted) {
         setFailure(undefined);
-        setConnections(result);
+        setConnections(homes);
+        setRegistrable(mappings);
+        setConnectionId(current => mappings.some(mapping => mapping.id === current) ? current : "");
       }
     }).catch((error: ApiError) => { if (!controller.signal.aborted) setFailure(error.status ?? 500); });
     return () => controller.abort();
@@ -33,16 +36,19 @@ export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string
 
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (registering || !connectionId.trim() || !name.trim()) return;
+    if (registering || !registrable.some(mapping => mapping.id === connectionId) || !name.trim()) return;
     if (enrollment.current?.id !== connectionId) enrollment.current = { id: connectionId, home: crypto.randomUUID() };
     setRegistering(true);
     setRegisterFailed(false);
     try {
-      await operatorHomesApi.register(connectionId.trim(), enrollment.current.home, name.trim());
+      await operatorHomesApi.register(connectionId, enrollment.current.home, name.trim());
       setConnectionId("");
       setName("");
       refresh();
-    } catch { setRegisterFailed(true); }
+    } catch (error) {
+      setRegisterFailed(true);
+      if ((error as ApiError).status === 409) refresh();
+    }
     finally { setRegistering(false); }
   }
 
@@ -54,13 +60,23 @@ export function OperatorHomeSettings({ familyId, onChanged }: { familyId: string
     </div> : <>
       <details className="home-entity">
         <summary>{t("homes.operator.register")}</summary>
-        <form className="home-entity-form" onSubmit={event => { void register(event); }}>
-          <label>{t("homes.operator.connectionId")}<input value={connectionId} required
-            pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" onChange={event => setConnectionId(event.target.value)} /></label>
+        {registrable.length ? <form className="home-entity-form" onSubmit={event => { void register(event); }}>
+          <label>{t("homes.operator.connectionLabel")}<select value={connectionId} required
+            disabled={registering} onChange={event => {
+              const selected = registrable.find(mapping => mapping.id === event.target.value);
+              setConnectionId(event.target.value);
+              setName(current => current || selected?.label || "");
+            }}>
+            <option value="">{t("homes.operator.selectConnection")}</option>
+            {registrable.map((mapping, index) => <option key={mapping.id} value={mapping.id}>
+              {mapping.label && registrable.filter(candidate => candidate.label === mapping.label).length === 1
+                ? mapping.label : t("homes.operator.connectionFallback", { index: index + 1, label: mapping.label || "Home Assistant" })}
+            </option>)}
+          </select></label>
           <label>{t("homes.operator.name")}<input value={name} required maxLength={200} onChange={event => setName(event.target.value)} /></label>
           <div><button className="c-button" type="submit" disabled={registering}>{t("homes.operator.register")}</button></div>
-          {registerFailed && <p role="alert">{t("homes.operator.registrationFailed")}</p>}
-        </form>
+        </form> : <p>{t("homes.operator.noRegistrableConnections")}</p>}
+        {registerFailed && <p role="alert">{t("homes.operator.registrationFailed")}</p>}
       </details>
       {connections?.map(home => <OperatorConnection key={home.id} home={home} familyId={familyId} refresh={refresh} />)}
     </>}

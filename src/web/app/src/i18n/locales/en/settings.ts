@@ -14,7 +14,10 @@ export default {
     "operator": {
       "title": "Home Assistant connections",
       "register": "Register a connection",
-      "connectionId": "Private deployment connection ID",
+      "connectionLabel": "Configured connection",
+      "selectConnection": "Choose a connection",
+      "connectionFallback": "{{label}} (connection {{index}})",
+      "noRegistrableConnections": "No connections are ready to register. If you are adding a home, configure its connection and credential on the DomusMind server.",
       "name": "Home name",
       "registrationFailed": "Registration failed. Check that the connection exists in private deployment configuration.",
       "configured": "Configured",

@@ -32,7 +32,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   };
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const url = new URL(route.request().url()).pathname;
-    if (url === "/api/operation/homes") { await route.fulfill({ status: 403 }); return; }
+    if (url === "/api/operation/homes" || url === "/api/operation/homes/registrable") { await route.fulfill({ status: 403 }); return; }
     const method = route.request().method();
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
@@ -146,6 +146,10 @@ test("the operator discovers and verifies an entity before giving the household 
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
     const method = route.request().method();
+    if (path === root + "/registrable" && method === "GET") {
+      await route.fulfill({ json: registered ? [] : [{ id, label: "Staged connection" }] });
+      return;
+    }
     if (path === root && method === "GET") {
       await route.fulfill({ json: registered ? [connection] : [] });
       return;
@@ -218,10 +222,12 @@ test("the operator discovers and verifies an entity before giving the household 
 
   await page.goto("/settings?tab=homes");
   await page.locator("summary").filter({ hasText: "Register a connection" }).click();
-  await page.getByLabel("Private deployment connection ID").fill(id);
+  await page.getByLabel("Configured connection").selectOption({ label: "Staged connection" });
   await page.getByLabel("Home name").fill(connection.name);
   await page.getByRole("button", { name: "Register a connection" }).click();
   const operatorPanel = page.getByRole("region", { name: "Home Assistant connections" });
+  await expect(operatorPanel.getByText("No connections are ready to register.", { exact: false })).toBeVisible();
+  await expect(operatorPanel.getByLabel("Configured connection")).toHaveCount(0);
   await operatorPanel.getByText(connection.name, { exact: true }).click();
   await expect(operatorPanel.getByRole("button", { name: "Enable connection" })).toBeHidden();
   await expect(operatorPanel.getByRole("button", { name: "Discover entities" })).toBeHidden();

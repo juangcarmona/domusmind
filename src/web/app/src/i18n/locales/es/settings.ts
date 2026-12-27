@@ -14,7 +14,10 @@ export default {
     "operator": {
       "title": "Conexiones de Home Assistant",
       "register": "Registrar una conexión",
-      "connectionId": "Identificador de la conexión configurada",
+      "connectionLabel": "Conexión configurada",
+      "selectConnection": "Elige una conexión",
+      "connectionFallback": "{{label}} (conexión {{index}})",
+      "noRegistrableConnections": "No hay conexiones listas para registrar. Para añadir una casa, configura su conexión y su credencial en el servidor de DomusMind.",
       "name": "Nombre de la casa",
       "registrationFailed": "No se pudo registrar. Comprueba que la conexión esté en la configuración privada del despliegue.",
       "configured": "Configurada",
