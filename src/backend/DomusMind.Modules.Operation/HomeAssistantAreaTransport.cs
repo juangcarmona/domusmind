@@ -107,7 +107,7 @@ internal sealed partial class HomeAssistantReadTransport : IHomeAreaPreviewAdapt
         foreach (var device in devices.EnumerateArray())
         {
             var id = RegistryId(device, "id");
-            if (id is null || !deviceLinks.TryAdd(id, (RegistryId(device, "area_id"), RegistryId(device, "via_device_id"))))
+            if (id is null || !deviceLinks.TryAdd(id, (RegistryId(device, "area_id"), RegistryId(device, "parent_device_id"))))
                 throw AreasUnavailable();
         }
 

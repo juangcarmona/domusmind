@@ -18,20 +18,21 @@ public sealed class HomeAreasPreviewTests
             [{"area_id":"study","name":"Study","icon":"ignored"},{"area_id":"hall","name":"Hall"}]
             """);
         using var devices = JsonDocument.Parse("""
-            [{"id":"parent","area_id":"hall"},{"id":"child","via_device_id":"parent"},
-             {"id":"cycle-a","via_device_id":"cycle-b"},{"id":"cycle-b","via_device_id":"cycle-a"}]
+            [{"id":"parent","area_id":"hall"},{"id":"child","parent_device_id":"parent"},
+             {"id":"cycle-a","parent_device_id":"cycle-b"},{"id":"cycle-b","parent_device_id":"cycle-a"},{"id":"routed","via_device_id":"parent"}]
             """);
         using var entities = JsonDocument.Parse("""
             [{"entity_id":"sensor.explicit","area_id":"study","device_id":"parent"},
              {"entity_id":"sensor.device","device_id":"parent"},
              {"entity_id":"sensor.inherited","device_id":"child"},
              {"entity_id":"sensor.cycle","device_id":"cycle-a"},
+             {"entity_id":"sensor.routed","device_id":"routed"},
              {"entity_id":"sensor.unknown_area","area_id":"missing","device_id":"parent"},
              {"entity_id":"sensor.unlisted","area_id":"study"}]
             """);
         var candidates = new HashSet<string>
         {
-            "sensor.explicit", "sensor.device", "sensor.inherited", "sensor.cycle", "sensor.unknown_area", "sensor.absent",
+            "sensor.explicit", "sensor.device", "sensor.inherited", "sensor.cycle", "sensor.routed", "sensor.unknown_area", "sensor.absent",
         };
 
         var result = HomeAssistantReadTransport.ReadAreaAssignments(areas.RootElement, devices.RootElement, entities.RootElement, candidates);
