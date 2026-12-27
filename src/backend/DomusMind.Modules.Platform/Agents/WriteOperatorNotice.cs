@@ -51,7 +51,7 @@ internal static partial class WriteOperatorNotice
             if (notice.VersionId == Guid.Empty) errors.Add("notice.version_required");
             if (notice.Digest is null || !Digest().IsMatch(notice.Digest)) errors.Add("notice.digest_invalid");
             if (notice.Reasons is null || notice.Reasons.Count > MaxReasons || notice.Reasons.Any(r => r is null || !Reason().IsMatch(r))) errors.Add("notice.reasons_invalid");
-            if (notice.Kind == OperatorNoticeKinds.SkillUnverified && (notice.Reach != "Wide" ||
+            if (notice.Kind is OperatorNoticeKinds.SkillUnverified or OperatorNoticeKinds.SkillPostCheckUnverified && (notice.Reach != "Wide" ||
                 notice.Reasons is not [OperatorNoticeKinds.VerificationUnavailable]))
                 errors.Add("notice.unverified_metadata_invalid");
             return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
@@ -75,6 +75,10 @@ internal static partial class WriteOperatorNotice
                 command.Principal.Kind != SkillWorkKinds.Proposal)
                 return CallResult<bool>.Failed(CallStatus.Forbidden);
 
+            if (notice.Kind == OperatorNoticeKinds.SkillPostCheckUnverified &&
+                !await MatchesPostActivationCheckAsync(command.Principal, notice, cancellationToken))
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
+
             await using var transaction = autoActivated ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
             await notices.WriteAsync(notice.Kind, command.Principal.Agent, notice.VersionId, notice.Digest, notice.Reach, notice.Reasons, cancellationToken);
             if (transaction is not null)
@@ -84,6 +88,18 @@ internal static partial class WriteOperatorNotice
                 await transaction.CommitAsync(cancellationToken);
             }
             return CallResult<bool>.Ok(true);
+        }
+
+        private async Task<bool> MatchesPostActivationCheckAsync(AgentPrincipal principal, OperatorNoticeRequest notice,
+            CancellationToken cancellationToken)
+        {
+            if (principal.Kind != SkillWorkKinds.Decision ||
+                await queue.GetAsync(new WorkItemId(principal.ItemId), cancellationToken) is not { } work)
+                return false;
+
+            var input = SkillWorkPayload.Read(work.Payload);
+            return input is { Action: SkillActions.Check, ActorKind: SkillActorKinds.Product }
+                && input.VersionId == notice.VersionId && input.Digest == notice.Digest;
         }
     }
 }

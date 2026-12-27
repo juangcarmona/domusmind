@@ -148,6 +148,7 @@ export default {
       "skill_waiting": "Waiting for review",
       "skill_auto_activated": "Activated automatically",
       "skill_rolled_back": "Rolled back",
+      "skill_post_check_unverified": "Post-activation verification was unavailable. The active version was kept.",
       "skill_unverified": "Verification unavailable. The proposal was left inactive."
     },
     "reach": {

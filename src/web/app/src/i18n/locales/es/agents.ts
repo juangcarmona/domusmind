@@ -148,6 +148,7 @@ export default {
       "skill_waiting": "Pendiente de revisión",
       "skill_auto_activated": "Activada automáticamente",
       "skill_rolled_back": "Versión revertida",
+      "skill_post_check_unverified": "El verificador no estaba disponible tras la activación. Se conservó la versión activa.",
       "skill_unverified": "No se pudo verificar. La propuesta quedó inactiva."
     },
     "reach": {
