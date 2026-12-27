@@ -5,6 +5,7 @@ export type HomeEntity = {
   room: string | null;
   kind: string | null;
   classified: boolean;
+  canBatchClassify?: boolean;
   restricted: boolean;
   securityDevice: boolean;
   readable: boolean;
@@ -40,6 +41,10 @@ export const homesApi = {
   classify: (familyId: string, homeId: string, entityId: string, values: Classification, expectedRevision: number) =>
     request<void>(`${entity(familyId, homeId, entityId)}/classification`, {
       method: "PUT", body: JSON.stringify({ ...values, expectedRevision }),
+    }),
+  classifyBatch: (familyId: string, homeId: string, entityIds: string[], values: Omit<Classification, "securityDevice">, expectedRevision: number) =>
+    request<void>(`${home(familyId, homeId)}/entities/classification`, {
+      method: "PUT", body: JSON.stringify({ entityIds, ...values, expectedRevision }),
     }),
   restrict: (familyId: string, homeId: string, entityId: string, restricted: boolean, expectedRevision: number) =>
     request<void>(`${entity(familyId, homeId, entityId)}/restriction`, {

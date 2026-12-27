@@ -19,6 +19,8 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     readable: false, readableWhenOpened: true, reason: null,
     actions: [{ verb: "TurnOn", available: false, reason: "Action service unavailable" }],
   };
+  const group = ["sensor.west_one", "sensor.west_two", "sensor.east"].map(entityId =>
+    ({ ...device, entityId, canBatchClassify: true }));
   const home = { id: homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
   const otherHome = { id: otherId, name: "Second home", openedToFamily: false, entities: [], revision: 1 };
 
@@ -37,7 +39,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
-        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light] }, otherHome],
+        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light, ...group] }, otherHome],
       } });
       return;
     }
@@ -57,6 +59,12 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     } else if (url === `${path}/${homeId}/entities/${deviceId}/restriction` && method === "PUT") {
       expect(route.request().postDataJSON()).toEqual({ restricted: true, expectedRevision: revision });
       Object.assign(device, { restricted: true, readableWhenOpened: false, reason: "Restricted" });
+    } else if (url === `${path}/${homeId}/entities/classification` && method === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({
+        entityIds: ["sensor.west_one", "sensor.west_two"], room: "West room", kind: "temperature", expectedRevision: revision,
+      });
+      for (const entity of group.filter(entry => entry.entityId.includes("west")))
+        Object.assign(entity, { room: "West room", kind: "temperature", classified: true, canBatchClassify: false, reason: null });
     } else if (url === `${path}/${homeId}/close` && method === "POST") {
       home.openedToFamily = false;
     } else {
@@ -100,6 +108,15 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await sensor.getByRole("button", { name: "Restrict", exact: true }).click();
   await sensor.getByRole("button", { name: "Confirm restriction" }).click();
   await expect(main.getByText("Restricted", { exact: true })).toBeVisible();
+
+  await main.getByText("Classify multiple devices", { exact: true }).click();
+  const batch = main.locator("details").filter({ hasText: "Classify multiple devices" });
+  await batch.getByLabel("Filter by entity ID").fill("west");
+  await batch.getByRole("button", { name: "Select matching devices" }).click();
+  await batch.getByLabel("Room", { exact: true }).fill("West room");
+  await batch.getByLabel("Type", { exact: true }).fill("temperature");
+  await batch.getByRole("button", { name: "Classify 2 devices" }).click();
+  await expect(batch.getByRole("button", { name: "Clear selection" })).toBeDisabled();
 
   disclosureRevision = "updated-camera-disclosure";
   home.disclosureCurrent = false;

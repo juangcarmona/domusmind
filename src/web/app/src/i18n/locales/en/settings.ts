@@ -1,5 +1,17 @@
 export default {
   "homes": {
+    "batch": {
+      "title": "Classify multiple devices",
+      "filter": "Filter by entity ID",
+      "selectMatches": "Select matching devices",
+      "clearSelection": "Clear selection",
+      "matchCount_one": "{{count}} matching device",
+      "matchCount_other": "{{count}} matching devices",
+      "noMatches": "No devices match this filter.",
+      "limit": "Select up to {{count}} devices at once.",
+      "save_one": "Classify {{count}} device",
+      "save_other": "Classify {{count}} devices",
+    },
     "deviceActions": "Device actions",
     "adultChats": "Adults in Chats, with confirmation",
     "requiresConfirmation": "Available with confirmation",

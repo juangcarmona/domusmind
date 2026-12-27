@@ -88,6 +88,7 @@ public static class OperationModule
         services.AddScoped<IQueryHandler<ReadHomeCamera.List, IReadOnlyList<ReadHomeCamera.CameraModel>>, ReadHomeCamera.Handler>();
         services.AddScoped<IQueryHandler<ReadHomeCamera.Snapshot, HomeCameraImage>, ReadHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
+        services.AddScoped<ICommandHandler<ClassifyHomeEntities.Command, Done>, ClassifyHomeEntities.Handler>();
         services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
@@ -210,6 +211,7 @@ public static class OperationModule
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
         ClassifyHomeEntity.MapEndpoint(homes);
+        ClassifyHomeEntities.MapEndpoint(homes);
         RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
         OfferHomeAction.MapAgentEndpoint(routes);

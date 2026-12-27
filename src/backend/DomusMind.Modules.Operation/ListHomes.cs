@@ -26,7 +26,7 @@ internal static class ListHomes
 
     internal sealed record DisclosureModel(string Revision, IReadOnlyList<string> Statements);
 
-    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason, bool Snapshot, bool SnapshotWhenOpened, IReadOnlyList<ActionModel> Actions);
+    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason, bool Snapshot, bool SnapshotWhenOpened, IReadOnlyList<ActionModel> Actions, bool CanBatchClassify);
 
     internal sealed record ActionModel(string Verb, bool Available, string? Reason);
 
@@ -68,7 +68,7 @@ internal static class ListHomes
                 var ready = reason is null && cameraReady;
                 return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
                     entity.IsSecurity, false, false, reason ?? (!cameraReady ? "Camera operation unavailable" : !cameraConsent ? "Camera opening consent required" : null),
-                    ready && cameraConsent, ready, []);
+                    ready && cameraConsent, ready, [], entity.CanBatchClassify);
             }
 
             if (reason is null && !reading.SupportsEntity(entity.EntityId))
@@ -79,7 +79,7 @@ internal static class ListHomes
             var readableWhenOpened = reason is null;
             return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
                 entity.IsSecurity, opened && readableWhenOpened, readableWhenOpened, reason, false, false,
-                ActionCoverage(connection, entity, reason, opened, proposalsOpen));
+                ActionCoverage(connection, entity, reason, opened, proposalsOpen), entity.CanBatchClassify);
         }
 
         private ActionModel[] ActionCoverage(HomeAssistantConnection connection, HomeAssistantEntity entity,
