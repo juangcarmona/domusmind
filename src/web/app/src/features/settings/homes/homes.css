@@ -55,3 +55,13 @@
 
 .home-capabilities { padding-inline-start: 1.125rem; color: var(--lh-text-muted, var(--color-text-muted)); }
 .home-capabilities li + li { margin-block-start: .25rem; }
+
+.home-setup {
+  display: grid;
+  justify-items: start;
+  gap: .75rem;
+  margin-block: .5rem 1rem;
+}
+
+.home-setup p, .home-setup .homes-actions { margin: 0; }
+.home-setup label { width: 100%; min-width: 0; }
