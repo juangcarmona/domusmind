@@ -10,6 +10,7 @@ using DomusMind.Modules.Platform.Requests;
 using DomusMind.Modules.Platform.Triggers;
 using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,22 @@ namespace DomusMind.Modules.Platform;
 /// <summary>Composition entry point of the Platform module (ADR-0023): the only public entry point of the implementation assembly.</summary>
 public static class PlatformModule
 {
+    public static async Task<IResult> ListPersonalAgentDraftsAsync(IQueryDispatcher queries, CancellationToken ct) =>
+        (await queries.Dispatch(new PersonalAgentDrafts.List(), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> CreatePersonalAgentDraftAsync(ICommandDispatcher commands,
+        SavePersonalAgentDraft input, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Create(input), ct))
+            .ToHttp(value => Results.Json(value, statusCode: StatusCodes.Status201Created));
+
+    public static async Task<IResult> ChangePersonalAgentDraftAsync(ICommandDispatcher commands,
+        Guid id, SavePersonalAgentDraft input, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Change(id, input), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> RemovePersonalAgentDraftAsync(ICommandDispatcher commands,
+        Guid id, Guid revision, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Remove(id, revision), ct)).ToHttp(_ => Results.NoContent());
+
     /// <summary>Registers the DbContext (schema "platform"), the queue, the LISTEN connection and the reaper.</summary>
     public static IServiceCollection AddPlatformModule(this IServiceCollection services, IConfiguration configuration)
     {
