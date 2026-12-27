@@ -124,6 +124,7 @@ async function checkPersonalPicker(page: Page, width: number) {
   await selector.selectOption({ label: "Sketchbook" });
   await expect(page).toHaveURL(new RegExp(`/chats/personal/${userId}$`));
   await expect(selector).toHaveValue(`personal:${userId}`);
+  await expect(page.locator(".chat-agent-select img")).toHaveAttribute("src", /squirrel/i);
   await page.getByRole("textbox", { name: "Message your agent" }).fill("What should I draw today?");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Draw three leaves.")).toBeVisible();

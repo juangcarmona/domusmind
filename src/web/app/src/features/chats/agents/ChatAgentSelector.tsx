@@ -1,11 +1,12 @@
 import { useId } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { AgentPortrait } from "../../agents/AgentPortrait";
 import type { FamilyAgent } from "../../agents/agentsApi";
 import { personalAgentDraftMessages } from "../../agents/personal/personalAgentDraftMessages";
 import type { PersonalAgentChatOption } from "../../agents/personal/personalAgentChatApi";
 
-type Selection = { familyId: string } | { personalId: string };
+type Selection = { familyId: string } | { personalId: string; portrait?: string | null };
 
 type Props = {
   family?: FamilyAgent[];
@@ -22,12 +23,16 @@ export function ChatAgentSelector({ family = [], personal, selected, disabled, o
   const navigate = useNavigate();
   const id = useId();
   if (!family.length && !personal.length) return null;
-  const value = "familyId" in selected
-    ? family.find(agent => agent.id === selected.familyId)?.id ?? ""
-    : personal.some(agent => agent.id === selected.personalId) ? personalValue(selected.personalId) : "";
+  const selectedFamily = "familyId" in selected ? family.find(agent => agent.id === selected.familyId) : undefined;
+  const selectedPersonal = "personalId" in selected ? personal.find(agent => agent.id === selected.personalId) : undefined;
+  const value = selectedFamily?.id ?? (selectedPersonal ? personalValue(selectedPersonal.id) : "");
+  const portrait = selectedFamily?.id ?? ("portrait" in selected ? selected.portrait : undefined);
+  const agentName = selectedFamily
+    ? t(`catalog.${selectedFamily.id}.name`, { defaultValue: selectedFamily.id }) : selectedPersonal?.name;
 
   return <div className="chat-agent-select">
     <label className="u-visually-hidden" htmlFor={id}>{t("selectAgentLabel")}</label>
+    {agentName && <AgentPortrait name={agentName} portrait={portrait} />}
     <select id={id} value={value}
       disabled={disabled || (!personal.length && family.every(agent => agent.enabled === false))}
       onChange={event => {

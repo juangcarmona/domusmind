@@ -89,7 +89,7 @@ function PrivateChat({ agentId }: { agentId: string }) {
       </div>
       {chat && <ChatAgentSelector family={family}
         personal={chat.canSend ? personal : personal.filter(option => option.id !== agentId)}
-        selected={{ personalId: agentId }} disabled={busy}
+        selected={{ personalId: agentId, portrait: chat.portrait }} disabled={busy}
         onFamilySelect={chosen => navigate(`/chats?agent=${encodeURIComponent(chosen)}`)} />}
     </header>
     {readFailed ? <p role="alert">{copy.readFailed} <button type="button" onClick={refresh}>{copy.reload}</button></p>
