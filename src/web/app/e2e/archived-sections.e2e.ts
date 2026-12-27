@@ -189,6 +189,11 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     await expect(page.getByText("Delegated to Beaver")).toBeInViewport();
     await expect(page.getByRole("button", { name: "Send", exact: true })).toBeInViewport();
     await expect(composer).toHaveCSS("border-top-left-radius", "0px");
+    const recipient = composer.getByRole("combobox", { name: "Agent", exact: true });
+    const [currentPortrait, recipientControl] = await Promise.all([
+      composer.locator(".chat-agent-select .agent-portrait").boundingBox(), recipient.boundingBox(),
+    ]);
+    expect(recipientControl!.x - (currentPortrait!.x + currentPortrait!.width)).toBeLessThanOrEqual(12);
     const send = page.getByRole("button", { name: "Send", exact: true });
     const notices = page.getByRole("button", { name: "Notices", exact: true });
     for (const control of [send, notices]) {

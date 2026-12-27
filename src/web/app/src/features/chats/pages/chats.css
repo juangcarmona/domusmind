@@ -185,8 +185,10 @@
 .chats-page .chats-compose .chat-agent-select {
   grid-column: 1;
   grid-row: 2;
-  margin: 0;
   align-self: center;
+  justify-content: flex-start;
+  min-width: 0;
+  margin: 0;
 }
 
 .chat-agent-select {
