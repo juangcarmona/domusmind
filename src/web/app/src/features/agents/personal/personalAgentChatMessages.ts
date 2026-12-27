@@ -1,6 +1,5 @@
 const messages = {
   en: {
-    directory: "Agents",
     title: "Private chat",
     loading: "Loading chat…",
     reload: "Reload",
@@ -22,7 +21,6 @@ const messages = {
     status: { queued: "Queued", claimed: "Working", completed: "Answered", failed: "Failed", expired: "Timed out", cancelled: "Cancelled" },
   },
   es: {
-    directory: "Agentes",
     title: "Chat privado",
     loading: "Cargando chat…",
     reload: "Volver a cargar",

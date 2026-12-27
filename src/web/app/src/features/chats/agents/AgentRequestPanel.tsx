@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { listFamilyAgents, type FamilyAgent } from "../../agents/agentsApi";
+import { ChatAgentSelector } from "./ChatAgentSelector";
+import { useChatAgentOptions } from "./useChatAgentOptions";
 import { HomeActionOffers } from "../homes/HomeActionOffers";
 import { ChatTurn } from "./ChatTurn";
 import { agentPortraits } from "../../agents/agentPortraits";
@@ -18,8 +19,7 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
   const id = params.get("conversation") || undefined;
   const conversation = useAgentConversation(id);
   const preferred = params.get("agent") ?? conversation.current?.turns.at(-1)?.request.agent ?? "owl";
-  const [agents, setAgents] = useState<FamilyAgent[]>();
-  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
+  const { family: agents, familyUnavailable: catalogUnavailable, personal } = useChatAgentOptions();
   const availableAgents = agents?.filter(agent => agent.enabled !== false);
   const agentId = availableAgents?.find(agent => agent.id === preferred)?.id ?? availableAgents?.[0]?.id ?? preferred;
   const agentName = (agent: string) => t(`catalog.${agent}.name`, { defaultValue: agent });
@@ -37,14 +37,6 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
   const lastRequest = conversation.current?.turns.at(-1)?.request.id;
 
   useEffect(() => { activeLocation.current = id; }, [id]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void listFamilyAgents(controller.signal).then(result => {
-      if (!controller.signal.aborted) setAgents(result);
-    }).catch(() => { if (!controller.signal.aborted) setCatalogUnavailable(true); });
-    return () => controller.abort();
-  }, []);
 
   useEffect(() => {
     const stream = messages.current;
@@ -138,15 +130,10 @@ export function AgentRequestPanel({ child = false }: { child?: boolean }) {
       <label className="u-visually-hidden" htmlFor="agent-request-question">{t("question")}</label>
       <textarea id="agent-request-question" value={question} onChange={event => setQuestion(event.target.value)}
         placeholder={t("messageAgent", { agent: agentName(agentId) })} maxLength={QuestionLimit} rows={1} required />
-      {agents && agents.length > 0 && <div className="chat-agent-select">
-        <label className="u-visually-hidden" htmlFor="chat-agent">{t("selectAgentLabel")}</label>
-        <select id="chat-agent" value={agentId} disabled={sending || !!conversation.liveId || !availableAgents?.length} onChange={event => {
-          const chosen = event.currentTarget.value;
+      <ChatAgentSelector family={agents} personal={personal} selected={{ familyId: agentId }}
+        disabled={sending || !!conversation.liveId} onFamilySelect={chosen => {
           setParams(current => { const next = new URLSearchParams(current); next.set("agent", chosen); return next; }, { replace: true });
-        }}>
-          {agents.map(agent => <option key={agent.id} value={agent.id} disabled={agent.enabled === false}>{agentName(agent.id)}</option>)}
-        </select>
-      </div>}
+        }} />
       {(catalogUnavailable || availableAgents?.length === 0) && <span className="chat-composer-status" role="status">
         {t(catalogUnavailable ? "directoryFailed" : "agentUnavailable")}
       </span>}

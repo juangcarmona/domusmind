@@ -1,5 +1,7 @@
 import { request } from "../../../api/request";
 
+export type PersonalAgentChatOption = { id: string; name: string };
+
 export type PersonalAgentChat = {
   agentId: string;
   revision: string;
@@ -21,6 +23,7 @@ export type PersonalAgentChat = {
 const route = (id: string) => `/api/agents/personal/${encodeURIComponent(id)}`;
 
 export const personalAgentChatApi = {
+  listOptions: (signal: AbortSignal) => request<PersonalAgentChatOption[]>("/api/agents/personal/chat-options", { signal }),
   read: (id: string, signal?: AbortSignal) => request<PersonalAgentChat>(`${route(id)}/chat`, { signal }),
   confirm: (id: string, revision: string) => request<void>(`${route(id)}/confirmation`, {
     method: "POST",

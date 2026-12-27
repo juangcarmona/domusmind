@@ -73,12 +73,16 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             response.StatusCode.Should().Be(expected, await response.Content.ReadAsStringAsync());
         }
 
+        (await ChatOptionsAsync(host, owner)).Should().BeEmpty();
         await ExpectAsync(HttpMethod.Get, "chat", other, HttpStatusCode.NotFound);
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Conflict, message);
         await ExpectAsync(HttpMethod.Post, "confirmation", owner, HttpStatusCode.BadRequest, new ConfirmPersonalAgent(draft.Revision, false));
         await ExpectAsync(HttpMethod.Post, "confirmation", other, HttpStatusCode.NotFound, new ConfirmPersonalAgent(draft.Revision, true));
         await ExpectAsync(HttpMethod.Post, "confirmation", owner, HttpStatusCode.Conflict, new ConfirmPersonalAgent(Guid.NewGuid(), true));
         await ExpectAsync(HttpMethod.Post, "confirmation", owner, HttpStatusCode.NoContent, new ConfirmPersonalAgent(draft.Revision, true));
+        (await ChatOptionsAsync(host, owner)).Should().ContainSingle()
+            .Which.Should().Be(new PersonalAgentChatOption(draft.Id, draft.Name));
+        (await ChatOptionsAsync(host, other)).Should().BeEmpty();
         await ExpectAsync(HttpMethod.Post, "chat", other, HttpStatusCode.NotFound, message);
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Conflict, message with { Revision = Guid.NewGuid() });
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Accepted, message);
@@ -94,6 +98,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         await ExpectAsync(HttpMethod.Put, "availability", other, HttpStatusCode.NotFound, visibility);
         await ExpectAsync(HttpMethod.Put, "availability", owner, HttpStatusCode.NoContent, visibility);
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.Conflict, message with { RequestId = Guid.NewGuid() });
+        (await ChatOptionsAsync(host, owner)).Should().BeEmpty();
         using var paused = await SendAsync(host, HttpMethod.Get, $"{path}/chat", owner);
         var pausedView = (await paused.Content.ReadFromJsonAsync<PersonalAgentChatView>())!;
         pausedView.State.Should().Be("paused");
@@ -102,6 +107,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
 
         using var removed = await SendAsync(host, HttpMethod.Delete, $"{Route}/{draft.Id}?revision={draft.Revision}", owner);
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ChatOptionsAsync(host, owner)).Should().BeEmpty();
         await ExpectAsync(HttpMethod.Get, "chat", owner, HttpStatusCode.NotFound);
         await ExpectAsync(HttpMethod.Post, "chat", owner, HttpStatusCode.NotFound, message);
     }
@@ -161,6 +167,8 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         using var activated = await SendAsync(host, HttpMethod.Post, $"{route}/confirmation", AgentApiHost.Carol,
             new ConfirmPersonalAgent(child.Revision, true));
         activated.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await ChatOptionsAsync(host, AgentApiHost.Carol)).Should().ContainSingle().Which.Id.Should().Be(child.Id);
+        (await ChatOptionsAsync(host, AgentApiHost.Alice)).Should().BeEmpty();
         var childQuestion = new NewPersonalAgentMessage("Help with my timetable", Guid.NewGuid(), child.Revision);
         using var sent = await SendAsync(host, HttpMethod.Post, $"{route}/chat", AgentApiHost.Carol, childQuestion);
         sent.StatusCode.Should().Be(HttpStatusCode.Accepted);
@@ -178,6 +186,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         using var managerDelete = await SendAsync(host, HttpMethod.Delete, $"{Route}/{child.Id}?revision={child.Revision}", AgentApiHost.Alice);
         managerDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
         roster.CarolRole = "Adult";
+        (await ChatOptionsAsync(host, AgentApiHost.Carol)).Should().BeEmpty();
         using var formerAudience = await SendAsync(host, HttpMethod.Get, $"{route}/chat", AgentApiHost.Alice);
         formerAudience.StatusCode.Should().Be(HttpStatusCode.NotFound);
         using var formerChild = await SendAsync(host, HttpMethod.Get, $"{route}/chat", AgentApiHost.Carol);
@@ -471,6 +480,14 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             new SavePersonalAgentDraft("Helper", "Organize private notes", null, acknowledge));
         response.StatusCode.Should().Be(HttpStatusCode.Created);
         return (await response.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+    }
+
+    private static async Task<PersonalAgentChatOption[]> ChatOptionsAsync(AgentApiHost host, Guid actor)
+    {
+        using var response = await SendAsync(host, HttpMethod.Get, "/api/agents/personal/chat-options", actor);
+        response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        return (await response.Content.ReadFromJsonAsync<PersonalAgentChatOption[]>())!;
     }
 
     private static async Task<PersonalAgentDraftList> ListAsync(AgentApiHost host, Guid actor)

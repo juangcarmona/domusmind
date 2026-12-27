@@ -39,6 +39,9 @@ public static class PlatformModule
         Guid id, Guid revision, CancellationToken ct) =>
         (await commands.Dispatch(new PersonalAgentDrafts.Remove(id, revision), ct)).ToHttp(_ => Results.NoContent());
 
+    public static async Task<IResult> ListPersonalAgentChatOptionsAsync(IQueryDispatcher queries, CancellationToken ct) =>
+        (await queries.Dispatch(new PersonalAgentChats.ListOptions(), ct)).ToHttp(Results.Ok);
+
     public static async Task<IResult> ReadPersonalAgentChatAsync(IQueryDispatcher queries, Guid id, CancellationToken ct) =>
         (await queries.Dispatch(new PersonalAgentChats.Read(id), ct)).ToHttp(Results.Ok);
 

@@ -17,11 +17,13 @@ internal static class PersonalAgentChats
 {
     internal static void AddHandlers(IServiceCollection services)
     {
+        services.AddScoped<IQueryHandler<ListOptions, CallResult<IReadOnlyList<PersonalAgentChatOption>>>, Handler>();
         services.AddScoped<IQueryHandler<Read, CallResult<PersonalAgentChatView>>, Handler>();
         services.AddScoped<ICommandHandler<Confirm, CallResult<bool>>, Handler>();
         services.AddScoped<ICommandHandler<Send, CallResult<PersonalAgentMessageAccepted>>, Handler>();
     }
 
+    internal sealed record ListOptions : IQuery<CallResult<IReadOnlyList<PersonalAgentChatOption>>>;
     internal sealed record Read(Guid Id) : IQuery<CallResult<PersonalAgentChatView>>;
     internal sealed record Confirm(Guid Id, ConfirmPersonalAgent Body) : ICommand<CallResult<bool>>;
     internal sealed record Send(Guid Id, NewPersonalAgentMessage Body) : ICommand<CallResult<PersonalAgentMessageAccepted>>;
@@ -29,10 +31,31 @@ internal static class PersonalAgentChats
 
     private sealed class Handler(PlatformDbContext db, WorkQueue queue, ICurrentUser user, IUserFamilyAccessReader access,
         IHouseholdReader members, PersonalAgentRetirement retirement, TimeProvider clock, IOptions<WorkQueueOptions> options)
-        : IQueryHandler<Read, CallResult<PersonalAgentChatView>>,
+        : IQueryHandler<ListOptions, CallResult<IReadOnlyList<PersonalAgentChatOption>>>,
+          IQueryHandler<Read, CallResult<PersonalAgentChatView>>,
           ICommandHandler<Confirm, CallResult<bool>>,
           ICommandHandler<Send, CallResult<PersonalAgentMessageAccepted>>
     {
+        public async Task<CallResult<IReadOnlyList<PersonalAgentChatOption>>> Handle(ListOptions query, CancellationToken ct)
+        {
+            if (await CurrentAsync(ct) is not { } caller) return Refused<IReadOnlyList<PersonalAgentChatOption>>();
+            var owned = await db.PersonalAgentDrafts.AsNoTracking().Where(draft =>
+                    draft.HouseholdId == caller.Household && draft.OwnerAccountId == caller.Account &&
+                    draft.MemberId == caller.Member.Id && !draft.Paused && draft.ActiveRevision == draft.Revision)
+                .OrderBy(draft => draft.Name).ThenBy(draft => draft.Id).ToListAsync(ct);
+            var options = new List<PersonalAgentChatOption>();
+            foreach (var draft in owned)
+            {
+                if (await RetirementStatusAsync(draft.Id, ct) == CallStatus.Ok &&
+                    await AuthorizedExecutionAsync(draft, ct) is not null)
+                    options.Add(new(draft.Id, draft.Name));
+            }
+
+            return await CurrentAsync(ct) != caller
+                ? CallResult<IReadOnlyList<PersonalAgentChatOption>>.Failed(CallStatus.Forbidden)
+                : CallResult<IReadOnlyList<PersonalAgentChatOption>>.Ok(options);
+        }
+
         public async Task<CallResult<PersonalAgentChatView>> Handle(Read query, CancellationToken ct)
         {
             if (await CurrentAsync(ct) is not { } caller) return Refused<PersonalAgentChatView>();

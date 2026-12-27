@@ -3,6 +3,17 @@
   justify-content: flex-start;
 }
 
+.personal-agent-chat .chats-header h1 {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-agent-chat .chat-agent-select {
+  margin-inline-start: auto;
+  min-inline-size: 0;
+  max-inline-size: min(44vw, 14rem);
+}
+
 .personal-agent-chat-info {
   display: grid;
   gap: .75rem;
