@@ -9,7 +9,6 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Messaging;
 using DomusMind.Modules.Calendar;
-using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Platform;
@@ -139,7 +138,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
             .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
         builder.Services.AddAuthorization();
         builder.Services.AddCalendarPersistence(builder.Configuration);
-        builder.Services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
+        builder.Services.AddCalendarPlanReader();
         builder.Services.AddPlatformModule(builder.Configuration);
         if (gateway) builder.Services.AddModelGatewayModule(builder.Configuration);
         configureServices?.Invoke(builder.Services);

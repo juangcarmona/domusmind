@@ -45,7 +45,7 @@ public static class CalendarModule
         services.AddScoped<IQueryHandler<SuggestEventParticipants.Query, SuggestEventParticipantsResponse>, SuggestEventParticipants.Handler>();
         services.AddScoped<ICommandHandler<SyncExternalCalendarConnection.Command, SyncExternalCalendarConnectionResponse>, SyncExternalCalendarConnection.Handler>();
         services.AddScoped<ICommandHandler<SyncMemberExternalCalendarConnections.Command, SyncMemberExternalCalendarConnectionsResponse>, SyncMemberExternalCalendarConnections.Handler>();
-        services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
+        services.AddCalendarPlanReader();
         services.AddScoped<ICalendarExternalEntryReader, CalendarExternalEntryReader>();
         services.AddScoped<ICalendarWriter, CalendarWriter>();
         services.AddScoped<ICalendarQueries, CalendarQueries>();
@@ -105,6 +105,10 @@ public static class CalendarModule
         SyncMemberExternalCalendarConnections.MapEndpoint(routes);
         return routes;
     }
+
+    /// <summary>Registers the projection reader without Calendar handlers or background jobs.</summary>
+    public static IServiceCollection AddCalendarPlanReader(this IServiceCollection services) =>
+        services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
 
     public static IServiceCollection AddCalendarPersistence(this IServiceCollection services, IConfiguration configuration)
     {
