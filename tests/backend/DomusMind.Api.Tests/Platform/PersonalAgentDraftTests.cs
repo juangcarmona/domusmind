@@ -3,7 +3,9 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
@@ -13,6 +15,30 @@ namespace DomusMind.Api.Tests.Platform;
 public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     private const string Route = "/api/agents/personal-drafts";
+
+    [Fact]
+    public async Task Browser_mutation_requires_the_same_origin_antiforgery_token()
+    {
+        await using var host = await StartAsync(new Roster(), bff: true);
+        var origin = host.Client.BaseAddress!.GetLeftPart(UriPartial.Authority);
+        var draft = new SavePersonalAgentDraft("Helper", "Private notes", null);
+        using var rejected = host.AsMember(HttpMethod.Post, Route, AgentApiHost.Brian, draft);
+        rejected.Headers.Add("Origin", origin);
+        using var rejection = await host.Client.SendAsync(rejected);
+        rejection.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await rejection.Content.ReadAsStringAsync()).Should().Contain("csrf_rejected");
+        (await ListAsync(host, AgentApiHost.Brian)).Drafts.Should().BeEmpty();
+
+        using var tokenRequest = host.AsMember(HttpMethod.Get, "/_test/csrf", AgentApiHost.Brian);
+        using var token = await host.Client.SendAsync(tokenRequest);
+        token.EnsureSuccessStatusCode();
+        using var accepted = host.AsMember(HttpMethod.Post, Route, AgentApiHost.Brian, draft);
+        accepted.Headers.Add("Origin", origin);
+        accepted.Headers.Add("X-CSRF-TOKEN", await token.Content.ReadAsStringAsync());
+        accepted.Headers.Add("Cookie", token.Headers.GetValues("Set-Cookie").Single().Split(';', 2)[0]);
+        using var response = await host.Client.SendAsync(accepted);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+    }
 
     [Fact]
     public async Task Owner_edits_and_removes_a_private_draft_and_it_is_never_an_executable_agent()
@@ -72,14 +98,19 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         (await ListAsync(host, AgentApiHost.Carol)).Drafts.Should().HaveCount(2);
     }
 
-    private Task<AgentApiHost> StartAsync(Roster roster) => AgentApiHost.StartAsync(database, configureServices: services =>
+    private Task<AgentApiHost> StartAsync(Roster roster, bool bff = false) => AgentApiHost.StartAsync(database,
+        settings: new() { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
     {
         services.AddSingleton<IUserFamilyAccessReader>(roster);
         services.AddSingleton<IHouseholdReader>(roster);
-        services.AddControllers().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
+        services.AddControllersWithViews().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
+        services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
     }, configureApp: app =>
     {
         app.MapControllers();
+        if (bff)
+            app.MapGet("/_test/csrf", (HttpContext http, IAntiforgery antiforgery) =>
+                Results.Text(antiforgery.GetAndStoreTokens(http).RequestToken!));
         return Task.CompletedTask;
     });
 

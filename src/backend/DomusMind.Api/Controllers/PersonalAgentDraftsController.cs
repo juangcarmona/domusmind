@@ -1,3 +1,4 @@
+using DomusMind.Api.Auth;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Contracts;
@@ -8,6 +9,7 @@ namespace DomusMind.Api.Controllers;
 
 [ApiController]
 [Authorize]
+[ValidateBffAntiForgeryToken]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/agents/personal-drafts")]
 public sealed class PersonalAgentDraftsController(IQueryDispatcher queries, ICommandDispatcher commands) : ControllerBase
