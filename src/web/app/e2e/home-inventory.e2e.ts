@@ -52,8 +52,8 @@ test("a home has its own searchable inventory and wine quantity", async ({ page 
   });
 
   await page.goto("/homes");
-  await expect(page.getByRole("link", { name: "Open Main home" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open Other home" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Main home", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Other home", exact: true })).toBeVisible();
   await page.setViewportSize({ width: 393, height: 852 });
   await page.getByRole("link", { name: "Main home inventory" }).click();
   await expect(page.getByRole("heading", { name: "Main home inventory" })).toBeVisible();

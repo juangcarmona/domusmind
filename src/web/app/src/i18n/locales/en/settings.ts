@@ -2,8 +2,8 @@ export default {
   familyIcon: {"label": "Family icon", "hint": "Choose a PNG, JPEG or WebP up to 8 MB. It will appear in the header and browser tab.", "reset": "Use initials", "invalid": "Could not read the image. Try another file."},
   "homes": {
     "directory": {
-      "openHome": "Open home",
-      "openNamed": "Open {{home}}",
+      "locationCount_one": "{{count}} location",
+      "locationCount_other": "{{count}} locations",
       "inventory": "Inventory",
       "inventoryNamed": "{{home}} inventory",
       "roomCount_one": "{{count}} room",

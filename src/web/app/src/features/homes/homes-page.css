@@ -45,12 +45,26 @@
   min-inline-size: 0;
 }
 .homes-page .home-card h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
-.home-card h2 a { color: var(--text); text-decoration: none; }
+.home-card h2 a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--row-height-compact);
+  color: var(--text);
+  text-decoration: none;
+}
+.home-card h2 a:hover { color: var(--primary); }
+.home-card h2 a span { color: var(--primary); flex: none; }
 .home-card p { color: var(--muted); margin: var(--space-1) 0 var(--space-2); }
 .home-card-links {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2) var(--space-4);
   border-block-start: 1px solid var(--border);
 }
 .home-card-links a { display: inline-flex; gap: var(--space-1); align-items: center; min-block-size: var(--row-height-compact); }
+
+.home-card-links > span { color: var(--muted); font-size: .875rem; }
