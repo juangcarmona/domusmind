@@ -21,6 +21,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     readable: false, readableWhenOpened: true, reason: null,
     actions: [{ verb: "TurnOn", available: false, reason: "Action service unavailable" }],
   };
+  const excluded = { ...device, entityId: "sensor.other_source", restricted: true };
   const group = ["sensor.west_one", "sensor.west_two", "sensor.east"].map(entityId =>
     ({ ...device, entityId, canBatchClassify: true }));
   const home = { id: homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
@@ -51,7 +52,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
-        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light, ...group] }, otherHome],
+        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light, ...group, excluded] }, otherHome],
       } });
       return;
     }
@@ -108,11 +109,16 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(main.getByRole("list", { name: "Device actions" })).toContainText("Action service awaits verification");
   await main.getByText("light.study", { exact: true }).click();
 
-  const inventory = main.locator("details.home-unassigned");
+  const inventory = main.locator("details.home-unassigned").filter({ has: page.getByText(/^Connection inventory · /) });
+  const restrictedInventory = main.locator("details.home-unassigned").filter({ has: page.getByText("Restricted discoveries · 1", { exact: true }) });
   const sensor = main.locator("details.home-entity").filter({ hasText: deviceId });
   await expect(sensor.getByText(deviceId, { exact: true })).toBeHidden();
   await inventory.getByText("Connection inventory · 4 without a room", { exact: true }).click();
   await expect(inventory.getByText(deviceId, { exact: true })).toBeVisible();
+  await expect(inventory.getByText(excluded.entityId, { exact: true })).toHaveCount(0);
+  await expect(restrictedInventory.getByText(excluded.entityId, { exact: true })).toBeHidden();
+  await restrictedInventory.getByText("Restricted discoveries · 1", { exact: true }).click();
+  await expect(restrictedInventory.getByText(excluded.entityId, { exact: true })).toBeVisible();
   async function classify() {
     await sensor.getByText(deviceId, { exact: true }).click();
     await sensor.getByLabel("Room", { exact: true }).fill("Study");
@@ -128,7 +134,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await sensor.getByText(deviceId, { exact: true }).click();
   await sensor.getByRole("button", { name: "Restrict", exact: true }).click();
   await sensor.getByRole("button", { name: "Confirm restriction" }).click();
-  await expect(main.getByText("Restricted", { exact: true })).toBeVisible();
+  await expect(sensor.getByText("Restricted", { exact: true })).toBeVisible();
 
   await main.getByText("Classify multiple devices", { exact: true }).click();
   const batch = main.locator("details").filter({ hasText: "Classify multiple devices" });

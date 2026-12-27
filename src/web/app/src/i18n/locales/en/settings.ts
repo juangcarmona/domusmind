@@ -136,6 +136,7 @@ export default {
     "noLocatedDevices": "No devices have an assigned room yet.",
     "connectionInventory": "Connection inventory · {{count}} without a room",
     "connectionInventoryDescription": "Home Assistant reports these entities. They can come from devices located in other homes.",
+    "excludedConnectionInventory": "Restricted discoveries · {{count}}",
     "restricted": "Restricted",
     "unclassified": "Needs classification",
     "readable": "Readable",

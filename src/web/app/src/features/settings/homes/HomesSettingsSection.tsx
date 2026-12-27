@@ -80,7 +80,8 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
   }
 
   const located = home.entities.filter(entity => entity.room);
-  const unassigned = home.entities.filter(entity => !entity.room);
+  const unassigned = home.entities.filter(entity => !entity.room && !entity.restricted);
+  const excluded = home.entities.filter(entity => !entity.room && entity.restricted);
   const renderEntity = (entity: HomeSettingsCardProps["home"]["entities"][number]) => (
     <HomeEntitySettings key={`${entity.entityId}:${home.revision}`} familyId={familyId} homeId={home.id}
       entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change} />
@@ -124,6 +125,10 @@ function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsC
         <summary>{t("homes.connectionInventory", { count: unassigned.length })}</summary>
         <p>{t("homes.connectionInventoryDescription")}</p>
         {unassigned.map(renderEntity)}
+      </details>}
+      {excluded.length > 0 && <details className="home-unassigned">
+        <summary>{t("homes.excludedConnectionInventory", { count: excluded.length })}</summary>
+        {excluded.map(renderEntity)}
       </details>}
     </section>
   </article>;

@@ -136,6 +136,7 @@ export default {
     "noLocatedDevices": "Todavía no hay dispositivos con habitación asignada.",
     "connectionInventory": "Inventario de la conexión · {{count}} sin habitación",
     "connectionInventoryDescription": "Home Assistant detecta estas entidades. Pueden pertenecer a dispositivos ubicados en otras casas.",
+    "excludedConnectionInventory": "Detecciones restringidas · {{count}}",
     "restricted": "Restringido",
     "unclassified": "Pendiente de clasificación",
     "readable": "Lectura disponible",
