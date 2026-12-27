@@ -2,6 +2,8 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Domain;
+using DomusMind.Modules.Operation.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Operation;
@@ -35,7 +37,9 @@ public sealed class HomeDirectoryTests
         var queries = scope.ServiceProvider.GetRequiredService<IQueryDispatcher>();
         await commands.Dispatch(new RegisterHomeConnection.Command(pendingId, pendingHome, "Pending home"), CancellationToken.None);
         await commands.Dispatch(new AssignHomeConnection.Command(pendingId, FakeMembers.FamilyId), CancellationToken.None);
-        var enable = async () => await commands.Dispatch(new EnableHomeConnection.Command(pendingId, true, null), CancellationToken.None);
+        var revision = await scope.ServiceProvider.GetRequiredService<OperationDbContext>().HomeAssistantConnections
+            .Where(home => home.Id == pendingId).Select(home => home.Revision).SingleAsync();
+        var enable = async () => await commands.Dispatch(new EnableHomeConnection.Command(pendingId, true, revision), CancellationToken.None);
         (await enable.Should().ThrowAsync<OperationException>()).Which.Code.Should().Be(OperationCodes.HomeConfigurationMissing);
 
         var manager = await OperationModule.ReadHomeDirectoryAsync(queries, FakeMembers.FamilyId, FakeMembers.ManagerUser, CancellationToken.None);
