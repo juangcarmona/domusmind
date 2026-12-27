@@ -16,6 +16,7 @@ internal sealed partial class WorkQueue
     // family entry points and notifications use the same lifecycle.
     private static string FamilyAgentKey(Guid family, string agent) => $"native.disabled:{family:N}:{agent}";
     private static string HouseholdPersonalAgentKey(Guid family) => $"personal-agent.household-stop:{family:N}";
+    private static string HouseholdExecutionKey(Guid family) => $"personal-agent.household-run:{family:N}";
     private static string AdmissionLockKey(Guid family) => $"native.family-admission:{family:N}";
     private const string AdmissionLockSql = "SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))";
 
@@ -70,8 +71,28 @@ internal sealed partial class WorkQueue
         return !await db.Settings.AsNoTracking().AnyAsync(row => (row.Key == owl || row.Key == selected) && row.Value == "on", ct);
     }
 
-    internal Task<bool> IsHouseholdPersonalWorkStoppedAsync(Guid family, CancellationToken ct) =>
+    private Task<bool> IsHouseholdPersonalWorkStoppedAsync(Guid family, CancellationToken ct) =>
         db.Settings.AsNoTracking().AnyAsync(row => row.Key == HouseholdPersonalAgentKey(family) && row.Value == "on", ct);
+
+    private async Task<Guid?> ReadHouseholdExecutionAsync(Guid family, CancellationToken ct)
+    {
+        var key = HouseholdExecutionKey(family);
+        var stored = await db.Settings.AsNoTracking().Where(row => row.Key == key)
+            .Select(row => row.Value).SingleOrDefaultAsync(ct);
+        // The household ID is the first execution authorization. Older backups of a household before its first
+        // settings entry always reopen the same authorization, which a later stop permanently retires.
+        return stored is null ? family : Guid.TryParseExact(stored, "D", out var id) && id != Guid.Empty ? id : null;
+    }
+
+    internal async Task<Guid?> ReadOpenHouseholdExecutionAsync(Guid family, CancellationToken ct)
+    {
+        if (retirement is null || await IsHouseholdPersonalWorkStoppedAsync(family, ct)
+            || await ReadHouseholdExecutionAsync(family, ct) is not { } authorization
+            || await retirement.IsHouseholdExecutionRetiredAsync(authorization, ct) is not false)
+            return null;
+
+        return authorization;
+    }
 
     internal async Task CancelPersonalAgentWorkAsync(Guid family, Guid? agentId, CancellationToken ct)
     {
@@ -87,7 +108,7 @@ internal sealed partial class WorkQueue
         await cancel.ExecuteNonQueryAsync(ct);
     }
 
-    internal async Task SetNativeFamilyAgentsDisabledAsync(Guid family, IReadOnlyList<string> agents, bool disabled, Guid actor,
+    internal async Task<bool> SetNativeFamilyAgentsDisabledAsync(Guid family, IReadOnlyList<string> agents, bool disabled, Guid actor,
         CancellationToken ct, bool includePersonalAgents = false)
     {
         if (agents.Count == 0 || agents.Any(agent => AgentCatalogue.Find(agent) is null))
@@ -95,6 +116,8 @@ internal sealed partial class WorkQueue
         await ReadyAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         await LockFamilyAdmissionAsync(family, ct);
+        var recorded = !includePersonalAgents || await SetHouseholdExecutionAsync(family, disabled, actor, ct);
+        if (!disabled && !recorded) return false;
         var keys = agents.Select(agent => FamilyAgentKey(family, agent)).Distinct();
         if (includePersonalAgents) keys = keys.Append(HouseholdPersonalAgentKey(family));
         var now = clock.GetUtcNow();
@@ -140,5 +163,24 @@ internal sealed partial class WorkQueue
         }
 
         await tx.CommitAsync(ct);
+        return recorded;
+    }
+
+    private async Task<bool> SetHouseholdExecutionAsync(Guid family, bool stopped, Guid actor, CancellationToken ct)
+    {
+        if (retirement is null || await ReadHouseholdExecutionAsync(family, ct) is not { } authorization)
+            return false;
+        if (stopped) return await retirement.RetireHouseholdExecutionAsync(authorization, ct);
+
+        // A restart after a failed stop registration retires the old authorization first as well.
+        if (await ReadOpenHouseholdExecutionAsync(family, ct) is not null) return true;
+        if (!await retirement.RetireHouseholdExecutionAsync(authorization, ct)) return false;
+        await using var write = Command("""
+            INSERT INTO platform.settings (key, value, updated_at, updated_by)
+            VALUES (@key, @value, @now, @actor)
+            ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by
+            """, P("key", HouseholdExecutionKey(family)), P("value", Guid.NewGuid().ToString("D")), P("now", clock.GetUtcNow()), P("actor", actor));
+        await write.ExecuteNonQueryAsync(ct);
+        return true;
     }
 }

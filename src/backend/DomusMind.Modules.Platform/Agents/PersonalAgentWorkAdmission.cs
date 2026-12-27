@@ -14,7 +14,7 @@ internal sealed class PersonalAgentWorkAdmission(
     PlatformDbContext db, IUserFamilyAccessReader access, IHouseholdReader members, WorkQueue queue, PersonalAgentRetirement retirement)
 {
     internal sealed record StoredRequest(Guid AgentId, Guid Revision, Guid HouseholdId, Guid MemberId, Guid OwnerAccountId,
-        Guid ConversationId, string Text);
+        Guid ConversationId, Guid ExecutionAuthorizationId, Guid HouseholdExecutionId, string Text);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     internal static string Write(StoredRequest request) => JsonSerializer.Serialize(request, Json);
@@ -71,14 +71,16 @@ internal sealed class PersonalAgentWorkAdmission(
         var definition = await query.AsNoTracking().SingleOrDefaultAsync(draft => draft.Id == request.AgentId, ct);
         if (definition is null || definition.Paused || definition.Revision != request.Revision || definition.ActiveRevision != request.Revision
             || definition.HouseholdId != request.HouseholdId || definition.MemberId != request.MemberId
-            || definition.OwnerAccountId != request.OwnerAccountId)
+            || definition.OwnerAccountId != request.OwnerAccountId
+            || definition.ExecutionAuthorizationId != request.ExecutionAuthorizationId)
             return null;
 
         if (await members.FindMemberByAccountAsync(request.HouseholdId, request.OwnerAccountId, ct) is not { Role: "Adult" or "Child" } current
             || current.Id != definition.MemberId || definition.DisclosedChildDraft != (current.Role == "Child")
             || await access.GetFamilyIdForUserAsync(request.OwnerAccountId, ct) != request.HouseholdId
             || await retirement.IsRetiredAsync(definition.Id, ct) is not false
-            || await queue.IsHouseholdPersonalWorkStoppedAsync(request.HouseholdId, ct))
+            || await retirement.IsExecutionRetiredAsync(request.ExecutionAuthorizationId, ct) is not false
+            || await queue.ReadOpenHouseholdExecutionAsync(request.HouseholdId, ct) != request.HouseholdExecutionId)
             return null;
         return definition;
     }
@@ -91,6 +93,7 @@ internal sealed class PersonalAgentWorkAdmission(
             if (parsed is null || parsed.AgentId == Guid.Empty || parsed.Revision == Guid.Empty
                 || parsed.HouseholdId == Guid.Empty || parsed.MemberId == Guid.Empty
                 || parsed.OwnerAccountId == Guid.Empty || parsed.ConversationId == Guid.Empty
+                || parsed.ExecutionAuthorizationId == Guid.Empty || parsed.HouseholdExecutionId == Guid.Empty
                 || !string.Equals(agent, parsed.AgentId.ToString("D"), StringComparison.Ordinal)
                 || string.IsNullOrWhiteSpace(parsed.Text))
                 return null;

@@ -1,6 +1,8 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Removals.Contracts;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using System.Net;
 using System.Net.Http.Json;
@@ -104,11 +106,53 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
         trip.Model.SpecialistQuestions.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_older_open_Core_snapshot_cannot_run_with_a_retired_execution_authorization(bool household)
+    {
+        await using var trip = await CoordinationTrip.StartAsync(agentsDatabase);
+        using var created = await trip.Member.PostAsJsonAsync("/api/agents/personal-drafts",
+            new SavePersonalAgentDraft("Sketchbook", "Original instructions.", null));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+        var definition = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+
+        await using var connection = new NpgsqlConnection(trip.CoreConnection);
+        await connection.OpenAsync();
+        var id = Guid.NewGuid();
+        await QueuePersonalAsync(connection, definition.Id, id, "The old snapshot must not run this work.");
+        await using var authorization = new NpgsqlCommand("""
+            SELECT payload ->> @field FROM platform.work_items WHERE id = @id
+            """, connection);
+        authorization.Parameters.AddWithValue("id", id);
+        authorization.Parameters.AddWithValue("field", household ? "householdExecutionId" : "executionAuthorizationId");
+        var oldId = (string)(await authorization.ExecuteScalarAsync())!;
+
+        // Core still has its older open state. The independent database retains the newer stop.
+        await using (var scope = trip.CoreServices.CreateAsyncScope())
+        {
+            var ledger = scope.ServiceProvider.GetRequiredService<IRemovalLedger>();
+            await ledger.RecordAsync(new NewRemoval(household ? "personal-household-execution" : "personal-agent-execution",
+                oldId, RemovalReasons.Revoked, Retired: true), CancellationToken.None);
+        }
+
+        await trip.StartHostAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await using var status = new NpgsqlCommand("SELECT status FROM platform.work_items WHERE id = @id", connection);
+        status.Parameters.AddWithValue("id", id);
+        while ((string?)await status.ExecuteScalarAsync(timeout.Token) != "failed")
+            await Task.Delay(TimeSpan.FromMilliseconds(100), timeout.Token);
+
+        trip.Model.OwlCalls.Should().Be(0);
+        trip.Model.SpecialistQuestions.Should().BeEmpty();
+    }
+
     private static async Task QueuePersonalAsync(NpgsqlConnection connection, Guid definition, Guid id, string question)
     {
         await using (var seed = new NpgsqlCommand("""
             WITH approved AS (
-                UPDATE platform.personal_agent_drafts SET "ActiveRevision" = "Revision"
+                UPDATE platform.personal_agent_drafts SET "ActiveRevision" = "Revision",
+                    "ExecutionAuthorizationId" = coalesce("ExecutionAuthorizationId", @execution)
                 WHERE "Id" = @definition RETURNING *
             ), queued AS (
                 INSERT INTO platform.work_items
@@ -117,7 +161,8 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
                 SELECT @id, @kind, "Id"::text, jsonb_build_object(
                     'agentId', "Id", 'revision', "Revision", 'householdId', "HouseholdId",
                     'memberId', "MemberId", 'ownerAccountId', "OwnerAccountId",
-                    'conversationId', @conversation, 'text', @question
+                    'conversationId', @conversation, 'executionAuthorizationId', "ExecutionAuthorizationId",
+                    'householdExecutionId', "HouseholdId", 'text', @question
                 ), 'queued', 0, 1, now() + interval '1 minute', 0, @id::text, now(), now(), @id,
                     "OwnerAccountId", @routing FROM approved RETURNING id
             )
@@ -130,6 +175,7 @@ public sealed class PersonalAgentExecutionTests(AgentsDatabase agentsDatabase) :
             seed.Parameters.AddWithValue("definition", definition);
             seed.Parameters.AddWithValue("kind", PersonalAgentWork.Kind);
             seed.Parameters.AddWithValue("conversation", Guid.NewGuid());
+            seed.Parameters.AddWithValue("execution", Guid.NewGuid());
             seed.Parameters.AddWithValue("question", question);
             seed.Parameters.AddWithValue("routing", WorkRoutings.LocalOnly);
             (await seed.ExecuteNonQueryAsync()).Should().Be(1);

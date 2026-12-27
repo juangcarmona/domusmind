@@ -99,6 +99,7 @@ internal static class PersonalAgentDrafts
             draft.Purpose = command.Input.Purpose!.Trim();
             draft.Revision = Guid.NewGuid();
             draft.ActiveRevision = null;
+            draft.ExecutionAuthorizationId = null;
             var saved = await SaveAsync(View(draft, true), ct);
             if (saved.Status == CallStatus.Ok) await mutation.CommitAsync(ct);
             return saved;

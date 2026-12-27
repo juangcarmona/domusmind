@@ -12,6 +12,8 @@ internal sealed partial class PersonalAgentRetirement(
     ILogger<PersonalAgentRetirement> logger, IRemovalLedger? ledger = null)
 {
     internal const string SourceKind = "personal-agent";
+    internal const string ExecutionKind = "personal-agent-execution";
+    internal const string HouseholdExecutionKind = "personal-household-execution";
 
     public async Task<HashSet<Guid>?> ReadAsync(CancellationToken ct)
     {
@@ -35,12 +37,18 @@ internal sealed partial class PersonalAgentRetirement(
         }
     }
 
-    public async Task<bool?> IsRetiredAsync(Guid id, CancellationToken ct)
+    public Task<bool?> IsRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(SourceKind, id, ct);
+
+    public Task<bool?> IsExecutionRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(ExecutionKind, id, ct);
+
+    public Task<bool?> IsHouseholdExecutionRetiredAsync(Guid id, CancellationToken ct) => IsRetiredAsync(HouseholdExecutionKind, id, ct);
+
+    private async Task<bool?> IsRetiredAsync(string kind, Guid id, CancellationToken ct)
     {
         if (ledger is null) return null;
         try
         {
-            return (await ledger.ReadSourceAsync(SourceKind, id.ToString("D"), ct)).Any(record => record.Retired);
+            return (await ledger.ReadSourceAsync(kind, id.ToString("D"), ct)).Any(record => record.Retired);
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {
@@ -49,14 +57,21 @@ internal sealed partial class PersonalAgentRetirement(
         }
     }
 
-    public async Task<bool> RetireAsync(Guid id, CancellationToken ct)
+    public Task<bool> RetireAsync(Guid id, CancellationToken ct) => RetireAsync(SourceKind, id, ct);
+
+    public Task<bool> RetireExecutionAsync(Guid id, CancellationToken ct) => RetireAsync(ExecutionKind, id, ct);
+
+    public Task<bool> RetireHouseholdExecutionAsync(Guid id, CancellationToken ct) => RetireAsync(HouseholdExecutionKind, id, ct);
+
+    private async Task<bool> RetireAsync(string kind, Guid id, CancellationToken ct)
     {
         if (ledger is null) return false;
         try
         {
             var sourceId = id.ToString("D");
-            if (!(await ledger.ReadSourceAsync(SourceKind, sourceId, ct)).Any(record => record.Retired))
-                await ledger.RecordAsync(new NewRemoval(SourceKind, sourceId, RemovalReasons.Deleted, Retired: true), ct);
+            if (!(await ledger.ReadSourceAsync(kind, sourceId, ct)).Any(record => record.Retired))
+                await ledger.RecordAsync(new NewRemoval(kind, sourceId,
+                    kind == SourceKind ? RemovalReasons.Deleted : RemovalReasons.Revoked, Retired: true), ct);
             return true;
         }
         catch (Exception failure) when (failure is not OperationCanceledException)

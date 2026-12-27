@@ -42,15 +42,29 @@ internal static class SetPersonalAgentAvailability
             if (retired is null) return CallResult<bool>.Failed(CallStatus.Unavailable);
             if (retired.Value) return CallResult<bool>.Failed(CallStatus.NotFound);
             if (definition.Revision != command.ExpectedRevision || definition.ActiveRevision != definition.Revision
-                || (command.Enabled && await queue.IsHouseholdPersonalWorkStoppedAsync(family, ct)))
+                || definition.ExecutionAuthorizationId is not { } authorization
+                || (command.Enabled && await queue.ReadOpenHouseholdExecutionAsync(family, ct) is null))
                 return CallResult<bool>.Failed(CallStatus.Conflict);
 
+            if (command.Enabled)
+            {
+                var authorizationRetired = await retirement.IsExecutionRetiredAsync(authorization, ct);
+                if (authorizationRetired is null) return CallResult<bool>.Failed(CallStatus.Unavailable);
+                if (definition.Paused || authorizationRetired.Value)
+                {
+                    if (!await retirement.RetireExecutionAsync(authorization, ct))
+                        return CallResult<bool>.Failed(CallStatus.Unavailable);
+                    definition.ExecutionAuthorizationId = Guid.NewGuid();
+                }
+            }
+
+            var recorded = command.Enabled || await retirement.RetireExecutionAsync(authorization, ct);
             definition.Paused = !command.Enabled;
             await db.SaveChangesAsync(ct);
             if (!command.Enabled)
                 await queue.CancelPersonalAgentWorkAsync(family, definition.Id, ct);
             await mutation.CommitAsync(ct);
-            return CallResult<bool>.Ok(true);
+            return recorded ? CallResult<bool>.Ok(true) : CallResult<bool>.Failed(CallStatus.Unavailable);
         }
 
         private static bool Owns(PersonalAgentDraft definition, Guid account, HouseholdMember actor) =>

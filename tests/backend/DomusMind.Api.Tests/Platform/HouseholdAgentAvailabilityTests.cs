@@ -5,6 +5,7 @@ using DomusMind.Api.Controllers;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Removals.Contracts;
 using FluentAssertions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -81,7 +82,11 @@ public sealed class HouseholdAgentAvailabilityTests(AgentApiDatabase database) :
     }
 
     private Task<AgentApiHost> StartAsync() => AgentApiHost.StartAsync(database,
-        configureServices: services => services.AddControllers().AddApplicationPart(typeof(FamilyAgentsController).Assembly),
+        configureServices: services =>
+        {
+            services.AddSingleton<IRemovalLedger>(new PersonalAgentTestLedger());
+            services.AddControllers().AddApplicationPart(typeof(FamilyAgentsController).Assembly);
+        },
         configureApp: app =>
         {
             app.MapPost(FixturePath, async (SetHouseholdAgentAvailability.Command input, ICommandDispatcher dispatcher, CancellationToken ct) =>

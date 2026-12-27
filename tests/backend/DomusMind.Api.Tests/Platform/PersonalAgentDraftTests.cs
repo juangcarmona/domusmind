@@ -177,7 +177,7 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
     [Fact]
     public async Task An_unavailable_removal_ledger_closes_definition_reads_edits_and_claims()
     {
-        var ledger = new MemoryLedger();
+        var ledger = new PersonalAgentTestLedger();
         await using var host = await StartAsync(new Roster(), ledger);
         var draft = await CreateAsync(host, AgentApiHost.Brian);
         await EnqueuePersonalAsync(host, draft, active: true);
@@ -298,6 +298,54 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         (await host.ClaimAsync())!.Item.Id.Should().Be(fresh.Value);
     }
 
+    [Fact]
+    public async Task Restored_Core_stop_flags_cannot_reauthorize_a_retired_personal_or_household_execution()
+    {
+        await using var host = await StartAsync(new Roster());
+        var draft = await CreateAsync(host, AgentApiHost.Brian);
+        await EnqueuePersonalAsync(host, draft, active: true);
+        await using var scope = host.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var prior = await db.PersonalAgentDrafts.AsNoTracking().SingleAsync(row => row.Id == draft.Id);
+        var queue = scope.ServiceProvider.GetRequiredService<WorkQueue>();
+        var firstHouseholdExecution = await queue.ReadOpenHouseholdExecutionAsync(AgentApiHost.Household, CancellationToken.None);
+
+        using var paused = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(draft.Id, draft.Revision, Enabled: false));
+        paused.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        // A prior Core restore brings back the old authorization, prior revision and open local flag.
+        await db.PersonalAgentDrafts.Where(row => row.Id == draft.Id).ExecuteUpdateAsync(setters => setters
+            .SetProperty(row => row.Paused, false));
+        await EnqueuePersonalAsync(host, draft, active: true);
+        (await host.ClaimAsync()).Should().BeNull();
+        using var resumed = await SendAsync(host, HttpMethod.Post, "/fixture/personal-agents", AgentApiHost.Brian,
+            new SetPersonalAgentAvailability.Command(draft.Id, draft.Revision, Enabled: true));
+        resumed.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var current = await db.PersonalAgentDrafts.AsNoTracking().SingleAsync(row => row.Id == draft.Id);
+        current.ExecutionAuthorizationId.Should().NotBeNull();
+        current.ExecutionAuthorizationId!.Value.Should().NotBe(prior.ExecutionAuthorizationId!.Value);
+        var resumedWork = await EnqueuePersonalAsync(host, draft, active: true);
+        (await host.ClaimAsync())!.Item.Id.Should().Be(resumedWork.Value);
+
+        using var all = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Brian,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: false, All: true));
+        all.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await db.Settings.Where(row => row.Key.StartsWith("personal-agent.household-")).ExecuteDeleteAsync();
+        (await queue.ReadOpenHouseholdExecutionAsync(AgentApiHost.Household, CancellationToken.None)).Should().BeNull();
+        await EnqueuePersonalAsync(host, draft, active: true);
+        (await host.ClaimAsync()).Should().BeNull();
+
+        using var restarted = await SendAsync(host, HttpMethod.Post, "/fixture/household-agents", AgentApiHost.Alice,
+            new SetHouseholdAgentAvailability.Command(null, Enabled: true, All: true));
+        restarted.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var newHouseholdExecution = await queue.ReadOpenHouseholdExecutionAsync(AgentApiHost.Household, CancellationToken.None);
+        newHouseholdExecution.Should().NotBeNull();
+        newHouseholdExecution!.Value.Should().NotBe(firstHouseholdExecution!.Value);
+        var fresh = await EnqueuePersonalAsync(host, draft, active: true);
+        (await host.ClaimAsync())!.Item.Id.Should().Be(fresh.Value);
+    }
+
     private static async Task<WorkItemId> EnqueuePersonalAsync(AgentApiHost host, PersonalAgentDraftView draft, bool active)
     {
         await using var scope = host.Services.CreateAsyncScope();
@@ -306,22 +354,26 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
         if (active)
         {
             stored.ActiveRevision = draft.Revision;
+            stored.ExecutionAuthorizationId ??= Guid.NewGuid();
             await db.SaveChangesAsync();
         }
 
+        var queue = scope.ServiceProvider.GetRequiredService<WorkQueue>();
+        var householdExecution = await queue.ReadOpenHouseholdExecutionAsync(stored.HouseholdId, CancellationToken.None);
         var request = new PersonalAgentWorkAdmission.StoredRequest(
-            draft.Id, draft.Revision, stored.HouseholdId, stored.MemberId, stored.OwnerAccountId, Guid.NewGuid(), "Help me organize notes");
-        return await scope.ServiceProvider.GetRequiredService<WorkQueue>().EnqueueAsync(new EnqueueRequest(
+            draft.Id, draft.Revision, stored.HouseholdId, stored.MemberId, stored.OwnerAccountId, Guid.NewGuid(),
+            stored.ExecutionAuthorizationId ?? Guid.NewGuid(), householdExecution ?? stored.HouseholdId, "Help me organize notes");
+        return await queue.EnqueueAsync(new EnqueueRequest(
             PersonalAgentWork.Kind, draft.Id.ToString("D"), PersonalAgentWorkAdmission.Write(request), Guid.NewGuid().ToString("N"),
             DateTimeOffset.UtcNow.AddMinutes(2), 1, Routing: WorkRouting.LocalOnly), CancellationToken.None);
     }
 
-    private Task<AgentApiHost> StartAsync(Roster roster, MemoryLedger? ledger = null, bool bff = false) => AgentApiHost.StartAsync(database,
+    private Task<AgentApiHost> StartAsync(Roster roster, PersonalAgentTestLedger? ledger = null, bool bff = false) => AgentApiHost.StartAsync(database,
         settings: new() { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
     {
         services.AddSingleton<IUserFamilyAccessReader>(roster);
         services.AddSingleton<IHouseholdReader>(roster);
-        services.AddSingleton<IRemovalLedger>(ledger ?? new MemoryLedger());
+        services.AddSingleton<IRemovalLedger>(ledger ?? new PersonalAgentTestLedger());
         services.AddControllersWithViews().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
         services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
     }, configureApp: async app =>
@@ -338,32 +390,6 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             (await dispatcher.Dispatch(command, ct)).ToHttp(_ => Results.NoContent())).RequireAuthorization();
     });
 
-    private sealed class MemoryLedger : IRemovalLedger
-    {
-        private readonly List<RemovalRecord> records = [];
-        public bool Available { get; set; } = true;
-
-        public Task<RemovalRecord> RecordAsync(NewRemoval removal, CancellationToken ct)
-        {
-            if (!Available) return Task.FromException<RemovalRecord>(new IOException("unavailable test ledger"));
-            lock (records)
-            {
-                var record = new RemovalRecord(records.Count + 1, removal.SourceKind, removal.SourceId,
-                    removal.ReasonKind, DateTimeOffset.UtcNow, removal.Retired, removal.MemberId);
-                records.Add(record);
-                return Task.FromResult(record);
-            }
-        }
-
-        public Task<IReadOnlyList<RemovalRecord>> ReadSinceAsync(long afterSequence, CancellationToken ct)
-        {
-            if (!Available) return Task.FromException<IReadOnlyList<RemovalRecord>>(new IOException("unavailable test ledger"));
-            lock (records)
-                return Task.FromResult<IReadOnlyList<RemovalRecord>>(records.Where(record => record.Sequence > afterSequence).ToArray());
-        }
-
-        public Task<IReadOnlyList<RemovalRecord>> ReadAllAsync(CancellationToken ct) => ReadSinceAsync(0, ct);
-    }
 
     private static async Task<PersonalAgentDraftView> CreateAsync(AgentApiHost host, Guid actor, bool acknowledge = false)
     {

@@ -106,6 +106,9 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<bool>("DisclosedChildDraft")
                         .HasColumnType("boolean");
 
+                    b.Property<Guid?>("ExecutionAuthorizationId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
