@@ -31,7 +31,7 @@ public sealed class RealModelTests(AgentApiDatabase coreDatabase, AgentsDatabase
             Environment.GetEnvironmentVariable(RealModelFactAttribute.EndpointVariable)!,
             [model],
             ApiKey: Environment.GetEnvironmentVariable(RealModelFactAttribute.KeyVariable) ?? "not-needed");
-        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(Endpoint: endpoint, Model: model));
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase, new RoundTripOptions(Upstream: new HttpClientHandler(), Endpoint: endpoint, Model: model));
         var id = await trip.Core.PostRequestAsync(trip.Member, "Say hello in one short sentence.");
         await trip.StartHostAsync();
 

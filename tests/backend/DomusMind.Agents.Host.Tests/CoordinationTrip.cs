@@ -168,7 +168,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
     public SwitchableGrants Grants { get; }
     public CapturingLoggerProvider HostLogs { get; } = new();
 
-    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool onboardHousehold = true)
+    public static async Task<CoordinationTrip> StartAsync(AgentsDatabase agentsDatabase, ScriptedModel? model = null, Dictionary<string, string?>? settings = null, Action<IServiceCollection>? configure = null, bool onboardHousehold = true, HttpMessageHandler? upstream = null)
     {
         model ??= new ScriptedModel();
         var stub = ModelStubApp.Create([], builder =>
@@ -177,7 +177,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
             builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?> { ["Stub:ApiKey"] = StubApiKey });
         });
         await stub.StartAsync();
-        model.InnerHandler = stub.GetTestServer().CreateHandler();
+        model.InnerHandler = upstream ?? stub.GetTestServer().CreateHandler();
 
         var admin = await DomusMind.Api.Tests.Languages.PostgreSqlServer.AdminConnectionStringAsync();
         var coreDatabase = await CreateDatabaseAsync(admin, "core");
@@ -234,7 +234,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
         return new CoordinationTrip(stub, agentsDatabase, core, client, coreDatabase, model, grants, created);
     }
 
-    public async Task StartHostAsync()
+    public async Task StartHostAsync(string model = "dev-stub-1")
     {
         host = AgentsHostApp.Create([], builder =>
         {
@@ -246,7 +246,7 @@ internal sealed class CoordinationTrip : IAsyncDisposable
                 ["Core:ClientSecret"] = DomusMind.Api.Tests.Platform.AgentApiHost.ClientSecret,
                 ["ConnectionStrings:agents"] = agentsDatabase.ConnectionString,
                 ["Agents:HostId"] = "coordination-host",
-                ["Agents:Model"] = "dev-stub-1",
+                ["Agents:Model"] = model,
                 ["Agents:HeartbeatInterval"] = "00:00:00.200",
                 ["Agents:ClaimWait"] = "00:00:02",
                 ["Agents:RetryDelay"] = "00:00:00.200",
