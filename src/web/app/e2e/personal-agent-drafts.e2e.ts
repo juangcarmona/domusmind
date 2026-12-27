@@ -11,6 +11,7 @@ async function checkPersonalPicker(page: Page, width: number) {
   const userId = "22222222-2222-4222-8222-222222222222";
   let drafts: object[] = [];
   let active = false;
+  let portrait = "elephant";
   let paused = false;
   let manager = false;
   let turns: object[] = [];
@@ -23,7 +24,7 @@ async function checkPersonalPicker(page: Page, width: number) {
     "/api/auth/me": { userId, email: "fixture@example.test" },
     "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
     [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Member", isCurrentUser: true, isManager: false, role: "Child" }],
-    "/api/agents": [{ id: "owl", tools: [], delegates: [] }],
+    "/api/agents": ["owl", "elephant", "squirrel"].map(id => ({ id, tools: [], delegates: [] })),
   };
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
@@ -37,10 +38,19 @@ async function checkPersonalPicker(page: Page, width: number) {
     }
     if (path === "/api/agents/personal-drafts" && route.request().method() === "POST") {
       const input = route.request().postDataJSON();
-      expect(input).toEqual({ name: "Sketchbook", purpose: "Help me plan drawing practice", acknowledgedChildDisclosure: true });
-      const draft = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose };
+      expect(input).toEqual({ name: "Sketchbook", purpose: "Help me plan drawing practice", acknowledgedChildDisclosure: true, portrait: "elephant" });
+      const draft = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait };
       drafts = [draft];
       await route.fulfill({ status: 201, json: draft });
+      return;
+    }
+    if (path === `/api/agents/personal-drafts/${userId}` && route.request().method() === "PUT") {
+      const input = route.request().postDataJSON();
+      expect(input).toMatchObject({ portrait: "squirrel", revision: familyId, acknowledgedChildDisclosure: true });
+      portrait = input.portrait;
+      const updated = { id: userId, revision: familyId, canEdit: true, name: input.name, purpose: input.purpose, portrait };
+      drafts = [updated];
+      await route.fulfill({ json: updated });
       return;
     }
     if (path === `${privateRoute}/confirmation`) {
@@ -61,7 +71,7 @@ async function checkPersonalPicker(page: Page, width: number) {
       await route.fulfill({ json: {
         agentId: userId, revision: familyId, name: "Sketchbook", purpose: "Help me plan drawing practice",
         state: active ? paused ? "paused" : "running" : "draft", canConfirm: !active,
-        canSend: active && !paused && !manager, canSetAvailability: active, disclosedToManagers: !manager, turns,
+        canSend: active && !paused && !manager, canSetAvailability: active, disclosedToManagers: !manager, turns, portrait,
       } });
       return;
     }
@@ -75,7 +85,11 @@ async function checkPersonalPicker(page: Page, width: number) {
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
 
-  await page.goto("/agents");
+  await page.goto("/agents/elephant");
+  await expect(page.locator(".agent-entry").filter({ hasText: "Elephant" }).locator("img")).toBeVisible();
+  await expect(page.locator(".agent-detail-header img")).toHaveAttribute("src", /elephant/i);
+  await page.getByRole("link", { name: /Squirrel/ }).first().click();
+  await expect(page.locator(".agent-detail-header img")).toHaveAttribute("src", /squirrel/i);
   await page.getByRole("link", { name: "Personal agents" }).click();
   await expect(page.getByText("The adults who manage your household can read your new personal agent drafts.")).toBeVisible();
   await page.getByRole("button", { name: "Create draft" }).click();
@@ -83,11 +97,23 @@ async function checkPersonalPicker(page: Page, width: number) {
   await page.getByLabel("I understand who can read my draft.").check();
   await page.getByLabel("Agent name").fill("Sketchbook");
   await page.getByLabel("What do you want this agent to help you with?").fill("Help me plan drawing practice");
+  await page.getByLabel("Agent icon").selectOption("elephant");
+  await expect(page.locator("form .agent-portrait img")).toHaveAttribute("src", /elephant/i);
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("heading", { name: "Sketchbook" })).toBeVisible();
   await expect(page.getByText("Drafts cannot access data, take actions or join chats.")).toBeVisible();
+  await expect(page.locator(".personal-agent-draft img")).toHaveAttribute("src", /elephant/i);
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("I understand who can read my draft.").check();
+  await expect(page.getByLabel("Agent icon")).toHaveValue("elephant");
+  await page.getByLabel("Agent icon").selectOption("squirrel");
+  await page.getByRole("button", { name: "Save draft" }).click();
+  await expect(page.locator(".personal-agent-draft img")).toHaveAttribute("src", /squirrel/i);
+  await page.reload();
+  await expect(page.locator(".personal-agent-draft img")).toHaveAttribute("src", /squirrel/i);
   await page.getByRole("link", { name: "Open private chat" }).click();
   await expect(page.getByRole("heading", { name: "Sketchbook" })).toBeVisible();
+  await expect(page.locator(".chats-header img")).toHaveAttribute("src", /squirrel/i);
   await expect(page.getByText("The adults who manage your household can read your questions and replies.")).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Message your agent" })).toHaveCount(0);
   await page.getByRole("button", { name: "Confirm and start chatting" }).click();

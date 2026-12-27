@@ -7,11 +7,12 @@ export type PersonalAgentDraft = {
   revision: string;
   canEdit: boolean;
   confirmed?: boolean;
+  portrait?: string | null;
   ownerName?: string | null;
 };
 
 type DraftList = { child: boolean; drafts: PersonalAgentDraft[] };
-type SaveDraft = { name: string; purpose: string; revision?: string; acknowledgedChildDisclosure: boolean };
+type SaveDraft = { name: string; purpose: string; revision?: string; acknowledgedChildDisclosure: boolean; portrait?: string };
 
 const route = "/api/agents/personal-drafts";
 

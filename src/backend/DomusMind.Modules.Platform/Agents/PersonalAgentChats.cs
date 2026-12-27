@@ -103,7 +103,7 @@ internal static class PersonalAgentChats
                     definition.Name, definition.Purpose, state,
                     !active && canActivate && !revisionRetired.Value, authorization is not null && canActivate,
                     active && !revisionRetired.Value && householdAuthorization is not null && (!isOwner || canActivate),
-                    isOwner && canActivate && definition.DisclosedChildDraft, turns));
+                    isOwner && canActivate && definition.DisclosedChildDraft, turns, definition.Portrait));
         }
 
         public async Task<CallResult<bool>> Handle(Confirm command, CancellationToken ct)

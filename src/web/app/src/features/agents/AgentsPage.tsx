@@ -4,17 +4,10 @@ import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import { AgentSkillProposals } from "./skills/AgentSkillProposals";
-import { agentPortraits } from "./agentPortraits";
+import { AgentPortrait } from "./AgentPortrait";
 import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
 import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import "./agents.css";
-
-function Portrait({ id }: { id: string }) {
-  const src = agentPortraits[id];
-  return <div className={`agent-portrait agent-portrait--${id}`} aria-hidden="true">
-    {src ? <img src={src} alt="" /> : <span>{id.slice(0, 1).toUpperCase()}</span>}
-  </div>;
-}
 
 export function AgentsPage() {
   const { t, i18n } = useTranslation("agents");
@@ -53,13 +46,13 @@ export function AgentsPage() {
           <nav className="agents-roster" aria-label={t("familyAgents")}>
             {roster.map(agent => <Link className="agent-entry" key={agent.id} to={`/agents/${encodeURIComponent(agent.id)}`}
               aria-current={selected?.id === agent.id ? "page" : undefined}>
-              <Portrait id={agent.id} />
+              <AgentPortrait name={name(agent.id)} portrait={agent.id} />
               <span><strong>{name(agent.id)}</strong><small>{t(`catalog.${agent.id}.role`, { defaultValue: t("familyAgent") })}</small></span>
             </Link>)}
           </nav>
           {selected ? <article className="agent-detail">
             <header className="agent-detail-header">
-              <Portrait id={selected.id} />
+              <AgentPortrait name={name(selected.id)} portrait={selected.id} />
               <div>
                 <h2>{name(selected.id)}</h2>
                 <p>{t(`catalog.${selected.id}.description`, { defaultValue: t("familyAgent") })}</p>
