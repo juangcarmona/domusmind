@@ -64,11 +64,24 @@ MODEL_ENDPOINT_API_KEY=...
 MODEL_CHAT_MODEL=...
 MODEL_EMBEDDING_MODEL=...
 MODEL_EMBEDDING_DIMENSIONS=...
+MODEL_EMBEDDING_REVISION=...
 ```
 
-Set the dimension to the configured model’s output size. Rebuild the knowledge index whenever the embedding model changes.
+Set the dimension to the local model's output size. The index records the model alias, dimension and revision together. Set a new revision whenever the weights or preprocessing behind an unchanged alias change. DomusMind cannot detect that retargeting through the OpenAI-compatible API.
 
-Inbox interpretation has its own setting: `INBOX_INTERPRETER_PROVIDER=OpenAICompatible` with `INBOX_INTERPRETER_ENDPOINT` and `INBOX_INTERPRETER_MODEL` sends note text to that endpoint, and the Inbox discloses it. Keep the endpoint `Local` unless a manager has chosen a hosted provider.
+A non-empty index from an older release has no recorded profile. On first upgrade with this check, or after a profile change, semantic reads and index writes stay unavailable until an explicit rebuild. Existing explicit text-only queries remain subject to normal permissions. An empty index records the current profile on its first successful write.
+
+Rehearse this change on isolated database and file copies using the target image and local embedding endpoint. Back up the original data before the deployment. With the API and agents stopped, run the target image against the copied databases using its normal configuration:
+
+```bash
+docker compose stop agents-host domusmind
+docker compose run --rm domusmind --rebuild-knowledge-index
+docker compose up -d domusmind agents-host
+```
+
+The rebuild clears derived passages and source registrations, reapplies the removal ledger and queues admitted current versions again through discovery when native indexing is enabled. Wait for indexing, then verify an authorized source is found and a withdrawn source stays absent. Keep the previous image and matching model profile with the original backup for rollback.
+
+The earlier Inbox data remains in its database schema for existing installations. New note creation uses Agenda and does not require an interpreter.
 
 ### Reverse proxy and trust
 

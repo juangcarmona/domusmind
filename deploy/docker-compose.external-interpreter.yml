@@ -1,6 +1,6 @@
 # Select this override when the models are served elsewhere (an OpenAI-compatible gateway or provider): set
-# MODEL_ENDPOINT_BASE_URL, MODEL_ENDPOINT_API_KEY and the model names, and, for Inbox, INBOX_INTERPRETER_PROVIDER=OpenAICompatible
-# with its endpoint and model. Compose then skips the local Ollama service and its model download.
+# MODEL_ENDPOINT_BASE_URL, MODEL_ENDPOINT_API_KEY and the model names.
+# Compose then skips the local Ollama service and its model download.
 services:
   ollama:
     profiles: [local-models]

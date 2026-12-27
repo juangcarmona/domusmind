@@ -96,12 +96,13 @@ internal sealed class RemovalWorld : IAsyncDisposable
         return new RemovalWorld(knowledge, ledger, provider, ledgerSwitch, logs, embeddings);
     }
 
-    private static ServiceProvider Build(string knowledge, string ledger, LedgerSwitch ledgerSwitch, FakeEmbeddingGenerator embeddings, CapturedLogs logs)
+    private static ServiceProvider Build(string knowledge, string ledger, LedgerSwitch ledgerSwitch, FakeEmbeddingGenerator embeddings, CapturedLogs logs, string embeddingRevision = "")
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:domusmind"] = knowledge,
             ["ConnectionStrings:removals"] = ledger,
+            ["Knowledge:EmbeddingRevision"] = embeddingRevision,
         }).Build();
         var services = new ServiceCollection();
         services.AddSingleton<IConfiguration>(configuration);
@@ -116,11 +117,11 @@ internal sealed class RemovalWorld : IAsyncDisposable
     }
 
     /// <summary>A new process on the same databases.</summary>
-    public async Task RestartAsync()
+    public async Task RestartAsync(string embeddingRevision = "")
     {
         await Provider.DisposeAsync();
         Logs = new CapturedLogs();
-        Provider = Build(KnowledgeConnection, LedgerConnection, Switch, Embeddings, Logs);
+        Provider = Build(KnowledgeConnection, LedgerConnection, Switch, Embeddings, Logs, embeddingRevision);
     }
 
     /// <summary>Runs the hosted service the way the host does at start.</summary>
@@ -176,6 +177,7 @@ internal sealed class RemovalWorld : IAsyncDisposable
         CREATE TABLE backup.passages AS SELECT id, source_ref, version, ordinal, place, text, embedding FROM knowledge.passages;
         CREATE TABLE backup.memory_entries AS TABLE knowledge.memory_entries;
         CREATE TABLE backup.reconciliation_state AS TABLE knowledge.reconciliation_state;
+        CREATE TABLE backup.index_embedding_profile AS TABLE knowledge.index_embedding_profile;
         """);
 
     /// <summary>Replaces the knowledge tables with the backup: an older database restored over the current one.</summary>
@@ -189,6 +191,7 @@ internal sealed class RemovalWorld : IAsyncDisposable
             SELECT id, source_ref, version, ordinal, place, text, embedding FROM backup.passages;
         INSERT INTO knowledge.memory_entries SELECT * FROM backup.memory_entries;
         INSERT INTO knowledge.reconciliation_state SELECT * FROM backup.reconciliation_state;
+        UPDATE knowledge.index_embedding_profile SET profile = (SELECT profile FROM backup.index_embedding_profile);
         """);
 
     private async Task ExecuteAsync(string sql)

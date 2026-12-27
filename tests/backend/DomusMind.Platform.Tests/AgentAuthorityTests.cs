@@ -1,5 +1,6 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Requests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Platform.Tests;
@@ -152,5 +153,20 @@ public sealed class AgentAuthorityTests(PlatformDatabase database)
         (await grants.GrantForAsync(lease.Id.Value, Alice, CancellationToken.None)).Should().NotBeNull();
         (await grants.GrantForAsync(lease.Id.Value, Guid.NewGuid(), CancellationToken.None)).Should().BeNull();
         (await grants.GrantForAsync(Guid.NewGuid(), Alice, CancellationToken.None)).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_live_conversation_claim_loses_its_grant_when_the_member_leaves_the_household()
+    {
+        await using var host = await PlatformHarness.CreateAsync(database, fakeClock: true);
+        var household = Guid.NewGuid();
+        host.HouseholdAssignments[Alice] = household;
+        await host.EnqueueAsync(payload: AgentRequestPayload.Create("Plan the week", Alice, household, conversationId: Guid.NewGuid()));
+        var lease = (await host.ClaimAsync())!;
+
+        (await DeriveAsync(host, lease.Id.Value, lease.Generation)).Principal.Should().NotBeNull();
+
+        host.HouseholdAssignments.Remove(Alice);
+        (await DeriveAsync(host, lease.Id.Value, lease.Generation)).Refusal.Should().Be(AgentRefusal.Forbidden);
     }
 }

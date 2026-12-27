@@ -15,7 +15,7 @@ using Swashbuckle.AspNetCore.Swagger;
 
 namespace DomusMind.Api.Tests.Chats;
 
-/// <summary>Pins the HTTP surface that the Chats move must keep unchanged.</summary>
+/// <summary>Keeps private Notices and provider settings available after shared Chats are retired.</summary>
 public sealed class ChatsApiContractTests
 {
     private static readonly string[] ExpectedRoutes =
@@ -23,13 +23,11 @@ public sealed class ChatsApiContractTests
         "GET:/api/chats",
         "GET:/api/chats/assistant/providers",
         "GET:/api/chats/{threadId:guid}/messages",
-        "POST:/api/chats",
-        "POST:/api/chats/{threadId:guid}/messages",
         "PUT:/api/chats/assistant/providers",
     ];
 
     [Fact]
-    public async Task The_six_operations_keep_their_verbs_paths_and_authorization()
+    public async Task Only_notices_reads_and_provider_configuration_are_exposed()
     {
         using var host = await CreateHost();
         var routes = host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
@@ -48,17 +46,12 @@ public sealed class ChatsApiContractTests
         using var host = await CreateHost();
         var swagger = host.Services.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
 
-        var create = swagger.Paths["/api/chats"].Operations[OperationType.Post];
-        Assert.Equal("CreateChatThreadRequest", create.RequestBody.Content["application/json"].Schema.Reference.Id);
-        Assert.Equal("ChatThreadModel", create.Responses["201"].Content["application/json"].Schema.Reference.Id);
-        var post = swagger.Paths["/api/chats/{threadId}/messages"].Operations[OperationType.Post];
-        Assert.Equal("PostChatMessageRequest", post.RequestBody.Content["application/json"].Schema.Reference.Id);
-        Assert.Equal("PostChatMessageResponse", post.Responses["201"].Content["application/json"].Schema.Reference.Id);
         var replace = swagger.Paths["/api/chats/assistant/providers"].Operations[OperationType.Put];
         Assert.Equal("ReplaceAssistantProviderRouteRequest", replace.RequestBody.Content["application/json"].Schema.Reference.Id);
         Assert.Equal("AssistantProviderRouteResponse", replace.Responses["200"].Content["application/json"].Schema.Reference.Id);
         Assert.Contains("familyId", swagger.Paths["/api/chats"].Operations[OperationType.Get].Parameters.Select(p => p.Name));
-        Assert.Contains("participantMemberIds", swagger.Components.Schemas["CreateChatThreadRequest"].Properties.Keys);
+        Assert.DoesNotContain(OperationType.Post, swagger.Paths["/api/chats"].Operations.Keys);
+        Assert.DoesNotContain(OperationType.Post, swagger.Paths["/api/chats/{threadId}/messages"].Operations.Keys);
     }
 
     private static Task<IHost> CreateHost() => new HostBuilder().ConfigureWebHost(builder => builder.UseTestServer().ConfigureServices(services =>

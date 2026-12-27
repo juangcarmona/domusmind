@@ -35,6 +35,7 @@ internal sealed class TriggerOccurrence
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
+    public DateTimeOffset? MissedNoticeHandledAt { get; set; }
 
     public bool IsActive => Status is OccurrenceStatuses.Pending or OccurrenceStatuses.Running;
 }
@@ -71,6 +72,7 @@ internal static class OccurrenceCauses
     public const string NonexistentLocalTime = "nonexistent_local_time";
     public const string TriggerChanged = "trigger_changed";
     public const string NotEnabled = "not_enabled";
+    public const string AgentStopped = "agent_stopped";
     public const string SourceNotGranted = "source_not_granted";
     public const string ExecutionNotGranted = "execution_not_granted";
     public const string OwnerNotInHousehold = "owner_not_in_household";

@@ -18,12 +18,20 @@ internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embe
     {
         // A removal recorded a moment ago must already be applied: a retired identity is refused even before its first publication.
         if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
+        if (!await IndexProfileFence.IsCompatibleAsync(db, embedder.Profile, cancellationToken))
+            throw new EmbeddingProfileMismatchException();
         var vectors = await embedder.EmbedAsync(passages.Select(p => p.Text).ToList(), cancellationToken)
             ?? throw new EmbeddingUnavailableException("The embedding model did not answer; no passage was written.");
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            var profile = await IndexProfileFence.LockAsync(db, exclusive: true, cancellationToken);
+            if (!await IndexProfileFence.CanUseAsync(db, profile.Profile, embedder.Profile, cancellationToken))
+                throw new EmbeddingProfileMismatchException();
+            if (profile.Profile is null)
+                await IndexProfileFence.SetAsync(db, embedder.Profile, cancellationToken);
+
             // The row is locked for the transaction, so a removal applied by the reconciler either commits before this read (and refuses the
             // write) or waits until the passages are committed (and then deletes them). No passage outlives its source's removal.
             var source = await db.Sources
@@ -69,4 +77,9 @@ internal sealed class PassageIndexer(KnowledgeDbContext db, PassageEmbedder embe
             throw;
         }
     }
+}
+
+internal sealed class EmbeddingProfileMismatchException : Exception
+{
+    internal EmbeddingProfileMismatchException() : base("The knowledge index must be rebuilt for the configured embedding profile.") { }
 }

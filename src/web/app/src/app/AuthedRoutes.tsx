@@ -13,10 +13,10 @@ import { AgendaPage } from "../features/agenda/pages/AgendaPage";
 import { ListsPage } from "../features/lists/pages/ListsPage";
 import { MealPlanningPage } from "../features/meal-planning/pages/MealPlanningPage";
 import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
-import { InboxPage } from "../features/inbox/pages/InboxPage";
 import { TelegramDocumentImportsPage } from "../features/documents/TelegramDocumentImportsPage";
 import { DocumentContentSearchPage } from "../features/documents/DocumentContentSearchPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
+import { AgentsPage } from "../features/agents/AgentsPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
 import { AssetsPage } from "../features/assets/AssetsPage";
 
@@ -61,8 +61,9 @@ export function AuthedRoutes() {
       <Routes>
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
-        <Route path="/inbox" element={<InboxPage />} />
+        <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
         <Route path="/chats" element={<ChatsPage />} />
+        <Route path="/agents/:agentId?" element={<AgentsPage />} />
         <Route path="/agenda/members/:memberId" element={<AgendaPage />} />
         <Route path="/lists" element={<ListsPage />} />
         <Route path="/documents" element={<DocumentsPage />} />

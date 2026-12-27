@@ -39,7 +39,7 @@ public static class AgentsHostApp
         builder.Services.AddSingleton<SkillStore>();
         builder.Services.AddSingleton<SkillSeeder>();
         builder.Services.AddSingleton<SkillCaseLoader>();
-        // No verifier model is wired in production yet (recorded gap): proposals stay unverified and nothing activates.
+        builder.Services.AddSingleton<CoreVerifierModelFactory>();
         builder.Services.AddSingleton<IVerifierModel, UnavailableVerifierModel>();
         builder.Services.AddSingleton<SkillVerifier>();
         builder.Services.AddSingleton<ISkillNotices, CoreSkillNotices>();

@@ -19,7 +19,8 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
             "/api/agent/token", "/api/agent/work/claim", "/api/agent/work/{id}/heartbeat",
             "/api/agent/work/{id}/complete", "/api/agent/work/{id}/fail",
             "/api/agent/work/{id}/delegate", "/api/agent/work/{id}/delegations/{key}",
-            "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/operator-notices");
+            "/api/agent/work/{id}/skills/{skill}/proposals", "/api/agent/work/{id}/skills/auto-activation",
+            "/api/agent/work/{id}/operator-notices");
         var webPaths = swagger.Paths.Keys.Where(p => p.StartsWith("/api/agent-requests", StringComparison.Ordinal)).ToArray();
         webPaths.Should().BeEquivalentTo("/api/agent-requests", "/api/agent-requests/{id}", "/api/agent-requests/{id}/cancel");
 
@@ -36,7 +37,9 @@ public sealed class AgentApiOpenApiTests(AgentApiDatabase database) : IClassFixt
 
         var platformPaths = swagger.Paths.Keys.Where(p => p.StartsWith("/api/platform/", StringComparison.Ordinal) && !p.StartsWith("/api/platform/triggers", StringComparison.Ordinal)).ToArray();
         platformPaths.Should().BeEquivalentTo(
-            "/api/platform/skill-versions/{versionId}/decision", "/api/platform/skills/{skill}/rollback", "/api/platform/skill-activation", "/api/platform/operator-notices");
+            "/api/platform/skill-versions/{versionId}/decision", "/api/platform/skills/{skill}/rollback", "/api/platform/skills/{skill}/rollback-preview", "/api/platform/skill-activation",
+            "/api/platform/operator-notices", "/api/platform/skills/{skill}/proposals", "/api/platform/skill-proposals/{id}",
+            "/api/platform/skill-versions/{versionId}/review");
         var proposal = swagger.Components.Schemas["ProposeSkillVersionRequest"];
         proposal.Properties.Keys.Should().BeEquivalentTo("format", "content", "summary");
     }

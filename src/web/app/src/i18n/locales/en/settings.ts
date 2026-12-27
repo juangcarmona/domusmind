@@ -1,4 +1,120 @@
 export default {
+  "homes": {
+    "deviceActions": "Device actions",
+    "adultChats": "Adults in Chats, with confirmation",
+    "requiresConfirmation": "Available with confirmation",
+    "verbs": {
+      "TurnOn": "Turn on",
+      "TurnOff": "Turn off",
+      "Open": "Open",
+      "Close": "Close",
+      "Lock": "Lock",
+      "Unlock": "Unlock"
+    },
+    "operator": {
+      "title": "Home Assistant connections",
+      "register": "Register a connection",
+      "connectionId": "Private deployment connection ID",
+      "name": "Home name",
+      "registrationFailed": "Registration failed. Check that the connection exists in private deployment configuration.",
+      "configured": "Configured",
+      "enabled": "Enabled",
+      "authorized": "State read authorized",
+      "verified": "State read verified",
+      "yes": "Yes",
+      "no": "No",
+      "probe": "Entity ID to verify",
+      "catalogueAuthorized": "Catalogue authorized",
+      "catalogueVerified": "Catalogue verified",
+      "discover": "Discover entities",
+      "catalogueEmpty": "No supported entities were found.",
+      "catalogueEntity": "Discovered entity to verify",
+      "catalogueSelect": "Choose an entity",
+      "cameraAuthorized": "Camera authorized",
+      "cameraVerified": "Camera verified",
+      "cameraHint": "Camera verification needs a home opened with current consent and a classified, unrestricted camera.",
+      "cameraProbe": "Camera to verify",
+      "actions": {
+        "reviewCamera": { "label": "Review camera snapshots", "confirm": "Authorize camera snapshots" },
+        "verifyCamera": { "label": "Verify snapshot", "confirm": "Verify this camera" },
+        "reviewCatalogue": {
+          "label": "Review entity discovery",
+          "confirm": "Authorize entity discovery"
+        },
+        "review": {
+          "label": "Review state reading",
+          "confirm": "Authorize this state read"
+        },
+        "verify": {
+          "label": "Verify reading",
+          "confirm": "Verify this entity"
+        },
+        "assign": {
+          "label": "Assign to this household",
+          "confirm": "Confirm assignment"
+        },
+        "enable": {
+          "label": "Enable connection",
+          "confirm": "Confirm enabling"
+        },
+        "disable": {
+          "label": "Disable connection",
+          "confirm": "Confirm disabling"
+        }
+      }
+    },
+    "reviewAccess": "Review updated access",
+    "confirmReview": "Accept updated access",
+    "snapshot": "Snapshot available",
+    "snapshotWhenOpened": "Snapshot available once opened",
+    "title": "Homes",
+    "managerRequired": "Home management requires a household manager.",
+    "loadFailed": "Could not load the homes.",
+    "retry": "Try again",
+    "loading": "Loading homes…",
+    "empty": "No Home Assistant connections have been assigned to this household.",
+    "opened": "Open to the household",
+    "closed": "Household access closed",
+    "disclosure": "What opening this home allows",
+    "acknowledge": "I have read the access and privacy terms.",
+    "open": "Open to the household",
+    "close": "Close access",
+    "confirmOpen": "Confirm opening",
+    "confirmClose": "Confirm closing",
+    "cancel": "Cancel",
+    "saved": "Changes saved.",
+    "changed": "The home changed. Review the current settings and try again.",
+    "failed": "Could not save this change.",
+    "entities": "Sensors and devices",
+    "noEntities": "No devices or sensors have been discovered.",
+    "restricted": "Restricted",
+    "unclassified": "Needs classification",
+    "readable": "Readable",
+    "readableWhenOpened": "Readable after opening",
+    "unavailable": "Unavailable",
+    "room": "Room",
+    "kind": "Type",
+    "securityDevice": "Security device",
+    "saveClassification": "Save classification",
+    "allow": "Remove restriction",
+    "restrict": "Restrict",
+    "confirmAllow": "Confirm removal of restriction",
+    "confirmRestrict": "Confirm restriction",
+    "reasons": {
+      "Action service unavailable": "Action service awaits verification",
+      "Household access closed": "Household access closed",
+      "Household agents stopped": "Household agents are stopped",
+      "Camera operation unavailable": "Camera operation unavailable",
+      "Camera opening consent required": "Updated access must be accepted",
+      "Not discovered": "The entity is no longer present in Home Assistant.",
+      "Unclassified": "Assign a room and type before anyone can use this entity.",
+      "Connection not configured": "The connection is not configured.",
+      "Connection disabled": "The connection is disabled.",
+      "Restricted": "The household cannot use this entity.",
+      "Entity reading unsupported": "The current transport cannot read this entity.",
+      "Operation unavailable": "Reading is unavailable for this connection."
+    }
+  },
   agents: "Agent operations",
   title: "Settings",
   account: {

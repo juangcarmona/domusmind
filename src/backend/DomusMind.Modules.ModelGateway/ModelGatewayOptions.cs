@@ -1,3 +1,5 @@
+using DomusMind.Modules.ModelGateway.Contracts;
+
 namespace DomusMind.Modules.ModelGateway;
 
 /// <summary>
@@ -15,7 +17,7 @@ internal sealed class ModelGatewayOptions
     public string ChatModel { get; set; } = string.Empty;
 
     /// <summary>The embedding model Knowledge asks for (ADR-0021 decision 3). A local endpoint must list it.</summary>
-    public string EmbeddingModel { get; set; } = "nomic-embed-text";
+    public string EmbeddingModel { get; set; } = ILocalEmbeddings.DefaultModel;
 
     /// <summary>Longest wait for an upstream answer. There is no retry: a slow or failing endpoint is a visible outcome.</summary>
     public TimeSpan UpstreamTimeout { get; set; } = TimeSpan.FromSeconds(20);

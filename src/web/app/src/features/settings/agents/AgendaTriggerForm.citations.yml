@@ -1,0 +1,5 @@
+citations:
+  - id: FR-WORK-TRIGGERS
+    digest: sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52
+  - id: BR-TRIGGER-IS-NOT-PUBLICATION
+    digest: sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40

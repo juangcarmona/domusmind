@@ -68,7 +68,7 @@ export async function request<T>(
   return res.json() as Promise<T>;
 }
 
-export async function requestBlob(path: string): Promise<Blob> {
-  const res = await authenticatedFetch(path);
+export async function requestBlob(path: string, options?: RequestInit): Promise<Blob> {
+  const res = await authenticatedFetch(path, options);
   return res.blob();
 }

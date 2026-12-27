@@ -25,6 +25,11 @@ internal static class OperationCodes
     public const string ConfirmationNotLive = "confirmation_not_live";
     public const string IdempotencyKeyMismatch = "idempotency_key_mismatch";
     public const string HomeNotFound = "home_not_found";
+    public const string HomeEntityNotFound = "home_entity_not_found";
+    public const string HomeRevisionChanged = "home_revision_changed";
+    public const string HomeEntityChangeInvalid = "home_entity_change_invalid";
+    public const string HomeConfigurationMissing = "home_configuration_missing";
+    public const string HomeConnectionAlreadyRegistered = "home_connection_already_registered";
     public const string HomeAlreadyAssigned = "home_already_assigned";
     public const string NotAManager = "not_a_manager";
     public const string DisclosureNotAcknowledged = "disclosure_not_acknowledged";

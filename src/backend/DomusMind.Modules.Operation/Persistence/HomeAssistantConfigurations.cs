@@ -12,6 +12,7 @@ internal sealed class HomeAssistantConnectionConfiguration : IEntityTypeConfigur
         builder.HasKey(x => x.Id);
         builder.Ignore(x => x.Coverage);
         builder.Property(x => x.Name).HasMaxLength(200).IsRequired();
+        builder.Property(x => x.OpenedDisclosureRevision).HasMaxLength(32);
         builder.Property(x => x.Revision).IsConcurrencyToken();
         builder.HasIndex(x => x.HomeId);
         builder.HasIndex(x => x.OpenedFamilyId);

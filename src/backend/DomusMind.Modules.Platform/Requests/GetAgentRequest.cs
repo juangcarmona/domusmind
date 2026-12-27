@@ -46,26 +46,26 @@ internal static class GetAgentRequest
             var parts = await queue.ContributionsAsync(item.Id.Value, cancellationToken);
             return CallResult<AgentRequestResponse>.Ok(ToResponse(item, [.. parts.Select(p => new AgentContribution(p.Agent, p.Part, p.Status))]));
         }
+    }
 
-        private static AgentRequestResponse ToResponse(WorkItem item, IReadOnlyList<AgentContribution> contributions)
+    internal static AgentRequestResponse ToResponse(WorkItem item, IReadOnlyList<AgentContribution> contributions)
+    {
+        string? answer = null;
+        AnsweredBy? answeredBy = null;
+        if (item.Outcome is not null)
         {
-            string? answer = null;
-            AnsweredBy? answeredBy = null;
-            if (item.Outcome is not null)
-            {
-                using var outcome = JsonDocument.Parse(item.Outcome);
-                var root = outcome.RootElement;
-                if (root.TryGetProperty("answer", out var text) && text.ValueKind == JsonValueKind.String)
-                    answer = text.GetString();
-                if (root.TryGetProperty("answeredBy", out var by) && by.ValueKind == JsonValueKind.Object)
-                    answeredBy = new AnsweredBy(by.GetProperty("endpoint").GetString()!, by.GetProperty("kind").GetString()!);
-            }
-
-            var status = item.CancelledAt is null ? item.Status : AgentRequestStatuses.Cancelled;
-            return new AgentRequestResponse(item.Id.Value, status, item.OutcomeCode, answer, answeredBy, contributions);
+            using var outcome = JsonDocument.Parse(item.Outcome);
+            var root = outcome.RootElement;
+            if (root.TryGetProperty("answer", out var text) && text.ValueKind == JsonValueKind.String)
+                answer = text.GetString();
+            if (root.TryGetProperty("answeredBy", out var by) && by.ValueKind == JsonValueKind.Object)
+                answeredBy = new AnsweredBy(by.GetProperty("endpoint").GetString()!, by.GetProperty("kind").GetString()!);
         }
+
+        var status = item.CancelledAt is null ? item.Status : AgentRequestStatuses.Cancelled;
+        return new AgentRequestResponse(item.Id.Value, status, item.OutcomeCode, answer, answeredBy, contributions, item.Agent, item.DocumentDerived);
     }
 }
 
 /// <summary>What a member sees of a request: its state, the outcome code of a failure, and the answer with who gave it.</summary>
-internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy, IReadOnlyList<AgentContribution> Contributions);
+internal sealed record AgentRequestResponse(Guid Id, string Status, string? OutcomeCode, string? Answer, AnsweredBy? AnsweredBy, IReadOnlyList<AgentContribution> Contributions, string Agent, bool DocumentsConsulted);

@@ -44,7 +44,9 @@ internal static partial class ReachEstimator
     private static readonly Regex Wording = Word(
         @"brief\w*|short\w*|long\w*|concise\w*|sentences?|paragraphs?|summar\w*|first|sources?|wording|tone|polite\w*|friendly|plain|simple|simply|clear\w*|bullets?|headings?|format\w*|examples?|language|words?|answers?|reply|replies|explain\w*|detail\w*");
 
-    private static readonly HashSet<string> KnownTools = [ToolNames.SearchKnowledge, ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult];
+    private static readonly Regex KnownToolName = Word(string.Join('|', typeof(ToolNames).GetFields()
+        .Where(field => field.IsLiteral && field.FieldType == typeof(string))
+        .Select(field => field.GetRawConstantValue()).OfType<string>().Select(Regex.Escape)));
 
     [GeneratedRegex("`(?<name>[a-z][a-z0-9]*(?:_[a-z0-9]+)+)`", RegexOptions.CultureInvariant)]
     private static partial Regex BacktickedToolName();
@@ -60,7 +62,14 @@ internal static partial class ReachEstimator
         if (input.AffectedAgents.Count == 0) reasons.Add(ReachReasons.NoAgent);
         else if (input.AffectedAgents.Count > 1) reasons.Add(ReachReasons.SeveralAgents);
 
-        var changed = ChangedLines(input.ActiveContent, input.ProposedContent);
+        var activeLines = Lines(input.ActiveContent).ToArray();
+        var proposedLines = Lines(input.ProposedContent).ToArray();
+        var common = activeLines.ToHashSet(StringComparer.Ordinal);
+        common.IntersectWith(proposedLines);
+        if (!activeLines.Where(common.Contains).SequenceEqual(proposedLines.Where(common.Contains), StringComparer.Ordinal))
+            reasons.Add(ReachReasons.Reordered);
+
+        var changed = ChangedLines(activeLines, proposedLines);
         if (changed.Any(NamesATool)) reasons.Add(ReachReasons.ToolChange);
         foreach (var (topic, pattern) in Topics.Concat(AlsoWide))
             if (changed.Any(line => pattern.IsMatch(line))) reasons.Add(ReachReasons.TopicPrefix + topic);
@@ -70,14 +79,14 @@ internal static partial class ReachEstimator
     }
 
     private static bool NamesATool(string line) =>
-        BacktickedToolName().IsMatch(line) || KnownTools.Any(t => line.Contains(t, StringComparison.Ordinal));
+        BacktickedToolName().IsMatch(line) || KnownToolName.IsMatch(line);
 
     /// <summary>The lines added or removed: those whose text is in one version more often than in the other.</summary>
-    private static List<string> ChangedLines(string active, string proposed)
+    private static List<string> ChangedLines(IEnumerable<string> active, IEnumerable<string> proposed)
     {
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (var line in Lines(active)) counts[line] = counts.GetValueOrDefault(line) + 1;
-        foreach (var line in Lines(proposed)) counts[line] = counts.GetValueOrDefault(line) - 1;
+        foreach (var line in active) counts[line] = counts.GetValueOrDefault(line) + 1;
+        foreach (var line in proposed) counts[line] = counts.GetValueOrDefault(line) - 1;
         return [.. counts.Where(c => c.Value != 0).Select(c => c.Key)];
     }
 

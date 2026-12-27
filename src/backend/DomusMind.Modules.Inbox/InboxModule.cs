@@ -1,16 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using DomusMind.Application.Features.Inbox;
 using DomusMind.Application.Features.Inbox.Execute;
-using DomusMind.Application.Features.Inbox.FromAssistant;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Domain.Inbox.Events;
-using DomusMind.Domain.Chats.Events;
 using DomusMind.Modules.Inbox.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Inbox.Interpretation;
 using DomusMind.Modules.Inbox.Persistence;
 using Microsoft.Extensions.Configuration;
-using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Modules.Inbox;
@@ -29,20 +26,7 @@ public static class InboxModule
         services.AddScoped<ICommandHandler<MarkInboxProposalApplied.Command, InboxItemModel>, MarkInboxProposalApplied.Handler>();
         services.AddScoped<ICommandHandler<ApproveInboxProposal.Command, InboxItemModel>, ApproveInboxProposal.Handler>();
         services.AddScoped<IDomainEventHandler<InboxProposalApproved>, ExecuteApprovedInboxProposalHandler>();
-        services.AddScoped<IDomainEventHandler<AssistantProposalRequested>, StageAssistantProposalHandler>();
         return services;
-    }
-
-    public static IEndpointRouteBuilder MapInboxEndpoints(this IEndpointRouteBuilder routes)
-    {
-        GetInboxItems.MapEndpoint(routes);
-        CaptureInboxItem.MapEndpoint(routes);
-        InterpretInboxItem.MapEndpoint(routes);
-        RejectInboxProposal.MapEndpoint(routes);
-        RefineInboxProposal.MapEndpoint(routes);
-        ApproveInboxProposal.MapEndpoint(routes);
-        GetInboxInterpreter.MapEndpoint(routes);
-        return routes;
     }
 
     public static IServiceCollection AddInboxPersistence(this IServiceCollection services, IConfiguration configuration)

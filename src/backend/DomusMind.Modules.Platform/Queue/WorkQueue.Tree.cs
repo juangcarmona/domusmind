@@ -55,6 +55,13 @@ internal sealed partial class WorkQueue
         await using var own = db.Database.CurrentTransaction is null ? await db.Database.BeginTransactionAsync(ct) : null;
         var now = clock.GetUtcNow();
 
+        if (Requests.AgentRequestPayload.FamilyIdOf(request.PayloadJson) is { } family)
+        {
+            await LockFamilyAdmissionAsync(family, ct);
+            if (!await IsFamilyAgentAdmittedAsync(family, request.Agent, ct))
+                return new DelegationResult(DelegationOutcome.AgentUnavailable);
+        }
+
         RootRow? root;
         await using (var lockRoot = Command("""
             SELECT deadline_at, max_attempts, requester, routing, document_derived

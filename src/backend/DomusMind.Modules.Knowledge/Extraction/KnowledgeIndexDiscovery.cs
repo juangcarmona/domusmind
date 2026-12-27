@@ -1,6 +1,7 @@
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Domain;
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Removal;
 using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
@@ -9,11 +10,11 @@ namespace DomusMind.Modules.Knowledge.Extraction;
 
 // Enrollment is durable in Documents. Discover committed admissions again after restart and rebuild.
 internal sealed class KnowledgeIndexDiscovery(KnowledgeDbContext db, IKnowledgeReadGate gate,
-    IEnumerable<IIndexableVersionSource> sources, IKnowledgeIndexWork queue)
+    IEnumerable<IIndexableVersionSource> sources, IKnowledgeIndexWork queue, PassageEmbedder embedder)
 {
     internal async Task EnqueueAsync(CancellationToken ct)
     {
-        if (!await gate.IsOpenAsync(ct)) return;
+        if (!await gate.IsOpenAsync(ct) || !await IndexProfileFence.IsCompatibleAsync(db, embedder.Profile, ct)) return;
 
         var generation = await db.Reconciliation.AsNoTracking().Select(r => r.IndexGeneration).SingleAsync(ct);
         var indexed = (await db.Sources.AsNoTracking().Select(source => new

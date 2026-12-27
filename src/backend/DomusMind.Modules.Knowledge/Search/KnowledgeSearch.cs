@@ -4,6 +4,7 @@ using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Infrastructure;
 using DomusMind.Modules.Knowledge.Removal;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using NpgsqlTypes;
 using Pgvector;
@@ -28,15 +29,22 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
         if (!await gate.IsOpenAsync(cancellationToken)) return SearchResult.Closed;
         if (scope.IsEmpty || string.IsNullOrWhiteSpace(query)) return SearchResult.Empty;
 
-        float[]? queryVector = null;
-        if (!textOnly)
-        {
-            var vectors = await embedder.EmbedAsync([query], cancellationToken);
-            if (vectors is not [var vector]) return SearchResult.Unavailable;
-            queryVector = vector;
-        }
+        var boundedLimit = Math.Clamp(limit, 1, MaxLimit);
+        if (textOnly)
+            return new SearchResult(true, await RankAsync(scope, query, null, boundedLimit, cancellationToken));
 
-        var passages = await RankAsync(scope, query, queryVector, Math.Clamp(limit, 1, MaxLimit), cancellationToken);
+        if (!await IndexProfileFence.IsCompatibleAsync(db, embedder.Profile, cancellationToken))
+            return SearchResult.Unavailable;
+        var vectors = await embedder.EmbedAsync([query], cancellationToken);
+        if (vectors is not [var vector]) return SearchResult.Unavailable;
+
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var profile = await IndexProfileFence.LockAsync(db, exclusive: false, cancellationToken);
+        if (!await IndexProfileFence.CanUseAsync(db, profile.Profile, embedder.Profile, cancellationToken))
+            return SearchResult.Unavailable;
+
+        var passages = await RankAsync(scope, query, vector, boundedLimit, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return new SearchResult(true, passages);
     }
 
@@ -45,6 +53,7 @@ internal sealed partial class KnowledgeSearch(KnowledgeDbContext db, PassageEmbe
         await db.Database.OpenConnectionAsync(ct);
         var connection = (NpgsqlConnection)db.Database.GetDbConnection();
         await using var command = connection.CreateCommand();
+        command.Transaction = (NpgsqlTransaction?)db.Database.CurrentTransaction?.GetDbTransaction();
         command.CommandText = Sql;
         command.Parameters.AddWithValue("modules", NpgsqlDbType.Array | NpgsqlDbType.Text, scope.Versions.Select(v => v.OwningModule).ToArray());
         command.Parameters.AddWithValue("sources", NpgsqlDbType.Array | NpgsqlDbType.Text, scope.Versions.Select(v => v.SourceId).ToArray());

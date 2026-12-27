@@ -40,7 +40,7 @@ internal static class OpenHome
             if (connection is null || connection.AssignedFamilyId != command.FamilyId)
                 throw new OperationException(OperationCodes.HomeNotFound);
 
-            connection.OpenToFamily(command.FamilyId, member.MemberId, time.GetUtcNow());
+            connection.OpenToFamily(command.FamilyId, member.MemberId, time.GetUtcNow(), command.DisclosureRevision);
             await db.SaveChangesAsync(cancellationToken);
             return Done.Instance;
         }

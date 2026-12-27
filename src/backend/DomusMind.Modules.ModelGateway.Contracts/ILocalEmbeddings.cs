@@ -6,6 +6,8 @@ namespace DomusMind.Modules.ModelGateway.Contracts;
 /// </summary>
 public interface ILocalEmbeddings
 {
+    public const string DefaultModel = "nomic-embed-text";
+
     /// <summary>One vector per input, in input order, or an unavailable outcome when no local endpoint could answer.</summary>
     Task<EmbeddingOutcome> EmbedAsync(IReadOnlyList<string> inputs, CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using DomusMind.Domain.Chats;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Chats;
@@ -41,7 +42,7 @@ internal static class GetChatThreads
                 ?? throw new UnauthorizedAccessException();
 
             var threads = await db.Threads.AsNoTracking().Include(x => x.Participants)
-                .Where(x => x.FamilyId == familyId).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
+                .Where(x => x.FamilyId == familyId && x.Kind == ChatThread.NoticesKind).OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
             return threads.Where(x => x.Participants.Any(p => p.MemberId == memberId))
                 .Select(x => new ChatThreadModel(x.Id.Value, x.FamilyId.Value, x.Title, x.Kind,
                     x.CreatedByMemberId, x.Participants.Select(p => p.MemberId).ToArray(), x.CreatedAtUtc)).ToArray();

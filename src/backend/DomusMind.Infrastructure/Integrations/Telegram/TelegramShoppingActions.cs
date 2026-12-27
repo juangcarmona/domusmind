@@ -8,6 +8,7 @@ using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 
@@ -16,7 +17,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, TelegramShoppingAuthority authority,
     TelegramStreamStore streams, TelegramProcessIdentity process, ITelegramTransientBodies bodies,
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
-    ICalendarPlanReader calendarPlans, ITelegramPublicLinks links, TimeProvider clock,
+    ICalendarPlanReader calendarPlans, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
     ITelegramOwlCoordinator? owl = null, TelegramOwlReceipts? owlReceipts = null, TelegramAudienceContext? readContext = null) : ITelegramShoppingActions
 {
@@ -158,6 +159,9 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (proposal.DecisionExecutionId is not null) return proposal.IsFamilyAction
             ? FamilyReply("Ese código ya se usó. Revisa el resultado en DomusMind.") : Reply(AlreadyUsed);
         if (proposal.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime) return Reply(InvalidProposal);
+
+        if (!cancel && !await proposals.LockDecisionAsync(execution.FamilyId, tx.GetDbTransaction(), ct))
+            return Reply("Los agentes del hogar están detenidos. La propuesta no se ha aplicado.");
 
         var deliveryAuthority = execution;
         var proposed = ReadOffer(proposal);

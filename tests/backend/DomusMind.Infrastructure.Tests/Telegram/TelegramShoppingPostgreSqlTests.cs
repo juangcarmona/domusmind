@@ -14,11 +14,48 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
+using DomusMind.Modules.Platform.Contracts;
 
 namespace DomusMind.Infrastructure.Tests.Telegram;
 
 public sealed class TelegramShoppingPostgreSqlTests
 {
+    [TelegramPostgreSqlFact]
+    public async Task Outstanding_shopping_offer_cannot_be_confirmed_while_agents_are_stopped()
+    {
+        var gate = new ShoppingDecisionGate();
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: services =>
+            services.AddSingleton<IHouseholdProposalAdmission>(gate));
+        var h = scenario.Answers;
+        var list = await scenario.AddList("Compra", "shopping");
+        var code = await scenario.Offer("@fixture_bot añade leche", 100);
+
+        gate.IsOpen = false;
+        var confirmation = await scenario.Accept(code, 101);
+        Assert.True(await h.Produce(confirmation));
+        await h.Deliver(confirmation);
+        Assert.Contains("no se ha aplicado", h.Fixture.Messages.Sent.Last().Text);
+        Assert.Empty(await scenario.Items(list));
+
+        var cancel = await h.Mention($"@fixture_bot cancela compra {code}", 102);
+        Assert.True(await h.Produce(cancel));
+        gate.IsOpen = true;
+        var cancelled = await scenario.Accept(code, 103);
+        Assert.True(await h.Produce(cancelled));
+        Assert.Empty(await scenario.Items(list));
+    }
+
+    private sealed class ShoppingDecisionGate : IHouseholdProposalAdmission
+    {
+        public bool IsOpen { get; set; } = true;
+        public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) => Task.FromResult(IsOpen);
+        public Task<bool> LockDecisionAsync(Guid householdId, DbTransaction transaction, CancellationToken cancellationToken)
+        {
+            Assert.NotNull(transaction.Connection);
+            return Task.FromResult(IsOpen);
+        }
+    }
+
     [TelegramPostgreSqlFact]
     public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
     {

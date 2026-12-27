@@ -74,9 +74,16 @@ const IconChats = (
   </svg>
 );
 
+const IconAgents = (
+  <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+    <circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 15v-1.5a4.5 4.5 0 0 1 9 0V15M12 3.2a2.5 2.5 0 0 1 0 4.6M13 10a4 4 0 0 1 3.5 4v1"/>
+  </svg>
+);
+
 const NAV_ITEMS: readonly NavRailItem[] = [
   { to: "/agenda", labelKey: "agenda", icon: IconAgenda },
   { to: "/chats", labelKey: "chats", icon: IconChats },
+  { to: "/agents", labelKey: "agents", icon: IconAgents },
   { to: "/lists", labelKey: "lists", icon: IconLists },
   { to: "/meal-planning", labelKey: "mealPlanning", icon: IconMeals },
   { to: "/recipes", labelKey: "recipes", icon: IconRecipes },

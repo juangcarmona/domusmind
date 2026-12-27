@@ -1,5 +1,6 @@
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Infrastructure.Integrations.Telegram;
@@ -13,12 +14,14 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 
 internal static class TelegramOwlTranscript
 {
-    internal static async Task<ShoppingScenario> OpenAsync(ITelegramOwlCoordinator coordinator, IInterceptor? fault = null)
+    internal static async Task<ShoppingScenario> OpenAsync(ITelegramOwlCoordinator coordinator, IInterceptor? fault = null,
+        IHouseholdProposalAdmission? householdAgents = null)
     {
         var scenario = await ShoppingScenario.CreateAsync(fault, configure: services =>
         {
             services.AddSingleton<ITelegramFamilyActionPlanner, FixedAbsentPlanner>();
             services.AddSingleton(coordinator);
+            if (householdAgents is not null) services.AddSingleton(householdAgents);
             services.AddScoped<TelegramFamilyActionPlanning>();
             services.AddScoped<TelegramOwlReceipts>();
             services.AddScoped<TelegramOwlAgenda>();

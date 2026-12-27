@@ -46,14 +46,27 @@ internal sealed class NativeTelegramFamilyActionPlanner(ITelegramPlanningWork wo
     private sealed record Reply(string Status, string? Kind, JsonElement Arguments, string? Reason);
 }
 
-internal sealed class TelegramPlanningAuthority(IDomusMindDbContext db, TelegramShoppingAuthority authority) : ITelegramPlanningAuthority
+internal sealed class TelegramPlanningAuthority(IDomusMindDbContext db, TelegramShoppingAuthority authority, TelegramReadAuthority reads)
+    : ITelegramPlanningAuthority
 {
     public async Task<Guid?> ResolveAsync(TelegramPlanningScope input, CancellationToken ct)
     {
         var execution = await db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(row =>
             row.Id == input.ExecutionId && row.PairingId == input.PairingId && row.FamilyId == input.HouseholdId
-            && row.IsFamilyAction && row.State == "Producing", ct);
+            && row.State == "Producing", ct);
         if (execution is null) return null;
-        return (await authority.CurrentAsync(execution, false, ct))?.Binding.UserId;
+        if (input.Purpose == TelegramPlanningPurpose.FamilyAction)
+            return execution.IsFamilyAction ? (await authority.CurrentAsync(execution, false, ct))?.Binding.UserId : null;
+
+        if (input.Purpose != TelegramPlanningPurpose.HomeRead || execution.IsFamilyAction || execution.IsShoppingAction
+            || execution.IsDocumentSearch || execution.JobId is not null || execution.BindingId is null)
+            return null;
+
+        var read = await reads.AuthorizeAsync(execution.GrantId, execution.BindingId, ct);
+        if (read is not { Grant.AllowInference: true } || read.Grant.Revision != execution.GrantRevision
+            || read.Pairing.Id != execution.PairingId || read.Pairing.FamilyId != execution.FamilyId
+            || read.Pairing.Generation != execution.PairingGeneration || read.Pairing.EvidenceEpoch != execution.StreamEpoch)
+            return null;
+        return read.RequesterUserId;
     }
 }

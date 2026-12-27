@@ -4,10 +4,10 @@ const assetsEndpoint = "**/api/families/*/assets";
 
 export async function exerciseHouseholdAssets(page: Page) {
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "My things" }).click();
-  await expect(page.getByRole("heading", { name: "My things" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link", { name: "Inventory" }).click();
+  await expect(page.getByRole("heading", { name: "Inventory" })).toBeVisible();
 
-  await page.getByRole("link", { name: "Add thing" }).click();
+  await page.getByRole("link", { name: "Add asset" }).click();
   await page.getByLabel("Name", { exact: true }).fill("Pilot home");
   await page.getByLabel("Category").selectOption("Property");
   let registerRequests = 0;
@@ -33,8 +33,8 @@ export async function exerciseHouseholdAssets(page: Page) {
   await page.reload();
   await expect(page.getByRole("heading", { name: "Pilot home" })).toBeVisible();
   await expect(page.getByText("Home", { exact: true }).last()).toBeVisible();
-  await page.getByRole("link", { name: "Back to My things" }).click();
-  await page.getByRole("link", { name: "Add thing" }).click();
+  await page.getByRole("link", { name: "Back to Inventory" }).click();
+  await page.getByRole("link", { name: "Add asset" }).click();
 
   // Save the vehicle on the server and lose only its response.
   await page.route(assetsEndpoint, async (route) => {
@@ -51,7 +51,7 @@ export async function exerciseHouseholdAssets(page: Page) {
   await expect(page.getByRole("alert")).toContainText("Saving could not be confirmed");
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
   await page.unroute(assetsEndpoint);
-  await page.getByRole("link", { name: "Back to My things" }).click();
+  await page.getByRole("link", { name: "Back to Inventory" }).click();
   await page.getByLabel("Search by name").fill("vehicle");
   await expect(page.getByRole("link", { name: "Pilot vehicle Vehicle" })).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Pilot home Home" })).toHaveCount(0);
@@ -71,8 +71,8 @@ export async function exerciseHouseholdAssetLifecycle(owner: Page, member: Page)
   const path = new URL(owner.url()).pathname;
   await member.goto(path);
 
-  await owner.getByRole("button", { name: "Edit thing" }).click();
-  await member.getByRole("button", { name: "Edit thing" }).click();
+  await owner.getByRole("button", { name: "Edit asset" }).click();
+  await member.getByRole("button", { name: "Edit asset" }).click();
   await owner.getByLabel("Name", { exact: true }).fill("Pilot car corrected");
   await owner.getByLabel("Serial number").fill("CAR-001");
   await member.getByLabel("Serial number").fill("STALE-SERIAL");
@@ -103,26 +103,26 @@ export async function exerciseHouseholdAssetLifecycle(owner: Page, member: Page)
     member.getByRole("button", { name: "Save changes" }).click(),
   ]);
   expect(conflict.status()).toBe(409);
-  await expect(member.getByRole("alert")).toContainText("This thing changed");
+  await expect(member.getByRole("alert")).toContainText("This asset changed");
   await expect(member.getByRole("heading", { name: "Pilot car corrected" })).toBeVisible();
   await expect(member.getByText("CAR-001", { exact: true })).toBeVisible();
   await expect(member.getByText("STALE-SERIAL", { exact: true })).toHaveCount(0);
   await expect(member.getByText("Synthetic", { exact: true })).toBeVisible();
 
-  await member.getByRole("button", { name: "Edit thing" }).click();
+  await member.getByRole("button", { name: "Edit asset" }).click();
   await expect(member.getByLabel("Name", { exact: true })).toHaveValue("Pilot car corrected");
   await member.getByLabel("Serial number").fill("CAR-002");
   await member.getByRole("button", { name: "Save changes" }).click();
   await expect(member.getByText("CAR-002", { exact: true })).toBeVisible();
 
-  await member.getByRole("button", { name: "Archive thing" }).click();
-  await expect(member.getByRole("status")).toHaveText("Thing archived.");
-  await expect(member.getByRole("button", { name: "Edit thing" })).toHaveCount(0);
+  await member.getByRole("button", { name: "Archive asset" }).click();
+  await expect(member.getByRole("status")).toHaveText("Asset archived.");
+  await expect(member.getByRole("button", { name: "Edit asset" })).toHaveCount(0);
   await owner.reload();
   await expect(owner.getByText("Archived", { exact: true })).toBeVisible();
-  await owner.getByRole("button", { name: "Restore thing" }).click();
-  await expect(owner.getByRole("status")).toHaveText("Thing restored.");
-  await expect(owner.getByRole("button", { name: "Edit thing" })).toBeVisible();
+  await owner.getByRole("button", { name: "Restore asset" }).click();
+  await expect(owner.getByRole("status")).toHaveText("Asset restored.");
+  await expect(owner.getByRole("button", { name: "Edit asset" })).toBeVisible();
   await expect(owner.getByText("CAR-002", { exact: true })).toBeVisible();
   await expect(owner.getByText("Synthetic", { exact: true })).toBeVisible();
   expect(await owner.locator("main").evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);

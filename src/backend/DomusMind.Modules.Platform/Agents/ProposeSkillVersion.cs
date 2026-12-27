@@ -35,16 +35,8 @@ internal static class ProposeSkillVersion
 
     internal sealed class Validator : IValidator<Command>
     {
-        public Task<ValidationResult> Validate(Command instance, CancellationToken cancellationToken)
-        {
-            var errors = new List<string>();
-            if (!SkillFormatNames.All.Contains(instance.Format)) errors.Add("skill.format_unknown");
-            if (string.IsNullOrWhiteSpace(instance.Content)) errors.Add("skill.content_required");
-            else if (instance.Content.Length > SkillProposalLimits.MaxContentChars) errors.Add("skill.content_too_long");
-            if (string.IsNullOrWhiteSpace(instance.Summary)) errors.Add("skill.summary_required");
-            else if (instance.Summary.Length > SkillProposalLimits.MaxSummaryChars) errors.Add("skill.summary_too_long");
-            return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
-        }
+        public Task<ValidationResult> Validate(Command instance, CancellationToken cancellationToken) =>
+            Task.FromResult(SkillProposalValidation.Validate(new(instance.Format, instance.Content, instance.Summary)));
     }
 
     internal sealed class Handler(WorkQueue queue, TimeProvider clock, IOptions<WorkQueueOptions> options) : ICommandHandler<Command, CallResult<ProposedSkillResponse>>
@@ -70,6 +62,8 @@ internal static class ProposeSkillVersion
 
         /// <summary>The same text proposed again from the same claimed item is the same proposal.</summary>
         private static string KeyFor(AgentPrincipal principal, Command command) =>
-            $"skill-proposal:{principal.ItemId:N}:{command.Skill}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(command.Format + "\n" + command.Content)))}";
+            principal.MayUse(ToolNames.ProposeSkillVersion)
+                ? $"requested-skill-proposal:{principal.ItemId:N}"
+                : $"skill-proposal:{principal.ItemId:N}:{command.Skill}:{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(command.Format + "\n" + command.Content)))}";
     }
 }

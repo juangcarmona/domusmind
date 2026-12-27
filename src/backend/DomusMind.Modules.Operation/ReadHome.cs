@@ -19,7 +19,8 @@ namespace DomusMind.Modules.Operation;
 internal static class ReadHome
 {
     public const string AgentPath = "/api/agent/home/read";
-    public const int MaxTextLength = 100;
+    internal const int MaxRoomAndHomeLength = 200;
+    internal const int MaxKindLength = 100;
 
     public static void MapAgentEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost(AgentPath, async (
@@ -31,7 +32,10 @@ internal static class ReadHome
                 // A tool that is not granted is refused with an empty 403, whether or not the tool exists.
                 if (!principal.MayUse(ToolNames.ReadHome)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                return Results.Ok(await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home), cancellationToken));
+                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home), cancellationToken);
+                return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
+                    ? Results.Ok(reading)
+                    : Results.Conflict();
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
             .WithTags("Agent host")
@@ -48,7 +52,7 @@ internal static class ReadHome
     {
         public Task<ValidationResult> Validate(Query instance, CancellationToken cancellationToken) =>
             Task.FromResult(string.IsNullOrWhiteSpace(instance.Room) || string.IsNullOrWhiteSpace(instance.Kind)
-                    || instance.Room.Length > MaxTextLength || instance.Kind.Length > MaxTextLength || instance.Home?.Length > MaxTextLength
+                    || instance.Room.Length > MaxRoomAndHomeLength || instance.Kind.Length > MaxKindLength || instance.Home?.Length > MaxRoomAndHomeLength
                 ? ValidationResult.Failure("home.question_invalid")
                 : ValidationResult.Success());
     }

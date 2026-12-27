@@ -58,6 +58,21 @@ public sealed class HomeAgentToolTests
     }
 
     [Fact]
+    public async Task Tool_validation_accepts_existing_maximum_length_room_and_home_names()
+    {
+        var name = new string('a', 200);
+        var kind = new string('b', 100);
+        var authority = new Authority(FakeMembers.AdultUser, ToolNames.ReadHome);
+        var principal = (await authority.DeriveAsync(NodeEndpointHost.Subject, CancellationToken.None)).Principal!;
+        var read = new ReadHome.Validator();
+        var offer = new OfferHomeAction.Validator();
+
+        (await read.Validate(new ReadHome.Query(principal, name, kind, name), CancellationToken.None)).IsValid.Should().BeTrue();
+        (await offer.Validate(new OfferHomeAction.Command(principal, name, kind, "turn_on", name), CancellationToken.None)).IsValid.Should().BeTrue();
+        (await read.Validate(new ReadHome.Query(principal, name + "a", kind, name), CancellationToken.None)).IsValid.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task An_agent_with_the_read_home_tool_reads_as_the_member_who_asked()
     {
         await using var host = await HostAsync(FakeMembers.ChildUser, [ToolNames.ReadHome]);

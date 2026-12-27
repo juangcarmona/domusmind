@@ -1,4 +1,5 @@
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 
 namespace DomusMind.Modules.Platform.Agents;
 
@@ -16,6 +17,9 @@ internal static class AgentCatalogue
         new("owl", [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver"]),
         new("beaver", [ToolNames.SearchKnowledge], []),
     ];
+
+    public static IReadOnlyList<FamilyAgentModel> GetFamilyAgents() =>
+        [.. Entries.Select(e => new FamilyAgentModel(e.Name, e.Tools, e.Delegates))];
 
     public static IReadOnlyList<string> Names => [.. Entries.Select(e => e.Name)];
 

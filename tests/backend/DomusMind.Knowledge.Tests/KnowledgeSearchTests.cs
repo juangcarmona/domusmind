@@ -1,5 +1,6 @@
 using DomusMind.Modules.Knowledge;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 using DomusMind.Modules.Knowledge.Contracts;
 using DomusMind.Modules.Knowledge.Indexing;
 using DomusMind.Modules.Knowledge.Search;
@@ -34,10 +35,10 @@ public sealed class KnowledgeSearchTests(TestServer server)
         Scope(("boiler-contract", "v1"), ("dishwasher-warranty", "v1"), ("garden-plan", "v1"));
 
     [Fact]
-    public async Task A_configured_1024_dimension_model_can_index_and_search_alongside_legacy_passages()
+    public async Task A_configured_1024_dimension_model_can_index_and_search_an_empty_index()
     {
-        var (_, db, embeddings) = await ArrangeAsync();
-        await using var disposable = db;
+        await using var db = await Seed.MigratedAsync(server);
+        var embeddings = new FakeEmbeddingGenerator();
 
         var vector = new float[1024];
         vector[0] = 1;
@@ -51,10 +52,45 @@ public sealed class KnowledgeSearchTests(TestServer server)
         await indexer.IndexAsync("documents", "boiler-service", "v2", [new("page 1", text)], CancellationToken.None);
 
         var search = new KnowledgeSearch(db, embedder, new OpenGate());
-        var result = await search.SearchAsync(Scope(("boiler-service", "v2"), ("boiler-contract", "v1")),
+        var result = await search.SearchAsync(Scope(("boiler-service", "v2")),
             query, 10, CancellationToken.None);
         result.MeaningAvailable.Should().BeTrue();
         result.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-service");
+    }
+
+    [Theory]
+    [InlineData("another-model", "", false)]
+    [InlineData("nomic-embed-text", "new-weights", false)]
+    [InlineData("nomic-embed-text", "", true)]
+    public async Task Incompatible_or_legacy_vectors_refuse_hybrid_search_and_writes(
+        string model, string revision, bool legacy)
+    {
+        var (_, db, embeddings) = await ArrangeAsync();
+        await using var disposable = db;
+        if (legacy)
+            await db.IndexProfile.ExecuteUpdateAsync(update => update.SetProperty(row => row.Profile, (string?)null));
+
+        var embedder = new PassageEmbedder(embeddings, Options.Create(new KnowledgeOptions
+        {
+            EmbeddingModel = model, EmbeddingRevision = revision,
+        }));
+        var indexer = new PassageIndexer(db, embedder, TimeProvider.System, new OpenGate());
+        var search = new KnowledgeSearch(db, embedder, new OpenGate());
+        var oldCount = await db.Passages.CountAsync();
+        var calls = embeddings.Calls;
+
+        var result = await search.SearchAsync(Everything(), "boiler", 5, CancellationToken.None);
+        result.MeaningAvailable.Should().BeFalse();
+        result.Passages.Should().BeEmpty();
+
+        var write = () => indexer.IndexAsync("documents", "boiler-contract", "v2", [new("page 1", "New contract")], CancellationToken.None);
+        await write.Should().ThrowAsync<EmbeddingProfileMismatchException>();
+        (await db.Passages.CountAsync()).Should().Be(oldCount);
+        embeddings.Calls.Should().Be(calls);
+
+        var textSearch = await search.SearchAsync(Everything(), "boiler", 5, CancellationToken.None, textOnly: true);
+        textSearch.Passages.Should().ContainSingle().Which.SourceId.Should().Be("boiler-contract");
+        embeddings.Calls.Should().Be(calls);
     }
 
     [Fact]

@@ -80,7 +80,7 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         if (access is null || !await admission.IsCurrentAsync(row, ct)) return null;
         var answer = job is null
             ? (owlAgenda is not null ? await owlAgenda.TryReadAsync(row, access, input!, ct) : null)
-                ?? await producer.ProduceAsync(access, input!, ct)
+                ?? await producer.ProduceAsync(access, input!, ct, row.Id)
             : await daily.ProduceAsync(job, row, access, ct);
         access = await AuthorizeAsync(row, job, ct);
         return access is not null && await admission.IsCurrentAsync(row, ct) ? answer : null;

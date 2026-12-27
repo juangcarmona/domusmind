@@ -57,6 +57,12 @@ internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue
 
     private async Task StoreAnswerAsync(TriggerOccurrence occurrence, string? answer, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        if (!await queue.IsFamilyAgentAdmittedAsync(occurrence.HouseholdId, TriggerRunPayload.Agent, cancellationToken))
+        {
+            TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.AgentStopped, now);
+            return;
+        }
+
         var trigger = await db.WorkTriggers.AsNoTracking().SingleAsync(t => t.Id == occurrence.TriggerId, cancellationToken);
         if (trigger.IsRemoved || !trigger.ExecutionGranted || !trigger.SourceGranted)
         {

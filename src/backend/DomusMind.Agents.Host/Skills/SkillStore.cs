@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DomusMind.Agents.Contracts;
 using DomusMind.Agents.Host.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -43,6 +44,41 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         return row is null ? null : ToView(row);
     }
 
+    public async Task<bool> WasTransitionAppliedByWorkAsync(
+        Guid versionId, Guid itemId, string from, string to, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        return await db.SkillEvents.AsNoTracking().AnyAsync(
+            e => e.VersionId == versionId && e.ResultId == itemId && e.FromState == from && e.ToState == to,
+            cancellationToken);
+    }
+
+    public async Task<SkillVersionView?> GetUnverifiedProposalAsync(Guid workId, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        var row = await (from entry in db.SkillEvents.AsNoTracking()
+                         join version in db.SkillVersions.AsNoTracking() on entry.VersionId equals version.Id
+                         where entry.Id == workId && entry.ResultId == workId
+                            && entry.FromState == SkillStates.Proposed && entry.ToState == SkillStates.Proposed
+                         select version).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? null : ToView(row);
+    }
+
+    /// <summary>Records a verifier attempt without moving the version. The work id makes notice replay idempotent.</summary>
+    public async Task RecordUnverifiedProposalAsync(SkillVersionView version, Guid workId, Actor verifier, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO skill_events (id, version_id, from_state, to_state, actor_kind, actor_id, at, sha256, result_id)
+            VALUES ({workId}, {version.Id}, {SkillStates.Proposed}, {SkillStates.Proposed},
+                {verifier.Kind}, {verifier.Id}, {clock.GetUtcNow()}, {version.Sha256}, {workId})
+            ON CONFLICT (id) DO NOTHING
+            """, cancellationToken);
+    }
+
     /// <summary>The latest earlier version that was once active and is now retired: the one a post-activation check compares with, or null.</summary>
     public async Task<SkillVersionView?> GetPreviousRetiredAsync(string skill, int beforeNumber, CancellationToken cancellationToken = default)
     {
@@ -51,6 +87,24 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
             .Where(v => v.Skill == skill && v.State == SkillStates.Retired && v.Number < beforeNumber)
             .OrderByDescending(v => v.Number).FirstOrDefaultAsync(cancellationToken);
         return row is null ? null : ToView(row);
+    }
+
+    public async Task<SkillRollbackPoint?> GetRollbackPointAsync(string skill, CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
+        return await (
+            from s in db.Skills.AsNoTracking()
+            join active in db.SkillVersions.AsNoTracking() on s.ActiveVersionId equals active.Id
+            where s.Name == skill && active.State == SkillStates.Active
+            let evaluation = db.SkillEvaluations.Where(e => e.VersionId == active.Id && e.Sha256 == active.Sha256 &&
+                db.SkillEvents.Any(move => move.VersionId == active.Id && move.ToState == SkillStates.Active &&
+                    move.FromState != SkillStates.Retired && move.At >= e.At))
+                .OrderByDescending(e => e.At).FirstOrDefault()
+            from previous in db.SkillVersions.AsNoTracking()
+            where evaluation != null && previous.Id == evaluation.ActiveVersionId && previous.Sha256 == evaluation.ActiveSha256 &&
+                previous.Skill == s.Name && previous.State == SkillStates.Retired && previous.Number < active.Number
+            select new SkillRollbackPoint(active.Id, previous.Id, previous.Number, previous.Sha256)).SingleOrDefaultAsync(cancellationToken);
     }
 
     /// <summary>
@@ -108,7 +162,7 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
     /// version cannot both apply.
     /// </summary>
     public async Task<SkillVersionView> TransitionAsync(
-        Guid versionId, string expectedSha256, string to, Actor actor, Guid? requireActiveVersionId = null, CancellationToken cancellationToken = default)
+        Guid versionId, string expectedSha256, string to, Actor actor, Guid? requireActiveVersionId = null, CancellationToken cancellationToken = default, Guid? resultId = null)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AgentsDbContext>();
@@ -129,13 +183,17 @@ internal sealed class SkillStore(IServiceScopeFactory scopes, TimeProvider clock
         if (to == SkillStates.Active && skill.ActiveVersionId is { } currentId && await db.SkillVersions.SingleAsync(v => v.Id == currentId, cancellationToken) is { } current)
         {
             current.State = SkillStates.Retired;
-            db.SkillEvents.Add(NewEvent(current, SkillStates.Active, SkillStates.Retired, actor));
+            var retired = NewEvent(current, SkillStates.Active, SkillStates.Retired, actor);
+            retired.ResultId = resultId;
+            db.SkillEvents.Add(retired);
             await db.SaveChangesAsync(cancellationToken);
         }
 
         var from = version.State;
         version.State = to;
-        db.SkillEvents.Add(NewEvent(version, from, to, actor));
+        var move = NewEvent(version, from, to, actor);
+        move.ResultId = resultId;
+        db.SkillEvents.Add(move);
         if (to == SkillStates.Active) skill.ActiveVersionId = version.Id;
         else if (from == SkillStates.Active) skill.ActiveVersionId = null;
         await db.SaveChangesAsync(cancellationToken);

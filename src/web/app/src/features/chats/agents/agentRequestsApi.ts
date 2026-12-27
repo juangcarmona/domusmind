@@ -2,9 +2,11 @@ import { request } from "../../../api/request";
 
 export type RequestStatus = "queued" | "claimed" | "completed" | "failed" | "expired" | "cancelled";
 
-type RequestReceipt = { id: string; status: RequestStatus };
+type RequestReceipt = { id: string; status: RequestStatus; conversationId?: string | null };
 
 export interface AgentRequest extends RequestReceipt {
+  agent: string;
+  documentsConsulted: boolean;
   outcomeCode: string | null;
   answer: string | null;
   answeredBy: { endpoint: string; kind: string } | null;
@@ -16,11 +18,13 @@ export function isPending(status: RequestStatus) {
 }
 
 export const agentRequestsApi = {
-  submit(text: string, key: string) {
+  submit(text: string, key: string, agent: string, skillImprovement = false, conversationId?: string, childDisclosureRevision?: string) {
     return request<RequestReceipt>("/api/agent-requests", {
       method: "POST",
       headers: { "Idempotency-Key": key },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, agent, ...(skillImprovement ? { skillImprovement } : {}),
+        ...(conversationId ? { conversationId } : {}),
+        ...(childDisclosureRevision ? { childDisclosureRevision } : {}) }),
     });
   },
   get(id: string, signal: AbortSignal) {

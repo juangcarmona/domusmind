@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Contracts;
@@ -7,6 +8,9 @@ using DomusMind.Modules.ModelGateway.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
+using DomusMind.Modules.Platform.Skills;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -17,11 +21,12 @@ namespace DomusMind.Modules.Platform.Agents;
 internal static class CompleteWork
 {
     public const int MaxAnswerLength = AgentLimits.MaxAnswerLength;
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapAgentRoutes().MapWorkItemRoutes().MapPost("/complete", async (
                 Guid id, HttpContext http, CompleteWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
-                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer), cancellationToken))
+                (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer, body.SkillReview, body.SkillRollback), cancellationToken))
                     .ToHttp(_ => Results.Ok()))
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
@@ -29,7 +34,8 @@ internal static class CompleteWork
             .Produces(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Command(AgentPrincipal Principal, string Answer) : ICommand<CallResult<bool>>;
+    internal sealed record Command(AgentPrincipal Principal, string Answer, SkillReviewEvidence? SkillReview = null,
+        SkillRollbackPoint? SkillRollback = null) : ICommand<CallResult<bool>>;
 
     internal sealed class Validator : IValidator<Command>
     {
@@ -38,28 +44,103 @@ internal static class CompleteWork
             var errors = new List<string>();
             if (string.IsNullOrWhiteSpace(instance.Answer)) errors.Add("work.answer_required");
             else if (instance.Answer.Length > MaxAnswerLength) errors.Add("work.answer_too_long");
+            if (instance.SkillReview is { } review && !SkillReview.IsWellFormed(review))
+                errors.Add("work.skill_review_invalid");
+            if (instance.SkillRollback is { } rollback && (instance.SkillReview is not null ||
+                rollback.VersionId == Guid.Empty || rollback.ActiveVersionId == Guid.Empty || rollback.VersionId == rollback.ActiveVersionId ||
+                rollback.Number < 1 || !SkillReview.IsValidDigest(rollback.Digest)))
+                errors.Add("work.skill_rollback_invalid");
             return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
         }
     }
 
-    internal sealed class Handler(WorkQueue queue, IModelAnswers modelAnswers, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<bool>>
+    internal sealed class Handler(
+        WorkQueue queue, IModelAnswers modelAnswers, PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options,
+        TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             var itemId = command.Principal.ItemId;
             var generation = command.Principal.Generation;
+            if (command.SkillReview is { } review)
+                return await CompleteWithSkillReviewAsync(command, review, cancellationToken);
+            if (command.SkillRollback is not null || command.Answer == SkillWorkOutcomes.RollbackPreview && command.Principal.Kind == SkillWorkKinds.Decision)
+                return await CompleteWithRollbackPreviewAsync(command, cancellationToken);
+
             if (command.Principal.Kind == TelegramPlanningWork.Kind)
             {
                 if (telegram is null) return CallResult<bool>.Failed(CallStatus.Conflict);
-                await telegram.CompleteAsync(new WorkItemId(itemId), generation, command.Answer, cancellationToken);
-                return CallResult<bool>.Ok(true);
+                var completed = await telegram.CompleteAsync(new WorkItemId(itemId), generation, command.Answer, cancellationToken);
+                return completed == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
             }
             // Who answered is what the core recorded for the model calls of this claim, never what the host says (ADR-0022 decision 3).
             var origin = await modelAnswers.LastAnswerAsync(itemId, generation, cancellationToken);
             var outcome = AgentRequestPayload.Outcome(
                 command.Answer, origin?.Endpoint, origin is null ? null : origin.IsStub ? AnsweredByKinds.Stub : AnsweredByKinds.Real);
-            var result = await queue.CompleteAsync(new WorkItemId(itemId), generation, outcome, cancellationToken);
+            var id = new WorkItemId(itemId);
+            var result = command.Principal.Kind == SkillWorkKinds.Decision && command.Answer == SkillWorkOutcomes.Applied
+                ? await CompleteSkillDecisionAsync(id, generation, outcome, cancellationToken)
+                : await queue.CompleteAsync(id, generation, outcome, cancellationToken);
             return result == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
+        }
+
+        private async Task<CallResult<bool>> CompleteWithRollbackPreviewAsync(Command command, CancellationToken cancellationToken)
+        {
+            var principal = command.Principal;
+            if (principal.Kind != SkillWorkKinds.Decision || command.Answer != SkillWorkOutcomes.RollbackPreview)
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            var id = new WorkItemId(principal.ItemId);
+            var item = await queue.GetAsync(id, cancellationToken);
+            if (item is null || SkillWorkPayload.Read(item.Payload) is not { Action: SkillActions.PreviewRollback, ActorKind: SkillActorKinds.Operator })
+                return CallResult<bool>.Failed(CallStatus.Conflict);
+
+            var outcome = JsonSerializer.Serialize(new { answer = command.Answer, skillRollback = command.SkillRollback }, Json);
+            var result = await queue.CompleteAsync(id, principal.Generation, outcome, cancellationToken);
+            return result == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
+        }
+
+        private async Task<CallResult<bool>> CompleteWithSkillReviewAsync(
+            Command command, SkillReviewEvidence review, CancellationToken cancellationToken)
+        {
+            var principal = command.Principal;
+            if (principal.Kind != SkillWorkKinds.Proposal || !review.AllPass ||
+                command.Answer is not (SkillWorkOutcomes.Waiting or SkillWorkOutcomes.Activated))
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            var id = new WorkItemId(principal.ItemId);
+            var expectedNotice = command.Answer == SkillWorkOutcomes.Waiting
+                ? OperatorNoticeKinds.SkillWaiting : OperatorNoticeKinds.SkillAutoActivated;
+            var notice = await db.OperatorNotices.AsNoTracking().SingleOrDefaultAsync(
+                n => n.Kind == expectedNotice && n.Skill == principal.Agent && n.VersionId == review.VersionId && n.Sha256 == review.Digest,
+                cancellationToken);
+            var item = await queue.GetAsync(id, cancellationToken);
+            if (notice is null || item is null || !SkillReview.Matches(SkillWorkPayload.Read(item.Payload), notice, review))
+                return CallResult<bool>.Failed(CallStatus.Conflict);
+
+            var result = await queue.CompleteAsync(id, principal.Generation, SkillReview.WriteOutcome(command.Answer, review), cancellationToken);
+            return result == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
+        }
+
+        private async Task<LeaseResult> CompleteSkillDecisionAsync(
+            WorkItemId id, int generation, string outcome, CancellationToken cancellationToken)
+        {
+            await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+            var result = await queue.CompleteAsync(id, generation, outcome, cancellationToken);
+            if (result == LeaseResult.Applied && await queue.GetAsync(id, cancellationToken) is { } item)
+            {
+                var decision = SkillWorkPayload.Read(item.Payload);
+                if (decision is
+                    {
+                        Action: SkillActions.Approve,
+                        ActorKind: SkillActorKinds.Operator or SkillActorKinds.Manager,
+                        VersionId: { } versionId,
+                        Digest: { } digest,
+                    })
+                    await SkillPostActivationChecks.EnqueueAsync(queue, options.Value, clock, item.Agent, versionId, digest, cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+            return result;
         }
     }
 }

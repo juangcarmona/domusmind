@@ -109,6 +109,30 @@ public sealed class ReachEstimatorTests
         estimate.Reasons.Should().Contain(ReachReasons.ToolChange);
     }
 
+    [Theory]
+    [InlineData(ToolNames.ReadHome)]
+    [InlineData(ToolNames.OfferHomeAction)]
+    [InlineData(ToolNames.ProposeSkillVersion)]
+    [InlineData(ToolNames.OperateNodes)]
+    public void The_current_tool_names_are_wide_without_markdown_quotes(string tool)
+    {
+        var estimate = ReachEstimator.Estimate(Change(Active + $"- Explain {tool} briefly.\n"));
+
+        estimate.Level.Should().Be(ReachLevel.Wide);
+        estimate.Reasons.Should().Contain(ReachReasons.ToolChange);
+    }
+
+    [Fact]
+    public void Reordering_identical_instruction_lines_is_wide()
+    {
+        var active = "# Owl\n- Answer briefly.\n- Reply in short sentences.\n";
+        var proposed = "# Owl\n- Reply in short sentences.\n- Answer briefly.\n";
+        var estimate = ReachEstimator.Estimate(new ReachInput("owl", SkillFormats.Markdown, SkillFormats.Markdown, active, proposed, ["owl"]));
+
+        estimate.Level.Should().Be(ReachLevel.Wide);
+        estimate.Reasons.Should().Contain(ReachReasons.Reordered);
+    }
+
     [Fact]
     public void A_skill_used_by_several_agents_or_by_none_is_wide()
     {

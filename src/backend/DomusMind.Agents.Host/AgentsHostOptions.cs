@@ -14,6 +14,9 @@ public sealed class AgentsHostOptions
     /// <summary>Model id sent to the core's model endpoint.</summary>
     public string Model { get; set; } = "dev-stub-1";
 
+    /// <summary>Local model for skill verification through the core. Empty leaves verification unavailable.</summary>
+    public string VerifierModel { get; set; } = string.Empty;
+
     /// <summary>Long-poll wait of one claim call. The core accepts at most 25 seconds.</summary>
     public TimeSpan ClaimWait { get; set; } = TimeSpan.FromSeconds(20);
 

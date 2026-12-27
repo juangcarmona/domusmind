@@ -176,6 +176,10 @@ public sealed class LocalEmbeddingsTests
     {
         var endpoint = System.Environment.GetEnvironmentVariable(RealEmbeddingFactAttribute.EndpointVariable)!;
         var model = System.Environment.GetEnvironmentVariable("DOMUSMIND_REAL_EMBEDDING_MODEL") ?? "nomic-embed-text";
+        var apiKey = System.Environment.GetEnvironmentVariable("DOMUSMIND_REAL_MODEL_API_KEY") ?? string.Empty;
+        var dimensions = System.Environment.GetEnvironmentVariable("DOMUSMIND_REAL_EMBEDDING_DIMENSIONS") is { } configured
+            ? int.Parse(configured, System.Globalization.CultureInfo.InvariantCulture)
+            : DomusMind.Modules.Knowledge.KnowledgeOptions.DefaultEmbeddingDimensions;
         var settings = new Dictionary<string, string?>
         {
             ["ConnectionStrings:domusmind"] = "Host=unused",
@@ -183,6 +187,7 @@ public sealed class LocalEmbeddingsTests
             ["Models:UpstreamTimeout"] = "00:01:00",
             ["Models:Endpoints:0:Name"] = "real-local",
             ["Models:Endpoints:0:BaseUrl"] = endpoint,
+            ["Models:Endpoints:0:ApiKey"] = apiKey,
             ["Models:Endpoints:0:Kind"] = "Local",
             ["Models:Endpoints:0:Models:0"] = model,
         };
@@ -196,6 +201,6 @@ public sealed class LocalEmbeddingsTests
         var outcome = await embeddings.EmbedAsync(["The boiler service contract renews every March."], CancellationToken.None);
 
         outcome.IsAvailable.Should().BeTrue();
-        outcome.Vectors!.Single().Length.Should().Be(DomusMind.Modules.Knowledge.KnowledgeOptions.DefaultEmbeddingDimensions);
+        outcome.Vectors!.Single().Length.Should().Be(dimensions);
     }
 }

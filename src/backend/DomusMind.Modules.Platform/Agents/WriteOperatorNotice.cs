@@ -4,6 +4,10 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Skills;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -47,18 +51,38 @@ internal static partial class WriteOperatorNotice
             if (notice.VersionId == Guid.Empty) errors.Add("notice.version_required");
             if (notice.Digest is null || !Digest().IsMatch(notice.Digest)) errors.Add("notice.digest_invalid");
             if (notice.Reasons is null || notice.Reasons.Count > MaxReasons || notice.Reasons.Any(r => r is null || !Reason().IsMatch(r))) errors.Add("notice.reasons_invalid");
+            if (notice.Kind == OperatorNoticeKinds.SkillUnverified && (notice.Reach != "Wide" ||
+                notice.Reasons is not [OperatorNoticeKinds.VerificationUnavailable]))
+                errors.Add("notice.unverified_metadata_invalid");
             return Task.FromResult(errors.Count == 0 ? ValidationResult.Success() : ValidationResult.Failure([.. errors]));
         }
     }
 
-    internal sealed class Handler(OperatorNotices notices) : ICommandHandler<Command, CallResult<bool>>
+    internal sealed class Handler(
+        OperatorNotices notices, PlatformDbContext db, WorkQueue queue, TimeProvider clock, IOptions<WorkQueueOptions> options) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
             if (!SkillWorkKinds.Is(command.Principal.Kind)) return CallResult<bool>.Failed(CallStatus.Forbidden);
+            if (command.Principal.Kind == SkillWorkKinds.Decision &&
+                await queue.GetAsync(new WorkItemId(command.Principal.ItemId), cancellationToken) is { } item &&
+                SkillWorkPayload.Read(item.Payload).Action == SkillActions.PreviewRollback)
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
 
             var notice = command.Notice;
+            var autoActivated = notice.Kind == OperatorNoticeKinds.SkillAutoActivated;
+            if ((autoActivated || notice.Kind == OperatorNoticeKinds.SkillUnverified) &&
+                command.Principal.Kind != SkillWorkKinds.Proposal)
+                return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            await using var transaction = autoActivated ? await db.Database.BeginTransactionAsync(cancellationToken) : null;
             await notices.WriteAsync(notice.Kind, command.Principal.Agent, notice.VersionId, notice.Digest, notice.Reach, notice.Reasons, cancellationToken);
+            if (transaction is not null)
+            {
+                await SkillPostActivationChecks.EnqueueAsync(queue, options.Value, clock, command.Principal.Agent,
+                    notice.VersionId, notice.Digest, cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
             return CallResult<bool>.Ok(true);
         }
     }

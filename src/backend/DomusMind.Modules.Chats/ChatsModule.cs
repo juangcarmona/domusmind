@@ -42,9 +42,7 @@ public static class ChatsModule
         GetAssistantProviderRoute.MapEndpoint(routes);
         ReplaceAssistantProviderRoute.MapEndpoint(routes);
         GetChatThreads.MapEndpoint(routes);
-        CreateChatThread.MapEndpoint(routes);
         GetChatMessages.MapEndpoint(routes);
-        PostChatMessage.MapEndpoint(routes);
         return routes;
     }
 

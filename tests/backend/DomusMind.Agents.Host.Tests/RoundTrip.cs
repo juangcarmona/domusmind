@@ -87,7 +87,8 @@ internal sealed record RoundTripOptions(
     string Model = "dev-stub-1",
     Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null,
     string? SkillsRoot = null,
-    Action<IServiceCollection>? HostServices = null);
+    Action<IServiceCollection>? HostServices = null,
+    bool ReviewedSkillOptIn = false);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -129,6 +130,8 @@ internal sealed class RoundTrip : IAsyncDisposable
 
         var endpoint = options.Endpoint ?? new EndpointSetting("dev-stub", "http://stub.test/v1", ["dev-stub-1"], IsStub: true, ApiKey: StubApiKey);
         var settings = EndpointSetting.Section([endpoint]);
+        if (options.ReviewedSkillOptIn)
+            foreach (var (key, value) in SkillApi.ReviewedVerifierSettings()) settings[key] = value;
         if (options.RequestDeadline is { } deadline) settings["Platform:Queue:RequestDeadline"] = deadline.ToString("c");
         var upstream = options.Upstream is null ? stub.GetTestServer().CreateHandler() : options.Upstream;
         if (options.Upstream is DelegatingHandler { InnerHandler: null } wrapper) wrapper.InnerHandler = stub.GetTestServer().CreateHandler();

@@ -9,6 +9,7 @@ internal enum CallStatus
     Forbidden,
     NotFound,
     Conflict,
+    Invalid,
     Exhausted,
 
     /// <summary>The call is live but names something that does not exist (an unknown delegation key). Not a lost lease.</summary>
@@ -29,6 +30,7 @@ internal sealed record CallResult<T>(CallStatus Status, T? Value = default)
         CallStatus.Unauthorized => Results.Unauthorized(),
         CallStatus.Forbidden => Results.StatusCode(StatusCodes.Status403Forbidden),
         CallStatus.NotFound => Results.NotFound(),
+        CallStatus.Invalid => Results.BadRequest(),
         CallStatus.Unprocessable => Results.UnprocessableEntity(),
         CallStatus.Exhausted => Results.StatusCode(StatusCodes.Status429TooManyRequests),
         _ => Results.Conflict(),

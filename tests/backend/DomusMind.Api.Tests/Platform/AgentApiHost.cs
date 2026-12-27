@@ -8,6 +8,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Messaging;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.ModelGateway;
 using DomusMind.Modules.Platform;
 using DomusMind.Tests.Shared;
@@ -129,6 +130,7 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddScoped<ICurrentUser, CurrentUserAccessor>();
         builder.Services.AddScoped<IUserFamilyAccessReader, FixedHouseholds>();
         builder.Services.AddScoped<IHouseholdManagers, FixedManagers>();
+        builder.Services.AddSingleton<IHouseholdReader, Roster>();
         builder.Services.AddScoped<ICommandDispatcher, CommandDispatcher>();
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddAuthentication("WebTest")
@@ -229,6 +231,41 @@ internal sealed class AgentApiHost : IAsyncDisposable
     private sealed class FixedManagers : IHouseholdManagers
     {
         public Task<bool> IsManagerAsync(Guid userId, CancellationToken cancellationToken = default) => Task.FromResult(userId == Alice);
+    }
+
+    private sealed class Roster : IHouseholdReader
+    {
+        private static readonly HouseholdMember[] Main =
+        [
+            new(Guid.NewGuid(), "Alice", "Alice", AgentApiHost.Alice, "Adult", true),
+            new(Guid.NewGuid(), "Brian", "Brian", AgentApiHost.Brian, "Adult", false),
+        ];
+        private static readonly HouseholdMember[] Other =
+        [
+            new(Guid.NewGuid(), "Carol", "Carol", AgentApiHost.Carol, "Child", false),
+        ];
+
+        public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<HouseholdMember>?>(familyId == AgentApiHost.Household ? Main
+                : familyId == AgentApiHost.OtherHousehold ? Other : null);
+
+        public async Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) =>
+            (await GetMembersAsync(familyId, cancellationToken))?.SingleOrDefault(member => member.AuthUserId == userId);
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) =>
+            Task.FromResult<HouseholdSettings?>(new HouseholdSettings(null, null, "en", null));
     }
 
     private sealed class WebSessionStandIn(IOptionsMonitor<AuthenticationSchemeOptions> options, ILoggerFactory logger, UrlEncoder encoder)

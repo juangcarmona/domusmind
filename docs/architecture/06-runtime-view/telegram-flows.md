@@ -39,6 +39,10 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 4. Capture requester and effective producer/target/fallback attribution in the immutable transient result. Persist the result and parts before marking `Produced`; discard the input at that point. Provider context is never stored. A missing provider or unsupported/read-denied request uses a fixed non-sensitive answer, not invented facts or raw provider errors.
 5. Deliver through the same outbox flow as a publication, with the initial interactive retry budget set to zero rather than inventing an interactive timezone policy. Terminal completion erases all bodies. If the process dies after production started but before a safely reusable result committed, close as `failed` with `production_interrupted`; do not rerun inference. Existing provider-routing fallback within the original attempt is distinct from transport retry.
 
+For an already-admitted one-day Agenda request, the optional Owl coordinator may supply a receipt for the same day. The typed direct projection serves the request when Owl is stopped, unavailable, or returns a different day. The receiver rechecks the grant and audience before committing and delivering the result. If the Agenda source fails, the response says it is unavailable.
+
+<!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:a124370a89f73ff092d68fceb5482c7b289b968b47470dbaf138b7062122e726" -->
+
 The existing web handler selects twelve previous messages regardless of explicit invocation; that observed history behavior is the reuse hazard. This target resolves it by excluding the entire handler/history entry path, not by promising that its existing request is safe. Web Chat semantics remain unchanged and no live disclosure test is performed by this documentation slice.
 
 ## Interpret a family action through the agents host

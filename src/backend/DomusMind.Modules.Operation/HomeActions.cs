@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -19,7 +20,8 @@ internal sealed partial class HomeActions(
     IHomeActionAdapter sending,
     IHomeMembers members,
     TimeProvider time,
-    IOptions<HomeActionOptions> options) : IHomeActions
+    IOptions<HomeActionOptions> options,
+    IHouseholdProposalAdmission admission) : IHomeActions
 {
     [GeneratedRegex("^[0-9a-f]{16}$")]
     private static partial Regex CodeFormat();
@@ -50,18 +52,21 @@ internal sealed partial class HomeActions(
             || asker.Channel == HomeChannel.Telegram && asker.ConversationId is null)
             return new(HomeOfferStatus.NotAvailable);
         var member = await members.FindLinkedAsync(asker.FamilyId, asker.UserId, cancellationToken);
-        if (member is null) return new(HomeOfferStatus.NotAvailable);
+        if (member is null || !await admission.IsOpenAsync(asker.FamilyId, cancellationToken))
+            return new(HomeOfferStatus.NotAvailable);
 
         await using var db = contextFactory();
         var connections = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
             .Where(x => x.AssignedFamilyId == asker.FamilyId && x.OpenedToFamily && x.OpenedFamilyId == asker.FamilyId).ToListAsync(cancellationToken);
         var matches = connections
             .Where(c => request.Home is null || string.Equals(c.Name, request.Home, StringComparison.OrdinalIgnoreCase))
-            .Where(c => c.CanUse("read-state") && c.CanUse("call-service"))
+            .Where(c => c.CanUse("read-state", reading.RequiredDefinition))
             .SelectMany(c => c.Entities
                 .Where(e => e.Present && e.Classified && !e.Restricted
                     && string.Equals(e.Room, request.Room, StringComparison.OrdinalIgnoreCase)
                     && string.Equals(e.Kind, request.Kind, StringComparison.OrdinalIgnoreCase))
+                .Where(e => sending.OperationFor(e.EntityId, request.Verb) is { } operation
+                    && c.CanUse(operation.Key, operation.Definition))
                 .Select(e => (Connection: c, Entity: e))).ToArray();
         if (matches.Length > 1) return new(HomeOfferStatus.Ambiguous);
         if (matches.Length == 0) return new(HomeOfferStatus.NotAvailable);
@@ -73,6 +78,7 @@ internal sealed partial class HomeActions(
             if (!member.IsAdult) return new(HomeOfferStatus.SecurityOnlyForAdults);
         }
 
+        if (!await admission.IsOpenAsync(asker.FamilyId, cancellationToken)) return new(HomeOfferStatus.NotAvailable);
         var now = time.GetUtcNow();
         var description = $"{Phrase(request.Verb)} {entity.Room} {entity.Kind} in {connection.Name}";
         var record = new HomeActionRecord(Guid.NewGuid(), NewCode(), asker.FamilyId, asker.UserId, member.MemberId, asker.Channel.ToString(),
@@ -123,8 +129,13 @@ internal sealed partial class HomeActions(
         try { before = await reading.ReadAsync(record.ConnectionId, record.EntityId, cancellationToken); }
         catch (HttpRequestException) { return new(HomeConfirmStatus.NotSent, record.Description); }
         catch (TimeoutException) { return new(HomeConfirmStatus.NotSent, record.Description); }
+        if (before is null || before.Source != record.EntityId || before.ObservedAt > time.GetUtcNow())
+            return new(HomeConfirmStatus.NotSent, record.Description);
 
-        record.Claim(time.GetUtcNow());
+        var claimedAt = time.GetUtcNow();
+        if (record.ExpiresAt <= claimedAt)
+            return new(HomeConfirmStatus.NoSuchOffer);
+        record.Claim(claimedAt);
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { return new(HomeConfirmStatus.AlreadyUsed, record.Description); }
         var expected = ExpectedState(verb);
@@ -134,6 +145,8 @@ internal sealed partial class HomeActions(
             return await Finish(db, record, HomeActionRecord.NotSent, null, HomeConfirmStatus.NotSent);
 
         var sentAt = time.GetUtcNow();
+        if (record.ExpiresAt <= sentAt)
+            return await Finish(db, record, HomeActionRecord.NotSent, null, HomeConfirmStatus.NotSent);
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -147,19 +160,30 @@ internal sealed partial class HomeActions(
             return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
         }
 
-        var alreadyExpected = before is not null && Same(before.Value, expected);
+        var alreadyExpected = Same(before.Value, expected);
         HomeObservation? last = null;
         for (var attempt = 0; attempt < Math.Max(1, options.Value.ReportAttempts); attempt++)
         {
             if (attempt > 0 && options.Value.ReportInterval > TimeSpan.Zero)
                 await Task.Delay(options.Value.ReportInterval, time, CancellationToken.None);
-            try { last = await reading.ReadAsync(record.ConnectionId, record.EntityId, CancellationToken.None); }
+            if (!await StillAllowedAsync(asker, record, CancellationToken.None))
+                return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
+            HomeObservation? report;
+            try { report = await reading.ReadAsync(record.ConnectionId, record.EntityId, CancellationToken.None); }
             catch (Exception) { continue; }
+
+            if (report is null || report.Source != record.EntityId || report.ObservedAt > time.GetUtcNow())
+                continue;
+            if (!await StillAllowedAsync(asker, record, CancellationToken.None))
+                return await Finish(db, record, HomeActionRecord.Unknown, null, HomeConfirmStatus.ResultUnknown);
+            last = report;
             // A report counts when the device says it is in the expected state after the command was sent.
-            if (last is not null && last.Source == record.EntityId && Same(last.Value, expected) && (last.ObservedAt >= sentAt || alreadyExpected))
-                return await Finish(db, record, HomeActionRecord.Done, last, HomeConfirmStatus.Done);
+            if (Same(report.Value, expected) && (report.ObservedAt >= sentAt || alreadyExpected))
+                return await Finish(db, record, HomeActionRecord.Done, report, HomeConfirmStatus.Done);
         }
 
+        if (last is not null && !await StillAllowedAsync(asker, record, CancellationToken.None))
+            last = null;
         return await Finish(db, record, HomeActionRecord.Unknown, last, HomeConfirmStatus.ResultUnknown);
     }
 
@@ -199,10 +223,13 @@ internal sealed partial class HomeActions(
         var connection = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Entities).Include(x => x.Operations)
             .SingleOrDefaultAsync(x => x.Id == record.ConnectionId, cancellationToken);
         if (connection is null || connection.AssignedFamilyId != asker.FamilyId || !connection.OpenedToFamily || connection.OpenedFamilyId != asker.FamilyId
-            || !connection.CanUse("read-state") || !connection.CanUse("call-service")) return false;
+            || !connection.CanUse("read-state", reading.RequiredDefinition)
+            || sending.OperationFor(record.EntityId, Enum.Parse<HomeActionVerb>(record.Verb)) is not { } operation
+            || !connection.CanUse(operation.Key, operation.Definition)) return false;
         var entity = connection.Entities.SingleOrDefault(x => x.EntityId == record.EntityId);
         if (entity is null || !entity.Present || !entity.Classified || entity.Restricted) return false;
-        return !entity.IsSecurity || asker.Channel == HomeChannel.WebChats && member.IsAdult;
+        return (!entity.IsSecurity || asker.Channel == HomeChannel.WebChats && member.IsAdult)
+            && await admission.IsOpenAsync(record.FamilyId, cancellationToken);
     }
 
     private static string NewCode() => Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(8));

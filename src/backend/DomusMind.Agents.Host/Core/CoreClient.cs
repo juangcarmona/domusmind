@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using DomusMind.Agents.Contracts;
 using Microsoft.Extensions.Options;
 
@@ -70,14 +71,20 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
     public Task<LeaseCall> HeartbeatAsync(string workToken, Guid itemId, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/heartbeat", content: null, cancellationToken);
 
-    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken) =>
-        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer)), cancellationToken);
+    public Task<LeaseCall> CompleteAsync(string workToken, Guid itemId, string answer, CancellationToken cancellationToken,
+        SkillReviewEvidence? review = null, SkillRollbackPoint? rollback = null) =>
+        SendAsync(workToken, $"api/agent/work/{itemId}/complete", JsonContent.Create(new CompleteWorkRequest(answer, review, rollback)), cancellationToken);
 
     public Task<LeaseCall> FailAsync(string workToken, Guid itemId, string code, bool retryable, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/fail", JsonContent.Create(new FailWorkRequest(code, retryable)), cancellationToken);
 
     public Task<LeaseCall> WriteOperatorNoticeAsync(string workToken, Guid itemId, OperatorNoticeRequest notice, CancellationToken cancellationToken) =>
         SendAsync(workToken, $"api/agent/work/{itemId}/operator-notices", JsonContent.Create(notice), cancellationToken);
+
+    public Task<ToolCall<ProposedSkillResponse>> ProposeSkillAsync(
+        string workToken, Guid itemId, string skill, ProposeSkillVersionRequest proposal, CancellationToken cancellationToken) =>
+        ToolAsync<ProposedSkillResponse>(HttpMethod.Post, $"api/agent/work/{itemId}/skills/{Uri.EscapeDataString(skill)}/proposals",
+            workToken, JsonContent.Create(proposal), cancellationToken);
 
     public Task<ToolCall<KnowledgeSearchToolResponse>> SearchKnowledgeAsync(string workToken, string query, CancellationToken cancellationToken) =>
         ToolAsync<KnowledgeSearchToolResponse>(
@@ -96,6 +103,20 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
 
     public Task<ToolCall<ChildResultResponse>> ReadChildResultAsync(string workToken, Guid itemId, string key, CancellationToken cancellationToken) =>
         ToolAsync<ChildResultResponse>(HttpMethod.Get, $"api/agent/work/{itemId}/delegations/{Uri.EscapeDataString(key)}", workToken, null, cancellationToken);
+
+    public async Task<bool> IsSkillAutoActivationAllowedAsync(string workToken, Guid itemId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await ToolAsync<SkillAutoActivationPermission>(HttpMethod.Get,
+                $"api/agent/work/{itemId}/skills/auto-activation", workToken, null, cancellationToken);
+            return result is { Outcome: ToolOutcome.Ok, Value.Allowed: true };
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            return false;
+        }
+    }
 
     private async Task<ToolCall<T>> ToolAsync<T>(HttpMethod method, string path, string workToken, HttpContent? content, CancellationToken cancellationToken)
         where T : class

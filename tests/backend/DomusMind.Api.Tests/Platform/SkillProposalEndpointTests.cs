@@ -39,6 +39,61 @@ public sealed class SkillProposalEndpointTests(AgentApiDatabase database) : ICla
         input.GetProperty("autoActivation").GetBoolean().Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Only_a_platform_operator_can_submit_and_track_a_skill_proposal()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        const string path = "/api/platform/skills/owl/proposals";
+        var body = new ProposeSkillVersionRequest("markdown", SkillApi.OwlText, "Shorter sentences");
+
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Alice, body)))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.ClaimAsync()).Should().BeNull();
+        var proposal = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, path, AgentApiHost.Operator, body));
+        proposal.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var receipt = (await proposal.Content.ReadFromJsonAsync<ProposedSkillResponse>())!;
+        var status = proposal.Headers.Location!.ToString();
+
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, status, AgentApiHost.Alice)))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var read = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, status, AgentApiHost.Operator));
+        read.StatusCode.Should().Be(HttpStatusCode.OK);
+        var tracked = (await read.Content.ReadFromJsonAsync<ProposedSkillResponse>())!;
+        tracked.Should().Be(receipt);
+        (await read.Content.ReadAsStringAsync()).Should().NotContain(SkillApi.OwlText.Trim());
+
+        var claimed = (await host.ClaimAsync())!;
+        claimed.Item.Kind.Should().Be(SkillWorkKinds.Proposal);
+        claimed.AllowedTools.Should().BeEmpty();
+        var input = SkillApi.InputOf(claimed);
+        input.GetProperty("actorKind").GetString().Should().Be(SkillActorKinds.Operator);
+        input.GetProperty("actorId").GetString().Should().Be(AgentApiHost.Operator.ToString());
+        input.GetProperty("autoActivation").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Only_an_operator_can_ask_an_agent_for_a_skill_proposal_without_household_tools()
+    {
+        await using var host = await AgentApiHost.StartAsync(database, settings: new()
+        {
+            ["Platform:Operators:UserIds:1"] = AgentApiHost.Alice.ToString(),
+        });
+        var body = new { text = "Explain results in shorter sentences.", agent = "owl", skillImprovement = true };
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Brian, body)))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Alice, body)))
+            .StatusCode.Should().Be(HttpStatusCode.Accepted);
+
+        var owl = (await host.ClaimAsync())!;
+        owl.AllowedTools.Should().Equal(ToolNames.ProposeSkillVersion);
+        SkillApi.InputOf(owl).GetProperty("text").GetString().Should().Be(body.text);
+        var draft = await host.Client.SendAsync(SkillApi.Propose(host, owl, "owl"));
+        draft.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var proposed = (await host.ClaimAsync())!;
+        proposed.Item.Kind.Should().Be(SkillWorkKinds.Proposal);
+        proposed.AllowedTools.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData("beaver")]
     [InlineData("Owl")]

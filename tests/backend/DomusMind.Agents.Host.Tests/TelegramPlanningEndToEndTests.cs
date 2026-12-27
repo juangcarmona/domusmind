@@ -47,7 +47,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             var workers = services.Where(service => service.ImplementationType == typeof(TelegramAnswerWorker)
                 || service.ImplementationType == typeof(TelegramIngressWorker)).ToArray();
             foreach (var worker in workers) services.Remove(worker);
-        }, useRealHouseholds: true);
+        }, onboardHousehold: false);
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(75));
         var ct = limit.Token;
         using var familyResponse = await trip.Member.PostAsJsonAsync("/api/families", new { name = "Fixture", primaryLanguageCode = "es" }, ct);
@@ -97,9 +97,10 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         (await ReplyAsync(5, Sender, "sí", offer.Value.Id))!.Value.Text.Should().Contain("Ensayo");
         (await ReplyAsync(6, Sender, "sí", offer.Value.Id)).Should().BeNull();
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);
-        (await trip.CountAsync("""
+        (await trip.CountAsync($$"""
             SELECT count(*) FROM platform.work_items WHERE kind = 'telegram-family-planning'
-              AND status = 'completed' AND payload ? 'reference' AND NOT payload ? 'text' AND outcome = '{}'::jsonb
+              AND status = 'completed' AND payload ? 'reference' AND payload->>'familyId' = '{{family:D}}'
+              AND NOT payload ? 'text' AND outcome = '{}'::jsonb
             """)).Should().Be(2);
 
         async Task<(long Id, string Text)?> ReplyAsync(long update, long sender, string text, long? reply = null)

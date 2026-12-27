@@ -180,7 +180,7 @@ public sealed class SkillWorkTests(AgentsDatabase database) : IClassFixture<Agen
         outcome.Should().Be(SkillWorkOutcomes.Unverified);
         (await s.VersionAsync(2)).State.Should().Be(SkillStates.Proposed);
         (await s.Host.Store.GetActiveAsync(s.Skill)).Number.Should().Be(1);
-        s.Notices.Written.Should().BeEmpty();
+        s.Notices.Written.Should().ContainSingle().Which.Notice.Kind.Should().Be(OperatorNoticeKinds.SkillUnverified);
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed class SkillWorkTests(AgentsDatabase database) : IClassFixture<Agen
         outcome.Should().Be(SkillWorkOutcomes.Unverified);
         (await s.VersionAsync(2)).State.Should().Be(SkillStates.Proposed);
         (await s.Host.Store.GetActiveAsync(s.Skill)).Number.Should().Be(1);
-        s.Notices.Written.Should().BeEmpty();
+        s.Notices.Written.Should().ContainSingle().Which.Notice.Kind.Should().Be(OperatorNoticeKinds.SkillUnverified);
     }
 
     [Fact]

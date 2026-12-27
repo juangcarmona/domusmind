@@ -18,9 +18,15 @@ internal sealed class HomeConversations(Func<OperationDbContext> contextFactory,
         return result.Status switch
         {
             HomeReadStatus.Available => new(HomeReadOutcome.Available, new HomeReading(result.HomeName!, result.Room!, result.Kind!, result.Value!,
-                result.Unit, result.Source!, result.ObservedAt!.Value, result.Age!.Value)),
-            HomeReadStatus.Ambiguous => new(HomeReadOutcome.Ambiguous, Homes: result.Homes),
-            _ => new(HomeReadOutcome.Unavailable, Reason: result.Unreachable ? HomeUnavailableReason.Unreachable : HomeUnavailableReason.NotAvailable),
+                result.Unit, result.Source!, result.ObservedAt!.Value, result.Age!.Value), Disclosure: result.Disclosure),
+            HomeReadStatus.Ambiguous => new(HomeReadOutcome.Ambiguous, Homes: result.Homes, Disclosure: result.Disclosure),
+            _ => new(HomeReadOutcome.Unavailable, Reason: result.Unreachable ? HomeUnavailableReason.Unreachable : HomeUnavailableReason.NotAvailable,
+                Disclosure: result.Disclosure),
         };
     }
+
+    public async Task<bool> IsDisclosureCurrentAsync(HomeAsker asker, IReadOnlyList<HomeReadRevision> disclosure,
+        CancellationToken cancellationToken) =>
+        await members.FindLinkedAsync(asker.FamilyId, asker.UserId, cancellationToken) is not null &&
+        await reader.IsDisclosureCurrentAsync(new HomeCaller(asker.FamilyId, asker.UserId), disclosure, cancellationToken);
 }

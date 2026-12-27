@@ -84,6 +84,7 @@ internal static class Seed
         KnowledgeDbContext db, FakeEmbeddingGenerator embeddings, string module, string sourceId, string version,
         params (string Place, string Text)[] passages)
     {
+        await IndexProfileFence.SetAsync(db, new KnowledgeOptions().EmbeddingProfile, CancellationToken.None);
         var source = new KnowledgeSource
         {
             Id = KnowledgeSourceId.New(), OwningModule = module, SourceId = sourceId, CurrentVersion = version,

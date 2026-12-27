@@ -42,6 +42,10 @@ internal sealed class OccurrenceRunner(
             // Left pending by a stop or a failing pass: it is never run late.
             TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.StartWindowPassed, now);
         }
+        else if (!await queue.IsFamilyAgentAdmittedAsync(occurrence.HouseholdId, TriggerRunPayload.Agent, cancellationToken))
+        {
+            TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.AgentStopped, now);
+        }
         else if (await Refusal(trigger, occurrence, cancellationToken) is { } refusal)
         {
             TriggerStore.Close(occurrence, OccurrenceStatuses.Completed, OccurrenceResults.NotAllowed, refusal, now);
@@ -109,14 +113,20 @@ internal sealed class OccurrenceRunner(
         else
         {
             var settings = options.Value;
-            var item = await queue.EnqueueAsync(
+            var item = await queue.EnqueueFamilyRequestAsync(occurrence.HouseholdId,
                 new EnqueueRequest(
                     TriggerRunPayload.Kind, TriggerRunPayload.Agent, TriggerRunPayload.Create(occurrence.Id.Value, reading.Content ?? string.Empty),
                     $"trigger-occurrence:{occurrence.Id.Value:N}", now + settings.RunDeadline, settings.RunMaxAttempts,
                     Routing: WorkRoutings.LocalOnly),
                 cancellationToken);
+            if (item is not { } admitted)
+            {
+                TriggerStore.Close(occurrence, OccurrenceStatuses.DidNotRun, null, OccurrenceCauses.AgentStopped, now);
+                return;
+            }
+
             occurrence.Status = OccurrenceStatuses.Running;
-            occurrence.WorkItemId = item.Value;
+            occurrence.WorkItemId = admitted.Value;
             occurrence.SourceVersion = reading.Version;
             occurrence.UpdatedAt = now;
             occurrence.Revision++;

@@ -14,5 +14,8 @@ internal static class SkillWorkPayload
     public static string Create(SkillWorkInput input) => JsonSerializer.Serialize(input with { AutoActivation = false }, Json);
 
     public static string InputFor(string payloadJson, bool autoActivation) =>
-        JsonSerializer.Serialize((JsonSerializer.Deserialize<SkillWorkInput>(payloadJson, Json) ?? throw new JsonException("Empty skill work.")) with { AutoActivation = autoActivation }, Json);
+        JsonSerializer.Serialize(Read(payloadJson) with { AutoActivation = autoActivation }, Json);
+
+    public static SkillWorkInput Read(string payloadJson) =>
+        JsonSerializer.Deserialize<SkillWorkInput>(payloadJson, Json) ?? throw new JsonException("Empty skill work.");
 }

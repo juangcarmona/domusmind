@@ -2,6 +2,7 @@ using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Agents;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -27,7 +28,7 @@ internal static class PublishOccurrence
 
     internal sealed record Command(Guid Id) : ICommand<CallResult<PublicationResult>>;
 
-    internal sealed class Handler(ITriggerCallers callers, PlatformDbContext db, IPublicationSink sink, TimeProvider clock)
+    internal sealed class Handler(ITriggerCallers callers, PlatformDbContext db, IPublicationSink sink, TimeProvider clock, WorkQueue queue)
         : ICommandHandler<Command, CallResult<PublicationResult>>
     {
         public async Task<CallResult<PublicationResult>> Handle(Command command, CancellationToken cancellationToken)
@@ -60,9 +61,12 @@ internal static class PublishOccurrence
                     break;
             }
 
+            if (!await queue.IsFamilyAgentAdmittedAsync(occurrence.HouseholdId, TriggerRunPayload.Agent, cancellationToken))
+                return CallResult<PublicationResult>.Failed(CallStatus.Forbidden);
             if (await SaveAsync(occurrence, OccurrenceDeliveries.Claimed, null, cancellationToken) is { Status: not CallStatus.Ok } lost) return lost;
             // Authority is checked again after the claim and immediately before the send.
-            if (await Granted(occurrence, cancellationToken) != true)
+            if (await Granted(occurrence, cancellationToken) != true
+                || !await queue.IsFamilyAgentAdmittedAsync(occurrence.HouseholdId, TriggerRunPayload.Agent, cancellationToken))
             {
                 await SaveAsync(occurrence, OccurrenceDeliveries.None, null, CancellationToken.None);
                 return CallResult<PublicationResult>.Failed(CallStatus.Forbidden);

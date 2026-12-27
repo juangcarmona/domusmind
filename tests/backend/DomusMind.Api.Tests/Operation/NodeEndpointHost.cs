@@ -99,6 +99,7 @@ internal sealed class NodeEndpointHost : IAsyncDisposable
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddSingleton<DomusMind.Application.Abstractions.Security.ICurrentUser, NoSignedInUser>();
         builder.Services.AddSingleton<IWorkLeases, LiveLeases>();
+        builder.Services.AddSingleton<IHouseholdProposalAdmission, TestHouseholdProposalAdmission>();
         configure?.Invoke(builder.Services);
         builder.Services.AddOperationModule(builder.Configuration);
         builder.WebHost.ConfigureKestrel(kestrel =>

@@ -100,9 +100,11 @@ services:
       Models__Endpoints__0__Kind: ${MODEL_ENDPOINT_KIND:-Local}
       Models__Endpoints__0__Models__0: ${MODEL_CHAT_MODEL:-llama3.2:3b}
       Models__Endpoints__0__Models__1: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
+      Models__Endpoints__0__Models__2: ${AGENTS_VERIFIER_MODEL:-}
       Models__ChatModel: ${MODEL_CHAT_MODEL:-}
       Models__EmbeddingModel: ${MODEL_EMBEDDING_MODEL:-nomic-embed-text}
       Knowledge__EmbeddingDimensions: ${MODEL_EMBEDDING_DIMENSIONS:-768}
+      Knowledge__EmbeddingRevision: ${MODEL_EMBEDDING_REVISION:-}
       Knowledge__NativeIndexingEnabled: ${NATIVE_KNOWLEDGE_INDEXING_ENABLED:-false}
 
       # Default storage uses the private documents volume. The family-files overlay can supply a host filesystem.
@@ -118,11 +120,6 @@ services:
       Telegram__ApplicationBaseUrl: ${TELEGRAM_APPLICATION_BASE_URL:-}
       Telegram__SuggestedChatId: ${TELEGRAM_SUGGESTED_CHAT_ID:-}
 
-      # Inbox interpretation.
-      Inbox__Interpreter__Provider: ${INBOX_INTERPRETER_PROVIDER:-Ollama}
-      Inbox__Interpreter__Endpoint: ${INBOX_INTERPRETER_ENDPOINT:-}
-      Inbox__Interpreter__Model: ${INBOX_INTERPRETER_MODEL:-}
-      Inbox__Interpreter__ApiKey: ${INBOX_INTERPRETER_API_KEY:-}
       OLLAMA_LLAMA3_2_URI: http://ollama:11434
       OLLAMA_LLAMA3_2_MODEL: ${MODEL_CHAT_MODEL:-llama3.2:3b}
 
@@ -158,6 +155,7 @@ services:
       Core__ClientId: agents-host
       Core__ClientSecret: ${AGENTS_CLIENT_SECRET}
       Agents__Model: ${MODEL_CHAT_MODEL:-llama3.2:3b}
+      Agents__VerifierModel: ${AGENTS_VERIFIER_MODEL:-}
     networks:
       default:
         # A fixed address: the core trusts forwarded headers from this address, not from the whole network.

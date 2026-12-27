@@ -1,6 +1,8 @@
+using System.Data.Common;
 using System.Text.Json.Nodes;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Lists;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using DomusMind.Infrastructure.Tests.Integrations.Herd;
 using Microsoft.EntityFrameworkCore;
@@ -13,7 +15,7 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed partial class TelegramOwlContextPostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task Household_agenda_requires_a_valid_Rooster_proposal_for_the_admitted_day()
+    public async Task Household_agenda_reads_the_admitted_day_and_only_acknowledges_the_matching_proposal()
     {
         var golden = JsonNode.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Integrations", "Herd",
             "Fixtures", "herd-owl-context-v1.json")))!["examples"]!["shortSharedAgenda"]!["response"]!;
@@ -41,11 +43,11 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         var h = scenario.Answers;
         await using var db = h.Fixture.Open();
 
-        Assert.Contains("No he podido consultar la Agenda", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410));
+        Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410));
         Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
         scope = "household";
         proposedDate = "2026-12-22";
-        Assert.Contains("No he podido consultar la Agenda", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 411));
+        Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 411));
         Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
 
         proposedDate = "2026-12-14";
@@ -56,6 +58,75 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
         Assert.Equal(execution.Id, receipt.TurnId);
         Assert.Equal("read", receipt.Outcome);
         Assert.Equal(3, turnCount);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Coordinator_outage_keeps_direct_agenda_and_reports_an_unavailable_source()
+    {
+        var down = new AgendaCoordinatorDown();
+        await using var scenario = await TelegramOwlTranscript.OpenAsync(down);
+        var h = scenario.Answers;
+        Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410));
+
+        h.Fixture.Sql.BeforeRead = sql =>
+        {
+            if (sql.Contains("calendar_events", StringComparison.OrdinalIgnoreCase))
+                throw new TimeoutException("SYNTHETIC_PROJECTION_FAILURE");
+        };
+        var unavailable = await Reply(h, "@fixture_bot ¿Qué toca hoy?", 411);
+        Assert.Contains("La Agenda no está disponible en este momento.", unavailable);
+        Assert.DoesNotContain("No hay entradas compartidas", unavailable);
+        Assert.DoesNotContain("SYNTHETIC_PROJECTION_FAILURE", unavailable);
+        Assert.Equal(0, h.Fixture.Assistant.Calls);
+        Assert.Equal(2, down.Calls);
+        await using var db = h.Fixture.Open();
+        Assert.Empty(await db.Set<TelegramOwlReceipt>().ToListAsync());
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task Stopped_owl_is_not_called_and_revocation_during_fallback_blocks_the_reply()
+    {
+        var down = new AgendaCoordinatorDown();
+        var gate = new HouseholdGate();
+        await using var scenario = await TelegramOwlTranscript.OpenAsync(down, householdAgents: gate);
+        var h = scenario.Answers;
+        Assert.Contains("Cena familiar", await Reply(h, "@fixture_bot ¿Qué toca hoy?", 410));
+        Assert.Equal(0, down.Calls);
+
+        gate.Open = true;
+        down.BeforeFailure = async () =>
+        {
+            await h.Fixture.Send(new RevokeTelegramReadGrantCommand(h.Fixture.FamilyId, h.Fixture.ManagerId));
+        };
+        var accepted = await h.Mention("@fixture_bot ¿Qué toca hoy?", 411);
+        Assert.False(await h.Produce(accepted));
+        Assert.Equal(1, down.Calls);
+        Assert.Single(h.Fixture.Messages.Sent);
+    }
+
+    private sealed class HouseholdGate : IHouseholdProposalAdmission
+    {
+        public bool Open { get; set; }
+        public Task<bool> IsOpenAsync(Guid householdId, CancellationToken cancellationToken) => Task.FromResult(Open);
+        public Task<bool> LockDecisionAsync(Guid householdId, DbTransaction transaction, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("A direct read never makes a proposal decision.");
+    }
+
+    private sealed class AgendaCoordinatorDown : ITelegramOwlCoordinator
+    {
+        public int Calls { get; private set; }
+        public Func<Task>? BeforeFailure { get; set; }
+
+        public async Task<TelegramOwlTurn?> TurnAsync(TelegramOwlSubject subject, Guid turnId, string text, DateOnly? date,
+            IReadOnlyList<string> allowedIntents, Guid? replyToReceiptId, TelegramOwlChoice? choice, CancellationToken ct)
+        {
+            Calls++;
+            if (BeforeFailure is not null) await BeforeFailure();
+            throw new HttpRequestException("SYNTHETIC_COORDINATOR_FAILURE");
+        }
+
+        public Task<bool> AcknowledgeAsync(TelegramOwlSubject subject, Guid turnId, Guid receiptId, string outcome,
+            Guid? resourceId, string? resourceName, CancellationToken ct) => throw new InvalidOperationException("No turn was accepted.");
     }
 
     [TelegramPostgreSqlFact]

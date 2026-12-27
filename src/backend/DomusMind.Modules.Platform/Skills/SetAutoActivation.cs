@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Routing;
 namespace DomusMind.Modules.Platform.Skills;
 
 /// <summary>
-/// Turns automatic activation of small skill improvements on or off (BR-SKILL-ACTIVATION). It starts off and only the platform operator
-/// writes it: an agent token, a household manager, a member and configuration cannot.
+/// Turns automatic activation of small skill improvements on or off (BR-SKILL-ACTIVATION). The configured operator owner
+/// may turn it on after verifier results are reviewed. Configuration alone never enables it.
 /// </summary>
 internal static class SetAutoActivation
 {
@@ -21,7 +21,8 @@ internal static class SetAutoActivation
             .WithTags("Platform skills")
             .Produces<AutoActivationBody>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
-            .Produces(StatusCodes.Status403Forbidden);
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(bool Enabled) : ICommand<CallResult<bool>>;
 
@@ -31,6 +32,9 @@ internal static class SetAutoActivation
         {
             if (currentUser.UserId is not { } user) return CallResult<bool>.Failed(CallStatus.Unauthorized);
             if (!operators.IsOperator(user)) return CallResult<bool>.Failed(CallStatus.Forbidden);
+
+            if (command.Enabled && !settings.CanEnableAutoActivation(user))
+                return CallResult<bool>.Failed(CallStatus.Conflict);
 
             await settings.SetAutoActivationAsync(command.Enabled, user, cancellationToken);
             return CallResult<bool>.Ok(command.Enabled);

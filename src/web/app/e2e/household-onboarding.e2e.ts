@@ -151,17 +151,65 @@ test("onboard a generated household and cover primary workflows at desktop and p
     }
   });
 
-  await test.step("preserve Inbox and Telegram settings through real login", async () => {
+  await test.step("redirect retired Inbox and preserve Telegram settings through real login", async () => {
     for (const destination of ["/inbox", "/settings?tab=telegram"]) {
       const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL as string });
       const entry = await context.newPage(); await entry.goto(destination);
       await entry.getByLabel("Email", { exact: true }).fill(email); await entry.getByLabel("Password", { exact: true }).fill(password);
       await entry.getByRole("button", { name: "Sign in", exact: true }).click();
-      await expect(entry).toHaveURL(new RegExp(destination === "/inbox" ? "/inbox$" : "/settings\\?tab=telegram$"));
+      await expect(entry).toHaveURL(destination === "/inbox" ? /\/agenda(?:\?.*)?$/ : /\/settings\?tab=telegram$/);
       if (destination.startsWith("/settings")) await expect(entry.getByText("Telegram is not configured on this installation.", { exact: false })).toBeVisible();
       await context.close();
     }
   });
+  await test.step("write a dated Agenda note and deny the retired Inbox API", async () => {
+    await page.goto("/agenda");
+    const notes = page.getByRole("region", { name: "Timeline notes" });
+    await notes.getByRole("button", { name: "Add note" }).click();
+    const text = `Synthetic timeline note ${runKey}`;
+    const field = notes.getByLabel("Note", { exact: true });
+    await expect(field).toBeFocused();
+    await field.fill(text);
+    const date = new URL(page.url()).searchParams.get("date");
+    const saved = page.waitForResponse(response => response.url().endsWith("/api/events/timeline-notes") && response.request().method() === "POST");
+    await notes.getByRole("button", { name: "Save note", exact: true }).click();
+    const response = await saved;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON().date).toBe(date);
+    await expect(notes.getByText(text, { exact: true })).toBeVisible();
+    await expect(notes.getByRole("button", { name: "Add note" })).toBeFocused();
+    await page.reload();
+    await expect(notes.getByText(text, { exact: true })).toBeVisible();
+
+    expect((await page.request.get("/api/inbox")).status()).toBe(404);
+    expect((await page.request.post("/api/inbox", { data: { text } })).status()).toBe(404);
+    const item = randomUUID();
+    const proposal = randomUUID();
+    expect((await page.request.post(`/api/inbox/${item}/proposals/${proposal}/approve`)).status()).toBe(404);
+  });
+  await test.step("reopen a real private agent conversation after leaving Chats", async () => {
+    await page.goto("/chats");
+    const text = `Synthetic household question ${runKey.slice(0, 8)}`;
+    await page.getByRole("textbox", { name: "Your question" }).fill(text);
+    const queued = page.waitForResponse(response => response.url().endsWith("/api/agent-requests") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    const response = await queued;
+    expect(response.status()).toBe(202);
+    const { conversationId } = await response.json() as { conversationId: string };
+    expect(conversationId).toBeTruthy();
+    await expect(page).toHaveURL(new RegExp(`conversation=${conversationId}`));
+
+    await page.goto("/agenda");
+    await page.goto("/chats");
+    const history = page.getByRole("navigation", { name: "History" });
+    await history.locator("summary").click();
+    await history.getByRole("button", { name: text, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`conversation=${conversationId}`));
+    await expect(page.locator(".chat-question").getByText(text, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".chat-question").getByText(text, { exact: true })).toBeVisible();
+  });
+
   await test.step("Telegram settings synthetic contract, consent, jobs, keyboard and accessibility", async () => {
     await exerciseTelegramSettings(page, testInfo);
   });

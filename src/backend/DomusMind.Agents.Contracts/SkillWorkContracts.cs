@@ -19,6 +19,7 @@ public static class SkillActions
     public const string Approve = "approve";
     public const string Reject = "reject";
     public const string Rollback = "rollback";
+    public const string PreviewRollback = "preview_rollback";
     public const string Check = "check";
 }
 
@@ -72,7 +73,11 @@ public sealed record SkillWorkInput(
     string? Summary,
     string ActorKind,
     string ActorId,
-    bool AutoActivation);
+    bool AutoActivation,
+    Guid? ExpectedActiveVersionId = null);
+
+/// <summary>Metadata for a rollback preview; no skill instructions are included.</summary>
+public sealed record SkillRollbackPoint(Guid ActiveVersionId, Guid VersionId, int Number, string Digest);
 
 /// <summary>Kinds of operator notice the host may write.</summary>
 public static class OperatorNoticeKinds
@@ -81,7 +86,10 @@ public static class OperatorNoticeKinds
     public const string SkillAutoActivated = "skill_auto_activated";
     public const string SkillRolledBack = "skill_rolled_back";
 
-    public static readonly string[] All = [SkillWaiting, SkillAutoActivated, SkillRolledBack];
+    public const string SkillUnverified = "skill_unverified";
+    public const string VerificationUnavailable = "verification_unavailable";
+
+    public static readonly string[] All = [SkillWaiting, SkillAutoActivated, SkillRolledBack, SkillUnverified];
 }
 
 /// <summary>
@@ -89,6 +97,18 @@ public static class OperatorNoticeKinds
 /// (<c>Small</c> or <c>Wide</c>) with its reason codes; it carries no skill text and no household data.
 /// </summary>
 public sealed record OperatorNoticeRequest(string Kind, Guid VersionId, string Digest, string Reach, IReadOnlyList<string> Reasons);
+
+/// <summary>The current owner opt-in for a still-live proposal.</summary>
+public sealed record SkillAutoActivationPermission(bool Allowed);
+
+/// <summary>Deterministic case verdicts. No scenario input or model response crosses this boundary.</summary>
+public sealed record SkillReviewCase(
+    string Id, bool ActivePassed, bool ProposedPassed, IReadOnlyList<string> ActiveFailures, IReadOnlyList<string> ProposedFailures);
+
+/// <summary>The verifier's review of the exact proposal revision, reported only on completion of the proposal work.</summary>
+public sealed record SkillReviewEvidence(
+    Guid VersionId, string Digest, string VerifierVersion, string ActiveDigest, string Reach, IReadOnlyList<string> Reasons,
+    bool AllPass, bool NoWorse, IReadOnlyList<SkillReviewCase> Cases);
 
 /// <summary>Outcome words of a skill work item, completed as the answer. The host reports the outcome; the core never reads them as authority.</summary>
 public static class SkillWorkOutcomes
@@ -100,5 +120,6 @@ public static class SkillWorkOutcomes
     public const string Unverified = "unverified";
     public const string Checked = "checked";
     public const string RolledBack = "rolled_back";
+    public const string RollbackPreview = "rollback_preview";
     public const string RefusedPrefix = "refused:";
 }

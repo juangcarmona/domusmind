@@ -31,7 +31,7 @@ public sealed class HomeActionPostgreSqlTests
             var home = HomeSeed.Simulated(time);
             home.BeforeSend = () => Thread.Sleep(150);
             HomeActions Service() => new(() => new OperationDbContext(OperationPersistence.Options(connectionString)), home, home, new FakeMembers(), time,
-                Options.Create(new HomeActionOptions { ReportAttempts = 1, ReportInterval = TimeSpan.Zero }));
+                Options.Create(new HomeActionOptions { ReportAttempts = 1, ReportInterval = TimeSpan.Zero }), new TestHouseholdProposalAdmission());
             var asker = new HomeAsker(FakeMembers.FamilyId, FakeMembers.ChildUser, HomeChannel.WebChats);
             var offer = (await Service().OfferAsync(asker, new("Living room", "light", HomeActionVerb.TurnOff), CancellationToken.None)).Offer!;
 

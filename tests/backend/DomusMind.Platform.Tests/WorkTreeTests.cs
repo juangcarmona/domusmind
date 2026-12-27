@@ -16,7 +16,7 @@ namespace DomusMind.Platform.Tests;
 /// idempotent, depth is one, cancelling the root stops every part, and attribution stores who did what but no text.
 /// </summary>
 [Collection(PlatformCollection.Name)]
-public sealed class WorkTreeTests(PlatformDatabase database)
+public sealed partial class WorkTreeTests(PlatformDatabase database)
 {
     private static readonly Guid Alice = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid Household = Guid.Parse("aaaaaaaa-0000-0000-0000-000000000001");

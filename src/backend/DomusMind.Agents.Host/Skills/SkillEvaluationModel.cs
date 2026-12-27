@@ -16,6 +16,7 @@ internal static class ReachReasons
 {
     public const string NotTextOnly = "not_text_only";
     public const string ToolChange = "tool_change";
+    public const string Reordered = "instruction_order_changed";
     public const string SeveralAgents = "several_agents";
     public const string NoAgent = "no_agent";
     public const string TopicPrefix = "topic:";

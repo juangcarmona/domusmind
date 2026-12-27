@@ -156,7 +156,7 @@ Run the AppHost from the repository root:
 aspire run --apphost src/backend/DomusMind.AppHost/DomusMind.AppHost.csproj
 ```
 
-The default start runs PostgreSQL, Keycloak, the API, the model stub, the agents host and the Vite web app in Aspire. The local Ollama model is opt-in: set `AppHost:StartOllama` to `true` (with the default `Ollama` provider) to also start it; the image and the `llama3.2:3b` model are several gigabytes, so the first start takes minutes. Without it, Inbox interpretation has no local model: the API keeps `Provider=Ollama` with an empty endpoint, so a member's Inbox interpretation fails with a visible provider error instead of producing proposals (there is no `None` provider yet). Agent requests are still answered by the stub. The Dashboard exposes resource health, traces, metrics and logs; the Aspire Server MCP can inspect those signals while the AppHost is running.
+The default start runs PostgreSQL, Keycloak, the API, the model stub, the agents host and the Vite web app in Aspire. The local Ollama model is opt-in: set `AppHost:StartOllama` to `true` (with the default `Ollama` provider) to also start it; the image and the `llama3.2:3b` model are several gigabytes, so the first start takes minutes. With the default development configuration, agent requests use the model stub. The Dashboard exposes resource health, traces, metrics and logs; the Aspire Server MCP can inspect those signals while the AppHost is running.
 
 To use an OpenAI-compatible interpreter, keep its endpoint, model and API key in AppHost user secrets, then rerun the AppHost:
 
@@ -237,7 +237,7 @@ Never restore the core databases with a cluster-level or point-in-time method; d
 - Releases come only from `release.yml` on `main`. Release tags are never reused or moved.
 - Every release has release notes, plus migration notes when it changes the schema.
 - Back up before every upgrade (`deploy/backup/backup.sh run`).
-- Keep the runtime to one core instance, one agents host and one PostgreSQL server. Inbox interpretation selects `Ollama` or `OpenAICompatible` through `Inbox:Interpreter:Provider`; Aspire is for development only.
+- Keep the runtime to one core instance, one agents host and one PostgreSQL server. Aspire is for development only.
 - Secrets live only in the host `.env`, GitHub Actions secrets or local user secrets.
 - Put an HTTPS reverse proxy in front of any installation that is reachable beyond the local network.
 

@@ -49,6 +49,12 @@ internal static class SkillApi
     public static HttpRequestMessage Decide(AgentApiHost host, Guid user, Guid versionId, string digest, string decision) =>
         host.AsMember(HttpMethod.Post, $"/api/platform/skill-versions/{versionId}/decision", user, new { digest, decision });
 
+    public static Dictionary<string, string?> ReviewedVerifierSettings() => new()
+    {
+        ["Platform:Skills:AutoActivation:OwnerUserId"] = AgentApiHost.Operator.ToString(),
+        ["Platform:Skills:AutoActivation:ReviewedEvidenceDigest"] = Hex('e'),
+    };
+
     public static HttpRequestMessage SetSwitch(AgentApiHost host, Guid user, bool enabled) =>
         host.AsMember(HttpMethod.Put, "/api/platform/skill-activation", user, new { enabled });
 

@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Platform;
 
@@ -14,6 +16,25 @@ public sealed class SkillRollbackEndpointTests(AgentApiDatabase database) : ICla
 {
     private static HttpRequestMessage Rollback(AgentApiHost host, Guid user, string skill, Guid versionId, string digest) =>
         host.AsMember(HttpMethod.Post, $"/api/platform/skills/{skill}/rollback", user, new { versionId, digest });
+
+    [Fact]
+    public async Task The_preview_claim_can_report_metadata_but_has_no_model_or_notice_authority()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        using var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Post,
+            "/api/platform/skills/owl/rollback-preview", AgentApiHost.Operator));
+        response.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var claim = (await host.ClaimAsync())!;
+        SkillApi.InputOf(claim).GetProperty("action").GetString().Should().Be(SkillActions.PreviewRollback);
+        claim.AllowedTools.Should().BeEmpty();
+        claim.EvaluationTools.Should().BeNull();
+        using var scope = host.Services.CreateScope();
+        var calls = scope.ServiceProvider.GetRequiredService<IWorkModelCalls>();
+        (await calls.TryChargeCallAsync(claim.Item.Id, claim.Item.Generation, CancellationToken.None)).Should().BeFalse();
+        using var notice = await host.Client.SendAsync(SkillApi.WriteNotice(host, claim,
+            new OperatorNoticeRequest(OperatorNoticeKinds.SkillWaiting, Guid.NewGuid(), SkillApi.Hex('a'), "Small", [])));
+        notice.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
 
     [Fact]
     public async Task The_operator_rollback_is_queued_as_skill_work_naming_the_exact_version_digest_and_actor()

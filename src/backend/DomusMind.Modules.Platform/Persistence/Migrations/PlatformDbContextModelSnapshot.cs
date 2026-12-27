@@ -86,7 +86,7 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_operator_notices_audience", "audience IN ('family','operator')");
 
-                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back')");
+                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back','skill_unverified')");
 
                             t.HasCheckConstraint("ck_operator_notices_reach", "reach IN ('Small','Wide')");
 
@@ -179,6 +179,10 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                     b.Property<DateOnly?>("LocalDate")
                         .HasColumnType("date")
                         .HasColumnName("local_date");
+
+                    b.Property<DateTimeOffset?>("MissedNoticeHandledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("missed_notice_handled_at");
 
                     b.Property<string>("Origin")
                         .IsRequired()

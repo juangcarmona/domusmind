@@ -23,11 +23,11 @@ internal interface IVerifierModel
 /// </summary>
 internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVerifierModel model, IServiceScopeFactory scopes, TimeProvider clock)
 {
-    public const string Version = "1";
+    public const string Version = "2";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
-    public async Task<EvaluationOutcome> EvaluateAsync(Guid versionId, string expectedSha256, Actor verifier, CancellationToken cancellationToken = default)
+    public async Task<EvaluationOutcome> EvaluateAsync(Guid versionId, string expectedSha256, Actor verifier, CancellationToken cancellationToken = default, IVerifierModel? evaluationModel = null)
     {
         var version = await store.GetVersionAsync(versionId, cancellationToken);
         if (version is null) return Refused(EvaluationRefusals.UnknownVersion);
@@ -45,10 +45,10 @@ internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVe
             return Refused(EvaluationRefusals.NoActiveVersion);
         }
 
-        var named = await cases.LoadAsync(version.Skill, cancellationToken);
-        if (named.Count == 0) return Refused(EvaluationRefusals.NoCases);
+        var named = (await cases.LoadAsync(version.Skill, cancellationToken)).Where(c => !c.PostActivationOnly).ToArray();
+        if (named.Length == 0) return Refused(EvaluationRefusals.NoCases);
 
-        var results = await RunCasesAsync(named, active, version, cancellationToken);
+        var results = await RunCasesAsync(named, active, version, evaluationModel ?? model, cancellationToken);
 
         // A skill is loaded by the agent of the same name, so a change to it reaches that one agent.
         var reach = ReachEstimator.Estimate(new ReachInput(version.Skill, active.Format, version.Format, active.Content, version.Content, [version.Skill]));
@@ -63,13 +63,14 @@ internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVe
     /// Runs every named case on two stored versions and returns the results without storing an evaluation: the post-activation check
     /// compares the active version with the one it replaced. An empty list means the skill has no cases.
     /// </summary>
-    public async Task<IReadOnlyList<CaseResult>> CompareAsync(SkillVersionView baseline, SkillVersionView candidate, CancellationToken cancellationToken = default) =>
-        await RunCasesAsync(await cases.LoadAsync(candidate.Skill, cancellationToken), baseline, candidate, cancellationToken);
+    public async Task<IReadOnlyList<CaseResult>> CompareAsync(SkillVersionView baseline, SkillVersionView candidate, CancellationToken cancellationToken = default, IVerifierModel? evaluationModel = null) =>
+        await RunCasesAsync(await cases.LoadAsync(candidate.Skill, cancellationToken), baseline, candidate, evaluationModel ?? model, cancellationToken);
 
-    private async Task<List<CaseResult>> RunCasesAsync(IReadOnlyList<SkillCase> named, SkillVersionView active, SkillVersionView proposed, CancellationToken cancellationToken)
+    private static async Task<List<CaseResult>> RunCasesAsync(IReadOnlyList<SkillCase> named, SkillVersionView active, SkillVersionView proposed,
+        IVerifierModel model, CancellationToken cancellationToken)
     {
         var results = new List<CaseResult>();
-        foreach (var skillCase in named) results.Add(await RunCaseAsync(skillCase, active, proposed, cancellationToken));
+        foreach (var skillCase in named) results.Add(await RunCaseAsync(skillCase, active, proposed, model, cancellationToken));
         return results;
     }
 
@@ -83,7 +84,8 @@ internal sealed class SkillVerifier(SkillStore store, SkillCaseLoader cases, IVe
         return row is null ? null : ToView(row);
     }
 
-    private async Task<CaseResult> RunCaseAsync(SkillCase skillCase, SkillVersionView active, SkillVersionView proposed, CancellationToken cancellationToken)
+    private static async Task<CaseResult> RunCaseAsync(SkillCase skillCase, SkillVersionView active, SkillVersionView proposed,
+        IVerifierModel model, CancellationToken cancellationToken)
     {
         var activeReply = await model.RunAsync(active.Content, skillCase.Input, cancellationToken);
         var proposedReply = await model.RunAsync(proposed.Content, skillCase.Input, cancellationToken);
