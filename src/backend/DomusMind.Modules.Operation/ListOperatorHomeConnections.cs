@@ -18,7 +18,7 @@ internal static class ListOperatorHomeConnections
     internal sealed record OperationStateModel(bool Authorized, bool Verified, string? ObservedDefinitionHash, string? ReviewedDefinitionHash);
     internal sealed record AreaReviewModel(bool Authorized, string ObservedDefinitionHash);
     internal sealed record HomeModel(Guid Id, Guid HomeId, string Name, bool Configured, bool Enabled, Guid? AssignedFamilyId,
-        long Revision, OperationStateModel ReadState, OperationStateModel Catalogue, OperationStateModel Camera, AreaReviewModel Areas);
+        long Revision, OperationStateModel ReadState, OperationStateModel Catalogue, OperationStateModel Camera, AreaReviewModel Areas, AreaReviewModel AreaLabels);
 
     internal sealed class Handler(OperationDbContext db, HomeAssistantReadTransport transport)
         : IQueryHandler<Query, IReadOnlyList<HomeModel>>
@@ -32,9 +32,8 @@ internal static class ListOperatorHomeConnections
                 var state = home.Operations.SingleOrDefault(x => x.Key == HomeOperatorChanges.ReadState);
                 var catalogue = home.Operations.SingleOrDefault(x => x.Key == HomeOperatorChanges.Catalogue);
                 var camera = home.Operations.SingleOrDefault(x => x.Key == HomeCameraAccess.Operation);
-                var areas = home.Operations.SingleOrDefault(x => x.Key == ReviewHomeAreas.Operation);
-                var areasReviewed = areas is { Authorized: true, ObservedDefinitionHash: ReviewHomeAreas.Definition,
-                    ReviewedDefinitionHash: ReviewHomeAreas.Definition };
+                var areasReviewed = ReviewHomeAreas.Reviewed(home, ReviewHomeAreas.Operation, ReviewHomeAreas.Definition);
+                var labelsReviewed = ReviewHomeAreas.Reviewed(home, ReviewHomeAreas.LabelsOperation, ReviewHomeAreas.LabelsDefinition);
                 var cameraReviewed = HomeCameraAccess.Reviewed(camera);
                 var configured = home.Configured && transport.IsConfigured(home.Id);
                 var catalogueReviewed = catalogue is { Authorized: true, ObservedDefinitionHash: HomeOperatorChanges.CatalogueDefinition,
@@ -46,7 +45,8 @@ internal static class ListOperatorHomeConnections
                         HomeOperatorChanges.CatalogueDefinition, catalogue?.ReviewedDefinitionHash),
                     new OperationStateModel(cameraReviewed, configured && cameraReviewed && camera?.Verified == true,
                         HomeCameraAccess.Definition, camera?.ReviewedDefinitionHash),
-                    new AreaReviewModel(areasReviewed, ReviewHomeAreas.Definition));
+                    new AreaReviewModel(areasReviewed, ReviewHomeAreas.Definition),
+                    new AreaReviewModel(labelsReviewed, ReviewHomeAreas.LabelsDefinition));
             })];
         }
     }

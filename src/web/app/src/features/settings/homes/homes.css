@@ -81,7 +81,7 @@
   overflow-wrap: anywhere;
 }
 
-.home-area-suggestions ul {
+.home-area-suggestions > ul, .home-area-suggestions div > ul {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
@@ -91,5 +91,11 @@
 
 .home-area-suggestions button {
   white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.home-room-save-entities {
+  max-block-size: 12rem;
+  overflow: auto;
   overflow-wrap: anywhere;
 }

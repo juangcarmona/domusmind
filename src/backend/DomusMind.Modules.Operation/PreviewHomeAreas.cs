@@ -1,11 +1,8 @@
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Modules.Operation.Contracts;
-using DomusMind.Modules.Operation.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Operation;
 
@@ -24,54 +21,13 @@ internal static class PreviewHomeAreas
                 }));
 
     internal sealed record Query(Guid FamilyId, Guid UserId, Guid ConnectionId, long ExpectedRevision) : IQuery<Response>;
-    internal sealed record Assignment(string EntityId, string Area);
-    internal sealed record Response(long Revision, bool Available, IReadOnlyList<Assignment> Assignments, IReadOnlyList<string> Unmatched);
+    internal sealed record Assignment(string EntityId, string Area, bool CanSaveRoom = false, HomeAreaLabels? Display = null);
+    internal sealed record Response(long Revision, bool Available, IReadOnlyList<Assignment> Assignments,
+        IReadOnlyList<string> Unmatched, string? Fingerprint);
 
-    internal sealed class Handler(OperationDbContext db, IHomeMembers members, HomeAssistantReadTransport transport,
-        IHomeAreaPreviewAdapter areas) : IQueryHandler<Query, Response>
+    internal sealed class Handler(HomeAreaSuggestionsReader suggestions) : IQueryHandler<Query, Response>
     {
-        public async Task<Response> Handle(Query query, CancellationToken cancellationToken)
-        {
-            await EnsureManagerAsync(query, cancellationToken);
-            var home = await db.HomeAssistantConnections.AsNoTracking().Include(x => x.Operations).Include(x => x.Entities)
-                .SingleOrDefaultAsync(x => x.Id == query.ConnectionId && x.AssignedFamilyId == query.FamilyId, cancellationToken)
-                ?? throw new OperationException(OperationCodes.HomeNotFound);
-            if (home.Revision != query.ExpectedRevision)
-                throw new OperationException(OperationCodes.HomeRevisionChanged);
-            if (!home.Configured || !home.Enabled || !transport.IsConfigured(home.Id))
-                throw new OperationException(OperationCodes.HomeConfigurationMissing);
-            if (!home.Operations.Any(x => x is { Key: ReviewHomeAreas.Operation, Authorized: true,
-                ObservedDefinitionHash: ReviewHomeAreas.Definition, ReviewedDefinitionHash: ReviewHomeAreas.Definition }))
-                throw new OperationException(OperationCodes.ReviewDoesNotMatchDefinition);
-
-            var candidates = home.Entities.Where(x => x.Present && !x.Restricted && !x.Classified)
-                .Select(x => x.EntityId).ToHashSet(StringComparer.Ordinal);
-            if (candidates.Count == 0)
-                return new Response(home.Revision, true, [], []);
-
-            IReadOnlyDictionary<string, string>? suggestions;
-            try { suggestions = await areas.ListAreaAssignmentsAsync(home.Id, candidates, cancellationToken); }
-            catch (HttpRequestException) { suggestions = null; }
-
-            await EnsureManagerAsync(query, cancellationToken);
-            if (!await db.HomeAssistantConnections.AnyAsync(x => x.Id == home.Id &&
-                x.AssignedFamilyId == query.FamilyId && x.Revision == home.Revision, cancellationToken))
-                throw new OperationException(OperationCodes.HomeRevisionChanged);
-            if (!transport.IsConfigured(home.Id))
-                throw new OperationException(OperationCodes.HomeConfigurationMissing);
-            if (suggestions is null)
-                return new Response(home.Revision, false, [], []);
-
-            var ids = candidates.Order(StringComparer.Ordinal).ToArray();
-            return new Response(home.Revision, true,
-                [.. ids.Where(suggestions.ContainsKey).Select(id => new Assignment(id, suggestions[id]))],
-                [.. ids.Where(id => !suggestions.ContainsKey(id))]);
-        }
-
-        private async Task EnsureManagerAsync(Query query, CancellationToken cancellationToken)
-        {
-            if (await members.FindLinkedAsync(query.FamilyId, query.UserId, cancellationToken) is not { IsManager: true })
-                throw new OperationException(OperationCodes.NotAManager);
-        }
+        public Task<Response> Handle(Query query, CancellationToken cancellationToken) =>
+            suggestions.ReadAsync(query.FamilyId, query.UserId, query.ConnectionId, query.ExpectedRevision, includeDisplayLabels: true, cancellationToken);
     }
 }

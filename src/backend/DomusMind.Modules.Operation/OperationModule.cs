@@ -81,6 +81,8 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeAreas.Command, Done>, ReviewHomeAreas.Handler>();
+        services.AddScoped<HomeAreaSuggestionsReader>();
+        services.AddScoped<ICommandHandler<SaveSuggestedHomeRooms.Command, Done>, SaveSuggestedHomeRooms.Handler>();
         services.AddScoped<IQueryHandler<PreviewHomeAreas.Query, PreviewHomeAreas.Response>, PreviewHomeAreas.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
@@ -212,6 +214,7 @@ public static class OperationModule
         var homes = routes.MapGroup("/api/families/{familyId:guid}/homes").RequireAuthorization().WithTags("Homes");
         ListHomes.MapEndpoint(homes);
         PreviewHomeAreas.MapEndpoint(homes);
+        SaveSuggestedHomeRooms.MapEndpoint(homes);
         ReadHomeCamera.MapEndpoints(homes);
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);

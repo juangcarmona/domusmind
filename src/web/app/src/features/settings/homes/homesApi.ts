@@ -26,8 +26,14 @@ export type HomeConnection = {
 export type HomeAreaPreview = {
   revision: number;
   available: boolean;
-  assignments: { entityId: string; area: string }[];
+  assignments: {
+    entityId: string;
+    area: string;
+    canSaveRoom?: boolean;
+    display?: { entityName: string | null; deviceName: string | null } | null;
+  }[];
   unmatched: string[];
+  fingerprint?: string | null;
 };
 export type HomeDisclosure = { revision: string; statements: string[] };
 type HomesOverview = { disclosure: HomeDisclosure; homes: HomeConnection[] };
@@ -42,6 +48,10 @@ export const homesApi = {
   list: (familyId: string, signal: AbortSignal) => request<HomesOverview>(root(familyId) + "/", { signal }),
   previewAreas: (familyId: string, homeId: string, expectedRevision: number) =>
     request<HomeAreaPreview>(`${home(familyId, homeId)}/area-preview?expectedRevision=${expectedRevision}`),
+  saveSuggestedRooms: (familyId: string, homeId: string, expectedRevision: number, fingerprint: string) =>
+    request<void>(`${home(familyId, homeId)}/suggested-rooms`, {
+      method: "PUT", body: JSON.stringify({ expectedRevision, fingerprint }),
+    }),
   open: (familyId: string, homeId: string, disclosureRevision: string) =>
     request<void>(`${home(familyId, homeId)}/open`, { method: "POST", body: JSON.stringify({ disclosureRevision }) }),
   close: (familyId: string, homeId: string) =>

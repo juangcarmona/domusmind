@@ -10,6 +10,8 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   let revision = 2;
   let disclosureRevision = "first";
   let updateWasStale = false;
+  const fingerprint = "b".repeat(64);
+  let roomSaves = 0;
   const device = {
     entityId: deviceId, room: "", kind: "", classified: false, restricted: false, securityDevice: false,
     readable: false, readableWhenOpened: false, reason: "Unclassified",
@@ -41,7 +43,9 @@ test("a household manager opens, classifies, restricts and closes one home", asy
       await route.fulfill({ json: { revision, available: true, assignments: [
         { entityId: "sensor.west_one", area: "West room" }, { entityId: "sensor.west_two", area: "West room" },
         { entityId: "sensor.retired", area: "West room" },
-      ], unmatched: ["sensor.east"] } });
+        { entityId: "sensor.east", area: "East room", canSaveRoom: roomSaves === 0,
+          display: { entityName: "Temperature", deviceName: "East radiator sensor" } },
+      ], unmatched: [], fingerprint: roomSaves === 0 ? fingerprint : null } });
       return;
     }
     if (url === path + "/" && method === "GET") {
@@ -73,6 +77,10 @@ test("a household manager opens, classifies, restricts and closes one home", asy
       });
       for (const entity of group.filter(entry => entry.entityId.includes("west")))
         Object.assign(entity, { room: "West room", kind: "temperature", classified: true, canBatchClassify: false, reason: null });
+    } else if (url === `${path}/${homeId}/suggested-rooms` && method === "PUT") {
+      expect(route.request().postDataJSON()).toEqual({ expectedRevision: revision, fingerprint });
+      roomSaves++;
+      Object.assign(group.find(entity => entity.entityId === "sensor.east")!, { room: "East room" });
     } else if (url === `${path}/${homeId}/close` && method === "POST") {
       home.openedToFamily = false;
     } else {
@@ -128,6 +136,20 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await batch.getByLabel("Type", { exact: true }).fill("temperature");
   await batch.getByRole("button", { name: "Classify 2 devices" }).click();
   await expect(batch.getByRole("button", { name: "Clear selection" })).toBeDisabled();
+
+  await batch.getByRole("button", { name: "Find rooms in Home Assistant" }).click();
+  await batch.getByRole("button", { name: "Save suggested rooms" }).click();
+  const review = batch.getByRole("list", { name: "Rooms to save" });
+  await expect(review).toContainText("East room");
+  await review.getByText("East room · 1 device", { exact: true }).click();
+  await expect(review.getByText("East radiator sensor · Temperature", { exact: true })).toBeVisible();
+  await expect(review.getByText("sensor.east", { exact: true })).toBeVisible();
+  expect(roomSaves).toBe(0);
+  await batch.getByRole("button", { name: "Confirm room assignments" }).click();
+  await expect.poll(() => roomSaves).toBe(1);
+  const east = main.locator("details.home-entity").filter({ has: page.locator("summary").getByText("sensor.east", { exact: true }) });
+  await expect(east.getByText("East room", { exact: true })).toBeVisible();
+  await expect(east.getByText("Needs classification", { exact: true })).toBeVisible();
 
   disclosureRevision = "updated-camera-disclosure";
   home.disclosureCurrent = false;

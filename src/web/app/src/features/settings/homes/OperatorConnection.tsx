@@ -5,7 +5,7 @@ import { operatorHomesApi, type OperatorHome } from "./operatorHomesApi";
 import { HomeServicePreview } from "./HomeServicePreview";
 import type { HomeConnection } from "./homesApi";
 
-type HomeAction = "review" | "reviewCatalogue" | "reviewCamera" | "reviewAreas" | "verifyCamera" | "verify" | "assign" | "enable" | "disable";
+type HomeAction = "review" | "reviewCatalogue" | "reviewCamera" | "reviewAreas" | "reviewAreaLabels" | "verifyCamera" | "verify" | "assign" | "enable" | "disable";
 
 export function OperatorConnection({ home, familyId, householdHome, refresh }: {
   home: OperatorHome; familyId: string; householdHome?: HomeConnection; refresh: (onReady?: () => void) => void;
@@ -72,6 +72,12 @@ export function OperatorConnection({ home, familyId, householdHome, refresh }: {
           const areasDefinition = home.areas?.observedDefinitionHash;
           if (!areasDefinition) return;
           await operatorHomesApi.reviewAreas(home.id, areasDefinition, home.revision);
+          break;
+        }
+        case "reviewAreaLabels": {
+          const definition = home.areaLabels?.observedDefinitionHash;
+          if (!definition) return;
+          await operatorHomesApi.reviewAreaLabels(home.id, definition, home.revision);
           break;
         }
         case "reviewCamera":
@@ -193,6 +199,8 @@ export function OperatorConnection({ home, familyId, householdHome, refresh }: {
       </dl>
       {home.configured && home.areas?.observedDefinitionHash && !home.areas.authorized &&
         <div className="home-setup">{actionControl("reviewAreas")}</div>}
+      {home.configured && home.areas?.authorized && home.areaLabels?.observedDefinitionHash && !home.areaLabels.authorized &&
+        <div className="home-setup">{actionControl("reviewAreaLabels")}</div>}
       {home.configured && catalogueReviewed && <button type="button" className="c-button c-button--ghost"
         disabled={busy} onClick={() => { void discover(); }}>{t("homes.operator.refreshCatalogue")}</button>}
       {home.configured && reviewed && home.readState.verified && <div className="home-setup">

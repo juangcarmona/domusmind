@@ -93,14 +93,14 @@ public sealed class HomeAssistantAreaTransportTests
             var transport = new HomeAssistantReadTransport(new TestClientFactory(outgoing), Options.Create(options));
             if (invalidReply || redirect)
             {
-                var act = () => transport.ListAreaAssignmentsAsync(id, new HashSet<string> { "sensor.temperature" }, CancellationToken.None);
+                var act = () => transport.ListAreaAssignmentsAsync(id, new HashSet<string> { "sensor.temperature" }, includeLabels: false, CancellationToken.None);
                 await act.Should().ThrowAsync<HttpRequestException>().WithMessage("Home Assistant areas could not be read.");
                 redirectTargetReached.Should().BeFalse();
             }
             else
             {
-                var result = await transport.ListAreaAssignmentsAsync(id, new HashSet<string> { "sensor.temperature" }, CancellationToken.None);
-                result.Should().ContainKey("sensor.temperature").WhoseValue.Should().Be("Study");
+                var result = await transport.ListAreaAssignmentsAsync(id, new HashSet<string> { "sensor.temperature" }, includeLabels: false, CancellationToken.None);
+                result.Should().ContainKey("sensor.temperature").WhoseValue.Should().Be(new HomeAreaRegistryEntry("Study"));
                 seen.Should().Equal("config/area_registry/list", "config/device_registry/list", "config/entity_registry/list");
             }
         }
