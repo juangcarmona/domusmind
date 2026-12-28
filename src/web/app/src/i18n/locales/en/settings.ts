@@ -160,6 +160,16 @@ export default {
     "noLocatedDevices": "No devices have an assigned room yet.",
     "connectionInventory": "Connection inventory · {{count}} without a room",
     "connectionInventoryDescription": "Home Assistant reports these entities. They can come from devices located in other homes.",
+    "technicalInventory": "Technical entities · {{count}}",
+    "technicalInventoryDescription": "Updates, identify buttons, battery and signal readings, sun, zones, people and trackers. They stay unclassified until you classify them.",
+    "search": "Search devices",
+    "searchEmpty": "No device matches the search.",
+    "searchResults": "Search results",
+    "domains": {
+      "light": "Light", "switch": "Switch", "sensor": "Sensor", "binary_sensor": "Binary sensor", "cover": "Cover",
+      "lock": "Lock", "climate": "Climate", "camera": "Camera", "media_player": "Media player", "fan": "Fan",
+      "vacuum": "Vacuum", "alarm_control_panel": "Alarm", "update": "Update", "button": "Button", "scene": "Scene", "script": "Script"
+    },
     "excludedConnectionInventory": "Restricted discoveries · {{count}}",
     "restricted": "Restricted",
     "unclassified": "Needs classification",
