@@ -25,7 +25,7 @@ internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader
         return agents.Where(agent => adult || !AgentCatalogue.RequiresAdultChat(agent.Id))
             .Select(agent => agent with
             {
-                Tools = agent.Tools.Where(tool => tool != ToolNames.InspectHomeSetup).ToArray(),
+                Tools = agent.Tools.Where(tool => tool is not (ToolNames.InspectHomeSetup or ToolNames.ProposeHomeClassification)).ToArray(),
                 Delegates = adult ? agent.Delegates : agent.Delegates.Where(id => !AgentCatalogue.RequiresAdultChat(id)).ToArray(),
             }).ToArray();
     }

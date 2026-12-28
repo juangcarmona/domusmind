@@ -61,7 +61,7 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
 
         var tools = AgentCatalogue.ToolsForRequest(adultChat);
         if (setupManager)
-            tools = tools.Append(ToolNames.InspectHomeSetup).ToHashSet(StringComparer.Ordinal);
+            tools = tools.Concat([ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification]).ToHashSet(StringComparer.Ordinal);
 
         return new RequestGrant(rootId, member, tools);
     }
