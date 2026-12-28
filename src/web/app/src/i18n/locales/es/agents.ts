@@ -202,7 +202,7 @@ export default {
     "elephant": {
       "name": "Elephant",
       "role": "Especialista en Agenda compartida",
-      "description": "Consulta los planes programados de la familia para un día."
+      "description": "Consulta los planes, tareas y rutinas de la familia para un día."
     },
     "beaver": {
       "name": "Beaver",
@@ -212,7 +212,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Consultar las listas de compra compartidas",
-    "read_agenda": "Consultar planes de la Agenda compartida",
+    "read_agenda": "Consultar la Agenda del hogar, incluidas las rutinas",
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",
     "read_specialist_result": "Leer la respuesta del especialista",

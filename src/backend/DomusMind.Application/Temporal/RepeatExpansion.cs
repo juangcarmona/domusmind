@@ -5,7 +5,7 @@ namespace DomusMind.Application.Temporal;
 /// Repeat format: "Daily" | "Weekly:0,1,2" | "Monthly" | "Yearly"
 /// Day-of-week encoding: 0=Sunday … 6=Saturday (matches .NET DayOfWeek cast to int).
 /// </summary>
-internal static class RepeatExpansion
+public static class RepeatExpansion
 {
     /// <summary>
     /// Returns the dates within [windowStart, windowEnd] on which the repeat pattern fires.

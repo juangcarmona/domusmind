@@ -6,11 +6,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Lists;
 
-internal sealed class TemporalListReader(ListsDbContext db) : ITemporalListReader
+internal sealed class TemporalListReader(ListsDbContext db) : ITemporalListReader, ISharedTemporalListReader
 {
-    public async Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId,
+    public Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId, CancellationToken cancellationToken) =>
+        ReadAsync(familyId, sharedOnly: false, cancellationToken);
+
+    public Task<IReadOnlyList<TemporalListItem>> ReadSharedAsync(Guid familyId, CancellationToken cancellationToken) =>
+        ReadAsync(familyId, sharedOnly: true, cancellationToken);
+
+    private async Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId, bool sharedOnly,
         CancellationToken cancellationToken) => await db.Set<SharedList>().AsNoTracking()
-        .Where(l => l.FamilyId == FamilyId.From(familyId))
+        .Where(l => l.FamilyId == FamilyId.From(familyId) && (!sharedOnly || !l.IsArchived && l.Visibility == ListVisibility.Shared))
         .SelectMany(l => l.Items, (l, i) => new { l, i })
         .Where(x => x.i.DueDate.HasValue || x.i.Reminder.HasValue || x.i.Repeat != null)
         .Select(x => new TemporalListItem(

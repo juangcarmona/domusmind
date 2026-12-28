@@ -74,10 +74,18 @@ public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnl
 public sealed record ShoppingPendingToolItem(string List, string Name, string? Quantity);
 public sealed record ShoppingReadToolResponse(IReadOnlyList<string> Lists, IReadOnlyList<ShoppingPendingToolItem> Pending, bool Truncated);
 
-public sealed record AgendaPlanToolItem(Guid PlanId, string Title, DateOnly Date, TimeOnly? Time, DateOnly? EndDate, TimeOnly? EndTime);
+public sealed record AgendaPlanToolItem(Guid PlanId, string Title, DateOnly Date, TimeOnly? Time, DateOnly? EndDate, TimeOnly? EndTime)
+{
+    public IReadOnlyList<string> People { get; init; } = [];
+}
+
+public sealed record AgendaEntryToolItem(string Kind, string Title, TimeOnly? Time, TimeOnly? EndTime, IReadOnlyList<string> People);
 
 /// <summary>A null day means the household time zone could not resolve a relative day. An empty list for a day is a valid read.</summary>
-public sealed record AgendaReadToolResponse(DateOnly? Day, IReadOnlyList<AgendaPlanToolItem> Plans, bool Truncated);
+public sealed record AgendaReadToolResponse(DateOnly? Day, IReadOnlyList<AgendaPlanToolItem> Plans, bool Truncated)
+{
+    public IReadOnlyList<AgendaEntryToolItem> Entries { get; init; } = [];
+}
 
 public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 

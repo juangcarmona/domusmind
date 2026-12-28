@@ -36,11 +36,13 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                 ? new RequestGrant(rootId, member, new HashSet<string>(ProposalTools, StringComparer.Ordinal))
                 : null;
 
-        var adultChat = AgentRequestPayload.IsAdultConversation(item.Payload)
+        var admittedAsAdult = AgentRequestPayload.IsAdultConversation(item.Payload);
+        var adultChat = admittedAsAdult
             && AgentRequestPayload.FamilyIdOf(item.Payload) is { } adultFamily
             && members is not null
             && await members.FindMemberByAccountAsync(adultFamily, member, cancellationToken) is { Role: "Adult" };
-        if (AgentCatalogue.RequiresAdultChat(item.Agent) && !adultChat)
+        // An admitted adult chat may have already read adult-only data directly through Owl.
+        if ((admittedAsAdult || AgentCatalogue.RequiresAdultChat(item.Agent)) && !adultChat)
             return null;
 
         // Once an adult-only part is admitted, the root cannot relay its answer after that authorization is lost.

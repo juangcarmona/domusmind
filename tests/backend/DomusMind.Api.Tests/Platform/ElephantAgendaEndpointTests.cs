@@ -21,22 +21,28 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
     private static readonly DateOnly Day = new(2027, 1, 18);
     private const string Path = "/api/agent/agenda/read";
 
-    [Fact]
-    public async Task The_selected_elephant_reads_only_scheduled_plans_of_the_live_requesters_household()
+    [Theory]
+    [InlineData("owl")]
+    [InlineData("elephant")]
+    public async Task The_selected_agent_reads_the_day_including_member_routines_and_tasks(string agent)
     {
         await using var host = await StartAsync("America/New_York");
-        host.Clock!.SetUtcNow(new DateTimeOffset(2027, 1, 19, 3, 0, 0, TimeSpan.Zero));
-        var primary = await AddPlansAsync(host);
-        var claim = await ClaimAsync(host, "elephant");
+        var requested = agent == "owl" ? Day.AddDays(7) : Day;
+        host.Clock!.SetUtcNow(new DateTimeOffset(requested.AddDays(1).ToDateTime(new TimeOnly(3, 0)), TimeSpan.Zero));
+        var primary = await AddPlansAsync(host, requested);
+        var claim = await ClaimAsync(host, agent);
 
-        claim.AllowedTools.Should().Equal(ToolNames.ReadAgenda);
-        claim.Item.Agent.Should().Be("elephant");
+        claim.AllowedTools.Should().Contain(ToolNames.ReadAgenda);
+        claim.Item.Agent.Should().Be(agent);
         var response = await ReadAsync(host, claim, "today");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.Should().BeTrue();
         var result = (await response.Content.ReadFromJsonAsync<AgendaReadToolResponse>())!;
-        result.Day.Should().Be(Day);
-        result.Plans.Should().ContainSingle().Which.Should().Be(new AgendaPlanToolItem(primary, "Shared appointment", Day, null, null, null));
+        result.Day.Should().Be(requested);
+        result.Plans.Should().ContainSingle().Which.Should().BeEquivalentTo(new AgendaPlanToolItem(primary, "Shared appointment", requested, null, null, null));
+        result.Entries.Should().Contain(x => x.Kind == "routine" && x.Title == "Swimming" && x.People.SequenceEqual(new[] { "Brian" }));
+        result.Entries.Should().Contain(x => x.Kind == "task" && x.Title == "Pack fruit" && x.Time == new TimeOnly(8, 15));
+        result.Entries.Should().NotContain(x => x.Title == "Tuesday only");
         result.Truncated.Should().BeFalse();
     }
 
@@ -48,8 +54,6 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
         (await host.Client.SendAsync(host.AsMember(HttpMethod.Post, "/api/agent-requests", AgentApiHost.Carol,
             new { text = "Read the Agenda", agent = "elephant" }))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-        var owl = await ClaimAsync(host, "owl");
-        (await ReadAsync(host, owl, "today")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         var elephant = await ClaimAsync(host, "elephant");
         (await host.Client.SendAsync(host.WithBearer(HttpMethod.Get,
             $"{Path}?day=today&familyId={AgentApiHost.OtherHousehold}", elephant.WorkToken)))
@@ -70,7 +74,7 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
 
     private Task<AgentApiHost> StartAsync(string? timeZone = null) => AgentApiHost.StartAsync(database,
         fakeClock: timeZone is not null,
-        settings: new Dictionary<string, string?> { ["Tests:HouseholdTimeZone"] = timeZone },
+        settings: new Dictionary<string, string?> { ["Tests:HouseholdTimeZone"] = timeZone, ["Tests:AgendaFixture"] = "true" },
         configureServices: services => services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly),
         configureApp: async app =>
         {
@@ -81,16 +85,16 @@ public sealed class ElephantAgendaEndpointTests(AgentApiDatabase database) : ICl
             await CalendarModule.MigrateCalendarAsync(app.Services, CancellationToken.None);
         });
 
-    private static async Task<Guid> AddPlansAsync(AgentApiHost host)
+    private static async Task<Guid> AddPlansAsync(AgentApiHost host, DateOnly day)
     {
         await using var scope = host.Services.CreateAsyncScope();
         var calendar = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
-        var primary = Plan(AgentApiHost.Household, "Shared appointment", Day);
-        var cancelled = Plan(AgentApiHost.Household, "Cancelled appointment", Day);
+        var primary = Plan(AgentApiHost.Household, "Shared appointment", day);
+        var cancelled = Plan(AgentApiHost.Household, "Cancelled appointment", day);
         cancelled.Cancel();
         calendar.CalendarEvents.AddRange(primary, cancelled,
-            Plan(AgentApiHost.OtherHousehold, "Other household appointment", Day),
-            Plan(AgentApiHost.Household, "Tomorrow's appointment", Day.AddDays(1)));
+            Plan(AgentApiHost.OtherHousehold, "Other household appointment", day),
+            Plan(AgentApiHost.Household, "Tomorrow's appointment", day.AddDays(1)));
         await calendar.SaveChangesAsync();
         return primary.Id.Value;
     }

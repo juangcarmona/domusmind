@@ -1,3 +1,6 @@
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
@@ -137,6 +140,10 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
         builder.Services.AddListsPersistence(builder.Configuration);
         builder.Services.AddHouseholdListReads();
+        builder.Services.AddSingleton<FixtureAgendaSources>();
+        builder.Services.AddSingleton<DomusMind.Modules.Tasks.Contracts.ITaskReader>(services => services.GetRequiredService<FixtureAgendaSources>());
+        builder.Services.AddSingleton<DomusMind.Modules.Lists.Contracts.ISharedTemporalListReader>(services => services.GetRequiredService<FixtureAgendaSources>());
+        builder.Services.AddSingleton<DomusMind.Modules.MealPlanning.Contracts.IMealPlanAgendaReader>(services => services.GetRequiredService<FixtureAgendaSources>());
         builder.Services.AddAuthentication("WebTest")
             .AddScheme<AuthenticationSchemeOptions, WebSessionStandIn>("WebTest", _ => { });
         builder.Services.AddAuthorization();
@@ -288,4 +295,38 @@ internal sealed class AgentApiHost : IAsyncDisposable
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
         }
     }
+}
+
+internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseholdReader roster)
+    : ITaskReader, ISharedTemporalListReader, IMealPlanAgendaReader
+{
+    private bool Seeded => configuration["Tests:AgendaFixture"] == "true";
+
+    public Task<IReadOnlyList<TaskItem>> ListAsync(Guid familyId, TaskListFilter filter, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<TaskItem>>(Seeded && filter.DueFrom is { } date
+            ? [new(Guid.NewGuid(), familyId, "Pack fruit", date, new TimeOnly(8, 15), "Pending", "", null, null)] : []);
+
+    public async Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, bool activeOnly, int? limit, CancellationToken ct)
+    {
+        if (!Seeded) return [];
+        var person = (await roster.GetMembersAsync(familyId, ct))!.Single(member => member.AuthUserId == AgentApiHost.Brian);
+        return
+        [
+            new(Guid.NewGuid(), familyId, "Daily routine", "Members", "Routine", "", "Active",
+                null, "Daily", [], [], null, null, null, [person.Id]),
+            new(Guid.NewGuid(), familyId, "Swimming", "Members", "Routine", "", "Active",
+                null, "Weekly", [DayOfWeek.Monday], [], null, new TimeOnly(9, 0), null, [person.Id]),
+            new(Guid.NewGuid(), familyId, "Tuesday only", "Members", "Routine", "", "Active",
+                null, "Weekly", [DayOfWeek.Tuesday], [], null, null, null, [person.Id]),
+        ];
+    }
+
+    public Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(Guid familyId, IReadOnlyCollection<Guid> taskIds, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyCollection<Guid>>([]);
+
+    public Task<IReadOnlyList<TemporalListItem>> ReadSharedAsync(Guid familyId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<TemporalListItem>>([]);
+
+    public Task<MealPlansForAgendaResponse> ReadAsync(Guid familyId, DateOnly weekStart, CancellationToken ct) =>
+        Task.FromResult(new MealPlansForAgendaResponse([]));
 }

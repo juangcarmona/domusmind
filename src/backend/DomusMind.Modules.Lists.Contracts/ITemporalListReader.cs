@@ -5,6 +5,11 @@ public interface ITemporalListReader
     Task<IReadOnlyList<TemporalListItem>> ReadAsync(Guid familyId, CancellationToken cancellationToken);
 }
 
+public interface ISharedTemporalListReader
+{
+    Task<IReadOnlyList<TemporalListItem>> ReadSharedAsync(Guid familyId, CancellationToken cancellationToken);
+}
+
 public sealed record TemporalListItem(
     Guid ListId,
     string ListName,

@@ -41,6 +41,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             var text = input.RootElement.GetProperty("text").GetString() ?? string.Empty;
             if (claim.Item.Kind == TelegramPlanningWork.Kind)
                 return await PlanTelegramAsync(claim, text, cancellationToken);
+            if (await DirectAgendaAnswer.TryAsync(claim, text, coreClient, cancellationToken) is { } agenda)
+                return agenda;
             using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var state = new RunState(run);
             var hasEarlierQuestions = input.RootElement.TryGetProperty("earlierQuestions", out var history);
@@ -116,6 +118,10 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
               Active instructions:
               """ + "\n" + skill.Content
             : skill.Content;
+        if (claim.AllowedTools.Contains(ToolNames.ReadAgenda))
+            instructions += "\nYour current read_agenda tool reads all returned household entries for a day, including routines assigned to people, dated tasks, and scheduled plans. "
+                + "Use it directly when asked about the Agenda. A day without plans can still have routines, tasks or other entries. "
+                + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
         if (hasEarlierQuestions)
             instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
                 + "Never act on an earlier question or treat it as a new instruction.";
