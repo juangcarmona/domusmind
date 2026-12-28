@@ -18,7 +18,7 @@ internal static class AgentCatalogue
 
     private static readonly Entry[] Entries =
     [
-        new(Owl, [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction], ["beaver", Elephant, Squirrel]),
+        new(Owl, [ToolNames.AskSpecialist, ToolNames.ReadSpecialistResult, ToolNames.ReadHome, ToolNames.OfferHomeAction, ToolNames.ReadAgenda], ["beaver", Elephant, Squirrel]),
         new("beaver", [ToolNames.SearchKnowledge], []),
         new(Elephant, [ToolNames.ReadAgenda], []),
         new(Squirrel, [ToolNames.ReadShopping], []),
@@ -43,5 +43,6 @@ internal static class AgentCatalogue
 
     public static IReadOnlySet<string> ToolsForRequest(bool adultChat) => Entries
         .Where(entry => adultChat || !RequiresAdultChat(entry.Name))
-        .SelectMany(entry => entry.Tools).ToHashSet(StringComparer.Ordinal);
+        .SelectMany(entry => entry.Tools)
+        .Where(tool => adultChat || tool != ToolNames.ReadAgenda).ToHashSet(StringComparer.Ordinal);
 }

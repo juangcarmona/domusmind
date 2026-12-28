@@ -93,7 +93,8 @@ internal sealed record RoundTripOptions(
     string? SkillsRoot = null,
     Action<IServiceCollection>? HostServices = null,
     bool ReviewedSkillOptIn = false,
-    bool IncludeCalendar = false);
+    bool IncludeCalendar = false,
+    bool SeedAgenda = false);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -135,6 +136,11 @@ internal sealed class RoundTrip : IAsyncDisposable
 
         var endpoint = options.Endpoint ?? new EndpointSetting("dev-stub", "http://stub.test/v1", ["dev-stub-1"], IsStub: true, ApiKey: StubApiKey);
         var settings = EndpointSetting.Section([endpoint]);
+        if (options.SeedAgenda)
+        {
+            settings["Tests:HouseholdTimeZone"] = "Europe/Madrid";
+            settings["Tests:AgendaFixture"] = "true";
+        }
         if (options.ReviewedSkillOptIn)
             foreach (var (key, value) in SkillApi.ReviewedVerifierSettings()) settings[key] = value;
         if (options.RequestDeadline is { } deadline) settings["Platform:Queue:RequestDeadline"] = deadline.ToString("c");

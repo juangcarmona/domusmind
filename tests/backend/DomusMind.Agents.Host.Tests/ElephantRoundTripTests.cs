@@ -57,6 +57,29 @@ public sealed class ElephantRoundTripTests(AgentApiDatabase coreDatabase, Agents
             .And.NotContain("Synthetic private description");
     }
 
+    [Theory]
+    [InlineData("owl")]
+    [InlineData("elephant")]
+    public async Task Que_toca_hoy_includes_tasks_and_routines_with_no_model_call(string agent)
+    {
+        var upstream = new FakeUpstream((_, _) => Task.FromResult(FakeUpstream.Json(HttpStatusCode.ServiceUnavailable, "{}")));
+        await using var trip = await RoundTrip.StartAsync(coreDatabase, agentsDatabase,
+            new RoundTripOptions(Upstream: upstream, IncludeCalendar: true, SeedAgenda: true));
+        using var request = trip.Core.AsMember(HttpMethod.Post, "/api/agent-requests", trip.Member,
+            new { text = "Que toca hoy?", agent });
+        using var receipt = await trip.Core.Client.SendAsync(request);
+        receipt.StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var item = (await receipt.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        await trip.StartHostAsync();
+        var answer = await trip.WaitForAsync(item, response =>
+            response.GetProperty("status").GetString() is "completed" or "failed" or "expired");
+
+        answer.GetProperty("status").GetString().Should().Be(AgentRequestStatuses.Completed, answer.ToString());
+        answer.GetProperty("answer").GetString().Should().Contain("Pack fruit").And.Contain("Daily routine").And.Contain("Brian");
+        upstream.Calls.Should().BeEmpty();
+    }
+
     private async Task<Guid> SeedAppointmentsAsync()
     {
         var id = Guid.NewGuid();

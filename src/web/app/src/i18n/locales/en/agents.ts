@@ -202,7 +202,7 @@ export default {
     "elephant": {
       "name": "Elephant",
       "role": "Shared Agenda specialist",
-      "description": "Reads scheduled household Plans for one day."
+      "description": "Reads household plans, tasks and routines for one day."
     },
     "beaver": {
       "name": "Beaver",
@@ -212,7 +212,7 @@ export default {
   },
   "tools": {
     "read_shopping": "Read shared shopping lists",
-    "read_agenda": "Read shared Agenda Plans",
+    "read_agenda": "Read the household Agenda, including routines",
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
     "read_specialist_result": "Read the specialist’s answer",
