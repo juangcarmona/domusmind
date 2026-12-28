@@ -20,7 +20,7 @@ concurrency:
   queue: max
 jobs:
   deliver:
-    if: vars.LIGHTHOUSE_AUTOMATION_ENABLED == 'true' && github.actor == github.repository_owner
+    if: vars.LIGHTHOUSE_UNATTENDED_ENABLED == 'true' && github.actor == github.repository_owner
     runs-on: [self-hosted, linux, lighthouse-workflow]
     timeout-minutes: 125
     permissions:
