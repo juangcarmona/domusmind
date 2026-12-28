@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("calendar")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -340,6 +340,11 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                     b.Property<DateTime?>("ProviderModifiedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("provider_modified_at_utc");
+
+                    b.Property<string>("ProviderSensitivity")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider_sensitivity");
 
                     b.Property<string>("RawPayloadHash")
                         .HasMaxLength(64)
