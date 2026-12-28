@@ -14,7 +14,9 @@
     "tests/backend/DomusMind.Application.Tests/Features/Family/",
     "tests/backend/DomusMind.Api.Tests/",
     "tests/backend/DomusMind.Infrastructure.Tests/Calendar/",
-    "docs/architecture/11-risks-and-technical-debt/"
+    "docs/architecture/11-risks-and-technical-debt/",
+    "src/backend/DomusMind.Api/Controllers/CalendarSharingController.cs",
+    "src/backend/DomusMind.Mcp/Tools/SelectedAgendaTimeProjection.cs"
   ],
   "reviewerProfile": "plan",
   "allowFivePoint": false,
