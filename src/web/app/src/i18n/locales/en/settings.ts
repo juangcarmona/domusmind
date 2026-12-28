@@ -169,6 +169,8 @@ export default {
     "room": "Room",
     "kind": "Type",
     "securityDevice": "Security device",
+    "setupReview": "Proposed classification",
+    "setupUnavailable": "The device is no longer available for this proposal.",
     "saveClassification": "Save classification",
     "allow": "Remove restriction",
     "restrict": "Restrict",

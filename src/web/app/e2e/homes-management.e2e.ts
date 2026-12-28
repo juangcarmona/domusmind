@@ -123,6 +123,13 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   const main = page.getByRole("article", { name: "Main home" });
   await expect(page.getByRole("article", { name: "Second home" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Home Assistant connections" })).toHaveCount(0);
+  await page.goto(`/homes/${homeId}/manage?connection=${homeId}&entity=${deviceId}&room=Study&kind=temperature`);
+  const proposal = main.getByRole("region", { name: "Proposed classification" });
+  await expect(proposal.getByLabel("Room", { exact: true })).toHaveValue("Study");
+  await expect(proposal.getByLabel("Type", { exact: true })).toHaveValue("temperature");
+  await expect(proposal.getByRole("button", { name: "Save classification" })).toBeVisible();
+  expect(device.classified).toBe(false);
+  await page.goto(`/homes/${homeId}/manage`);
   await main.getByRole("button", { name: "Open to the household" }).click();
   await expect(main.getByText("Images and answers sent to Telegram stay there.")).toBeVisible();
   await expect(main.getByRole("button", { name: "Confirm opening" })).toBeDisabled();

@@ -7,6 +7,7 @@ using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Domain;
 using DomusMind.Modules.Operation.Persistence;
 using FluentAssertions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
@@ -45,6 +46,57 @@ public sealed class GeckoRoundTripTests(AgentsDatabase database) : IClassFixture
         }
         else
             parts.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Gecko_prepares_a_review_link_when_the_thermostat_is_not_classified()
+    {
+        const string homeName = "Paracuellos";
+        const string thermostat = "climate.thermostat";
+        var model = new ScriptedModel { ChatScript = (body, _) => Task.FromResult(SetupAnswer(body)) };
+        var readings = new SimulatedHomeAssistant(TimeProvider.System);
+        await using var trip = await CoordinationTrip.StartAsync(database, model, useRealGrants: true,
+            configure: services =>
+            {
+                services.AddSingleton<IHomeReadingAdapter>(readings);
+                services.AddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
+            });
+        await SeedHomesAsync(trip, readings);
+        await using (var scope = trip.CoreServices.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+            var home = await db.HomeAssistantConnections.Include(connection => connection.Entities)
+                .SingleAsync(connection => connection.Name == homeName);
+            home.ObserveEntity(thermostat);
+            await db.SaveChangesAsync();
+        }
+
+        using var post = await trip.Member.PostAsJsonAsync("/api/agent-requests",
+            new { agent = "gecko", text = "Apaga el termostato del Salón de Paracuellos." });
+        post.StatusCode.Should().Be(HttpStatusCode.Accepted, await post.Content.ReadAsStringAsync());
+        var id = (await post.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        await trip.StartHostAsync();
+        var outcome = await trip.WaitForAsync(id, result => result.GetProperty("status").GetString() is "completed" or "failed" or "expired");
+        outcome.GetProperty("status").GetString().Should().Be("completed", outcome.ToString());
+        outcome.GetProperty("answer").GetString().Should().Contain("entity=" + thermostat + "&room=Sal%C3%B3n&kind=thermostat");
+        readings.Reads.Should().Be(0);
+        readings.Sent.Should().BeEmpty();
+
+        static HttpResponseMessage SetupAnswer(JsonElement request)
+        {
+            var model = request.GetProperty("model").GetString()!;
+            var results = request.GetProperty("messages").EnumerateArray()
+                .Where(message => message.GetProperty("role").GetString() == "tool")
+                .Select(message => JsonSerializer.Deserialize<string>(message.GetProperty("content").GetString()!)!).ToArray();
+            if (results.Length == 0)
+                return ScriptedModel.ToolCalls(model, [(ToolNames.InspectHomeSetup,
+                    """{"home":"Paracuellos","domain":"climate","room":"Salón","verb":"turn_off"}""")]);
+
+            var entity = JsonSerializer.Deserialize<HomeSetupToolResponse>(results.Single())!.Entities.Single();
+            entity.ReadingStatus.Should().Be("Unclassified");
+            entity.ActionStatus.Should().Be("Action unsupported by DomusMind");
+            return ScriptedModel.Text(model, "Encontré el termostato. Revisa la clasificación.\n" + entity.ReviewPath);
+        }
     }
 
     private static async Task SeedHomesAsync(CoordinationTrip trip, SimulatedHomeAssistant readings)

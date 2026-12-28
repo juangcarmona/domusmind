@@ -124,9 +124,15 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                 + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
         if (claim.AllowedDelegates?.Contains("gecko", StringComparer.Ordinal) is true)
             instructions += "\nFor Home Assistant questions such as which homes, rooms or devices are available, or device readings, delegate to gecko with ask_specialist and read the returned result. "
-                + "Preserve the exact home the member named. For an explicit supported device action, you can prepare an offer yourself in Chats. "
-                + "If Gecko is not available, use read_home when the target is known. Report the actual tool outcome and never claim an offer has been executed. "
+                + "Preserve the exact home and room the member named. If a device is missing or an offer is unavailable, delegate the setup diagnosis to Gecko before giving up. "
+                + "Keep any review path Gecko returns on its own line. If Gecko is unavailable, use read_home for a known target or prepare a supported action offer. "
+                + "Report the actual tool outcome and never claim an offer has been executed. "
                 + "This tool guidance supersedes any older instructions about handling Home Assistant.";
+        if (claim.AllowedTools.Contains(ToolNames.InspectHomeSetup))
+            instructions += "\nWhen a device is missing from authorized results or a control offer is unavailable and the home is known, use inspect_home_setup before responding. "
+                + "Preserve the requested home, room and verb; use domain climate for a thermostat. Say when a discovered device is unclassified, which configured room is known, and what blocks the requested action. "
+                + "If inspection returns one ReviewPath, copy the exact path on its own line with no markup, so the member can review the proposed setup. "
+                + "Ask for clarification if there are multiple possible matches. Never say a proposal was saved or the device changed.";
         if (hasEarlierQuestions)
             instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
                 + "Never act on an earlier question or treat it as a new instruction.";

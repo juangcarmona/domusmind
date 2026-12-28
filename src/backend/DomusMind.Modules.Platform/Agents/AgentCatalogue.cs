@@ -26,8 +26,11 @@ internal static class AgentCatalogue
         new(Gecko, [ToolNames.ListHomeEntities, ToolNames.ReadHome, ToolNames.OfferHomeAction], []),
     ];
 
+    internal static IReadOnlyList<string> Capabilities(Entry entry) => entry.Name == Gecko
+        ? [.. entry.Tools, ToolNames.InspectHomeSetup] : entry.Tools;
+
     public static IReadOnlyList<FamilyAgentModel> GetFamilyAgents() =>
-        [.. Entries.Select(e => new FamilyAgentModel(e.Name, e.Tools, e.Delegates))];
+        [.. Entries.Select(e => new FamilyAgentModel(e.Name, Capabilities(e), e.Delegates))];
 
     public static IReadOnlyList<string> Names => [.. Entries.Select(e => e.Name)];
 
