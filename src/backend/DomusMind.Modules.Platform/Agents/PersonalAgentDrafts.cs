@@ -180,7 +180,7 @@ internal static class PersonalAgentDrafts
         private static bool Valid(SavePersonalAgentDraft input, Caller caller) =>
             input.Name?.Trim() is { Length: > 0 and <= 80 } &&
             input.Purpose?.Trim() is { Length: > 0 and <= 1000 } &&
-            input.Portrait is null or "initial" or "owl" or "beaver" or "elephant" or "squirrel" &&
+            input.Portrait is null or "initial" or "owl" or "beaver" or "elephant" or "squirrel" or "gecko" &&
             (caller.Member.Role != "Child" || input.AcknowledgedChildDisclosure);
 
         private static PersonalAgentDraftView View(PersonalAgentDraft draft, bool canEdit, string? ownerName = null) =>

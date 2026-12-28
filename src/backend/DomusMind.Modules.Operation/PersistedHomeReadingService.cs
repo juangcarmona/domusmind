@@ -20,9 +20,9 @@ internal sealed class PersistedHomeReadingService(
     IHomeMemberReadGrant grant,
     TimeProvider time)
 {
-    public async Task<HomeReadResult> ReadAsync(HomeCaller caller, Guid? homeId, string room, string kind, CancellationToken cancellationToken, string? homeName = null)
+    public async Task<HomeReadResult> ReadAsync(HomeCaller caller, Guid? homeId, string? room, string? kind, CancellationToken cancellationToken, string? homeName = null, string? entityId = null)
     {
-        if (caller.UserId == Guid.Empty || caller.FamilyId == Guid.Empty || string.IsNullOrWhiteSpace(room) || string.IsNullOrWhiteSpace(kind))
+        if (caller.UserId == Guid.Empty || caller.FamilyId == Guid.Empty || (entityId is null && (string.IsNullOrWhiteSpace(room) || string.IsNullOrWhiteSpace(kind))))
             return new(HomeReadStatus.Unavailable);
 
         await using var db = contextFactory();
@@ -32,8 +32,7 @@ internal sealed class PersistedHomeReadingService(
         var matches = connections.Where(c => homeName is null || string.Equals(c.Name, homeName, StringComparison.OrdinalIgnoreCase))
             .SelectMany(connection => connection.Entities
             .Where(entity => entity.Present && entity.Classified && !entity.Restricted &&
-                string.Equals(entity.Room, room, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(entity.Kind, kind, StringComparison.OrdinalIgnoreCase))
+                Matches(entity, room, kind, entityId))
             .Select(entity => (Connection: connection, Entity: entity)))
             .Where(match => CanRead(match.Connection) && adapter.SupportsEntity(match.Entity.EntityId)).ToArray();
         var allowed = new List<(HomeAssistantConnection Connection, HomeAssistantEntity Entity)>();
@@ -82,6 +81,11 @@ internal sealed class PersistedHomeReadingService(
             && home.Revision == proof.Revision && CanRead(home));
     }
 
-    private bool CanRead(HomeAssistantConnection home) =>
+    internal static bool Matches(HomeAssistantEntity entity, string? room, string? kind, string? entityId) =>
+        (entityId is null || string.Equals(entity.EntityId, entityId, StringComparison.Ordinal))
+        && (room is null || string.Equals(entity.Room, room, StringComparison.OrdinalIgnoreCase))
+        && (kind is null || string.Equals(entity.Kind, kind, StringComparison.OrdinalIgnoreCase));
+
+    internal bool CanRead(HomeAssistantConnection home) =>
         adapter.IsConfigured(home.Id) && home.CanUse("read-state", adapter.RequiredDefinition);
 }

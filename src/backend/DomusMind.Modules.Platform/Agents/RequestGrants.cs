@@ -48,8 +48,8 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
         // Once an adult-only part is admitted, the root cannot relay its answer after that authorization is lost.
         if (item.Agent == AgentCatalogue.Owl)
         {
-            var specialists = await queue.AdultSpecialistContributionsAsync(item.Id, cancellationToken);
-            if (specialists.Count > 0 && !adultChat)
+            var specialists = await queue.SpecialistContributionsAsync(item.Id, cancellationToken);
+            if (!adultChat && specialists.Any(part => AgentCatalogue.RequiresAdultChat(part.Agent)))
                 return null;
             foreach (var specialist in specialists.Where(part => part.Completed))
                 if (AgentRequestPayload.FamilyIdOf(item.Payload) is not { } family ||

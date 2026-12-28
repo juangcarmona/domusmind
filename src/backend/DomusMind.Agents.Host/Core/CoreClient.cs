@@ -98,13 +98,17 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<AgendaReadToolResponse>(
             HttpMethod.Get, $"api/agent/agenda/read?day={Uri.EscapeDataString(day)}", workToken, null, cancellationToken);
 
-    public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, string room, string kind, string? home, CancellationToken cancellationToken) =>
-        ToolAsync<HomeReadToolResponse>(
-            HttpMethod.Post, "api/agent/home/read", workToken, JsonContent.Create(new HomeReadToolRequest(room, kind, home)), cancellationToken);
+    public Task<ToolCall<HomeEntitiesToolResponse>> ListHomeEntitiesAsync(string workToken, HomeEntitiesToolRequest input, CancellationToken cancellationToken) =>
+        ToolAsync<HomeEntitiesToolResponse>(
+            HttpMethod.Post, "api/agent/home/entities", workToken, JsonContent.Create(input), cancellationToken);
 
-    public Task<ToolCall<HomeActionToolResponse>> OfferHomeActionAsync(string workToken, string room, string kind, string verb, string? home, CancellationToken cancellationToken) =>
+    public Task<ToolCall<HomeReadToolResponse>> ReadHomeAsync(string workToken, HomeReadToolRequest input, CancellationToken cancellationToken) =>
+        ToolAsync<HomeReadToolResponse>(
+            HttpMethod.Post, "api/agent/home/read", workToken, JsonContent.Create(input), cancellationToken);
+
+    public Task<ToolCall<HomeActionToolResponse>> OfferHomeActionAsync(string workToken, HomeActionToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeActionToolResponse>(
-            HttpMethod.Post, "api/agent/home/offer", workToken, JsonContent.Create(new HomeActionToolRequest(room, kind, verb, home)), cancellationToken);
+            HttpMethod.Post, "api/agent/home/offer", workToken, JsonContent.Create(input), cancellationToken);
 
     public Task<ToolCall<DelegatedWorkResponse>> DelegateAsync(string workToken, Guid itemId, DelegateWorkRequest body, CancellationToken cancellationToken) =>
         ToolAsync<DelegatedWorkResponse>(HttpMethod.Post, $"api/agent/work/{itemId}/delegate", workToken, JsonContent.Create(body), cancellationToken);

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DomusMind.Agents.Contracts;
 
 // Shared wire records between the core's agent API and the agents host (ADR-0022). They carry no household types:
@@ -41,13 +43,19 @@ public static class ToolNames
 
     /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
     public const string ReadHome = "read_home";
+    public const string ListHomeEntities = "list_home_entities";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
     public const string OfferHomeAction = "offer_home_action";
 }
 
 /// <summary>Request body of <c>read_home</c>: one room and one kind of reading. It names no member, household or home identity; the core derives them.</summary>
-public sealed record HomeReadToolRequest(string Room, string Kind, string? Home);
+public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+
+public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
+public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);
+public sealed record HomeEntitiesToolResponse(IReadOnlyList<string> Homes, IReadOnlyList<HomeEntityToolItem> Entities, int? NextOffset);
 
 /// <summary>A home reading with its exact source and age. <paramref name="AgeSeconds"/> is the age when it was read; no age makes it stale.</summary>
 public sealed record HomeReadingDto(string Home, string Room, string Kind, string Value, string? Unit, string Source, DateTimeOffset ObservedAt, long AgeSeconds);
@@ -56,7 +64,8 @@ public sealed record HomeReadingDto(string Home, string Room, string Kind, strin
 public sealed record HomeReadToolResponse(string Outcome, HomeReadingDto? Reading, string? Reason, IReadOnlyList<string>? Homes);
 
 /// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
-public sealed record HomeActionToolRequest(string Room, string Kind, string Verb, string? Home);
+public sealed record HomeActionToolRequest(string? Room, string? Kind, string Verb, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
 
 /// <summary><paramref name="Status"/> is Offered, Ambiguous, NotAvailable, SecurityOnlyInWebChats or SecurityOnlyForAdults. An offer carries the code and text the member sees.</summary>
 public sealed record HomeActionToolResponse(string Status, string? Description, string? Code, DateTimeOffset? ExpiresAt);
