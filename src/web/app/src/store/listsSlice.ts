@@ -1,9 +1,14 @@
-import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, createAsyncThunk, isAnyOf, type PayloadAction } from "@reduxjs/toolkit";
 import { listsApi } from "../api/listsApi";
+import type { ApiError } from "../api/request";
+import type { AppDispatch, RootState } from "./index";
 import type {
   SharedListSummary,
   SharedListItemDetail,
   GetSharedListDetailResponse,
+  SetItemContextRequest,
+  SetItemTemporalRequest,
+  UpdateSharedListItemRequest,
 } from "../api/types/listTypes";
 // ── State ────────────────────────────────────────────────────────────────────
 
@@ -12,11 +17,16 @@ interface SharedListsState {
   lists: SharedListSummary[];
   listsStatus: "idle" | "loading" | "success" | "error";
   listsError: string | null;
+  listsRequestId: string | null;
 
   // Detail: currently open list
   detail: GetSharedListDetailResponse | null;
   detailStatus: "idle" | "loading" | "success" | "error";
   detailError: string | null;
+  detailListId: string | null;
+  detailRequestId: string | null;
+  itemWrites: Record<string, string>;
+  itemWriteError: { listId: string; operation: "toggle" | "remove" | "edit" } | null;
 
   // Mutation ops
   createStatus: "idle" | "loading" | "error";
@@ -27,10 +37,15 @@ const initialState: SharedListsState = {
   lists: [],
   listsStatus: "idle",
   listsError: null,
+  listsRequestId: null,
 
   detail: null,
   detailStatus: "idle",
   detailError: null,
+  detailListId: null,
+  detailRequestId: null,
+  itemWrites: {},
+  itemWriteError: null,
 
   createStatus: "idle",
   addItemStatus: "idle",
@@ -58,12 +73,17 @@ export const fetchSharedListDetail = createAsyncThunk(
     try {
       return await listsApi.getSharedListDetail(listId);
     } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to load list detail",
-      );
+      const { message, status } = err as Partial<ApiError>;
+      return rejectWithValue({ message: message ?? "Failed to load list detail", status });
     }
   },
 );
+
+export const refreshSharedListDetail = (listId: string) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    if (getState().lists.detailListId === listId)
+      return dispatch(fetchSharedListDetail(listId));
+  };
 
 export const createSharedList = createAsyncThunk(
   "sharedLists/create",
@@ -97,53 +117,50 @@ export const addItemToSharedList = createAsyncThunk(
   },
 );
 
-export const toggleSharedListItem = createAsyncThunk(
-  "sharedLists/toggleItem",
-  async (
-    { listId, itemId }: { listId: string; itemId: string },
-    { rejectWithValue },
-  ) => {
-    try {
-      return await listsApi.toggleSharedListItem(listId, itemId, {});
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to toggle item",
-      );
-    }
-  },
+type ItemTarget = { listId: string; itemId: string };
+
+type ItemWriteAction = "toggle" | "edit" | "remove" | "importance" | "temporal" | "clearTemporal" | "context";
+
+export function itemWriteKey(itemId: string, operation: ItemWriteAction) {
+  return `${itemId}:${operation === "clearTemporal" ? "temporal" : operation}`;
+}
+
+function writeItem<Args extends ItemTarget, Result>(
+  operation: ItemWriteAction, send: (args: Args) => Promise<Result>,
+) {
+  return createAsyncThunk<Result, Args, { state: RootState; dispatch: AppDispatch }>(
+    `sharedLists/${operation}`,
+    async (args, { dispatch, getState }) => {
+      try {
+        return await send(args);
+      } finally {
+        // The fetch begins after the server answer, so it can observe this write and
+        // changes from other clients. A completion for A must not navigate away from B.
+        void dispatch(refreshSharedListDetail(args.listId));
+        const familyId = getState().household.family?.familyId;
+        if (familyId && (operation === "toggle" || operation === "remove"))
+          void dispatch(fetchFamilySharedLists(familyId));
+      }
+    },
+    { condition: ({ listId, itemId }, { getState }) => {
+      const state = getState().lists;
+      return state.detailListId === listId && !state.itemWrites[itemWriteKey(itemId, operation)];
+    } },
+  );
+}
+
+export const toggleSharedListItem = writeItem("toggle",
+  ({ listId, itemId, checked }: ItemTarget & { checked: boolean }) =>
+    listsApi.toggleSharedListItem(listId, itemId, { checked }),
 );
 
-export const updateSharedListItem = createAsyncThunk(
-  "sharedLists/updateItem",
-  async (
-    { listId, itemId, name, quantity, note }: { listId: string; itemId: string; name: string; quantity?: string | null; note?: string | null },
-    { rejectWithValue },
-  ) => {
-    try {
-      return await listsApi.updateSharedListItem(listId, itemId, { name, quantity, note });
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to update item",
-      );
-    }
-  },
+export const updateSharedListItem = writeItem("edit",
+  ({ listId, itemId, ...body }: ItemTarget & UpdateSharedListItemRequest) =>
+    listsApi.updateSharedListItem(listId, itemId, body),
 );
 
-export const removeSharedListItem = createAsyncThunk(
-  "sharedLists/removeItem",
-  async (
-    { listId, itemId }: { listId: string; itemId: string },
-    { rejectWithValue },
-  ) => {
-    try {
-      await listsApi.removeSharedListItem(listId, itemId);
-      return { listId, itemId };
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to remove item",
-      );
-    }
-  },
+export const removeSharedListItem = writeItem("remove",
+  ({ listId, itemId }: ItemTarget) => listsApi.removeSharedListItem(listId, itemId),
 );
 
 export const renameSharedList = createAsyncThunk(
@@ -271,81 +288,36 @@ export const reorderSharedListItems = createAsyncThunk(
   },
 );
 
-export const setItemImportance = createAsyncThunk(
-  "sharedLists/setItemImportance",
-  async (
-    { listId, itemId, importance }: { listId: string; itemId: string; importance: boolean },
-    { rejectWithValue },
-  ) => {
-    try {
-      return await listsApi.setItemImportance(listId, itemId, { importance });
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to set importance",
-      );
-    }
-  },
+export const setItemImportance = writeItem("importance",
+  ({ listId, itemId, importance }: ItemTarget & { importance: boolean }) =>
+    listsApi.setItemImportance(listId, itemId, { importance }),
 );
 
-export const setItemTemporal = createAsyncThunk(
-  "sharedLists/setItemTemporal",
-  async (
-    { listId, itemId, dueDate, reminder, repeat, clearDueDate, clearReminder, clearRepeat }: {
-      listId: string; itemId: string;
-      dueDate?: string | null; reminder?: string | null; repeat?: string | null;
-      clearDueDate?: boolean; clearReminder?: boolean; clearRepeat?: boolean;
-    },
-    { rejectWithValue },
-  ) => {
-    try {
-      return await listsApi.setItemTemporal(listId, itemId, {
-        dueDate, reminder, repeat, clearDueDate, clearReminder, clearRepeat,
-      });
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to set temporal fields",
-      );
-    }
-  },
+export const setItemTemporal = writeItem("temporal",
+  ({ listId, itemId, ...body }: ItemTarget & SetItemTemporalRequest) =>
+    listsApi.setItemTemporal(listId, itemId, body),
 );
 
-export const clearItemTemporal = createAsyncThunk(
-  "sharedLists/clearItemTemporal",
-  async (
-    { listId, itemId }: { listId: string; itemId: string },
-    { rejectWithValue },
-  ) => {
-    try {
-      const res = await listsApi.clearItemTemporal(listId, itemId);
-      return { ...res, itemId };
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to clear temporal fields",
-      );
-    }
-  },
+export const clearItemTemporal = writeItem("clearTemporal",
+  ({ listId, itemId }: ItemTarget) => listsApi.clearItemTemporal(listId, itemId),
 );
 
-export const setItemContext = createAsyncThunk(
-  "sharedLists/setItemContext",
-  async (
-    { listId, itemId, itemAreaId, targetMemberId }: {
-      listId: string;
-      itemId: string;
-      itemAreaId?: string | null;
-      targetMemberId?: string | null;
-    },
-    { rejectWithValue },
-  ) => {
-    try {
-      return await listsApi.setItemContext(listId, itemId, { itemAreaId, targetMemberId });
-    } catch (err: unknown) {
-      return rejectWithValue(
-        (err as { message?: string }).message ?? "Failed to set item context",
-      );
-    }
-  },
+export const setItemContext = writeItem("context",
+  ({ listId, itemId, ...body }: ItemTarget & SetItemContextRequest) =>
+    listsApi.setItemContext(listId, itemId, body),
 );
+
+const itemWritePending = isAnyOf(
+  toggleSharedListItem.pending, removeSharedListItem.pending, updateSharedListItem.pending,
+  setItemImportance.pending, setItemTemporal.pending, clearItemTemporal.pending, setItemContext.pending,
+);
+const itemWriteSettled = isAnyOf(
+  toggleSharedListItem.settled, removeSharedListItem.settled, updateSharedListItem.settled,
+  setItemImportance.settled, setItemTemporal.settled, clearItemTemporal.settled, setItemContext.settled,
+);
+function actionOperation(type: string): ItemWriteAction {
+  return type.split("/")[1] as ItemWriteAction;
+}
 
 // ── Slice ────────────────────────────────────────────────────────────────────
 
@@ -353,59 +325,6 @@ const listsSlice = createSlice({
   name: "lists",
   initialState,
   reducers: {
-    // Optimistic toggle: flip item checked state immediately in detail
-    optimisticToggleItem(state, action: PayloadAction<{ itemId: string }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) item.checked = !item.checked;
-    },
-    // Optimistic rename: update item name in detail immediately
-    optimisticRenameItem(state, action: PayloadAction<{ itemId: string; name: string }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) item.name = action.payload.name;
-    },
-    // Optimistic remove: remove item from detail immediately
-    optimisticRemoveItem(state, action: PayloadAction<{ itemId: string }>) {
-      if (!state.detail) return;
-      state.detail.items = state.detail.items.filter(
-        (i) => i.itemId !== action.payload.itemId,
-      );
-    },
-    // Optimistic importance: flip importance immediately
-    optimisticSetImportance(state, action: PayloadAction<{ itemId: string; importance: boolean }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) item.importance = action.payload.importance;
-    },
-    // Optimistic temporal: update temporal fields immediately
-    optimisticSetTemporal(state, action: PayloadAction<{
-      itemId: string;
-      dueDate?: string | null;
-      reminder?: string | null;
-      repeat?: string | null;
-    }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (!item) return;
-      if (action.payload.dueDate !== undefined) item.dueDate = action.payload.dueDate;
-      if (action.payload.reminder !== undefined) item.reminder = action.payload.reminder;
-      if (action.payload.repeat !== undefined) item.repeat = action.payload.repeat;
-    },
-    // Optimistic clear temporal
-    optimisticClearTemporal(state, action: PayloadAction<{ itemId: string }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) { item.dueDate = null; item.reminder = null; item.repeat = null; }
-    },
-    // Optimistic set item context (area + member)
-    optimisticSetItemContext(state, action: PayloadAction<{ itemId: string; itemAreaId?: string | null; targetMemberId?: string | null }>) {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (!item) return;
-      if (action.payload.itemAreaId !== undefined) item.itemAreaId = action.payload.itemAreaId;
-      if (action.payload.targetMemberId !== undefined) item.targetMemberId = action.payload.targetMemberId;
-    },
     // Optimistic reorder: update item orders immediately in detail
     optimisticReorderItems(state, action: PayloadAction<{ itemIds: string[] }>) {
       if (!state.detail) return;
@@ -418,37 +337,58 @@ const listsSlice = createSlice({
       state.detail = null;
       state.detailStatus = "idle";
       state.detailError = null;
+      state.detailListId = null;
+      state.detailRequestId = null;
+      state.itemWriteError = null;
     },
   },
   extraReducers: (builder) => {
     // fetchFamilySharedLists
     builder
-      .addCase(fetchFamilySharedLists.pending, (state) => {
+      .addCase(fetchFamilySharedLists.pending, (state, action) => {
+        state.listsRequestId = action.meta.requestId;
         state.listsStatus = "loading";
         state.listsError = null;
       })
       .addCase(fetchFamilySharedLists.fulfilled, (state, action) => {
+        if (state.listsRequestId !== action.meta.requestId) return;
+        state.listsRequestId = null;
         state.listsStatus = "success";
         state.lists = action.payload;
       })
       .addCase(fetchFamilySharedLists.rejected, (state, action) => {
+        if (state.listsRequestId !== action.meta.requestId) return;
+        state.listsRequestId = null;
         state.listsStatus = "error";
         state.listsError = action.payload as string;
       });
 
     // fetchSharedListDetail
     builder
-      .addCase(fetchSharedListDetail.pending, (state) => {
+      .addCase(fetchSharedListDetail.pending, (state, action) => {
+        if (state.detailListId !== action.meta.arg) {
+          state.detail = null;
+          state.itemWriteError = null;
+        }
+        state.detailListId = action.meta.arg;
+        state.detailRequestId = action.meta.requestId;
         state.detailStatus = "loading";
         state.detailError = null;
       })
       .addCase(fetchSharedListDetail.fulfilled, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return;
+        state.detailRequestId = null;
         state.detailStatus = "success";
         state.detail = action.payload;
       })
       .addCase(fetchSharedListDetail.rejected, (state, action) => {
+        if (state.detailRequestId !== action.meta.requestId) return;
+        state.detailRequestId = null;
         state.detailStatus = "error";
-        state.detailError = action.payload as string;
+        const error = action.payload as { message?: string; status?: number } | undefined;
+        state.detailError = error?.message ?? "Failed to load list detail";
+        if (error?.status === 401 || error?.status === 403 || error?.status === 404)
+          state.detail = null;
       });
 
     // createSharedList - add to index on success
@@ -463,8 +403,9 @@ const listsSlice = createSlice({
           name: action.payload.name,
           kind: action.payload.kind,
           areaId: action.payload.areaId,
-          linkedEntityType: action.payload.linkedEntityType,
-          linkedEntityId: action.payload.linkedEntityId,
+          linkedPlanId: action.payload.linkedPlanId,
+          linkedEntityType: action.payload.linkedPlanId ? "CalendarEvent" : null,
+          linkedEntityId: action.payload.linkedPlanId,
           itemCount: 0,
           uncheckedCount: 0,
         });
@@ -480,7 +421,8 @@ const listsSlice = createSlice({
       })
       .addCase(addItemToSharedList.fulfilled, (state, action) => {
         state.addItemStatus = "idle";
-        if (state.detail && state.detail.listId === action.payload.listId) {
+        if (state.detail?.listId === action.payload.listId) {
+          if (state.detail.items.some((item) => item.itemId === action.payload.itemId)) return;
           const newItem: SharedListItemDetail = {
             itemId: action.payload.itemId,
             name: action.payload.name,
@@ -492,7 +434,6 @@ const listsSlice = createSlice({
             dueDate: action.payload.dueDate,
             reminder: action.payload.reminder,
             repeat: action.payload.repeat,
-            updatedAtUtc: new Date().toISOString(),
             updatedByMemberId: null,
             itemAreaId: null,
             targetMemberId: null,
@@ -510,47 +451,15 @@ const listsSlice = createSlice({
         state.addItemStatus = "error";
       });
 
-    // toggleSharedListItem - sync detail item state from server response
     builder.addCase(toggleSharedListItem.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find(
-        (i) => i.itemId === action.payload.itemId,
-      );
-      if (item) {
-        item.checked = action.payload.checked;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-        item.updatedByMemberId = action.payload.updatedByMemberId;
+      const { itemId, listId } = action.meta.arg;
+      if (state.detail?.listId === listId) {
+        const item = state.detail.items.find((candidate) => candidate.itemId === itemId);
+        if (item) item.checked = action.payload.checked;
+        state.detail.uncheckedCount = action.payload.uncheckedCount;
       }
-      // Update unchecked count in index summary
-      const listId = state.detail.listId;
-      const summary = state.lists.find((l) => l.id === listId);
-      if (summary) {
-        summary.uncheckedCount = action.payload.uncheckedCount;
-      }
-    });
-
-    // updateSharedListItem - sync confirmed name from server
-    builder.addCase(updateSharedListItem.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) {
-        item.name = action.payload.name;
-        item.quantity = action.payload.quantity;
-        item.note = action.payload.note;
-        item.importance = action.payload.importance;
-        item.dueDate = action.payload.dueDate;
-        item.reminder = action.payload.reminder;
-        item.repeat = action.payload.repeat;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-      }
-    });
-
-    // removeSharedListItem - confirm removal (optimistic already applied)
-    // On rejection, we'd need to restore the item - for now we refetch detail on error
-    builder.addCase(removeSharedListItem.fulfilled, (state, action) => {
-      // Optimistic remove already applied, update index summary
-      const summary = state.lists.find((l) => l.id === action.payload.listId);
-      if (summary && summary.itemCount > 0) summary.itemCount -= 1;
+      const summary = state.lists.find((list) => list.id === listId);
+      if (summary) summary.uncheckedCount = action.payload.uncheckedCount;
     });
 
     // renameSharedList - update name in detail and index
@@ -566,6 +475,7 @@ const listsSlice = createSlice({
     builder.addCase(updateSharedListMetadata.fulfilled, (state, action) => {
       if (state.detail?.listId === action.payload.listId) {
         state.detail.name = action.payload.name;
+        state.detail.kind = action.payload.kind;
         state.detail.areaId = action.payload.areaId;
         state.detail.color = action.payload.color;
       }
@@ -583,6 +493,7 @@ const listsSlice = createSlice({
       if (state.detail?.listId === action.payload) {
         state.detail = null;
         state.detailStatus = "idle";
+        state.detailRequestId = null;
       }
     });
 
@@ -592,6 +503,7 @@ const listsSlice = createSlice({
       if (summary) {
         summary.linkedEntityType = action.payload.linkedEntityType;
         summary.linkedEntityId = action.payload.linkedEntityId;
+        summary.linkedPlanId = action.payload.linkedEntityType === "CalendarEvent" ? action.payload.linkedEntityId : null;
       }
     });
 
@@ -601,55 +513,29 @@ const listsSlice = createSlice({
       if (summary) {
         summary.linkedEntityType = null;
         summary.linkedEntityId = null;
+        summary.linkedPlanId = null;
       }
     });
 
-    // setItemImportance - sync confirmed importance from server
-    builder.addCase(setItemImportance.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) {
-        item.importance = action.payload.importance;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-      }
-    });
+    builder
+      .addMatcher(itemWritePending, (state, action) => {
+        const kind = actionOperation(action.type);
+        const { itemId, listId } = action.meta.arg;
+        state.itemWrites[itemWriteKey(itemId, kind)] = action.meta.requestId;
+        if (state.itemWriteError?.listId === listId) state.itemWriteError = null;
+      })
+      .addMatcher(itemWriteSettled, (state, action) => {
+        const kind = actionOperation(action.type);
+        const { itemId, listId } = action.meta.arg;
+        const key = itemWriteKey(itemId, kind);
+        if (state.itemWrites[key] !== action.meta.requestId) return;
+        delete state.itemWrites[key];
+        if (action.meta.requestStatus === "rejected" && state.detailListId === listId)
+          state.itemWriteError = { listId, operation: kind === "toggle" || kind === "remove" ? kind : "edit" };
+      });
 
-    // setItemTemporal - sync confirmed temporal fields from server
-    builder.addCase(setItemTemporal.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) {
-        item.dueDate = action.payload.dueDate;
-        item.reminder = action.payload.reminder;
-        item.repeat = action.payload.repeat;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-      }
-    });
-
-    // clearItemTemporal - clear all temporal fields
-    builder.addCase(clearItemTemporal.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) {
-        item.dueDate = null;
-        item.reminder = null;
-        item.repeat = null;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-      }
-    });
-
-    // setItemContext - sync confirmed item context from server
-    builder.addCase(setItemContext.fulfilled, (state, action) => {
-      if (!state.detail) return;
-      const item = state.detail.items.find((i) => i.itemId === action.payload.itemId);
-      if (item) {
-        item.itemAreaId = action.payload.itemAreaId;
-        item.targetMemberId = action.payload.targetMemberId;
-        item.updatedAtUtc = action.payload.updatedAtUtc;
-      }
-    });
   },
 });
 
-export const { optimisticToggleItem, optimisticRenameItem, optimisticRemoveItem, optimisticReorderItems, optimisticSetImportance, optimisticSetTemporal, optimisticClearTemporal, optimisticSetItemContext, clearDetail } = listsSlice.actions;
+export const { optimisticReorderItems, clearDetail } = listsSlice.actions;
 export default listsSlice.reducer;

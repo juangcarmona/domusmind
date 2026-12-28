@@ -1,37 +1,39 @@
+import { isBffMode } from "../auth/authMode";
 import { getStoredToken } from "../lib/tokenStorage";
 
 export { getStoredToken };
 
 const BASE_URL = "";
-const BFF_MODE = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+
 let csrfToken: string | null = null;
 
-export async function getCsrfToken(): Promise<string> {
-  if (csrfToken) return csrfToken;
-  const response = await fetch("/api/session/csrf", { credentials: "same-origin" });
-  if (!response.ok) throw new Error("Session is unavailable");
+export async function getCsrfToken(pendingIdentity = false): Promise<string> {
+  if (!pendingIdentity && csrfToken) return csrfToken;
+  const response = await fetch(pendingIdentity ? "/api/access/csrf" : "/api/session/csrf", { credentials: "same-origin" });
+  if (!response.ok) throw { status: response.status, message: "Session is unavailable" } as ApiError;
   const body = await response.json() as { token: string };
-  csrfToken = body.token;
+  if (!pendingIdentity) csrfToken = body.token;
   return body.token;
 }
 
 export interface ApiError {
   status: number;
   message: string;
+  code?: string;
 }
 
-export async function request<T>(
+async function authenticatedFetch(
   path: string,
   options?: RequestInit,
   token?: string | null,
-): Promise<T> {
-  const resolvedToken = BFF_MODE ? null : token ?? getStoredToken();
+): Promise<Response> {
+  const resolvedToken = isBffMode() ? null : token ?? getStoredToken();
   const method = options?.method?.toUpperCase() ?? "GET";
-  const csrf = BFF_MODE && !["GET", "HEAD", "OPTIONS"].includes(method)
-    ? await getCsrfToken()
+  const csrf = isBffMode() && !["GET", "HEAD", "OPTIONS"].includes(method)
+    ? await getCsrfToken(path === "/api/access/accept")
     : null;
   const headers: HeadersInit = {
-    "Content-Type": "application/json",
+    ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
     ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
     ...(csrf ? { "X-CSRF-TOKEN": csrf } : {}),
     ...options?.headers,
@@ -40,14 +42,33 @@ export async function request<T>(
   if (!res.ok) {
     if (res.status === 401) csrfToken = null;
     let message = res.statusText;
+    let code: string | undefined;
     try {
       const body = await res.json();
       if (body?.error) message = body.error;
+      if (typeof body?.code === "string") code = body.code;
+      if (!body?.error && code === "validation_failed" && Array.isArray(body?.errors)) {
+        message = body.errors.join(", ");
+      }
     } catch {
       // ignore
     }
-    throw { status: res.status, message } as ApiError;
+    throw { status: res.status, message, ...(code ? { code } : {}) } as ApiError;
   }
+  return res;
+}
+
+export async function request<T>(
+  path: string,
+  options?: RequestInit,
+  token?: string | null,
+): Promise<T> {
+  const res = await authenticatedFetch(path, options, token);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+export async function requestBlob(path: string, options?: RequestInit): Promise<Blob> {
+  const res = await authenticatedFetch(path, options);
+  return res.blob();
 }

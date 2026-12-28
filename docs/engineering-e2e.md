@@ -4,8 +4,18 @@ The `engineering-site` workflow runs the selected browser journey on pull
 requests, manual dispatch, and nightly. The nightly gate skips when the current
 `main` commit already has a published report. Manual dispatch always reruns it.
 The workflow starts an ephemeral PostgreSQL service, runs the API and Vite app,
-and uses only generated household names and credentials in that disposable
+picks free loopback ports right before starting them, and uses only generated household names and credentials in that disposable
 database.
+
+The household job explicitly selects `e2e/household-onboarding.e2e.ts`; the
+development BFF workflow selects its own suite in the Aspire/Keycloak
+environment. An unavailable BFF environment is therefore not included as a
+skipped test in the household report. A selected skipped or flaky test remains
+inconclusive, and an absent result or HTML report is missing evidence. Failed,
+inconclusive and missing-evidence reports are retained and fail the report gate;
+they never count as passing verification.
+
+The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) records the accepted inventory, partial existing assertions, lifecycle obligations and remaining E2E gaps for #329. It is a source-bound assessment, not a passing execution report.
 
 ## Initial journey selection
 
@@ -15,17 +25,16 @@ database.
 | Navigate from Agenda to Lists with the shared shell retained | [App Shell and Navigation](../openspec/specs/web-app/spec.md#requirement-app-shell-and-navigation), scenario “User navigates from Agenda to Lists” | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Create and update a household Plan on a phone and verify its Agenda projection | [What matters today?](product/model/journeys/jrn-product-what-matters-today.md); [Agenda](../openspec/specs/web-app/spec.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Assign a recipe to a meal slot, request the shared shopping list, and verify its ingredients and Agenda projection | [Plan the week](product/model/journeys/jrn-meals-plan-the-week.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
-| Capture Inbox text, review proposals, verify that approval creates a Plan while rejection creates no timeline event; in household Chat, verify ordinary messages do not invoke the assistant and explicit `@dm` reads and proposal staging | [Capture and review Inbox items](product/model/use-cases/uc-inbox-capture-and-review.md); [Ask the assistant in Chat](product/model/use-cases/uc-chat-ask-assistant.md); [Inbox](../openspec/specs/inbox/spec.md); [Chats](../openspec/specs/chats/spec.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Retire the Inbox entry point, refuse legacy Inbox reads and writes, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+| Reopen a private agent conversation and see the original request after reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Ask an agent](product/model/use-cases/uc-chat-ask-assistant.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Capture a reusable list item, check and uncheck it, and observe a live item update across two browser sessions | [Reuse a list](product/model/journeys/jrn-lists-reuse-a-list.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 
 The browser scenario completes onboarding and desktop navigation, exercises
-Plan creation and editing at 390px phone width, then covers Inbox review,
-household Chat, meal planning and shared list reuse. It checks that ordinary
-Chat messages do not invoke the assistant, that explicit `@dm` requests can
-read household data, and that proposal requests leave domain state unchanged
-until Inbox review. It also checks that the document does not overflow
-horizontally at phone width. The suite focuses on these accepted journeys and
-does not claim exhaustive behavior coverage of every surface or phone layout.
+Plan creation and editing at 390px phone width, then covers dated Agenda
+notes, the retired Inbox entry point, private agent conversation history, meal planning and shared list reuse. It
+checks that the document does not overflow horizontally at phone width. The
+agent and automation interactions run in their own browser journeys, which
+supply controlled API responses.
 
 ## Development BFF security journey
 

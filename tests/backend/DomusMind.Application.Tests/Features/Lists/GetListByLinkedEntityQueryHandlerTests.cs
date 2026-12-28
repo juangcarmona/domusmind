@@ -1,9 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.GetListByLinkedEntity;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,21 +11,21 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class GetListByLinkedEntityQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetListByLinkedEntityQueryHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static GetListByLinkedEntity.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new GetListByLinkedEntityQueryHandler(
+        return new GetListByLinkedEntity.Handler(
             context, auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list, Guid entityId)> SeedLinkedListAsync()
+    private static async Task<(ListsDbContext db, SharedList list, Guid entityId)> SeedLinkedListAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
@@ -45,7 +45,7 @@ public sealed class GetListByLinkedEntityQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListByLinkedEntityQuery("CalendarEvent", entityId, Guid.NewGuid()),
+            new GetListByLinkedEntity.Query("CalendarEvent", entityId, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListId.Should().Be(list.Id.Value);
@@ -66,7 +66,7 @@ public sealed class GetListByLinkedEntityQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new GetListByLinkedEntityQuery("CalendarEvent", entityId, Guid.NewGuid()),
+            new GetListByLinkedEntity.Query("CalendarEvent", entityId, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ItemCount.Should().Be(2);
@@ -80,7 +80,7 @@ public sealed class GetListByLinkedEntityQueryHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new GetListByLinkedEntityQuery("CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
+            new GetListByLinkedEntity.Query("CalendarEvent", Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -95,7 +95,7 @@ public sealed class GetListByLinkedEntityQueryHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = async () => await handler.Handle(
-            new GetListByLinkedEntityQuery("CalendarEvent", entityId, Guid.NewGuid()),
+            new GetListByLinkedEntity.Query("CalendarEvent", entityId, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

@@ -2,7 +2,7 @@
 id: UC-AGENDA-INSPECT-ENTRY
 type: use-case
 title: "Inspect an Agenda entry"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
@@ -43,7 +43,7 @@ The person taps or clicks an entry in Day or Week (observed: agenda.md, Click Se
 ## Alternative Flows
 
 - 2a. A projected list item shows its list, title, due date or reminder, checked state, importance and note, all read-only, with a single "Open in Lists" action (observed: agenda.md, UX Grammar).
-- 2b. An imported external entry shows its source label and read-only state and may offer "Open in Outlook" (observed: agenda.md).
+- 2b. An imported external entry is read-only. A full-detail representation shows its source label; a reduced representation shows only its permitted detail. Its owner may change the local sharing choice without editing the provider event. A full-detail view may offer "Open in Outlook"; a reduced-detail representation does not disclose the provider link or other restricted details under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 - 1a. Deselecting closes the detail without navigating (observed: agenda.md).
 
 ## Failure Conditions

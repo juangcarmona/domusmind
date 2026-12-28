@@ -17,6 +17,7 @@ COPY src/backend/DomusMind.Application/DomusMind.Application.csproj         src/
 COPY src/backend/DomusMind.Contracts/DomusMind.Contracts.csproj             src/backend/DomusMind.Contracts/
 COPY src/backend/DomusMind.Domain/DomusMind.Domain.csproj                   src/backend/DomusMind.Domain/
 COPY src/backend/DomusMind.Infrastructure/DomusMind.Infrastructure.csproj   src/backend/DomusMind.Infrastructure/
+COPY src/backend/DomusMind.Mcp/DomusMind.Mcp.csproj                         src/backend/DomusMind.Mcp/
 
 # Copy backend source and pre-built frontend dist for publish
 COPY src/backend/ src/backend/
@@ -25,9 +26,15 @@ RUN dotnet publish src/backend/DomusMind.Api/DomusMind.Api.csproj \
     -c Release \
     -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16 AS runtime
 WORKDIR /app
-COPY --from=backend-build /app/publish .
+RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils && rm -rf /var/lib/apt/lists/*
+COPY --from=backend-build --chown=1000:1000 /app/publish .
+# The documents volume mounts here. The document store accepts only a directory that is owned by the app and private (0700).
+RUN mkdir -p /var/lib/domusmind/data-protection-keys /var/lib/domusmind/documents \
+    && chown -R 1000:1000 /var/lib/domusmind \
+    && chmod 700 /var/lib/domusmind/documents
+USER 1000:1000
 
 ARG DOMUSMIND_VERSION=local
 ARG DOMUSMIND_COMMIT=unknown

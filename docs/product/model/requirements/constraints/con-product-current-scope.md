@@ -1,42 +1,68 @@
 ---
 id: CON-PRODUCT-CURRENT-SCOPE
 type: constraint
-title: The current product covers household coordination and its supporting areas
-status: draft
+title: "DomusMind is one family platform for people, time, work, things and paperwork"
+status: active
 uses-terms:
   - TERM-HOUSEHOLD
   - TERM-EXTERNAL-CALENDAR-ENTRY
   - TERM-CALENDAR-SUBSCRIPTION
   - TERM-ASSISTANT-PROVIDER-TARGET
+  - TERM-ASSET
+  - TERM-TELEGRAM-FAMILY-GROUP
 provenance:
-  source: "docs/_legacy/01_system/system-spec.md (V1 Bounded Contexts, Out of Scope for V1); docs/_legacy/01_system/system-overview.md (Core System Model, System Boundaries); docs/_legacy/09_roadmap/roadmap.md (Out of Scope for the Current Phase); decision Q-0001; GitHub issues #16, #17, and #18"
+  source: Current accepted model; proposed scope extension in CHG-HOUSEHOLD-ASSETS-001
   confidence: medium
   recovered-from: documentation
 ---
+
 ## Constraint
 
-The current product covers the household and its people, areas of responsibility, plans with the Agenda and Phase 1 external calendars, read-only calendar subscriptions, dated family timeline notes, tasks and routines, shared lists, meal planning with recipes, a review-first Inbox for household notes and assistant action proposals, and household Chats with an explicitly invoked assistant. Chats answers read-only questions and may stage supported household action requests as Inbox proposals; supported initial actions create or update Calendar Plans and add or update List Items. Every household change still requires explicit Inbox approval. Households configure one to three ordered hosted or local assistant provider targets, with visible fallback and data-sharing disclosures (CHG-CONVERSATIONAL-ASSISTANT).
+DomusMind is an intelligent family platform that reduces the mental load of running a household. Household modules, specialist agents and a knowledge engine work as one product.
+
+The product covers:
+
+- the household, its people and Areas of responsibility;
+- Plans, the Agenda, Phase 1 external calendars, read-only calendar subscriptions and dated family timeline notes;
+- Tasks, Routines and shared Lists;
+- meal planning and recipes;
+- household-managed things and their obligations, documents, references and history;
+- household documents: answers that cite the page, from the files that the family keeps and shares in the configured family storage;
+- one manager-paired closed Telegram family group per household, where members ask questions, decide supported household changes and receive reminders, notices and publications;
+- other private Telegram conversations between members of the household and the DomusMind bot, such as one for the parents;
+- Chats: private conversations between a member and the household's agents, in the web app, where managers can read a child's conversations;
+- specialist agents that interpret requests and work with current, authorized household information;
+- agent memory, instructions and skills, each with an owner, a history and explicit limits;
+- integrations, homes and platform nodes, observed within explicit permission and changed only as an accepted artifact allows.
+
+This list sets boundaries and grants no behaviour. Household documents, agent memory, skills, integrations, home readings and nodes do only what their own accepted artifacts define.
+
+Agenda keeps its household and member scopes and its Day, Week and Month views.
+
+Inbox is not part of the product, and its stored records are not shown or used. Chats is not messaging between people and not a place for personal notes.
 
 Outside the current product:
 
-- finance, including any full finance platform;
-- property management and inventory automation;
-- documents as a standalone area;
+- finance as a full finance platform, accounting, budgeting, banking or depreciation;
+- property-management workflows, real-estate operations and stock or inventory automation;
+- generic or enterprise document management;
 - pets as a separate operational area (pets exist only within the household's people);
-- assistant-initiated or automatic execution of household changes without explicit Inbox approval;
-- external integrations beyond Phase 1 read-only Outlook import and read-only DomusMind calendar subscriptions, including external messaging integration, calendar write-back and a large integration catalogue;
+- household changes that no person decided;
+- control of infrastructure and of home devices beyond what an accepted artifact allows;
+- third-party assistants acting on household data, until a separate Product Change defines it;
+- calendar write-back and a large integration catalogue;
 - complex multi-tenant concerns as a primary driver.
+
+Research and software development may use the same platform. They have their own owners and permissions, and they are not household goals.
 
 ## Rationale
 
-The product supports shared household clarity. The conversational assistant can answer from authorized information and stage reviewed proposals without bypassing product-area ownership or household permissions.
+One person should not have to remember everything or operate several tools to run a home. The owner selected one DomusMind platform in issue #442 to reduce that effort. What the product covers, how the source is organised and how it is deployed are separate decisions.
 
 ## Consequences
 
 - Outlook imports remain pull-only and do not write plans back to the provider (CON-CALENDAR-OUTLOOK-PULL-ONLY).
 - A calendar subscription is a separate, outbound read-only projection.
-- Chat threads stay inside one household and expose private history only to their participants (CHG-HOUSEHOLD-CHATS).
-- Assistant questions disclose the selected provider's data boundary; fallback identifies the target that handled the request (CHG-CONVERSATIONAL-ASSISTANT).
-- No assistant-generated proposal changes a household record before explicit approval in Inbox.
 - Production sign-in uses the operator-configured OIDC provider (CON-PRODUCTION-OIDC-SIGN-IN).
-- Current product messaging must stay grounded in what exists now.
+- Every Telegram conversation requires that all its people are known, linked members. It never receives what one of them may not read, or anything from another conversation, except remembered facts, as BR-REMEMBERED-FACTS allows.
+- Public claims describe only behaviour that is delivered and verified.

@@ -1,11 +1,11 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.DetectResponsibilityOverload;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +13,12 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class DetectResponsibilityOverloadQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static DetectResponsibilityOverloadQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static DetectResponsibilityOverload.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, db.Families(), auth ?? new StubResponsibilitiesAuthorizationService());
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string name = "Alice")
     {
@@ -49,7 +46,7 @@ public sealed class DetectResponsibilityOverloadQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new DetectResponsibilityOverloadQuery(Guid.NewGuid(), 3, Guid.NewGuid()),
+            new DetectResponsibilityOverload.Query(Guid.NewGuid(), 3, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -63,15 +60,15 @@ public sealed class DetectResponsibilityOverloadQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member));
-        db.Set<ResponsibilityDomain>().AddRange(
+        db.Families().Add(MakeFamily(familyId, member));
+        db.Areas.AddRange(
             MakeOwnedDomain(familyId, "Finance", member),
             MakeOwnedDomain(familyId, "Food", member));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectResponsibilityOverloadQuery(familyId.Value, 3, Guid.NewGuid()),
+            new DetectResponsibilityOverload.Query(familyId.Value, 3, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Overloaded.Should().BeEmpty();
@@ -84,8 +81,8 @@ public sealed class DetectResponsibilityOverloadQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member, "Alice"));
-        db.Set<ResponsibilityDomain>().AddRange(
+        db.Families().Add(MakeFamily(familyId, member, "Alice"));
+        db.Areas.AddRange(
             MakeOwnedDomain(familyId, "Finance", member),
             MakeOwnedDomain(familyId, "Food", member),
             MakeOwnedDomain(familyId, "Maintenance", member),
@@ -94,7 +91,7 @@ public sealed class DetectResponsibilityOverloadQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectResponsibilityOverloadQuery(familyId.Value, 3, Guid.NewGuid()),
+            new DetectResponsibilityOverload.Query(familyId.Value, 3, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Overloaded.Should().ContainSingle()
@@ -107,12 +104,12 @@ public sealed class DetectResponsibilityOverloadQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var member = MemberId.New();
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member));
+        db.Families().Add(MakeFamily(familyId, member));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectResponsibilityOverloadQuery(familyId.Value, 5, Guid.NewGuid()),
+            new DetectResponsibilityOverload.Query(familyId.Value, 5, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Threshold.Should().Be(5);

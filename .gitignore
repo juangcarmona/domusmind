@@ -33,3 +33,10 @@ coverage/
 # Product Definition as Code: regenerable outputs, never canonical.
 .product/generated/
 .product/cache/
+
+# Local Lighthouse worker checkout
+.lighthouse-harness/
+
+# Operator-tool bytecode
+__pycache__/
+*.pyc

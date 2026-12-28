@@ -55,7 +55,9 @@ export function AgendaHeader({
   const { t, i18n } = useTranslation("agenda");
 
   const todayIso = toIsoDate(new Date());
-  const isToday = selectedDate === todayIso;
+  const isToday = view === "month"
+    ? selectedDate.slice(0, 7) === todayIso.slice(0, 7)
+    : selectedDate === todayIso;
 
   function getDateRangeLabel(): string {
     const locale = i18n.language;
@@ -74,7 +76,7 @@ export function AgendaHeader({
     }
     if (view === "day") {
       return new Date(selectedDate + "T00:00:00").toLocaleDateString(locale, {
-        weekday: "short",
+        weekday: "long",
         day: "numeric",
         month: "short",
         year: "numeric",

@@ -6,6 +6,8 @@ using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
 using DomusMind.Infrastructure.Events;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Xunit.Sdk;
@@ -17,33 +19,18 @@ public sealed class EventLogAtomicityPostgreSqlTests
     [PostgreSqlFact]
     public async Task SharedList_WhenTwoContextsEditTheSameVersion_RejectsTheStaleWrite()
     {
-        var baseConnectionString = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
-        var schema = $"list_concurrency_test_{Guid.NewGuid():N}";
-        var adminConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString).ConnectionString;
-        var testConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            SearchPath = schema
-        }.ConnectionString;
-
-        await using (var admin = new NpgsqlConnection(adminConnectionString))
-        {
-            await admin.OpenAsync();
-            await using var createSchema = admin.CreateCommand();
-            createSchema.CommandText = $"CREATE SCHEMA \"{schema}\"";
-            await createSchema.ExecuteNonQueryAsync();
-        }
+        var database = await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
 
         try
         {
             var options = new DbContextOptionsBuilder<DomusMindDbContext>()
-                .UseNpgsql(testConnectionString)
+                .UseNpgsql(database.ConnectionString)
                 .Options;
             var familyId = FamilyId.New();
             var listId = ListId.New();
 
             await using (var setup = new DomusMindDbContext(options))
             {
-                await setup.Database.EnsureCreatedAsync();
                 setup.Families.Add(Family.Create(
                     familyId,
                     FamilyName.Create("Concurrent list test"),
@@ -58,7 +45,9 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     null,
                     null,
                     DateTime.UtcNow));
+                await setup.SaveFamiliesAsync();
                 await setup.SaveChangesAsync();
+                await setup.SaveListsAsync();
             }
 
             await using var first = new DomusMindDbContext(options);
@@ -71,8 +60,8 @@ public sealed class EventLogAtomicityPostgreSqlTests
             firstList.AddItem(ListItemId.New(), ListItemName.Create("Milk"), null, null, DateTime.UtcNow);
             secondList.AddItem(ListItemId.New(), ListItemName.Create("Bread"), null, null, DateTime.UtcNow);
 
-            await first.SaveChangesAsync();
-            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveChangesAsync());
+            await first.SaveListsAsync();
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => second.SaveListsAsync());
 
             await using var verification = new DomusMindDbContext(options);
             var savedList = await verification.Lists.Include(list => list.Items)
@@ -83,42 +72,23 @@ public sealed class EventLogAtomicityPostgreSqlTests
         }
         finally
         {
-            await using var admin = new NpgsqlConnection(adminConnectionString);
-            await admin.OpenAsync();
-            await using var dropSchema = admin.CreateCommand();
-            dropSchema.CommandText = $"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE";
-            await dropSchema.ExecuteNonQueryAsync();
+            await database.DisposeAsync();
         }
     }
 
     [PostgreSqlFact]
     public async Task WriteAsync_WhenReactionFails_RollsBackAggregateAndEventLog()
     {
-        var baseConnectionString = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
-        var schema = $"event_reaction_test_{Guid.NewGuid():N}";
-        var adminConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString).ConnectionString;
-        var testConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            SearchPath = schema
-        }.ConnectionString;
-
-        await using (var admin = new NpgsqlConnection(adminConnectionString))
-        {
-            await admin.OpenAsync();
-            await using var createSchema = admin.CreateCommand();
-            createSchema.CommandText = $"CREATE SCHEMA \"{schema}\"";
-            await createSchema.ExecuteNonQueryAsync();
-        }
+        var database = await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
 
         try
         {
             var options = new DbContextOptionsBuilder<DomusMindDbContext>()
-                .UseNpgsql(testConnectionString)
+                .UseNpgsql(database.ConnectionString)
                 .Options;
 
             await using (var db = new DomusMindDbContext(options))
             {
-                await db.Database.EnsureCreatedAsync();
                 var family = Family.Create(
                     FamilyId.New(),
                     FamilyName.Create("Reaction rollback test"),
@@ -126,7 +96,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     DateTime.UtcNow);
                 db.Families.Add(family);
 
-                var writer = new EventLogWriter(db, new FailingDomainEventDispatcher(db, family.Id));
+                var writer = new EventLogWriter(db, new FailingDomainEventDispatcher(db, family.Id), [new DomusMind.Modules.Family.Persistence.FamilyEventCommitParticipant(db.FamilyContext)]);
                 var error = await Assert.ThrowsAsync<InvalidOperationException>(
                     () => writer.WriteAsync([family]));
                 Assert.Equal("simulated event reaction failure", error.Message);
@@ -135,48 +105,29 @@ public sealed class EventLogAtomicityPostgreSqlTests
             await using (var verification = new DomusMindDbContext(options))
             {
                 Assert.Equal(0, await verification.Families.CountAsync());
-                Assert.Equal(0, await verification.Set<SharedList>().CountAsync());
+                Assert.Equal(0, await verification.Lists.CountAsync());
                 Assert.Equal(0, await verification.EventLog.CountAsync());
             }
         }
         finally
         {
-            await using var admin = new NpgsqlConnection(adminConnectionString);
-            await admin.OpenAsync();
-            await using var dropSchema = admin.CreateCommand();
-            dropSchema.CommandText = $"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE";
-            await dropSchema.ExecuteNonQueryAsync();
+            await database.DisposeAsync();
         }
     }
 
     [PostgreSqlFact]
     public async Task WriteAsync_WhenEventInsertFails_RollsBackAggregateAndEventLog()
     {
-        var baseConnectionString = Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!;
-        var schema = $"event_log_test_{Guid.NewGuid():N}";
-        var adminConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString).ConnectionString;
-        var testConnectionString = new NpgsqlConnectionStringBuilder(baseConnectionString)
-        {
-            SearchPath = schema
-        }.ConnectionString;
-
-        await using (var admin = new NpgsqlConnection(adminConnectionString))
-        {
-            await admin.OpenAsync();
-            await using var createSchema = admin.CreateCommand();
-            createSchema.CommandText = $"CREATE SCHEMA \"{schema}\"";
-            await createSchema.ExecuteNonQueryAsync();
-        }
+        var database = await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
 
         try
         {
             var options = new DbContextOptionsBuilder<DomusMindDbContext>()
-                .UseNpgsql(testConnectionString)
+                .UseNpgsql(database.ConnectionString)
                 .Options;
 
             await using (var db = new DomusMindDbContext(options))
             {
-                await db.Database.EnsureCreatedAsync();
                 await db.Database.ExecuteSqlRawAsync("""
                     CREATE FUNCTION reject_event_log_insert() RETURNS trigger
                     LANGUAGE plpgsql AS $$
@@ -198,7 +149,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
                     DateTime.UtcNow);
                 db.Families.Add(family);
 
-                var writer = new EventLogWriter(db);
+                var writer = new EventLogWriter(db, null, [new DomusMind.Modules.Family.Persistence.FamilyEventCommitParticipant(db.FamilyContext)]);
                 await Assert.ThrowsAnyAsync<Exception>(() => writer.WriteAsync([family]));
             }
 
@@ -210,11 +161,7 @@ public sealed class EventLogAtomicityPostgreSqlTests
         }
         finally
         {
-            await using var admin = new NpgsqlConnection(adminConnectionString);
-            await admin.OpenAsync();
-            await using var dropSchema = admin.CreateCommand();
-            dropSchema.CommandText = $"DROP SCHEMA IF EXISTS \"{schema}\" CASCADE";
-            await dropSchema.ExecuteNonQueryAsync();
+            await database.DisposeAsync();
         }
     }
 
@@ -243,8 +190,8 @@ public sealed class EventLogAtomicityPostgreSqlTests
                 linkedEntityType: null,
                 linkedEntityId: null,
                 DateTime.UtcNow);
-            dbContext.Set<SharedList>().Add(list);
-            await new EventLogWriter(dbContext).WriteAsync([list], cancellationToken);
+            dbContext.Lists.Add(list);
+            await new EventLogWriter(dbContext, null, [new ListsEventCommitParticipant(dbContext.ListsContext)]).WriteAsync([list], cancellationToken);
             throw new InvalidOperationException("simulated event reaction failure");
         }
     }

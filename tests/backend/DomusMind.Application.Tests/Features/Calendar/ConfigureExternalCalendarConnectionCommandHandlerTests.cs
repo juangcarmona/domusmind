@@ -1,9 +1,8 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.ConfigureExternalCalendarConnection;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,27 +15,27 @@ public sealed class ConfigureExternalCalendarConnectionCommandHandlerTests
     // Helpers
     // -----------------------------------------------------------------------
 
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ConfigureExternalCalendarConnectionCommandHandler BuildHandler(
-        DomusMindDbContext db,
+    private static ConfigureExternalCalendarConnection.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
         => new(
             db,
-            new EventLogWriter(db),
+            new StubCalendarEventLogWriter(),
             auth ?? new StubCalendarAuthorizationService(),
-            NullLogger<ConfigureExternalCalendarConnectionCommandHandler>.Instance);
+            NullLogger<ConfigureExternalCalendarConnection.Handler>.Instance);
 
     /// <summary>
     /// Seeds a connection with optionally pre-existing feeds into the DB and
     /// returns the DB and the fully-tracked connection.
     /// </summary>
-    private static async Task<(DomusMindDbContext Db, ExternalCalendarConnection Connection, Guid FamilyId, Guid MemberId)>
+    private static async Task<(CalendarDbContext Db, ExternalCalendarConnection Connection, Guid FamilyId, Guid MemberId)>
         SeedConnectionAsync(
-            DomusMindDbContext? db = null,
+            CalendarDbContext? db = null,
             params (string CalendarId, string Name, bool IsDefault, bool IsSelected)[] feeds)
     {
         db ??= CreateDb();
@@ -74,7 +73,7 @@ public sealed class ConfigureExternalCalendarConnectionCommandHandlerTests
         return (db, loaded, familyId.Value, memberId.Value);
     }
 
-    private static ConfigureExternalCalendarConnectionCommand BuildCommand(
+    private static ConfigureExternalCalendarConnection.Command BuildCommand(
         Guid familyId,
         Guid memberId,
         Guid connectionId,
@@ -88,7 +87,7 @@ public sealed class ConfigureExternalCalendarConnectionCommandHandlerTests
             .ToList()
             .AsReadOnly();
 
-        return new ConfigureExternalCalendarConnectionCommand(
+        return new ConfigureExternalCalendarConnection.Command(
             familyId,
             memberId,
             connectionId,

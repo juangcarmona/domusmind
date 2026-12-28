@@ -1,10 +1,11 @@
-using DomusMind.Application.Abstractions.Integrations.Calendar;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
-using DomusMind.Application.Features.Calendar.SyncExternalCalendarConnection;
+using DomusMind.Application.Tests.Features.Lists;
+using DomusMind.Modules.Calendar.Integrations;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,8 +14,8 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class ExternalCalendarSyncAgendaIntegrationTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
@@ -25,7 +26,14 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         var connectionId = ExternalCalendarConnectionId.New();
-        var now = new DateTime(2026, 4, 9, 12, 0, 0, DateTimeKind.Utc);
+        // The synchronizer uses the real clock to establish its bounded window.
+        var now = DateTime.UtcNow.Date.AddHours(12);
+
+        var family = DomusMind.Domain.Family.Family.Create(
+            familyId, FamilyName.Create("Calendar integration family"), null, now);
+        family.AddMember(memberId, MemberName.Create("Calendar member"), MemberRole.Adult, now);
+        TestCalendar.Household(db).Add(family);
+        await db.SaveChangesAsync();
 
         var connection = ExternalCalendarConnection.Connect(
             connectionId,
@@ -52,17 +60,17 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         await db.SaveChangesAsync();
         connection.ClearDomainEvents();
 
-        var syncHandler = new SyncExternalCalendarConnectionCommandHandler(
+        var syncHandler = new SyncExternalCalendarConnection.Handler(
             db,
-            new EventLogWriter(db),
+            new StubCalendarEventLogWriter(),
             new StubCalendarAuthorizationService(),
             new TestAuthService("access-token"),
             new TestProviderClient(now.AddHours(2)),
             new TestLeaseService(),
-            NullLogger<SyncExternalCalendarConnectionCommandHandler>.Instance);
+            NullLogger<SyncExternalCalendarConnection.Handler>.Instance);
 
         await syncHandler.Handle(
-            new SyncExternalCalendarConnectionCommand(
+            new SyncExternalCalendarConnection.Command(
                 familyId.Value,
                 memberId.Value,
                 connectionId.Value,
@@ -70,21 +78,24 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
                 Guid.NewGuid()),
             CancellationToken.None);
 
-        var agendaHandler = new GetMemberAgendaQueryHandler(
+        var agendaHandler = new GetMemberAgenda.Handler(
             db,
-            new StubCalendarAuthorizationService());
+            TestCalendar.Household(db),
+            new StubCalendarAuthorizationService(),
+            TestLists.Reader(db));
 
         var from = now.ToString("yyyy-MM-dd");
         var to = now.ToString("yyyy-MM-dd");
 
         var agenda = await agendaHandler.Handle(
-            new GetMemberAgendaQuery(familyId.Value, memberId.Value, from, to, Guid.NewGuid()),
+            new GetMemberAgenda.Query(familyId.Value, memberId.Value, from, to, Guid.NewGuid()),
             CancellationToken.None);
 
         var imported = agenda.Items
             .Should().ContainSingle(i => i.Type == "external-calendar-entry")
             .Which;
 
+        imported.OriginalTimezone.Should().Be("Europe/Madrid");
         imported.IsReadOnly.Should().BeTrue();
         imported.ProviderLabel.Should().Be("Outlook");
         imported.OpenInProviderUrl.Should().NotBeNullOrWhiteSpace();
@@ -155,7 +166,9 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
                         "confirmed",
                         "https://outlook.office.com/calendar/item/1",
                         DateTime.UtcNow,
-                        false)
+                        false,
+                        "Europe/Madrid",
+                        "normal")
                 ],
                 "delta-token",
                 true);

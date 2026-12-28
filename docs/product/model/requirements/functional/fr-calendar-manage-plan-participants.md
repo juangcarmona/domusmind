@@ -2,7 +2,7 @@
 id: FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS
 type: functional-requirement
 title: "Add and remove plan participants"
-status: draft
+status: active
 derived-from:
   - "UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS"
   - "BR-CALENDAR-PARTICIPANT-UNIQUE"
@@ -27,6 +27,8 @@ provenance:
 ## Requirement
 
 The product MUST let a household member add household members as participants of a scheduled plan and remove them, keeping each participant unique within the plan, and MUST reject adding or removing participants on a cancelled plan (observed: calendar spec; decided: Q-0043).
+
+BR-CALENDAR-WHO-PLANS-FOR-WHOM limits what a child may change.
 
 ## Rationale
 

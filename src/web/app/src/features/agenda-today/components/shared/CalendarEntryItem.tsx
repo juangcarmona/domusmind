@@ -97,6 +97,7 @@ export function CalendarEntryItem({ entry, onClick }: CalendarEntryItemProps) {
       <span className="wg-item-glyph" aria-hidden="true">
         {glyph}
       </span>
+      {entry.time && <span className="wg-item-time">{entry.time}</span>}
       <span className="wg-item-title">{entry.title}</span>
       {entry.isReadOnly && (
         <span className="wg-item-readonly-cue">{entry.sourceLabel ?? "External"}</span>

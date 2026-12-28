@@ -2,14 +2,7 @@
 id: BR-AGENDA-PROJECTION-READ-ONLY
 type: business-rule
 title: "Items projected into the Agenda are read-only there and owned by their source area"
-status: draft
-applies-to:
-  - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
-  - "UC-AGENDA-VIEW-MEMBER-AGENDA"
-  - "UC-AGENDA-INSPECT-ENTRY"
-  - "UC-LISTS-SEE-ITEMS-IN-AGENDA"
-  - "UC-MEALS-SEE-MEALS-IN-AGENDA"
-  - "UC-TASKS-SEE-WORK-IN-AGENDA"
+status: active
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-HOUSEHOLD-TIMELINE"
@@ -46,5 +39,7 @@ The write model is divided across Calendar, Tasks, Lists and Meal Planning; only
 - Tuesday's "Recipe: lentil soup" dinner shows in Tuesday's Agenda but is changed in Meal Planning.
 
 ## Exceptions
+
+The owner may change DomusMind’s sharing detail for an imported event from the Agenda. This changes only the local sharing choice, not the provider event.
 
 Opening the Member-scope Agenda may start a catch-up sync of a stale external calendar connection; that changes imported entries, not household records (observed: calendar spec, Background Feed Refresh). Native entries (plans, tasks, routines) offer Edit from the Agenda, which opens that entry's own edit dialog; the change is still made to the record in its owning area (observed: agenda.md, Editing). Whether routine occurrences can be completed from the Agenda is undecided, deferred (Q-0057).

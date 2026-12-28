@@ -1,0 +1,71 @@
+.personal-agent-chat .chats-header {
+  align-items: baseline;
+  justify-content: flex-start;
+}
+
+.personal-agent-chat .chats-header h1 {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.personal-agent-chat .chat-agent-select {
+  margin-inline-start: auto;
+  min-inline-size: 0;
+  max-inline-size: min(44vw, 14rem);
+}
+
+.personal-agent-chat-info {
+  display: grid;
+  gap: .75rem;
+  padding: .5rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.personal-agent-chat-info p {
+  margin-block: .25rem;
+}
+
+.personal-agent-chat-info button {
+  justify-self: start;
+}
+
+.personal-agent-chat .chats-message {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.personal-agent-composer {
+  display: flex;
+  gap: .5rem;
+  padding: .75rem;
+  align-items: flex-end;
+}
+
+.personal-agent-composer textarea {
+  flex: 1;
+  min-inline-size: 0;
+  padding: .5rem;
+  resize: vertical;
+  font: inherit;
+}
+
+.personal-agent-draft a {
+  display: inline-block;
+  margin-inline-end: .75rem;
+}
+
+.personal-agent-chat .chats-conversation {
+  flex: 1;
+  min-block-size: 0;
+}
+
+.personal-agent-chat .chats-messages {
+  margin-block-end: 0;
+}
+
+.personal-agent-composer textarea {
+  border: 1px solid var(--border, #cbd0d8);
+  border-radius: var(--radius-sm);
+  background: var(--surface, #fff);
+  color: inherit;
+}

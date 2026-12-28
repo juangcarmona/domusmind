@@ -1,4 +1,7 @@
 export default {
+  operatorToken: "Installation operator token",
+  operatorHint: "Use the private setup token supplied by the installation operator.",
+
   title: "Welcome to DomusMind",
   subtitle: "Create your administrator account to get started.",
   email: "Email",

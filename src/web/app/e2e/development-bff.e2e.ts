@@ -191,6 +191,22 @@ test("development BFF enforces browser session and origin boundaries through Asp
     ));
     expect(legitimateOrigin.ok()).toBeTruthy();
 
+    const assets = `/api/families/${family.familyId}/assets`;
+    const asset = { name: "Synthetic BFF vehicle", category: "Vehicle" };
+    const assetWithoutToken = await checked(await page.request.post(assets, {
+      data: asset,
+      headers: { Origin: baseURL },
+    }));
+    expect(assetWithoutToken.status()).toBe(403);
+    expect(await assetWithoutToken.json()).toMatchObject({ code: "csrf_rejected" });
+
+    const assetWithToken = await checked(await page.request.post(assets, {
+      data: asset,
+      headers: { Origin: baseURL, "X-CSRF-TOKEN": csrfToken },
+    }));
+    expect(assetWithToken.status()).toBe(201);
+    expect(await assetWithToken.json()).toMatchObject({ name: asset.name, revision: 1 });
+
     await page.goto("/agenda");
     await expect(
       page.getByRole("complementary", { name: "Primary navigation" }),

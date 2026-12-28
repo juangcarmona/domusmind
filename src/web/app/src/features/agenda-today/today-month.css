@@ -80,7 +80,6 @@
 
 .coord-month-cell--other .coord-month-day-num {
   color: var(--muted);
-  opacity: 0.5;
 }
 
 .coord-month-cell--today {

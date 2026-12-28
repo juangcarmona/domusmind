@@ -1,10 +1,9 @@
-using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.ToggleListItem;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,22 +11,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class ToggleListItemCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ToggleListItemCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static ToggleListItem.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new ToggleListItemCommandHandler(
-            context, new EventLogWriter(context),
+        return new ToggleListItem.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
+    private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
@@ -47,7 +46,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Checked.Should().BeTrue();
@@ -61,12 +60,12 @@ public sealed class ToggleListItemCommandHandlerTests
 
         // Toggle once → checked
         await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         // Toggle again → unchecked
         var result = await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Checked.Should().BeFalse();
@@ -88,7 +87,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, id1.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, id1.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.UncheckedCount.Should().Be(1);
@@ -101,7 +100,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ItemId.Should().Be(itemId.Value);
@@ -114,7 +113,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var savedList = await db.Set<SharedList>()
@@ -129,7 +128,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new ToggleListItemCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
+            new ToggleListItem.Command(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -144,7 +143,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var missingItemId = Guid.NewGuid();
 
         var act = () => handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, missingItemId, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, missingItemId, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -159,7 +158,7 @@ public sealed class ToggleListItemCommandHandlerTests
         var handler = BuildHandler(db: db, auth: auth);
 
         var act = () => handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -171,10 +170,10 @@ public sealed class ToggleListItemCommandHandlerTests
     {
         var (db, list, itemId) = await SeedListWithItemAsync();
         var eventLog = new StubListEventLogWriter();
-        var handler = new ToggleListItemCommandHandler(db, eventLog, new StubListAuthorizationService());
+        var handler = new ToggleListItem.Handler(db, eventLog, new StubListAuthorizationService());
 
         await handler.Handle(
-            new ToggleListItemCommand(list.Id.Value, itemId.Value, Guid.NewGuid()),
+            new ToggleListItem.Command(list.Id.Value, itemId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         eventLog.WrittenEvents.Should().HaveCount(1);

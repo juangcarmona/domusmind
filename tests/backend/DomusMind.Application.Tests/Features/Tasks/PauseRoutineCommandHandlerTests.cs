@@ -1,12 +1,11 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.PauseRoutine;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.PauseRoutine;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,15 +13,15 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class PauseRoutineCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static PauseRoutineCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
 
     private static Routine CreateValidRoutine(FamilyId familyId)
         => Routine.Create(
@@ -36,7 +35,7 @@ public sealed class PauseRoutineCommandHandlerTests
             Array.Empty<MemberId>(),
             DateTime.UtcNow);
 
-    private static async Task<(DomusMindDbContext Db, Routine Routine)> BuildWithRoutineAsync()
+    private static async Task<(TasksDbContext Db, Routine Routine)> BuildWithRoutineAsync()
     {
         var db = CreateDb();
         var routine = CreateValidRoutine(FamilyId.New());

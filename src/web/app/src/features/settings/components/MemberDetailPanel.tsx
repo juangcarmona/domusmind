@@ -1,3 +1,5 @@
+import { isBffMode } from "../../../auth/authMode";
+import { OidcAccessInvitation } from "./OidcAccessInvitation";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import type { FamilyMemberResponse } from "../../../api/domusmindApi";
@@ -49,6 +51,7 @@ export function MemberDetailPanel({
   // Close the edit modal once the async save resolves without error.
   useEffect(() => {
     if (pendingSave && !saving && !error) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setIsEditing(false);
       setPendingSave(false);
     }
@@ -164,8 +167,10 @@ export function MemberDetailPanel({
                   </div>
                 )}
               </div>
+              {isBffMode() && isCurrentUserManager && member.role !== "Pet" && !member.externalIdentityBound && !member.isCurrentUser && member.accessStatus !== "Disabled" &&
+                <OidcAccessInvitation familyId={member.familyId} memberId={member.memberId} initialEmail={member.linkedEmail} />}
               <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
-                {member.canGrantAccess && (
+                {!isBffMode() && member.canGrantAccess && (
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -177,14 +182,14 @@ export function MemberDetailPanel({
                 )}
                 {isCurrentUserManager && member.hasAccount && member.accessStatus !== "Disabled" && (
                   <>
-                    <button
+                    {!isBffMode() && (<button
                       type="button"
                       className="btn btn-ghost"
                       style={{ fontSize: "0.82rem", padding: "0.3rem 0.75rem" }}
-                      onClick={() => onRegenPassword(member.memberId)}
+                              onClick={() => onRegenPassword(member.memberId)}
                     >
                       {tM("regeneratePassword")}
-                    </button>
+                    </button>)}
                     <button
                       type="button"
                       className="btn btn-ghost"

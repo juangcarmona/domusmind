@@ -1,0 +1,45 @@
+# Prepared private overlay for the existing operator-owned Compose project only.
+# No command in this directory activates a service or changes the database.
+# Requires Compose with !override support; preserve the existing project/volumes.
+services:
+  domusmind:
+    ports: !override
+      - "127.0.0.1:24365:8080"
+    environment:
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
+      Logging__LogLevel__OpenIddict: Warning
+      Mcp__RequireOAuth: "true"
+      Mcp__Capabilities__HouseholdReadOnly: "true"
+      Mcp__Capabilities__HouseholdWrites: "false"
+      Mcp__OAuth__Enabled: "true"
+      Mcp__OAuth__HerdOnly: "true"
+      Mcp__OAuth__Issuer: ${DOMUSMIND_HTTPS_ISSUER:?verified issuer required}
+      Mcp__OAuth__Resource: ${DOMUSMIND_MCP_RESOURCE:?verified resource required}
+      Mcp__OAuth__HerdClientId: domusmind-herd-agent
+      Mcp__OAuth__RedirectUris__0: ${HERD_HTTPS_REDIRECT_URI:?registered private callback required}
+      Mcp__OAuth__SigningCertificatePath: /run/domusmind-oauth/signing.pfx
+      Mcp__OAuth__EncryptionCertificatePath: /run/domusmind-oauth/encryption.pfx
+      Mcp__OAuth__SigningCertificatePassword: ${DOMUSMIND_SIGNING_CERT_PASSWORD:?private credential required}
+      Mcp__OAuth__EncryptionCertificatePassword: ${DOMUSMIND_ENCRYPTION_CERT_PASSWORD:?private credential required}
+      ReverseProxy__KnownProxies: ${DOMUSMIND_TRUSTED_PROXY_IP:?observed Docker host gateway required}
+      ReverseProxy__AllowedHosts: ${DOMUSMIND_LAN_IP:?private interface required}
+    volumes:
+      - ${DOMUSMIND_OAUTH_DIRECTORY:?persistent private OAuth directory required}:/run/domusmind-oauth:ro
+
+  domusmind-tls:
+    image: caddy:2.11.8@sha256:84202bd39c87ddba4611c3c85e7cb9c96d529bd536acf96a6d66cee4057fe8a3
+    platform: linux/amd64
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DOMUSMIND_LAN_IP: ${DOMUSMIND_LAN_IP:?private interface required}
+      DOMUSMIND_PRIVATE_CIDRS: ${DOMUSMIND_PRIVATE_CIDRS:?explicit LAN/VPN source ranges required}
+    volumes:
+      - ${DOMUSMIND_CADDYFILE:?reviewed Caddyfile required}:/etc/caddy/Caddyfile:ro
+      - ${DOMUSMIND_TLS_DIRECTORY:?persistent private TLS directory required}:/run/domusmind-tls:ro
+    tmpfs:
+      - /tmp:noexec,nosuid,size=16m

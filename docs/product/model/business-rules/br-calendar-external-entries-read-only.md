@@ -2,12 +2,9 @@
 id: BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
 type: business-rule
 title: "Imported external calendar entries are read-only"
-status: draft
+status: active
 applies-to:
-  - "BC-CALENDAR"
-  - "UC-CALENDAR-SYNC-EXTERNAL-CALENDAR"
-  - "UC-AGENDA-VIEW-MEMBER-AGENDA"
-  - "UC-AGENDA-INSPECT-ENTRY"
+  - BC-CALENDAR
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-ENTRY"
 provenance:
@@ -30,4 +27,4 @@ The provider remains the source of truth for a person's external calendar; Domus
 
 ## Exceptions
 
-None.
+The owner can change DomusMind’s local sharing choice for an imported event. This changes neither the provider event nor the imported event’s source details.

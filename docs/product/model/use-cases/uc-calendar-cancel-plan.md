@@ -2,7 +2,7 @@
 id: UC-CALENDAR-CANCEL-PLAN
 type: use-case
 title: "Cancel a plan"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
@@ -39,6 +39,7 @@ None recorded in the sources.
 
 ## Failure Conditions
 
+- A child cancels a plan that they did not create for themselves: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - The plan is already cancelled: the second cancellation is rejected (observed: calendar spec).
 
 ## Postconditions

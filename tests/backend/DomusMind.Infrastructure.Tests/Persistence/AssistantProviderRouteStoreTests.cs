@@ -1,6 +1,6 @@
-using DomusMind.Application.Features.Chats.Assistant;
-using DomusMind.Infrastructure.Chats;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Chats.Contracts;
+using DomusMind.Modules.Chats;
+using DomusMind.Modules.Chats.Persistence;
 using FluentAssertions;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -14,10 +14,10 @@ public sealed class AssistantProviderRouteStoreTests
     public async Task ReplaceAsync_ProtectsCredentialAndPreservesItWhenOmitted()
     {
         var familyId = Guid.NewGuid();
-        var options = new DbContextOptionsBuilder<DomusMindDbContext>()
+        var options = new DbContextOptionsBuilder<ChatsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        await using var db = new DomusMindDbContext(options);
+        await using var db = new ChatsDbContext(options);
         var store = new AssistantProviderRouteStore(db, new EphemeralDataProtectionProvider(), new ConfigurationManager());
         var target = new AssistantProviderTarget(Guid.NewGuid(), "Primary", "Hosted", "OpenAICompatible",
             "https://example.test/v1/chat/completions", "model", "secret-provider-key");

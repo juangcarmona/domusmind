@@ -1,4 +1,6 @@
 export default {
+  homes: "Maisons",
+  assets: "Mes affaires",
   areas: "Espaces",
   chats: "Discussions",
   agenda: "Agenda",

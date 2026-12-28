@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { createSharedList } from "../../../store/listsSlice";
+import { ListKindField, type SelectableListKind } from "./ListKindField";
 
 interface CreateListModalProps {
   onClose: () => void;
@@ -14,6 +15,7 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
   const familyId = useAppSelector((s) => s.household.family?.familyId);
 
   const [name, setName] = useState("");
+  const [kind, setKind] = useState<SelectableListKind>("General");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +24,7 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
     if (!name.trim() || !familyId) return;
     setSubmitting(true);
     setError(null);
-    const result = await dispatch(createSharedList({ familyId, name: name.trim(), kind: "General" }));
+    const result = await dispatch(createSharedList({ familyId, name: name.trim(), kind }));
     setSubmitting(false);
     if (createSharedList.fulfilled.match(result)) {
       onClose();
@@ -49,6 +51,7 @@ export function CreateListModal({ onClose }: CreateListModalProps) {
               placeholder={t("namePlaceholder")}
             />
           </div>
+          <ListKindField kind={kind} saving={submitting} onChange={setKind} />
           {error && <p className="error-msg">{error}</p>}
           <div className="modal-footer">
             <button type="button" className="btn btn-ghost" onClick={onClose}>
