@@ -23,6 +23,9 @@ operations:
     - SB-AGENDA-HOUSEHOLD-ALL-SOURCES
     - BR-TELEGRAM-CLOSED-AUDIENCE
     - BR-TELEGRAM-CONVERSATIONS
+    - UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    - FR-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    - TERM-EXTERNAL-CALENDAR-FEED
     - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
     - BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     - FR-CALENDAR-MANAGER-CONNECTION-SUMMARY
@@ -69,7 +72,7 @@ A shared family picture is a central product outcome. A rule recovered from earl
 
 Known product artifacts requiring review include BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, UC-AGENDA-VIEW-HOUSEHOLD-AGENDA, UC-AGENDA-VIEW-MEMBER-AGENDA, FR-AGENDA-HOUSEHOLD-TIMELINE, FR-AGENDA-MEMBER-AGENDA, SB-AGENDA-HOUSEHOLD-ALL-SOURCES and SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL. Their relationships and the Telegram and Chat consumers are proposed together. The existing conversational disclosure rules are retained provisionally until their audience is decided. Preserve unaffected Agenda behaviour. The identifiers that explicitly say owner-only or exclude external entries must not remain as misleading names for a shared rule; assess replacement and every incoming relationship through ProductShape, without silently reusing them for a different meaning.
 
-The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `openspec/specs/web-app/spec.md`, `openspec/specs/telegram/spec.md` where the approved channel decisions require it, and the Calendar and Family claims in `docs/architecture/11-risks-and-technical-debt/README.md`. Assess the server query handlers `GetWeeklyGrid`, `GetHouseholdTimeline`, `GetMemberAgenda` and `GetExternalCalendarEntry`, the Agenda web callers and caches, and the corresponding API, handler and browser tests. Document and test actual behaviour; do not mark a current citation as proof that its meaning matches product intent. The draft validation reports ProductShape relationship-impact warnings (PRODUCT029); review each applicable impact before approval rather than treating a zero-error result as acceptance. A broad OpenSpec scan also reports existing stale citations (PRODUCT061) in archived changes; distinguish historical evidence from current specifications and do not rewrite archives merely to silence a warning.
+The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `openspec/specs/web-app/spec.md`, `openspec/specs/telegram/spec.md` where the approved channel decisions require it, the household member description in `docs/architecture/03-context-and-scope/README.md`, and the Calendar and Family claims in `docs/architecture/11-risks-and-technical-debt/README.md`. Assess the server query handlers `GetWeeklyGrid`, `GetHouseholdTimeline`, `GetMemberAgenda` and `GetExternalCalendarEntry`, the Agenda web callers and caches, and the corresponding API, handler and browser tests. Document and test actual behaviour; do not mark a current citation as proof that its meaning matches product intent. The draft validation reports ProductShape relationship-impact warnings (PRODUCT029); review each applicable impact before approval rather than treating a zero-error result as acceptance. A broad OpenSpec scan also reports existing stale citations (PRODUCT061) in archived changes; distinguish historical evidence from current specifications and do not rewrite archives merely to silence a warning.
 
 ## Open Questions
 
