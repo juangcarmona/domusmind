@@ -30,8 +30,10 @@ internal static class GetHouseholdCalendarConnectionStatuses
     {
         public async Task<IReadOnlyList<HouseholdCalendarConnectionStatusResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
-            if (!await authorization.CanAccessFamilyAsync(query.UserId, query.FamilyId, cancellationToken) ||
-                (await household.FindMemberByAccountAsync(query.FamilyId, query.UserId, cancellationToken))?.IsManager != true)
+            if (!await authorization.CanAccessFamilyAsync(query.UserId, query.FamilyId, cancellationToken))
+                throw new CalendarException(CalendarErrorCode.AccessDenied, "Only a household manager can review connection statuses.");
+            var actor = await household.FindMemberByAccountAsync(query.FamilyId, query.UserId, cancellationToken);
+            if (actor is null || !actor.IsManager || actor.Role != "Adult")
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Only a household manager can review connection statuses.");
 
             var members = await household.GetMembersAsync(query.FamilyId, cancellationToken)

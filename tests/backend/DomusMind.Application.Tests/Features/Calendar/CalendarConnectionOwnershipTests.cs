@@ -80,6 +80,9 @@ public sealed class CalendarConnectionOwnershipTests
         var nonManager = new GetHouseholdCalendarConnectionStatuses.Handler(db, new StubCalendarAuthorizationService(), new Household(family.Value, manager, user, false));
         Func<Task> denied = async () => await nonManager.Handle(new(family.Value, user), default);
         await denied.Should().ThrowAsync<CalendarException>();
+        var childManager = new GetHouseholdCalendarConnectionStatuses.Handler(db, new StubCalendarAuthorizationService(), new Household(family.Value, manager, user, true, role: "Child"));
+        Func<Task> childDenied = async () => await childManager.Handle(new(family.Value, user), default);
+        await childDenied.Should().ThrowAsync<CalendarException>();
     }
 
     private static CalendarDbContext CreateDb() => new(new DbContextOptionsBuilder<CalendarDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -89,9 +92,9 @@ public sealed class CalendarConnectionOwnershipTests
         public Task<T> Dispatch<T>(ICommand<T> command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
-    private sealed class Household(Guid family, Guid member, Guid user, bool manager, Guid[]? members = null) : IHouseholdReader
+    private sealed class Household(Guid family, Guid member, Guid user, bool manager, Guid[]? members = null, string role = "Adult") : IHouseholdReader
     {
-        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid f, Guid u, CancellationToken ct) => Task.FromResult<HouseholdMember?>(f == family && u == user ? new(member, "Test", "Test", user, "Adult", manager) : null);
+        public Task<HouseholdMember?> FindMemberByAccountAsync(Guid f, Guid u, CancellationToken ct) => Task.FromResult<HouseholdMember?>(f == family && u == user ? new(member, "Test", "Test", user, role, manager) : null);
         public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid f, CancellationToken ct) => Task.FromResult<IReadOnlyList<HouseholdMember>?>(f == family ? (members ?? [member]).Select(m => new HouseholdMember(m, "Test", "Test", null, "Adult", false)).ToList() : null);
         public Task<HouseholdMember?> FindMemberAsync(Guid f, Guid m, CancellationToken ct) => throw new NotSupportedException();
         public Task<HouseholdMember?> FindMemberAsync(Guid m, CancellationToken ct) => throw new NotSupportedException();
