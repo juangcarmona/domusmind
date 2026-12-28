@@ -19,8 +19,8 @@
     ]
   },
   "563": {
-    "reviewRequired": false,
-    "scope": "Implement only the authorized issue and its acceptance criteria while preserving DomusMind product and architecture authorities.",
+    "reviewRequired": true,
+    "scope": "Implement issue 563: preserve the shared family Agenda, apply the accepted calendar-sharing and reduced-detail decisions, protect household boundaries and existing calendar data, and follow the reconciled product, specification and architecture authorities.",
     "paths": [
       "*"
     ],
@@ -48,16 +48,32 @@
         "src/web/app/package-lock.json",
         "src/web/public/package.json",
         "src/web/public/package-lock.json",
-        "src/backend/"
+        "src/backend/",
+        "docs/product/",
+        "openspec/specs/",
+        "docs/architecture/",
+        "src/web/app/src/",
+        "src/web/app/e2e/"
       ],
       "corrections": {
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetMemberAgendaQueryHandlerTests.cs": "Add regression cases for imported-entry owner and child access in issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSyncAgendaIntegrationTests.cs": "Add regression coverage for imported-entry access in issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Family/GetWeeklyGridQueryHandlerTests.cs": "Add regression coverage for imported-entry exclusion in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/GetMemberAgenda.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/GetExternalCalendarEntry.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/CalendarQueries.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs": "Implement the owner and child access rules for imported entries in issue 563."
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetMemberAgendaQueryHandlerTests.cs": "Test shared family entries, reduced detail and household boundaries for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSyncAgendaIntegrationTests.cs": "Test preservation, provider privacy and calendar sharing across synchronization for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Family/GetWeeklyGridQueryHandlerTests.cs": "Preserve shared imported entries and test authorized reduced representations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/GetMemberAgenda.cs": "Preserve the shared member Agenda and enforce the approved detail and household rules for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/GetExternalCalendarEntry.cs": "Enforce household, selected-calendar and approved detail rules for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarQueries.cs": "Apply the approved sharing and household rules to calendar queries for issue 563.",
+        "src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs": "Preserve the shared family grid and apply approved representations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Domain/Calendar/ExternalConnections/ExternalCalendarEntry.cs": "Persist provider privacy metadata without replacing imported events for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/ExternalCalendarEntryApplier.cs": "Carry provider privacy metadata through synchronization for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Integrations/ExternalCalendarProviderEvent.cs": "Carry provider privacy metadata through the provider contract for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Integrations/Microsoft/MicrosoftGraphCalendarClient.cs": "Read Outlook event sensitivity for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Configurations/ExternalCalendarEntryConfiguration.cs": "Map provider privacy metadata for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/CalendarDbContextModelSnapshot.cs": "Maintain the Calendar model snapshot for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.cs": "Add nullable provider privacy metadata without changing existing events for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.Designer.cs": "Describe the generated Calendar migration for issue 563.",
+        "tests/backend/DomusMind.Infrastructure.Tests/Calendar/MicrosoftGraphCalendarClientTests.cs": "Test provider sensitivity mapping for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSensitivityTests.cs": "Test privacy metadata updates preserve imported event identity for issue 563.",
+        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563."
       }
     }
   }
