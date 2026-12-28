@@ -6,8 +6,8 @@ internal static class ExternalCalendarDisclosure
 {
     internal static string? ReducedTitle(ExternalCalendarEntry entry, ExternalCalendarFeed feed)
     {
-        if (string.IsNullOrWhiteSpace(entry.ProviderSensitivity) ||
-            string.Equals(entry.ProviderSensitivity.Trim(), "private", StringComparison.OrdinalIgnoreCase))
+        var sensitivity = entry.ProviderSensitivity?.Trim().ToLowerInvariant();
+        if (sensitivity is not ("normal" or "personal" or "confidential"))
             return "Busy";
 
         return entry.SharingOverrideMode switch

@@ -2,12 +2,15 @@ using System.Net;
 using DomusMind.Api.Controllers;
 using DomusMind.Api.Tests.Platform;
 using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Domain.Abstractions;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Calendar;
 using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Modules.Calendar.Persistence;
 using DomusMind.Modules.Family.Contracts;
 using FluentAssertions;
@@ -71,6 +74,95 @@ public sealed class CalendarSharingApiTests(AgentApiDatabase database) : IClassF
         var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, readUrl, AgentApiHost.Alice));
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadAsStringAsync()).Should().Contain("full").And.NotContain("Original title");
+    }
+
+    [Fact]
+    public async Task UnknownPrivacyRecoveryRunsAgainstPostgresAndPreservesAnEventOverride()
+    {
+        var provider = new RecoveryProvider();
+        await using var host = await AgentApiHost.StartAsync(database,
+            configureServices: services =>
+            {
+                services.AddScoped<IFamilyAuthorizationService, TestFamilyAuthorization>();
+                services.AddScoped<IEventLogWriter, NoopEventLog>();
+                services.AddSingleton<IExternalCalendarProviderClient>(provider);
+                services.AddScoped<IExternalCalendarAuthService, RecoveryAuth>();
+                services.AddScoped<IExternalCalendarSyncLeaseService, RecoveryLease>();
+                services.AddScoped<ICommandHandler<SyncExternalCalendarConnection.Command, SyncExternalCalendarConnectionResponse>, SyncExternalCalendarConnection.Handler>();
+            },
+            configureApp: app => { app.MapCalendarEndpoints(); return Task.CompletedTask; });
+        var owner = (await host.Services.GetRequiredService<IHouseholdReader>().FindMemberByAccountAsync(
+            AgentApiHost.Household, AgentApiHost.Alice, CancellationToken.None))!;
+        await using (var core = new DomusMindDbContext(
+            new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options))
+            await core.Database.MigrateAsync();
+        var now = DateTime.UtcNow;
+        var connectionId = ExternalCalendarConnectionId.New();
+        var feed = ExternalCalendarFeed.Create(connectionId, "calendar", "Calendar", true, true, now);
+        feed.RecordDeltaToken("old-cursor", now);
+        var entryId = Guid.NewGuid();
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
+            await db.Database.MigrateAsync();
+            db.Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(connectionId,
+                FamilyId.From(AgentApiHost.Household), MemberId.From(owner.Id), ExternalCalendarProvider.Microsoft,
+                "account", "owner@example.test", null, null, now));
+            db.Set<ExternalCalendarFeed>().Add(feed);
+            db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+            {
+                Id = entryId, ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft",
+                ExternalEventId = "provider-id", Title = "Original title", StartsAtUtc = now,
+                Status = "confirmed", ProviderSensitivity = "unknownFutureValue", SharingOverrideMode = "label",
+                SharingOverrideLabel = "Work", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+            });
+            await db.SaveChangesAsync();
+        }
+        var url = $"/api/families/{AgentApiHost.Household}/members/{owner.Id}/external-calendar-connections/{connectionId.Value}/sync";
+        var response = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, url, AgentApiHost.Alice, new { reason = "manual" }));
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        provider.InitialCalls.Should().Be(1);
+        using var checkScope = host.Services.CreateScope();
+        var stored = await checkScope.ServiceProvider.GetRequiredService<CalendarDbContext>()
+            .Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == entryId);
+        stored.ProviderSensitivity.Should().Be("normal");
+        stored.SharingOverrideLabel.Should().Be("Work");
+        stored.Title.Should().Be("Original title");
+    }
+
+    private sealed class NoopEventLog : IEventLogWriter
+    {
+        public Task WriteAsync(IReadOnlyCollection<IAggregateRoot> aggregates, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class RecoveryAuth : IExternalCalendarAuthService
+    {
+        public Task<string?> CreateAuthorizationUrlAsync(Guid familyId, Guid memberId, Guid userId, string redirectUri, CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task<ExternalCalendarProviderAccount> ExchangeAuthorizationCodeAsync(string code, string state, Guid familyId, Guid memberId, Guid userId, string redirectUri, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<string?> GetAccessTokenAsync(Guid connectionId, CancellationToken cancellationToken = default) => Task.FromResult<string?>("synthetic-token");
+        public Task RevokeAsync(Guid connectionId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class RecoveryLease : IExternalCalendarSyncLeaseService
+    {
+        public Task<Guid?> TryAcquireAsync(Guid connectionId, CancellationToken cancellationToken = default) => Task.FromResult<Guid?>(Guid.NewGuid());
+        public Task ReleaseAsync(Guid connectionId, Guid leaseId, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+
+    private sealed class RecoveryProvider : IExternalCalendarProviderClient
+    {
+        public int InitialCalls { get; private set; }
+        public Task<IReadOnlyCollection<ExternalCalendarProviderCalendar>> GetCalendarsAsync(string token, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyCollection<ExternalCalendarProviderCalendar>>([]);
+        public async IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetInitialEventsAsync(string token, string calendarId, DateTime start, DateTime end,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+        {
+            InitialCalls++;
+            yield return new ExternalCalendarProviderDeltaPage(
+                [new ExternalCalendarProviderEvent("provider-id", null, null, "Original title", DateTime.UtcNow,
+                    null, false, null, null, "confirmed", null, null, false, Sensitivity: "normal")], "new-cursor", true);
+            await Task.CompletedTask;
+        }
+        public IAsyncEnumerable<ExternalCalendarProviderDeltaPage> GetDeltaEventsAsync(string token, string calendarId, string cursor, CancellationToken cancellationToken = default) => throw new InvalidOperationException("Unknown privacy must trigger recovery.");
     }
 
     private sealed class TestFamilyAuthorization : IFamilyAuthorizationService

@@ -277,9 +277,11 @@ internal static class SyncExternalCalendarConnection
             int imported = 0, updated = 0, deleted = 0;
             // A delta cursor does not include unchanged events imported before privacy
             // metadata was stored. Re-read this bounded window without clearing entries.
+            string[] knownSensitivity = ["normal", "personal", "private", "confidential"];
             var needsPrivacyRecovery = await _dbContext.Set<ExternalCalendarEntry>()
                 .AsNoTracking()
-                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted && (e.ProviderSensitivity == null || e.ProviderSensitivity.Trim() == "")
+                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted &&
+                    (e.ProviderSensitivity == null || !knownSensitivity.Contains(e.ProviderSensitivity.Trim().ToLower()))
                     && e.StartsAtUtc <= windowEnd && (e.EndsAtUtc == null || e.EndsAtUtc >= windowStart),
                     cancellationToken);
             bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;
