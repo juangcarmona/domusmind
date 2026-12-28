@@ -26,7 +26,8 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
         var familyId = FamilyId.New();
         var memberId = MemberId.New();
         var connectionId = ExternalCalendarConnectionId.New();
-        var now = new DateTime(2026, 4, 9, 12, 0, 0, DateTimeKind.Utc);
+        // The synchronizer uses the real clock to establish its bounded window.
+        var now = DateTime.UtcNow.Date.AddHours(12);
 
         var family = DomusMind.Domain.Family.Family.Create(
             familyId, FamilyName.Create("Calendar integration family"), null, now);
