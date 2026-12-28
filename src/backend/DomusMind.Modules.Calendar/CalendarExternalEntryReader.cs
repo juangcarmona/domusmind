@@ -33,15 +33,17 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToListAsync(cancellationToken);
 
         return entries
-            .Where(e => connectionById.ContainsKey(e.ConnectionId))
+            .Where(e => connectionById.TryGetValue(e.ConnectionId, out var c) && c.Feeds.Any(f => f.Id == e.FeedId && f.IsSelected))
             .Select(e =>
             {
                 var connection = connectionById[e.ConnectionId];
-                var busyOnly = ExternalCalendarDisclosure.IsBusyOnly(e);
-                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, busyOnly ? "Busy" : e.Title, e.StartsAtUtc,
+                var feed = connection.Feeds.First(f => f.Id == e.FeedId && f.IsSelected);
+                var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(e, feed);
+                var busyOnly = reducedTitle is not null;
+                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, reducedTitle ?? e.Title, e.StartsAtUtc,
                     e.EndsAtUtc, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
                     busyOnly ? null : e.OpenInProviderUrl,
-                    busyOnly ? null : connection.Feeds.FirstOrDefault(f => f.Id == e.FeedId)?.CalendarName,
+                    busyOnly ? null : feed.CalendarName,
                     busyOnly ? null : ExternalCalendarProviderNames.ToProviderLabel(connection.Provider));
             })
             .ToArray();

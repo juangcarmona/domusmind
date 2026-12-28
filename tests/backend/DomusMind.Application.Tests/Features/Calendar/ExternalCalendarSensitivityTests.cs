@@ -26,6 +26,9 @@ public sealed class ExternalCalendarSensitivityTests
         await ExternalCalendarEntryApplier.ApplyAsync(db, connection, feed, providerEvent, now, CancellationToken.None);
         await db.SaveChangesAsync();
         var original = await db.Set<ExternalCalendarEntry>().SingleAsync();
+        original.SharingOverrideMode = "label";
+        original.SharingOverrideLabel = "Work";
+        await db.SaveChangesAsync();
 
         await ExternalCalendarEntryApplier.ApplyAsync(db, connection, feed,
             providerEvent with { Sensitivity = "private" }, now.AddMinutes(1), CancellationToken.None);
@@ -35,6 +38,8 @@ public sealed class ExternalCalendarSensitivityTests
         updated.Id.Should().Be(original.Id);
         updated.Title.Should().Be("Appointment");
         updated.ProviderSensitivity.Should().Be("private");
+        updated.SharingOverrideMode.Should().Be("label");
+        updated.SharingOverrideLabel.Should().Be("Work");
 
         await ExternalCalendarEntryApplier.ApplyAsync(db, connection, feed,
             providerEvent with { Sensitivity = null }, now.AddMinutes(2), CancellationToken.None);

@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("calendar")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.11")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -356,6 +356,16 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasColumnType("character varying(512)")
                         .HasColumnName("series_master_id");
 
+                    b.Property<string>("SharingOverrideLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("sharing_override_label");
+
+                    b.Property<string>("SharingOverrideMode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("sharing_override_mode");
+
                     b.Property<DateTime>("StartsAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("starts_at_utc");
@@ -419,6 +429,11 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DefaultSharingLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("default_sharing_label");
 
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")

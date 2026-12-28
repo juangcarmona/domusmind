@@ -112,11 +112,12 @@ internal static class GetExternalCalendarEntry
                 ? null
                 : entry.EndsAtUtc.Value.ToString("HH:mm");
 
-            var busyOnly = ExternalCalendarDisclosure.IsBusyOnly(entry);
+            var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
+            var busyOnly = reducedTitle is not null;
 
             return new GetExternalCalendarEntryResponse(
                 entry.Id,
-                busyOnly ? "Busy" : entry.Title,
+                reducedTitle ?? entry.Title,
                 date,
                 time,
                 endDate,

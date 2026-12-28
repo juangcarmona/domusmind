@@ -6,4 +6,6 @@ public sealed record ExternalCalendarFeedResponse(
     bool IsSelected,
     DateTime? LastSuccessfulSyncUtc,
     DateTime? WindowStartUtc,
-    DateTime? WindowEndUtc);
+    DateTime? WindowEndUtc,
+    Guid FeedId = default,
+    string? DefaultSharingLabel = null);

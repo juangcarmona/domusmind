@@ -33,6 +33,7 @@ export type CalendarEntrySourceType = "event" | "task" | "routine" | "list-item"
  * It must never be overridden or normalized here.
  */
 export interface CalendarEntry {
+  isExternalCalendar?: boolean;
   id: string;
   sourceType: CalendarEntrySourceType;
   /** Drives glyph selection and CSS emphasis class. */
@@ -152,6 +153,7 @@ export function normalizeEventItem(
   const isCancelled = e.status.toLowerCase() === "cancelled";
   return {
     id: e.eventId,
+    isExternalCalendar: e.source === "external_calendar",
     sourceType: "event",
     displayType: isCancelled ? "completed" : "event",
     title: e.title,

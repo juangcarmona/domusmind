@@ -161,11 +161,14 @@ internal static class GetMemberAgenda
 
                 foreach (var entry in externalEntries)
                 {
-                    connectionLookup.TryGetValue(entry.ConnectionId, out var conn);
-                    var busyOnly = ExternalCalendarDisclosure.IsBusyOnly(entry);
+                    if (!connectionLookup.TryGetValue(entry.ConnectionId, out var conn)) continue;
+                    var feed = conn.Feeds.FirstOrDefault(f => f.Id == entry.FeedId && f.IsSelected);
+                    if (feed is null) continue;
+                    var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
+                    var busyOnly = reducedTitle is not null;
                     items.Add(new MemberAgendaItem(
                         "external-calendar-entry",
-                        busyOnly ? "Busy" : entry.Title,
+                        reducedTitle ?? entry.Title,
                         entry.StartsAtUtc,
                         entry.EndsAtUtc,
                         entry.IsAllDay,

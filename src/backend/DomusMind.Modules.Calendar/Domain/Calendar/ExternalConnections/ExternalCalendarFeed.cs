@@ -13,6 +13,7 @@ internal sealed class ExternalCalendarFeed : Entity<Guid>
     public string CalendarName { get; private set; }
     public bool IsDefault { get; private set; }
     public bool IsSelected { get; private set; }
+    public string? DefaultSharingLabel { get; private set; }
     /// <summary>
     /// Hex color supplied by the provider (e.g. "#A9BCF5").
     /// Null when the provider did not supply a color or color was not fetched yet.
@@ -81,6 +82,12 @@ internal sealed class ExternalCalendarFeed : Entity<Guid>
             WindowStartUtc = null;
             WindowEndUtc = null;
         }
+    }
+
+    public void SetDefaultSharingLabel(string? label, DateTime nowUtc)
+    {
+        DefaultSharingLabel = label;
+        UpdatedAtUtc = nowUtc;
     }
 
     public void RecordSyncWindow(DateTime windowStartUtc, DateTime windowEndUtc, DateTime nowUtc)

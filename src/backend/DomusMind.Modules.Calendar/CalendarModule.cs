@@ -40,6 +40,10 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<RemoveReminder.Command, RemoveReminderResponse>, RemoveReminder.Handler>();
         services.AddScoped<ICommandHandler<RescheduleEvent.Command, RescheduleEventResponse>, RescheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<RevokeCalendarSubscription.Command, bool>, RevokeCalendarSubscription.Handler>();
+        services.AddScoped<ICalendarSharing, CalendarSharing>();
+        services.AddScoped<IQueryHandler<GetCalendarEntrySharing.Query, CalendarEntrySharingResponse>, GetCalendarEntrySharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarFeedSharing.Command, bool>, SetCalendarFeedSharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarEntrySharing.Command, bool>, SetCalendarEntrySharing.Handler>();
         services.AddScoped<ICommandHandler<ScheduleEvent.Command, ScheduleEventResponse>, ScheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<StartOutlookAuthorization.Command, OutlookAuthorizationUrlResponse>, StartOutlookAuthorization.Handler>();
         services.AddScoped<IQueryHandler<SuggestEventParticipants.Query, SuggestEventParticipantsResponse>, SuggestEventParticipants.Handler>();

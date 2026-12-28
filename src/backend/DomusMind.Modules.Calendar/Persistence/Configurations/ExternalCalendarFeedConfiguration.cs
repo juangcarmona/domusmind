@@ -40,6 +40,10 @@ internal sealed class ExternalCalendarFeedConfiguration
             .HasColumnName("is_selected")
             .IsRequired();
 
+        builder.Property(f => f.DefaultSharingLabel)
+            .HasColumnName("default_sharing_label")
+            .HasMaxLength(120);
+
         builder.Property(f => f.WindowStartUtc)
             .HasColumnName("window_start_utc");
 
