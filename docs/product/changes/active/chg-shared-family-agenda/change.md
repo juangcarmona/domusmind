@@ -53,7 +53,7 @@ The same restriction is repeated in business rules, use cases, requirements, beh
 
 DomusMind gives the family a shared Agenda that brings together the commitments needed to coordinate family life, including relevant events from connected calendars. In general, family members see each other’s entries with their details. Some entries need a reduced-detail representation: the owner gave a work appointment shown as “Work” as an example. Household and Member scopes and the Day, Week and Month modes remain useful and consistent. Imported entries remain identifiable and read-only; a connected account does not grant another person authority to manage that connection.
 
-The accepted definition must make visibility and access explicit for each audience and surface. The shared-by-default direction does not settle how reduced detail is selected or whether every channel may disclose the same information. Decisions not yet made are listed below rather than inferred from the current implementation.
+The accepted definition must make visibility and access explicit for each audience and surface. Each member chooses a sharing-detail default for each connected calendar and may override it for an individual event. Provider-marked private events are shown as “Busy” with the time. The shared-by-default direction does not settle whether every channel may disclose the same information. Decisions not yet made are listed below rather than inferred from the current implementation.
 
 ## Rationale
 
@@ -72,14 +72,14 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 
 ## Open Questions
 
-- How is reduced detail selected for an event or calendar, who can choose it, and which fields and audiences does that choice affect?
+- Which fields and audiences do a member’s reduced-detail choices affect, beyond the shared Agenda examples?
 - What can parents and other household members see of a child's imported entries, and how is the child's access or disclosure explained?
 - For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
-- How do explicitly private provider events, selected feeds and a later change or withdrawal of sharing affect each surface?
+- How do selected feeds and a later change or withdrawal of sharing affect each surface?
 
-## Candidate for Review
+## Owner Decisions
 
-One possible approach is to let a person choose the default level of detail for each connected calendar and override it for an individual event, without changing the provider event. A fully shared event would show its usual details; a reduced-detail event could show “Work” and its time without exposing its original title or other sensitive details. How the choice is presented, which members and channels it covers, and how provider-marked private events behave are not decided by this example. This is a proposal for review, not an accepted rule or an implementation decision.
+On 28 December 2026 the owner approved choosing a sharing-detail default per connected calendar with individual-event overrides. An event shown with reduced detail may display “Work” and its time without disclosing its original title or other sensitive details. Events marked private by Outlook are represented as “Busy” and their time. These choices do not modify the provider event. The interface and the audiences beyond the shared Agenda remain to be resolved.
 
 ## Product Acceptance
 

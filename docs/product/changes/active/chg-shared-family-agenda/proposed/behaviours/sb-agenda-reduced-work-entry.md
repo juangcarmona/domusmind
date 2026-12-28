@@ -23,4 +23,4 @@ The family can see that the time is occupied without receiving the original appo
 
 ## Boundaries
 
-Who chooses reduced detail, how it is selected, other fields and the audiences affected remain open product decisions.
+The calendar owner chooses the default and any event override. Other fields and audiences beyond the shared Agenda remain open product decisions.

@@ -13,7 +13,7 @@ uses-terms:
 
 The Agenda is a shared family view. By default household members see each other's eligible imported external calendar entries with their usual details in both Household and Member scopes. Imported entries remain subject to BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY and are read-only under BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY. A person seeing an entry does not gain access to the owner's provider account or authority to manage its connection.
 
-The product needs to support a reduced-detail representation when an event should not expose its full details to an audience. For example, a work appointment can appear as “Work”. In that representation the original title, location, participants, notes and provider link MUST NOT be disclosed to the audience, including through the API. The policy for selecting reduced detail, who can select it, the other fields shown and its interaction with provider privacy are open product decisions; do not infer them from this example.
+The product needs to support a reduced-detail representation when an event should not expose its full details to an audience. For example, a work appointment can appear as “Work”. In that representation the original title, location, participants, notes and provider link MUST NOT be disclosed to the audience, including through the API. Each member chooses the default sharing detail for each of their connected calendars and may override it for an individual event, without changing the provider event. An Outlook event marked private is represented as “Busy” and its time. The other fields shown and the audiences beyond the shared Agenda remain open product decisions.
 
 The current conversational rule remains in effect pending a separate audience decision: someone asking about their own day receives their own imported entries in that conversation; a request about another member or the household shows imported entries only as busy time. A household manager asking about a child in a managers-only conversation receives that child's entries in full. This draft does not extend an Agenda view's disclosure automatically to a conversation or scheduled publication.
 
@@ -24,8 +24,8 @@ The owner clarified on 28 December 2026 that the Agenda helps the family coordin
 ## Examples
 
 - A household member opens the shared week and sees another member's eligible connected-calendar entry with its usual details.
-- An appointment requiring reduced detail is represented as “Work”; its actual title is not shown in that representation. The selection policy remains to be decided.
+- An appointment requiring reduced detail is represented as “Work”; its actual title is not shown in that representation. The calendar owner can set the calendar default and an individual-event override.
 
 ## Exceptions
 
-Household managers' access to a child's information follows BR-CHILD-INFORMATION-OPEN-TO-MANAGERS. Other disclosure and reduced-detail choices remain open in CHG-SHARED-FAMILY-AGENDA.
+Household managers' access to a child's information follows BR-CHILD-INFORMATION-OPEN-TO-MANAGERS. Other disclosure choices remain open in CHG-SHARED-FAMILY-AGENDA.

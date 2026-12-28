@@ -5,6 +5,7 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -44,13 +45,16 @@ internal static class GetExternalCalendarEntry
     {
         private readonly CalendarDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             CalendarDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<GetExternalCalendarEntryResponse> Handle(
@@ -63,7 +67,11 @@ internal static class GetExternalCalendarEntry
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
+            if (!await _household.HasMemberAsync(query.FamilyId, query.MemberId, cancellationToken))
+                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this member agenda is denied.");
+
             var memberId = MemberId.From(query.MemberId);
+            var familyId = FamilyId.From(query.FamilyId);
 
             // Load the entry, verifying it belongs to a connection owned by the requested member.
             var entry = await _dbContext
@@ -81,6 +89,7 @@ internal static class GetExternalCalendarEntry
                 .Include(c => c.Feeds)
                 .FirstOrDefaultAsync(c => c.Id == ExternalCalendarConnectionId.From(entry.ConnectionId)
                                        && c.MemberId == memberId
+                                       && c.FamilyId == familyId
                                        && c.Status != ExternalCalendarConnectionStatus.Disconnected,
                                        cancellationToken);
 

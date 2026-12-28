@@ -24,4 +24,4 @@ The family can coordinate using eligible connected calendar entries alongside ot
 
 ## Boundaries
 
-A reduced-detail representation and its selection policy are still to be decided. A separate conversation audience does not inherit web disclosure automatically.
+Each member chooses a calendar default and can override it for an event; provider-marked private events are represented as busy time. A separate conversation audience does not inherit web disclosure automatically.
