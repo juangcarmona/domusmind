@@ -158,6 +158,11 @@ export default {
   },
   homeClassification: {
     title: "Classification proposal",
+    batchCount_one: "{{count}} entity in the batch",
+    batchCount_other: "{{count}} entities in the batch",
+    expiresAt: "Expires {{date}}",
+    appliedAt: "Saved {{date}}",
+    expired: "The proposal has expired. Ask Gecko for a new batch.",
     openConnections: "Open connections",
     details: "See each entity’s room and type",
     needsReview_one: "{{count}} entity still needs review",
