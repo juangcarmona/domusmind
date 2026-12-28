@@ -46,12 +46,14 @@ The person presses "Sync now" on a connection (observed: external-calendar-api.m
 ## Alternative Flows
 
 - 1a. The person uses "Sync calendars" to sync all of their connections at once; each eligible connection is synced separately and the request returns before all finish (observed: external-calendar-api.md, Sync all connections).
-- 2a. Stored sync state is invalid or stale: DomusMind clears that calendar's local entries, performs a fresh load and stores new sync state (observed: calendar spec).
-- 2b. No calendar is selected: nothing is imported and the sync completes without error (observed: calendar spec).
+- 2a. Stored sync state is invalid or stale: DomusMind performs a fresh load and reconciles it before replacing the sync state, retaining existing entries and sharing choices during recovery.
+- 2b. A selected calendar has eligible stored entries with unknown provider privacy metadata: the sync includes a bounded recovery load and retains existing entries and sharing choices until reconciliation succeeds.
+- 2c. No calendar is selected: nothing is imported and the sync completes without error (observed: calendar spec).
 
 ## Failure Conditions
 
 - A sync of the same connection is already running: the request is rejected or deferred (observed: calendar spec).
+- A reload fails: existing entries and sharing choices remain retained under the applicable visibility policy.
 - The provider authorization can no longer be refreshed: the sync fails and the connection shows authorisation expired (observed: external-calendar-api.md; ExternalCalendarConnection.cs).
 
 ## Postconditions

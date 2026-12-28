@@ -23,7 +23,7 @@ provenance:
 
 ## Requirement
 
-Selecting an entry MUST open its structured detail in place (side panel on desktop, bottom sheet on mobile) without navigating away, showing type or source, time range and type-specific facts. An Edit action MUST be offered only for native entries (plans, tasks, routines) and, on close, the Agenda MUST refresh the window. Projected list items MUST offer only "Open in Lists"; imported entries MUST be read-only (observed: agenda.md).
+Selecting an entry MUST open its structured detail in place (side panel on desktop, bottom sheet on mobile) without navigating away, showing type or source, time range and type-specific facts permitted by the entry’s representation. A reduced-detail external entry MUST NOT disclose the restricted details described in BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. The calendar owner MAY change the local sharing choice for an imported event without editing the provider event. An Edit action MUST be offered only for native entries (plans, tasks, routines) and, on close, the Agenda MUST refresh the window. Projected list items MUST offer only "Open in Lists"; imported entries MUST be read-only (observed: agenda.md).
 
 ## Rationale
 

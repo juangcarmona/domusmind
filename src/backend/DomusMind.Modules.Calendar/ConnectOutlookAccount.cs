@@ -203,7 +203,7 @@ internal static class ConnectOutlookAccount
 
                 var feedResponses = connection.Feeds.Select(f => new ExternalCalendarFeedResponse(
                     f.ProviderCalendarId, f.CalendarName, f.IsSelected,
-                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc)).ToList();
+                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel)).ToList();
 
                 var availableResponses = availableCalendars.Select(c => new AvailableExternalCalendarResponse(
                     c.CalendarId, c.CalendarName, c.IsDefault, false)).ToList();

@@ -15,7 +15,7 @@ provenance:
 
 ## Rule
 
-An imported entry is shown only when its connection is active, its feed is selected, it falls inside the active sync horizon and the displayed date window, and it has not been deleted at the provider (observed: calendar spec, Member Agenda Projection; agenda.md).
+An imported entry is shown only when its connection is active, its feed is selected, it falls inside the displayed date window and its most recently completed recorded sync window, and it has not been deleted at the provider (observed: calendar spec, Member Agenda Projection; agenda.md). When a legacy feed has no recorded window or a configuration change has invalidated it for reload, retain existing selected entries in the displayed window under their sharing and provider-privacy rules until a successful sync records a new window. A failed or incomplete reload MUST NOT replace the last recorded window or erase entries.
 
 ## Rationale
 

@@ -27,4 +27,4 @@ The provider remains the source of truth for a person's external calendar; Domus
 
 ## Exceptions
 
-None.
+The owner can change DomusMind’s local sharing choice for an imported event. This changes neither the provider event nor the imported event’s source details.

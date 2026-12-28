@@ -9,7 +9,7 @@ bounded-context: "BC-CALENDAR"
 governed-by:
   - "BR-AGENDA-PROJECTION-READ-ONLY"
   - "BR-AGENDA-ENTRY-PRIORITY-ORDER"
-  - "BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY"
+  - "BR-CALENDAR-SHARED-EXTERNAL-ENTRIES"
   - "BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT"
   - "BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW"
   - "BR-AGENDA-DEFAULT-ENTRY-STATE"
@@ -23,7 +23,7 @@ uses-terms:
   - "TERM-ROUTINE"
   - "TERM-LIST-ITEM"
 provenance:
-  source: "docs/_legacy/00_product/surfaces/agenda.md (Scope: Household, Time Modes, Data, Item Priority Order); openspec/specs/calendar/spec.md (Household Timeline Projection); docs/_legacy/00_product/experience.md (Agenda)"
+  source: "docs/_legacy/00_product/surfaces/agenda.md (Scope: Household, Time Modes, Data, Item Priority Order); openspec/specs/calendar/spec.md (Household Timeline Projection); docs/_legacy/00_product/experience.md (Agenda); owner clarification 28 December 2026 (shared external entries)"
   confidence: "high"
   recovered-from: "documentation"
 ---
@@ -44,7 +44,7 @@ The person opens the Agenda (the default landing surface) or switches to Househo
 
 1. DomusMind shows Household scope, Day mode, today, as a board: a shared row with household plans, unassigned tasks and projected list items, then one row per person (observed: agenda.md).
 2. Each row lists entries in priority order; a collapsed row shows at most two entries and summarizes the rest as "+N", expanding in place, one row at a time (observed: agenda.md).
-3. Plans, tasks, routine occurrences and temporal list items for the window all appear; imported external entries never do (observed: calendar spec).
+3. Plans, tasks, routine occurrences, temporal list items and imported external entries for the window appear together, subject to BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 
 ## Alternative Flows
 

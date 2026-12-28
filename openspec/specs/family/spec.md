@@ -218,7 +218,7 @@ Managers may also update any member's profile details.
 
 <!-- pdac:cite id="TERM-MEMBER-PROFILE" digest="sha256:4f9eca4718b2c44620f39092dfda4752c728803b678fd3b138b1148ef16ea728" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:15b65c1c587d35c6e28a20522a70a619060adda71cdb22dc0851a3812a8e2ec4" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
 
 <!-- pdac:cite id="SB-FAMILY-MEMBER-UPDATES-OWN-PROFILE" digest="sha256:3da1acb0e59ff82769e4a1e2fb2ec20b48c1634627b17e53d44f7890b3b51e70" -->
 
@@ -488,7 +488,7 @@ The directory includes server-computed access flags. Clients must not re-derive 
 
 <!-- pdac:cite id="TERM-MEMBER-DIRECTORY" digest="sha256:f93bcde0d68fc37932221b95b153b602d3a68ac3b72c119f0d277518a3c7de0f" -->
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:15b65c1c587d35c6e28a20522a70a619060adda71cdb22dc0851a3812a8e2ec4" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
 
 #### Scenario: Directory entries are shown in the defined order
 

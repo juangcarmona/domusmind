@@ -106,6 +106,7 @@ public sealed class MicrosoftGraphCalendarClientTests
                     {
                         "id": "evt-1",
                         "subject": "Stand-up",
+                        "sensitivity": "private",
                         "start": { "dateTime": "2026-04-10T09:30:00.0000000", "timeZone": "UTC" },
                         "end":   { "dateTime": "2026-04-10T09:45:00.0000000", "timeZone": "UTC" },
                         "lastModifiedDateTime": "2026-04-09T08:00:00Z"
@@ -131,6 +132,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         }
 
         var evt = pages.SelectMany(p => p.Events).Should().ContainSingle().Which;
+        evt.Sensitivity.Should().Be("private");
         evt.StartsAtUtc.Kind.Should().Be(DateTimeKind.Utc,
             "Npgsql timestamptz requires UTC Kind; Kind=Unspecified causes Npgsql to throw");
         evt.EndsAtUtc.Should().NotBeNull();

@@ -44,7 +44,7 @@ Chats SHALL invoke the assistant only when a member message begins with an expli
 
 <!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
 <!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 <!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->
 <!-- pdac-drift ids="FR-CHAT-ASK-ASSISTANT, UC-CHAT-ASK-ASSISTANT, BR-FAMILY-ACTION-CONFIRMATION, BR-CHAT-ASSISTANT-READ-ONLY, TERM-INBOX-PROPOSAL" summary="Spec needs `@dm`, stages Inbox proposals and never changes records; in the model every message is for the agents, small reversible changes apply at once with Undo and a Plan is confirmed once (#439)" -->
 

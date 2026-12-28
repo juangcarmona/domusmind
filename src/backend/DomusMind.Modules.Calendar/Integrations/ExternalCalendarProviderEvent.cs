@@ -22,4 +22,5 @@ internal sealed record ExternalCalendarProviderEvent(
     /// Used to render event times in the household's local time context.
     /// Null when the source reported UTC or did not carry timezone metadata.
     /// </summary>
-    string? OriginalTimezone = null);
+    string? OriginalTimezone = null,
+    string? Sensitivity = null);

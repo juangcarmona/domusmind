@@ -417,7 +417,7 @@ Neither projection creates or modifies aggregates. Tasks and Routines remain own
 
 <!-- pdac:cite id="BR-TASKS-ROUTINES-PROJECTED" digest="sha256:81ea5e83e732a25b07646975f97691092b26fe58b06590a4e1c68e6310e65983" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:a3c72a044c52c99808fa103720f30e8737d55fc1f7c9b6d7cc78e56c7539359c" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
 <!-- pdac:cite id="TERM-ROUTINE-OCCURRENCE" digest="sha256:640043ecfd480c0213595ca8413e85affd266d72bcbfc2c2545cbeec77b72be9" -->
 

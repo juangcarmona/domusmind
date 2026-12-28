@@ -1,12 +1,13 @@
 ---
 id: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
 type: use-case
-title: "Choose calendars and horizon for a connection"
+title: "Choose calendars, sharing detail and horizon for a connection"
 status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
 governed-by:
+  - "BR-CALENDAR-SHARED-EXTERNAL-ENTRIES"
   - "BR-CALENDAR-SUPPORTED-SYNC-HORIZONS"
   - "BR-CALENDAR-HORIZON-CHANGE-RELOADS"
   - "BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT"
@@ -26,7 +27,7 @@ provenance:
 
 ## Goal
 
-Decide which of one's provider calendars appear in one's Agenda and how far ahead (observed: calendar spec).
+Decide which provider calendars feed the family Agenda, their default sharing detail and how far ahead to import.
 
 ## Trigger
 
@@ -39,13 +40,15 @@ The person edits a connection in their settings.
 ## Main Flow
 
 1. The person selects one or more provider calendars and a forward horizon of 30, 90, 180 or 365 days.
-2. DomusMind saves the selection and horizon (observed: calendar spec).
-3. Where the horizon changed or calendars were added, DomusMind discards their sync state so the next sync reloads them (observed: calendar spec).
+2. The calendar owner chooses the default sharing detail for each calendar.
+3. DomusMind saves the selection, sharing defaults and horizon.
+4. Where the horizon changed or calendars were added, DomusMind discards their sync state so the next sync reloads them (observed: calendar spec).
 
 ## Alternative Flows
 
 - 1a. The person deselects a calendar: its entries stop appearing and its sync state is cleared (observed: calendar spec).
-- 1b. The person turns scheduled refresh on or off for this connection, or changes this connection's interval (observed: external-calendar-api.md; decided: Q-0047).
+- 1b. The calendar owner can override the default for an individual event from the Agenda. The provider event remains unchanged.
+- 1c. The person turns scheduled refresh on or off for this connection, or changes this connection's interval (observed: external-calendar-api.md; decided: Q-0047).
 
 ## Failure Conditions
 
@@ -55,4 +58,4 @@ The person edits a connection in their settings.
 
 ## Postconditions
 
-- The connection reflects the new selection and horizon; no plan was created or changed (observed: calendar spec).
+- The connection reflects the new selection, sharing defaults and horizon; no plan or provider event was changed.

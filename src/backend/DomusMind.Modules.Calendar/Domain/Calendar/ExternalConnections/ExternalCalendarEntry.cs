@@ -24,6 +24,9 @@ internal sealed class ExternalCalendarEntry
     public string Status { get; set; } = default!;
     public string? RawPayloadHash { get; set; }
     public DateTime? ProviderModifiedAtUtc { get; set; }
+    public string? ProviderSensitivity { get; set; }
+    public string? SharingOverrideMode { get; set; }
+    public string? SharingOverrideLabel { get; set; }
     public bool IsDeleted { get; set; }
     public string? OpenInProviderUrl { get; set; }
     public DateTime LastSeenAtUtc { get; set; }
