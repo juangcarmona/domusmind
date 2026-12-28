@@ -68,6 +68,32 @@ public sealed class GetExternalCalendarEntryTests
     }
 
     [Fact]
+    public async Task RecordedSyncWindowLimitsEveryAgendaReadButMissingWindowPreservesExistingEntries()
+    {
+        var (db, familyId, memberId, entryId) = await SeedEntry();
+        var feed = await db.Set<ExternalCalendarFeed>().SingleAsync();
+        var now = DateTime.UtcNow;
+        feed.RecordSyncWindow(now.AddDays(2), now.AddDays(3), now);
+        await db.SaveChangesAsync();
+        var detail = new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), TestCalendar.Household(db));
+        var read = () => detail.Handle(new(familyId, memberId, entryId, Guid.NewGuid()), CancellationToken.None);
+        await read.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.EventNotFound);
+        var today = DateOnly.FromDateTime(now);
+        (await new CalendarExternalEntryReader(db).GetEntriesAsync([memberId], today, today.AddDays(1), CancellationToken.None)).Should().BeEmpty();
+        var agenda = new GetMemberAgenda.Handler(db, TestCalendar.Household(db),
+            new StubCalendarAuthorizationService(), TestLists.Reader(db));
+        (await agenda.Handle(new(familyId, memberId, null, null, Guid.NewGuid()), CancellationToken.None))
+            .Items.Should().NotContain(x => x.Type == "external-calendar-entry");
+
+        feed.InvalidateDeltaState(now);
+        await db.SaveChangesAsync();
+        (await read()).Title.Should().Be("Family appointment");
+        (await new CalendarExternalEntryReader(db).GetEntriesAsync([memberId], today, today.AddDays(1), CancellationToken.None)).Should().ContainSingle();
+        (await agenda.Handle(new(familyId, memberId, null, null, Guid.NewGuid()), CancellationToken.None))
+            .Items.Should().ContainSingle(x => x.Type == "external-calendar-entry");
+    }
+
+    [Fact]
     public async Task MemberOfAnotherHouseholdCannotBeReadThroughAnAccessibleHousehold()
     {
         var (db, _, memberId, entryId) = await SeedEntry();

@@ -95,7 +95,7 @@ test("calendar owner overrides one event without changing the calendar default",
 
   await page.goto(`/agenda/members/${userId}?date=${date}&mode=day`);
   await page.getByText("Private meeting title", { exact: true }).click();
-  await expect(page.getByText(/its individual choice may reset/)).toBeVisible();
+  await expect(page.getByText(/its individual choice may be lost/)).toBeVisible();
   await page.getByLabel("Family visibility").selectOption("label");
   await page.getByLabel("Label, for example Work").fill("Work");
   await page.getByRole("button", { name: "Save visibility" }).click();

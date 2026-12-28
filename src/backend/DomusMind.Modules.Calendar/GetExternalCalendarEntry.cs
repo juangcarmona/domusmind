@@ -97,7 +97,7 @@ internal static class GetExternalCalendarEntry
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Entry does not belong to the requested member.");
 
             var feed = connection.Feeds.FirstOrDefault(f => f.Id == entry.FeedId && f.IsSelected);
-            if (feed is null)
+            if (feed is null || !ExternalCalendarDisclosure.IsWithinRecordedWindow(entry, feed))
                 throw new CalendarException(CalendarErrorCode.EventNotFound, "External calendar entry not found.");
 
             var feedName = feed.CalendarName;

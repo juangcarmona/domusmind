@@ -22,7 +22,7 @@ An observed membership change always invalidates assurance; even a known person'
 
 Telegram has no complete roster endpoint and no atomic roster-check-plus-send transaction. The policy therefore combines manager attestation, numeric proofs, fresh checks and event continuity; it does not claim cryptographic completeness or eliminate a remote change between final verification and send. If evidence cannot establish the accepted bounded assurance, no household data is sent. The operator/manager must understand the remaining external-service race and inability to recall a disclosure; it is not permission to weaken failure closure.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
 
 ## What an answer may use
 
@@ -30,7 +30,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 
 | Source | Limit before anything is read into an answer |
 | --- | --- |
-| Agenda and Plans | Granted people and dates only. Personal external calendar entries are excluded today. **Not built** (#458): complete when their owner asks about their own day, busy time in every other answer, and never in the daily summary |
+| Agenda and Plans | Granted people and dates only. Imported external calendar entries are excluded from the group today. Any broader conversational or scheduled disclosure needs a separate audience decision; the shared web Agenda does not authorize it. |
 | Tasks and Areas | Only fields that everyone in the conversation may see |
 | Lists | Only lists explicitly shared. Private or unknown visibility is excluded, also in the Agenda |
 | History and recent messages (**not built**) | Only from the same conversation, and recent messages only during an active request there |
@@ -44,9 +44,10 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 - **Attribution.** An answer names the requester and its real producer. A publication names its job and producer. Coverage comes from the typed read, not from the model.
 - **Silence.** Never send roster details, record names behind a refusal, raw errors or credentials to a group. If the destination cannot be verified, send nothing and show the reason only to signed-in managers.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
+<!-- pdac-drift ids="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, FR-TELEGRAM-REPLY" summary="Group currently excludes imported entries while the model describes broader conversational behavior; audience disclosure remains undecided" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
 ## Delivery outcomes and retries

@@ -101,6 +101,8 @@ public sealed class CalendarSharingApiTests(AgentApiDatabase database) : IClassF
         var feed = ExternalCalendarFeed.Create(connectionId, "calendar", "Calendar", true, true, now);
         feed.RecordDeltaToken("old-cursor", now);
         var entryId = Guid.NewGuid();
+        var missingId = Guid.NewGuid();
+        var outsideId = Guid.NewGuid();
         using (var scope = host.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
@@ -116,6 +118,22 @@ public sealed class CalendarSharingApiTests(AgentApiDatabase database) : IClassF
                 Status = "confirmed", ProviderSensitivity = "unknownFutureValue", SharingOverrideMode = "label",
                 SharingOverrideLabel = "Work", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
             });
+            db.Set<ExternalCalendarEntry>().AddRange(new[]
+            {
+                new ExternalCalendarEntry
+                {
+                    Id = missingId, ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft",
+                    ExternalEventId = "missing-id", Title = "Retained missing event", StartsAtUtc = now,
+                    Status = "confirmed", ProviderSensitivity = "normal", SharingOverrideMode = "label",
+                    SharingOverrideLabel = "Work", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+                },
+                new ExternalCalendarEntry
+                {
+                    Id = outsideId, ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft",
+                    ExternalEventId = "outside-id", Title = "Outside the sync window", StartsAtUtc = now.AddDays(366),
+                    Status = "confirmed", ProviderSensitivity = "normal", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+                }
+            });
             await db.SaveChangesAsync();
         }
         var url = $"/api/families/{AgentApiHost.Household}/members/{owner.Id}/external-calendar-connections/{connectionId.Value}/sync";
@@ -128,6 +146,18 @@ public sealed class CalendarSharingApiTests(AgentApiDatabase database) : IClassF
         stored.ProviderSensitivity.Should().Be("normal");
         stored.SharingOverrideLabel.Should().Be("Work");
         stored.Title.Should().Be("Original title");
+        var missing = await checkScope.ServiceProvider.GetRequiredService<CalendarDbContext>()
+            .Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == missingId);
+        missing.IsDeleted.Should().BeTrue();
+        missing.Title.Should().Be("Retained missing event");
+        missing.SharingOverrideLabel.Should().Be("Work");
+        var outside = await checkScope.ServiceProvider.GetRequiredService<CalendarDbContext>()
+            .Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == outsideId);
+        outside.IsDeleted.Should().BeFalse();
+        var reader = new CalendarExternalEntryReader(checkScope.ServiceProvider.GetRequiredService<CalendarDbContext>());
+        var today = DateOnly.FromDateTime(now);
+        var visible = await reader.GetEntriesAsync([owner.Id], today.AddDays(-3), today.AddDays(370), CancellationToken.None);
+        visible.Should().ContainSingle().Which.Title.Should().Be("Work");
     }
 
     private sealed class NoopEventLog : IEventLogWriter

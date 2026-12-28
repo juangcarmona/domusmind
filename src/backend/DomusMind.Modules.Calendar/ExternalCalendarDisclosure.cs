@@ -4,6 +4,18 @@ namespace DomusMind.Modules.Calendar;
 
 internal static class ExternalCalendarDisclosure
 {
+    internal static bool IsWithinRecordedWindow(ExternalCalendarEntry entry, ExternalCalendarFeed feed)
+    {
+        // Missing window metadata can occur on legacy rows or while a reload is pending.
+        // Keep existing entries visible until a successful sync records a new window.
+        if (feed.WindowStartUtc is not { } start || feed.WindowEndUtc is not { } end)
+            return true;
+        if (entry.StartsAtUtc >= end) return false;
+        return entry.EndsAtUtc is { } entryEnd && entryEnd > entry.StartsAtUtc
+            ? entryEnd > start
+            : entry.StartsAtUtc >= start;
+    }
+
     internal static string? ReducedTitle(ExternalCalendarEntry entry, ExternalCalendarFeed feed)
     {
         var sensitivity = entry.ProviderSensitivity?.Trim().ToLowerInvariant();

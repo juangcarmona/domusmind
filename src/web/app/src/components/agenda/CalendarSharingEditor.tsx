@@ -44,7 +44,7 @@ export function CalendarSharingEditor({ initial, allowInherit = false, onSave }:
         </label>
       )}
       <p>{t("sharing.providerPrivate", "Outlook-private events and events awaiting a privacy check show only Busy and their time.")}</p>
-      {allowInherit && <p>{t("sharing.identityWarning", "If Outlook recreates or moves an event, its individual choice may reset. For sensitive events, use a reduced calendar default.")}</p>}
+      {allowInherit && <p>{t("sharing.identityWarning", "If Outlook recreates or moves an event, its individual choice may be lost and the new calendar default applies. If that default shows full details, the original details may become visible. For sensitive events, use a reduced calendar default.")}</p>}
       {error && <p role="alert">{t("sharing.saveError", "Could not save visibility. Please try again.")}</p>}
       <button type="button" className="btn btn-secondary btn-sm" disabled={saving || (mode === "label" && !label.trim())} onClick={save}>
         {saving ? t("sharing.saving", "Saving…") : t("sharing.save", "Save visibility")}

@@ -25,4 +25,4 @@ A person can share their calendar with the family at an appropriate default leve
 
 ## Boundaries
 
-An Outlook event marked private is represented as Busy with its time. Conversational and scheduled audiences follow their own rules.
+An Outlook event marked private or whose provider privacy is unknown is represented as Busy with its time. When the provider presents an event as a new identity that cannot be reliably matched, the destination calendar default applies and the prior event override may be lost; a full-detail default can expose its original details. Explain this beside the event control. Conversational and scheduled audiences follow their own rules.

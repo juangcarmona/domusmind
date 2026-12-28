@@ -40,7 +40,7 @@ The member is signed in and has access to the household.
 
 ## Alternative Flows
 
-- The answer uses something only this member can see, such as their own external calendar: it may be included, because the conversation is theirs.
+- The answer uses something only this member can see, such as an adult’s private list: it may be included, because the conversation is theirs.
 - The member wants others to see the answer: they ask in a Telegram conversation with those people. DomusMind does not forward it.
 - Something is missing or ambiguous: the agents ask.
 

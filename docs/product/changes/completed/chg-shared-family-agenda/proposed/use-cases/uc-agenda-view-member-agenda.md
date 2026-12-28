@@ -47,7 +47,7 @@ The person taps a household member in the Agenda, or follows a link to that pers
 
 1. DomusMind shows that person's tasks, the plans they take part in plus household plans without participants (decided: Q-0041), routines for them or the household they are responsible for, temporal list items, and that person's imported external entries within the window, according to BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 2. In Day mode it shows a timeline: timed plans as blocks by start and duration from the earliest relevant time (06:00 to 23:00 at least), an all-day lane above, and tasks, routines and list items in a compact non-timed section (observed: agenda.md).
-3. External entries carry a source label such as "Outlook" and are read-only (observed: calendar spec).
+3. External entries are read-only; full-detail entries carry a source label such as "Outlook" (observed: calendar spec).
 
 ## Alternative Flows
 

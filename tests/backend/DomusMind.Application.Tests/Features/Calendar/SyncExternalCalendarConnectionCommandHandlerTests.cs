@@ -106,7 +106,8 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
             CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
         });
         await db.SaveChangesAsync();
-        var provider = new StubSyncProviderClient(alwaysThrow: fail, failAfterPage: failAfterPage);
+        var provider = new StubSyncProviderClient(alwaysThrow: fail, failAfterPage: failAfterPage,
+            returnRecoveredEvent: !fail && !failAfterPage && sensitivity != "normal");
 
         var result = await BuildHandler(db, providerClient: provider).Handle(
             BuildCommand(familyId, memberId, connection.Id.Value), CancellationToken.None);
@@ -152,6 +153,54 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         entry.IsDeleted.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task CompletedRecoveryRetainsButStopsProjectingAnEntryAbsentFromTheProvider()
+    {
+        var (db, connection, familyId, memberId) = await SeedConnectionWithFeedsAsync(
+            feeds: [("cal-1", "Calendar", true, true)]);
+        var feed = connection.Feeds.Single();
+        var now = DateTime.UtcNow;
+        feed.RecordDeltaToken("old-cursor", now);
+        var entryId = Guid.NewGuid();
+        db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+        {
+            Id = entryId, ConnectionId = connection.Id.Value, FeedId = feed.Id,
+            Provider = "microsoft", ExternalEventId = "missing", Title = "Retained original",
+            Status = "confirmed", StartsAtUtc = now, SharingOverrideMode = "label", SharingOverrideLabel = "Work",
+            CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+        });
+        var beforeWindow = Guid.NewGuid();
+        var afterWindow = Guid.NewGuid();
+        db.Set<ExternalCalendarEntry>().AddRange(new[]
+        {
+            new ExternalCalendarEntry
+            {
+                Id = beforeWindow, ConnectionId = connection.Id.Value, FeedId = feed.Id,
+                Provider = "microsoft", ExternalEventId = "before", Title = "Older entry",
+                Status = "confirmed", StartsAtUtc = now.AddDays(-3), CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+            },
+            new ExternalCalendarEntry
+            {
+                Id = afterWindow, ConnectionId = connection.Id.Value, FeedId = feed.Id,
+                Provider = "microsoft", ExternalEventId = "after", Title = "Later entry",
+                Status = "confirmed", StartsAtUtc = now.AddDays(366), CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+            }
+        });
+        await db.SaveChangesAsync();
+
+        var result = await BuildHandler(db, providerClient: new StubSyncProviderClient()).Handle(
+            BuildCommand(familyId, memberId, connection.Id.Value), CancellationToken.None);
+
+        result.Status.Should().Be("success");
+        db.ChangeTracker.Clear();
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == entryId);
+        entry.IsDeleted.Should().BeTrue();
+        entry.Title.Should().Be("Retained original");
+        entry.SharingOverrideLabel.Should().Be("Work");
+        (await db.Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == beforeWindow)).IsDeleted.Should().BeFalse();
+        (await db.Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == afterWindow)).IsDeleted.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -161,6 +210,9 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
             feeds: [("cal-1", "Calendar", true, true)]);
         var feed = connection.Feeds.Single();
         var now = DateTime.UtcNow;
+        var oldWindowStart = now.AddDays(-2);
+        var oldWindowEnd = now.AddDays(10);
+        feed.RecordSyncWindow(oldWindowStart, oldWindowEnd, now);
         feed.RecordDeltaToken("old-cursor", now);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
@@ -187,8 +239,13 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         entry.Title.Should().Be("Keep this event");
         entry.SharingOverrideMode.Should().Be("label");
         entry.SharingOverrideLabel.Should().Be("Work");
-        (await db.Set<ExternalCalendarFeed>().SingleAsync(f => f.Id == feed.Id)).LastDeltaToken
-            .Should().Be(failReload ? "old-cursor" : "delta-token");
+        var storedFeed = await db.Set<ExternalCalendarFeed>().SingleAsync(f => f.Id == feed.Id);
+        storedFeed.LastDeltaToken.Should().Be(failReload ? "old-cursor" : "delta-token");
+        if (failReload)
+        {
+            storedFeed.WindowStartUtc.Should().Be(oldWindowStart);
+            storedFeed.WindowEndUtc.Should().Be(oldWindowEnd);
+        }
     }
 
     [Fact]

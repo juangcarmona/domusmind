@@ -12,7 +12,7 @@ derived-from:
 verification:
   - scenario-ref: "SB-AGENDA-REDUCED-WORK-ENTRY"
   - scenario-ref: "SB-AGENDA-OUTLOOK-PRIVATE-BUSY"
-  - scenario: "Ana's Outlook stand-up shows a subtle \"Outlook\" cue; selecting it opens read-only detail offering \"Open in Outlook\" (observed: agenda.md, External calendar entry rules)."
+  - scenario: "Ana's full-detail Outlook stand-up shows a subtle \"Outlook\" cue; selecting it opens read-only detail offering \"Open in Outlook\" (observed: agenda.md, External calendar entry rules)."
   - scenario: "An Outlook entry stored for next month does not appear in today's Day view (observed: agenda.md, entries outside the window are omitted)."
 uses-terms:
   - "TERM-EXTERNAL-CALENDAR-ENTRY"
@@ -25,7 +25,7 @@ provenance:
 
 ## Requirement
 
-Imported external entries MUST carry a subtle source cue such as "Outlook", open read-only detail that MAY offer "Open in Outlook" only when full details are permitted, never become editable plans, and be omitted when outside the displayed window even if stored (observed: agenda.md). The product MUST support a reduced-detail representation such as “Work”; each member chooses the default per calendar and may override it for an individual event. An Outlook event marked private MUST be represented as “Busy” and its time.
+Imported external entries MUST open read-only detail; full-detail entries MUST carry a subtle source cue such as "Outlook". They MAY offer "Open in Outlook" only when full details are permitted, MUST never become editable plans, and MUST be omitted when outside the displayed window even if stored (observed: agenda.md). The product MUST support a reduced-detail representation such as “Work”; each member chooses the default per calendar and may override it for an individual event. An Outlook event marked private MUST be represented as “Busy” and its time.
 
 ## Rationale
 

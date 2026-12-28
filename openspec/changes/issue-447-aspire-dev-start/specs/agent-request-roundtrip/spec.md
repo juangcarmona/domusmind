@@ -6,7 +6,7 @@
 
 The platform SHALL queue a household member's request to the agents in the core's database, let the agents host claim it through the core's API, answer it with a model reached only through the core, and return the answer to the member. The core SHALL NOT call the agents host, and the agents host SHALL NOT call a model or a database of the core directly. The outcome SHALL state which model endpoint answered and whether it was a stub or a real model.
 
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
 
@@ -55,7 +55,7 @@ An agent work item SHALL be claimed by at most one holder at a time through a le
 
 When the model endpoint cannot answer, no allowed endpoint exists, the lease is lost or the agents host does not claim the item before its deadline, the request SHALL end in a named final state within its deadline, SHALL change nothing else, and SHALL show its outcome code to the member.
 
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 
 #### Scenario: Model gateway is down
 

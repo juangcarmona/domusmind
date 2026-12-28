@@ -33,7 +33,8 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToListAsync(cancellationToken);
 
         return entries
-            .Where(e => connectionById.TryGetValue(e.ConnectionId, out var c) && c.Feeds.Any(f => f.Id == e.FeedId && f.IsSelected))
+            .Where(e => connectionById.TryGetValue(e.ConnectionId, out var c) &&
+                c.Feeds.Any(f => f.Id == e.FeedId && f.IsSelected && ExternalCalendarDisclosure.IsWithinRecordedWindow(e, f)))
             .Select(e =>
             {
                 var connection = connectionById[e.ConnectionId];

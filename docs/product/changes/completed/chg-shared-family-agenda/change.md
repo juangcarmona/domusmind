@@ -2,7 +2,7 @@
 id: CHG-SHARED-FAMILY-AGENDA
 type: product-change
 title: Clarify the shared family Agenda
-status: draft
+status: applied
 base-revision: 'af5f9e22368d4c0ad1cd1e8bd7346d4760addec9'
 unaffected:
   - id: UC-AREAS-ARCHIVE-AREA
@@ -453,13 +453,13 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: derived-from
     digest: sha256:81912e77e4934b36cf350a287e610201ff95a73d7e1f8ae8ccb3e773e748e352
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "The native list or task behavior, its household member and its projection remain unchanged when eligible imported calendar entries are added."
   - id: SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY
     cause: UC-AGENDA-INSPECT-ENTRY
     relationship: illustrates
     digest: sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df
-    cause-digest: sha256:05ef4c5dd049eac7d1327ac3fda1a4bc6c3600b327806984d9493a6fa4c19432
+    cause-digest: sha256:ac92a3c8cfc37de00f124952aba4d839dfa0b8a4b1b3f39a9ffcd7e7344724e2
     reason: "The native list or task behavior, its household member and its projection remain unchanged when eligible imported calendar entries are added."
   - id: SB-AGENDA-HOUSEHOLD-LIST-ITEMS
     cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
@@ -471,7 +471,7 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: illustrates
     digest: sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "The native list or task behavior, its household member and its projection remain unchanged when eligible imported calendar entries are added."
   - id: UC-LISTS-SCHEDULE-ITEM
     cause: ACT-HOUSEHOLD-MEMBER
@@ -1383,92 +1383,74 @@ unaffected:
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:4b321feb9a5f47fbcc724b1e6d70a152b70dc67343f5a0d518470aaeb67f19d8
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
-    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
-  - id: BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY
-    cause: TERM-EXTERNAL-CALENDAR-ENTRY
-    relationship: uses-terms
-    digest: sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: BR-WEB-SETTINGS-STAYS-CONFIGURATION
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:359161ae6d2ae57e66e5f0e4d264593cac97a51760fdf377c0018076b62037f7
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: CON-PRODUCT-CURRENT-SCOPE
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: FR-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:a765e9f46bd2d5de55ff5c2e50daa4ac2eaef58df4ce44f8868cda2c9c2b4f76
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: FR-WEB-CONFIRM-DISCONNECT
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:1cbeb290a7623298a0504c813901a94e5f7e4d678de0dd33b13e9b659f85d640
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
-    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
-  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
-    cause: TERM-EXTERNAL-CALENDAR-ENTRY
-    relationship: uses-terms
-    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: SB-CALENDAR-DISCONNECT
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:08ccad7fc87478aee53ebac67db39444dd69f4badb02aff22d6b89e14f8b8e06
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: SB-WEB-CONFIRM-DISCONNECT
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:538194d0e6a28b3756af7560f8ed6ed72894fba8c75be6989ea7d0f38cfded60
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: SB-WEB-REQUEST-DISCONNECT
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:e0850b11d01addfc8ff54d1986ecd5fba67f721608a5f0bd909c1b5ebe63a00b
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: TERM-EXTERNAL-CALENDAR-CONNECTION
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:71fd7f91ddaeb838b698bee045adaad8e95f3790cd3637633ab0fb9ff4af6671
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: TERM-SYNC-HORIZON
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:d5e8c5b396642312a552935a31f6134a752040f75fb821ceb329e545f6aac81f
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
   - id: UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
-  - id: BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY
-    cause: TERM-EXTERNAL-CALENDAR-FEED
-    relationship: uses-terms
-    digest: sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d
-    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
-    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
   - id: BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT
     cause: TERM-EXTERNAL-CALENDAR-FEED
     relationship: uses-terms
@@ -1515,7 +1497,7 @@ unaffected:
     cause: UC-AGENDA-INSPECT-ENTRY
     relationship: applies-to
     digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
-    cause-digest: sha256:05ef4c5dd049eac7d1327ac3fda1a4bc6c3600b327806984d9493a6fa4c19432
+    cause-digest: sha256:ac92a3c8cfc37de00f124952aba4d839dfa0b8a4b1b3f39a9ffcd7e7344724e2
     reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
   - id: QR-AGENDA-MOBILE-PARITY
     cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
@@ -1545,13 +1527,13 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: applies-to
     digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
   - id: FR-WEB-CONTEXTUAL-DETAIL-PATTERNS
     cause: UC-AGENDA-INSPECT-ENTRY
     relationship: derived-from
     digest: sha256:5cbddd4d738a319aba075ce6c69082423619f352188faf139f892270cbd4c425
-    cause-digest: sha256:05ef4c5dd049eac7d1327ac3fda1a4bc6c3600b327806984d9493a6fa4c19432
+    cause-digest: sha256:ac92a3c8cfc37de00f124952aba4d839dfa0b8a4b1b3f39a9ffcd7e7344724e2
     reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
   - id: FR-AGENDA-DEFAULT-ENTRY
     cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
@@ -1635,7 +1617,7 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: derived-from
     digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
   - id: UC-LISTS-SEE-ITEMS-IN-AGENDA
     cause: BR-AGENDA-ENTRY-PRIORITY-ORDER
@@ -1643,24 +1625,12 @@ unaffected:
     digest: sha256:19f437a80c20b0934963cfd836845c4f7d45d3caa9e31b73984860dfd63cc900
     cause-digest: sha256:01ee179e2c1be8bd924a388eda85bc3ef705c8cad586dd06e93d1858a2e25090
     reason: "Native list-item eligibility, placement and priority relative to scheduled entries remain unchanged."
-  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
-    cause: BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
-    relationship: illustrates
-    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
-    cause-digest: sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20
-    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
   - id: SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: illustrates
     digest: sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "The placement of native household and participant-specific plans is unchanged by sharing eligible imported entries."
-  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
-    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
-    relationship: illustrates
-    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
-    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
   - id: JRN-FAMILY-PLAN-FROM-THE-GROUP
     cause: ACT-HOUSEHOLD-MEMBER
     relationship: primary-actor
@@ -1677,7 +1647,7 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: steps[].use-case
     digest: sha256:83d578f5bb9dbc99f30b52c4470d2828e18ab92215350a50bb9781fb9e6e88fc
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "The journey still creates and shows a native Plan; its group example reveals only occupied time and the conversational policy remains provisional."
   - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
     cause: TERM-AGENDA
@@ -1685,24 +1655,12 @@ unaffected:
     digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
     cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
     reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
-  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
-    cause: TERM-AGENDA
-    relationship: uses-terms
-    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
-    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
-    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
   - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
     cause: TERM-EXTERNAL-CALENDAR-ENTRY
     relationship: uses-terms
     digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
-    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    cause-digest: sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa
     reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
-  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
-    cause: TERM-HOUSEHOLD-TIMELINE
-    relationship: uses-terms
-    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
-    cause-digest: sha256:36a5f8f4457d08ce2acd207c69aaba66f247b8fa7b1084d8330850d8af3b0331
-    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
   - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
     cause: UC-CALENDAR-CONNECT-OUTLOOK
     relationship: applies-to
@@ -1725,7 +1683,7 @@ unaffected:
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
     relationship: illustrates
     digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
-    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    cause-digest: sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b
     reason: "Opening a Member Agenda with a stale connection still triggers catch-up; the example does not decide how privacy backfill or other views trigger synchronization."
   - id: SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT
     cause: UC-CALENDAR-CONNECT-OUTLOOK
@@ -1993,6 +1951,7 @@ operations:
     - UC-CHAT-ASK-ASSISTANT
     - SB-AGENDA-EXTERNAL-SHOWN-AS-BUSY
     - SB-AGENDA-HOUSEHOLD-ALL-SOURCES
+    - SB-AGENDA-MEMBER-INCLUDES-IMPORTED
     - BR-TELEGRAM-CLOSED-AUDIENCE
     - BR-TELEGRAM-CONVERSATIONS
     - FR-CALENDAR-CONNECT-OUTLOOK
@@ -2013,6 +1972,7 @@ operations:
     - UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
     - FR-CALENDAR-SYNC-EXTERNAL-CALENDAR
     - BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
+    - BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY
     - BR-CALENDAR-HORIZON-CHANGE-RELOADS
     - SB-CALENDAR-SYNC-INVALID-STATE
     - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
@@ -2065,15 +2025,15 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 
 ## Open Questions
 
-- Which fields and audiences do a member’s reduced-detail choices affect, beyond the shared Agenda examples?
-- How is the child’s access and disclosure explained in the interface?
-- For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
-- How do selected feeds and a later change or withdrawal of sharing affect each surface?
-- How are individual-event sharing choices reconciled if the provider changes an event identifier, including moves or recurring-event changes?
+None for the shared web Agenda behaviour in this change.
+
+## Deferred Decisions
+
+Conversational and scheduled-publication audiences remain separately scoped: no Agenda visibility decision here grants a channel access or changes the current group-safe implementation. How to explain a child's access and disclosure beyond the existing first-use notice remains a separate interface decision. These unresolved decisions are not treated as approval for broader channel disclosure.
 
 ## Owner Decisions
 
-On 28 December 2026 the owner approved choosing a sharing-detail default per connected calendar with individual-event overrides. An event shown with reduced detail may display “Work” and its time without disclosing its original title or other sensitive details. Events marked private by Outlook are represented as “Busy” and their time. Previously imported events with unknown provider privacy are represented as “Busy” and their time until checked. Household managers see the same reduced detail as other household members, including for a child’s event. These choices do not modify the provider event. The interface and the audiences beyond the shared Agenda remain to be resolved.
+On 28 December 2026 the owner approved choosing a sharing-detail default per connected calendar with individual-event overrides. An event shown with reduced detail may display “Work” and its time without disclosing its original title or other sensitive details. Events marked private by Outlook are represented as “Busy” and their time. Previously imported events with unknown provider privacy are represented as “Busy” and their time until checked. Household managers see the same reduced detail as other household members, including for a child’s event. When Outlook presents an event under a new identifier and the previous event cannot be reliably identified, the destination calendar default applies. The event override may be lost; if the calendar default is full detail, the original details can become visible. The interface must explain this limitation and recommend a reduced calendar default for sensitive events. These choices do not modify the provider event. The interface and the audiences beyond the shared Agenda remain to be resolved.
 
 ## Product Acceptance
 

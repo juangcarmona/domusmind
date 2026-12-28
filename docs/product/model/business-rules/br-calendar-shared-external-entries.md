@@ -17,6 +17,10 @@ The product needs to support a reduced-detail representation when an event shoul
 
 The current conversational rule remains in effect pending a separate audience decision: someone asking about their own day receives their own imported entries in that conversation; a request about another member or the household shows imported entries only as busy time. A household manager asking about a child in a managers-only conversation must not receive details hidden by the event’s reduced representation. This draft does not extend an Agenda view's disclosure automatically to a conversation or scheduled publication.
 
+Changes to a calendar default or event override apply on the next authorized Agenda read; an event override continues to take precedence over later default changes. Deselecting a calendar stops its entries from projecting but retains its local sharing choices for a later selection. A completed bounded provider snapshot stops projecting locally retained entries absent from that snapshot while preserving their stored records and choices. Failed or incomplete reloads must not do so.
+
+If Outlook presents an event under a new identifier and DomusMind cannot reliably relate it to its previous entry, it is treated as a new event and uses the destination calendar's default sharing detail. The earlier individual override is not carried across. If that default is full detail, the original event details can become visible to the household. The product MUST explain this limitation beside the event override and recommend a reduced calendar default for sensitive events. Provider-private and unknown-privacy events still appear as Busy with their time.
+
 ## Rationale
 
 The owner clarified on 28 December 2026 that the Agenda helps the family coordinate and should generally be shared, while some work appointments may need less detail.

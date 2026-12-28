@@ -9,6 +9,7 @@ derived-from:
   - BR-CALENDAR-REFRESH-FAILURES-ISOLATED
   - BR-CALENDAR-NO-CONCURRENT-SYNC
 verification:
+  - scenario-ref: SB-CALENDAR-PRIVACY-BACKFILL
   - scenario-ref: SB-CALENDAR-REFRESH-STALE
   - scenario-ref: SB-CALENDAR-REFRESH-SKIP-FRESH
   - scenario-ref: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
@@ -27,6 +28,8 @@ provenance:
 ## Requirement
 
 The product MUST automatically refresh stale external calendar connections in the background, on each connection's own refresh interval with a 60-minute default (decided: Q-0047), and MUST also trigger a catch-up sync when a member signs in or opens their Member-scope Agenda with a stale connection. A connection MUST never sync concurrently with itself, one connection's failure MUST NOT prevent others from refreshing, and refresh MUST NOT create plans (observed: calendar spec).
+
+A selected calendar with eligible entries missing provider privacy metadata MUST be eligible for a bounded recovery load even when the ordinary connection sync is fresh; scheduled retries MUST follow its existing refresh interval and MUST NOT silently enable disabled refresh. Existing entries and sharing choices remain retained until successful reconciliation.
 
 Undecided (Q-0047): the allowed interval values and the staleness threshold that triggers catch-up are decided later.
 

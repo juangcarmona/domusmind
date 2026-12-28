@@ -163,7 +163,7 @@ internal static class GetMemberAgenda
                 {
                     if (!connectionLookup.TryGetValue(entry.ConnectionId, out var conn)) continue;
                     var feed = conn.Feeds.FirstOrDefault(f => f.Id == entry.FeedId && f.IsSelected);
-                    if (feed is null) continue;
+                    if (feed is null || !ExternalCalendarDisclosure.IsWithinRecordedWindow(entry, feed)) continue;
                     var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
                     var busyOnly = reducedTitle is not null;
                     items.Add(new MemberAgendaItem(

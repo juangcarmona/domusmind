@@ -29,4 +29,4 @@ An entry deleted at the provider is removed or marked deleted locally and stops 
 
 ## Usage
 
-Shown in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, with a source label such as "Outlook" and read-only detail. A full-detail view may offer "Open in Outlook"; a reduced-detail representation does not disclose the provider link.
+Shown in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, with read-only detail and a source label such as "Outlook" when full detail is allowed. A full-detail view may offer "Open in Outlook"; a reduced-detail representation does not disclose the provider link.

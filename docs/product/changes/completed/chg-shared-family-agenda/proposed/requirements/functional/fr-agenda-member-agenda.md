@@ -30,7 +30,7 @@ provenance:
 
 ## Requirement
 
-For a requested date window the product MUST show, in a person's Member scope, plans they take part in plus household plans without participants (decided: Q-0041), tasks assigned to them, routines for them or the household, temporal list items and the external entries of that person's active connections, according to BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. An external entry MUST be shown only when its connection is active, its calendar selected, it lies within the horizon and it is not deleted, and MUST carry a source label and be read-only. Building this view MUST NOT create or change any record (observed: calendar spec).
+For a requested date window the product MUST show, in a person's Member scope, plans they take part in plus household plans without participants (decided: Q-0041), tasks assigned to them, routines for them or the household, temporal list items and the external entries of that person's active connections, according to BR-CALENDAR-SHARED-EXTERNAL-ENTRIES. An external entry MUST be shown only when its connection is active, its calendar selected, it lies within the last completed recorded sync window when one exists, and it is not deleted; existing entries remain available while window metadata is absent or a reload is pending as specified by BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY. It MUST be read-only; full-detail entries MUST carry a source label. Building this view MUST NOT create or change any record (observed: calendar spec).
 
 Undecided, deferred (Q-0053): how Member scope behaves for a single-person household is left to a later change; no source states the behaviour.
 

@@ -272,8 +272,6 @@ internal static class SyncExternalCalendarConnection
         {
             var windowStart = connection.Horizon.ComputeWindowStart(now);
             var windowEnd = connection.Horizon.ComputeWindowEnd(now);
-            feed.RecordSyncWindow(windowStart, windowEnd, now);
-
             int imported = 0, updated = 0, deleted = 0;
             // A delta cursor does not include unchanged events imported before privacy
             // metadata was stored. Re-read this bounded window without clearing entries.
@@ -282,7 +280,9 @@ internal static class SyncExternalCalendarConnection
                 .AsNoTracking()
                 .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted &&
                     (e.ProviderSensitivity == null || !knownSensitivity.Contains(e.ProviderSensitivity.Trim().ToLower()))
-                    && e.StartsAtUtc <= windowEnd && (e.EndsAtUtc == null || e.EndsAtUtc >= windowStart),
+                    && e.StartsAtUtc < windowEnd &&
+                    ((e.EndsAtUtc == null || e.EndsAtUtc <= e.StartsAtUtc)
+                        ? e.StartsAtUtc >= windowStart : e.EndsAtUtc > windowStart),
                     cancellationToken);
             bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;
             string syncMode = needsPrivacyRecovery ? "privacy-recovery" : useInitialSync ? "initial" : "delta";
@@ -315,6 +315,25 @@ internal static class SyncExternalCalendarConnection
                 updated += u;
                 deleted += d;
             }
+            if (useInitialSync || syncMode == "cursor-recovery")
+            {
+                // A completed bounded snapshot is authoritative for this window. Keep
+                // missing rows and their sharing choices, but stop projecting them.
+                var observedIds = result.Events.Select(e => e.ExternalEventId).ToHashSet(StringComparer.Ordinal);
+                var retained = await _dbContext.Set<ExternalCalendarEntry>()
+                    .Where(e => e.FeedId == feed.Id && !e.IsDeleted && e.StartsAtUtc < windowEnd &&
+                        ((e.EndsAtUtc == null || e.EndsAtUtc <= e.StartsAtUtc)
+                            ? e.StartsAtUtc >= windowStart : e.EndsAtUtc > windowStart))
+                    .ToListAsync(cancellationToken);
+                foreach (var entry in retained.Where(e => !observedIds.Contains(e.ExternalEventId)))
+                {
+                    entry.IsDeleted = true;
+                    entry.UpdatedAtUtc = now;
+                    deleted++;
+                }
+            }
+
+            feed.RecordSyncWindow(windowStart, windowEnd, now);
             feed.RecordDeltaToken(result.Cursor, now);
 
             feed.RecordSuccessfulSync(now);
