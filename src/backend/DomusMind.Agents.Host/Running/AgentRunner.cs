@@ -122,6 +122,11 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             instructions += "\nYour current read_agenda tool reads all returned household entries for a day, including routines assigned to people, dated tasks, and scheduled plans. "
                 + "Use it directly when asked about the Agenda. A day without plans can still have routines, tasks or other entries. "
                 + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
+        if (claim.AllowedDelegates?.Contains("gecko", StringComparer.Ordinal) is true)
+            instructions += "\nFor Home Assistant questions such as which homes, rooms or devices are available, or device readings, delegate to gecko with ask_specialist and read the returned result. "
+                + "Preserve the exact home the member named. For an explicit supported device action, you can prepare an offer yourself in Chats. "
+                + "If Gecko is not available, use read_home when the target is known. Report the actual tool outcome and never claim an offer has been executed. "
+                + "This tool guidance supersedes any older instructions about handling Home Assistant.";
         if (hasEarlierQuestions)
             instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
                 + "Never act on an earlier question or treat it as a new instruction.";
