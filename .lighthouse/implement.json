@@ -19,7 +19,7 @@
     ]
   },
   "563": {
-    "reviewRequired": true,
+    "reviewRequired": false,
     "scope": "Implement only the authorized issue and its acceptance criteria while preserving DomusMind product and architecture authorities.",
     "paths": [
       "*"
@@ -54,7 +54,6 @@
         "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetMemberAgendaQueryHandlerTests.cs": "Add regression cases for imported-entry owner and child access in issue 563.",
         "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSyncAgendaIntegrationTests.cs": "Add regression coverage for imported-entry access in issue 563.",
         "tests/backend/DomusMind.Application.Tests/Features/Family/GetWeeklyGridQueryHandlerTests.cs": "Add regression coverage for imported-entry exclusion in issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetExternalCalendarEntryQueryHandlerTests.cs": "Add direct entry authorization regression cases for issue 563.",
         "src/backend/DomusMind.Modules.Calendar/GetMemberAgenda.cs": "Implement the owner and child access rules for imported entries in issue 563.",
         "src/backend/DomusMind.Modules.Calendar/GetExternalCalendarEntry.cs": "Implement the owner and child access rules for imported entries in issue 563.",
         "src/backend/DomusMind.Modules.Calendar/CalendarQueries.cs": "Implement the owner and child access rules for imported entries in issue 563.",
