@@ -66,6 +66,10 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 - For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
 - How do explicitly private provider events, selected feeds and a later change or withdrawal of sharing affect each surface?
 
+## Candidate for Review
+
+One possible approach is to let a person choose the default level of detail for each connected calendar and override it for an individual event, without changing the provider event. A fully shared event would show its usual details; a reduced-detail event could show “Work” and its time without exposing its original title or other sensitive details. How the choice is presented, which members and channels it covers, and how provider-marked private events behave are not decided by this example. This is a proposal for review, not an accepted rule or an implementation decision.
+
 ## Product Acceptance
 
 - A reviewer can tell from the product rules and concrete examples what an adult, a child and a household manager can see in the shared and individual Agenda without relying on code or a legacy specification.
