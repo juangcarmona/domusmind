@@ -19,7 +19,7 @@ Before a change is integrated, run the applicable checks below and inspect the P
 
 Install the pinned engineering tools first with `npm ci --ignore-scripts` at the repository root. `npx --no-install` uses that installation and puts the pinned OpenSpec CLI on `PATH` for authoritative citation population discovery.
 
-The backend CI build runs the DMARCH analyzers on every project (attached by `Directory.Build.props`), every test project under `tests/backend` as a matrix read from the folders (the architecture tests among them), and a step that builds the deliberately broken fixtures and passes only if each fails with the expected rule IDs, and in pull requests rejects added lines in the unmoved-module baseline and in the lists of known violations. The path filter includes `.editorconfig` and `.globalconfig`. See [architecture enforcement](architecture/08-crosscutting-concepts/architecture-enforcement.md).
+The backend CI build runs the DMARCH analyzers on every project (attached by `Directory.Build.props`), every test project under `tests/backend` as a matrix read from the folders (the architecture tests among them), and a step that builds the deliberately broken fixtures and passes only if each fails with the expected rule IDs, and in pull requests rejects added lines in the unmoved-module baseline and any change that weakens the guardrail lists. The path filter includes `.editorconfig` and `.globalconfig`. See [architecture enforcement](architecture/08-crosscutting-concepts/architecture-enforcement.md).
 
 CodeQL, dependency and secret scanning remain repository security controls. A skipped or missing expected security check does not prove the change has passed that check.
 

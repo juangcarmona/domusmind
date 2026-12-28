@@ -7,7 +7,9 @@ namespace DomusMind.Api.Tests.Guardrails;
 /// <summary>One caller of one endpoint. <see cref="Problem"/> reads the real response and says what is wrong, or null when it is right.</summary>
 internal sealed record AccessCase(string Endpoint, string Caller, Func<Task<string?>> Problem)
 {
-    public async Task<string?> RunAsync() => await Problem() is { } problem ? $"{Endpoint}: {Caller} {problem}" : null;
+    public string Subject => $"{Endpoint}: {Caller}";
+
+    public async Task<KnownViolations.Finding?> RunAsync() => await Problem() is { } problem ? new(Subject, problem) : null;
 }
 
 /// <summary>

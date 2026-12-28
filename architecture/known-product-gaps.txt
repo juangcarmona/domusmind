@@ -1,7 +1,7 @@
 # Product rules without a test, and recorded drift, that exist today (#574). Format: kind | subject | #issue | reason
 #
 # scripts/product-guardrails.mjs compares what it finds with this list. A gap that is not here fails, and so does an entry that
-# no longer applies. scripts/check-guardrail-lists-only-shrink.sh refuses new entries in a pull request, except for a rule that
+# no longer applies. scripts/check-guardrail-lists.mjs refuses new entries in a pull request, except for a rule that
 # the base branch does not have yet.
 
 uncited-rule | BR-AGENDA-ANSWER | #574 | no test cites the rule

@@ -4,12 +4,14 @@ namespace DomusMind.Api.Tests.Guardrails;
 
 /// <summary>
 /// The one list of violations that exist today (architecture/known-violations.txt). A guardrail compares what it finds with its entries:
-/// a violation that is not listed fails, and so does an entry that no longer applies. scripts/check-guardrail-lists-only-shrink.sh
+/// a violation that is not listed fails, and so does an entry that no longer applies. scripts/check-guardrail-lists.mjs
 /// refuses added lines in a pull request.
 /// </summary>
 internal static class KnownViolations
 {
     internal sealed record Entry(string Rule, string Subject, string Issue, string Reason);
+
+    internal sealed record Finding(string Subject, string Detail);
 
     public static string FilePath => Path.Combine(RepositoryRoot.Path, "architecture", "known-violations.txt");
 
@@ -26,13 +28,17 @@ internal static class KnownViolations
         return new Entry(parts[0], parts[1], parts[2], parts[3]);
     }
 
-    public static void Verify(string rule, IEnumerable<string> found)
-    {
-        var actual = found.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        Record(rule, actual);
-        var (added, resolved) = Compare(rule, actual, Read());
+    public static void Verify(string rule, IEnumerable<string> found) => Verify(rule, found.Select(subject => new Finding(subject, "")));
 
-        added.Should().BeEmpty($"{rule}: these violations are new. Fix them; the list of known violations does not grow");
+    /// <summary>The detail, such as the status of a response, helps a reader and is not part of the identity: a partial fix is not a new violation.</summary>
+    public static void Verify(string rule, IEnumerable<Finding> found)
+    {
+        var findings = found.DistinctBy(finding => finding.Subject).OrderBy(finding => finding.Subject, StringComparer.Ordinal).ToArray();
+        Record(rule, findings);
+        var (added, resolved) = Compare(rule, [.. findings.Select(finding => finding.Subject)], Read());
+
+        findings.Where(finding => added.Contains(finding.Subject)).Select(finding => $"{finding.Subject} {finding.Detail}".TrimEnd())
+            .Should().BeEmpty($"{rule}: these violations are new. Fix them; the list of known violations does not grow");
         resolved.Should().BeEmpty($"{rule}: these entries no longer apply. Remove them from architecture/known-violations.txt");
     }
 
@@ -43,10 +49,10 @@ internal static class KnownViolations
     }
 
     /// <summary>Writes what a rule found when GUARDRAILS_REPORT names a folder, so that a person can read the current state.</summary>
-    private static void Record(string rule, string[] actual)
+    internal static void Record(string rule, Finding[] findings)
     {
         if (Environment.GetEnvironmentVariable("GUARDRAILS_REPORT") is { Length: > 0 } folder)
-            File.WriteAllLines(Path.Combine(folder, rule + ".txt"), actual);
+            File.WriteAllLines(Path.Combine(folder, rule + ".txt"), findings.Select(finding => $"{finding.Subject}\t{finding.Detail}"));
     }
 }
 
@@ -76,7 +82,7 @@ public sealed class KnownViolationsTests
     [Fact]
     public void Every_entry_belongs_to_a_rule_that_runs()
     {
-        string[] rules = [.. CompositionGuardrails.Rules, ApiContractGuardrail.Rule, .. AccessGuardrails.Rules];
+        string[] rules = [.. CompositionGuardrails.Rules, ApiContractGuardrail.Rule, ApiContractGuardrail.HiddenRule, .. AccessGuardrails.Rules];
         KnownViolations.Read().Select(entry => entry.Rule).Distinct().Should().BeSubsetOf(rules);
     }
 }

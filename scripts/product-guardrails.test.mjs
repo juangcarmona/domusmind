@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compare, currentRules, driftSubjects, parseGaps, uncitedRules } from './product-guardrails.mjs';
+import { compare, currentRules, driftSubjects, holdsTest, parseGaps, testFileOf, uncitedRules } from './product-guardrails.mjs';
 
 test('a rule without a current test citation is a gap', () => {
   const citations = [{ id: 'BR-A', status: 'current' }, { id: 'BR-B', status: 'stale' }];
@@ -26,4 +26,13 @@ test('an entry needs an issue and a reason', () => {
   assert.throws(() => parseGaps('uncited-rule | BR-A | later | reason'));
   assert.throws(() => parseGaps('uncited-rule | BR-A | #1 |'));
   assert.deepEqual(parseGaps('# note\nuncited-rule | BR-A | #1 | reason'), ['uncited-rule | BR-A']);
+});
+
+test('a citation stands next to a test that runs', () => {
+  assert.equal(testFileOf('a/XTests.citations.yml', (file) => file === 'a/XTests.cs'), 'a/XTests.cs');
+  assert.equal(testFileOf('a/XTests.cs.citations.yml', () => false), undefined);
+  assert.equal(holdsTest('// gone'), false);
+  assert.equal(holdsTest('    [Fact(Skip = "flaky")]'), false);
+  assert.equal(holdsTest('    [Theory]'), true);
+  assert.equal(holdsTest("test('x', async () => {"), true);
 });

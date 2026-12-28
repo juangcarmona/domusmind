@@ -9,8 +9,9 @@
 # by-rule     the cited rule decides
 # unreviewed  nobody has decided yet; a pull request cannot add one
 #
-# member, owner, manager and by-rule cite an artifact of the product model. owner, manager and by-rule also need
-# a caller who is refused in tests/backend/DomusMind.Api.Tests/Guardrails/AccessCases.cs.
+# A new public endpoint cites an accepted ADR and never names a household. member, owner, manager and by-rule cite a business rule. owner, manager
+# and by-rule also need a caller who is refused in tests/backend/DomusMind.Api.Tests/Guardrails/AccessCases.cs.
+# scripts/check-guardrail-lists.mjs refuses to widen an audience unless the rule it cites changes too.
 
 GET / | public | #574, open today; review pending
 GET /.well-known/oauth-protected-resource/mcp | public | #574, open today; review pending

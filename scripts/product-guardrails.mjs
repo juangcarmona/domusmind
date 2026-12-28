@@ -5,7 +5,7 @@
 // What exists today is listed in architecture/known-product-gaps.txt. A new gap fails, and so does an entry that no longer applies.
 // A citation shows that a test claims to cover the rule. It cannot show that the test is a good one.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,6 +25,17 @@ export function parseGaps(text) {
 export function uncitedRules(rules, citations) {
   const cited = new Set(citations.filter((citation) => citation.status === 'current').map((citation) => citation.id));
   return rules.filter((rule) => !cited.has(rule)).map((rule) => `uncited-rule | ${rule}`);
+}
+
+/** The file a citation speaks for: a sidecar 'x.cs.citations.yml' or 'x.citations.yml' stands next to its test. */
+export function testFileOf(source, exists) {
+  if (!source.endsWith('.citations.yml')) return source;
+  const stem = source.slice(0, -'.citations.yml'.length);
+  return [stem, `${stem}.cs`, `${stem}.ts`, `${stem}.e2e.ts`].find(exists);
+}
+
+export function holdsTest(text) {
+  return /^\s*\[(?:\w*Fact|\w*Theory)\b(?![^\]]*\bSkip\b)/m.test(text) || /^\s*(?:test|it)(?:\.only)?\(/m.test(text);
 }
 
 export function driftSubjects(drift) {
@@ -55,6 +66,11 @@ function main() {
   const rules = currentRules(readdirSync(folder).filter((name) => name.endsWith('.md')).map((name) => readFileSync(join(folder, name), 'utf8')));
   if (rules.length < 100) throw new Error(`Only ${rules.length} business rules were found; the scan is broken.`);
   const citations = TEST_ROOTS.flatMap((root) => prodshape('citations', 'verify', root).citations);
+  const empty = [...new Set(citations.map(({ source }) => source))].filter((source) => {
+    const file = testFileOf(source, existsSync);
+    return !file || !holdsTest(readFileSync(file, 'utf8'));
+  });
+  if (empty.length > 0) throw new Error(`These citations stand next to no running test:\n${empty.join('\n')}`);
   if (citations.length < 50) throw new Error(`Only ${citations.length} test citations were found; the scan is broken.`);
 
   const found = [...uncitedRules(rules, citations), ...driftSubjects(prodshape('drift').drift)];

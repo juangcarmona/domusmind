@@ -1,5 +1,7 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using FluentAssertions;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
@@ -12,13 +14,14 @@ namespace DomusMind.Api.Tests.Guardrails;
 /// seen in review. Run the test with GUARDRAILS_UPDATE_CONTRACT=1 to write an intended change.
 /// </summary>
 [Collection(ComposedAppCollection.Name)]
-public sealed class ApiContractGuardrail(ComposedApp app)
+public sealed partial class ApiContractGuardrail(ComposedApp app)
 {
     internal const string Rule = "undeclared-response";
+    internal const string HiddenRule = "hidden-from-contract";
 
     private static string ContractPath => Path.Combine(RepositoryRoot.Path, "architecture", "api-contract.txt");
 
-    private OpenApiDocument Document()
+    internal static OpenApiDocument Document(ComposedApp app)
     {
         using var scope = app.Services.CreateScope();
         return scope.ServiceProvider.GetRequiredService<ISwaggerProvider>().GetSwagger("v1");
@@ -27,7 +30,7 @@ public sealed class ApiContractGuardrail(ComposedApp app)
     [Fact]
     public void The_contract_matches_the_versioned_reference()
     {
-        var contract = Describe(Document());
+        var contract = Describe(Document(app));
         contract.Split('\n').Length.Should().BeGreaterThan(500, "an empty document would prove nothing");
         if (Environment.GetEnvironmentVariable("GUARDRAILS_UPDATE_CONTRACT") == "1") File.WriteAllText(ContractPath, contract);
 
@@ -41,14 +44,33 @@ public sealed class ApiContractGuardrail(ComposedApp app)
 
     [Fact]
     public void Every_operation_declares_its_responses() =>
-        KnownViolations.Verify(Rule, WithoutDeclaredResponses(Document()));
+        KnownViolations.Verify(Rule, WithoutDeclaredResponses(Document(app)));
 
-    /// <summary>An operation that declares nothing appears as a single 200 without content, which tells a client nothing.</summary>
+    /// <summary>An endpoint left out of the document would escape both checks above.</summary>
+    [Fact]
+    public void Every_api_endpoint_is_in_the_contract()
+    {
+        var document = Document(app);
+
+        KnownViolations.Verify(HiddenRule, app.Endpoints.Where(endpoint => EndpointName.Of(endpoint).Contains(" /api/", StringComparison.Ordinal) && OperationOf(document, endpoint) is null).Select(EndpointName.Of));
+    }
+
+    internal static OpenApiOperation? OperationOf(OpenApiDocument document, RouteEndpoint endpoint)
+    {
+        var parts = EndpointName.Of(endpoint).Split(' ', 2);
+        var path = Constraint().Replace(parts[1], "}");
+        return document.Paths.FirstOrDefault(item => string.Equals(item.Key, path, StringComparison.OrdinalIgnoreCase)).Value?.Operations
+            .FirstOrDefault(item => string.Equals(item.Key.ToString(), parts[0], StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
+    [GeneratedRegex(@":[^}/]+\}")]
+    private static partial Regex Constraint();
+
+    /// <summary>An operation says what it answers when it succeeds: a typed result, or a status that has none.</summary>
     internal static IEnumerable<string> WithoutDeclaredResponses(OpenApiDocument document) =>
         from path in document.Paths
         from operation in path.Value.Operations
-        where operation.Value.Responses.Count == 0
-              || operation.Value.Responses.Count == 1 && operation.Value.Responses.TryGetValue("200", out var only) && only.Content.Count == 0
+        where !operation.Value.Responses.Any(response => response.Key.StartsWith('2') && (response.Key != "200" || response.Value.Content.Count > 0))
         select $"{operation.Key.ToString().ToUpperInvariant()} {path.Key}";
 
     internal static string Describe(OpenApiDocument document)
@@ -70,11 +92,15 @@ public sealed class ApiContractGuardrail(ComposedApp app)
         {
             if (schema.Enum.Count > 0) text.Append($"{name}: {TypeOf(schema)}\n");
             foreach (var (field, type) in schema.Properties.OrderBy(pair => pair.Key, StringComparer.Ordinal))
-                text.Append($"{name}.{field}{(type.Nullable ? "?" : "")}: {TypeOf(type)}\n");
+                text.Append($"{name}.{field}{(type.Nullable ? "?" : "")}: {TypeOf(type)}{(schema.Required.Contains(field) ? " required" : "")}{Limits(type)}\n");
         }
 
         return text.ToString();
     }
+
+    private static string Limits(OpenApiSchema schema) => string.Concat(
+        schema.MinLength is { } shortest ? $" min length {shortest}" : "", schema.MaxLength is { } longest ? $" max length {longest}" : "",
+        schema.Minimum is { } least ? $" min {least}" : "", schema.Maximum is { } most ? $" max {most}" : "", schema.Pattern is { } pattern ? $" matches {pattern}" : "");
 
     private static string? ValueOf(IOpenApiAny value) => value switch
     {

@@ -1,8 +1,11 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -12,19 +15,21 @@ namespace DomusMind.Api.Tests.Guardrails;
 
 /// <summary>Architecture rules checked on the composed application (ADR-0022, ADR-0023, ADR-0024, ADR-0026; #574).</summary>
 [Collection(ComposedAppCollection.Name)]
-public sealed class CompositionGuardrails(ComposedApp app)
+public sealed partial class CompositionGuardrails(ComposedApp app)
 {
-    internal static readonly string[] Rules = ["handler-registration", "module-schema", "api-controller", "one-use-case-per-handler", "agent-route-tool", "unmoved-source"];
+    internal static readonly string[] Rules = ["handler-registration", "module-schema", "controller-action", "one-use-case-per-handler", "agent-route-tool", "unmoved-source"];
 
     private static readonly Type[] HandlerInterfaces = [typeof(ICommandHandler<,>), typeof(IQueryHandler<,>)];
 
-    /// <summary>Every DomusMind assembly the API ships with, found on disk so that an assembly nothing has loaded yet is not missed.</summary>
+    /// <summary>Every assembly of the API, found on disk so that one nothing has loaded yet is not missed.</summary>
     private static Assembly[] ProductAssemblies() =>
         [.. Directory.GetFiles(AppContext.BaseDirectory, "DomusMind.*.dll")
-            .Select(Path.GetFileNameWithoutExtension)
-            .Where(name => name is "DomusMind.Application" or "DomusMind.Infrastructure" or "DomusMind.Api" || name!.StartsWith("DomusMind.Modules.", StringComparison.Ordinal))
-            .Where(name => !name!.EndsWith(".Tests", StringComparison.Ordinal))
-            .Select(name => Assembly.Load(name!))];
+            .Select(file => Path.GetFileNameWithoutExtension(file)!)
+            .Where(name => !name.EndsWith(".Tests", StringComparison.Ordinal) && !OtherPrograms.Contains(name))
+            .Select(Assembly.Load)];
+
+    /// <summary>Programs of their own that the tests also reference; their parts are not composed by the API.</summary>
+    private static readonly string[] OtherPrograms = ["DomusMind.Agents.Host", "DomusMind.Dev.ModelStub", "DomusMind.Node", "DomusMind.AppHost"];
 
     private static IEnumerable<Type> Concrete(IEnumerable<Assembly> assemblies) =>
         assemblies.SelectMany(assembly => assembly.GetTypes()).Where(type => type is { IsAbstract: false, IsInterface: false });
@@ -84,17 +89,17 @@ public sealed class CompositionGuardrails(ComposedApp app)
         model.GetEntityTypes()
             .SelectMany(entity => new[] { (Name: entity.GetTableName(), Schema: entity.GetSchema()), (Name: entity.GetViewName(), Schema: entity.GetViewSchema()) })
             .Where(table => table.Name is not null && table.Schema != ownSchema && !(ownSchema is null && table.Schema == "public"))
-            .Select(table => $"{context} maps {table.Schema ?? "the default schema"}.{table.Name}");
+            .Select(table => $"{context} maps {table.Schema ?? "the default schema"}.{table.Name}")
+            .Concat(model.GetEntityTypes().Where(entity => entity.GetSqlQuery() is not null).Select(entity => $"{context} reads {entity.ShortName()} with its own SQL"));
 
-    /// <summary>ADR-0026: a new endpoint is a use-case file in its module. The controllers that remain are listed one by one.</summary>
+    /// <summary>ADR-0026: a new endpoint is a use-case file in its module. MVC itself says which controller actions exist.</summary>
     [Fact]
-    public void No_controller_is_added()
+    public void No_controller_action_is_added()
     {
-        KnownViolations.Verify("api-controller", Concrete(ProductAssemblies()).Where(IsController).Select(type => type.FullName!));
-    }
+        var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items.OfType<ControllerActionDescriptor>().ToArray();
 
-    internal static bool IsController(Type type) =>
-        type.IsAssignableTo(typeof(ControllerBase)) || type.IsDefined(typeof(ApiControllerAttribute)) || type.IsDefined(typeof(ControllerAttribute));
+        KnownViolations.Verify("controller-action", actions.Select(action => $"{action.ControllerName}.{action.MethodInfo.Name}"));
+    }
 
     [Fact]
     public void A_handler_serves_one_use_case()
@@ -118,20 +123,49 @@ public sealed class CompositionGuardrails(ComposedApp app)
         KnownViolations.Verify("agent-route-tool", routes.Where(DeclaresNoTool).Select(EndpointName.Of));
     }
 
+    /// <summary>By its path or by its policy, so that another path does not hide a route the agents host calls.</summary>
     internal static bool IsAgentRoute(RouteEndpoint endpoint) =>
-        ("/" + endpoint.RoutePattern.RawText!.TrimStart('/')).StartsWith("/api/agent/", StringComparison.OrdinalIgnoreCase);
+        endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Any(data => AccessGuardrails.AgentPolicies.Contains(data.Policy))
+        || ("/" + endpoint.RoutePattern.RawText!.TrimStart('/')).StartsWith("/api/agent/", StringComparison.OrdinalIgnoreCase);
 
     internal static bool DeclaresNoTool(RouteEndpoint endpoint) =>
         endpoint.Metadata.GetMetadata<AgentToolRequirement>() is null
         && string.IsNullOrWhiteSpace(endpoint.Metadata.GetMetadata<AgentToolExemption>()?.Reason);
 
-    /// <summary>ADR-0023: Auth and Telegram still live in DomusMind.Application. Until they move, no file is added there.</summary>
+    /// <summary>ADR-0023: what is left in DomusMind.Application moves to a module. Only its abstractions, which every module uses, may grow.</summary>
     [Fact]
-    public void No_source_is_added_to_a_module_that_has_not_moved()
+    public void No_source_is_added_to_the_application_layer()
     {
-        var features = Path.Combine(RepositoryRoot.Path, "src", "backend", "DomusMind.Application", "Features");
-        var files = Directory.Exists(features) ? Directory.GetFiles(features, "*.cs", SearchOption.AllDirectories) : [];
+        var project = Path.Combine(RepositoryRoot.Path, "src", "backend", "DomusMind.Application");
+        var files = Directory.GetFiles(project, "*.cs", SearchOption.AllDirectories).Select(file => Path.GetRelativePath(project, file).Replace('\\', '/'));
 
-        KnownViolations.Verify("unmoved-source", files.Select(file => Path.GetRelativePath(features, file).Replace('\\', '/')));
+        KnownViolations.Verify("unmoved-source", files.Where(file => file.Split('/')[0] is not ("Abstractions" or "obj" or "bin")));
     }
+
+    /// <summary>A guardrail that does not run protects nothing.</summary>
+    [Fact]
+    public void No_guardrail_is_skipped()
+    {
+        var facts = typeof(CompositionGuardrails).Assembly.GetTypes().Where(type => type.Namespace == typeof(CompositionGuardrails).Namespace)
+            .SelectMany(type => type.GetMethods()).SelectMany(method => method.GetCustomAttributes<FactAttribute>(), (method, fact) => (method, fact)).ToArray();
+
+        facts.Length.Should().BeGreaterThan(30);
+        facts.Where(item => item.fact.Skip is not null).Select(item => item.method.Name).Should().BeEmpty();
+    }
+
+    /// <summary>A middleware branch answers requests that no endpoint, policy or access declaration describes.</summary>
+    [Fact]
+    public void Requests_are_answered_only_by_endpoints()
+    {
+        var sources = Directory.GetFiles(Path.Combine(RepositoryRoot.Path, "src", "backend"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(file => !OtherPrograms.Any(program => file.Contains($"{Path.DirectorySeparatorChar}{program}{Path.DirectorySeparatorChar}", StringComparison.Ordinal)));
+
+        sources.Where(file => BranchesThePipeline(File.ReadAllText(file))).Select(Path.GetFileName).Should().BeEmpty("map an endpoint instead of a middleware branch");
+    }
+
+    internal static bool BranchesThePipeline(string source) => Branch().IsMatch(source);
+
+    [GeneratedRegex(@"\.(?:Map|MapWhen|UseWhen)\s*\(\s*(?:""/|new PathString|\w+\s*=>)|\.Run\s*\(\s*(?:async\s+)?\(?\w+\)?\s*=>")]
+    private static partial Regex Branch();
 }

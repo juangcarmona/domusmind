@@ -19,6 +19,7 @@ public sealed class ComposedApp : IAsyncLifetime
 
     private readonly List<string> _databases = [];
     private WebApplicationFactory<ProductionOriginBoundary>? _host;
+    private readonly DirectoryInfo _keys = Directory.CreateTempSubdirectory("guardrails-keys-");
     private string _admin = "";
 
     internal ServiceDescriptor[] Registrations { get; private set; } = [];
@@ -27,8 +28,7 @@ public sealed class ComposedApp : IAsyncLifetime
 
     internal HttpClient CreateClient() => _host!.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-    internal IReadOnlyList<RouteEndpoint> Endpoints =>
-        [.. Services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()];
+    internal IReadOnlyList<RouteEndpoint> Endpoints => EndpointsOf(Services);
 
     public async Task InitializeAsync()
     {
@@ -50,9 +50,34 @@ public sealed class ComposedApp : IAsyncLifetime
         _ = Services;
     }
 
+    /// <summary>The endpoints of the same program with the settings of the released installation: Production behind an OIDC provider.</summary>
+    internal async Task<IReadOnlyList<RouteEndpoint>> ProductionEndpointsAsync()
+    {
+        var core = await CreateDatabaseAsync("core");
+        var ledger = await CreateDatabaseAsync("ledger");
+        await using var host = new WebApplicationFactory<ProductionOriginBoundary>().WithWebHostBuilder(builder =>
+        {
+            builder.UseEnvironment("Production");
+            foreach (var (key, value) in new Dictionary<string, string>
+            {
+                ["ConnectionStrings:domusmind"] = core, ["ConnectionStrings:removals"] = ledger,
+                ["Authentication:Mode"] = "oidc-bff", ["Bff:Authority"] = "https://identity.example.test", ["Bff:ClientId"] = "domusmind",
+                ["Bff:ClientSecret"] = "synthetic-secret", ["Bff:Origin"] = "https://app.example.test",
+                ["ReverseProxy:KnownProxies"] = "127.0.0.1", ["ReverseProxy:AllowedHosts"] = "app.example.test",
+                ["Jwt:SigningKey"] = "production-like-signing-key-for-the-guardrails-0001", ["BootstrapAdmin:Enabled"] = "false",
+                ["DataProtection:KeysPath"] = _keys.FullName,
+            }) builder.UseSetting(key, value);
+        });
+        return EndpointsOf(host.Services);
+    }
+
+    private static IReadOnlyList<RouteEndpoint> EndpointsOf(IServiceProvider services) =>
+        [.. services.GetServices<EndpointDataSource>().SelectMany(source => source.Endpoints).OfType<RouteEndpoint>()];
+
     public async Task DisposeAsync()
     {
         if (_host is not null) await _host.DisposeAsync();
+        _keys.Delete(recursive: true);
         NpgsqlConnection.ClearAllPools();
         foreach (var database in _databases) await ExecuteAsync($"DROP DATABASE IF EXISTS \"{database}\" WITH (FORCE)");
     }

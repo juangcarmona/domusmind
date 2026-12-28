@@ -4,6 +4,7 @@
 # this script adds the "only shrinks" half, which needs history.
 # Usage: scripts/check-module-baseline-only-shrinks.sh [base-ref]   (default: origin/main)
 set -euo pipefail
+export LC_ALL=C # sort and comm must agree on the order
 
 base="${1:-origin/main}"
 file="architecture/modules-not-yet-moved.txt"

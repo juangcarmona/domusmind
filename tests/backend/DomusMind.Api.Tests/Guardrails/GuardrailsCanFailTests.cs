@@ -4,7 +4,6 @@ using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.EntityFrameworkCore;
@@ -70,17 +69,27 @@ public sealed class GuardrailsCanFailTests
         CompositionGuardrails.ForeignTables("FamilyDbContext", "family", context.Model).Should().BeEmpty();
     }
 
-    private sealed class InheritingController : ControllerBase;
+    [Theory]
+    [InlineData("app.Map(\"/api/debug\", branch => branch.Run(Answer));", true)]
+    [InlineData("app.MapWhen(context => true, Branch);", true)]
+    [InlineData("app.Run(async context => await context.Response.WriteAsync(secret));", true)]
+    [InlineData("app.Run();", false)]
+    [InlineData("routes.MapGet(\"/api/x\", () => 1);", false)]
+    public void A_middleware_branch_is_recognised(string source, bool branch) =>
+        CompositionGuardrails.BranchesThePipeline(source).Should().Be(branch);
 
-    [ApiController]
-    private sealed class MarkedController;
+    private sealed class QueryingContext(DbContextOptions options) : DbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+            modelBuilder.Entity<Row>().HasNoKey().ToSqlQuery("SELECT 1 AS \"Id\" FROM family.family_members");
+    }
 
     [Fact]
-    public void A_controller_is_recognised_by_its_base_type_or_its_attribute()
+    public void A_mapped_SQL_query_is_reported()
     {
-        CompositionGuardrails.IsController(typeof(InheritingController)).Should().BeTrue();
-        CompositionGuardrails.IsController(typeof(MarkedController)).Should().BeTrue();
-        CompositionGuardrails.IsController(typeof(QuestionHandler)).Should().BeFalse();
+        using var context = new QueryingContext(new DbContextOptionsBuilder().UseNpgsql("Host=unused").Options);
+
+        CompositionGuardrails.ForeignTables("InboxDbContext", "inbox", context.Model).Should().Contain("InboxDbContext reads Row with its own SQL");
     }
 
     [Fact]
@@ -98,6 +107,7 @@ public sealed class GuardrailsCanFailTests
     {
         CompositionGuardrails.IsAgentRoute(Endpoint("api/agent/shopping/read")).Should().BeTrue("a controller writes its route without the first slash");
         CompositionGuardrails.IsAgentRoute(Endpoint("/api/agent-requests")).Should().BeFalse();
+        CompositionGuardrails.IsAgentRoute(Endpoint("/api/elsewhere", new AuthorizeAttribute("AgentHostWork"))).Should().BeTrue();
         CompositionGuardrails.DeclaresNoTool(Endpoint("/api/agent/x")).Should().BeTrue();
         CompositionGuardrails.DeclaresNoTool(Endpoint("/api/agent/x", new AgentToolExemption(" "))).Should().BeTrue();
         CompositionGuardrails.DeclaresNoTool(Endpoint("/api/agent/x", new AgentToolRequirement("read_x"))).Should().BeFalse();

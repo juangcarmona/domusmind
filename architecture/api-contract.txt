@@ -2394,7 +2394,7 @@ SearchResult.passages?: SearchPassage[]
 SearchResult.readsOpen: boolean
 SetDocumentAssetRequest.assetId?: string(uuid)
 SetDocumentAssetRequest.expectedVersion: integer(int64)
-SetDocumentIndexRequest.enabled: boolean
+SetDocumentIndexRequest.enabled: boolean required
 SetDocumentReadersRequest.expectedVersion: integer(int64)
 SetDocumentReadersRequest.memberIds?: string(uuid)[]
 SetDocumentReadersRequest.shareWithWholeFamily: boolean
@@ -2503,7 +2503,7 @@ TelegramChallengeModel.expiresAtUtc: string(date-time)
 TelegramChallengeModel.id: string(uuid)
 TelegramChallengeModel.observedTelegramUserId?: string
 TelegramDocumentAnswerConsentRequest.disclosureRevision?: integer(int32)
-TelegramDocumentAnswerConsentRequest.enabled: boolean
+TelegramDocumentAnswerConsentRequest.enabled: boolean required
 TelegramDocumentAnswerConsentRequest.expectedRevision: integer(int64)
 TelegramDocumentAnswerConsentRequest.pairingGeneration: integer(int64)
 TelegramDocumentAnswerConsentRequest.pairingId: string(uuid)
@@ -2626,7 +2626,7 @@ TelegramShoppingActionSettings.disclosureRevision?: integer(int32)
 TelegramShoppingActionSettings.enabled: boolean
 TelegramShoppingActionSettings.revision: integer(int64)
 TelegramShoppingConsentRequest.disclosureRevision?: integer(int32)
-TelegramShoppingConsentRequest.enabled: boolean
+TelegramShoppingConsentRequest.enabled: boolean required
 TelegramShoppingConsentRequest.expectedRevision: integer(int64)
 TelegramShoppingConsentRequest.familyActions: boolean
 TelegramShoppingConsentRequest.pairingGeneration: integer(int64)

@@ -1,0 +1,47 @@
+# Every refusal that AccessCases tests with a real request (#574). Format: VERB /route: caller
+# scripts/check-guardrail-lists.mjs refuses to remove one while its endpoint exists.
+
+DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan
+DELETE /api/events/{id:guid}/participants/{memberId:guid}: another household
+DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
+DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: another household
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: an adult who is no manager, on a child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: another adult
+GET /api/families/{familyId:guid}/weekly-grid: a child
+GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a child's account
+GET /api/families/{familyId:guid}/weekly-grid: another adult
+POST /api/events/{id:guid}/cancel: a child, on a parent's Plan
+POST /api/events/{id:guid}/cancel: another household
+POST /api/events/{id:guid}/participants: a child, on a parent's Plan
+POST /api/events/{id:guid}/participants: a participant from another household
+POST /api/events/{id:guid}/participants: another household
+POST /api/events/{id:guid}/reminders: a child, on a parent's Plan
+POST /api/events/{id:guid}/reminders: another household
+POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan
+POST /api/events/{id:guid}/reschedule: another household
+POST /api/events: a child, for a parent
+POST /api/events: a participant from another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another adult
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household

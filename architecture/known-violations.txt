@@ -2,179 +2,164 @@
 #
 # The guardrails in tests/backend/DomusMind.Api.Tests/Guardrails compare what they find with this list. A violation that is
 # not here fails, and so does an entry that no longer applies: remove it in the change that fixes it.
-# scripts/check-guardrail-lists-only-shrink.sh refuses new entries in a pull request.
+# scripts/check-guardrail-lists.mjs refuses new entries in a pull request.
 
-anonymous-refusal | GET /api/access/csrf is answered 500 | #574 | the test host does not register the sign-in scheme this route names
-anonymous-refusal | POST /api/access/accept is answered 500 | #574 | the test host does not register the sign-in scheme this route names
+anonymous-refusal | GET /api/access/csrf | #574 | the test host does not register the sign-in scheme this route names
+anonymous-refusal | POST /api/access/accept | #574 | the test host does not register the sign-in scheme this route names
 
-access-refusal | DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child is answered 204 | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account is answered 204 | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult is answered 204 | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household is answered 204 | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child is answered 500, which proves nothing | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account is answered 500, which proves nothing | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult is answered 500, which proves nothing | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child sees the entry | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: an adult who is no manager, on a child's account sees the entry | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: another adult sees the entry | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: a child sees the entry | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a child's account sees the entry | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: another adult sees the entry | #563 | the owner of the entry is not checked
-access-refusal | POST /api/events/{id:guid}/cancel: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/participants: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/participants: a participant from another household is answered 200 | #567 | the household of a participant is not checked
-access-refusal | POST /api/events/{id:guid}/reminders: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan is answered 200 | #460 | the role of the caller is not checked
-access-refusal | POST /api/events: a child, for a parent is answered 201 | #459 | the role of the caller is not checked
-access-refusal | POST /api/events: a participant from another household is answered 201 | #567 | the household of a participant is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another adult is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another household is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a child is answered 422 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account is answered 422 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult is answered 422 | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household is answered 422 | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult is answered 200 | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household is answered 200 | #564 | the owner of the connection is not checked
+access-refusal | DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
+access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
+access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
+access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child | #563 | the query fails on PostgreSQL before the owner could be checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account | #563 | the query fails on PostgreSQL before the owner could be checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult | #563 | the query fails on PostgreSQL before the owner could be checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child | #563 | the owner of the entry is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: an adult who is no manager, on a child's account | #563 | the owner of the entry is not checked
+access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: another adult | #563 | the owner of the entry is not checked
+access-refusal | GET /api/families/{familyId:guid}/weekly-grid: a child | #563 | the owner of the entry is not checked
+access-refusal | GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a child's account | #563 | the owner of the entry is not checked
+access-refusal | GET /api/families/{familyId:guid}/weekly-grid: another adult | #563 | the owner of the entry is not checked
+access-refusal | POST /api/events/{id:guid}/cancel: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | POST /api/events/{id:guid}/participants: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | POST /api/events/{id:guid}/participants: a participant from another household | #567 | the household of a participant is not checked
+access-refusal | POST /api/events/{id:guid}/reminders: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan | #460 | the role of the caller is not checked
+access-refusal | POST /api/events: a child, for a parent | #459 | the role of the caller is not checked
+access-refusal | POST /api/events: a participant from another household | #567 | the household of a participant is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another adult | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another household | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a child | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult | #564 | the owner of the connection is not checked
+access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household | #564 | the owner of the connection is not checked
+access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
+access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
+access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
+access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
 
-access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner is answered 500 | #563 | the query for imported entries cannot run on PostgreSQL
+access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner | #563 | the query for imported entries cannot run on PostgreSQL
 
-household-boundary-unproven | DELETE /api/families/{familyId:guid}/documents/{documentId:guid} is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | GET /api/families/{familyId:guid}/homes/{connectionId:guid}/area-preview is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | GET /api/recipes/family/{familyId:guid} is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/documents/questions is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh is answered 503 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/members is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/invite is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/provision-access is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/onboarding is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/telegram/jobs is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/telegram/jobs/{jobId:guid}/enable is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/telegram/pairing is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/telegram/read-grant is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | POST /api/families/{familyId:guid}/telegram/shared-agenda/replace is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/storage is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/{documentId:guid}/pdf is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/{documentId:guid}/synopsis is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{connectionId:guid}/suggested-rooms is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/classification is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/classification is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/restriction is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid} is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} is answered 500 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/settings is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/settings/time-zone is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/telegram/audience is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/telegram/document-answers is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/telegram/jobs/{jobId:guid} is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/telegram/shared-agenda is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
-household-boundary-unproven | PUT /api/families/{familyId:guid}/telegram/shopping-action is answered 400 | #574 | an empty request is rejected, or fails, before the answer shows who may call
+household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | GET /api/families/{familyId:guid}/homes/cameras | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | GET /api/recipes/family/{familyId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | POST /api/families/{familyId:guid}/homes/{connectionId:guid}/cameras/{entityId}/snapshot | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | POST /api/families/{familyId:guid}/members/invite | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/{documentId:guid}/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{connectionId:guid}/suggested-rooms | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
+household-boundary-unproven | PUT /api/families/{familyId:guid}/settings | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 
-undeclared-response | DELETE /api/calendar/subscriptions/{subscriptionId} | #474 | the endpoint declares no response
-undeclared-response | DELETE /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint declares no response
-undeclared-response | DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint declares no response
-undeclared-response | GET /.well-known/oauth-protected-resource/mcp | #474 | the endpoint declares no response
-undeclared-response | GET /api/access/csrf | #474 | the endpoint declares no response
-undeclared-response | GET /api/agent/operation/nodes | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/mine | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId} | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/documents/{documentId}/pdf | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/homes | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/homes/{connectionId}/area-preview | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/members | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/members/{memberId} | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/members/{memberId}/activity | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/timeline | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/timeline/enriched | #474 | the endpoint declares no response
-undeclared-response | GET /api/families/{familyId}/weekly-grid | #474 | the endpoint declares no response
-undeclared-response | GET /api/home/action-offers | #474 | the endpoint declares no response
-undeclared-response | GET /api/mcp/write-approvals/{approvalRequestId} | #474 | the endpoint declares no response
-undeclared-response | GET /api/operation/capabilities | #474 | the endpoint declares no response
-undeclared-response | GET /api/operation/homes | #474 | the endpoint declares no response
-undeclared-response | GET /api/operation/homes/registrable | #474 | the endpoint declares no response
-undeclared-response | GET /api/operation/homes/{connectionId}/compatible-services | #474 | the endpoint declares no response
-undeclared-response | GET /api/operation/nodes | #474 | the endpoint declares no response
-undeclared-response | GET /api/session/csrf | #474 | the endpoint declares no response
-undeclared-response | GET /api/session/login | #474 | the endpoint declares no response
-undeclared-response | GET /api/session/mode | #474 | the endpoint declares no response
-undeclared-response | GET /api/system/telemetry/outbound-probe | #474 | the endpoint declares no response
-undeclared-response | GET /calendar/subscriptions/{token}.ics | #474 | the endpoint declares no response
-undeclared-response | GET /oauth/authorizations | #474 | the endpoint declares no response
-undeclared-response | GET /oauth/authorize | #474 | the endpoint declares no response
-undeclared-response | GET /oauth/grants | #474 | the endpoint declares no response
-undeclared-response | GET /oauth/herd-grant | #474 | the endpoint declares no response
-undeclared-response | GET /oauth/login | #474 | the endpoint declares no response
-undeclared-response | PATCH /api/families/{familyId}/members/{memberId}/profile | #474 | the endpoint declares no response
-undeclared-response | POST /api/access/accept | #474 | the endpoint declares no response
-undeclared-response | POST /api/agent/operation/nodes/{nodeId}/changes | #474 | the endpoint declares no response
-undeclared-response | POST /api/agent/operation/nodes/{nodeId}/changes/proposals | #474 | the endpoint declares no response
-undeclared-response | POST /api/agent/operation/nodes/{nodeId}/readings | #474 | the endpoint declares no response
-undeclared-response | POST /api/families | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/homes/{homeId}/close | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/homes/{homeId}/open | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/invite | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/{memberId}/disable-access | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/{memberId}/enable-access | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/{memberId}/link-account | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/{memberId}/provision-access | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/members/{memberId}/regenerate-password | #474 | the endpoint declares no response
-undeclared-response | POST /api/families/{familyId}/onboarding | #474 | the endpoint declares no response
-undeclared-response | POST /api/home/action-offers/{code}/cancel | #474 | the endpoint declares no response
-undeclared-response | POST /api/home/action-offers/{code}/confirm | #474 | the endpoint declares no response
-undeclared-response | POST /api/mcp/write-approvals/{approvalRequestId}/approve | #474 | the endpoint declares no response
-undeclared-response | POST /api/mcp/write-approvals/{approvalRequestId}/cancel | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/homes | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/homes/{connectionId}/camera/verify | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/homes/{connectionId}/catalogue/discover | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/homes/{connectionId}/read-state/verify | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/nodes | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/nodes/{nodeId}/changes/confirmations | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/nodes/{nodeId}/disable | #474 | the endpoint declares no response
-undeclared-response | POST /api/operation/nodes/{nodeId}/enrolment-tokens | #474 | the endpoint declares no response
-undeclared-response | POST /api/session/logout | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/assign | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/cancel | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/complete | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/reassign | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/reschedule | #474 | the endpoint declares no response
-undeclared-response | POST /api/tasks/{id}/unassign | #474 | the endpoint declares no response
-undeclared-response | POST /oauth/authorize | #474 | the endpoint declares no response
-undeclared-response | POST /oauth/login | #474 | the endpoint declares no response
-undeclared-response | POST /oauth/revoke-consent | #474 | the endpoint declares no response
-undeclared-response | POST /oauth/token | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/classification | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/members/{memberId} | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/settings | #474 | the endpoint declares no response
-undeclared-response | PUT /api/families/{familyId}/settings/time-zone | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/areas/labels/review | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/areas/review | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/assignment | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/camera/review | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/catalogue/review | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/enabled | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/homes/{connectionId}/read-state/review | #474 | the endpoint declares no response
-undeclared-response | PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint declares no response
+undeclared-response | DELETE /api/calendar/subscriptions/{subscriptionId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | DELETE /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint does not declare what a success answers
+undeclared-response | DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /.well-known/oauth-protected-resource/mcp | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/access/csrf | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/agent/operation/nodes | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/mine | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/documents/{documentId}/pdf | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/homes | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/homes/{connectionId}/area-preview | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/members | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/members/{memberId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/members/{memberId}/activity | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/timeline | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/timeline/enriched | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/families/{familyId}/weekly-grid | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/home/action-offers | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/mcp/write-approvals/{approvalRequestId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/operation/capabilities | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/operation/homes | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/operation/homes/registrable | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/operation/homes/{connectionId}/compatible-services | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/operation/nodes | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/session/csrf | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/session/login | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/session/mode | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/shared-lists/{listId}/events | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /api/system/telemetry/outbound-probe | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /calendar/subscriptions/{token}.ics | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /oauth/authorizations | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /oauth/authorize | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /oauth/grants | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /oauth/herd-grant | #474 | the endpoint does not declare what a success answers
+undeclared-response | GET /oauth/login | #474 | the endpoint does not declare what a success answers
+undeclared-response | PATCH /api/families/{familyId}/members/{memberId}/profile | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/access/accept | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/operation/nodes/{nodeId}/changes | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/operation/nodes/{nodeId}/changes/proposals | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/operation/nodes/{nodeId}/readings | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/work/{id}/complete | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/work/{id}/fail | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/agent/work/{id}/operator-notices | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/auth/register | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/homes/{homeId}/close | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/homes/{homeId}/open | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/invite | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/{memberId}/disable-access | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/{memberId}/enable-access | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/{memberId}/link-account | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/{memberId}/provision-access | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/members/{memberId}/regenerate-password | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/families/{familyId}/onboarding | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/home/action-offers/{code}/cancel | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/home/action-offers/{code}/confirm | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/mcp/write-approvals/{approvalRequestId}/approve | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/mcp/write-approvals/{approvalRequestId}/cancel | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/homes | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/homes/{connectionId}/camera/verify | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/homes/{connectionId}/catalogue/discover | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/homes/{connectionId}/read-state/verify | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/nodes | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/nodes/{nodeId}/changes/confirmations | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/nodes/{nodeId}/disable | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/operation/nodes/{nodeId}/enrolment-tokens | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/session/logout | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/assign | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/cancel | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/complete | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/reassign | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/reschedule | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /api/tasks/{id}/unassign | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /oauth/authorize | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /oauth/login | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /oauth/revoke-consent | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /oauth/token | #474 | the endpoint does not declare what a success answers
+undeclared-response | POST /v1/chat/completions | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/classification | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/members/{memberId} | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/settings | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/families/{familyId}/settings/time-zone | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/areas/labels/review | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/areas/review | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/assignment | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/camera/review | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/catalogue/review | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/enabled | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/homes/{connectionId}/read-state/review | #474 | the endpoint does not declare what a success answers
+undeclared-response | PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} | #474 | the endpoint does not declare what a success answers
 
 handler-registration | DomusMind.Modules.Inbox.ApproveInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
 handler-registration | DomusMind.Modules.Inbox.CaptureInboxItem+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
@@ -185,22 +170,72 @@ handler-registration | DomusMind.Modules.Inbox.MarkInboxProposalApplied+Command 
 handler-registration | DomusMind.Modules.Inbox.RefineInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
 handler-registration | DomusMind.Modules.Inbox.RejectInboxProposal+Command has 0 handlers | #439 | Inbox is retired and the API does not register it; the code remains
 
-api-controller | DomusMind.Api.Controllers.AccessController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.AgentAgendaController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.AgentShoppingController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.AuthController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.DevelopmentTelemetryController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.FamilyAgentsController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.FamilyStorageController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.HomeDirectoryController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.McpOAuthController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.McpWriteApprovalsController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.PersonalAgentChatsController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.PersonalAgentDraftsController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.SessionController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.SystemController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.TelegramIntegrationsController | #474 | to become use-case files (ADR-0026)
-api-controller | DomusMind.Api.Controllers.TelegramPublicationsController | #474 | to become use-case files (ADR-0026)
+controller-action | Access.Accept | #474 | to become use-case files (ADR-0026)
+controller-action | Access.Invite | #474 | to become use-case files (ADR-0026)
+controller-action | Access.PendingCsrf | #474 | to become use-case files (ADR-0026)
+controller-action | Access.Revoke | #474 | to become use-case files (ADR-0026)
+controller-action | AgentAgenda.Read | #474 | to become use-case files (ADR-0026)
+controller-action | AgentShopping.Read | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.ChangePassword | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Health | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Login | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Logout | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Me | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Refresh | #474 | to become use-case files (ADR-0026)
+controller-action | Auth.Register | #474 | to become use-case files (ADR-0026)
+controller-action | DevelopmentTelemetry.OutboundProbe | #474 | to become use-case files (ADR-0026)
+controller-action | FamilyAgents.List | #474 | to become use-case files (ADR-0026)
+controller-action | FamilyStorage.SetFolder | #474 | to become use-case files (ADR-0026)
+controller-action | HomeDirectory.List | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.Authorize | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.CurrentHerdGrant | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.GrantManagement | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.ListHerdAuthorizations | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.Login | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.LoginPage | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.ProtectedResourceMetadata | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.RevokeConsent | #474 | to become use-case files (ADR-0026)
+controller-action | McpOAuth.Token | #474 | to become use-case files (ADR-0026)
+controller-action | McpWriteApprovals.Approve | #474 | to become use-case files (ADR-0026)
+controller-action | McpWriteApprovals.Cancel | #474 | to become use-case files (ADR-0026)
+controller-action | McpWriteApprovals.Get | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentChats.ConfirmAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentChats.ListOptionsAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentChats.ReadAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentChats.SendAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentChats.SetAvailabilityAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentDrafts.ChangeAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentDrafts.CreateAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentDrafts.ListAsync | #474 | to become use-case files (ADR-0026)
+controller-action | PersonalAgentDrafts.RemoveAsync | #474 | to become use-case files (ADR-0026)
+controller-action | Session.Csrf | #474 | to become use-case files (ADR-0026)
+controller-action | Session.Login | #474 | to become use-case files (ADR-0026)
+controller-action | Session.Logout | #474 | to become use-case files (ADR-0026)
+controller-action | Session.Mode | #474 | to become use-case files (ADR-0026)
+controller-action | System.Ping | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Attest | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Challenge | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Confirm | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.CreateReadGrant | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Disconnect | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Pair | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.ReadSettings | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Revoke | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.RevokeReadGrant | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.SetDocumentAnswerConsent | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.SetShoppingConsent | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Setup | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramIntegrations.Status | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.Create | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.Enable | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.List | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.Pause | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.ReplaceSharedAgenda | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.Revoke | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.RevokeSharedAgenda | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.SaveSharedAgenda | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.SharedAgenda | #474 | to become use-case files (ADR-0026)
+controller-action | TelegramPublications.Update | #474 | to become use-case files (ADR-0026)
 
 one-use-case-per-handler | DomusMind.Application.Features.Chats.Telegram.SaveTelegramSharedAgendaHandler serves 2 | #474 | to be split (ADR-0026)
 one-use-case-per-handler | DomusMind.Modules.Operation.ReadHomeCamera+Handler serves 2 | #474 | to be split (ADR-0026)
@@ -228,80 +263,84 @@ agent-route-tool | POST /api/agent/operation/nodes/{nodeId:guid}/changes/proposa
 agent-route-tool | POST /api/agent/operation/nodes/{nodeId:guid}/readings | #574 | the route declares neither a tool nor a reason
 agent-route-tool | POST /api/agent/work/{id:guid}/operator-notices | #574 | the route declares neither a tool nor a reason
 agent-route-tool | POST /api/agent/work/{id:guid}/skills/{skill}/proposals | #570 | the tool is not required
+agent-route-tool | POST /v1/chat/completions | #574 | the route declares neither a tool nor a reason
 agent-route-tool | PUT /api/agent/handoffs/{id:guid} | #574 | the route declares neither a tool nor a reason
 agent-route-tool | PUT /api/agent/memory/{id:guid} | #574 | the route declares neither a tool nor a reason
 
-unmoved-source | Auth/AuthException.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/ChangePassword/ChangePasswordCommand.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/ChangePassword/ChangePasswordCommandHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/GetCurrentUser/GetCurrentUserQuery.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/GetCurrentUser/GetCurrentUserQueryHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/Login/LoginCommand.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/Login/LoginCommandHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/Logout/LogoutCommand.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/Logout/LogoutCommandHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/RefreshToken/RefreshTokenCommand.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Auth/RefreshToken/RefreshTokenCommandHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/BeginTelegramIdentityHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/ConfirmTelegramIdentityHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/DocumentTelegramImportActivity.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/GetTelegramIntegrationHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/GetTelegramPublicationsHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/GetTelegramSetupHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/ManageTelegramAudienceHandlers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/NativeTelegramFamilyActionPlanner.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/ObserveTelegramIdentityHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/PairTelegramGroupHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/RevokeTelegramIdentityHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/SaveTelegramDocumentImport.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/SaveTelegramSharedAgendaHandler.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/SharedHouseholdAgendaProjection.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramAccess.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramAnswerProducer.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramAnswerText.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramApplicationRegistration.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramAudienceContext.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramAudiencePolicy.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramCommands.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramDailyAgendaProducer.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramDeliveryPartRecord.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramDocumentAnswerConsent.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramDocumentImports.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramFamilyActionPlanning.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramFamilyIntentParser.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramFamilyInteraction.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramGroupDocumentAnswers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramHelp.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramHerdSpecialist.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramHomeAnswers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramHomeInterpreter.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramHomeRequest.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramIdentityObservationPolicy.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramIngressRecords.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramInvocationAdmission.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramLegacyAgendaTransition.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramMentionFilter.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramOwlCoordination.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPdfCaption.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationCommands.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationConfiguration.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationHandlers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationPolicy.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationRecord.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramPublicationTiming.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramQuestion.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadAuthority.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadDisclosurePolicy.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadGrantCommands.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadGrantHandlers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadProjection.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadResources.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramReadScope.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramRecords.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramResourceOptions.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramSharedAgenda.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramSharedAgendaCommands.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramSharedAgendaHandlers.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramShoppingAuthority.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramShoppingConsent.cs | #474 | moves with its module (ADR-0023)
-unmoved-source | Chats/Telegram/TelegramShoppingRequest.cs | #474 | moves with its module (ADR-0023)
+unmoved-source | DependencyInjection/ApplicationServices.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/AuthException.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/ChangePassword/ChangePasswordCommand.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/ChangePassword/ChangePasswordCommandHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/GetCurrentUser/GetCurrentUserQuery.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/GetCurrentUser/GetCurrentUserQueryHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/Login/LoginCommand.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/Login/LoginCommandHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/Logout/LogoutCommand.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/Logout/LogoutCommandHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/RefreshToken/RefreshTokenCommand.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Auth/RefreshToken/RefreshTokenCommandHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/BeginTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/ConfirmTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/DocumentTelegramImportActivity.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/GetTelegramIntegrationHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/GetTelegramPublicationsHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/GetTelegramSetupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/ManageTelegramAudienceHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/NativeTelegramFamilyActionPlanner.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/ObserveTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/PairTelegramGroupHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/RevokeTelegramIdentityHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/SaveTelegramDocumentImport.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/SaveTelegramSharedAgendaHandler.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/SharedHouseholdAgendaProjection.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramAccess.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramAnswerProducer.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramAnswerText.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramApplicationRegistration.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramAudienceContext.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramAudiencePolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramDailyAgendaProducer.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramDeliveryPartRecord.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramDocumentAnswerConsent.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramDocumentImports.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramFamilyActionPlanning.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramFamilyIntentParser.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramFamilyInteraction.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramGroupDocumentAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramHelp.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramHerdSpecialist.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramHomeAnswers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramHomeInterpreter.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramHomeRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramIdentityObservationPolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramIngressRecords.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramInvocationAdmission.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramLegacyAgendaTransition.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramMentionFilter.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramOwlCoordination.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPdfCaption.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationConfiguration.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationPolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationRecord.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramPublicationTiming.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramQuestion.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadAuthority.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadDisclosurePolicy.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadGrantCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadGrantHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadProjection.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadResources.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramReadScope.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramRecords.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramResourceOptions.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramSharedAgenda.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaCommands.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramSharedAgendaHandlers.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramShoppingAuthority.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramShoppingConsent.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Features/Chats/Telegram/TelegramShoppingRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Temporal/RepeatExpansion.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+unmoved-source | Temporal/TemporalParser.cs | #474 | moves out of DomusMind.Application (ADR-0023)

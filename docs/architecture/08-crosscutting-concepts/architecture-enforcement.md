@@ -43,28 +43,34 @@ The tests in `tests/backend/DomusMind.Api.Tests/Guardrails` start the real `Prog
 
 | Rule | What it refuses |
 | --- | --- |
-| `handler-registration` | A command or query of any assembly without exactly one registered handler |
-| `module-schema` | A `DbContext` whose EF model maps a table outside its own schema |
-| `api-controller` | A new controller in any assembly; [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) puts endpoints in use-case files |
+| `handler-registration` | A command or query of any assembly of the API without exactly one registered handler |
+| `module-schema` | A `DbContext` whose EF model maps a table outside its own schema, or maps its own SQL |
+| `controller-action` | A new controller action; [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) puts endpoints in use-case files |
 | `one-use-case-per-handler` | A handler class that implements several handler interfaces, which DMARCH006 does not see |
-| `agent-route-tool` | An `/api/agent` route that neither requires a tool nor states why it needs none |
-| `unmoved-source` | A new file in a module that still lives in `DomusMind.Application` |
-| `undeclared-response` | An operation that declares no response. The contract itself is compared with [`architecture/api-contract.txt`](../../../architecture/api-contract.txt) |
-| `anonymous-refusal`, `household-boundary`, `access-refusal`, `access-admission` | An endpoint that answers a caller it should refuse, or refuses one it should admit |
+| `agent-route-tool` | A route of the agents host that neither requires a tool nor states why it needs none |
+| `unmoved-source` | A new file in `DomusMind.Application` outside its abstractions |
+| `undeclared-response`, `hidden-from-contract` | An operation that does not say what a success answers, or that the contract leaves out. The contract itself is compared with [`architecture/api-contract.txt`](../../../architecture/api-contract.txt) |
+| `anonymous-refusal`, `role-refusal`, `household-boundary`, `access-refusal`, `access-admission` | An endpoint that answers a caller it should refuse, or refuses one it should admit |
 
-**Access.** [`architecture/endpoint-access.txt`](../../../architecture/endpoint-access.txt) declares who may call each endpoint and the source of that decision. An endpoint that is not declared fails. The policy on the route must fit the audience, and an audience narrower than the household needs a caller who is refused with a real request. `unreviewed` marks the endpoints nobody has decided yet.
+A middleware branch that answers requests, a skipped guardrail and an endpoint that exists only in Production are refused without a list.
 
-**Product.** `scripts/product-guardrails.mjs` requires a test citation for every business rule and refuses new drift markers. Its list is [`architecture/known-product-gaps.txt`](../../../architecture/known-product-gaps.txt).
+**Access.** [`architecture/endpoint-access.txt`](../../../architecture/endpoint-access.txt) declares who may call each endpoint and the source of that decision. An endpoint that is not declared fails, and the policy on the route must fit the audience. Real requests then check the declaration: an anonymous caller for every endpoint that is not public, a manager and a child for the ones reserved to the operator and the agents, and the manager of another household for every operation that names a household in its path, query or body. An audience narrower than the household needs its own refused caller, listed in [`architecture/refusal-cases.txt`](../../../architecture/refusal-cases.txt). `unreviewed` marks the endpoints nobody has decided yet.
 
-**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails, an entry that no longer applies fails, and `scripts/check-guardrail-lists-only-shrink.sh` refuses new entries in a pull request. `GuardrailsCanFailTests` gives each guardrail a deliberate violation.
+**A new endpoint** therefore needs its line in the access list, its responses, and the updated contract (`GUARDRAILS_UPDATE_CONTRACT=1`). When the generated request is not valid for it, add a value to `SampleRequests`.
+
+**Product.** `scripts/product-guardrails.mjs` requires a citation next to a running test for every business rule and refuses new drift markers. Its list is [`architecture/known-product-gaps.txt`](../../../architecture/known-product-gaps.txt). It runs in `product model`, which is not a required check on `main` today.
+
+**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, a wider audience whose rule does not change, a new public endpoint without an accepted ADR, and the loss of a tested refusal. `GuardrailsCanFailTests` gives each guardrail a deliberate violation.
 
 What they cannot see:
 
-- A route that names a resource and no household is not called by another household, except for the Calendar cases.
-- A rule that is wrong or missing in the product model.
-- Whether a test that cites a rule is a good test.
+- Another household on a route that names a resource and no household, except in the Calendar cases.
+- The operations under `household-boundary-unproven`: a check removed there goes unnoticed.
+- The tools behind `/mcp`, which is one endpoint.
+- Raw SQL in the code, and new code inside an existing file of `DomusMind.Application`.
 - A command that commits more than once; that waits for the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md).
-- New code inside an existing file of a module that has not moved.
+- A rule that is wrong or missing in the product model, and whether a test that cites a rule is a good test.
+- A change to the guardrails themselves. Review them as protected code.
 
 ## Suppression policy
 
