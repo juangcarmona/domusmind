@@ -1713,13 +1713,13 @@ unaffected:
     cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     relationship: governed-by
     digest: sha256:9cc00248d3af65af8f48bfed119b2c51a7d27684fbc1522a2f9c2624184d3c28
-    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
+    cause-digest: sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56
     reason: "The manager access rule for a child\u2019s personal agents and private lists is unchanged; this clarification addresses calendar disclosure only."
   - id: UC-LISTS-MAKE-LIST-PRIVATE
     cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     relationship: governed-by
     digest: sha256:ac71fb9e5bdf4e64c753b3e4e4b59cc3fd39741a71b36e75f58e944c6581c4f3
-    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
+    cause-digest: sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56
     reason: "The manager access rule for a child\u2019s personal agents and private lists is unchanged; this clarification addresses calendar disclosure only."
   - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
     cause: UC-AGENDA-VIEW-MEMBER-AGENDA
@@ -1875,8 +1875,8 @@ unaffected:
     cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     relationship: applies-to
     digest: sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f
-    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
-    reason: "Family continues to own household membership and manager roles. The unresolved detail of child-calendar disclosure is not decided by this acknowledgement."
+    cause-digest: sha256:f07a39642d85df69b3a432438604076b76af70aebadb995ae95e9601c4ed9e56
+    reason: "Family continues to own household membership and manager roles. Calendar disclosure to managers follows the same reduced representation as for other household members."
   - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
     cause: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
     relationship: applies-to
@@ -2066,15 +2066,14 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 ## Open Questions
 
 - Which fields and audiences do a member’s reduced-detail choices affect, beyond the shared Agenda examples?
-- What can parents and other household members see of a child's imported entries, and how is the child's access or disclosure explained?
+- How is the child’s access and disclosure explained in the interface?
 - For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
 - How do selected feeds and a later change or withdrawal of sharing affect each surface?
 - How are individual-event sharing choices reconciled if the provider changes an event identifier, including moves or recurring-event changes?
-- How are already imported events handled while provider privacy is unknown, preserving existing calendar data and avoiding disclosure until the privacy decision is established? Microsoft Graph delta returns changes after the initial synchronization, so existing unmodified events need an explicit metadata backfill; see [event delta](https://learn.microsoft.com/graph/api/event-delta).
 
 ## Owner Decisions
 
-On 28 December 2026 the owner approved choosing a sharing-detail default per connected calendar with individual-event overrides. An event shown with reduced detail may display “Work” and its time without disclosing its original title or other sensitive details. Events marked private by Outlook are represented as “Busy” and their time. These choices do not modify the provider event. The interface and the audiences beyond the shared Agenda remain to be resolved.
+On 28 December 2026 the owner approved choosing a sharing-detail default per connected calendar with individual-event overrides. An event shown with reduced detail may display “Work” and its time without disclosing its original title or other sensitive details. Events marked private by Outlook are represented as “Busy” and their time. Previously imported events with unknown provider privacy are represented as “Busy” and their time until checked. Household managers see the same reduced detail as other household members, including for a child’s event. These choices do not modify the provider event. The interface and the audiences beyond the shared Agenda remain to be resolved.
 
 ## Product Acceptance
 

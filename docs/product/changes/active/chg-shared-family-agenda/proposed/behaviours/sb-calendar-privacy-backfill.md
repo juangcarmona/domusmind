@@ -14,6 +14,7 @@ when: the scheduler evaluates the connection at its configured interval
 then:
   - a bounded privacy-metadata recovery load is eligible even though ordinary sync is fresh
   - existing events and sharing choices are retained until successful reconciliation
+  - events with unknown provider privacy are represented as Busy with their time
   - provider data is not changed
 uses-terms:
   - TERM-EXTERNAL-CALENDAR-FEED
@@ -27,4 +28,4 @@ Recover privacy information for unchanged imported events without clearing the f
 
 ## Boundaries
 
-The display of events whose provider privacy remains unknown is a separate open product decision. Retries follow the configured refresh interval.
+Retries follow the configured refresh interval.

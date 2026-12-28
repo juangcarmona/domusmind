@@ -24,4 +24,4 @@ An incremental provider sync can omit unchanged events, so the existing cursor a
 
 ## Exceptions
 
-How entries are represented while provider privacy is unknown remains an open decision in CHG-SHARED-FAMILY-AGENDA. Calendars whose scheduled refresh is disabled are not silently enabled.
+Until provider privacy is known, the event is represented as “Busy” with its time and without its original details. Calendars whose scheduled refresh is disabled are not silently enabled.
