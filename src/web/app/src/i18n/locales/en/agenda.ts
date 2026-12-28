@@ -1,4 +1,14 @@
 export default {
+  timelineNotes: {
+    title: "Timeline notes",
+    add: "Add note",
+    text: "Note",
+    save: "Save note",
+    cancel: "Cancel",
+    saveFailed: "Could not save the note.",
+    loadFailed: "Could not load notes.",
+    retry: "Retry",
+  },
   nav: {
     back: "Back",
     prevDay: "Previous day",

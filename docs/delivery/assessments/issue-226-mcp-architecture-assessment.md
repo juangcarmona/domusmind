@@ -1,7 +1,7 @@
 # MCP hosting, identity, authorization, and client assessment
 
 - Work item: [#226](https://github.com/juangcarmona/domusmind/issues/226), child of [Epic #224](https://github.com/juangcarmona/domusmind/issues/224)
-- Product intent: draft [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/active/chg-mcp-household-integration/change.md), currently carried by Draft [PR #225](https://github.com/juangcarmona/domusmind/pull/225)
+- Product intent: draft [CHG-MCP-HOUSEHOLD-INTEGRATION-001](../../product/changes/superseded/chg-mcp-household-integration/change.md), currently carried by Draft [PR #225](https://github.com/juangcarmona/domusmind/pull/225)
 - Assessment date: 2026-10-19
 - State: recommendation, not an accepted architecture decision
 
@@ -29,12 +29,12 @@ Repository findings were checked against source, tests, accepted ADRs, deploymen
 
 Relevant repository evidence:
 
-- [ADR-0002: Keep authentication local and separate from member identity](../../adr/0002-keep-authentication-local-and-separate-from-member-identity.md) and [ADR-0004: modular monolith](../../adr/0004-build-a-domain-centric-modular-monolith.md).
+- [ADR-0002: Keep authentication local and separate from member identity](../../architecture/09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md) and [ADR-0004: modular monolith](../../architecture/09-architecture-decisions/ADR-0004-build-a-domain-centric-modular-monolith.md).
 - [Building block view](../../architecture/05-building-block-view.md), [crosscutting concepts](../../architecture/08-crosscutting-concepts.md), and [deployment view](../../architecture/07-deployment-view.md).
 - API composition and middleware in `src/backend/DomusMind.Api/Program.cs`; JWT setup in `src/backend/DomusMind.Infrastructure/Auth/AuthInfrastructureExtensions.cs`; token issue/refresh in `AccessTokenGenerator.cs` and `RefreshTokenStore.cs`.
 - Family grants in `FamilyAuthorizationService.cs`, `FamilyAccessGranter.cs`, `UserFamilyAccessReader.cs`, `UserFamilyAccess.cs`, and `UserFamilyAccessConfiguration.cs`; user/member linkage in `AuthUser.cs`, `FamilyMember.cs`, and their persistence configurations.
 - Application handlers under `src/backend/DomusMind.Application/Features/` and `ICommandDispatcher`/`IQueryDispatcher` under `Application/Abstractions/Messaging/`.
-- Current MCP direction in [the draft Product Change](../../product/changes/active/chg-mcp-household-integration/change.md) and its proposed requirements; these remain draft product intent.
+- Current MCP direction in [the draft Product Change](../../product/changes/superseded/chg-mcp-household-integration/change.md) and its proposed requirements; these remain draft product intent.
 
 ## Existing identity and authorization
 

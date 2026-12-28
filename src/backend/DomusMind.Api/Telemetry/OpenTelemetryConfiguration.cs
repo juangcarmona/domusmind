@@ -1,27 +1,36 @@
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 
 namespace DomusMind.Api.Telemetry;
 
 internal static class OpenTelemetryConfiguration
 {
-    public static void AddDevelopmentTelemetry(this WebApplicationBuilder builder)
+    public static void AddApplicationTelemetry(this WebApplicationBuilder builder)
     {
-        if (!builder.Environment.IsDevelopment() ||
-            string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
+        if (string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]))
         {
             return;
         }
 
         builder.Logging.AddFilter("System.Net.Http", LogLevel.None);
         builder.Services.AddOpenTelemetry()
+            .ConfigureResource(resource => resource.AddAttributes(new Dictionary<string, object>
+            {
+                ["service.name"] = "domusmind.api",
+                ["service.namespace"] = "homelab",
+                ["service.version"] = builder.Configuration["DOMUSMIND_VERSION"] ?? "unknown",
+                ["deployment.environment.name"] = builder.Environment.EnvironmentName.ToLowerInvariant(),
+            }))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation())
             .WithTracing(tracing => tracing
-                .SetSampler(new AlwaysOnSampler())
+                .SetSampler(new ParentBasedSampler(new AlwaysOnSampler()))
+                .AddSource("Npgsql")
+                .AddProcessor(new TelemetryPrivacyProcessor())
                 .AddAspNetCoreInstrumentation(options =>
                     options.EnrichWithHttpRequest = static (activity, _) =>
                     {

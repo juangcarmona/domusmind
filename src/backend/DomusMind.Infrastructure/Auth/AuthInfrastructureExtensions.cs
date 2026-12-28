@@ -1,8 +1,7 @@
 using System.Text;
 using System.Security.Cryptography.X509Certificates;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Abstractions.System;
-using DomusMind.Infrastructure.Initialization;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
@@ -95,11 +94,11 @@ public static class AuthInfrastructureExtensions
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IRefreshTokenService, RefreshTokenStore>();
         services.AddScoped<IAuthUserRepository, AuthUserRepository>();
+        services.AddScoped<IExternalIdentityAccess, ExternalIdentityAccess>();
         services.AddScoped<ITemporaryPasswordGenerator, TemporaryPasswordGenerator>();
         services.AddScoped<IFamilyAuthorizationService, FamilyAuthorizationService>();
         services.AddScoped<IFamilyAccessGranter, FamilyAccessGranter>();
         services.AddScoped<IUserFamilyAccessReader, UserFamilyAccessReader>();
-        services.AddScoped<ISystemInitializationState, SystemInitializationRepository>();
 
         return services;
     }
@@ -124,6 +123,9 @@ public static class AuthInfrastructureExtensions
             .Validate(
                 options => !string.Equals(options.ClientId, options.HerdClientId, StringComparison.Ordinal),
                 "Mcp:OAuth:ClientId and HerdClientId must be different.")
+            .Validate(
+                options => !options.HerdOnly || !configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites"),
+                "The Herd-only pilot cannot enable household writes.")
             .Validate(
                 options => options.AccessTokenLifetimeSeconds is >= 60 and <= 900,
                 "Mcp:OAuth:AccessTokenLifetimeSeconds must be between 60 and 900 seconds.")

@@ -3,7 +3,7 @@
 // /meal-planning/:weekStart   — specific week (ISO date aligned to household week start)
 
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import {
@@ -72,6 +72,7 @@ export function MealPlanningPage() {
   useEffect(() => {
     if (weekStart !== currentWeekStart) {
       dispatch(setCurrentWeek(weekStart));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setSelectedSlot(null);
     }
   }, [weekStart, currentWeekStart, dispatch]);
@@ -93,6 +94,7 @@ export function MealPlanningPage() {
     if (!selectedSlot || !currentPlan) return;
     const key = slotKey(selectedSlot);
     const updated = currentPlan.slots.find((s) => slotKey(s) === key);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (updated) setSelectedSlot(updated);
   }, [currentPlan]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -119,16 +121,15 @@ export function MealPlanningPage() {
     dispatch(copyFromPreviousWeek({ familyId: family.familyId, weekStart }));
   }
 
-  function handleRequestShoppingList() {
+  async function handleRequestShoppingList() {
     if (!currentPlan || !family?.familyId) return;
     dispatch(clearShoppingListStatus());
-    dispatch(
-      requestShoppingList({
-        planId: currentPlan.planId,
-        familyId: family.familyId,
-        shoppingListName: t("shoppingListAutoName", { date: weekStart }),
-      }),
-    );
+    const result = await dispatch(requestShoppingList({
+      planId: currentPlan.planId,
+      familyId: family.familyId,
+      shoppingListName: t("shoppingListAutoName", { date: weekStart }),
+    }));
+    if (requestShoppingList.fulfilled.match(result)) navigate(`/lists/${result.payload.shoppingListId}`);
   }
 
   function handleRetryLoad() {
@@ -137,6 +138,7 @@ export function MealPlanningPage() {
   }
 
   const handleUpdateSlot = useCallback(
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- manual memoisation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     (
       slot: MealSlotDetail,
       mealSourceType: string,
@@ -188,7 +190,7 @@ export function MealPlanningPage() {
 
   const canCopyFromPrev = !currentPlan && planStatus === "success" && copyStatus !== "loading";
   const canRequestShoppingList =
-    !!currentPlan && !currentPlan.shoppingListId && hasRecipeSlots && shoppingListStatus !== "loading";
+    !!currentPlan && hasRecipeSlots && shoppingListStatus !== "loading";
 
   const copyErrorMessage =
     copyError === "noPreviousPlan"
@@ -318,21 +320,21 @@ export function MealPlanningPage() {
                   </button>
                 </div>
                 <div className="mp-plan-actions-right">
-                  {currentPlan.shoppingListId ? (
-                    <span className="mp-plan-action-done">{t("shoppingListCreated")}</span>
-                  ) : (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-ghost"
-                      onClick={handleRequestShoppingList}
-                      disabled={!canRequestShoppingList}
-                      title={!hasRecipeSlots ? t("shoppingListNeedsRecipes") : undefined}
-                    >
-                      {shoppingListStatus === "loading"
-                        ? t("loading")
-                        : t("requestShoppingList")}
-                    </button>
+                  {currentPlan.shoppingListId && (
+                    <Link className="mp-plan-action-done" to={`/lists/${currentPlan.shoppingListId}`}>
+                      {t("openShoppingList")}
+                    </Link>
                   )}
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={() => void handleRequestShoppingList()}
+                    disabled={!canRequestShoppingList}
+                    title={!hasRecipeSlots ? t("shoppingListNeedsRecipes") : undefined}
+                  >
+                    {shoppingListStatus === "loading" ? t("loading")
+                      : t(currentPlan.shoppingListId ? "requestNewShoppingList" : "requestShoppingList")}
+                  </button>
                 </div>
               </div>
 

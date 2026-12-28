@@ -1,11 +1,11 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.GetResponsibilityVisibility;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +13,12 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class GetResponsibilityVisibilityQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static GetResponsibilityVisibilityQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetResponsibilityVisibility.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, db.Families(), auth ?? new StubResponsibilitiesAuthorizationService());
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId id, string name)[] members)
     {
@@ -49,7 +46,7 @@ public sealed class GetResponsibilityVisibilityQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new GetResponsibilityVisibilityQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetResponsibilityVisibility.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -63,16 +60,16 @@ public sealed class GetResponsibilityVisibilityQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (member, "Alice")));
+        db.Families().Add(MakeFamily(familyId, (member, "Alice")));
 
         var domain = MakeDomain(familyId, "Finance");
         domain.AssignPrimaryOwner(member);
-        db.Set<ResponsibilityDomain>().Add(domain);
+        db.Areas.Add(domain);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetResponsibilityVisibilityQuery(familyId.Value, Guid.NewGuid()),
+            new GetResponsibilityVisibility.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var view = result.Views.Single();
@@ -88,17 +85,17 @@ public sealed class GetResponsibilityVisibilityQueryHandlerTests
         var primary = MemberId.New();
         var secondary = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (primary, "Alice"), (secondary, "Bob")));
+        db.Families().Add(MakeFamily(familyId, (primary, "Alice"), (secondary, "Bob")));
 
         var domain = MakeDomain(familyId, "Chores");
         domain.AssignPrimaryOwner(primary);
         domain.AssignSecondaryOwner(secondary);
-        db.Set<ResponsibilityDomain>().Add(domain);
+        db.Areas.Add(domain);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetResponsibilityVisibilityQuery(familyId.Value, Guid.NewGuid()),
+            new GetResponsibilityVisibility.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var bobView = result.Views.Single(v => v.MemberId == secondary.Value);
@@ -113,12 +110,12 @@ public sealed class GetResponsibilityVisibilityQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (member, "Alice")));
+        db.Families().Add(MakeFamily(familyId, (member, "Alice")));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetResponsibilityVisibilityQuery(familyId.Value, Guid.NewGuid()),
+            new GetResponsibilityVisibility.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Views.Single().Connections.Should().BeEmpty();

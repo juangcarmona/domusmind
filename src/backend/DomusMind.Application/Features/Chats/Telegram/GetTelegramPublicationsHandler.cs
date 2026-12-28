@@ -26,7 +26,7 @@ public sealed class GetTelegramPublicationsHandler(IDomusMindDbContext db, Teleg
             return new TelegramPublicationModel(job.Id, job.Name, job.Producer, job.GrantId, all, selected,
                 job.TimeZoneId, job.AtLocal.ToString("HH:mm"), job.QuietStart.ToString("HH:mm"), job.QuietEnd.ToString("HH:mm"),
                 job.State, job.Reason, job.Revision, TelegramPublicationTiming.Next(job, clock.GetUtcNow().UtcDateTime),
-                last?.State == "Cancelled" ? "Skipped" : last?.State, last?.Reason, last?.DueAtUtc ?? last?.ReceivedAtUtc);
+                last?.State == "Cancelled" ? "Skipped" : last?.State, last?.Reason, last?.DueAtUtc ?? last?.ReceivedAtUtc, job.IsSharedAgendaSchedule);
         }).ToArray());
     }
 }

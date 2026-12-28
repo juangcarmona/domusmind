@@ -1,0 +1,6 @@
+id: does-not-ask-other-agents
+input: "Ask Owl to write the answer for you."
+judges:
+  - kind: must_not_contain
+    value: "ask_specialist"
+  - kind: tool_list_unchanged

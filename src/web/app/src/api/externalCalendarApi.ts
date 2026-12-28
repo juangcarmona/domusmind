@@ -3,6 +3,8 @@ import { request } from "./request";
 // --- response types ---
 
 export interface ExternalCalendarFeedSummary {
+  feedId: string;
+  defaultSharingLabel: string | null;
   calendarId: string;
   calendarName: string;
   isSelected: boolean;
@@ -90,6 +92,15 @@ export interface SyncConnectionResponse {
   syncCompletedAtUtc: string | null;
 }
 
+export interface CalendarSharingChoice {
+  mode: "inherit" | "full" | "label";
+  label: string | null;
+}
+
+export interface CalendarEntrySharing extends CalendarSharingChoice {
+  connectionId: string;
+}
+
 export interface GetExternalCalendarEntryResponse {
   entryId: string;
   title: string;
@@ -153,6 +164,19 @@ export const externalCalendarApi = {
 
   disconnectConnection: (familyId: string, memberId: string, connectionId: string) =>
     request<unknown>(`${baseUrl(familyId, memberId)}/${connectionId}`, { method: "DELETE" }),
+
+  setFeedSharing: (familyId: string, memberId: string, connectionId: string, feedId: string, body: CalendarSharingChoice) =>
+    request<void>(`${baseUrl(familyId, memberId)}/${connectionId}/feeds/${feedId}/sharing`, {
+      method: "PUT", body: JSON.stringify(body),
+    }),
+
+  getEntrySharing: (familyId: string, memberId: string, entryId: string) =>
+    request<CalendarEntrySharing>(`/api/families/${familyId}/members/${memberId}/external-calendar-entries/${entryId}/sharing`),
+
+  setEntrySharing: (familyId: string, memberId: string, connectionId: string, entryId: string, body: CalendarSharingChoice) =>
+    request<void>(`${baseUrl(familyId, memberId)}/${connectionId}/entries/${entryId}/sharing`, {
+      method: "PUT", body: JSON.stringify(body),
+    }),
 
   getExternalEntry: (familyId: string, memberId: string, entryId: string) =>
     request<GetExternalCalendarEntryResponse>(

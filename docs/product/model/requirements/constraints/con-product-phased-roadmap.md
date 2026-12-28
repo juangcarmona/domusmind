@@ -2,7 +2,7 @@
 id: CON-PRODUCT-PHASED-ROADMAP
 type: constraint
 title: "The product evolves in additive phases: core, hardening, new domains, intelligence"
-status: draft
+status: deprecated
 uses-terms:
   - "TERM-HOUSEHOLD"
   - TERM-TELEGRAM-FAMILY-GROUP
@@ -12,6 +12,8 @@ provenance:
   recovered-from: documentation
 ---
 ## Constraint
+
+**Deprecated.** Issue #442 now holds the delivery sequence. The additive principle and area boundaries remain in CON-PRODUCT-SEPARATE-AXES and CON-PRODUCT-CURRENT-SCOPE. Ideas listed below that no accepted artifact defines remain unapproved.
 
 DomusMind evolves additively, extending the product without weakening area ownership, cross-area isolation or household-facing clarity.
 

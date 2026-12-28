@@ -2,17 +2,11 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.GetFamilyLists;
-using DomusMind.Application.Features.Lists.GetListDetail;
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.GetRoutinesByFamily;
-using DomusMind.Application.Features.MealPlanning.GetMealPlan;
-using DomusMind.Contracts.MealPlanning;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Mcp.Authorization;
 using DomusMind.Contracts.Auth;
 using Microsoft.Extensions.Logging;
@@ -34,7 +28,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the authorized household's shared lists, or one shared list and its ordered items when listId is supplied.")]
     public static async Task<CallToolResult> ListsGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IListQueries lists,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken,
         string? listId = null)
@@ -58,10 +52,10 @@ public sealed class DomusMindHouseholdReadTools
             using var culture = new InvariantCultureScope();
             if (requestedListId.HasValue)
             {
-                var detail = await dispatcher.Dispatch(new GetListDetailQuery(
+                var detail = await lists.GetListDetailAsync(
                     requestedListId.Value,
                     identity.UserId,
-                    identity.HouseholdId), cancellationToken);
+                    identity.HouseholdId, cancellationToken);
 
                 return Audited(logger, "lists_get", Success(new HouseholdListsOutput(
                     [],
@@ -77,9 +71,9 @@ public sealed class DomusMindHouseholdReadTools
                         detail.Items.Select(MapListItem).ToArray()))), identityAccessor, identity);
             }
 
-            var response = await dispatcher.Dispatch(new GetFamilyListsQuery(
+            var response = await lists.GetFamilyListsAsync(
                 identity.HouseholdId,
-                identity.UserId), cancellationToken);
+                identity.UserId, cancellationToken);
             var output = new HouseholdListsOutput(
                 response.Lists.Select(list => new HouseholdListSummaryOutput(
                     list.Id,
@@ -115,7 +109,8 @@ public sealed class DomusMindHouseholdReadTools
     public static async Task<CallToolResult> MealPlanGet(
         string weekStart,
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IFamilyQueries families,
+        IMealPlanQueries mealPlans,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -129,17 +124,14 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var family = await dispatcher.Dispatch(new GetFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var family = await families.GetFamilyAsync(identity.HouseholdId, identity.UserId, cancellationToken);
             if (!Enum.TryParse<System.DayOfWeek>(family.FirstDayOfWeek, true, out var firstDay))
                 return Audited(logger, "meal_plan_get", Error("INVALID_INPUT", "The household has no valid first day of week configured."), identityAccessor, identity);
             if (date.DayOfWeek != firstDay)
                 return Audited(logger, "meal_plan_get", Error("INVALID_INPUT", "weekStart must match the household's configured first day of week."), identityAccessor, identity);
 
-            var response = await dispatcher.Dispatch(new GetMealPlanQuery(
-                null,
-                identity.HouseholdId,
-                date,
-                identity.UserId), cancellationToken);
+            var response = await mealPlans.GetMealPlanByWeekAsync(
+                identity.HouseholdId, date, identity.UserId, cancellationToken);
             var detail = response.MealPlan;
             var output = detail is null
                 ? new MealPlanGetOutput(null)
@@ -177,7 +169,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the authorized household routines, including schedules, status, target members, and responsibility areas.")]
     public static async Task<CallToolResult> RoutinesGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IRoutineQueries routines,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -188,7 +180,7 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetRoutinesByFamilyQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var response = await routines.ListAsync(identity.HouseholdId, identity.UserId, cancellationToken);
             var output = new RoutinesOutput(response.Routines.Select(r => new RoutineOutput(
                 r.RoutineId, r.Name, r.Scope, r.Kind, r.Frequency,
                 r.DaysOfWeek.Select(day => day.ToString()).ToArray(),
@@ -219,7 +211,7 @@ public sealed class DomusMindHouseholdReadTools
     [Description("Read the active responsibility areas and their household member owners.")]
     public static async Task<CallToolResult> AreasGet(
         IMcpRequestIdentityAccessor identityAccessor,
-        IQueryDispatcher dispatcher,
+        IHouseholdResponsibilityReader areas,
         ILogger<DomusMindHouseholdReadTools> logger,
         CancellationToken cancellationToken)
     {
@@ -230,7 +222,7 @@ public sealed class DomusMindHouseholdReadTools
         try
         {
             using var culture = new InvariantCultureScope();
-            var response = await dispatcher.Dispatch(new GetHouseholdAreasQuery(identity.HouseholdId, identity.UserId), cancellationToken);
+            var response = await areas.GetAreasAsync(identity.HouseholdId, identity.UserId, archivedOnly: false, cancellationToken);
             var output = new AreasOutput(response.Areas.Select(area => new AreaOutput(
                 area.AreaId,
                 area.Name,
@@ -253,7 +245,7 @@ public sealed class DomusMindHouseholdReadTools
         }
     }
 
-    private static ListItemOutput MapListItem(DomusMind.Contracts.Lists.ListItemDetail item)
+    private static ListItemOutput MapListItem(DomusMind.Modules.Lists.Contracts.ListItemDetail item)
         => new(item.ItemId, item.Name, item.Checked, item.Quantity, item.Note, item.Order, item.Importance, item.DueDate, item.Reminder, item.TargetMemberId);
 
     private static MealSlotOutput MapMealSlot(MealSlotDetail slot)

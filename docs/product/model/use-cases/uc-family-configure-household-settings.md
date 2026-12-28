@@ -20,7 +20,7 @@ provenance:
 
 ## Goal
 
-The household's name, primary language, first day of week, date format and timezone match how the household lives. The timezone is proposed by CHG-HOUSEHOLD-ASSETS-001; other settings are current product (observed: src/backend/DomusMind.Domain/Family/Family.cs, UpdateSettings).
+The household's name, primary language, first day of week, date format and timezone match how the household lives. The configured household timezone is the authoritative source for household-local dates and assistant agenda answers; it is not inferred from a device, server or connector.
 
 ## Trigger
 
@@ -33,12 +33,12 @@ The household exists and the actor is a manager.
 ## Main Flow
 
 1. The actor opens the household settings.
-2. The actor changes the name, primary language, first day of week, date format or household timezone.
+2. The actor changes the name, primary language, first day of week, date format, household timezone or quiet hours.
 3. DomusMind saves the settings for the whole household.
 
 ## Alternative Flows
 
-None known.
+- A manager asks an agent to change the quiet hours, and confirms (BR-QUIET-HOURS).
 
 ## Failure Conditions
 

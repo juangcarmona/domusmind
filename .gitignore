@@ -36,3 +36,7 @@ coverage/
 
 # Local Lighthouse worker checkout
 .lighthouse-harness/
+
+# Operator-tool bytecode
+__pycache__/
+*.pyc

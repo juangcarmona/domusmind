@@ -30,4 +30,4 @@ The same word is reused on a list item, where the reminder is an absolute moment
 
 People add and remove reminders on a plan; the Agenda inspector shows a plan's reminders (observed: calendar spec; agenda.md, Inspector). Reminders on a cancelled plan are kept as they are and can no longer be added or removed (decided: Q-0043).
 
-Undecided, deferred (Q-0046): whether DomusMind delivers reminder notifications to people and through which channel is left to a later decision; until then a reminder is informational.
+The bot publishes each Plan reminder in the Telegram family group at its time (BR-REMINDER-DELIVERY). This resolves Q-0046.

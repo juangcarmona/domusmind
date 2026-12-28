@@ -1,9 +1,10 @@
+using DomusMind.Api.Auth;
 using System.Security.Claims;
 using System.Collections.Immutable;
 using System.Text.Json;
 using DomusMind.Contracts.Auth;
 using DomusMind.Application.Abstractions.Messaging;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Contracts.Family;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
@@ -18,10 +19,11 @@ using OpenIddict.Server.AspNetCore;
 namespace DomusMind.Api.Controllers;
 
 [ApiController]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class McpOAuthController : ControllerBase
 {
     private readonly IAuthUserRepository _users;
-    private readonly IQueryDispatcher _queryDispatcher;
+    private readonly IFamilyQueries _familyQueries;
     private readonly IPasswordHasher _passwords;
     private readonly IFamilyAuthorizationService _familyAuthorization;
     private readonly IOptions<McpOAuthOptions> _options;
@@ -32,7 +34,7 @@ public sealed class McpOAuthController : ControllerBase
 
     public McpOAuthController(
         IAuthUserRepository users,
-        IQueryDispatcher queryDispatcher,
+        IFamilyQueries familyQueries,
         IPasswordHasher passwords,
         IFamilyAuthorizationService familyAuthorization,
         IOptions<McpOAuthOptions> options,
@@ -42,7 +44,7 @@ public sealed class McpOAuthController : ControllerBase
         IOpenIddictTokenManager tokens)
     {
         _users = users;
-        _queryDispatcher = queryDispatcher;
+        _familyQueries = familyQueries;
         _passwords = passwords;
         _familyAuthorization = familyAuthorization;
         _options = options;
@@ -63,7 +65,8 @@ public sealed class McpOAuthController : ControllerBase
         {
             resource = _options.Value.Resource,
             authorization_servers = new[] { _options.Value.Issuer },
-            scopes_supported = _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
+            scopes_supported = _options.Value.HerdOnly ? new[] { McpOAuthConstants.AgendaReadScope }
+                : _configuration.GetValue<bool>("Mcp:Capabilities:HouseholdWrites")
                 ? new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope, McpOAuthConstants.WriteScope }
                 : new[] { McpOAuthConstants.ReadScope, McpOAuthConstants.AgendaReadScope },
             bearer_methods_supported = new[] { "header" },
@@ -87,6 +90,8 @@ public sealed class McpOAuthController : ControllerBase
 
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenIddict request cannot be resolved.");
+        if (_options.Value.HerdOnly && !string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal))
+            return BadRequest(new { error = "client_unavailable_in_herd_pilot" });
 
         var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
         if (principal is null)
@@ -104,7 +109,18 @@ public sealed class McpOAuthController : ControllerBase
             return Unauthorized(new { error = "oauth_user_mapping_failed" });
         }
 
-        if (!Guid.TryParse(request.GetParameter("household_id")?.ToString(), out var householdId))
+        Guid householdId;
+        var householdParameter = request.GetParameter("household_id")?.ToString();
+        if (string.IsNullOrEmpty(householdParameter) &&
+            string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal))
+        {
+            // Resolve the authenticated adult's existing household inside DomusMind.
+            // The connector does not discover or supply family identifiers before consent.
+            var family = await _familyQueries.GetMyFamilyAsync(userId, cancellationToken);
+            householdId = family.FamilyId;
+            request.SetParameter("household_id", householdId.ToString());
+        }
+        else if (!Guid.TryParse(householdParameter, out householdId) || householdId == Guid.Empty)
             return BadRequest(new { error = "household_selection_required" });
 
         var resourceValues = request.GetResources().ToArray();
@@ -226,20 +242,94 @@ public sealed class McpOAuthController : ControllerBase
         return SignIn(tokenPrincipal, OpenIddictServerAspNetCoreDefaults.AuthenticationScheme);
     }
 
+    [HttpGet("/oauth/herd-grant")]
+    [AllowAnonymous]
+    public async Task<IActionResult> CurrentHerdGrant(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!_options.Value.Enabled) return NotFound();
+        var result = await HttpContext.AuthenticateAsync("OpenIddict.Validation.AspNetCore");
+        var principal = result.Principal;
+        if (!result.Succeeded || principal is null) return Unauthorized();
+        if (!principal.HasScope(McpOAuthConstants.AgendaReadScope) ||
+            principal.HasScope(McpOAuthConstants.ReadScope) || principal.HasScope(McpOAuthConstants.WriteScope) ||
+            !principal.GetAudiences().Contains(_options.Value.Resource) ||
+            !Guid.TryParse(principal.GetClaim(OpenIddictConstants.Claims.Subject), out var userId) ||
+            !Guid.TryParse(principal.GetClaim(McpOAuthConstants.HouseholdClaim), out var householdId))
+            return StatusCode(StatusCodes.Status403Forbidden);
+        var authorizationId = principal.GetAuthorizationId();
+        var authorization = string.IsNullOrEmpty(authorizationId) ? null :
+            await _authorizations.FindByIdAsync(authorizationId, cancellationToken);
+        var application = await _applications.FindByClientIdAsync(_options.Value.HerdClientId, cancellationToken);
+        var user = await _users.FindByIdAsync(userId, cancellationToken);
+        if (authorization is null || application is null || user is null || user.IsDisabled ||
+            !string.Equals(await _authorizations.GetStatusAsync(authorization, cancellationToken), OpenIddictConstants.Statuses.Valid, StringComparison.Ordinal) ||
+            !string.Equals(await _authorizations.GetSubjectAsync(authorization, cancellationToken), userId.ToString(), StringComparison.Ordinal) ||
+            !string.Equals(await _authorizations.GetApplicationIdAsync(authorization, cancellationToken), await _applications.GetIdAsync(application, cancellationToken), StringComparison.Ordinal) ||
+            !await _familyAuthorization.CanAccessFamilyAsync(userId, householdId, cancellationToken) ||
+            !await HerdGrantIsCurrentAsync(principal, userId, householdId, cancellationToken))
+            return StatusCode(StatusCodes.Status403Forbidden);
+        var family = await _familyQueries.GetFamilyAsync(householdId, userId, cancellationToken);
+        return Ok(new
+        {
+            authorizationId,
+            integrationName = principal.GetClaim(McpOAuthConstants.IntegrationNameClaim),
+            householdId,
+            memberIds = principal.FindAll(McpOAuthConstants.MemberClaim).Select(claim => Guid.Parse(claim.Value)).Order().ToArray(),
+            scopes = new[] { McpOAuthConstants.AgendaReadScope },
+            expiresAtUtc = principal.GetClaim(McpAuthorizationClaims.GrantExpiresAtUtc),
+            householdTimeZone = family.TimeZoneId,
+            timeZoneAuthority = "domusmind:household-settings",
+        });
+    }
+
     [HttpGet("/oauth/authorizations")]
     [AllowAnonymous]
     public async Task<IActionResult> ListHerdAuthorizations(CancellationToken cancellationToken)
     {
-        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
-        if (!cookie.Succeeded || cookie.Principal is null ||
-            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized();
         if (!_options.Value.Enabled)
             return NotFound();
 
+        Response.Headers.CacheControl = "no-store";
+        return Ok(await GetHerdAuthorizationsAsync(userId, cancellationToken));
+    }
+
+    [HttpGet("/oauth/grants")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GrantManagement(CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!_options.Value.Enabled) return NotFound();
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return Challenge(new AuthenticationProperties { RedirectUri = "/oauth/grants" }, McpOAuthConstants.CookieScheme);
+        var grants = await GetHerdAuthorizationsAsync(userId, cancellationToken);
+        var token = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
+            .GetAndStoreTokens(HttpContext).RequestToken;
+        var rows = grants.Select(grant =>
+        {
+            var value = JsonSerializer.SerializeToElement(grant);
+            return $"<li><strong>{System.Net.WebUtility.HtmlEncode(value.GetProperty("integrationName").GetString())}</strong> — selected-child agenda, read only. " +
+                $"<p>Selected children: {value.GetProperty("memberIds").GetArrayLength()}. Granted: {System.Net.WebUtility.HtmlEncode(value.GetProperty("grantedAtUtc").ToString())}. Expires: {System.Net.WebUtility.HtmlEncode(value.GetProperty("expiresAtUtc").ToString())}.</p>" +
+                $"<form method=\"post\" action=\"/oauth/revoke-consent\"><input type=\"hidden\" name=\"authorizationId\" value=\"{System.Net.WebUtility.HtmlEncode(value.GetProperty("authorizationId").GetString())}\">" +
+                $"<input type=\"hidden\" name=\"__RequestVerificationToken\" value=\"{System.Net.WebUtility.HtmlEncode(token)}\"><button type=\"submit\">Revoke this grant</button></form></li>";
+        });
+        return Content("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Shepherd grants</title></head><body><main><h1>Shepherd access</h1>" +
+            (grants.Count == 0 ? "<p>No active Shepherd grants.</p>" : "<p>Revoking a grant stops its next read and token renewal.</p><ul>"+string.Join("", rows)+"</ul>")+
+            "</main></body></html>", "text/html");
+    }
+
+    private async Task<List<object>> GetHerdAuthorizationsAsync(Guid userId, CancellationToken cancellationToken)
+    {
         var application = await _applications.FindByClientIdAsync(_options.Value.HerdClientId, cancellationToken);
         if (application is null)
-            return Ok(Array.Empty<object>());
+            return [];
         var applicationId = await _applications.GetIdAsync(application, cancellationToken);
         var grants = new List<object>();
         await foreach (var authorization in _authorizations.FindBySubjectAsync(userId.ToString(), cancellationToken))
@@ -270,7 +360,7 @@ public sealed class McpOAuthController : ControllerBase
             });
         }
 
-        return Ok(grants);
+        return grants;
     }
 
     [HttpPost("/oauth/token")]
@@ -282,6 +372,8 @@ public sealed class McpOAuthController : ControllerBase
 
         var request = HttpContext.GetOpenIddictServerRequest()
             ?? throw new InvalidOperationException("The OpenIddict request cannot be resolved.");
+        if (_options.Value.HerdOnly && !string.Equals(request.ClientId, _options.Value.HerdClientId, StringComparison.Ordinal))
+            return BadRequest(new { error = "client_unavailable_in_herd_pilot" });
 
         if (!HasExactResource(request))
             return BadRequest(new { error = "invalid_resource" });
@@ -323,9 +415,9 @@ public sealed class McpOAuthController : ControllerBase
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
             .ValidateRequestAsync(HttpContext);
 
-        var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
-        if (!cookie.Succeeded || cookie.Principal is null ||
-            !Guid.TryParse(cookie.Principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+        var principal = await AuthenticateAuthorizationUserAsync(cancellationToken);
+        if (principal is null ||
+            !Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
             return Unauthorized();
         }
@@ -368,6 +460,8 @@ public sealed class McpOAuthController : ControllerBase
         }
         await _authorizations.TryRevokeAsync(authorization, cancellationToken);
 
+        if (Request.GetTypedHeaders().Accept?.Any(value => value.MediaType.Value == "text/html") == true)
+            return Content("<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Access revoked</title><main><h1>Access revoked</h1><p>This grant can no longer read agendas or renew its tokens.</p><a href=\"/oauth/grants\">Review remaining grants</a></main></html>", "text/html");
         return NoContent();
     }
 
@@ -377,6 +471,9 @@ public sealed class McpOAuthController : ControllerBase
     {
         if (!Url.IsLocalUrl(returnUrl))
             return BadRequest(new { error = "invalid_return_url" });
+
+        if (_configuration["Authentication:Mode"] == "oidc-bff")
+            return Challenge(new AuthenticationProperties { RedirectUri = returnUrl }, BffAuthenticationExtensions.OidcScheme);
 
         var token = HttpContext.RequestServices
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
@@ -388,7 +485,7 @@ public sealed class McpOAuthController : ControllerBase
         return Content($"""
             <!doctype html>
             <html lang="en">
-            <head><meta charset="utf-8"><title>DomusMind authorization</title></head>
+            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DomusMind authorization</title></head>
             <body>
               <main>
                 <h1>Sign in to DomusMind</h1>
@@ -413,6 +510,7 @@ public sealed class McpOAuthController : ControllerBase
         [FromForm] string returnUrl,
         CancellationToken cancellationToken)
     {
+        if (_configuration["Authentication:Mode"] == "oidc-bff") return NotFound();
         await HttpContext.RequestServices
             .GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>()
             .ValidateRequestAsync(HttpContext);
@@ -441,6 +539,7 @@ public sealed class McpOAuthController : ControllerBase
         if (User.Identity?.IsAuthenticated == true)
             return User;
 
+        if (_configuration["Authentication:Mode"] == "oidc-bff") return null;
         var cookie = await HttpContext.AuthenticateAsync(McpOAuthConstants.CookieScheme);
         return cookie.Succeeded ? cookie.Principal : null;
     }
@@ -479,7 +578,7 @@ public sealed class McpOAuthController : ControllerBase
         var herdFields = herdClient
             ? $"""
               <p>Give this named Herd agent access only to the selected children's agendas for {grantLifetimeDays} days. You can revoke this grant earlier.</p>
-              <label>Agent name <input name="integration_name" maxlength="80" required></label>
+              <label>Agent name <input name="integration_name" maxlength="80" value="shepherd" readonly required></label>
               <fieldset><legend>Children whose agendas this agent may read</legend>
                 {string.Join("\n                ", selectedChildren.Select(member => $"<label><input type=\"checkbox\" name=\"member_ids\" value=\"{System.Net.WebUtility.HtmlEncode(member.MemberId.ToString())}\">{System.Net.WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(member.PreferredName) ? member.Name : member.PreferredName)}</label>"))}
               </fieldset>
@@ -492,7 +591,7 @@ public sealed class McpOAuthController : ControllerBase
         return Content($"""
             <!doctype html>
             <html lang="en">
-            <head><meta charset="utf-8"><title>DomusMind authorization</title></head>
+            <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DomusMind authorization</title></head>
             <body>
               <main>
                 <h1>Allow MCP access to DomusMind?</h1>
@@ -515,8 +614,7 @@ public sealed class McpOAuthController : ControllerBase
         Guid householdId,
         CancellationToken cancellationToken)
     {
-        var members = await _queryDispatcher.Dispatch(
-            new GetFamilyMembersQuery(householdId, userId), cancellationToken);
+        var members = await _familyQueries.GetMembersAsync(householdId, userId, cancellationToken);
         var authorizer = members.FirstOrDefault(member => member.IsCurrentUser);
         if (authorizer is null || !string.Equals(authorizer.Role, "Adult", StringComparison.OrdinalIgnoreCase))
             return [];

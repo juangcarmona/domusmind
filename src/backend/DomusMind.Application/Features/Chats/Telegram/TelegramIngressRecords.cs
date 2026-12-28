@@ -27,9 +27,10 @@ public sealed class TelegramReadGrantRecord
     public string ResourceIdsJson { get; set; } = "[]";
     public string ReadTimeZone { get; set; } = "";
     public bool AllowInference { get; set; }
+    public string? DisclosedHerdRevision { get; set; }
     public string DisclosedRouteRevision { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
-    public DateTime ExpiresAtUtc { get; set; }
+    public DateTime? ExpiresAtUtc { get; set; }
     public DateTime? RevokedAtUtc { get; set; }
 }
 
@@ -45,6 +46,12 @@ public sealed class TelegramExecutionRecord
     public Guid ProcessOwnerId { get; set; }
     public DateTime SourceSentAtUtc { get; set; }
     public Guid? BindingId { get; set; }
+    public bool IsShoppingAction { get; set; }
+    public bool IsFamilyAction { get; set; }
+    public bool IsFamilyPolicyRequest { get; set; }
+    public bool IsFamilyTimePrompt { get; set; }
+    public Guid? FamilyPromptId { get; set; }
+    public bool IsDocumentSearch { get; set; }
     public Guid? JobId { get; set; }
     public long? JobRevision { get; set; }
     public DateOnly? ScheduledLocalDate { get; set; }
@@ -62,6 +69,9 @@ public sealed class TelegramExecutionRecord
     public DateTime BodyExpiresAtUtc { get; set; }
     public byte[]? InputCiphertext { get; set; }
     public byte[]? ResultCiphertext { get; set; }
+    public string? SpecialistSource { get; set; }
+    public Guid? SpecialistExecutionId { get; set; }
+    public string? SpecialistModel { get; set; }
     public Guid? ClaimId { get; set; }
     public DateTime? ClaimExpiresAtUtc { get; set; }
     public long Revision { get; set; } = 1;

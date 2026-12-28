@@ -18,14 +18,14 @@ shown only to make that separation explicit.
 
 | Partner | Exchanges with DomusMind |
 | --- | --- |
-| Household member | Records and reads shared household state; may connect a personal Outlook calendar whose entries appear only in their own Agenda scope. |
+| Household member | Records and reads shared household state; may connect an Outlook calendar whose eligible entries appear in the shared family Agenda with the owner’s configured detail and provider privacy applied. |
 | Household manager | Everything a member does, plus the household roster, member access and household settings. |
 | Microsoft Outlook | Supplies a member's calendar entries through delegated access. DomusMind only reads; nothing flows back. |
 | Public site visitor | Reads static product information on the public site. No exchange with the application; outbound links go to the GitHub repository. |
 
 The two human partners and Outlook are the product's actors:
 
-<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:15b65c1c587d35c6e28a20522a70a619060adda71cdb22dc0851a3812a8e2ec4" -->
+<!-- pdac:cite id="ACT-HOUSEHOLD-MEMBER" digest="sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445" -->
 <!-- pdac:cite id="ACT-HOUSEHOLD-MANAGER" digest="sha256:9e4e0dad11e4c8cb94efdebca7ef64b3dd6c21db313e05dbadaaf7f3807075fd" -->
 <!-- pdac:cite id="ACT-MICROSOFT-OUTLOOK" digest="sha256:a274a18ef29171d475391275699318abf8c93ee7fa3daf494741dbe1fce6af66" -->
 
@@ -49,9 +49,9 @@ adapters send request text and authorized context to the configured hosted or lo
 provider, with the product's disclosure and review rules. Calendar subscription
 clients receive a separate read-only projection. Household Assets is accepted
 intent without a backend module. The diagrams above focus on the original core
-context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed.
+context and omit these assistant-provider exchanges. The applied Telegram definition adds an external group audience and separately scoped publication authority. The accepted Telegram architecture below assigns ownership for implementation; the pairing and identity foundation is implemented, while ingress, answers and publications remain pending. No live Telegram connection is claimed. The accepted definition goes further than this context: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
 
-<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:3007878ee7c5bec9bc3b215d06109510cca03d5e5b61519042dda6c141eaa13e" -->
+<!-- pdac:cite id="CON-PRODUCT-CURRENT-SCOPE" digest="sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f" -->
 
 ## Technical Context
 
@@ -69,12 +69,12 @@ part of the deployment rather than an external partner; its topology belongs to 
 | --- | --- | --- | --- | --- |
 | Web app delivery | Browser | HTTP(S), static files with SPA fallback | Out | [`Program.cs`](../../../src/backend/DomusMind.Api/Program.cs) |
 | Household API | Browser (web app) | REST over HTTP(S), JSON, JWT bearer access token with refresh token; OpenAPI at `/swagger` | In / out | [`Controllers/`](../../../src/backend/DomusMind.Api/Controllers/), [conventions](../08-crosscutting-concepts/README.md) |
-| Named-agent agenda read | External MCP client | Streamable HTTP at `/mcp`, OAuth bearer token scoped to `mcp.agenda.read`; adult grant limits the household and selected children | In / out (read) | [MCP tools](../../../src/backend/DomusMind.Mcp/Tools/DomusMindHouseholdReadTools.cs), [ADR-0012](../../adr/0012-expose-mcp-through-an-in-process-sdk-endpoint.md) |
+| Named-agent agenda read | External MCP client | Streamable HTTP at `/mcp`, OAuth bearer token scoped to `mcp.agenda.read`; adult grant limits the household and selected children | In / out (read) | [MCP tools](../../../src/backend/DomusMind.Mcp/Tools/DomusMindHouseholdReadTools.cs), [ADR-0011](../09-architecture-decisions/ADR-0011-expose-mcp-through-an-in-process-sdk-endpoint.md) |
 | First-run setup | Operator via browser | Setup endpoints used by the setup wizard; optional bootstrap admin from environment for headless installs | In | [`deploy/.env.example`](../../../deploy/.env.example) |
 | Configuration | Operator | Environment variables: database connection, JWT signing settings, Microsoft app registration, bootstrap admin | In | [`deploy/docker-compose.yml`](../../../deploy/docker-compose.yml) |
-| Outlook authorization | Microsoft identity platform | OAuth 2.0 authorization code flow; the API builds the authorize URL, the browser is redirected, the API redeems the code through MSAL and keeps the token cache server-side (encryption depends on configuration, see [section 11](../11-risks-and-technical-debt/README.md)) | Out | [`Integrations/Calendar/Microsoft/`](../../../src/backend/DomusMind.Infrastructure/Integrations/Calendar/Microsoft/) |
-| Calendar ingestion | Microsoft Graph v1.0 | HTTPS REST: calendar list and `calendarView` delta queries with the delegated `Calendars.Read` scope; pull only, manual or scheduled | Out (read) | [ADR-0003](../../adr/0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md) |
-| Calendar subscription feed | External calendar client | HTTPS GET using a private subscription URL; read-only ICS response, no household sign-in | In (read) | [`CalendarSubscriptionsController.cs`](../../../src/backend/DomusMind.Api/Controllers/CalendarSubscriptionsController.cs) |
+| Outlook authorization | Microsoft identity platform | OAuth 2.0 authorization code flow; the API builds the authorize URL, the browser is redirected, the API redeems the code through MSAL and keeps the token cache server-side (encryption depends on configuration, see [section 11](../11-risks-and-technical-debt/README.md)) | Out | [`Integrations/Microsoft/`](../../../src/backend/DomusMind.Modules.Calendar/Integrations/Microsoft/) |
+| Calendar ingestion | Microsoft Graph v1.0 | HTTPS REST: calendar list and `calendarView` delta queries with the delegated `Calendars.Read` scope; pull only, manual or scheduled | Out (read) | [ADR-0003](../09-architecture-decisions/ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md) |
+| Calendar subscription feed | External calendar client | HTTPS GET using a private subscription URL; read-only ICS response, no household sign-in | In (read) | [`ReadCalendarSubscriptionFeed.cs`](../../../src/backend/DomusMind.Modules.Calendar/ReadCalendarSubscriptionFeed.cs) |
 <!-- pdac:cite id="ACT-EXTERNAL-CALENDAR-CLIENT" digest="sha256:f6c0dfdd8f870fe475a479f7c9d0764f896cfe121f66fc876a9159cfdb7d9139" -->
 | Image distribution | Container registry | OCI image pulled by the operator | Out of band | [`docker-edge.yml`](../../../.github/workflows/docker-edge.yml) |
 | Public site | Browser | Static HTML on Azure Static Web Apps; no call to the application | Out | [`src/web/public/`](../../../src/web/public/) |
@@ -97,7 +97,7 @@ dependency, transport security in front of the container) are assessed in
 
 ## Accepted Telegram architecture context
 
-This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0014](../09-architecture-decisions/ADR-0014-own-telegram-polling-and-publications-in-domusmind.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
+This target implements the accepted [Telegram contract](../../../openspec/specs/telegram/spec.md) under accepted [ADR-0015](../09-architecture-decisions/ADR-0015-keep-one-telegram-receiver-and-store-conversations.md). The implemented pairing and identity foundation is described in section 05. Continuous ingress, replies and publications are still target contracts, outside the current-implementation diagrams above.
 
 | Partner | Authorized exchange | Boundary |
 | --- | --- | --- |
@@ -112,5 +112,13 @@ DomusMind owns continuous ingress and its own read-only publication/delivery pol
 The named Herd grant remains selected-child `mcp.agenda.read`; Telegram receives a separately issued local integration grant. The latter is not an MCP bearer token, a human identity or authority to call broader tools. Reusing an agent URL as an OpenAI endpoint is explicitly excluded. Ownership and contracts are in [section 05](../05-building-block-view/telegram-components.md), runtime flows in [section 06](../06-runtime-view/telegram-flows.md), and rollout boundaries in [section 07](../07-deployment-view/README.md#proposed-telegram-placement-and-cutover).
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:83a142e9ff14fe5a7cae1a0370b40d2a5b39b92a8905923c056417bfde274e3f" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+
+## Proposed storage-provider review
+
+[Configured family storage](../09-architecture-decisions/ADR-0030-store-family-files-on-a-configured-filesystem.md) describes the active direction for [#515](https://github.com/juangcarmona/domusmind/issues/515).
+
+## Integrated platform proposal — issue #442
+
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

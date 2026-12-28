@@ -13,6 +13,7 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.FamilyId).HasColumnName("family_id");
         b.Property(x => x.PairingId).HasColumnName("pairing_id");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
+        b.Property(x => x.IsSharedAgendaSchedule).HasColumnName("is_shared_agenda_schedule");
         b.Property(x => x.CreatedByUserId).HasColumnName("created_by_user_id");
         b.Property(x => x.AuthorizedByUserId).HasColumnName("authorized_by_user_id");
         b.Property(x => x.Name).HasColumnName("name").HasMaxLength(80);
@@ -37,6 +38,7 @@ public sealed class TelegramPublicationJobConfiguration : IEntityTypeConfigurati
         b.Property(x => x.ActiveExecutionId).HasColumnName("active_execution_id");
         b.Property(x => x.LastExecutionId).HasColumnName("last_execution_id");
         b.HasIndex(x => new { x.State, x.FamilyId });
+        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("is_shared_agenda_schedule");
         // Scoped references are validated by commands/policies; revoked control retention is independent.
     }
 }

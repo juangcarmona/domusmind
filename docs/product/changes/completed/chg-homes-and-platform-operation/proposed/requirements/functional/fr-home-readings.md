@@ -1,0 +1,30 @@
+---
+id: FR-HOME-READINGS
+type: functional-requirement
+title: "Answer questions about the family's homes"
+status: draft
+derived-from:
+  - UC-ASK-ABOUT-THE-HOME
+  - BR-HOME-ACCESS
+verification:
+  - scenario: "A question about the living room returns value, unit, home, room and time of the reading, in the group and in Chats."
+  - scenario: "A sensor last reported three hours ago; the answer gives that value with its time, not as current."
+  - scenario: "Two homes have a living room; the product asks which one."
+  - scenario: "The sensor is unavailable; the answer says so and gives no outside temperature."
+  - scenario: "A home cannot be reached; a question about who is there is answered as unknown, not as nobody."
+  - scenario: "A manager restricts one camera in Settings; it can no longer be seen in the group or in Chats, and the others can."
+  - scenario: "A member asks for a camera image in the group; it is delivered there and no model receives it."
+  - scenario: "A coverage table lists, for each connected home, what can be read, what can be used, what cannot and why."
+uses-terms:
+  - TERM-INTEGRATION-CONNECTION
+---
+
+## Requirement
+
+The product MUST read sensors, device states, presence and, where the home supports it, camera images from one or more Home Assistant installations, and answer in Telegram and in Chats with their source and age. Everything in a home that a manager has opened to the family MUST be readable by default. Settings MUST list what is known for each home and let a manager restrict it.
+
+The product MUST keep a coverage table for each home, so that a missing capability is visible.
+
+## Rationale
+
+Home Assistant already runs the homes. Asking about them should need no setup beyond connecting them.

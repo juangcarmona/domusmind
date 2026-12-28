@@ -1,11 +1,11 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.GetResponsibilityBalance;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +13,12 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class GetResponsibilityBalanceQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static GetResponsibilityBalanceQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetResponsibilityBalance.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, db.Families(), auth ?? new StubResponsibilitiesAuthorizationService());
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, params (MemberId id, string name)[] members)
     {
@@ -49,7 +46,7 @@ public sealed class GetResponsibilityBalanceQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new GetResponsibilityBalanceQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetResponsibilityBalance.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -65,7 +62,7 @@ public sealed class GetResponsibilityBalanceQueryHandlerTests
         var member2 = MemberId.New();
 
         var family = MakeFamily(familyId, (member1, "Alice"), (member2, "Bob"));
-        db.Set<Domain.Family.Family>().Add(family);
+        db.Families().Add(family);
 
         var domainA = MakeDomain(familyId, "Finance");
         domainA.AssignPrimaryOwner(member1);
@@ -74,12 +71,12 @@ public sealed class GetResponsibilityBalanceQueryHandlerTests
         domainB.AssignPrimaryOwner(member2);
         domainB.AssignSecondaryOwner(member1);
 
-        db.Set<ResponsibilityDomain>().AddRange(domainA, domainB);
+        db.Areas.AddRange(domainA, domainB);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetResponsibilityBalanceQuery(familyId.Value, Guid.NewGuid()),
+            new GetResponsibilityBalance.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Loads.Should().HaveCount(2);
@@ -103,12 +100,12 @@ public sealed class GetResponsibilityBalanceQueryHandlerTests
         var member1 = MemberId.New();
 
         var family = MakeFamily(familyId, (member1, "Alice"));
-        db.Set<Domain.Family.Family>().Add(family);
+        db.Families().Add(family);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetResponsibilityBalanceQuery(familyId.Value, Guid.NewGuid()),
+            new GetResponsibilityBalance.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Loads.Should().ContainSingle()

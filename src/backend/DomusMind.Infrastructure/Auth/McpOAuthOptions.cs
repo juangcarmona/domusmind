@@ -6,6 +6,8 @@ public sealed class McpOAuthOptions
 
     public bool Enabled { get; set; }
 
+    public bool HerdOnly { get; set; }
+
     public string Issuer { get; set; } = "https://localhost:5001";
 
     public string Resource { get; set; } = "https://localhost:5001/mcp";

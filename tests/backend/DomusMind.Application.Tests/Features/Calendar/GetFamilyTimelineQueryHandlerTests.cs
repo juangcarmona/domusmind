@@ -1,11 +1,12 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +14,16 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class GetFamilyTimelineQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetFamilyTimelineQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetFamilyTimeline.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, auth ?? new StubCalendarAuthorizationService());
+        => new(db, TestCalendar.Household(db), auth ?? new StubCalendarAuthorizationService(),
+            TestLists.Reader(db));
 
     private static SharedList MakeListWithTemporalItem(
         FamilyId familyId,
@@ -62,7 +64,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyTimelineQuery(familyId.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Events.Should().HaveCount(2);
@@ -77,7 +79,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyTimelineQuery(Guid.NewGuid(), null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(Guid.NewGuid(), null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Events.Should().BeEmpty();
@@ -91,7 +93,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new GetFamilyTimelineQuery(Guid.NewGuid(), null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(Guid.NewGuid(), null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -110,7 +112,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyTimelineQuery(familyId.Value, new DateOnly(2026, 4, 1), null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, new DateOnly(2026, 4, 1), null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Events.Should().ContainSingle()
@@ -130,7 +132,7 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetFamilyTimelineQuery(familyA.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyA.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Events.Should().ContainSingle()
@@ -145,11 +147,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().ContainSingle(i => i.ItemName == "Milk");
@@ -161,11 +163,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Milk", dueDate: new DateOnly(2026, 5, 15));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().BeEmpty();
@@ -178,11 +180,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var familyId = FamilyId.New();
         var reminder = new DateTimeOffset(2026, 4, 15, 9, 0, 0, TimeSpan.Zero);
         var list = MakeListWithTemporalItem(familyId, "Tasks", "Call doctor", reminder: reminder);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, new DateOnly(2026, 4, 1), new DateOnly(2026, 4, 30), Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().ContainSingle(i => i.ItemName == "Call doctor");
@@ -199,11 +201,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
             ListName.Create("Notes"), ListKind.Create("Shopping"),
             null, null, null, DateTime.UtcNow);
         list.AddItem(ListItemId.New(), ListItemName.Create("No date item"), null, null, DateTime.UtcNow);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().BeEmpty();
@@ -215,11 +217,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Shopping List", "Butter", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         var item = result.ListItems.Should().ContainSingle().Subject;
@@ -235,11 +237,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Urgent item", dueDate: new DateOnly(2026, 4, 10), importance: true);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().ContainSingle().Which.Importance.Should().BeTrue();
@@ -251,11 +253,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var db = CreateDb();
         var familyId = FamilyId.New();
         var list = MakeListWithTemporalItem(familyId, "Groceries", "Normal item", dueDate: new DateOnly(2026, 4, 10), importance: false);
-        db.Set<SharedList>().Add(list);
+        TestLists.Add(db, list);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyId.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyId.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().ContainSingle().Which.Importance.Should().BeFalse();
@@ -269,11 +271,11 @@ public sealed class GetFamilyTimelineQueryHandlerTests
         var familyB = FamilyId.New();
         var listA = MakeListWithTemporalItem(familyA, "List A", "Item A", dueDate: new DateOnly(2026, 4, 10));
         var listB = MakeListWithTemporalItem(familyB, "List B", "Item B", dueDate: new DateOnly(2026, 4, 10));
-        db.Set<SharedList>().AddRange(listA, listB);
+        TestLists.Add(db, listA, listB);
         await db.SaveChangesAsync();
 
         var result = await BuildHandler(db).Handle(
-            new GetFamilyTimelineQuery(familyA.Value, null, null, Guid.NewGuid()),
+            new GetFamilyTimeline.Query(familyA.Value, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.ListItems.Should().ContainSingle().Which.ItemName.Should().Be("Item A");

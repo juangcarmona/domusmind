@@ -23,8 +23,91 @@ public static class TelegramAnswerText
             result.AppendLine($"• {row.Kind}: {parent}{check}{SingleLine(row.Title)}" +
                 (row.Kind is "Lista" or "Elemento" or "Área" && row.Date is null ? "" : $" · {date}{time}{end}") + owner);
         }
-        if (projection.Truncated) result.AppendLine("Hay más resultados; acota la fecha o los recursos para verlos. Esta respuesta está limitada a 20 elementos.");
+        if (projection.Truncated) result.AppendLine(projection.Capability == "Lists"
+            ? "Vista parcial: abre Listas en DomusMind para consultar todos los elementos."
+            : "Hay más resultados; acota la fecha o los recursos para verlos. Esta respuesta está limitada a 20 elementos.");
         result.Append(projection.Coverage); return result.ToString();
+    }
+
+    public static string RenderListCatalog(TelegramReadProjection projection)
+    {
+        var result = new StringBuilder("Listas compartidas activas\n");
+        if (projection.Rows.Count == 0) result.AppendLine("No hay listas compartidas activas en el alcance autorizado.");
+        foreach (var list in projection.Rows) result.AppendLine($"• {SingleLine(list.Title)}");
+        if (projection.Truncated) result.AppendLine("Vista parcial: abre Listas en DomusMind para consultar todas las listas.");
+        return result.ToString();
+    }
+
+    public static string RenderAssets(TelegramReadProjection projection, bool propertiesOnly = false)
+    {
+        var result = new StringBuilder("Mis cosas\n");
+        if (projection.Rows.Count == 0) result.AppendLine(propertiesOnly
+            ? "No hay viviendas vigentes en el alcance autorizado."
+            : "No hay activos vigentes en este hogar.");
+        foreach (var asset in projection.Rows)
+        {
+            var category = asset.Category switch
+            {
+                "Property" => "Vivienda",
+                "Vehicle" => "Vehículo",
+                _ => "Activo",
+            };
+            result.AppendLine($"• {SingleLine(asset.Title)} · {category}");
+        }
+        if (projection.Truncated) result.AppendLine("Vista parcial: abre Mis cosas en DomusMind para consultar el inventario completo.");
+        return result.ToString();
+    }
+
+    public static string RenderPendingShopping(TelegramReadProjection projection)
+    {
+        var result = new StringBuilder("Pendiente de comprar\n");
+        var lists = projection.Rows.Where(row => row.Kind == "Lista").ToArray();
+        if (lists.Length == 0) result.AppendLine("No hay listas de compra compartidas en el alcance autorizado.");
+        foreach (var list in lists)
+        {
+            result.AppendLine().AppendLine(SingleLine(list.Title));
+            var items = projection.Rows.Where(row => row.ResourceId == list.ResourceId && row.Checked == false).ToArray();
+            if (items.Length == 0 && !projection.Truncated) result.AppendLine("Sin productos pendientes.");
+            foreach (var item in items)
+            {
+                var quantity = item.Quantity is { Length: > 0 } value ? $" · {SingleLine(value)}" : "";
+                result.AppendLine($"• {SingleLine(item.Title)}{quantity}");
+            }
+        }
+        if (projection.Truncated) result.AppendLine("Vista parcial: abre Listas en DomusMind para consultar toda la compra.");
+        return result.ToString();
+    }
+
+    public static string RenderAgendaDay(TelegramReadProjection projection)
+    {
+        var day = projection.From.ToString("dddd d 'de' MMMM 'de' yyyy", CultureInfo.GetCultureInfo("es"));
+        var result = new StringBuilder($"Agenda · {day} · {projection.TimeZone}\n");
+        if (projection.Rows.Count == 0 && !projection.Truncated)
+            result.AppendLine("No hay entradas compartidas para este día.");
+
+        Append("Todo el día", projection.Rows.Where(row => row.Time is null && row.Kind == "Plan"), _ => "");
+        Append("En curso", projection.Rows.Where(row => row.Time is not null && row.Date < projection.From),
+            row => $"Desde {row.Date:yyyy-MM-dd} {row.Time:HH:mm} · ");
+        Append("Por hora", projection.Rows.Where(row => row.Time is not null && row.Date >= projection.From)
+            .OrderBy(row => row.Time), row => row.EndTime is { } end ? $"{row.Time:HH:mm}–{end:HH:mm} · " : $"{row.Time:HH:mm} · ");
+        Append("Sin hora", projection.Rows.Where(row => row.Time is null && row.Kind != "Plan"), _ => "");
+
+        if (projection.Truncated)
+            result.AppendLine("Vista parcial: abre la Agenda de DomusMind para consultar el día completo.");
+        return result.Append(projection.Coverage).ToString();
+
+        void Append(string heading, IEnumerable<TelegramReadRow> rows, Func<TelegramReadRow, string> when)
+        {
+            var entries = rows.ToArray();
+            if (entries.Length == 0) return;
+            result.AppendLine().AppendLine(heading);
+            foreach (var row in entries)
+            {
+                var source = row.Parent is { } parent ? "Lista " + SingleLine(parent) : row.Kind;
+                var owner = row.PersonName is { } name ? " · " + SingleLine(name) : "";
+                result.AppendLine($"• {when(row)}{SingleLine(row.Title)} ({source}){owner}");
+            }
+        }
     }
 
     public static string Context(TelegramReadProjection projection)
@@ -37,11 +120,12 @@ public static class TelegramAnswerText
         return context;
     }
 
-    public static IReadOnlyList<string> Parts(string attribution, string body, string? appReadUrl = null)
+    public static IReadOnlyList<string> Parts(string attribution, string body, string? appReadUrl = null,
+        string readLabel = "Consulta DomusMind")
     {
         attribution = SingleLine(attribution);
         if (attribution.Length > 512) throw new TelegramOperationException("attribution_invalid");
-        var readHint = appReadUrl is null ? "" : "\nConsulta DomusMind: " + appReadUrl;
+        var readHint = appReadUrl is null ? "" : $"\n{readLabel}: {appReadUrl}";
         var maximum = 3500 - attribution.Length - 20; var chunks = new List<string>(); var current = new StringBuilder();
         var elements = StringInfo.GetTextElementEnumerator(body);
         while (elements.MoveNext())

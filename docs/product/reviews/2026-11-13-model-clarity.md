@@ -113,7 +113,7 @@ All 181 original examples were reviewed for a clear context, one stimulus, conju
 | Original example | Disposition |
 | --- | --- |
 | [SB-AGENDA-HOUSEHOLD-ALL-SOURCES](../model/behaviours/sb-agenda-household-all-sources.md) | Retained; context, stimulus and outcomes remain valid. |
-| [SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL](../model/behaviours/sb-agenda-household-excludes-external.md) | Retained; context, stimulus and outcomes remain valid. |
+| [SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL](https://github.com/juangcarmona/domusmind/blob/c7894d548eebd313e579c09cf9e2bcd0f22453fd/docs/product/model/behaviours/sb-agenda-household-excludes-external.md) | Retained; context, stimulus and outcomes remain valid. |
 | [SB-AGENDA-HOUSEHOLD-LIST-ITEMS](../model/behaviours/sb-agenda-household-list-items.md) | Retained; context, stimulus and outcomes remain valid. |
 | [SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS](../model/behaviours/sb-agenda-member-household-plan-without-participants.md) | Retained; context, stimulus and outcomes remain valid. |
 | [SB-AGENDA-MEMBER-INCLUDES-IMPORTED](../model/behaviours/sb-agenda-member-includes-imported.md) | Retained; context, stimulus and outcomes remain valid. |

@@ -2,7 +2,7 @@
 id: UC-INBOX-CAPTURE-AND-REVIEW
 type: use-case
 title: Capture and review a household note
-status: active
+status: deprecated
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-INBOX
@@ -14,6 +14,8 @@ uses-terms:
 ---
 
 ## Goal
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Record a household thought or assistant action request and, when useful, turn it into an explicitly approved action in an existing product area.
 

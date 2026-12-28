@@ -4,7 +4,6 @@ on:
   # See the note in backend-ci.yml: no path filter, gated on `changes` instead,
   # so the required check always reports.
   pull_request:
-    branches: [main, 'lighthouse/epic-*']
   push:
     branches: [main, 'lighthouse/epic-*', 'lighthouse/verification-*']
   workflow_dispatch:
@@ -74,7 +73,7 @@ jobs:
         run: npm run build
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: public-site-dist
           path: src/web/public/dist

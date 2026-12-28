@@ -13,6 +13,13 @@ public static class TelegramIdentityRetention
     public static async Task PurgeAsync(DomusMindDbContext db, DateTime now, CancellationToken ct)
     {
         var cutoff = now.AddDays(-90);
+        await db.Set<TelegramDocumentImportRecord>().Where(x => x.ExpiresAtUtc <= now && x.State == "Sending")
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, "ReceiptUncertain"), ct);
+        await db.Set<TelegramDocumentImportRecord>().Where(x => x.ExpiresAtUtc <= now
+                && (x.State == "Pending" || x.State == "Saving" || x.State == "Stored"))
+            .ExecuteUpdateAsync(set => set.SetProperty(x => x.State, x => x.DocumentId == null ? "Expired" : "ReceiptSuppressed")
+                .SetProperty(x => x.Payload, (byte[]?)null), ct);
+        await db.Set<TelegramDocumentImportRecord>().Where(x => x.CapturedAtUtc <= cutoff).ExecuteDeleteAsync(ct);
         await db.Set<TelegramBindingChallengeRecord>()
             .Where(x => x.ExpiresAtUtc <= now || x.IsClosed).ExecuteDeleteAsync(ct);
         await db.Set<TelegramSecurityAuditRecord>().Where(a => a.JobId == null && (

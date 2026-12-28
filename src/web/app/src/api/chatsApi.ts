@@ -4,7 +4,7 @@ export interface ChatThread {
   chatThreadId: string;
   familyId: string;
   title: string;
-  kind: "Household" | "Private";
+  kind: "Household" | "Private" | "Notices";
   createdByMemberId: string;
   participantMemberIds: string[];
   createdAtUtc: string;
@@ -35,7 +35,7 @@ export const chatsApi = {
     `/api/chats/assistant/providers?familyId=${encodeURIComponent(familyId)}`),
   list: (familyId: string) => request<ChatThread[]>(`/api/chats?familyId=${encodeURIComponent(familyId)}`),
   messages: (threadId: string) => request<ChatMessage[]>(`/api/chats/${threadId}/messages`),
-  create: (familyId: string, title: string, kind: ChatThread["kind"], participantMemberIds: string[]) =>
+  create: (familyId: string, title: string, kind: Exclude<ChatThread["kind"], "Notices">, participantMemberIds: string[]) =>
     request<ChatThread>("/api/chats", { method: "POST", body: JSON.stringify({ familyId, title, kind, participantMemberIds }) }),
   post: (threadId: string, text: string) => request<PostChatMessageResponse>(`/api/chats/${threadId}/messages`, {
     method: "POST", body: JSON.stringify({ text }),

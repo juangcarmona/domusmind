@@ -104,6 +104,7 @@ export function PlanCrudForm({
   useEffect(() => {
     if (initialColor || !selectedAreaId) return;
     const selected = areas.find((a) => a.areaId === selectedAreaId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (selected?.color) setColor(selected.color);
   }, [areas, selectedAreaId, initialColor]);
 
@@ -206,7 +207,7 @@ export function PlanCrudForm({
           />
         </div>
        <div className="form-group">
-  <label>{tPlans("form.startDate")}</label>
+  <label htmlFor="plan-form-start-date">{tPlans("form.startDate")}</label>
   <div className="editor-date-time-row">
     <DateInput
       id="plan-form-start-date"
@@ -227,7 +228,7 @@ export function PlanCrudForm({
 </div>
 
 <div className="form-group">
-  <label>{tPlans("form.endDate")}</label>
+  <label htmlFor="plan-form-end-date">{tPlans("form.endDate")}</label>
   <div className="editor-date-time-row">
     <DateInput
       id="plan-form-end-date"

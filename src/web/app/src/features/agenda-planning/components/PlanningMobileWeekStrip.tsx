@@ -44,6 +44,7 @@ export function PlanningMobileWeekStrip({
 }: PlanningMobileWeekStripProps) {
   const { t } = useTranslation("agenda");
   const { t: tCommon } = useTranslation("common");
+  const { t: tToday } = useTranslation("today");
   const { i18n } = useTranslation();
 
   if (loading) {
@@ -106,7 +107,7 @@ export function PlanningMobileWeekStrip({
           const isToday = day === today;
           const count = dayCounts[day] ?? 0;
 
-          const dayName = d.toLocaleDateString(i18n.language, { weekday: "narrow" });
+          const dayName = d.toLocaleDateString(i18n.language, { weekday: "short" });
           const dayNum = d.getDate();
           const loadTier = count === 0 ? null : count <= 2 ? "low" : count <= 5 ? "medium" : "high";
 
@@ -135,11 +136,15 @@ export function PlanningMobileWeekStrip({
 
       {/* ---- Selected day content ---- */}
       <div className="pmws-day-content">
+        <h2 className="pmws-selected-date">{new Date(selectedDate + "T00:00:00").toLocaleDateString(i18n.language, {
+          weekday: "long", day: "numeric", month: "long",
+        })}</h2>
         {/* Shared / household row */}
         {hasSharedContent && (
           <div className="pmws-section">
             <div className="pmws-section-label">
-              <HouseholdLogo size={16} />
+              <HouseholdLogo size={20} />
+              <span>{tToday("day.household")}</span>
             </div>
             <div className="pmws-section-entries">
               {sortedShared.map((entry) => (
@@ -172,7 +177,7 @@ export function PlanningMobileWeekStrip({
         {!hasSharedContent && actorMembers.every((m) =>
           sortEntries(buildMemberEntries(m, selectedDate)).length === 0
         ) && (
-          <p className="pmws-empty">{t("week.empty")}</p>
+          <p className="pmws-empty">{t("day.nothingScheduled")}</p>
         )}
       </div>
     </div>
@@ -204,6 +209,7 @@ function MemberDaySection({
           avatarColorId={householdMember?.avatarColorId}
           size={20}
         />
+        <span>{displayName}</span>
       </div>
       <div className="pmws-section-entries">
         {entries.map((entry) => (

@@ -2,13 +2,15 @@
 id: BR-INBOX-REVIEW-AND-EXECUTION
 type: business-rule
 title: Inbox proposals require an explicit decision
-status: active
+status: deprecated
 uses-terms:
   - TERM-INBOX-ITEM
   - TERM-INBOX-PROPOSAL
 ---
 
 ## Rule
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 - Capturing or interpreting an Inbox item MUST NOT create or change a Plan, Task, List Item, or other household record.
 - Each proposal MUST be reviewed and explicitly approved by an authorized household member before its corresponding area behavior is invoked.

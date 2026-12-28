@@ -2,7 +2,7 @@
 id: SB-INBOX-APPLY-PROPOSAL
 type: structured-behaviour
 title: An approved proposal records its successful result
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -22,6 +22,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Give the member a traceable result once the owning area completes the action.
 

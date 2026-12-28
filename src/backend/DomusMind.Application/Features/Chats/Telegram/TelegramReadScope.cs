@@ -15,8 +15,11 @@ public sealed record TelegramReadScope(IReadOnlyList<string> Capabilities, bool 
             var resources = JsonSerializer.Deserialize<string[]>(grant.ResourceIdsJson) ?? [];
             var all = resources.Length == 1 && resources[0] == "*";
             if (capabilities.Length is < 1 or > 4 || capabilities.Distinct().Count() != capabilities.Length
-                || capabilities.Any(x => !SupportedCapabilities.Contains(x)) || resources.Length is < 1 or > 100
+                || capabilities.Any(x => !SupportedCapabilities.Contains(x) && !(x == "Assets" && grant.ExpiresAtUtc is null)) || resources.Length is < 1 or > 100
                 || !TimeZoneInfo.TryFindSystemTimeZoneById(grant.ReadTimeZone, out var zone) || !zone.HasIanaId) return null;
+            if (grant.ExpiresAtUtc is null && (grant.AllowInference || grant.DisclosedHerdRevision is not null || !all
+                || !capabilities.SequenceEqual(["Agenda"]) && !TelegramSharedAgenda.IsHouseholdReadScope(capabilities)))
+                return null;
             if (all) return new(capabilities, true, [], zone);
             var ids = resources.Select(x => Guid.TryParse(x, out var id) ? id : Guid.Empty).ToArray();
             return ids.Any(x => x == Guid.Empty) || ids.Distinct().Count() != ids.Length ? null : new(capabilities, false, ids, zone);

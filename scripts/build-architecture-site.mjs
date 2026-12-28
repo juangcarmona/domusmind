@@ -7,10 +7,8 @@ const root = process.cwd();
 const output = resolve(process.argv[2] ?? 'docs/architecture-site/index.html');
 const sourceRef = process.argv[3] ?? 'main';
 const architecture = join(root, 'docs/architecture');
-const decisions = join(root, 'docs/adr');
 const temporary = await mkdtemp(join(root, '.arcshape-build-'));
 const staged = join(temporary, 'docs/architecture');
-const stagedDecisions = join(staged, '09-architecture-decisions/adr');
 const mappings = new Map();
 
 async function collect(directory) {
@@ -25,11 +23,8 @@ async function collect(directory) {
 
 try {
   await cp(architecture, staged, { recursive: true });
-  await mkdir(stagedDecisions, { recursive: true });
   const architectureFiles = await collect(architecture);
-  const decisionFiles = await collect(decisions);
   for (const file of architectureFiles) mappings.set(file, join(staged, relative(architecture, file)));
-  for (const file of decisionFiles) mappings.set(file, join(stagedDecisions, relative(decisions, file)));
   for (const [original, destination] of mappings) {
     let text = await readFile(original, 'utf8');
     const diagrams = [...text.matchAll(/!\[[^\]]+\]\(\.\/diagrams\/[^)]+\.png\)\n<!-- diagram-source: (\.\/diagrams\/[^ ]+\.mmd) sha256:[a-f0-9]{64} png-sha256:[a-f0-9]{64} -->/g)];
@@ -53,7 +48,6 @@ try {
   if (run.status !== 0) throw new Error(`ArcShape site build failed (${run.status ?? run.error?.message})`);
   const prefix = relative(root, staged).split(sep).join('/');
   const html = (await readFile(output, 'utf8'))
-    .replaceAll(`${prefix}/09-architecture-decisions/adr/`, 'docs/adr/')
     .replaceAll(`${prefix}/`, 'docs/architecture/');
   await writeFile(output, html);
 } finally {

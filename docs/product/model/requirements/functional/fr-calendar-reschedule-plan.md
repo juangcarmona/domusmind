@@ -21,7 +21,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household member change the start, and optionally the end, of a scheduled plan while keeping its identity, participants and reminders unchanged, and MUST reject rescheduling a cancelled plan (observed: calendar spec).
+The product MUST let a household member change the start, and optionally the end, of a scheduled plan while keeping its identity, participants and reminders unchanged, when BR-CALENDAR-WHO-PLANS-FOR-WHOM allows it, and MUST reject rescheduling a cancelled plan (observed: calendar spec).
 
 ## Rationale
 

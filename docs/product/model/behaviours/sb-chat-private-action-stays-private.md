@@ -2,7 +2,7 @@
 id: SB-CHAT-PRIVATE-ACTION-STAYS-PRIVATE
 type: structured-behaviour
 title: A private Chat action stays out of the household Inbox
-status: active
+status: deprecated
 illustrates:
   - UC-CHAT-ASK-ASSISTANT
   - BR-CHAT-ASSISTANT-READ-ONLY
@@ -20,6 +20,8 @@ uses-terms:
 ---
 
 ## Intent
+
+**Deprecated.** There is no Inbox to copy into. SB-CHAT-PRIVATE-STAYS-PRIVATE keeps the privacy obligation.
 
 Keep private conversation content within its existing access boundary.
 

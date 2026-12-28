@@ -27,7 +27,7 @@ provenance:
 
 The product MUST let a household member add reminders to a plan as offsets before its start (for example 30 minutes or 24 hours before) and remove them, with each offset unique per plan (observed: calendar spec), and MUST reject adding or removing reminders on a cancelled plan (decided: Q-0043). Delivering the reminder is outside this requirement (observed: calendar spec).
 
-Undecided, deferred (Q-0046): whether DomusMind delivers reminder notifications to people and through which channel is left to a later decision; until then a reminder is informational.
+FR-TELEGRAM-REMINDERS defines how reminders reach the family. BR-CALENDAR-WHO-PLANS-FOR-WHOM limits what a child may change.
 
 ## Rationale
 

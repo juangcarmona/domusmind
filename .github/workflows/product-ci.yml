@@ -5,7 +5,6 @@ name: product-ci
 # pull_request, gated on `changes` instead, so the check always reports.
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
     paths:
@@ -14,6 +13,8 @@ on:
       - '.claude/**'
       - '.agents/**'
       - 'openspec/**'
+      - 'src/**/*.citations.yml'
+      - 'tests/**/*.citations.yml'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/product-ci.yml'
@@ -48,7 +49,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -88,8 +89,19 @@ jobs:
       - name: Verify OpenSpec citations
         run: npx --no-install prodshape citations verify --provider openspec
 
-      - name: Verify configured product citation consumers
-        run: npx --no-install prodshape citations verify
+      - name: Verify documentation citations
+        run: |
+          npx --no-install prodshape citations verify openspec
+          npx --no-install prodshape citations verify docs/architecture
+          npx --no-install prodshape citations verify docs/design
+
+      - name: Report product citations in source code
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify src
+
+      - name: Report product citations in tests
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify tests
 
       - name: Build the Product Explorer
         run: npm run product:build

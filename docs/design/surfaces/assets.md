@@ -1,13 +1,13 @@
 ---
-title: Surface Spec — Mis cosas
+title: Surface Spec — Inventory
 status: Canonical
 audience: Product / Design / Engineering
 scope: Household assets, obligations and history
 ---
 
-# Surface Spec — Mis cosas
+# Surface Spec — Inventory
 
-Accepted through `CHG-HOUSEHOLD-ASSETS-001`. The product owner selected “Mis cosas” as the navigation label; household validation remains pending.
+Accepted through `CHG-HOUSEHOLD-ASSETS-001`. The navigation label is “Inventario” in Spanish and “Inventory” in English.
 
 ## Purpose
 
@@ -23,7 +23,7 @@ This is an operational household memory surface, not an inventory-counting dashb
 
 ## Entry Points
 
-- Main navigation labeled “Mis cosas”.
+- Main navigation labeled “Inventario” in Spanish and “Inventory” in English.
 - Agenda obligation projection opens the associated Asset and due occurrence.
 - Contextual links from Areas or explicitly related Task/Calendar Plan/List detail.
 
@@ -52,7 +52,7 @@ No standalone full-detail page is assumed unless the existing surface system req
 
 ## Capture and Interaction
 
-“Add” starts with a small required set (name and a broad category from a short list with “Other”), then offers progressive optional details. Capture must not require a serial number, parent, member, Area or exhaustive attribute schema. Parent selection is optional and represents containment only. “Mis cosas” is the chosen UI label, subject to household validation.
+“Add” starts with a small required set (name and a broad category from a short list with “Other”), then offers progressive optional details. Capture must not require a serial number, parent, member, Area or exhaustive attribute schema. Parent selection is optional and represents containment only.
 
 Obligation create/edit presents a due date in the manager-configured household timezone without an exact time, recurrence rule, separate optional Area/member responsibility and lifecycle clearly. Completion asks only for necessary outcome details and offers optional provider, cost with currency, notes and supporting paperwork. Skip and reschedule are explicit actions; rescheduling a pending date does not edit the rule. A mistaken completion receives a visible traceable correction. Unscheduled work can be recorded without first inventing an obligation. Any linked Task or appointment is an explicit separate action. Ordinary removal of an Asset with history archives it; definitive deletion needs a separate explicit flow.
 
@@ -66,8 +66,14 @@ Preserve keyboard navigation, labeled controls, focus management in the inspecto
 
 ## Open UX Decisions
 
-- Validate the selected “Mis cosas” label and category vocabulary with household members.
+- Validate category vocabulary with household members.
 - Which minimal Location fields and lifecycle actions are useful for a household, and how to make the linked property Asset and Location easy to distinguish during capture.
 - Which list row metadata and attention states are most useful without creating visual noise.
 - Which metadata fields and grant/revoke controls are useful for authorized links; document metadata is visible only to explicitly granted household members, and upload belongs to a later separately approved storage capability.
 - How much recurrence detail is legible in list and Agenda cues.
+
+## Household storage
+
+A home opens its own inventory. A member can register a reusable Location such as a storage room, attic or cupboard for that home. Assets use that Location and may record a free placement description for a shelf, box or other position. Existing household Locations remain available in the global inventory. The home inventory shows active records in its Locations and offers search and filters for Location and category.
+
+An asset may record a quantity. A Wine entry can also show its producer and vintage. Each entry describes one wine and vintage at a Location, so different vintages or storage positions can have their own counts. Members can correct the location and count through the ordinary asset edit flow.

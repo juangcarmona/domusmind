@@ -20,6 +20,7 @@
   --color-state-danger: var(--danger);
   --color-state-success: var(--success);
   --color-state-warning: var(--accent);
+  --color-on-action: #fff;
 
   --space-1: 0.25rem;
   --space-2: 0.5rem;
@@ -80,6 +81,20 @@
   --secondary: #9d7fc5;
   --accent: #f0c872;
   --border: #3d3250;
+  --color-on-action: var(--bg);
 }
 
 
+
+/* Keep the product palette when a feature imports the generic Lighthouse theme. */
+.chats-page,
+.agents-page,
+.homes-settings {
+  --lh-surface: var(--surface);
+  --lh-surface-muted: var(--surface-alt);
+  --lh-text: var(--text);
+  --lh-text-muted: var(--muted);
+  --lh-border: var(--border);
+  --lh-action: var(--primary);
+  --lh-on-action: var(--color-on-action);
+}

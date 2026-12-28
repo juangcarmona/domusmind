@@ -473,6 +473,7 @@ export function AreasPage() {
   useEffect(() => {
     const state = location.state as { selectAreaId?: string } | null;
     if (state?.selectAreaId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setSelectedAreaId(state.selectAreaId);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -493,6 +494,7 @@ export function AreasPage() {
   }, [familyId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setIsEditingName(false);
     setNameInput("");
     setOwnerError(null);
@@ -551,6 +553,7 @@ export function AreasPage() {
   );
 
   // Creation defaults: pre-fill current area + area owner
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization -- manual memoisation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
   const creationDefaults = useMemo(() => ({
     areaId: selectedAreaId ?? undefined,
     assigneeId: selectedArea?.primaryOwnerId ?? undefined,

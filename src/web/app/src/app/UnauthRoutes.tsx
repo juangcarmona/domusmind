@@ -10,9 +10,12 @@ export function UnauthRoutes() {
   const nav = useNavigate();
   const location = useLocation();
 
+  const returnPath = loginReturnPath(location.pathname, location.search, location.hash);
+
   return (
     <LoginPage
-      onSuccess={() => nav(loginReturnPath(location.pathname, location.search), { replace: true })}
+      returnPath={returnPath}
+      onSuccess={() => nav(returnPath, { replace: true })}
     />
   );
 }

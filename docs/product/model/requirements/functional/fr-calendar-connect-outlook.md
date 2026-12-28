@@ -24,7 +24,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household member connect a Microsoft Outlook account to their own DomusMind identity for read-only calendar ingestion, only when calendar read and continued access are granted and the member has no active connection to that account. A new connection MUST start pending its initial sync with a horizon of one day back to 90 days forward and scheduled refresh on every 60 minutes, and MUST NOT create plans (observed: calendar spec).
+The product MUST let a household member connect a Microsoft Outlook account to their own DomusMind identity for read-only calendar ingestion, only when calendar read and continued access are granted and the member has no active connection to that account. Before importing entries, the product MUST explain to the owner that eligible entries are shared with household members by default, how to choose reduced detail and that Outlook-private entries are represented as Busy with their time. A new connection MUST start pending its initial sync with a horizon of one day back to 90 days forward and scheduled refresh on every 60 minutes, and MUST NOT create plans (observed: calendar spec).
 
 ## Rationale
 

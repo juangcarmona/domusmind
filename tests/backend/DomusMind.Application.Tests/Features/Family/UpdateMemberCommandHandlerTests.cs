@@ -1,9 +1,8 @@
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.UpdateMember;
+using static DomusMind.Modules.Family.UpdateMember;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,17 +10,17 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class UpdateMemberCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static UpdateMemberCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubFamilyAuthorizationService());
+        => new(db, new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, MemberId TargetMemberId)> BuildFamilyWithManagerAndMemberAsync()
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId, MemberId TargetMemberId)> BuildFamilyWithManagerAndMemberAsync()
     {
         var db = CreateDb();
         var managerUserId = Guid.NewGuid();

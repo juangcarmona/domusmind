@@ -41,6 +41,7 @@ None recorded in the sources.
 
 ## Failure Conditions
 
+- A child moves a plan that they did not create for themselves: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - The plan is cancelled: rescheduling is rejected (observed: calendar spec).
 - The new end is before the new start: rejected (observed: calendar spec).
 

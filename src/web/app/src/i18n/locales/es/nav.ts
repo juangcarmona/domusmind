@@ -1,6 +1,10 @@
 export default {
+  homes: "Casas",
+  assets: "Inventario",
+  documents: "Documentos",
   areas: "Áreas",
   chats: "Chats",
+  agents: "Agentes",
   agenda: "Agenda",
   lists: "Listas",
   signOut: "Cerrar sesión",

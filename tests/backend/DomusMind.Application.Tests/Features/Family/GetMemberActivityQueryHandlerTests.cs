@@ -1,15 +1,18 @@
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.GetMemberActivity;
+using static DomusMind.Modules.Family.GetMemberActivity;
+using DomusMind.Application.Tests.Features.Calendar;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
+using DomusMind.Application.Tests.Features.Responsibilities;
 using DomusMind.Domain.Responsibilities;
+using DomusMind.Modules.Responsibilities.Persistence;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,15 +20,15 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class GetMemberActivityQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static GetMemberActivityQueryHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyTimelineAuthorizationService? auth = null)
-        => new(db, auth ?? new StubFamilyTimelineAuthorizationService());
+        => new(db, auth ?? new StubFamilyTimelineAuthorizationService(), new ResponsibilityAreaReader(db.Areas()), db.TaskReader(), TestCalendar.Plans(db));
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string memberName = "Alice")
     {
@@ -80,8 +83,8 @@ public sealed class GetMemberActivityQueryHandlerTests
             HexColor.From("#3B82F6"),
             DateTime.UtcNow);
         evt.AddParticipant(memberId);
-        db.Set<Domain.Calendar.CalendarEvent>().Add(evt);
-        await db.SaveChangesAsync();
+        TestCalendar.Add(db, evt);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -109,8 +112,8 @@ public sealed class GetMemberActivityQueryHandlerTests
             DateTime.UtcNow);
         task.Assign(memberId);
         task.ClearDomainEvents();
-        db.Set<HouseholdTask>().Add(task);
-        await db.SaveChangesAsync();
+        db.Tasks().Set<HouseholdTask>().Add(task);
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -135,8 +138,9 @@ public sealed class GetMemberActivityQueryHandlerTests
             ResponsibilityAreaName.Create("Finance"), HexColor.From("#6A4C93"), DateTime.UtcNow);
         domain.AssignPrimaryOwner(memberId);
         domain.ClearDomainEvents();
-        db.Set<ResponsibilityDomain>().Add(domain);
-        await db.SaveChangesAsync();
+        db.Areas().Areas.Add(domain);
+        await db.Areas().SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
@@ -155,7 +159,7 @@ public sealed class GetMemberActivityQueryHandlerTests
         var memberId = MemberId.New();
 
         db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, memberId));
-        await db.SaveChangesAsync();
+        await db.SaveAllAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
