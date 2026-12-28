@@ -53,6 +53,8 @@ test("calendar owner chooses a shared label without changing the provider calend
   await page.getByRole("button", { name: "Save visibility" }).click();
   await expect.poll(() => writes).toBe(1);
   await expect(page.getByLabel("Label, for example Work")).toHaveValue("Work");
+  await page.getByRole("button", { name: "Connect Outlook", exact: true }).click();
+  await expect(page.getByText(/Eligible events are shared with your household by default/)).toBeVisible();
 });
 
 test("calendar owner overrides one event without changing the calendar default", async ({ page }) => {
