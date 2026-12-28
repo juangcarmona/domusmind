@@ -75,9 +75,10 @@ for (const width of [320, 1440]) {
     expect(writes).toBe(0);
     await rooms.getByRole("button", { name: "Save 2 devices" }).click();
     await expect(rooms.getByRole("status")).toHaveText("2 devices updated.");
-    await rooms.locator("summary").filter({ hasText: "Dining room" }).click();
-    await expect(rooms.getByText("temperature", { exact: true })).toBeVisible();
-    await expect(rooms.getByText("camera", { exact: true })).toBeVisible();
+    const diningRoom = rooms.locator("details").filter({ has: page.locator("summary").filter({ hasText: "Dining room" }) });
+    await diningRoom.locator("summary").click();
+    await expect(diningRoom.getByText("temperature", { exact: true })).toBeVisible();
+    await expect(diningRoom.getByText("camera", { exact: true })).toBeVisible();
     expect(writes).toBe(1);
   });
 }
