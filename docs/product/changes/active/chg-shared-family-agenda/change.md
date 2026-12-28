@@ -9,6 +9,7 @@ operations:
     - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
     - SB-AGENDA-HOUSEHOLD-SHARED-EXTERNAL
     - SB-AGENDA-REDUCED-WORK-ENTRY
+    - SB-AGENDA-OUTLOOK-PRIVATE-BUSY
   modify:
     - ACT-HOUSEHOLD-MEMBER
     - TERM-AGENDA
@@ -76,6 +77,7 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 - What can parents and other household members see of a child's imported entries, and how is the child's access or disclosure explained?
 - For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
 - How do selected feeds and a later change or withdrawal of sharing affect each surface?
+- How are already imported events handled while provider privacy is unknown, preserving existing calendar data and avoiding disclosure until the privacy decision is established?
 
 ## Owner Decisions
 
@@ -85,6 +87,7 @@ On 28 December 2026 the owner approved choosing a sharing-detail default per con
 
 - A reviewer can tell from the product rules and concrete examples what an adult, a child and a household manager can see in the shared and individual Agenda without relying on code or a legacy specification.
 - Household and Member views in Day, Week and Month retain the family coordination experience and consistently reflect the approved visibility decisions.
+- Calendar defaults and event overrides persist across provider synchronization. Rollout preserves existing imported data and establishes a safe treatment for provider privacy that has not yet been imported.
 - The definition distinguishes read access, visibility of event details, connection management and provider write access.
 - The definition states what each conversational or scheduled audience can receive, or records that decision as unresolved; it does not silently transfer web visibility to another audience.
 - A traceable follow-up reconciles the owning OpenSpec scenarios, architecture statements, affected handlers and API/UI callers, and tests positive and negative access cases against the accepted rules.
