@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "routes": [
+    "ff"
+  ],
+  "paths": [
+    "src/backend/DomusMind.Modules.Calendar/",
+    "src/backend/DomusMind.Modules.Calendar.Contracts/",
+    "src/backend/DomusMind.Modules.Family/",
+    "tests/backend/DomusMind.Application.Tests/Features/Calendar/",
+    "tests/backend/DomusMind.Application.Tests/Features/Family/",
+    "docs/architecture/11-risks-and-technical-debt/"
+  ],
+  "reviewerProfile": "plan",
+  "allowFivePoint": false,
+  "merge": true,
+  "maxCorrections": 2,
+  "timeoutSeconds": 7200
+}
