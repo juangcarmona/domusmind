@@ -24,7 +24,7 @@ provenance:
 
 ## Requirement
 
-Imported external entries MUST carry a subtle source cue such as "Outlook", open read-only detail that MAY offer "Open in Outlook", never become editable plans, and be omitted when outside the displayed window even if stored (observed: agenda.md). The product MUST support a reduced-detail representation such as “Work”; its selection policy remains an open product decision.
+Imported external entries MUST carry a subtle source cue such as "Outlook", open read-only detail that MAY offer "Open in Outlook" only when full details are permitted, never become editable plans, and be omitted when outside the displayed window even if stored (observed: agenda.md). The product MUST support a reduced-detail representation such as “Work”; its selection policy remains an open product decision.
 
 ## Rationale
 
