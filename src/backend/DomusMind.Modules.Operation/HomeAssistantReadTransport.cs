@@ -23,7 +23,7 @@ internal sealed class HomeAssistantReadConnection
 
 /// <summary>Reads one state from the deployment's connection. The Operation module checks the household grant before and after the read.</summary>
 internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clients, IOptions<HomeAssistantReadOptions> options)
-    : IHomeReadingAdapter, IHomeActionAdapter, IHomeDiscoveryAdapter
+    : IHomeReadingAdapter, IHomeActionAdapter, IHomeDiscoveryAdapter, IHomeDeviceClassReader
 {
     internal const string ClientName = "DomusMind.Operation.HomeAssistantRead";
     internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);

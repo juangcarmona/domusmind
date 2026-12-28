@@ -6,7 +6,7 @@ using OpenTelemetry;
 namespace DomusMind.Modules.Operation;
 
 internal sealed record HomeAreaLabels(string? EntityName, string? DeviceName);
-internal sealed record HomeAreaRegistryEntry(string Area, HomeAreaLabels? Display = null);
+internal sealed record HomeAreaRegistryEntry(string Area, HomeAreaLabels? Display = null, string? DeviceClass = null);
 
 internal interface IHomeAreaPreviewAdapter
 {
@@ -138,8 +138,9 @@ internal sealed partial class HomeAssistantReadTransport : IHomeAreaPreviewAdapt
 
             var entityLabel = includeLabels ? RegistryLabel(entity, "name") ?? RegistryLabel(entity, "original_name") : null;
             var deviceLabel = deviceId is not null && deviceLinks.TryGetValue(deviceId, out var device) ? device.Name : null;
+            var deviceClass = RegistryLabel(entity, "device_class") ?? RegistryLabel(entity, "original_device_class");
             assignments.Add(entityId, new HomeAreaRegistryEntry(area,
-                entityLabel is null && deviceLabel is null ? null : new HomeAreaLabels(entityLabel, deviceLabel)));
+                entityLabel is null && deviceLabel is null ? null : new HomeAreaLabels(entityLabel, deviceLabel), deviceClass));
         }
 
         return assignments;

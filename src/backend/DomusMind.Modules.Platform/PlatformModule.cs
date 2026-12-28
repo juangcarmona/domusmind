@@ -203,6 +203,7 @@ public static class PlatformModule
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();
         services.AddScoped<IHouseholdProposalAdmission, HouseholdProposalAdmission>();
+        services.AddScoped<IHomeClassificationWork, HomeClassificationWork>();
         services.TryAddScoped<IModelAnswers, NoModelAnswers>();
         services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
         services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();

@@ -8,6 +8,13 @@ internal interface IHomeDiscoveryAdapter
     Task<IReadOnlyCollection<string>> DiscoverAsync(Guid connectionId, CancellationToken cancellationToken);
 }
 
+/// <summary>Reads device classes only from the same authorized catalogue response used for discovery.</summary>
+internal interface IHomeDeviceClassReader
+{
+    Task<IReadOnlyDictionary<string, string>> ReadDeviceClassesAsync(Guid connectionId, IReadOnlySet<string> candidateIds,
+        CancellationToken cancellationToken);
+}
+
 internal sealed class HomeDiscoveryService(OperationDbContext db, IHomeDiscoveryAdapter adapter)
 {
     public async Task DiscoverAsync(Guid connectionId, CancellationToken cancellationToken)

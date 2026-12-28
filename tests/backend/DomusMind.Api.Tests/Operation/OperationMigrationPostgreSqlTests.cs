@@ -64,13 +64,14 @@ public sealed class OperationMigrationPostgreSqlTests
         "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name <> '__EFMigrationsHistory'";
 
     [Fact]
-    public async Task Up_creates_the_eleven_tables_in_the_operation_schema_and_the_history_table_lives_there()
+    public async Task Up_creates_the_operation_tables_and_the_history_table_in_the_operation_schema()
     {
         await using var database = await TestDatabase.CreateAsync();
 
         await using (var db = database.Context()) await db.Database.MigrateAsync();
 
-        (await database.CountAsync(TablesInSchema)).Should().Be(11);
+        (await database.CountAsync(TablesInSchema)).Should().Be(12);
+        (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = 'home_classification_proposals'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'operation' AND table_name = '__EFMigrationsHistory'")).Should().Be(1);
         (await database.CountAsync("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'")).Should().Be(0);
     }
