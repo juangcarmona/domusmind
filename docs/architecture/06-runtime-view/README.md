@@ -272,6 +272,11 @@ Every agent call, including model calls, re-derives the principal from the store
 An admitted adult private conversation also lets Owl ask Elephant for shared Calendar plans on one household date and Squirrel for pending items on shared shopping lists. The core offers only the specialists in the request's grant. The root keeps the admitted audience for its entire life and the core checks the current linked adult role before making these reads available. After admitting an adult-only part, the root must keep that authority to claim, read and finish the coordinated answer. The same tool routes still derive the household from the work grant. The activity uses the existing contribution receipt with the agent, status and a fixed label for each of the two new kinds of parts.
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
+A linked member can select Gecko directly or ask Owl a Home Assistant question. Gecko lists only classified, unrestricted state entities from opened connections with a reviewed and verified read operation. It can read a precise entity in the named home and prepare an offer for a separately reviewed device action. The requester confirms the offer through the existing Chats controls. The Operation module validates the selected home and entity together because separate Home Assistant installations can reuse an entity ID.
+
+<!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
+<!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
+<!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->
 <!-- pdac:cite id="FR-AGENT-COLLABORATION" digest="sha256:614ab0959bba2acf03243318988ae4db8b1b5c08ac9aa2afabc1ae57cd01fc11" -->
 <!-- pdac:cite id="BR-OWL-SPEAKS" digest="sha256:674b5628a71081f219fca83bb4d0601807830696c799ece5c85907d5c2982af8" -->
 

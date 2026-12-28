@@ -88,6 +88,54 @@ public sealed class HomeAgentToolTests
     }
 
     [Fact]
+    public async Task Catalogue_and_entity_reads_respect_home_restrictions_and_scope()
+    {
+        await using var host = await HostAsync(FakeMembers.AdultUser, [ToolNames.ListHomeEntities, ToolNames.ReadHome]);
+        await using var scope = host.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+        var almorox = HomeSeed.Ready(name: "Almorox");
+        almorox.RestrictEntity(HomeSeed.LivingRoomLight, true);
+        db.HomeAssistantConnections.AddRange(almorox, HomeSeed.Ready(name: "Closed", open: false),
+            HomeSeed.Ready(family: FakeMembers.OtherFamilyId, name: "Other household"));
+        await db.SaveChangesAsync();
+
+        using var client = host.WorkClient();
+        using var listed = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { home = "Almorox" });
+        listed.StatusCode.Should().Be(HttpStatusCode.OK, await listed.Content.ReadAsStringAsync());
+        var page = (await listed.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!;
+        page.Homes.Should().Equal("Almorox");
+        page.Entities.Select(entity => entity.EntityId).Should().BeEquivalentTo([HomeSeed.KitchenTemperature, HomeSeed.GarageDoor]);
+
+        using var read = await client.PostAsJsonAsync(ReadPath, new { home = "Almorox", entityId = HomeSeed.KitchenTemperature });
+        read.EnsureSuccessStatusCode();
+        (await read.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Reading!.Home.Should().Be("Almorox");
+
+        using var ambiguous = await client.PostAsJsonAsync(ReadPath, new { entityId = HomeSeed.KitchenTemperature });
+        ambiguous.EnsureSuccessStatusCode();
+        (await ambiguous.Content.ReadFromJsonAsync<HomeReadToolResponse>())!.Homes.Should().BeEquivalentTo("Almorox", "Main house");
+
+        using var all = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { });
+        all.EnsureSuccessStatusCode();
+        (await all.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!.Homes.Should().Equal("Almorox", "Main house");
+    }
+
+    [Fact]
+    public async Task Exact_entity_action_only_prepares_an_offer_for_the_selected_home()
+    {
+        var simulated = HomeSeed.Simulated(TimeProvider.System);
+        await using var host = await HostAsync(FakeMembers.AdultUser, [ToolNames.OfferHomeAction], simulated);
+        using var client = host.WorkClient();
+        using var response = await client.PostAsJsonAsync("/api/agent/home/offer",
+            new { home = "Main house", entityId = HomeSeed.LivingRoomLight, verb = "turn_off" });
+
+        response.EnsureSuccessStatusCode();
+        var offer = (await response.Content.ReadFromJsonAsync<HomeActionToolResponse>())!;
+        offer.Status.Should().Be("Offered");
+        offer.Description.Should().Contain("Main house").And.Contain(HomeSeed.LivingRoomLight);
+        simulated.Sent.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task An_agent_without_the_tool_is_refused_and_the_home_is_not_called()
     {
         var simulated = new SimulatedHomeAssistant(TimeProvider.System);

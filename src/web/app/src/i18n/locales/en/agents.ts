@@ -194,6 +194,11 @@ export default {
       "role": "Household assistant",
       "description": "Handles household questions and asks specialists for help."
     },
+    "gecko": {
+      "name": "Gecko",
+      "role": "Home Assistant specialist",
+      "description": "Check devices and sensors in each home and prepare actions for your confirmation."
+    },
     "squirrel": {
       "name": "Squirrel",
       "role": "Shopping specialist",
@@ -216,6 +221,7 @@ export default {
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
     "read_specialist_result": "Read the specialist’s answer",
+    "list_home_entities": "List authorized devices and sensors by home",
     "read_home": "Read available home information",
     "offer_home_action": "Propose a device action for your confirmation"
   },

@@ -48,7 +48,8 @@ internal sealed partial class HomeActions(
 
     public async Task<HomeOfferAnswer> OfferAsync(HomeAsker asker, HomeActionRequest request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.Room) || string.IsNullOrWhiteSpace(request.Kind) || !Enum.IsDefined(request.Verb)
+        if ((request.EntityId is null && (string.IsNullOrWhiteSpace(request.Room) || string.IsNullOrWhiteSpace(request.Kind)))
+            || !Enum.IsDefined(request.Verb)
             || asker.Channel == HomeChannel.Telegram && asker.ConversationId is null)
             return new(HomeOfferStatus.NotAvailable);
         var member = await members.FindLinkedAsync(asker.FamilyId, asker.UserId, cancellationToken);
@@ -63,8 +64,7 @@ internal sealed partial class HomeActions(
             .Where(c => c.CanUse("read-state", reading.RequiredDefinition))
             .SelectMany(c => c.Entities
                 .Where(e => e.Present && e.Classified && !e.Restricted
-                    && string.Equals(e.Room, request.Room, StringComparison.OrdinalIgnoreCase)
-                    && string.Equals(e.Kind, request.Kind, StringComparison.OrdinalIgnoreCase))
+                    && PersistedHomeReadingService.Matches(e, request.Room, request.Kind, request.EntityId))
                 .Where(e => sending.OperationFor(e.EntityId, request.Verb) is { } operation
                     && c.CanUse(operation.Key, operation.Definition))
                 .Select(e => (Connection: c, Entity: e))).ToArray();
@@ -80,7 +80,7 @@ internal sealed partial class HomeActions(
 
         if (!await admission.IsOpenAsync(asker.FamilyId, cancellationToken)) return new(HomeOfferStatus.NotAvailable);
         var now = time.GetUtcNow();
-        var description = $"{Phrase(request.Verb)} {entity.Room} {entity.Kind} in {connection.Name}";
+        var description = $"{Phrase(request.Verb)} {entity.Room} {entity.Kind} in {connection.Name} ({entity.EntityId})";
         var record = new HomeActionRecord(Guid.NewGuid(), NewCode(), asker.FamilyId, asker.UserId, member.MemberId, asker.Channel.ToString(),
             asker.ConversationId, connection.Id, entity.EntityId, request.Verb.ToString(), description, now, now + options.Value.OfferLifetime);
         db.HomeActionRecords.Add(record);
