@@ -19,7 +19,7 @@
     ]
   },
   "563": {
-    "reviewRequired": false,
+    "reviewRequired": true,
     "scope": "Implement issue 563: preserve the shared family Agenda, apply the accepted calendar-sharing and reduced-detail decisions, protect household boundaries and existing calendar data, and follow the reconciled product, specification and architecture authorities.",
     "paths": [
       "*"
@@ -72,7 +72,8 @@
         "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.cs": "Add nullable provider privacy metadata without changing existing events for issue 563.",
         "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.Designer.cs": "Describe the generated Calendar migration for issue 563.",
         "tests/backend/DomusMind.Infrastructure.Tests/Calendar/MicrosoftGraphCalendarClientTests.cs": "Test provider sensitivity mapping for issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSensitivityTests.cs": "Test privacy metadata updates preserve imported event identity for issue 563."
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSensitivityTests.cs": "Test privacy metadata updates preserve imported event identity for issue 563.",
+        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563."
       }
     }
   }

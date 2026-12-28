@@ -114,7 +114,8 @@ public sealed class CalendarMigrationPostgreSqlTests
             await module.Database.MigrateAsync();
             foreach (var table in Tables)
                 (await CountAsync(connectionString, $"SELECT count(*) FROM calendar.{table}")).Should().Be(1, table);
-            (await CountAsync(connectionString, "SELECT count(*) FROM calendar.\"__EFMigrationsHistory\"")).Should().Be(1);
+            (await CountAsync(connectionString, "SELECT count(*) FROM calendar.\"__EFMigrationsHistory\"")).Should().Be(2);
+            (await CountAsync(connectionString, "SELECT count(*) FROM calendar.external_calendar_entries WHERE provider_sensitivity IS NULL")).Should().Be(1);
             (await CountAsync(connectionString,
                 "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND (tablename LIKE 'calendar\\_%' OR tablename LIKE 'external\\_calendar\\_%')"))
                 .Should().Be(0);
