@@ -274,6 +274,8 @@ An admitted adult private conversation also lets Owl ask Elephant for shared Cal
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 A linked member can select Gecko directly or ask Owl a Home Assistant question. Gecko lists only classified, unrestricted state entities from opened connections with a reviewed and verified read operation. It can read a precise entity in the named home and prepare an offer for a separately reviewed device action. The requester confirms the offer through the existing Chats controls. The Operation module validates the selected home and entity together because separate Home Assistant installations can reuse an entity ID.
 
+For blocked home requests, Gecko can also inspect setup on behalf of an admitted household manager. Operation checks the current manager role, the exact household connection and the current revisions. A single unclassified match yields a link to the management form with proposed fields. The manager saves through the normal classification command. The report lists device-action support and authorization separately from classification. The request loses its setup grant if the manager role is revoked while work is in progress.
+
 <!-- pdac:cite id="BR-HOME-ACCESS" digest="sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513" -->
 <!-- pdac:cite id="FR-HOME-READINGS" digest="sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21" -->
 <!-- pdac:cite id="FR-HOME-ACTIONS" digest="sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368" -->

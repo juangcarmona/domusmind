@@ -103,6 +103,8 @@ public static class OperationModule
         services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
         services.AddScoped<IQueryHandler<ListAgentHomeEntities.Query, HomeEntitiesToolResponse>, ListAgentHomeEntities.Handler>();
         services.AddScoped<IValidator<ListAgentHomeEntities.Query>, ListAgentHomeEntities.Validator>();
+        services.AddScoped<IQueryHandler<InspectAgentHomeSetup.Query, HomeSetupToolResponse?>, InspectAgentHomeSetup.Handler>();
+        services.AddScoped<IValidator<InspectAgentHomeSetup.Query>, InspectAgentHomeSetup.Validator>();
         services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
         services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
         services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
@@ -230,6 +232,7 @@ public static class OperationModule
         RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
         ListAgentHomeEntities.MapAgentEndpoint(routes);
+        InspectAgentHomeSetup.MapAgentEndpoint(routes);
         OfferHomeAction.MapAgentEndpoint(routes);
         HomeActionOffers.MapEndpoints(routes);
 

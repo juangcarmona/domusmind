@@ -156,6 +156,7 @@ export default {
       "Wide": "Alcance amplio"
     }
   },
+  reviewHomeSetup: "Revisar la clasificación",
   chatWith: "Habla con {{agent}}",
   messageAgent: "Escribe a {{agent}}",
   selectAgentLabel: "Agente",
@@ -221,6 +222,7 @@ export default {
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",
     "read_specialist_result": "Leer la respuesta del especialista",
+    "inspect_home_setup": "Revisar qué falta para configurar un dispositivo",
     "list_home_entities": "Listar dispositivos y sensores autorizados por casa",
     "read_home": "Consultar información disponible de la casa",
     "offer_home_action": "Proponer una acción sobre un dispositivo para que la confirmes"

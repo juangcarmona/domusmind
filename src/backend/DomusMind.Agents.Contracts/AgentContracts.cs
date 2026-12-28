@@ -44,6 +44,7 @@ public static class ToolNames
     /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
     public const string ReadHome = "read_home";
     public const string ListHomeEntities = "list_home_entities";
+    public const string InspectHomeSetup = "inspect_home_setup";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
     public const string OfferHomeAction = "offer_home_action";
@@ -56,6 +57,10 @@ public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Hom
 public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
 public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);
 public sealed record HomeEntitiesToolResponse(IReadOnlyList<string> Homes, IReadOnlyList<HomeEntityToolItem> Entities, int? NextOffset);
+
+public sealed record HomeSetupToolRequest(string Home, string Domain, string? Room = null, string? EntityId = null, string? Verb = null);
+public sealed record HomeSetupEntityToolItem(string EntityId, string? Room, string? Kind, string ReadingStatus, string? ActionStatus, string? ReviewPath);
+public sealed record HomeSetupToolResponse(string Status, string Home, IReadOnlyList<HomeSetupEntityToolItem> Entities, bool Truncated);
 
 /// <summary>A home reading with its exact source and age. <paramref name="AgeSeconds"/> is the age when it was read; no age makes it stale.</summary>
 public sealed record HomeReadingDto(string Home, string Room, string Kind, string Value, string? Unit, string Source, DateTimeOffset ObservedAt, long AgeSeconds);

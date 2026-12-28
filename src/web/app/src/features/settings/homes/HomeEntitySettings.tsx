@@ -9,13 +9,14 @@ type Props = {
   revision: number;
   opened: boolean;
   busy: boolean;
+  proposal?: { room?: string; kind?: string };
   change: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export function HomeEntitySettings({ familyId, homeId, entity, revision, opened, busy, change }: Props) {
+export function HomeEntitySettings({ familyId, homeId, entity, revision, opened, busy, change, proposal }: Props) {
   const { t } = useTranslation("settings");
-  const [room, setRoom] = useState(entity.room ?? "");
-  const [kind, setKind] = useState(entity.kind ?? "");
+  const [room, setRoom] = useState(entity.room || (!entity.classified ? proposal?.room : undefined) || "");
+  const [kind, setKind] = useState(entity.kind || (!entity.classified ? proposal?.kind : undefined) || "");
   const [securityDevice, setSecurityDevice] = useState(entity.securityDevice);
   const [confirmRestriction, setConfirmRestriction] = useState(false);
 
@@ -26,7 +27,7 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
       { room: room.trim(), kind: kind.trim(), securityDevice }, revision));
   }
 
-  return <details className="home-entity">
+  return <details className="home-entity" open={proposal ? true : undefined}>
     <summary>
       <strong>{entity.entityId}</strong>
       {!entity.classified && entity.room && <span>{entity.room}</span>}

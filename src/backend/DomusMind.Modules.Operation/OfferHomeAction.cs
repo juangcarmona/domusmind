@@ -25,6 +25,8 @@ internal static class OfferHomeAction
         ["close"] = HomeActionVerb.Close, ["lock"] = HomeActionVerb.Lock, ["unlock"] = HomeActionVerb.Unlock,
     };
 
+    internal static bool TryVerb(string verb, out HomeActionVerb parsed) => Verbs.TryGetValue(verb, out parsed);
+
     public static void MapAgentEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost(AgentPath, async (
                 HomeActionToolRequest body, ClaimsPrincipal user, IAgentAuthority authority, IWorkLeases leases, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
