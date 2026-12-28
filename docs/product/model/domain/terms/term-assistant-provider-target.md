@@ -2,7 +2,7 @@
 id: TERM-ASSISTANT-PROVIDER-TARGET
 type: domain-term
 title: Assistant provider target
-status: draft
+status: active
 defined-in: BC-CHATS
 synonyms: []
 uses-terms: []
@@ -10,7 +10,7 @@ uses-terms: []
 
 ## Definition
 
-One configured endpoint and model that may receive an assistant request and the authorized household context needed to answer it or prepare an Inbox proposal.
+One configured endpoint and model that may receive an assistant request and the authorized household context needed to answer it or to understand a requested household change.
 
 ## Distinguish From
 

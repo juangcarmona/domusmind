@@ -1,0 +1,60 @@
+# DomusMind node program (ADR-0019). Confinement is applied here, from outside the program.
+# Install: copy to /etc/systemd/system/, create the user, install the polkit rule and the policy, then enable the unit.
+# Replace the IPAddressAllow placeholder (a documentation address) with the core's address on the machine that runs this unit.
+[Unit]
+Description=DomusMind node program
+Documentation=https://github.com/juangcarmona/domusmind/blob/main/docs/architecture/09-architecture-decisions/ADR-0019-reach-machines-through-an-outbound-node-program.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=domusmind-node
+Group=domusmind-node
+ExecStart=/usr/local/bin/domusmind-node run /etc/domusmind-node/node.json
+Restart=on-failure
+RestartSec=10
+
+# Own directories: state (idempotency keys, metrics textfile) is the only writable place.
+# The metrics textfile is written group-readable (0640 in a 0750 directory): add the node_exporter user to the group domusmind-node
+# (SupplementaryGroups=domusmind-node in its unit) so its textfile collector can read it.
+StateDirectory=domusmind-node
+StateDirectoryMode=0750
+ConfigurationDirectory=domusmind-node
+ConfigurationDirectoryMode=0750
+
+# No new privileges, read-only file system, no devices, private temporary files.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+UMask=0077
+
+# The program needs no capability. /proc stays fully visible because the readers use /proc/meminfo and /proc/loadavg.
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+
+# Outbound network only to the core; unix sockets stay open for the service manager. No inbound port is opened.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# The deny list also blocks the loopback resolver stub and LAN resolvers, so the node cannot resolve names: coreUrl in node.json must be
+# an IP literal equal to IPAddressAllow, and the core certificate needs an IP subject alternative name for that address.
+IPAddressDeny=any
+IPAddressAllow=192.0.2.10
+
+[Install]
+WantedBy=multi-user.target

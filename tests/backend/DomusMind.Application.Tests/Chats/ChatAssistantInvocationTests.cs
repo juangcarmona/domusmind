@@ -1,4 +1,5 @@
-using DomusMind.Application.Features.Chats.Assistant;
+using DomusMind.Modules.Chats;
+using DomusMind.Modules.Chats.Contracts;
 using FluentAssertions;
 
 namespace DomusMind.Application.Tests.Chats;

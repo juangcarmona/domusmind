@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Document synopsis component fixture</title></head>
+<body><main id="root"></main><script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+import i18n from "../../src/i18n/index.ts";
+import { DocumentSynopsisPanel } from "../../src/features/documents/DocumentSynopsisPanel.tsx";
+import "../../src/features/documents/documents.css";
+await i18n.changeLanguage("es");
+const query = new URLSearchParams(location.search);
+createRoot(document.getElementById("root")).render(React.createElement(DocumentSynopsisPanel, {
+  familyId: "00000000-0000-0000-0000-000000000001",
+  document: { id: "00000000-0000-0000-0000-000000000002", revision: 1, version: 3, canManage: query.get("manager") !== "false" },
+}));
+</script></body></html>

@@ -2,13 +2,10 @@
 id: BR-AGENDA-ENTRY-PRIORITY-ORDER
 type: business-rule
 title: "Agenda entries follow a fixed priority order within a day"
-status: draft
-applies-to:
-  - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
-  - "UC-AGENDA-VIEW-MEMBER-AGENDA"
-  - "UC-LISTS-SEE-ITEMS-IN-AGENDA"
+status: active
 uses-terms:
   - "TERM-AGENDA"
+  - "TERM-EXTERNAL-CALENDAR-ENTRY"
   - "TERM-PLAN"
   - "TERM-TASK"
   - "TERM-ROUTINE"
@@ -23,7 +20,7 @@ provenance:
 
 ## Rule
 
-Within a day or cell, entries appear in this order: (1) overdue items; (2) tasks due that day; (3) unchecked list items due that day with importance; (4) plans by start time (timed before untimed); (5) routines; (6) unchecked list items due that day without importance; (7) completed tasks and checked list items, which stay visible but de-emphasised (observed: calendar spec; web-app spec, Agenda Item Priority Ordering; agenda.md, Item Priority Order; shared-lists-item-model.md, Ordering within Agenda day).
+Within a day or cell, entries appear in this order: (1) overdue items; (2) tasks due that day; (3) unchecked list items due that day with importance; (4) plans and active eligible imported calendar entries by start time (timed before untimed); (5) routines; (6) unchecked list items due that day without importance; (7) completed tasks, checked list items and cancelled imported events, which stay visible but de-emphasised (observed: calendar spec; web-app spec, Agenda Item Priority Ordering; agenda.md, Item Priority Order; shared-lists-item-model.md, Ordering within Agenda day).
 
 The Lists item model phrases step 1 as "overdue unchecked items of any type"; the other sources say "overdue items". Read together, checked or completed items are never overdue, since they fall under step 7 (inferred).
 

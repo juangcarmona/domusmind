@@ -1,0 +1,478 @@
+{
+  "format": "domusmind-proposal-map/v1",
+  "parentIssue": 442,
+  "sources": [
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-contextual-review-and-conversations/change.md",
+      "id": "CHG-CONTEXTUAL-REVIEW-AND-CONVERSATIONS",
+      "title": "Review household proposals in context and simplify conversation access",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-contextual-review-and-conversations/change.md",
+      "destinations": [
+        439
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-CHAT-ASK-ASSISTANT, UC-CHAT-USE-CONVERSATIONS, FR-CHAT-ASK-ASSISTANT, FR-CHAT-MANAGE-THREADS",
+      "kept": "Requests finish in the conversation, as proposed. The owner then went further (D2): Inbox disappears, and Chats becomes private conversations with the agents.",
+      "notCarried": "The two readable archives."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-document-questions/change.md",
+      "id": "CHG-DOCUMENT-QUESTIONS",
+      "title": "Answer questions about household documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-document-questions/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "UC-DOCUMENTS-ASK-QUESTION, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, BR-DOCUMENT-ANSWER-EVIDENCE, LC-DOCUMENT-READINESS",
+      "kept": "Page citations, household dates, \"planned is not eaten\", and missing evidence never reported as absence.",
+      "notCarried": "\"No web question interface\": private questions go to the agents in Chats, not to a box in Documents (D9)."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-document-storage-provider/change.md",
+      "id": "CHG-DOCUMENT-STORAGE-PROVIDER",
+      "title": "Review managed document storage and the Nextcloud migration",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-document-storage-provider/change.md",
+      "destinations": [
+        248
+      ],
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "BC-HOUSEHOLD-DOCUMENTS, QR-DOCUMENTS-DURABILITY-AND-RECOVERY",
+      "kept": "One operational original, independent of its provider.",
+      "notCarried": "The provider comparison goes to #248 and #445. Nextcloud is not selected."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-family-capability-journeys/change.md",
+      "id": "CHG-FAMILY-CAPABILITY-JOURNEYS",
+      "title": "Complete Telegram journeys for household capabilities",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-family-capability-journeys/change.md",
+      "destinations": [
+        440
+      ],
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "JRN-FAMILY-SHOP-FROM-THE-GROUP, JRN-FAMILY-PLAN-FROM-THE-GROUP",
+      "kept": "Two concrete journeys replace a use case made of acceptance items.",
+      "notCarried": "Tasks, routines, meals and assets from the group wait for #440. The capability matrix is delivery evidence, not product."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-household-documents/change.md",
+      "id": "CHG-HOUSEHOLD-DOCUMENTS-001",
+      "title": "Store, find and safely share household documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-household-documents/change.md",
+      "destinations": [
+        248,
+        438
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "All 25 added artifacts, with corrections listed in the change",
+      "kept": "Family access including later members, Adult manager administration, immediate deletion, no work from expiry, and protected old private files.",
+      "notCarried": "Malware scanning is not required for now, and the product does not claim it (D10). Protection at rest and key custody stay open in the change."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-mcp-household-integration/change.md",
+      "id": "CHG-MCP-HOUSEHOLD-INTEGRATION-001",
+      "title": "Connect external AI assistants to household capabilities through MCP",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-mcp-household-integration/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-NAMED-AGENT-GRANT, BR-AGENT-WORK-IS-GRANTED, UC-GRANT-AGENT-ACCESS, FR-AGENT-GRANTS",
+      "kept": "Named, limited and revocable grants, for anything the adult can read (D15). **Widened:** the source limited the first grant to selected children's agendas.",
+      "notCarried": "Third-party assistants stay outside the product (D11). OAuth and transport go to #445."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-roadmap/change.md",
+      "id": "CHG-ROADMAP",
+      "title": "Propose the phased DomusMind roadmap as future product",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-roadmap/change.md",
+      "destinations": [
+        444,
+        440
+      ],
+      "disposition": "Deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "CON-PRODUCT-PHASED-ROADMAP is deprecated",
+      "kept": "Its messaging, interpretation and document ideas are superseded by the new definition.",
+      "notCarried": "The rest of its 49 artifacts stay unapproved: member removal and relationships (Q-0011, Q-0018), recurring Plans, Areas and Lists extras, administration, inventory and insights. Reminder delivery (Q-0046) is now defined (D23). Member removal should come first, because it must also end agent, group and document access."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-document-import/change.md",
+      "id": "CHG-TELEGRAM-DOCUMENT-IMPORT",
+      "title": "Import a selected Telegram attachment into Household Documents",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-document-import/change.md",
+      "destinations": [
+        438,
+        248
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "UC-TELEGRAM-IMPORT-DOCUMENT, FR-TELEGRAM-IMPORT-DOCUMENT, BR-DOCUMENT-SAVE-FROM-GROUP",
+      "kept": "The sender decides to save, by caption or by answering the bot (D8). The document then follows the normal family audience.",
+      "notCarried": "Three fixed caption phrases, and grants limited to the members present that day. **Reversed:** the source never downloads forwarded files; here their sender may decide to save one."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-family-actions/change.md",
+      "id": "CHG-TELEGRAM-FAMILY-ACTIONS",
+      "title": "Handle household requests in the family Telegram group",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-family-actions/change.md",
+      "destinations": [
+        440,
+        450
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION, BR-FAMILY-ACTION-CONFIRMATION, LC-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-OFFER, TERM-FAMILY-ACTION-POLICY, TERM-CURRENT-LIST, FR-TELEGRAM-HOUSEHOLD-ACTIONS",
+      "kept": "Its rules were prose; they are now a rule, a lifecycle and examples. Shopping changes become immediate with Undo, and products can also be removed (D1). Overlapping Plans are shown and may be confirmed (D3).",
+      "notCarried": "Confirmation before every shopping change. Typed confirmation codes are not carried over."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-household-time-zone-setup/change.md",
+      "id": "CHG-TELEGRAM-HOUSEHOLD-TIME-ZONE-SETUP",
+      "title": "Confirm a missing household time zone in Telegram Settings",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-household-time-zone-setup/change.md",
+      "destinations": [
+        440,
+        452
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "UC-TELEGRAM-CONFIGURE-JOB, UC-TELEGRAM-ASK",
+      "kept": "Text restored unchanged. The previous draft had lost it.",
+      "notCarried": "Nothing."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-private-shepherd/change.md",
+      "id": "CHG-TELEGRAM-PRIVATE-SHEPHERD",
+      "title": "Ask Shepherd privately after linking household access",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-private-shepherd/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-TELEGRAM-CONVERSATIONS, UC-TELEGRAM-START-CONVERSATION, FR-TELEGRAM-CONVERSATIONS",
+      "kept": "Private Telegram conversations with the bot, for one or several members (D18).",
+      "notCarried": "A manager's binding for each chat; every person identifies themselves instead. Its instruction to capture changes in DomusMind is superseded."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-receiver-continuity/change.md",
+      "id": "CHG-TELEGRAM-RECEIVER-CONTINUITY",
+      "title": "Telegram receiver continuity",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-receiver-continuity/change.md",
+      "destinations": [
+        454,
+        451
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-TELEGRAM-CLOSED-AUDIENCE, FR-TELEGRAM-RESUME-AFTER-OUTAGE",
+      "kept": "Recovery after any outage without verifying the group again, for the same audience only.",
+      "notCarried": "The operator switch that enabled recovery: recovery now always applies. Details of the earlier technical pause are migration work."
+    },
+    {
+      "repo": "domusmind",
+      "path": "docs/product/changes/active/chg-telegram-shopping-item/change.md",
+      "id": "CHG-TELEGRAM-SHOPPING-ITEM",
+      "title": "Confirm one shopping item proposed in Telegram",
+      "status": "draft",
+      "sourceSha": "8c869d6305ccd6552459036f4b4ecc3dcbc26d85",
+      "url": "https://github.com/juangcarmona/domusmind/blob/8c869d6305ccd6552459036f4b4ecc3dcbc26d85/docs/product/changes/active/chg-telegram-shopping-item/change.md",
+      "destinations": [
+        440
+      ],
+      "disposition": "Superseded",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "By CHG-TELEGRAM-FAMILY-ACTIONS",
+      "kept": "Its checks on expiry, archived lists and uncertain receipts are in BR-FAMILY-ACTION-CONFIRMATION.",
+      "notCarried": "Enabling the action in Settings, and the parallel Inbox path."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-agent-memory-continuity/change.md",
+      "id": "CHG-AGENT-MEMORY-CONTINUITY",
+      "title": "Continue agent work through scoped Yaker memory and exact handoffs",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-agent-memory-continuity/change.md",
+      "destinations": [
+        448
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "UC-CONTINUE-AGENT-WORK, FR-AGENT-MEMORY, BR-MEMORY-IS-NOT-AUTHORITY",
+      "kept": "Merged with the YAKER memory proposal into one definition.",
+      "notCarried": "Nothing."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-collaborative-herd/change.md",
+      "id": "CHG-COLLABORATIVE-HERD",
+      "title": "A society of specialized agents under shared governance",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-collaborative-herd/change.md",
+      "destinations": [
+        450,
+        449
+      ],
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-KNOWLEDGE-CLASSIFICATION, BR-NO-CIRCULAR-AUTOMATION, FR-AGENT-COLLABORATION",
+      "kept": "The two rules that the previous draft dropped are restored.",
+      "notCarried": "Council, missions, incidents, evaluation and actuator wait for #450. So do six proposed contexts, including durable messages with duplicate detection and bounded retries, and a directory of agents and permissions without secrets."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-document-evidence-answers/change.md",
+      "id": "CHG-DOCUMENT-EVIDENCE-ANSWERS",
+      "title": "Ask about authorized household documents",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-document-evidence-answers/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "BR-DOCUMENT-ANSWER-EVIDENCE, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE, TERM-DOCUMENT-SYNOPSIS",
+      "kept": "Local processing, document text as information only, and no content in agent history.",
+      "notCarried": "Its separate actor; the reader is a Household Member."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-document-page-evidence/change.md",
+      "id": "CHG-DOCUMENT-PAGE-EVIDENCE",
+      "title": "Extract page evidence for menus and scanned invitations",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-document-page-evidence/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS",
+      "targetArtifacts": "LC-DOCUMENT-READINESS, FR-DOCUMENTS-ANSWER-WITH-EVIDENCE",
+      "kept": "Date and row stay related, page coverage is shown, and unreadable differs from failed.",
+      "notCarried": "An operator use case for an automatic step. Which subsystem reads pages is a #445 decision."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-family-intent-coordination/change.md",
+      "id": "CHG-FAMILY-INTENT-COORDINATION",
+      "title": "Interpret and coordinate family chat requests",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-family-intent-coordination/change.md",
+      "destinations": [
+        450,
+        440
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-INTERPRETATION-HAS-NO-AUTHORITY, UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION",
+      "kept": "Interpretation proposes; it never chooses the person or the permission.",
+      "notCarried": "Its separate actor, and its statement that Inbox confirmation still applies."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-family-specialist-evidence/change.md",
+      "id": "CHG-FAMILY-SPECIALIST-EVIDENCE",
+      "title": "Ask Shepherd about evidence authorized for a family chat",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-family-specialist-evidence/change.md",
+      "destinations": [
+        450,
+        451
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "BR-DIRECT-READS-WITHOUT-AGENTS, BR-HOUSEHOLD-CONTENT-PROCESSING, UC-TELEGRAM-ASK",
+      "kept": "Agenda and lists answer when agents are down. The previous draft had lost this.",
+      "notCarried": "Its separate actor, and addressing Shepherd by name. **Widened:** the source allows only a local model; the owner also allows a hosted provider that a manager chose, except for documents (D5)."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-managed-integrations/change.md",
+      "id": "CHG-MANAGED-INTEGRATIONS",
+      "title": "Manage scoped integration connections and capabilities",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-managed-integrations/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-INTEGRATION-CONNECTION, BR-CONFIGURED-IS-NOT-AUTHORIZED, UC-MANAGE-INTEGRATION-CONNECTION, FR-INTEGRATION-CONNECTIONS, BR-HOME-ACCESS, FR-HOME-READINGS, FR-HOME-ACTIONS",
+      "kept": "Four separate facts for each operation, and refusal of anything not reviewed. The owner adds actions at home, each one confirmed (D11), and reading everything by default (D16).",
+      "notCarried": "Nothing."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-managed-triggers/change.md",
+      "id": "CHG-MANAGED-TRIGGERS",
+      "title": "Manage triggers for bounded Herd work",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-managed-triggers/change.md",
+      "destinations": [
+        452
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION, LC-WORK-TRIGGER, UC-MANAGE-WORK-TRIGGER, FR-WORK-TRIGGERS",
+      "kept": "Written out in full. The previous draft referred to current Cricket behaviour. A job that cannot run says so and offers a retry (D14).",
+      "notCarried": "Moving existing schedules is migration work. Family publications keep their own rule."
+    },
+    {
+      "repo": "herd",
+      "path": "docs/product/changes/active/chg-telegram-agent-requests/change.md",
+      "id": "CHG-TELEGRAM-AGENT-REQUESTS",
+      "title": "Request bounded Herd work through Telegram",
+      "status": "draft",
+      "sourceSha": "3017033e9e5b2716a824a3fd6f77053178a88f20",
+      "url": "https://github.com/juangcarmona/herd/blob/3017033e9e5b2716a824a3fd6f77053178a88f20/docs/product/changes/active/chg-telegram-agent-requests/change.md",
+      "destinations": [
+        451
+      ],
+      "disposition": "Superseded, part deferred",
+      "targetChange": "CHG-PLATFORM-CONSOLIDATION",
+      "targetArtifacts": "By CHG-TELEGRAM-FAMILY-ACTIONS",
+      "kept": "Household requests use the family conversation.",
+      "notCarried": "Groups that are not the household wait for a decision on a second audience. Moving the receiver is a #445 decision."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-memory-production-readiness/change.md",
+      "id": "CHG-MEMORY-PRODUCTION-READINESS",
+      "title": "Integrate and qualify memory spaces for production continuity",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-memory-production-readiness/change.md",
+      "destinations": [
+        448
+      ],
+      "disposition": "Changed",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "TERM-AGENT-MEMORY, BR-MEMORY-IS-NOT-AUTHORITY, BR-REMOVAL-SURVIVES-RESTORE, FR-AGENT-MEMORY",
+      "kept": "Its obligations, plus the central rules of the memory model it protects (YAKER #10).",
+      "notCarried": "Its qualification task goes to #448. The full YAKER memory model is imported later through its own change."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-permanent-source-retirement/change.md",
+      "id": "CHG-PERMANENT-SOURCE-RETIREMENT",
+      "title": "Permanently retire a published source identity",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-permanent-source-retirement/change.md",
+      "destinations": [
+        448,
+        438
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-REMOVAL-SURVIVES-RESTORE",
+      "kept": "Retirement before first publication, and its difference from ordinary withdrawal.",
+      "notCarried": "Its exact YAKER artifacts are imported with the engine."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-restricted-source-search/change.md",
+      "id": "CHG-RESTRICTED-SOURCE-SEARCH",
+      "title": "Search an explicitly authorized set of source revisions",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-restricted-source-search/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "BR-SEARCH-ONLY-WITHIN-SCOPE",
+      "kept": "Scope fixed before ranking; missing and empty scope differ; no silent change of search mode.",
+      "notCarried": "Its exact YAKER artifacts are imported with the engine."
+    },
+    {
+      "repo": "yaker",
+      "path": "docs/product/changes/active/chg-retrieval-readiness/change.md",
+      "id": "CHG-RETRIEVAL-READINESS",
+      "title": "Expose source readiness and retrieval coverage without weakening scope",
+      "status": "draft",
+      "sourceSha": "813de3244a53b86808fb95b35aa4da1a021bdc34",
+      "url": "https://github.com/juangcarmona/yaker/blob/813de3244a53b86808fb95b35aa4da1a021bdc34/docs/product/changes/active/chg-retrieval-readiness/change.md",
+      "destinations": [
+        438
+      ],
+      "disposition": "Retained",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "FR-RETRIEVAL-READINESS, LC-DOCUMENT-READINESS",
+      "kept": "Coverage is attributed to the publisher; \"nothing found\" is not proof of absence.",
+      "notCarried": "Its use case; members see readiness in Documents."
+    },
+    {
+      "repo": "infra.homelab",
+      "path": "docs/product/changes/active/chg-initial/change.md",
+      "id": "CHG-INITIAL",
+      "title": "Operate and recover the family platform coherently",
+      "status": "draft",
+      "sourceSha": "066ed8ab9a61bed5abfc8fd90757e1bfc392e97f",
+      "url": "https://github.com/juangcarmona/infra.homelab/blob/066ed8ab9a61bed5abfc8fd90757e1bfc392e97f/docs/product/changes/active/chg-initial/change.md",
+      "destinations": [
+        454,
+        248,
+        453,
+        445
+      ],
+      "disposition": "Changed, part deferred",
+      "targetChange": "CHG-PLATFORM-AGENTS-AND-OPERATIONS",
+      "targetArtifacts": "ACT-PLATFORM-OPERATOR, UC-RECOVER-PLATFORM, JRN-RECOVER-AFTER-POWER-CUT, QR-PLATFORM-RECOVERY, QR-PLATFORM-TELEMETRY-PRIVACY",
+      "kept": "Whole-platform recovery and alerts from another machine. Its rule on cloud fallback is in BR-HOUSEHOLD-CONTENT-PROCESSING.",
+      "notCarried": "Storage operations wait for a provider (#248). Its recommendation of separate repositories is superseded by #442. Routes and hosts stay in the private repository."
+    }
+  ]
+}

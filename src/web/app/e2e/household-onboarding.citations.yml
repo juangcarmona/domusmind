@@ -1,0 +1,7 @@
+citations:
+  - id: BR-CHAT-MEMBER-ACCESS
+    digest: sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae
+  - id: BC-CALENDAR
+    digest: sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f
+  - id: UC-CHAT-ASK-ASSISTANT
+    digest: sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d

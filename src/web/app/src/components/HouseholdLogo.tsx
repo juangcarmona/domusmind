@@ -1,3 +1,7 @@
+import { useAuth } from "../auth/AuthProvider";
+import { useAppSelector } from "../store/hooks";
+import { FamilyMark } from "./FamilyMark";
+
 export function HouseholdLogo({
   size = 24,
   className,
@@ -5,6 +9,10 @@ export function HouseholdLogo({
   size?: number;
   className?: string;
 }) {
+  const { user } = useAuth();
+  const family = useAppSelector(state => state.household.bootstrapStatus === "ready" ? state.household.family : null);
+  if (user && family) return <FamilyMark name={family.name} iconPng={family.iconPng} size={size} className={className} />;
+
   return (
     <svg
       width={size}

@@ -6,11 +6,12 @@
 
 Inbox stores household notes and assistant action requests and presents optional Plan create/update, Task, Reminder, Timeline Note and List Item add/update proposals for an authorized member's decision. A Reminder adds an offset to an existing Plan; a Timeline Note is a standalone dated family note. The household member remains responsible for every change to shared product state.
 
-<!-- pdac:cite id="BC-INBOX" digest="sha256:bc90937648b6bc5398680e0c192dc7d470e46fba359991982b55bbbeda594cab" -->
+<!-- pdac:cite id="BC-INBOX" digest="sha256:e75951cc8332038fea3c1b298c6f2fd4b888372df61cb4846307b6a9bdd6c716" -->
 
-<!-- pdac:cite id="TERM-INBOX-ITEM" digest="sha256:282309fac7b6161f54cbb3c3247faccd8da1506796ab0319fd1b4b89aefd45a7" -->
+<!-- pdac:cite id="TERM-INBOX-ITEM" digest="sha256:3703dc10e9944e9cd72a5bab91173cf0163282a2ecf845287bf280ca20657709" -->
 
-<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:338813e09047ef84c451b2e8afa55879912772536afe9b80d69bc994035a37ce" -->
+<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->
+<!-- pdac-drift ids="BC-INBOX, TERM-INBOX-ITEM, TERM-INBOX-PROPOSAL, FR-INBOX-CAPTURE, FR-INBOX-INTERPRET, FR-INBOX-REVIEW, LC-INBOX-PROPOSAL, BR-INBOX-REVIEW-AND-EXECUTION, CON-PRODUCT-CURRENT-SCOPE" summary="This whole specification describes Inbox as it is delivered today; the model has retired Inbox, and #439 removes the behaviour and this specification" -->
 
 ---
 
@@ -20,7 +21,7 @@ Inbox stores household notes and assistant action requests and presents optional
 
 An authorized household member can capture a text note and retrieve the original text and its review status. Raw text is retained as household data and is visible only to authorized members of that household.
 
-<!-- pdac:cite id="FR-INBOX-CAPTURE" digest="sha256:4bdadc809f324b1df68faf4b47365ec5de20697436f0e83e80a33416fd97258b" -->
+<!-- pdac:cite id="FR-INBOX-CAPTURE" digest="sha256:4e01d043c82aa66791a344e3b1110a3ec2f023db742c446288041d6998dcd5f7" -->
 
 #### Scenario: Member captures a note
 
@@ -33,11 +34,11 @@ An authorized household member can capture a text note and retrieve the original
 
 Inbox SHALL support interpretation of captured notes and supported action requests from household Chats. It MAY suggest Plan create/update, Task, Reminder, Timeline Note and List Item add/update proposals. A private Chat request is not copied into Inbox. A Reminder proposal identifies an existing Plan and a positive offset. A Timeline Note proposal has a date and text. A List Item proposal identifies an active list the member may edit. Inbox distinguishes interpreted fields and unresolved details from the original note. Interpretation must not execute product behavior. The Inbox discloses which hosted or local target receives request text and authorized context, and identifies when fallback occurs.
 
-<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:f1a488d642604dbe43c9e465683fa2602b7f027d5618c4c4d3ac7e73cc29e8be" -->
+<!-- pdac:cite id="FR-INBOX-INTERPRET" digest="sha256:82e3480e880a825076b2d234aaebdb739c1556be602fffe760fc84fe66182621" -->
 
-<!-- pdac:cite id="QR-INBOX-PRIVATE-HOUSEHOLD-DATA" digest="sha256:671602d6ae7cf237d2cc2c4c93dc385e7e6e6a8940206c5f2526872610c5e851" -->
-<!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:07ffbc80116119eba2b2a1febdff940366df8e1dffb807106a4f2f9d29088b7a" -->
-<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:9518dbd21adfc0e1ee6140643e5889050d90b902ef440118bb0efb19b21e928f" -->
+<!-- pdac:cite id="QR-INBOX-PRIVATE-HOUSEHOLD-DATA" digest="sha256:c99869fcf965c6e4358a8b385e562ffe7a0e6e53eba33b6f2fe89c901c19f611" -->
+<!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:2c98370c1a0aaaff6a236833daf18682088f617825e15cc6f789cf8718597ba9" -->
+<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd" -->
 
 #### Scenario: Interpretation is unavailable
 
@@ -50,9 +51,15 @@ Inbox SHALL support interpretation of captured notes and supported action reques
 
 Each proposal is reviewed, refined, approved or rejected independently. Approval invokes the owning Calendar, Tasks or Lists behavior and still follows its authorization and validation rules. Rejection or leaving a proposal pending does not change household state.
 
-<!-- pdac:cite id="FR-INBOX-REVIEW" digest="sha256:8bd88c2349b041ed29da4d7d69c7423782605d478d6ad209a3e27f2fb47e33a5" -->
+If an approved action fails without applying its household change, the proposal SHALL return to Pending with its details retained and its failure reason visible. The member SHALL be able to correct it and explicitly approve it again. The product SHALL NOT retry the action automatically or execute an Applied proposal again.
 
-<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:7c54cc5879964502757faea971dacd03b841305ae6166d64072cde41aea1303f" -->
+<!-- pdac:cite id="FR-INBOX-REVIEW" digest="sha256:a6c92a4d2ea8b13eb21a9bbf7fd8e8abb07d250532d2fbc736ddd7c4c2757123" -->
+<!-- pdac:cite id="LC-INBOX-PROPOSAL" digest="sha256:f80facee31e7c368cfc880494c1775b6a204ad77750288ef32805b3163719d4e" -->
+<!-- pdac:cite id="SB-INBOX-RECOVER-UNAPPLIED-FAILURE" digest="sha256:cccf537ba20f99f2a0b58c2dff263b120b91de35651e9b6ad93d0555a1fcda04" -->
+<!-- pdac:cite id="SB-INBOX-REAPPROVE-CORRECTED-PROPOSAL" digest="sha256:26c006da57cf9d23514b3a06ebff08941746cdeec1d2ca9e80ff328a9986c6d4" -->
+<!-- pdac:cite id="SB-INBOX-APPLIED-PROPOSAL-CANNOT-EXECUTE-AGAIN" digest="sha256:e0e3703c7dc0753417138660db58cef6e641b8db44849542087351fbbe4e9afd" -->
+
+<!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
 
 #### Scenario: Member rejects a proposal
 
@@ -93,3 +100,27 @@ Each proposal is reviewed, refined, approved or rejected independently. Approval
 - GIVEN an Inbox item has a valid update proposal for an existing List Item the member may edit
 - WHEN the member approves the proposal
 - THEN Lists updates only the proposed fields through its normal behavior
+
+#### Scenario: Failed unapplied action returns for correction
+
+- GIVEN a proposal is Executing after explicit approval
+- AND its owning-area action fails without applying the household change
+- WHEN the failed attempt is reported
+- THEN the proposal is Pending with its details retained
+- AND the member sees the failure reason
+- AND no automatic retry occurs
+
+#### Scenario: Member approves a corrected proposal
+
+- GIVEN a failed unapplied proposal is Pending
+- AND an authorized member has corrected its details
+- WHEN the member explicitly approves the corrected proposal
+- THEN the proposal enters execution through its owning area
+- AND the owning area checks its current authorization and validation rules
+
+#### Scenario: Applied proposal cannot execute again
+
+- GIVEN a proposal is Applied and linked to its successful result
+- WHEN a member attempts to execute it again
+- THEN the owning-area action is not invoked again
+- AND the proposal remains Applied with its existing result

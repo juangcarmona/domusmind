@@ -1,10 +1,11 @@
+import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../../auth/AuthProvider";
 import type { ApiError } from "../../../api/authApi";
 
 export function AccountSettingsSection() {
-  const bffMode = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+  const bffMode = isBffMode();
   const { t } = useTranslation("settings");
   const { t: tCommon } = useTranslation("common");
   const { user, changePassword, logout } = useAuth();

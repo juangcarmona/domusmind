@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { AgendaMonthGrid } from "./AgendaMonthGrid";
 import { useAgendaMonthCache } from "../hooks/useAgendaMonthCache";
 import { toIsoDate, addMonths } from "../../agenda-today/utils/dateUtils";
@@ -13,6 +12,8 @@ interface MemberMonthViewProps {
   memberId: string | null;
   selectedDate: string; // ISO YYYY-MM-DD
   firstDayOfWeek: string | null;
+  monthAnchor: string;
+  onMonthChange: (date: string) => void;
   /**
    * The loaded member row from the week grid for the currently selected date.
    * Used to show the selected-day detail below the calendar.
@@ -35,6 +36,8 @@ export function MemberMonthView({
   memberId,
   selectedDate,
   firstDayOfWeek,
+  monthAnchor,
+  onMonthChange,
   memberRow,
   sharedCells,
   gridLoading,
@@ -43,17 +46,9 @@ export function MemberMonthView({
 }: MemberMonthViewProps) {
   const family = useAppSelector((s) => s.household.family);
   const familyId = family?.familyId ?? "";
-  const { t } = useTranslation("agenda");
+  const { t, i18n } = useTranslation("agenda");
 
   const todayIso = toIsoDate(new Date());
-
-  const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
-  useEffect(() => {
-    if (selectedDate.slice(0, 7) !== monthAnchor.slice(0, 7)) {
-      setMonthAnchor(selectedDate);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate]);
 
   const { daySummary, dayTopEntry } = useAgendaMonthCache(
     familyId,
@@ -79,11 +74,14 @@ export function MemberMonthView({
         daySummary={daySummary}
         dayTopEntry={dayTopEntry}
         onSelectDay={onSelectDay}
-        onPrevMonth={() => setMonthAnchor(addMonths(monthAnchor, -1))}
-        onNextMonth={() => setMonthAnchor(addMonths(monthAnchor, 1))}
+        onPrevMonth={() => onMonthChange(addMonths(monthAnchor, -1))}
+        onNextMonth={() => onMonthChange(addMonths(monthAnchor, 1))}
       />
 
       {/* Selected-day detail below calendar */}
+      <h2 className="agenda-selected-date">{new Date(selectedDate + "T00:00:00").toLocaleDateString(i18n.language, {
+        weekday: "long", day: "numeric", month: "long", year: "numeric",
+      })}</h2>
       <div className="member-month-day-detail">
         {gridLoading && (
           <span className="mday-empty">{t("loading")}</span>

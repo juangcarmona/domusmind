@@ -1,10 +1,9 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.RemoveReminder;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,17 +11,17 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class RemoveReminderCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static RemoveReminderCommandHandler BuildHandler(
-        DomusMindDbContext db,
+    private static RemoveReminder.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubCalendarAuthorizationService());
+        => new(db, new StubCalendarEventLogWriter(), auth ?? new StubCalendarAuthorizationService());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Calendar.CalendarEvent Evt)> BuildWithEventAsync()
+    private static async Task<(CalendarDbContext Db, Domain.Calendar.CalendarEvent Evt)> BuildWithEventAsync()
     {
         var db = CreateDb();
         var calendarEvent = CalendarTestHelpers.MakeEvent(
@@ -44,7 +43,7 @@ public sealed class RemoveReminderCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new RemoveReminderCommand(evt.Id.Value, 45, Guid.NewGuid()),
+            new RemoveReminder.Command(evt.Id.Value, 45, Guid.NewGuid()),
             CancellationToken.None);
 
         result.CalendarEventId.Should().Be(evt.Id.Value);
@@ -58,7 +57,7 @@ public sealed class RemoveReminderCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new RemoveReminderCommand(Guid.NewGuid(), 30, Guid.NewGuid()),
+            new RemoveReminder.Command(Guid.NewGuid(), 30, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -73,7 +72,7 @@ public sealed class RemoveReminderCommandHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new RemoveReminderCommand(evt.Id.Value, 30, Guid.NewGuid()),
+            new RemoveReminder.Command(evt.Id.Value, 30, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -87,7 +86,7 @@ public sealed class RemoveReminderCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new RemoveReminderCommand(evt.Id.Value, 120, Guid.NewGuid()),
+            new RemoveReminder.Command(evt.Id.Value, 120, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -104,7 +103,7 @@ public sealed class RemoveReminderCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new RemoveReminderCommand(evt.Id.Value, 30, Guid.NewGuid()),
+            new RemoveReminder.Command(evt.Id.Value, 30, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()

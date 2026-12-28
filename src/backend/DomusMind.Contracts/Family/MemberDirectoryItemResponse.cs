@@ -38,4 +38,5 @@ public sealed record MemberDirectoryItemResponse(
     int? AvatarIconId,
 
     /// <summary>Chosen avatar color id (1–20). Null means use default primary color.</summary>
-    int? AvatarColorId);
+    int? AvatarColorId,
+    bool ExternalIdentityBound = false);

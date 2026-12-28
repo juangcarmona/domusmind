@@ -1,4 +1,5 @@
-import { useNavigate } from "react-router-dom";
+import { loginReturnPath } from "./loginReturnPath";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LoginPage } from "../features/auth/pages/LoginPage";
 
 /**
@@ -7,10 +8,14 @@ import { LoginPage } from "../features/auth/pages/LoginPage";
  */
 export function UnauthRoutes() {
   const nav = useNavigate();
+  const location = useLocation();
+
+  const returnPath = loginReturnPath(location.pathname, location.search, location.hash);
 
   return (
     <LoginPage
-      onSuccess={() => nav("/")}
+      returnPath={returnPath}
+      onSuccess={() => nav(returnPath, { replace: true })}
     />
   );
 }

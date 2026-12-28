@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="FluentAssertions" Version="8.8.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="FluentAssertions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats\DomusMind.Modules.Chats.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks\DomusMind.Modules.Tasks.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Family\DomusMind.Modules.Family.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Inbox\DomusMind.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.MealPlanning\DomusMind.Modules.MealPlanning.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/CapturingLoggerProvider.cs" Link="Shared/CapturingLoggerProvider.cs" />
+  </ItemGroup>
+
+</Project>

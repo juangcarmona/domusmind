@@ -1,10 +1,10 @@
-using DomusMind.Application.Features.Calendar;
-using DomusMind.Application.Features.Calendar.DetectCalendarConflicts;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ValueObjects;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,13 +12,13 @@ namespace DomusMind.Application.Tests.Features.Calendar;
 
 public sealed class DetectCalendarConflictsQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static DetectCalendarConflictsQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static DetectCalendarConflicts.Handler BuildHandler(
+        CalendarDbContext db,
         StubCalendarAuthorizationService? auth = null)
         => new(db, auth ?? new StubCalendarAuthorizationService());
 
@@ -46,7 +46,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectCalendarConflictsQuery(Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), null, Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Conflicts.Should().BeEmpty();
@@ -60,7 +60,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new DetectCalendarConflictsQuery(Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), null, Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(Guid.NewGuid(), DateOnly.FromDateTime(DateTime.UtcNow), null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<CalendarException>()
@@ -86,7 +86,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectCalendarConflictsQuery(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Conflicts.Should().HaveCount(1);
@@ -112,7 +112,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectCalendarConflictsQuery(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Conflicts.Should().BeEmpty();
@@ -136,7 +136,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectCalendarConflictsQuery(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(familyId.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Conflicts.Should().BeEmpty();
@@ -162,7 +162,7 @@ public sealed class DetectCalendarConflictsQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new DetectCalendarConflictsQuery(familyA.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
+            new DetectCalendarConflicts.Query(familyA.Value, startDate, startDate.AddDays(1), Guid.NewGuid()),
             CancellationToken.None);
 
         result.Conflicts.Should().BeEmpty();

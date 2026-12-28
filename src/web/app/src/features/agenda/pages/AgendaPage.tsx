@@ -1,3 +1,4 @@
+import { CalendarEntrySharingControl } from "../../../components/agenda/CalendarEntrySharingControl";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,6 @@ import { weekApi } from "../../agenda-today/api/weekApi";
 import type { WeeklyGridResponse } from "../../agenda-today/types";
 import type { ApiError } from "../../../api/domusmindApi";
 import { externalCalendarApi } from "../../../api/externalCalendarApi";
-import { calendarApi } from "../../../api/calendarApi";
 import { mealPlanningApi } from "../../../api/mealPlanningApi";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchRoutines } from "../../../store/routinesSlice";
@@ -15,6 +15,7 @@ import { fetchTimeline } from "../../../store/timelineSlice";
 import { PlanningAddModal } from "../../agenda-planning/components/modals/PlanningAddModal";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
+import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
@@ -38,7 +39,6 @@ import {
   addMonths,
   startOfWeek,
 } from "../../agenda-today/utils/dateUtils";
-import "../agenda.css";
 import "../../editors/editors.css";
 
 const VALID_MODES: AgendaView[] = ["day", "week", "month"];
@@ -48,7 +48,8 @@ export function AgendaPage() {
   const { memberId } = useParams<{ memberId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { t } = useTranslation("agenda");
+  const { t, i18n } = useTranslation("agenda");
+  const { t: tMeals } = useTranslation("mealPlanning");
   const isMobile = useIsMobile();
 
   const isHousehold = memberId === undefined;
@@ -74,7 +75,6 @@ export function AgendaPage() {
   const [grid, setGrid] = useState<WeeklyGridResponse | null>(null);
   const [gridLoading, setGridLoading] = useState(false);
   const [gridError, setGridError] = useState<string | null>(null);
-  const [timelineNotes, setTimelineNotes] = useState<{ timelineNoteId: string; text: string; date: string }[]>([]);
 
   const [selectedEntry, setSelectedEntry] = useState<CalendarEntry | null>(null);
   const [selectionHydrationError, setSelectionHydrationError] = useState<string | null>(null);
@@ -86,6 +86,7 @@ export function AgendaPage() {
   const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
   useEffect(() => {
     if (selectedDate.slice(0, 7) !== monthAnchor.slice(0, 7)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setMonthAnchor(selectedDate);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -127,12 +128,16 @@ export function AgendaPage() {
             const dayOffset = days.indexOf(slot.dayOfWeek);
             if (dayOffset < 0) continue;
             const date = addDays(mealWeekStart, dayOffset);
-            const title = slot.label?.trim() || slot.notes?.trim() || slot.mealType;
+            const typeLabel = tMeals(`mealTypes.${slot.mealType}` as Parameters<typeof tMeals>[0], {
+              defaultValue: tMeals("title"),
+            });
+            const title = slot.label?.trim() || slot.notes?.trim();
             const meals = mealsByDate.get(date) ?? [];
             meals.push({
               id: `meal:${date}:${slot.mealType}`,
-              title: `${slot.mealType}: ${title}`,
+              title: title ? `${typeLabel}: ${title}` : typeLabel,
               mealType: slot.mealType,
+              mealTypeLabel: typeLabel,
               notes: slot.notes,
               isOptional: slot.isOptional,
             });
@@ -151,21 +156,15 @@ export function AgendaPage() {
         setGridLoading(false);
       }
     },
-    [familyId, mealPlanWeekStarts, t],
+    [familyId, mealPlanWeekStarts, t, tMeals],
   );
 
   useEffect(() => {
     if (familyId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       fetchGrid(weekStartForSelected);
     }
   }, [weekStartForSelected, fetchGrid, familyId]);
-
-  useEffect(() => {
-    if (!familyId || !isHousehold) { setTimelineNotes([]); return; }
-    void calendarApi.getEvents(familyId, selectedDate, selectedDate)
-      .then((result) => setTimelineNotes(result.notes ?? []))
-      .catch(() => setTimelineNotes([]));
-  }, [familyId, isHousehold, selectedDate]);
 
   useEffect(() => {
     setSearchParams(
@@ -180,6 +179,7 @@ export function AgendaPage() {
   }, [selectedDate]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelectedEntry(null);
     setSelectionHydrationError(null);
     setExternalEntryLoading(false);
@@ -213,17 +213,18 @@ export function AgendaPage() {
   function handlePrev() {
     if (view === "day") setSelectedDate(addDays(selectedDate, -1));
     else if (view === "week") setSelectedDate(addDays(selectedDate, -7));
-    else setSelectedDate(addMonths(selectedDate, -1));
+    else setMonthAnchor(addMonths(monthAnchor, -1));
   }
 
   function handleNext() {
     if (view === "day") setSelectedDate(addDays(selectedDate, 1));
     else if (view === "week") setSelectedDate(addDays(selectedDate, 7));
-    else setSelectedDate(addMonths(selectedDate, 1));
+    else setMonthAnchor(addMonths(monthAnchor, 1));
   }
 
   function handleToday() {
     setSelectedDate(todayIso);
+    setMonthAnchor(todayIso);
   }
 
   function findEntryAcrossGrid(
@@ -271,6 +272,7 @@ export function AgendaPage() {
         .then((res) => {
           const entry: CalendarEntry = {
             id: res.entryId,
+            isExternalCalendar: true,
             sourceType: "event",
             displayType: "event",
             title: res.title,
@@ -381,7 +383,23 @@ export function AgendaPage() {
       );
     }
 
-    return <AgendaReadOnlyEntryDetail entry={selectedEntry} />;
+    return (
+      <>
+        <AgendaReadOnlyEntryDetail entry={selectedEntry} />
+        {selectedEntry.isExternalCalendar && memberId && householdMember?.isCurrentUser && (
+          <CalendarEntrySharingControl
+            key={selectedEntry.id}
+            familyId={familyId}
+            memberId={memberId}
+            entryId={selectedEntry.id}
+            onSaved={async () => {
+              await fetchGrid(weekStartForSelected);
+              setSelectedEntry(null);
+            }}
+          />
+        )}
+      </>
+    );
   }
 
   function renderInspectorContent() {
@@ -435,7 +453,7 @@ export function AgendaPage() {
         scope={scope}
         members={headerMembers}
         householdLabel={householdLabel}
-        selectedDate={selectedDate}
+        selectedDate={view === "month" ? monthAnchor : selectedDate}
         view={view}
         firstDayOfWeek={firstDayOfWeek}
         onScopeChange={handleScopeChange}
@@ -452,10 +470,9 @@ export function AgendaPage() {
 
           {!gridLoading && !gridError && (
             <>
-              {isHousehold && timelineNotes.length > 0 && <section className="agenda-timeline-notes" aria-label="Timeline notes">
-                <h2>Timeline notes</h2>
-                {timelineNotes.map((note) => <p key={note.timelineNoteId}>{note.text}</p>)}
-              </section>}
+              {isHousehold && familyId && (
+                <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
+              )}
               {isHousehold && view === "day" && (
                 <TodayBoard
                   grid={grid}
@@ -502,6 +519,9 @@ export function AgendaPage() {
                     onPrevMonth={() => setMonthAnchor(addMonths(monthAnchor, -1))}
                     onNextMonth={() => setMonthAnchor(addMonths(monthAnchor, 1))}
                   />
+                  <h2 className="agenda-selected-date">{new Date(selectedDate + "T00:00:00").toLocaleDateString(i18n.language, {
+                    weekday: "long", day: "numeric", month: "long", year: "numeric",
+                  })}</h2>
                   <AgendaSelectedDayDetail
                     grid={grid}
                     selectedDate={selectedDate}
@@ -536,6 +556,8 @@ export function AgendaPage() {
                   memberId={memberId ?? null}
                   selectedDate={selectedDate}
                   firstDayOfWeek={firstDayOfWeek}
+                  monthAnchor={monthAnchor}
+                  onMonthChange={setMonthAnchor}
                   memberRow={memberRow}
                   sharedCells={grid?.sharedCells ?? []}
                   gridLoading={gridLoading}

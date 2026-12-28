@@ -1,12 +1,11 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.ResumeRoutine;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.ResumeRoutine;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,15 +13,15 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class ResumeRoutineCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static ResumeRoutineCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
 
     private static Routine CreateRoutine(
         string name = "Homework Review",
@@ -43,7 +42,7 @@ public sealed class ResumeRoutineCommandHandlerTests
             createdAtUtc: DateTime.UtcNow);
     }
 
-    private static async Task<(DomusMindDbContext Db, Routine Routine)> BuildWithPausedRoutineAsync()
+    private static async Task<(TasksDbContext Db, Routine Routine)> BuildWithPausedRoutineAsync()
     {
         var db = CreateDb();
         var routine = CreateRoutine();

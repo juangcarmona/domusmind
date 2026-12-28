@@ -1,0 +1,5 @@
+citations:
+  - id: UC-CHAT-ASK-ASSISTANT
+    digest: sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d
+  - id: BR-AGENT-WORK-IS-GRANTED
+    digest: sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698

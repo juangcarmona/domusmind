@@ -2,14 +2,14 @@
 id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
 type: structured-behaviour
 title: "A member's Agenda shows their plans and their Outlook entries"
-status: draft
+status: active
 illustrates:
   - "UC-AGENDA-VIEW-MEMBER-AGENDA"
   - "BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY"
   - "BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY"
 given:
   - "a member participates in a plan"
-  - "the member has an active Outlook connection with entries on that date"
+  - "the member has an active Outlook connection with eligible full-detail entries on that date"
 when: "the member's Agenda is requested for that date"
 then:
   - "both the plan and the external entries appear"
@@ -31,4 +31,4 @@ Establishes that a person sees household and external commitments together.
 
 ## Boundaries
 
-None.
+Reduced-detail entries omit their source details as required by BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.

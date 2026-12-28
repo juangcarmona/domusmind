@@ -1,10 +1,10 @@
 ---
-id: SB-EXAMPLE-001
+id: SB-EXAMPLE
 type: structured-behaviour
 title: Example Structured Behaviour
 status: draft
 illustrates:
-  - UC-EXAMPLE-001
+  - UC-EXAMPLE
 given:
   - An observable context condition holds
 when: One product-level stimulus occurs
@@ -14,11 +14,15 @@ uses-terms: []
 ---
 
 <!--
+ID: PREFIX-NAME, named after the thing it identifies, with no sequence number. Append a plain number only to break a tie with another ID (e.g. UC-IMPACT-2).
 Structured behaviour: one concrete, implementation-independent example of accepted observable
 product behaviour, with explicit context (given), a single stimulus (when) and observable
 outcomes (then). All given entries and all then entries are conjunctive; alternatives are
 separate SB artifacts, never an ambiguous "or" clause.
 illustrates: the use cases, business rules or constraints this example makes concrete (required).
+covers-transition (optional in v1alpha2): an object with lifecycle: LC-EXAMPLE
+and transition: FINISH. Add it only when this example performs that transition;
+a rejected action still illustrates its use case or rule without covering a transition.
 given (optional) / when / then: format-neutral product clauses. Never start a clause with a
 literal GIVEN, WHEN, THEN or AND keyword in any letter case; renderers supply those words.
 Never name test classes, step definitions, selectors, mocks or other implementation machinery.

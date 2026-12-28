@@ -1,4 +1,4 @@
-using DomusMind.Application.Abstractions.Integrations.Calendar;
+using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Abstractions;

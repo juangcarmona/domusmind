@@ -2,7 +2,7 @@
 id: UC-CALENDAR-REVIEW-HOUSEHOLD-CONNECTION-STATUS
 type: use-case
 title: "Review the status of the household's external calendar connections"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MANAGER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
@@ -19,7 +19,7 @@ provenance:
 
 ## Goal
 
-A household manager knows whether other people's external calendars are feeding the household picture correctly, without seeing what those calendars contain (decided: Q-0048).
+A household manager knows whether other people's external calendars are feeding the household picture correctly, without exposing calendar content in the connection status summary (decided: Q-0048). Agenda visibility is governed separately by BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 
 ## Trigger
 
@@ -41,7 +41,7 @@ None recorded.
 ## Failure Conditions
 
 - A person who is not a household manager asks for others' connections: denied (observed: external-calendar-api.md, 403).
-- The manager asks for the calendars or entries of another person's connection: not shown; the summary carries status, not content (decided: Q-0048).
+- The manager requests calendar entries through the connection status summary: not shown there; the summary carries status, not content (decided: Q-0048). Agenda visibility follows BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 
 ## Postconditions
 

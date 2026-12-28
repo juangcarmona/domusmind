@@ -1,11 +1,10 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.ReassignTask;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.ReassignTask;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Events;
 using DomusMind.Domain.Tasks.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +12,15 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class ReassignTaskCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static ReassignTaskCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
 
     private static HouseholdTask BuildAssignedTask(FamilyId familyId, MemberId? assignee = null)
     {
@@ -120,7 +119,7 @@ public sealed class ReassignTaskCommandHandlerTests
             new ReassignTaskCommand(task.Id.Value, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
-        var logEntries = db.EventLog.ToList();
+        var logEntries = db.EventLog().ToList();
         logEntries.Should().Contain(e => e.EventType == nameof(TaskReassigned));
     }
 }

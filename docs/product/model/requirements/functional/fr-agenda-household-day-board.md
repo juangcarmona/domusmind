@@ -2,7 +2,7 @@
 id: FR-AGENDA-HOUSEHOLD-DAY-BOARD
 type: functional-requirement
 title: "Show the household day as a board"
-status: draft
+status: active
 derived-from:
   - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
   - "BR-AGENDA-ENTRY-PRIORITY-ORDER"
@@ -23,7 +23,7 @@ provenance:
 
 ## Requirement
 
-In Household scope and Day mode the product MUST show a board: a shared row with household plans, unassigned tasks and projected list items, then one row per person, with entries in priority order. A collapsed row MUST show at most two entries and summarize the rest as "+N", expanding in place with only one row expanded at a time (observed: agenda.md).
+In Household scope and Day mode the product MUST show a board: a shared row with household plans, unassigned tasks and projected list items, then one row per person, with entries in priority order, including eligible imported calendar entries for that person. A collapsed row MUST show at most two entries and summarize the rest as "+N", expanding in place with only one row expanded at a time (observed: agenda.md).
 
 ## Rationale
 

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using DomusMind.Infrastructure.Integrations.Calendar.Microsoft;
+using DomusMind.Modules.Calendar.Integrations.Microsoft;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -106,6 +106,7 @@ public sealed class MicrosoftGraphCalendarClientTests
                     {
                         "id": "evt-1",
                         "subject": "Stand-up",
+                        "sensitivity": "private",
                         "start": { "dateTime": "2026-04-10T09:30:00.0000000", "timeZone": "UTC" },
                         "end":   { "dateTime": "2026-04-10T09:45:00.0000000", "timeZone": "UTC" },
                         "lastModifiedDateTime": "2026-04-09T08:00:00Z"
@@ -121,7 +122,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -131,6 +132,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         }
 
         var evt = pages.SelectMany(p => p.Events).Should().ContainSingle().Which;
+        evt.Sensitivity.Should().Be("private");
         evt.StartsAtUtc.Kind.Should().Be(DateTimeKind.Utc,
             "Npgsql timestamptz requires UTC Kind; Kind=Unspecified causes Npgsql to throw");
         evt.EndsAtUtc.Should().NotBeNull();
@@ -339,7 +341,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -377,7 +379,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -417,7 +419,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),
@@ -456,7 +458,7 @@ public sealed class MicrosoftGraphCalendarClientTests
         });
         var client = BuildClient(handler);
 
-        var pages = new List<DomusMind.Application.Abstractions.Integrations.Calendar.ExternalCalendarProviderDeltaPage>();
+        var pages = new List<DomusMind.Modules.Calendar.Integrations.ExternalCalendarProviderDeltaPage>();
         await foreach (var page in client.GetInitialEventsAsync(
             "tok", "cal-1",
             new DateTime(2026, 4, 1, 0, 0, 0, DateTimeKind.Utc),

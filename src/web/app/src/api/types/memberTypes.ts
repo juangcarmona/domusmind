@@ -11,6 +11,8 @@ export interface FamilyResponse {
   memberCount: number;
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
+  timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface CreateFamilyRequest {
@@ -46,6 +48,7 @@ export interface FamilyMemberResponse {
   joinedAtUtc: string;
   authUserId: string | null;
   accessStatus: MemberAccessStatus;
+  externalIdentityBound?: boolean;
   linkedEmail: string | null;
   /** True when this member is the currently authenticated user. */
   isCurrentUser: boolean;
@@ -191,6 +194,8 @@ export interface UpdateFamilySettingsRequest {
   primaryLanguageCode?: string | null;
   firstDayOfWeek?: string | null;
   dateFormatPreference?: string | null;
+  timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface UpdateFamilySettingsResponse {
@@ -199,6 +204,8 @@ export interface UpdateFamilySettingsResponse {
   primaryLanguageCode: string | null;
   firstDayOfWeek: string | null;
   dateFormatPreference: string | null;
+  timeZoneId?: string | null;
+  iconPng?: string | null;
 }
 
 export interface AdditionalMemberRequest {

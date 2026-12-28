@@ -2,7 +2,7 @@
 id: JRN-PRODUCT-WHAT-MATTERS-TODAY
 type: journey
 title: "Handle what matters today across the household"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 steps:
   - use-case: "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
@@ -13,7 +13,7 @@ steps:
   - use-case: "UC-LISTS-TOGGLE-ITEM"
   - use-case: "UC-AGENDA-CREATE-FROM-AGENDA"
 provenance:
-  source: "docs/_legacy/00_product/strategy.md (Positioning, Gains, Differentiators); docs/_legacy/00_product/experience.md (Core Experience Principles, Agenda, Routines); openspec/specs/web-app/spec.md (Agenda Default Entry State, Agenda Item Priority Ordering, Agenda Selection and Inspection, Agenda Projected List Items); docs/_legacy/00_product/surface-system.md (Interaction Grammar); docs/_legacy/00_product/surfaces/agenda.md (Default Entry State, Scope, Interaction Grammar); docs/_legacy/00_product/experience.md (Agenda); interview: product owner review decision (merges)"
+  source: "docs/_legacy/00_product/strategy.md (Positioning, Gains, Differentiators); docs/_legacy/00_product/experience.md (Core Experience Principles, Agenda, Routines); openspec/specs/web-app/spec.md (Agenda Default Entry State, Agenda Item Priority Ordering, Agenda Selection and Inspection, Agenda Projected List Items); docs/_legacy/00_product/surface-system.md (Interaction Grammar); docs/_legacy/00_product/surfaces/agenda.md (Default Entry State, Scope, Interaction Grammar); docs/_legacy/00_product/experience.md (Agenda); interview: product owner review decision (merges); owner clarification 28 December 2026 (shared external entries)"
   confidence: "medium"
   recovered-from: "documentation"
 ---
@@ -40,7 +40,7 @@ Everyone can see what matters today, for the household and for one person, and t
 
 - The person moves to Week when Day is not enough, or to Month for load awareness (observed: agenda.md).
 - Missed routine work surfaces quietly rather than as alarms (observed: experience.md, Routines).
-- Imported Outlook entries are visible only in a person's own scope and cannot be acted on (observed: web-app spec, Agenda External Calendar Entries).
+- Eligible imported Outlook entries appear in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES; they remain read-only.
 
 ## Completion Conditions
 

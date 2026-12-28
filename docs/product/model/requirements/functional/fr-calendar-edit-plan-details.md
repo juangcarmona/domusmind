@@ -2,7 +2,7 @@
 id: FR-CALENDAR-EDIT-PLAN-DETAILS
 type: functional-requirement
 title: "Edit a plan's title, description and colour"
-status: draft
+status: active
 derived-from:
   - "UC-CALENDAR-EDIT-PLAN-DETAILS"
   - "BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED"
@@ -20,6 +20,8 @@ provenance:
 ## Requirement
 
 The product SHOULD let a household member change a scheduled plan's title, description and colour without changing its identity or schedule, and MUST reject such changes on a cancelled plan (observed: CalendarEvent.cs; legacy calendar.md). The openspec leaves renaming unspecified beyond identity stability (observed: calendar spec, Note 3).
+
+BR-CALENDAR-WHO-PLANS-FOR-WHOM limits what a child may change.
 
 ## Rationale
 

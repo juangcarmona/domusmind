@@ -1,3 +1,7 @@
+import { exerciseFamilyDocumentAdministration } from "./family-documents.fixture";
+import { exerciseDocumentQuestions } from "./document-questions.fixture";
+import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
+import { exerciseTelegramSettings } from "./telegram-settings.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -41,7 +45,11 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await page.goto("/");
     await page.locator("#setup-email").fill(email);
     await page.locator("#setup-password").fill(password);
-    await page.getByRole("button", { name: "Set up DomusMind" }).click();
+    const [setup] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith("/api/setup/initialize") && response.request().method() === "POST"),
+      page.getByRole("button", { name: "Set up DomusMind" }).click(),
+    ]);
+    expect(setup.status()).toBe(201);
     await expect(page.getByRole("heading", { name: "Welcome to DomusMind" })).toBeVisible();
   });
 
@@ -114,6 +122,102 @@ test("onboard a generated household and cover primary workflows at desktop and p
     expect(width.content).toBeLessThanOrEqual(width.viewport + 1);
   });
 
+  await test.step("register and reopen household assets at phone width", async () => {
+    await exerciseHouseholdAssets(page);
+    await testInfo.attach("assets-phone.png", { body: await page.screenshot(), contentType: "image/png" });
+  });
+
+  await test.step("keep mobile Agenda dates and meal days clear", async () => {
+    for (const viewport of [{ width: 360, height: 800 }, { width: 414, height: 896 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/agenda?mode=month");
+      const dateLabel = page.locator(".agenda-date-text");
+      const month = await dateLabel.innerText();
+      await page.getByRole("button", { name: "Next month" }).click();
+      await expect(dateLabel).not.toHaveText(month);
+      await expect(page.locator(".coord-month-label")).toHaveText(await dateLabel.innerText(), { ignoreCase: true });
+      await page.getByRole("button", { name: "Today", exact: true }).click();
+      await expect(dateLabel).toHaveText(month);
+      await expect(page.locator(".agenda-canvas .coord-month-nav")).toBeHidden();
+      await page.getByRole("tab", { name: "Week" }).click();
+      await page.locator(".pmws-day").nth(1).click();
+      await expect(page.getByText("--- Nothing scheduled ---")).toBeVisible();
+      await expect(page.getByText("Nothing this week")).toHaveCount(0);
+      await page.getByRole("tab", { name: "Day" }).click();
+      await page.getByRole("button", { name: "Add entry" }).click();
+      await page.getByRole("button", { name: /^Plan/ }).click();
+      await expect(page.getByLabel("Date", { exact: true })).toBeVisible();
+      await expect(page.getByLabel("End date", { exact: true })).toBeVisible();
+    }
+  });
+
+  await test.step("redirect retired Inbox and preserve Telegram settings through real login", async () => {
+    for (const destination of ["/inbox", "/settings?tab=telegram"]) {
+      const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL as string });
+      const entry = await context.newPage(); await entry.goto(destination);
+      await entry.getByLabel("Email", { exact: true }).fill(email); await entry.getByLabel("Password", { exact: true }).fill(password);
+      await entry.getByRole("button", { name: "Sign in", exact: true }).click();
+      await expect(entry).toHaveURL(destination === "/inbox" ? /\/agenda(?:\?.*)?$/ : /\/settings\?tab=telegram$/);
+      if (destination.startsWith("/settings")) await expect(entry.getByText("Telegram is not configured on this installation.", { exact: false })).toBeVisible();
+      await context.close();
+    }
+  });
+  await test.step("write a dated Agenda note and deny the retired Inbox API", async () => {
+    await page.goto("/agenda");
+    const notes = page.getByRole("region", { name: "Timeline notes" });
+    await notes.getByRole("button", { name: "Add note" }).click();
+    const text = `Synthetic timeline note ${runKey}`;
+    const field = notes.getByLabel("Note", { exact: true });
+    await expect(field).toBeFocused();
+    await field.fill(text);
+    const date = new URL(page.url()).searchParams.get("date");
+    const saved = page.waitForResponse(response => response.url().endsWith("/api/events/timeline-notes") && response.request().method() === "POST");
+    await notes.getByRole("button", { name: "Save note", exact: true }).click();
+    const response = await saved;
+    expect(response.status()).toBe(201);
+    expect(response.request().postDataJSON().date).toBe(date);
+    await expect(notes.getByText(text, { exact: true })).toBeVisible();
+    await expect(notes.getByRole("button", { name: "Add note" })).toBeFocused();
+    await page.reload();
+    await expect(notes.getByText(text, { exact: true })).toBeVisible();
+
+    expect((await page.request.get("/api/inbox")).status()).toBe(404);
+    expect((await page.request.post("/api/inbox", { data: { text } })).status()).toBe(404);
+    const item = randomUUID();
+    const proposal = randomUUID();
+    expect((await page.request.post(`/api/inbox/${item}/proposals/${proposal}/approve`)).status()).toBe(404);
+  });
+  await test.step("reopen a real private agent conversation after leaving Chats", async () => {
+    await page.goto("/chats");
+    const text = `Synthetic household question ${runKey.slice(0, 8)}`;
+    await page.getByRole("textbox", { name: "Your question" }).fill(text);
+    const queued = page.waitForResponse(response => response.url().endsWith("/api/agent-requests") && response.request().method() === "POST");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    const response = await queued;
+    expect(response.status()).toBe(202);
+    const { conversationId } = await response.json() as { conversationId: string };
+    expect(conversationId).toBeTruthy();
+    await expect(page).toHaveURL(new RegExp(`conversation=${conversationId}`));
+
+    await page.goto("/agenda");
+    await page.goto("/chats");
+    const history = page.getByRole("navigation", { name: "History" });
+    await history.locator("summary").click();
+    await history.getByRole("button", { name: text, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`conversation=${conversationId}`));
+    await expect(page.locator(".chat-question").getByText(text, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator(".chat-question").getByText(text, { exact: true })).toBeVisible();
+  });
+
+  await test.step("Telegram settings synthetic contract, consent, jobs, keyboard and accessibility", async () => {
+    await exerciseTelegramSettings(page, testInfo);
+  });
+
+  await test.step("ask about documents and clear superseded answers at phone width", async () => {
+    await exerciseDocumentQuestions(page);
+  });
+
   await test.step("provision a member account through household settings", async () => {
     await page.goto("/settings");
     await page.getByRole("tab", { name: "People" }).click();
@@ -138,120 +242,6 @@ test("onboard a generated household and cover primary workflows at desktop and p
     });
     expect(familyResponse.ok()).toBeTruthy();
     const family = await familyResponse.json() as { familyId: string; firstDayOfWeek?: string | null };
-
-    await test.step("capture, review, refine, and approve Inbox proposals", async () => {
-      await page.goto("/inbox");
-      await page.getByLabel("What should your household remember?").fill(
-        "Task: Pay summer camp fee. Due date: 2030-06-14.",
-      );
-      await page.getByRole("button", { name: "Save and interpret" }).click();
-
-      const taskItem = page.locator(".inbox-item").filter({ hasText: "Task: Pay summer camp fee" });
-      const taskProposal = taskItem.locator(".inbox-proposal")
-        .filter({ has: page.getByRole("heading", { name: "Task proposal" }) })
-        .filter({ hasText: "Pay summer camp fee" });
-      await expect(taskProposal).toBeVisible({ timeout: 30_000 });
-      await taskProposal.getByRole("button", { name: "Approve" }).click();
-      await expect(taskItem.getByText("Applied", { exact: true })).toBeVisible();
-
-      await page.getByLabel("What should your household remember?").fill(
-        "Plan: Family camping trip at Camp Muir. Start date: 2030-06-20. End date: 2030-06-23.",
-      );
-      await page.getByRole("button", { name: "Save and interpret" }).click();
-
-      const planItem = page.locator(".inbox-item").filter({ hasText: "Plan: Family camping trip at Camp Muir" });
-      const planProposal = planItem.locator(".inbox-proposal").filter({ hasText: "Camp Muir" });
-      await expect(planProposal).toBeVisible({ timeout: 30_000 });
-      const eventsForTrip = await page.request.get(
-        `/api/events?familyId=${family.familyId}&from=2030-06-20&to=2030-06-23`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-      expect(eventsForTrip.ok()).toBeTruthy();
-      const eventsBeforeApproval = await eventsForTrip.json() as { events: Array<{ title: string }> };
-      expect(eventsBeforeApproval.events.some((event) => event.title === "Family camping trip at Camp Muir")).toBe(false);
-      await planProposal.getByRole("button", { name: "Refine" }).click();
-      const refineForm = planItem.locator(".inbox-refine");
-      const dates = refineForm.locator('input[type="date"]');
-      await dates.nth(0).fill("2030-06-20");
-      await dates.nth(1).fill("2030-06-23");
-      await refineForm.getByRole("button", { name: "Save changes" }).click();
-      await planItem.locator(".inbox-proposal").filter({ hasText: "Camp Muir" })
-        .getByRole("button", { name: "Approve" }).click();
-      await expect(planItem.getByText("Applied", { exact: true })).toBeVisible();
-      const eventsAfterApproval = await page.request.get(
-        `/api/events?familyId=${family.familyId}&from=2030-06-20&to=2030-06-23`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-      expect(eventsAfterApproval.ok()).toBeTruthy();
-      const approvedEvents = await eventsAfterApproval.json() as { events: Array<{ title: string }> };
-      expect(approvedEvents.events.some((event) => event.title === "Family camping trip at Camp Muir")).toBe(true);
-
-      await page.getByLabel("What should your household remember?").fill(
-        "Plan: Rejected river picnic. Start date: 2030-06-25. End date: 2030-06-26.",
-      );
-      await page.getByRole("button", { name: "Save and interpret" }).click();
-      const rejectedItem = page.locator(".inbox-item").filter({ hasText: "Rejected river picnic" });
-      const rejectedProposal = rejectedItem.locator(".inbox-proposal").filter({ hasText: "Rejected river picnic" });
-      await expect(rejectedProposal).toBeVisible({ timeout: 30_000 });
-      await rejectedProposal.getByRole("button", { name: "Reject" }).click();
-      await expect(rejectedItem.locator(".inbox-proposal").getByText("Rejected", { exact: true })).toBeVisible();
-      const eventsAfterRejection = await page.request.get(
-        `/api/events?familyId=${family.familyId}&from=2030-06-25&to=2030-06-26`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
-      expect(eventsAfterRejection.ok()).toBeTruthy();
-      const rejectedEvents = await eventsAfterRejection.json() as { events: Array<{ title: string }> };
-      expect(rejectedEvents.events.some((event) => event.title === "Rejected river picnic")).toBe(false);
-
-      await page.getByLabel("What should your household remember?").fill(
-        "Reminder: Add a reminder 30 minutes before the Camp Muir plan starts on 2030-06-20.",
-      );
-      await page.getByRole("button", { name: "Save and interpret" }).click();
-      const reminderItem = page.locator(".inbox-item").filter({ hasText: "Camp Muir plan starts" });
-      const reminderProposal = reminderItem.locator(".inbox-proposal").filter({ has: page.getByRole("heading", { name: "Reminder proposal" }) });
-      await expect(reminderProposal).toBeVisible({ timeout: 30_000 });
-      await reminderProposal.getByRole("button", { name: "Refine" }).click();
-      const reminderForm = reminderItem.locator(".inbox-refine");
-      const planId = await reminderForm.getByLabel("Plan").locator("option").filter({ hasText: "Camp Muir" }).getAttribute("value");
-      expect(planId).toBeTruthy();
-      await reminderForm.getByLabel("Plan").selectOption(planId!);
-      await reminderForm.getByRole("button", { name: "Save changes" }).click();
-      await reminderItem.locator(".inbox-proposal").getByRole("button", { name: "Approve" }).click();
-      await expect(reminderItem.getByText("Applied", { exact: true })).toBeVisible();
-
-      await page.getByLabel("What should your household remember?").fill(
-        "Timeline note: The family visited Camp Muir for the first time on 2030-06-23.",
-      );
-      await page.getByRole("button", { name: "Save and interpret" }).click();
-      const noteItem = page.locator(".inbox-item").filter({ hasText: "visited Camp Muir for the first time" });
-      const noteProposal = noteItem.locator(".inbox-proposal").filter({ has: page.getByRole("heading", { name: "Timeline note proposal" }) });
-      await expect(noteProposal).toBeVisible({ timeout: 30_000 });
-      await noteProposal.getByRole("button", { name: "Approve" }).click();
-      await expect(noteItem.getByText("Applied", { exact: true })).toBeVisible();
-      await page.goto("/agenda?date=2030-06-23");
-      await expect(page.getByRole("region", { name: "Timeline notes" }).getByText("First Visit to Camp Muir")).toBeVisible();
-
-      const inboxResponse = await page.request.get(`/api/inbox?familyId=${family.familyId}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(inboxResponse.ok()).toBeTruthy();
-      const inboxItems = await inboxResponse.json() as Array<{
-        rawText: string;
-        proposals: Array<{ status: string; resultId: string | null }>;
-      }>;
-      const approvedItems = inboxItems.filter((item) =>
-        item.rawText.startsWith("Task: Pay summer camp fee")
-        || item.rawText.startsWith("Plan: Family camping trip at Camp Muir")
-        || item.rawText.startsWith("Reminder: Add a reminder 30 minutes before the Camp Muir plan starts")
-        || item.rawText.startsWith("Timeline note: The family visited Camp Muir"),
-      );
-      expect(approvedItems).toHaveLength(4);
-      expect(approvedItems.every((item) => item.proposals.some((proposal) =>
-        proposal.status === "Applied" && proposal.resultId,
-      ))).toBe(true);
-      const rejected = inboxItems.find((item) => item.rawText.startsWith("Plan: Rejected river picnic"));
-      expect(rejected?.proposals).toContainEqual(expect.objectContaining({ status: "Rejected", resultId: null }));
-    });
 
     const listResponse = await page.request.post("/api/shared-lists", {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -279,11 +269,52 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await memberPage.getByLabel("Password").fill(memberNewPassword);
     await memberPage.getByRole("button", { name: "Sign in" }).click();
     await expect(memberPage).toHaveURL(/\/agenda(?:\?.*)?$/);
+    if (process.env.DOCUMENTS_ADMINISTRATION_E2E === "1") {
+      await test.step("family PDF defaults, automatic indexing intent, admin restriction and deletion at phone width", async () => {
+        await exerciseFamilyDocumentAdministration(page, memberPage, testInfo);
+      });
+    }
+    const memberViewport = memberPage.viewportSize();
+    await test.step("reconcile conflicting mobile asset edits and preserve archive identity", async () => {
+      await exerciseHouseholdAssetLifecycle(page, memberPage);
+      await testInfo.attach("asset-restored-phone.png", { body: await page.screenshot(), contentType: "image/png" });
+    });
+    if (memberViewport) await memberPage.setViewportSize(memberViewport);
     await memberPage.goto(`/lists/${list.listId}`);
     await expect(memberPage.getByRole("textbox", { name: "Add item" })).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/lists/${list.listId}`);
     await expect(page.getByRole("textbox", { name: "Add item" })).toBeVisible();
+
+    await test.step("classify existing and new shopping lists from mobile Lists", async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const chooseList = page.locator(".lists-mobile-header__trigger");
+      await chooseList.click();
+      const kind = page.getByRole("combobox", { name: "Kind", exact: true });
+      await expect(kind).toBeVisible();
+      const changing = page.waitForResponse(response => response.request().method() === "PATCH"
+        && response.url().endsWith(`/api/shared-lists/${list.listId}`));
+      await kind.selectOption("shopping", { timeout: 10_000 });
+      const changed = await changing;
+      expect(changed.ok()).toBeTruthy();
+      expect(await changed.json()).toMatchObject({ kind: "shopping" });
+
+      await page.reload();
+      await chooseList.click();
+      await expect(kind).toHaveValue("shopping");
+      await page.getByRole("button", { name: /New list/ }).click();
+      await page.getByLabel("List name").fill("Groceries from mobile");
+      await expect(kind).toBeVisible();
+      await kind.selectOption("shopping", { timeout: 10_000 });
+      const creating = page.waitForResponse(response => response.request().method() === "POST"
+        && response.url().endsWith("/api/shared-lists"));
+      await page.getByRole("button", { name: "Create", exact: true }).click();
+      const created = await creating;
+      expect(created.status()).toBe(201);
+      expect(await created.json()).toMatchObject({ name: "Groceries from mobile", kind: "shopping" });
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto(`/lists/${list.listId}`);
+    });
 
     await test.step("propagate an added item to the other open browser without refresh", async () => {
       const addItem = page.getByRole("textbox", { name: "Add item" });
@@ -333,9 +364,12 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.getByRole("button", { name: /^Plan/ }).click();
       const planTitle = `E2E phone plan ${runKey.slice(0, 8)}`;
       await page.getByLabel("Title").fill(planTitle);
+      await page.getByLabel("Time (optional)", { exact: true }).fill("09:30");
+      await page.getByLabel("End time (optional)").fill("10:30");
       await page.getByRole("button", { name: "Schedule" }).click();
       const planEntry = page.getByRole("button", { name: new RegExp(planTitle) });
       await expect(planEntry).toBeVisible();
+      await expect(planEntry).toContainText("09:30");
       await planEntry.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       const editTitle = `${planTitle} updated`;
@@ -346,7 +380,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
 
     await test.step("plan a meal, request its shared shopping list, and see the meal in Agenda", async () => {
       const weekStart = getHouseholdWeekStart(family.firstDayOfWeek);
-      const recipeName = `E2E dinner ${runKey.slice(0, 8)}`;
+      const recipeName = `E2E snack ${runKey.slice(0, 8)}`;
       const recipeResponse = await page.request.post("/api/recipes", {
         headers: { Authorization: `Bearer ${accessToken}` },
         data: {
@@ -357,7 +391,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
           prepTimeMinutes: 10,
           cookTimeMinutes: 20,
           servings: 2,
-          allowedMealTypes: ["Dinner"],
+          allowedMealTypes: ["AfternoonSnack"],
           ingredients: [
             { name: `E2E pasta ${runKey.slice(0, 8)}`, quantity: 1, unit: "pack" },
             { name: `E2E tomato ${runKey.slice(0, 8)}`, quantity: 2, unit: "cans" },
@@ -369,14 +403,19 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.goto(`/meal-planning/${weekStart}`);
       await page.getByRole("button", { name: "Start from scratch" }).click();
+      await page.setViewportSize({ width: 360, height: 800 });
+      await expect(page.locator(".mp-week-grid-mobile-day")).toHaveText([
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
+      ]);
+      await page.setViewportSize({ width: 1280, height: 800 });
       const firstDayColumn = page.locator(".mp-week-grid-day-col").first();
-      await firstDayColumn.getByRole("button", { name: "Dinner" }).click();
+      await firstDayColumn.getByRole("button", { name: "Afternoon", exact: true }).click();
       await page.getByRole("button", { name: "Recipe", exact: true }).click();
       await page.getByRole("button", { name: recipeName }).click();
       await page.getByRole("button", { name: "Save" }).click();
       await expect(page.getByText(recipeName, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Shopping list", exact: true }).click();
-      await expect(page.getByText("Shopping list ready", { exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/\/lists\/[0-9a-f-]+$/);
 
       const mealPlanResponse = await page.request.get(
         `/api/meal-plans/family/${family.familyId}/week/${weekStart}`,
@@ -387,106 +426,18 @@ test("onboard a generated household and cover primary workflows at desktop and p
         mealPlan: { shoppingListId: string | null } | null;
       };
       expect(mealPlanResult.mealPlan?.shoppingListId).toBeTruthy();
-      await page.goto(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
+      await expect(page).toHaveURL(`/lists/${mealPlanResult.mealPlan!.shoppingListId}`);
       await expect(page.getByText(`E2E pasta ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
       await expect(page.getByText(`E2E tomato ${runKey.slice(0, 8)}`, { exact: true })).toBeVisible();
 
+      await page.setViewportSize({ width: 360, height: 800 });
       await page.goto(`/agenda?date=${weekStart}`);
-      await expect(page.getByText(new RegExp(`Dinner: ${recipeName}`))).toBeVisible();
+      const meal = page.locator(".wg-item--meal").filter({ hasText: recipeName });
+      await expect(meal.getByText(`Afternoon: ${recipeName}`, { exact: true })).toBeVisible();
+      await expect(meal.locator(".wg-item-readonly-cue")).toHaveText("Afternoon");
+      await expect(meal).not.toContainText("AfternoonSnack");
     });
 
-    await test.step("use household chat and explicitly invoke the read-only assistant", async () => {
-      const memberDirectoryResponse = await page.request.get(`/api/families/${family.familyId}/members`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(memberDirectoryResponse.ok()).toBeTruthy();
-      const memberDirectory = await memberDirectoryResponse.json() as Array<{ memberId: string; name: string }>;
-      const privateParticipant = memberDirectory.find((member) => member.name === "E2E Member");
-      expect(privateParticipant).toBeTruthy();
-      const excludedMemberResponse = await page.request.post(`/api/families/${family.familyId}/members`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        data: { name: "E2E Excluded Member", role: "Adult", isManager: false },
-      });
-      expect(excludedMemberResponse.status()).toBe(201);
-      const excludedMember = await excludedMemberResponse.json() as { memberId: string };
-
-      await page.goto("/chats");
-      await expect(page.getByRole("note")).toContainText("sent outside this deployment");
-      await page.getByRole("button", { name: "New conversation" }).click();
-      await page.getByLabel("Conversation name").fill(`Household chat ${runKey.slice(0, 8)}`);
-      await page.getByRole("button", { name: "Create", exact: true }).click();
-      await expect(page.getByRole("heading", { name: `Household chat ${runKey.slice(0, 8)}` })).toBeVisible();
-
-      await page.getByLabel("Message").fill("Hello from the household chat.");
-      await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText("Hello from the household chat.")).toBeVisible();
-      await expect(page.getByLabel("Message")).toHaveValue("");
-      await expect(page.getByText("The household timeline includes Pay summer camp fee.")).toHaveCount(0);
-
-      const timelineBefore = await page.request.get(`/api/families/${family.familyId}/timeline`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(timelineBefore.ok()).toBeTruthy();
-      const tasksBefore = ((await timelineBefore.json()) as { entries: Array<{ entryType: string }> }).entries
-        .filter((entry) => entry.entryType === "Task").length;
-
-      await page.getByLabel("Message").fill("@dm What tasks are due?");
-      await page.getByRole("button", { name: "Send" }).click();
-      await expect(page.getByText("The household timeline includes Pay summer camp fee.")).toBeVisible();
-      await expect(page.getByLabel("Message")).toHaveValue("");
-
-      await page.getByLabel("Message").fill("@dm create a task called assistant-created task");
-      await page.getByRole("button", { name: "Send" }).click();
-      const timelineAfter = await page.request.get(`/api/families/${family.familyId}/timeline`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(timelineAfter.ok()).toBeTruthy();
-      const tasksAfter = ((await timelineAfter.json()) as { entries: Array<{ entryType: string }> }).entries
-        .filter((entry) => entry.entryType === "Task").length;
-      expect(tasksAfter).toBe(tasksBefore);
-
-      const threadListResponse = await page.request.get(`/api/chats?familyId=${family.familyId}`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(threadListResponse.ok()).toBeTruthy();
-      const householdThreads = await threadListResponse.json() as Array<{ chatThreadId: string; title: string }>;
-      const householdThread = householdThreads.find((thread) => thread.title === `Household chat ${runKey.slice(0, 8)}`);
-      expect(householdThread).toBeTruthy();
-      const persistedMessagesResponse = await page.request.get(`/api/chats/${householdThread!.chatThreadId}/messages`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      expect(persistedMessagesResponse.ok()).toBeTruthy();
-      const persistedMessages = await persistedMessagesResponse.json() as Array<{
-        authorType: string; text: string; replyToMessageId: string | null;
-      }>;
-      expect(persistedMessages.filter((message) => message.authorType === "Assistant")).toHaveLength(2);
-      expect(persistedMessages.find((message) => message.authorType === "Assistant")?.replyToMessageId).toBeTruthy();
-
-      const privateThreadResponse = await page.request.post("/api/chats", {
-        headers: { Authorization: `Bearer ${accessToken}` },
-        data: {
-          familyId: family.familyId,
-          title: `Private group ${runKey.slice(0, 8)}`,
-          kind: "Private",
-          participantMemberIds: [excludedMember.memberId],
-        },
-      });
-      expect(privateThreadResponse.status()).toBe(201);
-      const privateThread = await privateThreadResponse.json() as { chatThreadId: string };
-      const memberAccessToken = await memberPage.evaluate(() => localStorage.getItem("dm_access_token"));
-      expect(memberAccessToken).toBeTruthy();
-      const memberThreadsResponse = await memberPage.request.get(`/api/chats?familyId=${family.familyId}`, {
-        headers: { Authorization: `Bearer ${memberAccessToken}` },
-      });
-      expect(memberThreadsResponse.ok()).toBeTruthy();
-      const visibleToMember = await memberThreadsResponse.json() as Array<{ title: string }>;
-      expect(visibleToMember.some((thread) => thread.title === `Household chat ${runKey.slice(0, 8)}`)).toBe(true);
-      expect(visibleToMember.some((thread) => thread.title === `Private group ${runKey.slice(0, 8)}`)).toBe(false);
-      const deniedMessages = await memberPage.request.get(`/api/chats/${privateThread.chatThreadId}/messages`, {
-        headers: { Authorization: `Bearer ${memberAccessToken}` },
-      });
-      expect(deniedMessages.status()).toBe(403);
-    });
     await memberContext.close();
   });
 });

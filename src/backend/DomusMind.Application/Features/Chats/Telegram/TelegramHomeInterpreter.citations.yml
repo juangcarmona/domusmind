@@ -1,0 +1,5 @@
+citations:
+  - id: FR-HOME-READINGS
+    digest: sha256:419c7752d5fd89715b2e8d2da6303040fe977962bf2c97edb866ea2f24ce7e21
+  - id: BR-TELEGRAM-CONVERSATIONS
+    digest: sha256:cc56bf450e1e43e6239b902091e3cf0ade20e9c14f66db0cb279cc594614cce5

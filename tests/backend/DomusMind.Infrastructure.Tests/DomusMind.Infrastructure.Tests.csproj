@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -16,19 +16,44 @@
     <PackageReference Include="FluentAssertions" Version="8.8.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.4" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="10.0.0" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Documents/Fixtures/*.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Integrations/Herd/Fixtures/*.json" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats\DomusMind.Modules.Chats.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Documents\DomusMind.Modules.Documents.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks\DomusMind.Modules.Tasks.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Family\DomusMind.Modules.Family.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Family.Contracts\DomusMind.Modules.Family.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Inbox\DomusMind.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.MealPlanning\DomusMind.Modules.MealPlanning.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Operation\DomusMind.Modules.Operation.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Operation.Contracts\DomusMind.Modules.Operation.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Platform.Contracts\DomusMind.Modules.Platform.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../Shared/CapturingLoggerProvider.cs" Link="Shared/CapturingLoggerProvider.cs" />
+    <Compile Include="../Shared/AssetPostgreSqlFixture.cs" Link="HouseholdAssets/AssetPostgreSqlFixture.cs" />
+    <Compile Include="../Shared/MigratedTestDatabase.cs" Link="HouseholdAssets/MigratedTestDatabase.cs" />
   </ItemGroup>
 
 </Project>

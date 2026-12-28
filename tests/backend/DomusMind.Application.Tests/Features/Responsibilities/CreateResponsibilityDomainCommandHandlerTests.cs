@@ -1,10 +1,9 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.CreateResponsibilityDomain;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,19 +11,16 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class CreateResponsibilityDomainCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static CreateResponsibilityDomainCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static CreateResponsibilityDomain.Handler BuildHandler(
+        ResponsibilitiesDbContext? db = null,
         StubResponsibilitiesAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new CreateResponsibilityDomainCommandHandler(
+        return new CreateResponsibilityDomain.Handler(
             context,
-            new EventLogWriter(context),
+            new SavingEventLogWriter(context),
             auth ?? new StubResponsibilitiesAuthorizationService());
     }
 
@@ -36,7 +32,7 @@ public sealed class CreateResponsibilityDomainCommandHandlerTests
         var handler = BuildHandler();
 
         var result = await handler.Handle(
-            new CreateResponsibilityDomainCommand("Finances", familyId, userId),
+            new CreateResponsibilityDomain.Command("Finances", familyId, userId),
             CancellationToken.None);
 
         result.ResponsibilityDomainId.Should().NotBeEmpty();
@@ -54,10 +50,10 @@ public sealed class CreateResponsibilityDomainCommandHandlerTests
         var userId = Guid.NewGuid();
 
         var result = await handler.Handle(
-            new CreateResponsibilityDomainCommand("Health", familyId, userId),
+            new CreateResponsibilityDomain.Command("Health", familyId, userId),
             CancellationToken.None);
 
-        var saved = await db.Set<ResponsibilityDomain>()
+        var saved = await db.Areas
             .SingleOrDefaultAsync(d => d.Id == ResponsibilityDomainId.From(result.ResponsibilityDomainId));
         saved.Should().NotBeNull();
         saved!.Name.Value.Should().Be("Health");
@@ -72,7 +68,7 @@ public sealed class CreateResponsibilityDomainCommandHandlerTests
         var handler = BuildHandler();
 
         var act = () => handler.Handle(
-            new CreateResponsibilityDomainCommand(name, Guid.NewGuid(), Guid.NewGuid()),
+            new CreateResponsibilityDomain.Command(name, Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -86,7 +82,7 @@ public sealed class CreateResponsibilityDomainCommandHandlerTests
         var handler = BuildHandler(auth: auth);
 
         var act = () => handler.Handle(
-            new CreateResponsibilityDomainCommand("Pets", Guid.NewGuid(), Guid.NewGuid()),
+            new CreateResponsibilityDomain.Command("Pets", Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()

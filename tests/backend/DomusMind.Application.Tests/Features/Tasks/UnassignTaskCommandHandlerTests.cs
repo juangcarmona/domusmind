@@ -1,10 +1,9 @@
-using DomusMind.Application.Features.Tasks;
-using DomusMind.Application.Features.Tasks.UnassignTask;
+using DomusMind.Modules.Tasks.Contracts;
+using static DomusMind.Modules.Tasks.UnassignTask;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Events;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Tasks.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,8 +11,8 @@ namespace DomusMind.Application.Tests.Features.Tasks;
 
 public sealed class UnassignTaskCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static TasksDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<TasksDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
@@ -29,7 +28,7 @@ public sealed class UnassignTaskCommandHandlerTests
         db.Set<HouseholdTask>().Add(task);
         await db.SaveChangesAsync();
         var handler = new UnassignTaskCommandHandler(
-            db, new EventLogWriter(db), new StubTasksAuthorizationService());
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService());
 
         var result = await handler.Handle(
             new UnassignTaskCommand(task.Id.Value, Guid.NewGuid()), CancellationToken.None);
@@ -37,7 +36,7 @@ public sealed class UnassignTaskCommandHandlerTests
         result.TaskId.Should().Be(task.Id.Value);
         result.PreviousAssigneeId.Should().Be(assigneeId.Value);
         (await db.Set<HouseholdTask>().SingleAsync(t => t.Id == task.Id)).AssigneeId.Should().BeNull();
-        db.EventLog.Should().Contain(e => e.EventType == nameof(TaskUnassigned));
+        db.EventLog().Should().Contain(e => e.EventType == nameof(TaskUnassigned));
     }
 
     [Fact]
@@ -48,7 +47,7 @@ public sealed class UnassignTaskCommandHandlerTests
         db.Set<HouseholdTask>().Add(task);
         await db.SaveChangesAsync();
         var handler = new UnassignTaskCommandHandler(
-            db, new EventLogWriter(db), new StubTasksAuthorizationService());
+            db, new TasksEventLogWriter(db), new StubTasksAuthorizationService());
 
         var act = () => handler.Handle(
             new UnassignTaskCommand(task.Id.Value, Guid.NewGuid()), CancellationToken.None);

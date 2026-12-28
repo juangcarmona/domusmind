@@ -147,7 +147,9 @@ export function AgendaMonthGrid({
                   className={cellClass}
                   onClick={() => onSelectDay(iso)}
                   type="button"
-                  aria-label={iso}
+                  aria-label={new Date(iso + "T00:00:00").toLocaleDateString(i18n.language, {
+                    weekday: "long", day: "numeric", month: "long", year: "numeric",
+                  })}
                   aria-pressed={isSelected}
                 >
                   <span className="coord-month-day-num">{dayNum}</span>

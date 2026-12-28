@@ -1,4 +1,4 @@
-import { createSlice } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { FamilyResponse, FamilyMemberResponse } from "../api/domusmindApi";
 import {
   bootstrapHousehold,
@@ -50,6 +50,9 @@ const householdSlice = createSlice({
   name: "household",
   initialState,
   reducers: {
+    householdTimeZoneConfirmed(state, { payload }: PayloadAction<{ familyId: string; timeZoneId: string }>) {
+      if (state.family?.familyId === payload.familyId) state.family.timeZoneId = payload.timeZoneId;
+    },
     resetHousehold(state) {
       state.family = null;
       state.members = [];
@@ -151,10 +154,12 @@ const householdSlice = createSlice({
           state.family.primaryLanguageCode = action.payload.primaryLanguageCode;
           state.family.firstDayOfWeek = action.payload.firstDayOfWeek;
           state.family.dateFormatPreference = action.payload.dateFormatPreference;
+          state.family.timeZoneId = action.payload.timeZoneId;
+          if (action.payload.iconPng !== undefined) state.family.iconPng = action.payload.iconPng;
         }
       });
   },
 });
 
-export const { resetHousehold } = householdSlice.actions;
+export const { resetHousehold, householdTimeZoneConfirmed } = householdSlice.actions;
 export default householdSlice.reducer;

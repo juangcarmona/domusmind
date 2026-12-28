@@ -1,3 +1,4 @@
+import { isBffMode } from "../../../auth/authMode";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { setupApi } from "../../../api/setupApi";
@@ -22,7 +23,7 @@ export function SetupPage({ onInitialized }: Props) {
     setError(null);
     setLoading(true);
     try {
-      await setupApi.initialize({ email, password });
+      await setupApi.initialize(isBffMode() ? { email, setupToken: password } : { email, password });
       // Auto-login so the user lands in the app without a second sign-in step.
       await login(email, password);
       onInitialized();
@@ -58,7 +59,7 @@ export function SetupPage({ onInitialized }: Props) {
             />
           </div>
           <div className="form-group">
-            <label htmlFor="setup-password">{t("password")}</label>
+            <label htmlFor="setup-password">{isBffMode() ? t("operatorToken") : t("password")}</label>
             <input
               id="setup-password"
               className="form-control"
@@ -68,7 +69,7 @@ export function SetupPage({ onInitialized }: Props) {
               required
               minLength={8}
             />
-            <span className="form-hint">{t("passwordHint")}</span>
+            <span className="form-hint">{isBffMode() ? t("operatorHint") : t("passwordHint")}</span>
           </div>
           {error && <p className="error-msg">{error}</p>}
           <button

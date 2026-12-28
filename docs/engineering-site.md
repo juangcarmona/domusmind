@@ -10,12 +10,16 @@ Its source content is generated from the repository on every relevant push to
 - `/` is an engineering landing page using the public site's typography,
   lavender palette, brand mark and responsive spacing. It links to technical
   documentation and does not reuse marketing copy.
-- `/architecture/` is a self-contained arc42 snapshot generated from
-  `docs/architecture/` and the records in `docs/adr/`. Mermaid diagrams are
+- `/architecture/` is a self-contained ArcShape snapshot generated from
+  `docs/architecture/`, including the decision records in section 09. Mermaid diagrams are
   rendered to inline SVG; the output has no runtime dependency on the source
-  repository or external assets.
-- `/model/` is generated with the pinned ProductShape CLI version used by
-  `product-snapshot.yml`.
+  repository or external assets. Architecture Markdown displays PNG previews;
+  their editable Mermaid sources and content hashes are checked with
+  `node scripts/architecture-diagrams.mjs --check`. To regenerate previews, run
+  `node scripts/architecture-diagrams.mjs` in a browser-capable environment.
+- `/model/` copies `.product/generated/explorer.html` to `model/index.html`.
+  It uses the root lockfile’s ProductShape CLI, shared with `product-snapshot.yml`,
+  which copies the same entry point to `domusmind-product-snapshot.html` for download.
 - `/e2e/` contains the browser journey report index, a stable latest URL, and
   bounded history. See [Browser end-to-end reports](engineering-e2e.md) for
   the selected journeys, evidence and retention policy.
@@ -26,6 +30,8 @@ combined site. This lets later site sections, such as nightly browser reports,
 be updated without replacing the other published sections. The workflow uses a
 single non-cancelling publisher concurrency group; it needs only GitHub's Pages
 deployment token and short-lived OIDC token, not a stored publishing secret.
+The restored generated `/architecture/` section is removed immediately before
+ArcShape rebuilds it, so a previous reader format cannot block regeneration.
 
 ## One-time GitHub setup
 

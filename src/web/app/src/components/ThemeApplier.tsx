@@ -19,6 +19,7 @@ export function ThemeApplier() {
             : "light"
           : theme;
       root.setAttribute("data-theme", resolvedTheme);
+      root.setAttribute("data-lh-theme", resolvedTheme);
     };
 
     applyTheme();

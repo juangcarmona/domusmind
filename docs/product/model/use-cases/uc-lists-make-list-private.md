@@ -2,13 +2,14 @@
 id: UC-LISTS-MAKE-LIST-PRIVATE
 type: use-case
 title: "Keep a list private to one person"
-status: draft
+status: active
 primary-actor: ACT-HOUSEHOLD-MEMBER
 supporting-actors: []
 bounded-context: BC-LISTS
 governed-by:
   - BR-LISTS-PRIVATE-LIST
   - BR-LISTS-HOUSEHOLD-SCOPED
+  - BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
 uses-terms:
   - TERM-LIST
 provenance:
@@ -38,10 +39,12 @@ The list exists and is shared with the household (the default).
 
 Undecided (inferred: gap): whether privacy is chosen at creation, changed later, or both, and whether a private list can be shared again.
 
+- The person is a child: the product reminds them that household managers can still read the list.
+
 ## Failure Conditions
 
 None stated in the sources.
 
 ## Postconditions
 
-The list is private to one person and is not shared with the rest of the household.
+The list is private to one person and is not shared with the rest of the household. Household managers can read a child's private list.

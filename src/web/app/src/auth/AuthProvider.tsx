@@ -1,3 +1,4 @@
+import { isBffMode } from "./authMode";
 import React, {
   createContext,
   useCallback,
@@ -30,7 +31,7 @@ interface AuthContextValue extends AuthState {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const BFF_MODE = import.meta.env.VITE_AUTH_MODE === "oidc-bff";
+
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AuthState>({
@@ -41,7 +42,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // On mount, try to load the current user from the stored token.
   useEffect(() => {
-    if (BFF_MODE) {
+    if (isBffMode()) {
       clearTokens();
       authApi.me("")
         .then((user) => setState({ user, accessToken: null, isLoading: false }))
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     const token = getAccessToken();
     if (!token) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setState((s) => ({ ...s, isLoading: false }));
       return;
     }
@@ -82,7 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    if (BFF_MODE) {
+    if (isBffMode()) {
       window.location.assign("/api/session/login");
       return;
     }
@@ -93,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    if (BFF_MODE) {
+    if (isBffMode()) {
       const token = await getCsrfToken();
       const form = document.createElement("form");
       form.method = "POST";
@@ -120,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshToken = useCallback(async (): Promise<boolean> => {
-    if (BFF_MODE) {
+    if (isBffMode()) {
       try {
         const user = await authApi.me("");
         setState({ user, accessToken: null, isLoading: false });
@@ -148,7 +150,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
-      if (BFF_MODE) throw new Error("Password changes are managed by the identity provider.");
+      if (isBffMode()) throw new Error("Password changes are managed by the identity provider.");
       const token = state.accessToken;
       if (!token) throw new Error("Not authenticated");
       await authApi.changePassword(token, { currentPassword, newPassword });
@@ -167,6 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- the file exports shared constants next to its component; owner: juangcarmona; review: 2027-03-31
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used within AuthProvider");

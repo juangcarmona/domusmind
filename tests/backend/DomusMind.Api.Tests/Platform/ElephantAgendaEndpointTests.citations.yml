@@ -1,0 +1,8 @@
+citations:
+  - id: FR-TASKS-AGENDA-PROJECTION
+    digest: sha256:4f3857f1502529d58be4f5b97a79cb9fe75d0820a289a0a4ea0e1483716ad71c
+  # The agent read currently excludes imported calendars; channel disclosure is separately scoped.
+  - id: BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+    digest: sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089
+  - id: BR-AGENT-WORK-IS-GRANTED
+    digest: sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698

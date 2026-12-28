@@ -2,12 +2,13 @@
 id: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
 type: use-case
 title: "Refresh stale external calendars in the background"
-status: draft
+status: active
 primary-actor: "ACT-CALENDAR-SYNC-SCHEDULER"
 supporting-actors:
   - "ACT-MICROSOFT-OUTLOOK"
 bounded-context: "BC-CALENDAR"
 governed-by:
+  - "BR-CALENDAR-PRIVACY-METADATA-BACKFILL"
   - "BR-CALENDAR-DEFAULT-REFRESH-HOURLY"
   - "BR-CALENDAR-NO-CONCURRENT-SYNC"
   - "BR-CALENDAR-REFRESH-FAILURES-ISOLATED"
@@ -37,12 +38,13 @@ The scheduler evaluates each connection on that connection's refresh interval (6
 
 1. The scheduler finds connections whose last successful sync is older than the threshold.
 2. It synchronizes each stale connection and updates its sync time (observed: calendar spec).
-3. It skips connections synchronized recently (observed: calendar spec).
+3. It skips recently synchronized connections unless a selected calendar needs bounded privacy-metadata recovery.
 
 ## Alternative Flows
 
 - 1a. A person opens their Member-scope Agenda with a stale connection: a catch-up sync is triggered for it (observed: calendar spec).
-- 1b. A person signs in with a stale connection: a catch-up sync is triggered (observed: calendar spec).
+- 1b. A selected calendar has eligible stored entries without provider privacy metadata: a bounded recovery load is eligible even when ordinary sync is fresh, and retries follow the configured refresh interval.
+- 1c. A person signs in with a stale connection: a catch-up sync is triggered (observed: calendar spec).
 
 ## Failure Conditions
 
