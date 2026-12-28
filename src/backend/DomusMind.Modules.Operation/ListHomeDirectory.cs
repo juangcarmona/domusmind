@@ -45,8 +45,9 @@ internal static class ListHomeDirectory
                     && connection.CanUse(HomeCameraAccess.Operation, HomeCameraAccess.Definition);
                 return connection.Entities
                     .Where(entity => entity is { Present: true, Classified: true, Restricted: false, Room: not null })
-                    .Select(entity => (Room: entity.Room!, Camera: HomeAssistantReadTransport.IsCameraEntity(entity.EntityId), entity.EntityId))
-                    .Where(entity => entity.Camera ? canViewCameras : canRead && transport.SupportsEntity(entity.EntityId));
+                    .Select(entity => (Room: entity.Room!, Camera: HomeAssistantReadTransport.IsCameraEntity(entity.EntityId),
+                        Device: new HomeDirectoryDeviceModel(connection.Id, entity.EntityId, entity.Kind)))
+                    .Where(entity => entity.Camera ? canViewCameras : canRead && transport.SupportsEntity(entity.Device.EntityId));
             }).ToArray();
 
             var status = connections.Any(x => x.Ready) ? "connected"
@@ -55,7 +56,8 @@ internal static class ListHomeDirectory
             var ids = connections.Where(x => manager || x.Ready).Select(x => x.Connection.Id).ToArray();
             var rooms = devices.GroupBy(x => x.Room, StringComparer.OrdinalIgnoreCase)
                 .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase)
-                .Select(group => new HomeDirectoryRoomModel(group.Key, group.Count())).ToArray();
+                .Select(group => new HomeDirectoryRoomModel(group.Key, group.Count(),
+                    group.Select(entity => entity.Device).OrderBy(device => device.EntityId, StringComparer.Ordinal).ToArray())).ToArray();
             return new HomeDirectoryEntryModel(home.Key, home.First().Name, status, ids, rooms, devices.Any(x => x.Camera));
         }
     }

@@ -183,7 +183,8 @@ internal sealed class HomeAssistantEntity
     private static readonly string[] SecurityDomains = ["lock.", "alarm_control_panel.", "camera.", "siren.", "scene.", "script.", "automation.", "group."];
     public bool IsSecurity => SecurityDevice || Kind is not null && SecurityKinds.Contains(Kind, StringComparer.OrdinalIgnoreCase)
         || SecurityDomains.Any(d => EntityId.StartsWith(d, StringComparison.OrdinalIgnoreCase));
-    internal bool CanBatchClassify => Present && !Classified && !Restricted && !IsSecurity;
+    internal bool CanEditClassificationInBatch => Present && !Restricted && (Classified || !IsSecurity);
+    internal bool CanBatchClassify => CanEditClassificationInBatch && !Classified;
     internal bool CanSaveSuggestedRoom => CanBatchClassify && Room is null;
     internal void SetSuggestedRoom(string room) => Room = room;
     internal void SetPresent(bool value) => Present = value;
