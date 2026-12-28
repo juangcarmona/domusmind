@@ -1,25 +1,44 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\DomusMind.Modules.Inbox.Contracts\DomusMind.Modules.Inbox.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />    <ProjectReference Include="..\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Family.Contracts\DomusMind.Modules.Family.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
     <ProjectReference Include="..\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets\DomusMind.Modules.HouseholdAssets.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Documents\DomusMind.Modules.Documents.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.HouseholdAssets.Contracts\DomusMind.Modules.HouseholdAssets.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.MealPlanning\DomusMind.Modules.MealPlanning.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.MealPlanning.Contracts\DomusMind.Modules.MealPlanning.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Responsibilities\DomusMind.Modules.Responsibilities.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
+    <ProjectReference Include="..\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Azure.Identity" Version="1.14.1" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.4" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.4">
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.11" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.11">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <PackageReference Include="Microsoft.Graph" Version="5.83.0" />
+    <PackageReference Include="OpenIddict.EntityFrameworkCore" Version="7.7.2" />
+    <PackageReference Include="OpenIddict.Server.AspNetCore" Version="7.7.2" />
+    <PackageReference Include="OpenIddict.Validation.AspNetCore" Version="7.7.2" />
+    <PackageReference Include="OpenIddict.Validation.ServerIntegration" Version="7.7.2" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.1" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -32,4 +51,5 @@
     <InternalsVisibleTo Include="DomusMind.Infrastructure.Tests" />
   </ItemGroup>
 
+  <ItemGroup><ProjectReference Include="..\DomusMind.Modules.Setup.Contracts\DomusMind.Modules.Setup.Contracts.csproj" /></ItemGroup>
 </Project>

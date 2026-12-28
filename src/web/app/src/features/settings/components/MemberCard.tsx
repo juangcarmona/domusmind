@@ -1,3 +1,4 @@
+import { isBffMode } from "../../../auth/authMode";
 import { useTranslation } from "react-i18next";
 import type { FamilyMemberResponse } from "../../../api/domusmindApi";
 import { MemberAvatar } from "./avatar/MemberAvatar";
@@ -81,14 +82,14 @@ export function MemberCard({
       </button>
 
       <div style={{ display: "flex", gap: "0.35rem", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        {m.canGrantAccess && (
+        {!isBffMode() && m.canGrantAccess && (
           <button type="button" className="btn btn-ghost" style={{ fontSize: "0.78rem", padding: "0.2rem 0.55rem" }} onClick={() => onGrantAccess(m.memberId)}>
             {tM("provisionAccess")}
           </button>
         )}
         {isCurrentUserManager && m.hasAccount && m.accessStatus !== "Disabled" && (
           <>
-            <button
+            {!isBffMode() && (<button
               type="button"
               className="btn btn-ghost"
               style={{ fontSize: "0.78rem", padding: "0.2rem 0.55rem" }}
@@ -96,7 +97,7 @@ export function MemberCard({
               onClick={() => onRegenPassword(m.memberId)}
             >
               {regenSaving && regenMemberId === m.memberId ? tM("saving") : tM("regeneratePassword")}
-            </button>
+            </button>)}
             <button
               type="button"
               className="btn btn-ghost"

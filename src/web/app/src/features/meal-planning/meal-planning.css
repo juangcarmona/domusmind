@@ -165,10 +165,6 @@
   white-space: nowrap;
 }
 
-.mp-slot-cell--empty .mp-slot-cell-type {
-  opacity: 0.5;
-}
-
 .mp-slot-cell-empty {
   font-size: var(--font-size-sm);
   color: var(--muted);
@@ -460,6 +456,8 @@
   padding-top: 0.25rem;
 }
 
+.mp-week-grid-mobile-day { display: none; }
+
 /* ── Mobile: collapse grid to vertical day list ─────────────────── */
 @media (max-width: 640px) {
   .mp-week-grid-header,
@@ -469,6 +467,14 @@
 
   .mp-week-grid-day-header {
     display: none; /* hidden; day label is shown in the col itself */
+  }
+
+  .mp-week-grid-mobile-day {
+    display: block;
+    padding: 0.4rem 0.5rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface-alt);
   }
 
   .mp-week-grid-day-col {

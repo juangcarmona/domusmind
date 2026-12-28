@@ -1,0 +1,122 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Contracts.Tasks;
+using DomusMind.Domain.Family;
+using DomusMind.Domain.Responsibilities;
+using DomusMind.Domain.Shared;
+using DomusMind.Domain.Tasks;
+using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Tasks.Contracts;
+using DomusMind.Modules.Tasks.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Tasks;
+
+internal static class CreateTask
+{
+    internal static void MapEndpoint(IEndpointRouteBuilder routes)
+    {
+        routes.MapPost("/api/tasks", async (CreateTaskRequest request, ICurrentUser currentUser, ICommandDispatcher commands, CancellationToken ct) =>
+        {
+            if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
+            try
+            {
+                var result = await commands.Dispatch(new CreateTaskCommand(request.Title, request.FamilyId, request.Description, request.DueDate, request.DueTime, request.Color, request.AreaId, currentUser.UserId.Value), ct);
+                return Results.Created($"/api/tasks/{result.TaskId}", result);
+            }
+            catch (TasksException ex)
+            {
+                return TasksEndpointErrors.Result(ex);
+            }
+        }).RequireAuthorization().WithTags("Tasks");
+    }
+
+    internal sealed record CreateTaskCommand(
+        string Title,
+        Guid FamilyId,
+        string? Description,
+        string? DueDate,
+        string? DueTime,
+        string? Color,
+        Guid? AreaId,
+        Guid RequestedByUserId = default)
+        : ICommand<CreateTaskResponse>;
+
+    internal sealed class CreateTaskCommandHandler
+        : ICommandHandler<CreateTaskCommand, CreateTaskResponse>
+    {
+        private readonly TasksDbContext _dbContext;
+        private readonly IEventLogWriter _eventLogWriter;
+        private readonly IFamilyAuthorizationService _authorizationService;
+
+        public CreateTaskCommandHandler(
+            TasksDbContext dbContext,
+            IEventLogWriter eventLogWriter,
+            IFamilyAuthorizationService authorizationService)
+        {
+            _dbContext = dbContext;
+            _eventLogWriter = eventLogWriter;
+            _authorizationService = authorizationService;
+        }
+
+        public async Task<CreateTaskResponse> Handle(
+            CreateTaskCommand command,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(command.Title))
+                throw new TasksException(TasksErrorCode.InvalidInput, "Task title is required.");
+
+            var canAccess = await _authorizationService.CanAccessFamilyAsync(
+                command.RequestedByUserId, command.FamilyId, cancellationToken);
+
+            if (!canAccess)
+                throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            TaskSchedule schedule;
+            try
+            {
+                schedule = TaskTemporal.ParseTaskSchedule(command.DueDate, command.DueTime);
+            }
+            catch (Exception ex) when (ex is FormatException or ArgumentException)
+            {
+                throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
+            }
+
+            HexColor taskColor;
+            try
+            {
+                taskColor = HexColor.From(command.Color ?? "#3B82F6");
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
+            }
+
+            var id = TaskId.New();
+            var familyId = FamilyId.From(command.FamilyId);
+            var title = TaskTitle.Create(command.Title);
+            var now = DateTime.UtcNow;
+            var areaId = command.AreaId.HasValue
+                ? ResponsibilityDomainId.From(command.AreaId.Value)
+                : (ResponsibilityDomainId?)null;
+
+            var task = HouseholdTask.Create(id, familyId, title, command.Description, schedule, taskColor, areaId, now);
+            _dbContext.Set<HouseholdTask>().Add(task);
+
+            await _eventLogWriter.WriteAsync([task], cancellationToken);
+            task.ClearDomainEvents();
+
+            var (dueDate, dueTime) = TaskTemporal.FormatTaskSchedule(schedule);
+
+            return new CreateTaskResponse(
+                id.Value, familyId.Value, title.Value,
+                command.Description, dueDate, dueTime,
+                task.Status.ToString(), taskColor.Value, areaId?.Value, now);
+        }
+    }
+}

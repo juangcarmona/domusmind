@@ -54,7 +54,7 @@ export function ListSwitcherPane({
               : t("uncheckedCount", { count: list.uncheckedCount });
 
             const areaCue = list.areaId ? areaNamesById?.[list.areaId] : null;
-            const showPlanCue = list.linkedEntityType?.toLowerCase() === "event";
+            const showPlanCue = list.linkedEntityType === "CalendarEvent" || list.linkedEntityType === "MealPlan";
             return (
               <li key={list.id}>
                 <button

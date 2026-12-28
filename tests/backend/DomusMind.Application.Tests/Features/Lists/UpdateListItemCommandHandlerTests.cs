@@ -1,10 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.UpdateListItem;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,22 +11,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class UpdateListItemCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static UpdateListItemCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static UpdateListItem.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new UpdateListItemCommandHandler(
-            context, new EventLogWriter(context),
+        return new UpdateListItem.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
+    private static async Task<(ListsDbContext db, SharedList list, ListItemId itemId)> SeedListWithItemAsync()
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
@@ -47,7 +46,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, itemId.Value, "Updated Name", null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, itemId.Value, "Updated Name", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Name.Should().Be("Updated Name");
@@ -60,7 +59,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, itemId.Value, "Milk", "2L", "full-fat", Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, itemId.Value, "Milk", "2L", "full-fat", Guid.NewGuid()),
             CancellationToken.None);
 
         result.Quantity.Should().Be("2L");
@@ -74,7 +73,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, itemId.Value, "   ", null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, itemId.Value, "   ", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -89,7 +88,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var longName = new string('x', ListItemName.MaxLength + 1);
 
         var act = async () => await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, itemId.Value, longName, null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, itemId.Value, longName, null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -103,7 +102,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, Guid.NewGuid(), "Name", null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, Guid.NewGuid(), "Name", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -116,7 +115,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler();
 
         var act = async () => await handler.Handle(
-            new UpdateListItemCommand(Guid.NewGuid(), Guid.NewGuid(), "Name", null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(Guid.NewGuid(), Guid.NewGuid(), "Name", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -130,7 +129,7 @@ public sealed class UpdateListItemCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         await handler.Handle(
-            new UpdateListItemCommand(list.Id.Value, itemId.Value, "Persisted Name", null, null, Guid.NewGuid()),
+            new UpdateListItem.Command(list.Id.Value, itemId.Value, "Persisted Name", null, null, Guid.NewGuid()),
             CancellationToken.None);
 
         var reloaded = await db.Set<SharedList>()

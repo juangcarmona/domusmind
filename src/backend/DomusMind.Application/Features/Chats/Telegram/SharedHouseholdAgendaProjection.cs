@@ -1,0 +1,84 @@
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.MealPlanning.Contracts;
+using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Application.Features.Chats.Telegram;
+
+// The household Agenda includes routines for current members and the household meal plan.
+// Personal calendar feeds stay outside this projection.
+internal static class SharedHouseholdAgendaProjection
+{
+    internal static async Task<bool> AddDayAsync(IHouseholdReader household, ICalendarPlanReader plans, ITaskReader taskReader,
+        IMealPlanAgendaReader mealPlans, FamilyId family, DateOnly day,
+        ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
+    {
+        var routinesTruncated = await AddRoutinesAsync(household, taskReader, family, day, rows, limit, ct);
+
+        var notes = (await plans.GetNotesAsync(family.Value, day, limit + 1, ct))
+            .Select(note => new TelegramReadRow(note.Id, "Nota de Agenda", note.Text, day,
+                null, null, null, null, null, null, null, null, null)).ToList();
+        foreach (var note in notes) rows.Add(note);
+
+        var firstDaySetting = (await household.GetSettingsAsync(family.Value, ct))?.FirstDayOfWeek;
+        var firstDay = Enum.TryParse<DayOfWeek>(firstDaySetting, ignoreCase: true, out var configured) && Enum.IsDefined(configured)
+            ? configured : DayOfWeek.Monday;
+        var daysSinceStart = (7 + (int)day.DayOfWeek - (int)firstDay) % 7;
+        var weekStart = day.AddDays(-Math.Min(daysSinceStart, day.DayNumber));
+        var meals = await mealPlans.ReadAsync(family.Value, weekStart, ct);
+        foreach (var slot in meals.Slots.Where(item => item.DayOfWeek == day.DayOfWeek.ToString()))
+        {
+            var mealType = slot.MealType switch
+            {
+                "Breakfast" => "Desayuno",
+                "MidMorningSnack" => "Media mañana",
+                "Lunch" => "Almuerzo",
+                "AfternoonSnack" => "Merienda",
+                "Dinner" => "Cena",
+                _ => "Comida",
+            };
+            var title = slot.MealSourceType switch
+            {
+                "Leftovers" => "Sobras",
+                "External" => "Fuera de casa",
+                _ => slot.Label ?? slot.Notes,
+            };
+            if (!string.IsNullOrWhiteSpace(title))
+                rows.Add(new(family.Value, "Plan de comidas", $"{mealType} · {title}", day));
+        }
+        return routinesTruncated || notes.Count > limit;
+    }
+
+    private static async Task<bool> AddRoutinesAsync(IHouseholdReader household, ITaskReader taskReader, FamilyId family, DateOnly day,
+        ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
+    {
+        var routines = await taskReader.ListRoutinesAsync(family.Value, true, limit + 1, ct);
+        var due = routines.Where(item => item.OccursOn(day)).ToArray();
+        var targets = due.Where(item => item.Scope == "Members")
+            .SelectMany(item => item.TargetMemberIds).Distinct().Select(MemberId.From).ToArray();
+        var names = targets.Length == 0 ? new Dictionary<MemberId, string>() :
+            (await household.GetMembersAsync(family.Value, ct) ?? [])
+                .Where(member => targets.Contains(MemberId.From(member.Id)))
+                .ToDictionary(member => MemberId.From(member.Id), member => member.DisplayName);
+
+        foreach (var routine in due)
+        {
+            string? people = null;
+            if (routine.Scope == "Members")
+            {
+                var currentNames = routine.TargetMemberIds.Select(MemberId.From).Where(names.ContainsKey).Select(id => names[id])
+                    .OrderBy(name => name, StringComparer.Ordinal).ToArray();
+                if (currentNames.Length == 0)
+                    continue;
+                people = string.Join(", ", currentNames);
+            }
+
+            rows.Add(new(routine.Id, "Rutina", routine.Name, day, routine.Time,
+                EndTime: routine.EndTime, PersonName: people));
+        }
+
+        return routines.Count > limit;
+    }
+}

@@ -1,11 +1,11 @@
-using DomusMind.Application.Features.Responsibilities;
-using DomusMind.Application.Features.Responsibilities.GetHouseholdAreas;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Responsibilities;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Responsibilities.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,15 +13,12 @@ namespace DomusMind.Application.Tests.Features.Responsibilities;
 
 public sealed class GetHouseholdAreasQueryHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options);
+    private static ResponsibilitiesDbContext CreateDb() => ResponsibilitiesTestSupport.CreateDb();
 
-    private static GetHouseholdAreasQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetHouseholdAreas.Handler BuildHandler(
+        ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, db.Families(), auth ?? new StubResponsibilitiesAuthorizationService());
 
     private static Domain.Family.Family MakeFamily(FamilyId familyId, MemberId memberId, string name = "Alice")
     {
@@ -49,7 +46,7 @@ public sealed class GetHouseholdAreasQueryHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new GetHouseholdAreasQuery(Guid.NewGuid(), Guid.NewGuid()),
+            new GetHouseholdAreas.Query(Guid.NewGuid(), Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ResponsibilitiesException>()
@@ -63,15 +60,15 @@ public sealed class GetHouseholdAreasQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member));
-        db.Set<ResponsibilityDomain>().AddRange(
+        db.Families().Add(MakeFamily(familyId, member));
+        db.Areas.AddRange(
             MakeDomain(familyId, "Finance"),
             MakeDomain(familyId, "Maintenance"));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetHouseholdAreasQuery(familyId.Value, Guid.NewGuid()),
+            new GetHouseholdAreas.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Areas.Should().HaveCount(2);
@@ -82,18 +79,18 @@ public sealed class GetHouseholdAreasQueryHandlerTests
     {
         var db = CreateDb();
         var familyId = FamilyId.New();
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, MemberId.New()));
+        db.Families().Add(MakeFamily(familyId, MemberId.New()));
         var active = MakeDomain(familyId, "Active");
         var archived = MakeDomain(familyId, "Archived");
         archived.Archive();
-        db.Set<ResponsibilityDomain>().AddRange(active, archived);
+        db.Areas.AddRange(active, archived);
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var activeResult = await handler.Handle(
-            new GetHouseholdAreasQuery(familyId.Value, Guid.NewGuid()), CancellationToken.None);
+            new GetHouseholdAreas.Query(familyId.Value, Guid.NewGuid()), CancellationToken.None);
         var archivedResult = await handler.Handle(
-            new GetHouseholdAreasQuery(familyId.Value, Guid.NewGuid(), ArchivedOnly: true), CancellationToken.None);
+            new GetHouseholdAreas.Query(familyId.Value, Guid.NewGuid(), ArchivedOnly: true), CancellationToken.None);
 
         activeResult.Areas.Should().ContainSingle().Which.Name.Should().Be("Active");
         archivedResult.Areas.Should().ContainSingle().Which.Name.Should().Be("Archived");
@@ -107,13 +104,13 @@ public sealed class GetHouseholdAreasQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member, "Alice"));
-        db.Set<ResponsibilityDomain>().Add(MakeDomain(familyId, "Finance", member));
+        db.Families().Add(MakeFamily(familyId, member, "Alice"));
+        db.Areas.Add(MakeDomain(familyId, "Finance", member));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetHouseholdAreasQuery(familyId.Value, Guid.NewGuid()),
+            new GetHouseholdAreas.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var area = result.Areas.Single();
@@ -128,13 +125,13 @@ public sealed class GetHouseholdAreasQueryHandlerTests
         var familyId = FamilyId.New();
         var member = MemberId.New();
 
-        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, member));
-        db.Set<ResponsibilityDomain>().Add(MakeDomain(familyId, "Chores"));
+        db.Families().Add(MakeFamily(familyId, member));
+        db.Areas.Add(MakeDomain(familyId, "Chores"));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetHouseholdAreasQuery(familyId.Value, Guid.NewGuid()),
+            new GetHouseholdAreas.Query(familyId.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         var area = result.Areas.Single();
@@ -151,17 +148,17 @@ public sealed class GetHouseholdAreasQueryHandlerTests
         var memberA = MemberId.New();
         var memberB = MemberId.New();
 
-        db.Set<Domain.Family.Family>().AddRange(
+        db.Families().AddRange(
             MakeFamily(familyA, memberA),
             MakeFamily(familyB, memberB));
-        db.Set<ResponsibilityDomain>().AddRange(
+        db.Areas.AddRange(
             MakeDomain(familyA, "Finance"),
             MakeDomain(familyB, "Maintenance"));
         await db.SaveChangesAsync();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetHouseholdAreasQuery(familyA.Value, Guid.NewGuid()),
+            new GetHouseholdAreas.Query(familyA.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Areas.Should().ContainSingle()

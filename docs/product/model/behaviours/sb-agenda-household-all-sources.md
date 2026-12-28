@@ -1,17 +1,16 @@
 ---
 id: SB-AGENDA-HOUSEHOLD-ALL-SOURCES
 type: structured-behaviour
-title: "The household timeline combines plans, tasks, routines and list items"
-status: draft
+title: "The household timeline combines family commitments and connected calendars"
+status: active
 illustrates:
   - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
   - "BR-AGENDA-PROJECTION-READ-ONLY"
 given:
-  - "a household has scheduled plans, pending tasks, active routines and list items with due dates"
+  - "a household has scheduled plans, pending tasks, active routines, list items with due dates and imported external entries"
 when: "the household timeline is requested for a date"
 then:
-  - "all four entry types appear for that date"
-  - "no external calendar entries appear"
+  - "the entries for that date appear together, including imported external entries"
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-HOUSEHOLD-TIMELINE"
@@ -20,14 +19,14 @@ uses-terms:
   - "TERM-ROUTINE"
   - "TERM-LIST-ITEM"
 provenance:
-  source: "openspec/specs/calendar/spec.md (Household Timeline Projection: Household timeline includes events, tasks, routines, and list items)"
+  source: "openspec/specs/calendar/spec.md (Household Timeline Projection: Household timeline includes events, tasks, routines, and list items); owner clarification 28 December 2026 (shared external entries)"
   confidence: "high"
   recovered-from: "documentation"
 ---
 
 ## Intent
 
-Establishes the four sources of the household picture.
+Establishes that the household picture combines family planning with connected calendar entries.
 
 ## Boundaries
 

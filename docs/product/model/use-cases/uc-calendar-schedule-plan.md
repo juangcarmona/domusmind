@@ -2,7 +2,7 @@
 id: UC-CALENDAR-SCHEDULE-PLAN
 type: use-case
 title: "Schedule a plan"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
@@ -48,6 +48,7 @@ A person wants to record something scheduled, for example a medical appointment 
 
 ## Failure Conditions
 
+- A child creates a plan with someone else in it: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - The end is before the start: the plan is not created and a validation error is shown (observed: calendar spec).
 - A participant does not belong to the household: the plan is not created and a validation error is shown (observed: calendar spec).
 - The title is empty or longer than 200 characters: rejected (observed: EventTitle.cs).

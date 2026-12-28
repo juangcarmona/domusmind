@@ -1,0 +1,5 @@
+citations:
+  - id: UC-CONTROL-HOME-DEVICE
+    digest: sha256:681da9459d7587186568cdf873128f503205e80b8917de3f23ec65654c39d00e
+  - id: BR-HOME-ACCESS
+    digest: sha256:38efabbb5aeaf0d92c74c8d3d2a8670c91a2157a930dbae52bd7ad29b8376513

@@ -41,7 +41,7 @@ public sealed class AuthUserRepository : IAuthUserRepository
         var result = await _db.Set<AuthUser>()
             .AsNoTracking()
             .Where(u => userIds.Contains(u.UserId))
-            .Select(u => new AuthUserStatusProjection(u.UserId, u.Email, u.IsDisabled, u.MustChangePassword, u.LastLoginAtUtc))
+            .Select(u => new AuthUserStatusProjection(u.UserId, u.Email, u.IsDisabled, u.MustChangePassword || (u.PasswordHash == "" && u.ExternalSubject == null), u.LastLoginAtUtc, u.ExternalSubject != null))
             .ToListAsync(cancellationToken);
 
         return result.ToDictionary(p => p.UserId);
@@ -96,7 +96,8 @@ public sealed class AuthUserRepository : IAuthUserRepository
         await _db.Set<AuthUser>()
             .Where(u => u.UserId == userId)
             .ExecuteUpdateAsync(
-                s => s.SetProperty(u => u.IsDisabled, true),
+                s => s.SetProperty(u => u.IsDisabled, true)
+                    .SetProperty(u => u.SessionVersion, u => u.SessionVersion + 1),
                 cancellationToken);
     }
 

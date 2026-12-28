@@ -1,6 +1,9 @@
+using System.Text.Json.Serialization;
+
 namespace DomusMind.Contracts.Family;
 
 /// <summary>Access status of a member's linked auth account.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<MemberAccessStatus>))]
 public enum MemberAccessStatus
 {
     /// <summary>No login account has been provisioned.</summary>

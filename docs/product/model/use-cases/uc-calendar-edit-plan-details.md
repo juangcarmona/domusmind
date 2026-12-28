@@ -2,7 +2,7 @@
 id: UC-CALENDAR-EDIT-PLAN-DETAILS
 type: use-case
 title: "Edit a plan's title, description or colour"
-status: draft
+status: active
 primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
@@ -40,6 +40,7 @@ A person opens the plan's edit action, for example from the Agenda inspector (ob
 
 ## Failure Conditions
 
+- A child edits a plan that they did not create for themselves: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - The plan is cancelled: the edit is rejected (observed: CalendarEvent.cs).
 - The new title is empty or too long: rejected (observed: EventTitle.cs).
 

@@ -1,9 +1,8 @@
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.UpdateFamilySettings;
+using static DomusMind.Modules.Family.UpdateFamilySettings;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,12 +10,14 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class UpdateFamilySettingsCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static readonly Guid ManagerUserId = Guid.NewGuid();
+
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync(
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family)> BuildWithFamilyAsync(
         string name = "Test Family",
         string? languageCode = null)
     {
@@ -26,16 +27,18 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
             FamilyName.Create(name),
             languageCode,
             DateTime.UtcNow);
+        family.AddMember(MemberId.New(), MemberName.Create("Manager"), MemberRole.Create("Adult"), true, null, DateTime.UtcNow, ManagerUserId);
+        family.ClearDomainEvents();
         db.Set<Domain.Family.Family>().Add(family);
         await db.SaveChangesAsync();
         return (db, family);
     }
 
     private static UpdateFamilySettingsCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null,
         StubSupportedLanguageReader? languages = null)
-        => new(db, new EventLogWriter(db), auth ?? new StubFamilyAuthorizationService(), languages ?? new StubSupportedLanguageReader());
+        => new(db, new FamilyEventLogWriter(db), auth ?? new StubFamilyAuthorizationService(), languages ?? new StubSupportedLanguageReader());
 
     [Fact]
     public async Task Handle_UpdatesNameAndPersists()
@@ -44,12 +47,37 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "New Name", null, null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "New Name", null, null, null),
             CancellationToken.None);
 
         result.Name.Should().Be("New Name");
         var persisted = await db.Set<Domain.Family.Family>().SingleAsync(f => f.Id == family.Id);
         persisted.Name.Value.Should().Be("New Name");
+    }
+
+    [Fact]
+    public async Task Handle_PersistsIcon_PreservesItForOlderClients_AndCanResetIt()
+    {
+        const string icon = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPwMOj5DwADzAIE00AHpgAAAABJRU5ErkJggg==";
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var command = new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Family", null, null, null);
+
+        (await handler.Handle(command with { IconPng = icon }, CancellationToken.None)).IconPng.Should().Be(icon);
+        db.ChangeTracker.Clear();
+        (await handler.Handle(command, CancellationToken.None)).IconPng.Should().Be(icon);
+        (await handler.Handle(command with { IconPng = "" }, CancellationToken.None)).IconPng.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_RejectsAnInvalidIconWithoutRenamingTheFamily()
+    {
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var update = () => handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, ManagerUserId, "Replacement", null, null, null, IconPng: "PHN2Zz4="), CancellationToken.None);
+        await update.Should().ThrowAsync<FamilyException>().Where(e => e.Code == FamilyErrorCode.InvalidInput);
+        family.Name.Value.Should().Be("Test Family");
     }
 
     [Fact]
@@ -59,7 +87,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test Family", "es", null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test Family", "es", null, null),
             CancellationToken.None);
 
         result.PrimaryLanguageCode.Should().Be("es");
@@ -72,7 +100,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test Family", null, "monday", null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test Family", null, "monday", null),
             CancellationToken.None);
 
         result.FirstDayOfWeek.Should().Be("monday");
@@ -85,7 +113,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test Family", null, null, "dd/MM/yyyy"),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test Family", null, null, "dd/MM/yyyy"),
             CancellationToken.None);
 
         result.DateFormatPreference.Should().Be("dd/MM/yyyy");
@@ -99,17 +127,64 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
 
         // First set some values
         await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Family", "es", "monday", "dd/MM/yyyy"),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Family", "es", "monday", "dd/MM/yyyy"),
             CancellationToken.None);
 
         // Then clear them
         var result = await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Family", null, null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Family", null, null, null),
             CancellationToken.None);
 
         result.PrimaryLanguageCode.Should().BeNull();
         result.FirstDayOfWeek.Should().BeNull();
         result.DateFormatPreference.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Europe/Madrid")]
+    [InlineData("America/New_York")]
+    public async Task Handle_ManagerPersistsOfficialIanaZone_AndOlderClientsPreserveIt(string zone)
+    {
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var result = await handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, ManagerUserId, "Family", null, null, null, zone), CancellationToken.None);
+        result.TimeZoneId.Should().Be(zone);
+        db.ChangeTracker.Clear();
+        (await db.Set<Domain.Family.Family>().SingleAsync()).TimeZoneId.Should().Be(zone);
+        var olderClient = await handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, ManagerUserId, "Renamed", null, null, null), CancellationToken.None);
+        olderClient.TimeZoneId.Should().Be(zone);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Local/Unknown")]
+    [InlineData("Romance Standard Time")]
+    public async Task Handle_RejectsMissingInvalidOrNonIanaZone(string zone)
+    {
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var act = () => handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, ManagerUserId, "Family", null, null, null, zone), CancellationToken.None);
+        await act.Should().ThrowAsync<FamilyException>().Where(e => e.Code == FamilyErrorCode.InvalidInput);
+        family.TimeZoneId.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Adult")]
+    [InlineData("Child")]
+    public async Task Handle_NonManagersCannotEstablishHouseholdAuthority(string role)
+    {
+        var (db, family) = await BuildWithFamilyAsync();
+        var userId = Guid.NewGuid();
+        family.AddMember(MemberId.New(), MemberName.Create("Other"), MemberRole.Create(role), false, null, DateTime.UtcNow, userId);
+        await db.SaveChangesAsync();
+        var handler = BuildHandler(db);
+        var act = () => handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, userId, "Family", null, null, null, "Europe/Madrid"), CancellationToken.None);
+        await act.Should().ThrowAsync<FamilyException>().Where(e => e.Code == FamilyErrorCode.AccessDenied);
+        family.TimeZoneId.Should().BeNull();
     }
 
     [Fact]
@@ -119,7 +194,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "   ", null, null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "   ", null, null, null),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<FamilyException>()
@@ -133,7 +208,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db, languages: new StubSupportedLanguageReader(["en"]));
 
         var act = () => handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test", "xx", null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test", "xx", null, null),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<FamilyException>()
@@ -147,7 +222,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test", null, "notaday", null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test", null, "notaday", null),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<FamilyException>()
@@ -161,7 +236,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db);
 
         var act = () => handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test", null, null, "invalid"),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test", null, null, "invalid"),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<FamilyException>()
@@ -176,7 +251,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
         var handler = BuildHandler(db, auth);
 
         var act = () => handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "Test", null, null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Test", null, null, null),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<FamilyException>()
@@ -206,7 +281,7 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
             db, stubEvents, new StubFamilyAuthorizationService(), new StubSupportedLanguageReader());
 
         await handler.Handle(
-            new UpdateFamilySettingsCommand(family.Id.Value, Guid.NewGuid(), "New Name", null, null, null),
+            new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "New Name", null, null, null),
             CancellationToken.None);
 
         stubEvents.WrittenEvents.OfType<DomusMind.Domain.Family.Events.FamilySettingsUpdated>()

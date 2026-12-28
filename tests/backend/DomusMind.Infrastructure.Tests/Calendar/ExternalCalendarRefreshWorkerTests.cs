@@ -1,7 +1,7 @@
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.BackgroundJobs.Calendar;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Jobs;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,10 +19,10 @@ public sealed class ExternalCalendarRefreshWorkerTests
         var tieSecondId = Guid.Parse("00000000-0000-0000-0000-000000000002");
         var futureId = Guid.Parse("00000000-0000-0000-0000-000000000005");
 
-        var options = new DbContextOptionsBuilder<DomusMindDbContext>()
+        var options = new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
-        await using var db = new DomusMindDbContext(options);
+        await using var db = new CalendarDbContext(options);
         await db.Database.EnsureCreatedAsync();
 
         var nullDue = CreateConnection(nullDueId, now);

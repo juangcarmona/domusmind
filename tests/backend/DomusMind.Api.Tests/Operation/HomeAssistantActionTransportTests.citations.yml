@@ -1,0 +1,5 @@
+citations:
+  - id: FR-HOME-ACTIONS
+    digest: sha256:2e97fbd0a652fefd89ce8d5c7ab9c4de2b7a16e0701912f7a916c932bb83c368
+  - id: BR-CONFIGURED-IS-NOT-AUTHORIZED
+    digest: sha256:41526ec53a90ed9cfe1da24249f24e8c46a793bc39bb07f6113e62a37402c60a

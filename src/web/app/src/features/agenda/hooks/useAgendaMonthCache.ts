@@ -26,6 +26,7 @@ export function useAgendaMonthCache(
 
   // Reset when household or member changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setCache({});
     requested.current.clear();
   }, [familyId, memberId]);

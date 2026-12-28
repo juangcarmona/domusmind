@@ -2,10 +2,10 @@
 id: ACT-HOUSEHOLD-MEMBER
 type: actor
 title: Household Member
-status: draft
+status: active
 actor-kind: human
 provenance:
-  source: "docs/_legacy/00_product/strategy.md (Target Audience, Value Proposition); openspec/specs/family/spec.md (Member, system access); recovery question Q-0003; interview: product owner decision Q-0023 (E-0158); interview: product owner decision Q-0024 (E-0158); interview: product owner decision Q-0025 (E-0158)"
+  source: "docs/_legacy/00_product/strategy.md (Target Audience, Value Proposition); openspec/specs/family/spec.md (Member, system access); recovery question Q-0003; interview: product owner decision Q-0023 (E-0158); interview: product owner decision Q-0024 (E-0158); interview: product owner decision Q-0025 (E-0158); owner clarification 28 December 2026 (shared external entries)"
   confidence: high
   recovered-from: documentation
 ---
@@ -24,7 +24,7 @@ A person who belongs to the household and has been given access to DomusMind. Th
 
 - Schedules plans, creates and completes tasks, keeps shared lists, and reads the Agenda (observed: system-spec.md, Capability Groups).
 - Holds ownership of household areas when assigned (observed: system-overview.md, Responsibilities).
-- May connect a personal external calendar whose entries appear only in their own Agenda scope (observed: system-spec.md, External Calendar Ingestion).
+- May connect an external calendar whose eligible entries appear in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 
 ## Boundaries
 

@@ -1,10 +1,12 @@
+using System.Collections.Concurrent;
 using DomusMind.Application.Abstractions.Messaging;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Infrastructure.Messaging;
 
 public sealed class QueryDispatcher : IQueryDispatcher
 {
+    private static readonly ConcurrentDictionary<(Type Query, Type Response), object> Chains = new();
+
     private readonly IServiceProvider _serviceProvider;
 
     public QueryDispatcher(IServiceProvider serviceProvider)
@@ -12,30 +14,13 @@ public sealed class QueryDispatcher : IQueryDispatcher
         _serviceProvider = serviceProvider;
     }
 
-    public async Task<TResponse> Dispatch<TResponse>(
+    public Task<TResponse> Dispatch<TResponse>(
         IQuery<TResponse> query,
         CancellationToken cancellationToken = default)
     {
-        var handlerType = typeof(IQueryHandler<,>)
-            .MakeGenericType(query.GetType(), typeof(TResponse));
-
-        var handler = _serviceProvider.GetService(handlerType);
-        if (handler is null)
-        {
-            throw new HandlerResolutionException(
-                handlerType.FullName ?? handlerType.Name,
-                $"No query handler registration found for {handlerType.Name}.");
-        }
-
-        var handleMethod = handlerType.GetMethod(
-            nameof(IQueryHandler<IQuery<TResponse>, TResponse>.Handle))
-            ?? throw new InvalidOperationException(
-                $"Handle method not found on {handlerType.Name}.");
-
-        var task = (Task<TResponse>?)handleMethod.Invoke(handler, [query, cancellationToken])
-            ?? throw new InvalidOperationException(
-                $"Handler {handlerType.Name} returned null.");
-
-        return await task;
+        var chain = (QueryChain<TResponse>)Chains.GetOrAdd(
+            (query.GetType(), typeof(TResponse)),
+            key => Activator.CreateInstance(typeof(QueryChain<,>).MakeGenericType(key.Query, key.Response))!);
+        return chain.Run(query, _serviceProvider, cancellationToken);
     }
 }

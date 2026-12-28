@@ -4,13 +4,14 @@
 
 ## Purpose
 
-Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
+This specification covers web Chats; the separate [Telegram specification](../telegram/spec.md) governs external group invocations and publications. Web Chats lets household members coordinate in persistent household or participant-scoped private conversations. Members may explicitly address `@dm` to ask questions grounded in information available to them or stage supported Plan and List Item changes as Inbox proposals for explicit review.
 
-<!-- pdac:cite id="BC-CHATS" digest="sha256:11b1dbbc66eb13111c05c9123eaa642b4049468bd2d40b04fa86800e8d706da5" -->
-<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:f48b5ba12484eb725d5a7056b60ab1183f77785e03e92a7b4eabc3f924e32328" -->
-<!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:ee2d12eb38b2ed9da1ed30db28ea96bf555d997859191fedf7491c67a3d0aeaa" -->
-<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:c6df065b29e270063218b26d33811849a967fe374b09f5425d27a2767828faa2" -->
-<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:9518dbd21adfc0e1ee6140643e5889050d90b902ef440118bb0efb19b21e928f" -->
+<!-- pdac:cite id="BC-CHATS" digest="sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19" -->
+<!-- pdac:cite id="TERM-CHAT-THREAD" digest="sha256:9954626c74011f96b4129073b401a4b0cc83f95b66c2b8eddae9bd6b31434fce" -->
+<!-- pdac:cite id="TERM-CHAT-MESSAGE" digest="sha256:38f6565f9927a43bcd3c6da52be95191a64d5421fdaecd8429c2e9eaacadda4c" -->
+<!-- pdac:cite id="TERM-ASSISTANT-RESPONSE" digest="sha256:260d7b76f983b758021a5159b367a63db057b994c5e3f31be456888cdd5319fa" -->
+<!-- pdac:cite id="TERM-ASSISTANT-PROVIDER-TARGET" digest="sha256:e451a68c6cc7a820b44f778d51cae4247627c80ea31a0a3bc3e4b92af69829cd" -->
+<!-- pdac-drift ids="BC-CHATS, TERM-CHAT-THREAD, TERM-CHAT-MESSAGE, TERM-ASSISTANT-RESPONSE" summary="Purpose describes shared conversations between members and an optional `@dm` assistant; the model makes each thread a private conversation between one member and the agents (#439)" -->
 
 ## Requirements
 
@@ -18,10 +19,11 @@ Chats lets household members coordinate in persistent household or participant-s
 
 An authorized household member SHALL be able to create a household conversation or a private group with selected household members. The creator SHALL be included as a participant. Members SHALL be able to list only their own threads, read their messages, and post messages. A member outside a private group SHALL receive no thread metadata or message content.
 
-<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:471f9fa8993fa17314d158ee599bfbe772b0b10251665aabcedb4f99ec16d486" -->
-<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:fa5a7ef2fc77a8b8a3c55da99567c801445606f9ecc263bafff5a0261c0bb15a" -->
-<!-- pdac:cite id="UC-CHAT-USE-CONVERSATIONS" digest="sha256:68367b27fc35e2ce66d9d3162f8ec02de68914b6b6c142a419370aa70b534aaf" -->
-<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:8ad3fa078189d181c554234ff721be2110dc75a813373ea153d16178e983e5da" -->
+<!-- pdac:cite id="FR-CHAT-MANAGE-THREADS" digest="sha256:059bf489e279d4155fa67822e9b92b16d0fa2d975ce96f80b94c6822d430ba35" -->
+<!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
+<!-- pdac:cite id="UC-CHAT-USE-CONVERSATIONS" digest="sha256:12e1a2b26668e20638db0d364e57ee0c210b5a26c23c99bab55fcbdd7e51f2c2" -->
+<!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:5edf8e45690acc32381890ef05c78bb36a1b32441fec357922108dd477635c85" -->
+<!-- pdac-drift ids="FR-CHAT-MANAGE-THREADS, BR-CHAT-MEMBER-ACCESS, UC-CHAT-USE-CONVERSATIONS, QR-CHAT-PRIVATE-CONTENT" summary="Spec has household conversations and private groups; the model has only one member's own threads, which household managers can read when the member is a child (#439)" -->
 
 #### Scenario: A member creates a household conversation
 
@@ -40,10 +42,11 @@ An authorized household member SHALL be able to create a household conversation 
 
 Chats SHALL invoke the assistant only when a member message begins with an explicit `@dm` mention and answer from information available to the invoking member. A supported Plan or List Item create/update request in a household thread MAY produce an unreviewed Inbox proposal after required details are known. The assistant SHALL NOT invoke domain commands; each proposal needs explicit Inbox approval. Private-thread requests are not copied into Inbox. Responses identify the provider target and any fallback.
 
-<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:af9ab2889fe4bb5b9168f43d0725874432354e723000b96ae0d732fd8ffc597b" -->
-<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:f1f7e93a9607dc324ecada95aa4bf2f012e7e0a96304c5b4a6d07e8ea5d4d710" -->
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:d347c37e28fdcd15102837a5dce022727dd669fe446f853aaec45cd7d3e3deca" -->
-<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:338813e09047ef84c451b2e8afa55879912772536afe9b80d69bc994035a37ce" -->
+<!-- pdac:cite id="FR-CHAT-ASK-ASSISTANT" digest="sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d" -->
+<!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
+<!-- pdac:cite id="TERM-INBOX-PROPOSAL" digest="sha256:20cdf02528ac5f953c4ca3d58c557dd4452fdbd006f788d655e8a2668c7b3f62" -->
+<!-- pdac-drift ids="FR-CHAT-ASK-ASSISTANT, UC-CHAT-ASK-ASSISTANT, BR-FAMILY-ACTION-CONFIRMATION, BR-CHAT-ASSISTANT-READ-ONLY, TERM-INBOX-PROPOSAL" summary="Spec needs `@dm`, stages Inbox proposals and never changes records; in the model every message is for the agents, small reversible changes apply at once with Undo and a Plan is confirmed once (#439)" -->
 
 #### Scenario: A member posts an ordinary message
 
@@ -86,16 +89,14 @@ Chats SHALL invoke the assistant only when a member message begins with an expli
 - WHEN the member opens Chats
 - THEN the surface identifies that assistant questions and their household context are sent to that provider
 
-
-
 ### Requirement: Configure provider targets and disclose routing
 
 The household manager SHALL be able to configure and order one to three hosted or local assistant targets. Credentials SHALL remain secret. The product SHALL disclose what text and authorized context each target receives and identify which target handled a request and whether fallback occurred. Fallback SHALL be limited to retryable provider availability or capability failures.
 
-<!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:6f46b897ec17ba34fa6027cdfa95a01a41d176d06edb4e69daced913c924bdc8" -->
-<!-- pdac:cite id="UC-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:b86e8a21e83677a4cbe232704a35ea0fa5f07f572d563b18f3c4fbcc87cfb39f" -->
-<!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:07ffbc80116119eba2b2a1febdff940366df8e1dffb807106a4f2f9d29088b7a" -->
-<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:769c170bfea0d620610f7d331581c0c5c7685f962bcaba4060442dba5a2eb4b2" -->
+<!-- pdac:cite id="FR-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:cbc68a46b1c8cdec569c82e15ae1ae4de01a615795e09a8f543c24e2ad215d99" -->
+<!-- pdac:cite id="UC-ASSISTANT-CONFIGURE-PROVIDERS" digest="sha256:4368dc7f90d60dfc87ce6d3313e2865ec897854ece9e4cbc1f064356c53a4820" -->
+<!-- pdac:cite id="BR-ASSISTANT-PROVIDER-FALLBACK" digest="sha256:2c98370c1a0aaaff6a236833daf18682088f617825e15cc6f789cf8718597ba9" -->
+<!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:53c54e57872a7a64589fc061ad86f73f462ff8e234652657ed0b76d068c86b1d" -->
 
 #### Scenario: The primary provider is unavailable
 

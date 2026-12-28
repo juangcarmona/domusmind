@@ -5,13 +5,18 @@ name: product-ci
 # pull_request, gated on `changes` instead, so the check always reports.
 on:
   pull_request:
-    branches: [main]
   push:
     branches: [main]
     paths:
       - 'docs/product/**'
       - '.product/**'
+      - '.claude/**'
+      - '.agents/**'
       - 'openspec/**'
+      - 'src/**/*.citations.yml'
+      - 'tests/**/*.citations.yml'
+      - 'package.json'
+      - 'package-lock.json'
       - '.github/workflows/product-ci.yml'
   workflow_dispatch:
 
@@ -44,7 +49,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -qE '^(docs/product/|\.product/|openspec/|\.github/workflows/product-ci\.yml$)'; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -64,16 +69,39 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install OpenSpec
-        run: npm install -g @fission-ai/openspec@1
+      - name: Install engineering tools
+        run: npm ci --ignore-scripts
 
       - name: Validate OpenSpec specifications
-        run: openspec validate --all
+        run: npx --no-install openspec validate --all
 
       - name: Validate the product model
-        run: npx -y @prodshape/cli@0.22.0 validate
+        run: npx --no-install prodshape validate
+
+      - name: Validate active Product Change overlays
+        run: npx --no-install prodshape change validate
+
+      - name: Verify ProductShape integration integrity
+        run: npx --no-install prodshape integration update --check
 
       # Every current OpenSpec document must be bound to the model with current
       # citations, or exempt with a human-approved reason.
       - name: Verify OpenSpec citations
-        run: npx -y @prodshape/cli@0.22.0 citations verify --provider openspec
+        run: npx --no-install prodshape citations verify --provider openspec
+
+      - name: Verify documentation citations
+        run: |
+          npx --no-install prodshape citations verify openspec
+          npx --no-install prodshape citations verify docs/architecture
+          npx --no-install prodshape citations verify docs/design
+
+      - name: Report product citations in source code
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify src
+
+      - name: Report product citations in tests
+        continue-on-error: true
+        run: npx --no-install prodshape citations verify tests
+
+      - name: Build the Product Explorer
+        run: npm run product:build

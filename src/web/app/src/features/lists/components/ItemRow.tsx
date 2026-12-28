@@ -1,9 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { useAppDispatch } from "../../../store/hooks";
-import {
-  optimisticSetImportance,
-  setItemImportance,
-} from "../../../store/listsSlice";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { itemWriteKey, setItemImportance } from "../../../store/listsSlice";
 import type { SharedListItemDetail } from "../../../api/types/listTypes";
 
 interface ItemRowProps {
@@ -53,6 +50,8 @@ export function ItemRow({
 }: ItemRowProps) {
   const { t } = useTranslation("lists");
   const dispatch = useAppDispatch();
+  const toggling = useAppSelector((state) => !!state.lists.itemWrites[itemWriteKey(item.itemId, "toggle")]);
+  const settingImportance = useAppSelector((state) => !!state.lists.itemWrites[itemWriteKey(item.itemId, "importance")]);
   const isSelected = selectedItemId === item.itemId;
 
   const isOverdue = Boolean(
@@ -73,7 +72,6 @@ export function ItemRow({
   function handleStarClick(e: React.MouseEvent) {
     e.stopPropagation();
     const next = !item.importance;
-    dispatch(optimisticSetImportance({ itemId: item.itemId, importance: next }));
     dispatch(setItemImportance({ listId, itemId: item.itemId, importance: next }));
   }
 
@@ -115,7 +113,8 @@ export function ItemRow({
           className="li-row__check"
           aria-label={item.checked ? t("uncheckItem") : t("checkItem")}
           onClick={handleCheckboxClick}
-          tabIndex={-1}
+          aria-pressed={item.checked}
+          disabled={toggling}
         >
           <span className={`li-row__check-circle${item.checked ? " li-row__check-circle--done" : ""}`} aria-hidden="true" />
         </button>
@@ -159,7 +158,8 @@ export function ItemRow({
           className={`li-row__star${item.importance ? " li-row__star--on" : ""}`}
           aria-label={item.importance ? t("removeImportance") : t("setImportance")}
           onClick={handleStarClick}
-          tabIndex={-1}
+          aria-pressed={item.importance}
+          disabled={settingImportance}
         >
           {item.importance ? "★" : "☆"}
         </button>

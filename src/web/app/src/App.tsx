@@ -1,3 +1,5 @@
+import { AcceptAccessPage } from "./features/auth/pages/AcceptAccessPage";
+import { useLocation } from "react-router-dom";
 import { Routes, Route } from "react-router-dom";
 import { BrowserRouter } from "react-router-dom";
 import { AuthProvider, useAuth } from "./auth/AuthProvider";
@@ -10,10 +12,13 @@ import { AuthedRoutes } from "./app/AuthedRoutes";
 import { UnauthRoutes } from "./app/UnauthRoutes";
 
 function AppRoutes() {
+  const location = useLocation();
   const { user, isLoading } = useAuth();
   const [setupStatus, setSetupStatus] = useSetupStatus();
 
   if (setupStatus === "loading" || isLoading) return <SplashScreen />;
+
+  if (location.pathname === "/access") return <AcceptAccessPage />;
 
   if (setupStatus === "needed") {
     return (

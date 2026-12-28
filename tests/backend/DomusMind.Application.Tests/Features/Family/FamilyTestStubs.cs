@@ -1,4 +1,4 @@
-using DomusMind.Application.Abstractions.Languages;
+using DomusMind.Modules.Languages.Contracts;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Domain.Abstractions;
@@ -70,4 +70,16 @@ internal sealed class StubSupportedLanguageReader : ISupportedLanguageReader
 
     public Task<bool> IsActiveAsync(string code, CancellationToken cancellationToken = default)
         => Task.FromResult(_supportedCodes.Contains(code));
+}
+
+/// <summary>Saves the Family module context like the commit participant does, and records the written events.</summary>
+internal sealed class FamilyEventLogWriter(DomusMind.Modules.Family.Persistence.FamilyDbContext db) : IEventLogWriter
+{
+    public List<IDomainEvent> WrittenEvents { get; } = [];
+
+    public async Task WriteAsync(IReadOnlyCollection<IAggregateRoot> aggregates, CancellationToken cancellationToken = default)
+    {
+        WrittenEvents.AddRange(aggregates.SelectMany(aggregate => aggregate.DomainEvents));
+        await db.SaveChangesAsync(cancellationToken);
+    }
 }
