@@ -84,6 +84,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
 
     [Theory]
     [InlineData(null, false, false, 1, 0)]
+    [InlineData("   ", false, false, 1, 0)]
     [InlineData("normal", false, false, 0, 1)]
     [InlineData(null, true, false, 1, 0)]
     [InlineData(null, false, true, 1, 0)]

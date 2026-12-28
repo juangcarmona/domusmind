@@ -26,6 +26,7 @@ public sealed class GetExternalCalendarEntryTests
 
     [Theory]
     [InlineData(null)]
+    [InlineData("   ")]
     [InlineData("private")]
     [InlineData("PRIVATE")]
     public async Task PrivateOrUnknownPrivacyIsBusyInDetailAndHouseholdGrid(string? sensitivity)
@@ -60,6 +61,8 @@ public sealed class GetExternalCalendarEntryTests
         item.ExternalEventId.Should().BeNull();
         item.OpenInProviderUrl.Should().BeNull();
         item.OriginalTimezone.Should().BeNull();
+        item.InternalOriginalTimezone.Should().Be("Europe/Madrid");
+        System.Text.Json.JsonSerializer.Serialize(item).Should().NotContain("Europe/Madrid");
     }
 
     [Fact]

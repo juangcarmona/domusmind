@@ -279,7 +279,7 @@ internal static class SyncExternalCalendarConnection
             // metadata was stored. Re-read this bounded window without clearing entries.
             var needsPrivacyRecovery = await _dbContext.Set<ExternalCalendarEntry>()
                 .AsNoTracking()
-                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted && (e.ProviderSensitivity == null || e.ProviderSensitivity == "")
+                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted && (e.ProviderSensitivity == null || e.ProviderSensitivity.Trim() == "")
                     && e.StartsAtUtc <= windowEnd && (e.EndsAtUtc == null || e.EndsAtUtc >= windowStart),
                     cancellationToken);
             bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;

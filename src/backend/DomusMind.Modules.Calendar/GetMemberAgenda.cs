@@ -182,7 +182,10 @@ internal static class GetMemberAgenda
                         busyOnly ? null : entry.ParticipantSummaryJson,
                         busyOnly ? null : entry.ProviderModifiedAtUtc,
                         null, null,
-                        null, null, null, null, busyOnly ? null : entry.OriginalTimezone));
+                        null, null, null, null, busyOnly ? null : entry.OriginalTimezone)
+                    {
+                        InternalOriginalTimezone = entry.OriginalTimezone
+                    });
                 }
             }
 

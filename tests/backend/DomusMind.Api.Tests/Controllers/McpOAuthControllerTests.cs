@@ -154,6 +154,16 @@ public sealed class McpOAuthControllerTests
         Assert.NotEqual(true, emptyDay.IsError);
         Assert.Empty(emptyDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events").EnumerateArray());
 
+        var privateDay = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+        {
+            ["from"] = "2026-10-23", ["to"] = "2026-10-23",
+        });
+        Assert.NotEqual(true, privateDay.IsError);
+        var privateEvent = Assert.Single(privateDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events").EnumerateArray());
+        Assert.Equal("Busy", privateEvent.GetProperty("title").GetString());
+        Assert.Equal("2026-10-23T00:00:00Z", privateEvent.GetProperty("startsAtUtc").GetString());
+        Assert.DoesNotContain("Europe/Madrid", privateEvent.GetRawText());
+
         foreach (var date in new[] { new DateOnly(2026, 3, 29), new DateOnly(2026, 10, 25) })
         {
             await host.AddNativeChildEventAsync(date, new TimeOnly(2, 30));
@@ -948,6 +958,16 @@ public sealed class McpOAuthControllerTests
                     StartsAtUtc = start, EndsAtUtc = start.AddMinutes(30), OriginalTimezone = "Europe/Madrid",
                     Status = "confirmed", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
                 });
+            db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+            {
+                Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id,
+                Provider = "microsoft", ExternalEventId = "private-all-day", Title = "Private event",
+                ProviderSensitivity = "private", IsAllDay = true,
+                StartsAtUtc = new DateTime(2026, 10, 22, 22, 0, 0, DateTimeKind.Utc),
+                EndsAtUtc = new DateTime(2026, 10, 23, 22, 0, 0, DateTimeKind.Utc),
+                OriginalTimezone = "Europe/Madrid", Status = "confirmed",
+                CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
+            });
             await db.SaveChangesAsync();
         }
 
