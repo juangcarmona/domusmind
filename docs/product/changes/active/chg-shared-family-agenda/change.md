@@ -1079,12 +1079,6 @@ unaffected:
     digest: sha256:efe823ebbcd4108fc6dd783f61f9833c0400645f6736c59e2756a8ffd08b659d
     cause-digest: sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151
     reason: "The use case keeps the same private conversation behavior and replaces its private example; channel-specific calendar disclosure remains provisional."
-  - id: UC-CALENDAR-CONNECT-OUTLOOK
-    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
-    relationship: governed-by
-    digest: sha256:2b5979801bddd1324f3c23b0958b000afe550e98e17a11ce792c2ea54235c034
-    cause-digest: sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc
-    reason: "Connection management and its authorization remain owner-scoped; sharing eligible entries in the Agenda does not grant management of the connection."
   - id: UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
     cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
     relationship: governed-by
@@ -1133,6 +1127,852 @@ unaffected:
     digest: sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec
     cause-digest: sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc
     reason: "Connection management and its authorization remain owner-scoped; sharing eligible entries in the Agenda does not grant management of the connection."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: derived-from
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: FR-LISTS-AGENDA-PROJECTION
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: derived-from
+    digest: sha256:b94162c9eb42af755596bd3448c69f727b83d6dd2a707631568d90ea10453d50
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: FR-LISTS-OPEN-IN-LISTS-FROM-AGENDA
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: derived-from
+    digest: sha256:e00b832b3463117967eef9ea29223bba3e49587a1243aeaa56140b49577a0d6f
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: FR-MEALS-AGENDA-PROJECTION
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: derived-from
+    digest: sha256:c647b93ceb2e80493b6ea0d5df2ab49ac174e5623a111df1a57cf0e03633561c
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: FR-TASKS-AGENDA-PROJECTION
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: derived-from
+    digest: sha256:4f3857f1502529d58be4f5b97a79cb9fe75d0820a289a0a4ea0e1483716ad71c
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: UC-LISTS-SEE-ITEMS-IN-AGENDA
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: governed-by
+    digest: sha256:19f437a80c20b0934963cfd836845c4f7d45d3caa9e31b73984860dfd63cc900
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: UC-MEALS-SEE-MEALS-IN-AGENDA
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: governed-by
+    digest: sha256:08bdb9e168b619bde9e0966da74899d2f183db8ae80f1ee965546224c112d3d9
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: UC-TASKS-SEE-WORK-IN-AGENDA
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: governed-by
+    digest: sha256:f5569fbce071d60c16a1a0215d73ca800128b163b02db4723e93e7a3de549a89
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY
+    cause: BR-AGENDA-PROJECTION-READ-ONLY
+    relationship: illustrates
+    digest: sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df
+    cause-digest: sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874
+    reason: "The added local sharing control does not edit the provider event or change the read-only projection of native list, meal and task items."
+  - id: SB-CALENDAR-HORIZON-CHANGE-RELOADS
+    cause: BR-CALENDAR-HORIZON-CHANGE-RELOADS
+    relationship: illustrates
+    digest: sha256:32a934be9368ab2a4f217b0efdb3b31f5a6c73abbdc43ef10da1da29a3cbf5d4
+    cause-digest: sha256:527642b201f7aacf2cdfc8441a3bda28fad89badfc903e904535019f900d22bb
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-CONFIGURE-SELECTION-AND-HORIZON
+    cause: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:1d30d2d05e242313bb1b6df92582aabf7d14327baa86c663f490a8c13aa9ce43
+    cause-digest: sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-DESELECT-FEED
+    cause: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:90876b7145514f5b21efdc45116772200cb482f879c93de9394ccc68f7d610be
+    cause-digest: sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-HORIZON-CHANGE-RELOADS
+    cause: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:32a934be9368ab2a4f217b0efdb3b31f5a6c73abbdc43ef10da1da29a3cbf5d4
+    cause-digest: sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-UNSUPPORTED-HORIZON
+    cause: UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:0ef2bf7bdb22fe129bb9ccdf5a9b808c2213742359b664c6499e472b5b3da8a9
+    cause-digest: sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-CONFIGURE-SELECTION-AND-HORIZON
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:1d30d2d05e242313bb1b6df92582aabf7d14327baa86c663f490a8c13aa9ce43
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-DESELECT-FEED
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:90876b7145514f5b21efdc45116772200cb482f879c93de9394ccc68f7d610be
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-HORIZON-CHANGE-RELOADS
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:32a934be9368ab2a4f217b0efdb3b31f5a6c73abbdc43ef10da1da29a3cbf5d4
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: SB-CALENDAR-UNSUPPORTED-HORIZON
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:0ef2bf7bdb22fe129bb9ccdf5a9b808c2213742359b664c6499e472b5b3da8a9
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "Existing calendar selection, supported horizons and incremental-state reset still apply; the sharing default and retention during recovery add no contrary condition to this scenario."
+  - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: applies-to
+    digest: sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: FR-CALENDAR-SYNC-ALL-MY-CALENDARS
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: derived-from
+    digest: sha256:00d6307f6e04781deae485202279fadb2c0840b08267d96f71e1d8c40f3fc62b
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-AUTH-EXPIRED
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:a22faad8c9b776b655d2a9815f86f0c48acfaa62ae32b42013b195e70a3c3b62
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-FULL-RELOAD-STAYS-SYNCING
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:5c47b53b4138ee73b15324084013653997f70ab972d86903c35951afd4bb76e6
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-MANUAL-SYNC
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:d2bb53909bbecb5dff7cfdc073dbd4f73fda69653322c0044b6785aadd914c3e
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-START-SYNC
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:996e89b990dfbdefd982d6780bbf9852fe2974ee74b4182695f7be51bc974cb3
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-SYNC-CONCURRENT
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:f008c597906fc26b4326b2c9d9fdfe0f441b312037e758cb88068188187e362b
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-SYNC-FAILURE
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:419948259d4b694c298500f74d7182ac0626ed6fd3f87af7f3059b1e36141e95
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-SYNC-NO-FEEDS
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:48bc3d8c7c4a4c71c9c2b94a5752f6dc987819b03b1bdb85c39083dee5dd94e9
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-SYNC-PARTIAL-FAILURE
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:b881b21e26358be7d645b83ee3908403d9a02d0ff581ee2a073eb07e16383d10
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: SB-CALENDAR-SYNC-SUCCESS
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: illustrates
+    digest: sha256:cbbd36431def80c650c335aa667b2744301dbd0bf3d4ab7fc337faffd251f50e
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: LC-EXTERNAL-CALENDAR-CONNECTION
+    cause: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    relationship: transitions[].realized-by
+    digest: sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec
+    cause-digest: sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1
+    reason: "The sync retains its selected-feed, pull-only, concurrency and health outcomes. Preserving existing entries and sharing choices during recovery does not change this scenario or connection transition."
+  - id: JRN-CHAT-REVIEW-HOUSEHOLD-ACTION
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:cc051616772ab0c518ccd3c36571a4f712f9c9fcdfc00c822341c4f61a444435
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-CONTROL-HOME-DEVICE
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:681da9459d7587186568cdf873128f503205e80b8917de3f23ec65654c39d00e
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-DOCUMENTS-ASK-QUESTION
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:a94fbf6070cce60fa1bff72b7cbfe137bd3a585f88ba63ee2c976f74959ee35c
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-DOCUMENTS-CHOOSE-FOLDERS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:bb38666d7421fc95c7cda5e066725ec7f9a40aca80e718016bafd009a4a954c3
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-INBOX-CAPTURE-AND-REVIEW
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:086025b50df06e7fe7f9d718a4c0a50be13fcd52272261629b716a1d9ca97804
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-MANAGE-REMEMBERED-FACTS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:e1a0af6ec141b213cabb6c2c96b05e2b31f4875dfc6ebe7a104272f5f4eef3b2
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-STOP-AGENTS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:cbba32543ff83110de3f8d9d5473cff99c38a5e9b86b706fb05845f343504b6b
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-TELEGRAM-IMPORT-DOCUMENT
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:1b87a67550acb7156dca62908a38b7af727437eddcde1a0d85876ad986c4f4e0
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:630e6e9418eba9eec0e854b75a4c2c9921a6f3c6bdd01833ae2a2fc99ee427b2
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-TELEGRAM-START-CONVERSATION
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:0b25e16abbd9815b29eb0dc17951787f3158fab8284420872be13861cf9ef040
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-WEB-MOVE-BETWEEN-SURFACES
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:e7adb55bd3adfc47814fc7d124dd249e3284480ea0dcb269fc0e6d12ccf5b3bb
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: UC-TELEGRAM-PAIR-GROUP
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: supporting-actors
+    digest: sha256:f29eb45573b5c0fd83c006284d482defe98ecb32a6ad6e1002155e441d7adced
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The household member remains the same actor for this existing device, document, navigation or conversation workflow; the actor change only clarifies imported-calendar visibility."
+  - id: BR-CALENDAR-DISCONNECT-IS-LOCAL
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:4b321feb9a5f47fbcc724b1e6d70a152b70dc67343f5a0d518470aaeb67f19d8
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: BR-WEB-SETTINGS-STAYS-CONFIGURATION
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:359161ae6d2ae57e66e5f0e4d264593cac97a51760fdf377c0018076b62037f7
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: CON-PRODUCT-CURRENT-SCOPE
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:a0d33bd4c999af299bd54a2f0e93693ed91c31a95278c5f3dac713b221bab11f
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: FR-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:a765e9f46bd2d5de55ff5c2e50daa4ac2eaef58df4ce44f8868cda2c9c2b4f76
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: FR-WEB-CONFIRM-DISCONNECT
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:1cbeb290a7623298a0504c813901a94e5f7e4d678de0dd33b13e9b659f85d640
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: SB-CALENDAR-DISCONNECT
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:08ccad7fc87478aee53ebac67db39444dd69f4badb02aff22d6b89e14f8b8e06
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: SB-WEB-CONFIRM-DISCONNECT
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:538194d0e6a28b3756af7560f8ed6ed72894fba8c75be6989ea7d0f38cfded60
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: SB-WEB-REQUEST-DISCONNECT
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:e0850b11d01addfc8ff54d1986ecd5fba67f721608a5f0bd909c1b5ebe63a00b
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: TERM-EXTERNAL-CALENDAR-CONNECTION
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:71fd7f91ddaeb838b698bee045adaad8e95f3790cd3637633ab0fb9ff4af6671
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: TERM-SYNC-HORIZON
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:d5e8c5b396642312a552935a31f6134a752040f75fb821ceb329e545f6aac81f
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Sharing an eligible imported entry changes its permitted representation, while selection, read-only provider data and explicit disconnect behavior remain unchanged."
+  - id: BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:99f6fe7d4fa4be123e4b54cc5e23a54b6f9810ffc173e74c7295ea1c6e6baf9e
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: FR-CALENDAR-SYNC-ALL-MY-CALENDARS
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:00d6307f6e04781deae485202279fadb2c0840b08267d96f71e1d8c40f3fc62b
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: SB-CALENDAR-MANUAL-SYNC
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:d2bb53909bbecb5dff7cfdc073dbd4f73fda69653322c0044b6785aadd914c3e
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: SB-CALENDAR-SYNC-CONCURRENT
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:f008c597906fc26b4326b2c9d9fdfe0f441b312037e758cb88068188187e362b
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: SB-CALENDAR-SYNC-NO-FEEDS
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:48bc3d8c7c4a4c71c9c2b94a5752f6dc987819b03b1bdb85c39083dee5dd94e9
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: TERM-EXTERNAL-CALENDAR-CONNECTION
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:71fd7f91ddaeb838b698bee045adaad8e95f3790cd3637633ab0fb9ff4af6671
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A feed gains an owner-selected sharing default; its identity, selection, sync and connection semantics in this artifact remain unchanged."
+  - id: QR-PRODUCT-TODAY-AT-A-GLANCE
+    cause: JRN-PRODUCT-WHAT-MATTERS-TODAY
+    relationship: applies-to
+    digest: sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37
+    cause-digest: sha256:0141c11a6de8436467e7c0007acec5cd3b70927d7eae149b31b82f7cb685ad7f
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-AGENDA-MOBILE-PARITY
+    cause: UC-AGENDA-INSPECT-ENTRY
+    relationship: applies-to
+    digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
+    cause-digest: sha256:05ef4c5dd049eac7d1327ac3fda1a4bc6c3600b327806984d9493a6fa4c19432
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-AGENDA-MOBILE-PARITY
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: applies-to
+    digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-PRODUCT-TODAY-AT-A-GLANCE
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: applies-to
+    digest: sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-WEB-CONTENT-OVER-CHROME
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: applies-to
+    digest: sha256:2c69639ca2b2671411675f4b9c68fef916c646f7ab3c3d45b6d5514629aca541
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-WEB-MOBILE-SAME-PRODUCT
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: applies-to
+    digest: sha256:0b38079d5c55a3bcc863ca9b9903dc959910db3df187576c9c9522546b605047
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-AGENDA-MOBILE-PARITY
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: applies-to
+    digest: sha256:7096274135e4808dfaec9a30523645cebc0e11bfad842b073078f08052633187
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-WEB-CONTEXTUAL-DETAIL-PATTERNS
+    cause: UC-AGENDA-INSPECT-ENTRY
+    relationship: derived-from
+    digest: sha256:5cbddd4d738a319aba075ce6c69082423619f352188faf139f892270cbd4c425
+    cause-digest: sha256:05ef4c5dd049eac7d1327ac3fda1a4bc6c3600b327806984d9493a6fa4c19432
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-AGENDA-DEFAULT-ENTRY
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: derived-from
+    digest: sha256:1604ac8dfd3867fe9ccb2e2be3168fd1d65b9369bc06f8e4e3995d436aec4285
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-WEB-COUNTS-AND-COMPRESSED-COMPLETION
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: derived-from
+    digest: sha256:a222ff4110e33f64b652398e78b61a103ec013957a8844561515563763bb1df8
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: JRN-PRODUCT-ONBOARD-HOUSEHOLD
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: steps[].use-case
+    digest: sha256:f21d920d853e8f4ef84be73c179bc7bb861424fc0df11e49181e4c70461a1da0
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: CON-PRODUCT-SEPARATE-AXES
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-WEB-APP-SHELL
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:841b3571594a0d027a82d7f0a21afe531f98089c711f04cc9afc0a4f641c3b72
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-WEB-CONTEXTUAL-DETAIL-PATTERNS
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:5cbddd4d738a319aba075ce6c69082423619f352188faf139f892270cbd4c425
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: FR-WEB-COUNTS-AND-COMPRESSED-COMPLETION
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:a222ff4110e33f64b652398e78b61a103ec013957a8844561515563763bb1df8
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-PRODUCT-TODAY-AT-A-GLANCE
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-WEB-CONTENT-OVER-CHROME
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:2c69639ca2b2671411675f4b9c68fef916c646f7ab3c3d45b6d5514629aca541
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: QR-WEB-MOBILE-SAME-PRODUCT
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:0b38079d5c55a3bcc863ca9b9903dc959910db3df187576c9c9522546b605047
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: UC-WEB-MOVE-BETWEEN-SURFACES
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:e7adb55bd3adfc47814fc7d124dd249e3284480ea0dcb269fc0e6d12ccf5b3bb
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The existing navigation, default state, mobile parity and at-a-glance requirements still apply to the authorized representation of every Agenda source."
+  - id: BC-CALENDAR
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
+    relationship: applies-to
+    digest: sha256:a365941e30ed9ca7e5a897db9bfbf057484fb0f87caa0c7a2dc4fdb1275c771f
+    cause-digest: sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20
+    reason: "The Calendar context remains the owner of read-only imported events; a local sharing preference does not write to the provider."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: derived-from
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: derived-from
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
+  - id: UC-LISTS-SEE-ITEMS-IN-AGENDA
+    cause: BR-AGENDA-ENTRY-PRIORITY-ORDER
+    relationship: governed-by
+    digest: sha256:19f437a80c20b0934963cfd836845c4f7d45d3caa9e31b73984860dfd63cc900
+    cause-digest: sha256:01ee179e2c1be8bd924a388eda85bc3ef705c8cad586dd06e93d1858a2e25090
+    reason: "Native list-item eligibility, placement and priority relative to scheduled entries remain unchanged."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
+    relationship: illustrates
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20
+    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
+  - id: SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "The placement of native household and participant-specific plans is unchanged by sharing eligible imported entries."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
+  - id: JRN-FAMILY-PLAN-FROM-THE-GROUP
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:83d578f5bb9dbc99f30b52c4470d2828e18ab92215350a50bb9781fb9e6e88fc
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The journey still creates and shows a native Plan; its group example reveals only occupied time and the conversational policy remains provisional."
+  - id: JRN-FAMILY-PLAN-FROM-THE-GROUP
+    cause: UC-AGENDA-VIEW-HOUSEHOLD-AGENDA
+    relationship: steps[].use-case
+    digest: sha256:83d578f5bb9dbc99f30b52c4470d2828e18ab92215350a50bb9781fb9e6e88fc
+    cause-digest: sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82
+    reason: "The journey still creates and shows a native Plan; its group example reveals only occupied time and the conversational policy remains provisional."
+  - id: JRN-FAMILY-PLAN-FROM-THE-GROUP
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: steps[].use-case
+    digest: sha256:83d578f5bb9dbc99f30b52c4470d2828e18ab92215350a50bb9781fb9e6e88fc
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "The journey still creates and shows a native Plan; its group example reveals only occupied time and the conversational policy remains provisional."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
+  - id: FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE
+    cause: TERM-EXTERNAL-CALENDAR-ENTRY
+    relationship: uses-terms
+    digest: sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757
+    cause-digest: sha256:c4b34fa3607def5a1401307c3735dae083e36ee01a4479a73c64356bdf31efc0
+    reason: "Imported entries remain recognisable and read-only; a reduced representation must still obey the new rule for restricted details."
+  - id: SB-AGENDA-MEMBER-INCLUDES-IMPORTED
+    cause: TERM-HOUSEHOLD-TIMELINE
+    relationship: uses-terms
+    digest: sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370
+    cause-digest: sha256:36a5f8f4457d08ce2acd207c69aaba66f247b8fa7b1084d8330850d8af3b0331
+    reason: "The example still shows eligible imported entries as labelled, read-only entries alongside native plans; it does not require confidential details."
+  - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
+    cause: UC-CALENDAR-CONNECT-OUTLOOK
+    relationship: applies-to
+    digest: sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0
+    cause-digest: sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f
+    reason: "The connection remains pull-only and still rejects duplicate accounts and missing consent; the added explanation applies before importing eligible entries."
+  - id: UC-CREATE-PERSONAL-AGENT
+    cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
+    relationship: governed-by
+    digest: sha256:9cc00248d3af65af8f48bfed119b2c51a7d27684fbc1522a2f9c2624184d3c28
+    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
+    reason: "The manager access rule for a child\u2019s personal agents and private lists is unchanged; this clarification addresses calendar disclosure only."
+  - id: UC-LISTS-MAKE-LIST-PRIVATE
+    cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
+    relationship: governed-by
+    digest: sha256:ac71fb9e5bdf4e64c753b3e4e4b59cc3fd39741a71b36e75f58e944c6581c4f3
+    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
+    reason: "The manager access rule for a child\u2019s personal agents and private lists is unchanged; this clarification addresses calendar disclosure only."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: UC-AGENDA-VIEW-MEMBER-AGENDA
+    relationship: illustrates
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:e2e845046d04af27fef116c34d722307b33d3c540323a102363d2092f3cb2f51
+    reason: "Opening a Member Agenda with a stale connection still triggers catch-up; the example does not decide how privacy backfill or other views trigger synchronization."
+  - id: SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT
+    cause: UC-CALENDAR-CONNECT-OUTLOOK
+    relationship: illustrates
+    digest: sha256:f3900665713dc2f78171d2306284576fe3fdc4e676b9757e73af1b3bd2ee2949
+    cause-digest: sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f
+    reason: "The connection remains pull-only and still rejects duplicate accounts and missing consent; the added explanation applies before importing eligible entries."
+  - id: SB-CALENDAR-CONNECT-MISSING-ACCESS
+    cause: UC-CALENDAR-CONNECT-OUTLOOK
+    relationship: illustrates
+    digest: sha256:736cc5226870fe1cda9a6cc175028c4642e3be9205a3e9a6da387857b4f20a3b
+    cause-digest: sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f
+    reason: "The connection remains pull-only and still rejects duplicate accounts and missing consent; the added explanation applies before importing eligible entries."
+  - id: JRN-ASK-THE-AGENTS-IN-PRIVATE
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:5dc0c036f58c2449f2bbc8cb8788929caf8f1a8940985ea4a69f65a431fbacd3
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: JRN-PRODUCT-ONBOARD-HOUSEHOLD
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:f21d920d853e8f4ef84be73c179bc7bb861424fc0df11e49181e4c70461a1da0
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-ASK-ABOUT-THE-HOME
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:28bd4c5ef7012ce4833478d8f3b6b8d114f0565b010dae01cafd03a54ae2fb0e
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-ASK-WHAT-THE-FAMILY-KNOWS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:877fbfd4ac011bd2bfae2f66a10469698da264f938c567879ff27a7d72c5735a
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-AUTHORIZE-SHEPHERD-CHILD-AGENDA
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:ee95ec4d7f39f46d7ac741bb424984eab929dfd3ae4968791560f6de37fcad0f
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-CALENDAR-MANAGE-SUBSCRIPTIONS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:168807f8eae8f0db7c05701e52809b736b80e8e6278a6c9154bbb83cae719517
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-CHAT-USE-CONVERSATIONS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:12e1a2b26668e20638db0d364e57ee0c210b5a26c23c99bab55fcbdd7e51f2c2
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-CREATE-PERSONAL-AGENT
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:9cc00248d3af65af8f48bfed119b2c51a7d27684fbc1522a2f9c2624184d3c28
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-GIVE-STANDING-PERMISSION
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:1b3c80a501219f0a43869fa5a67762856dd9d33037d12ad6f3a49c396704590a
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-GRANT-AGENT-ACCESS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:85d2c20df5790cec702e7b3d53b79f1af4a90df7c89eaebcbf6e5d91dec005d9
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-LISTS-MAKE-LIST-PRIVATE
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:ac71fb9e5bdf4e64c753b3e4e4b59cc3fd39741a71b36e75f58e944c6581c4f3
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-TELEGRAM-ASK
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:63949cc560c5382af851c2bef8426e0c0ade0fd26936e9d0e912f72444098e30
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-WEB-MANAGE-SETTINGS
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: primary-actor
+    digest: sha256:7e168c902564d7bc6f54495ca764cc3cb6e7976fb327cba962a3176fad2ce07a
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-CALENDAR-READ-SUBSCRIPTION-FEED
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: supporting-actors
+    digest: sha256:a3d259a6f45d1d5df65401fe4a3704fb2769a6945104b1d117a2951907105b22
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: UC-TELEGRAM-GIVE-NOTICE
+    cause: ACT-HOUSEHOLD-MEMBER
+    relationship: supporting-actors
+    digest: sha256:6e10ac1c3ab8974604c405748500ff78b3303f4b32863d183679edfa48bf4c3f
+    cause-digest: sha256:c92628d0c0e080fc1ddf056f5dfe2f7c046c4767646f1dab8f5ed726f5515445
+    reason: "The actor remains the same household member for this workflow; existing separate privacy, integration and conversation permissions are unchanged."
+  - id: BR-AGENDA-ANSWER
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:7e9128888cbcd196f7d50716110d78ab7e083d38a2afa12d97f73ea88ecb8afb
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "Answers remain complete within the audience\u2019s permitted scope; existing conversation disclosure remains provisional and is not expanded by the web Agenda rule."
+  - id: SB-AGENDA-ANSWER-LOOKS-AHEAD
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:1c57a31cbf67fd27527e4f88ac9c40cfb3f2cf7232bd50e97d9c1de7ca051ba2
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "Answers remain complete within the audience\u2019s permitted scope; existing conversation disclosure remains provisional and is not expanded by the web Agenda rule."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: TERM-AGENDA
+    relationship: uses-terms
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976
+    reason: "Opening a Member Agenda with a stale connection still triggers catch-up; the example does not decide how privacy backfill or other views trigger synchronization."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: TERM-AGENDA-SCOPE
+    relationship: uses-terms
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:ceeec597aea248359259463b13030ebd9226083ab75cbc8db1103b1d119e77b7
+    reason: "Opening a Member Agenda with a stale connection still triggers catch-up; the example does not decide how privacy backfill or other views trigger synchronization."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "Opening a Member Agenda with a stale connection still triggers catch-up; the example does not decide how privacy backfill or other views trigger synchronization."
+  - id: SB-CALENDAR-REFRESH-STALE
+    cause: TERM-EXTERNAL-CALENDAR-FEED
+    relationship: uses-terms
+    digest: sha256:2cf9fb91fc8460221c43e1f02ce2454e619ae4a3416dbbab49cc6165f12b4e8a
+    cause-digest: sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792
+    reason: "A stale selected connection still refreshes; the example does not decide when privacy metadata backfill is required for otherwise fresh data."
+  - id: BC-FAMILY
+    cause: BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
+    relationship: applies-to
+    digest: sha256:1b48c9a4b2eba0dfb34314f7afbe1b5801e4f8c41e0ab5a586a9e7da57f7ee4f
+    cause-digest: sha256:594c7b85fbb916de958f3210b3da0f55cf10d539e524bc7caa220dc648135c6a
+    reason: "Family continues to own household membership and manager roles. The unresolved detail of child-calendar disclosure is not decided by this acknowledgement."
+  - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
+    cause: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
+    relationship: applies-to
+    digest: sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0
+    cause-digest: sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
+    relationship: illustrates
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-REFRESH-STALE
+    cause: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
+    relationship: illustrates
+    digest: sha256:2cf9fb91fc8460221c43e1f02ce2454e619ae4a3416dbbab49cc6165f12b4e8a
+    cause-digest: sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: LC-EXTERNAL-CALENDAR-CONNECTION
+    cause: UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
+    relationship: transitions[].realized-by
+    digest: sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec
+    cause-digest: sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: BR-CALENDAR-DEFAULT-REFRESH-HOURLY
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:c575f89178139004976122190d8a13c8136f3992a7a9190d2fd419859c41f54a
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: BR-CALENDAR-NO-CONCURRENT-SYNC
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:cb91537c8a00c86ee5a8efeb0ae78ae4d5c94f112a9f7445c4792e78295b0d78
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: BR-CALENDAR-REFRESH-FAILURES-ISOLATED
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:5b87e85948d6eb058eacf38cc24a2ee1a5b8afe75104318de9d208a7878366fe
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: CON-CALENDAR-OUTLOOK-PULL-ONLY
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:c575d9e19b4520f13a09facea0c1196b6a42ec1f4554865cdb470485d46eb4b0
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: FR-CALENDAR-SYNC-ALL-MY-CALENDARS
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:00d6307f6e04781deae485202279fadb2c0840b08267d96f71e1d8c40f3fc62b
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-FULL-RELOAD-STAYS-SYNCING
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:5c47b53b4138ee73b15324084013653997f70ab972d86903c35951afd4bb76e6
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-HORIZON-CHANGE-RELOADS
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:32a934be9368ab2a4f217b0efdb3b31f5a6c73abbdc43ef10da1da29a3cbf5d4
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-MANUAL-SYNC
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:d2bb53909bbecb5dff7cfdc073dbd4f73fda69653322c0044b6785aadd914c3e
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-REFRESH-STALE
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:2cf9fb91fc8460221c43e1f02ce2454e619ae4a3416dbbab49cc6165f12b4e8a
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-SYNC-CONCURRENT
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:f008c597906fc26b4326b2c9d9fdfe0f441b312037e758cb88068188187e362b
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
+  - id: SB-CALENDAR-SYNC-NO-FEEDS
+    cause: TERM-EXTERNAL-CALENDAR-SYNC
+    relationship: uses-terms
+    digest: sha256:48bc3d8c7c4a4c71c9c2b94a5752f6dc987819b03b1bdb85c39083dee5dd94e9
+    cause-digest: sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e
+    reason: "Privacy metadata recovery is a bounded pull within the existing connection lifecycle; the existing scheduled refresh, catch-up, concurrency, failure isolation and status behavior in this artifact remains valid."
 operations:
   add:
     - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
@@ -1140,6 +1980,8 @@ operations:
     - SB-AGENDA-REDUCED-WORK-ENTRY
     - SB-AGENDA-OUTLOOK-PRIVATE-BUSY
     - SB-AGENDA-CALENDAR-DEFAULT-OVERRIDE
+    - BR-CALENDAR-PRIVACY-METADATA-BACKFILL
+    - SB-CALENDAR-PRIVACY-BACKFILL
   modify:
     - ACT-HOUSEHOLD-MEMBER
     - TERM-AGENDA
@@ -1153,6 +1995,9 @@ operations:
     - SB-AGENDA-HOUSEHOLD-ALL-SOURCES
     - BR-TELEGRAM-CLOSED-AUDIENCE
     - BR-TELEGRAM-CONVERSATIONS
+    - FR-CALENDAR-CONNECT-OUTLOOK
+    - SB-CALENDAR-CONNECT-OUTLOOK
+    - UC-CALENDAR-CONNECT-OUTLOOK
     - UC-CALENDAR-VIEW-EXTERNAL-CALENDAR-CONNECTIONS
     - FR-WEB-CALENDAR-CONNECTIONS-SECTION
     - FR-CALENDAR-SHOW-CONNECTION-STATUS
@@ -1161,8 +2006,13 @@ operations:
     - TERM-EXTERNAL-CALENDAR-FEED
     - BR-AGENDA-ENTRY-PRIORITY-ORDER
     - BR-AGENDA-PROJECTION-READ-ONLY
+    - UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS
+    - FR-CALENDAR-BACKGROUND-REFRESH
+    - SB-CALENDAR-REFRESH-SKIP-FRESH
+    - TERM-EXTERNAL-CALENDAR-SYNC
     - UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
     - FR-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    - BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY
     - BR-CALENDAR-HORIZON-CHANGE-RELOADS
     - SB-CALENDAR-SYNC-INVALID-STATE
     - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
@@ -1211,7 +2061,7 @@ A shared family picture is a central product outcome. A rule recovered from earl
 
 Known product artifacts requiring review include BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, UC-AGENDA-VIEW-HOUSEHOLD-AGENDA, UC-AGENDA-VIEW-MEMBER-AGENDA, FR-AGENDA-HOUSEHOLD-TIMELINE, FR-AGENDA-MEMBER-AGENDA, SB-AGENDA-HOUSEHOLD-ALL-SOURCES and SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL. Their relationships and the Telegram and Chat consumers are proposed together. The existing conversational disclosure rules are retained provisionally until their audience is decided. Preserve unaffected Agenda behaviour. The identifiers that explicitly say owner-only or exclude external entries must not remain as misleading names for a shared rule; assess replacement and every incoming relationship through ProductShape, without silently reusing them for a different meaning.
 
-The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `openspec/specs/web-app/spec.md`, `openspec/specs/telegram/spec.md` where the approved channel decisions require it, the household member description in `docs/architecture/03-context-and-scope/README.md`, and the Calendar and Family claims in `docs/architecture/11-risks-and-technical-debt/README.md`. Assess the server query handlers `GetWeeklyGrid`, `GetHouseholdTimeline`, `GetMemberAgenda` and `GetExternalCalendarEntry`, the Agenda web callers and caches, and the corresponding API, handler and browser tests. Document and test actual behaviour; do not mark a current citation as proof that its meaning matches product intent. The draft validation reports ProductShape relationship-impact warnings (PRODUCT029); review each applicable impact before approval rather than treating a zero-error result as acceptance. A broad OpenSpec scan also reports existing stale citations (PRODUCT061) in archived changes; distinguish historical evidence from current specifications and do not rewrite archives merely to silence a warning.
+The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `openspec/specs/web-app/spec.md`, `openspec/specs/telegram/spec.md` where the approved channel decisions require it, the household member description in `docs/architecture/03-context-and-scope/README.md`, and the Calendar and Family claims in `docs/architecture/11-risks-and-technical-debt/README.md`. Assess the server query handlers `GetWeeklyGrid`, `GetHouseholdTimeline`, `GetMemberAgenda` and `GetExternalCalendarEntry`, the Agenda web callers and caches, and the corresponding API, handler and browser tests. Document and test actual behaviour; do not mark a current citation as proof that its meaning matches product intent. The unaffected ledger records the reviewed relationship impacts and their source digests. Revalidate it after changes; a zero-error result does not resolve the open product questions or establish implementation. A broad OpenSpec scan also reports existing stale citations (PRODUCT061) in archived changes; distinguish historical evidence from current specifications and do not rewrite archives merely to silence a warning.
 
 ## Open Questions
 

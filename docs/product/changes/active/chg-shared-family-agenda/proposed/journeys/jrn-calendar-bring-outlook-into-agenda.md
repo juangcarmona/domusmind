@@ -18,7 +18,7 @@ provenance:
 
 ## Intended Outcome
 
-A person sees their Outlook commitments next to their household plans, tasks and routines in their own Agenda, kept current automatically, without those commitments leaking into the household picture (observed: calendar spec; agenda.md).
+A person brings eligible Outlook commitments into the shared family and individual Agenda alongside household plans, tasks and routines, with the appropriate level of detail and automatic refresh.
 
 ## Entry Conditions
 
@@ -27,9 +27,9 @@ A person sees their Outlook commitments next to their household plans, tasks and
 ## Journey Narrative
 
 1. The person connects their Outlook account from settings, granting read and continued access; the connection starts with the default horizon of 90 days and hourly refresh (observed: calendar spec).
-2. They choose which Outlook calendars to include and optionally change the horizon (observed: calendar spec).
+2. They choose which Outlook calendars to include, their default family sharing detail and optionally the horizon. DomusMind explains the shared-by-default behavior and the Busy representation of Outlook-private events.
 3. The first sync imports entries from the selected calendars; the person can also press "Sync now" (observed: calendar spec, "initial data import occurs through a subsequent sync").
-4. They open their Member-scope Agenda and see Outlook entries, labelled and read-only, beside their plans and tasks (observed: calendar spec).
+4. They open the family or Member-scope Agenda and see eligible Outlook entries, labelled and read-only, beside plans and tasks, with details permitted by the sharing choice.
 5. From then on the Calendar Sync Scheduler refreshes the connection hourly, with catch-up when they sign in or open their Agenda with stale data (observed: calendar spec).
 
 ## Variants and Branches
