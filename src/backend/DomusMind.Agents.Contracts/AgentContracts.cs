@@ -45,6 +45,7 @@ public static class ToolNames
     public const string ReadHome = "read_home";
     public const string ListHomeEntities = "list_home_entities";
     public const string InspectHomeSetup = "inspect_home_setup";
+    public const string ProposeHomeClassification = "propose_home_classification";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
     public const string OfferHomeAction = "offer_home_action";
@@ -57,6 +58,10 @@ public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Hom
 public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
 public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);
 public sealed record HomeEntitiesToolResponse(IReadOnlyList<string> Homes, IReadOnlyList<HomeEntityToolItem> Entities, int? NextOffset);
+
+public sealed record HomeClassificationToolRequest(string[] Homes);
+public sealed record HomeClassificationToolHome(string Home, string Status, int Suggested, int NeedsReview);
+public sealed record HomeClassificationToolResponse(IReadOnlyList<HomeClassificationToolHome> Homes);
 
 public sealed record HomeSetupToolRequest(string Home, string Domain, string? Room = null, string? EntityId = null, string? Verb = null);
 public sealed record HomeSetupEntityToolItem(string EntityId, string? Room, string? Kind, string ReadingStatus, string? ActionStatus, string? ReviewPath);
