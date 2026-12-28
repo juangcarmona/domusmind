@@ -73,7 +73,29 @@
         "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.Designer.cs": "Describe the generated Calendar migration for issue 563.",
         "tests/backend/DomusMind.Infrastructure.Tests/Calendar/MicrosoftGraphCalendarClientTests.cs": "Test provider sensitivity mapping for issue 563.",
         "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSensitivityTests.cs": "Test privacy metadata updates preserve imported event identity for issue 563.",
-        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563."
+        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/SyncExternalCalendarConnection.cs": "Preserve existing calendar entries and sharing choices during synchronization recovery for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/SyncExternalCalendarConnectionCommandHandlerTests.cs": "Test that failed calendar recovery preserves existing entries and sharing choices for issue 563.",
+        "src/backend/DomusMind.Api/Controllers/CalendarSharingController.cs": "Verify owner-only calendar sharing endpoints for issue 563.",
+        "src/backend/DomusMind.Mcp/Tools/SelectedAgendaTimeProjection.cs": "Preserve private all-day event dates without disclosing source metadata for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarExternalEntryReader.cs": "Enforce family sharing representations in the weekly grid for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarSharing.cs": "Dispatch local calendar sharing choices for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarSharingOwnership.cs": "Enforce calendar-owner authorization for sharing choices for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/GetCalendarEntrySharing.cs": "Read event sharing choices only for their owner for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/SetCalendarFeedSharing.cs": "Save calendar defaults only for their owner for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/SetCalendarEntrySharing.cs": "Save event overrides only for their owner for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/ExternalCalendarDisclosure.cs": "Apply private and configured reduced-detail representations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Domain/Calendar/ExternalConnections/ExternalCalendarFeed.cs": "Persist calendar sharing defaults for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Configurations/ExternalCalendarFeedConfiguration.cs": "Map calendar sharing defaults for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarModule.cs": "Register calendar sharing handlers for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar.Contracts/ICalendarSharing.cs": "Expose bounded sharing operations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar.Contracts/CalendarSharingRequest.cs": "Define explicit sharing request models for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar.Contracts/ExternalCalendarFeedResponse.cs": "Expose calendar sharing defaults for owner settings for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar.Contracts/MemberAgendaItem.cs": "Protect source time-zone metadata in reduced representations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228192134_CalendarSharingChoices.cs": "Add local sharing choices without replacing calendar rows for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228192134_CalendarSharingChoices.Designer.cs": "Describe the additive sharing migration for issue 563.",
+        "src/web/app/e2e/calendar-sharing.e2e.ts": "Verify calendar defaults and event overrides in the browser for issue 563.",
+        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarSharingApiTests.cs": "Verify HTTP authorization and PostgreSQL privacy recovery for issue 563."
       }
     }
   }
