@@ -17,6 +17,7 @@ internal static class HeartbeatWork
         routes.MapAgentRoutes().MapWorkItemRoutes().MapPost("/heartbeat", async (
                 Guid id, HttpContext http, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(http.AgentPrincipal()), cancellationToken)).ToHttp(Results.Ok))
+            .NeedsNoTool("Keeps the claimed item alive.")
             .Produces<HeartbeatResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)

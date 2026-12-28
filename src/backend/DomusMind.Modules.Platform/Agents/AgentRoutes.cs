@@ -39,7 +39,12 @@ internal static class AgentRoutes
         builder.AddEndpointFilter(async (context, next) =>
             context.HttpContext.AgentPrincipal().MayUse(tool)
                 ? await next(context)
-                : Results.StatusCode(StatusCodes.Status403Forbidden));
+                : Results.StatusCode(StatusCodes.Status403Forbidden))
+            .WithMetadata(new AgentToolRequirement(tool));
+
+    /// <summary>Declares that a route runs the work item itself and so needs no tool. A guardrail refuses an agent route that declares neither.</summary>
+    public static RouteHandlerBuilder NeedsNoTool(this RouteHandlerBuilder builder, string reason) =>
+        builder.WithMetadata(new AgentToolExemption(reason));
 
     private sealed class AgentPrincipalFilter : IEndpointFilter
     {

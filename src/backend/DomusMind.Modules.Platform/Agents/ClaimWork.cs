@@ -28,6 +28,7 @@ internal static class ClaimWork
                 return result.Value is null ? Results.NoContent() : Results.Ok(result.Value);
             })
             .RequireAuthorization(AgentHostAuth.ClaimPolicy)
+            .NeedsNoTool("Takes the next work item; no item is held yet.")
             .Produces<ClaimWorkResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status401Unauthorized)

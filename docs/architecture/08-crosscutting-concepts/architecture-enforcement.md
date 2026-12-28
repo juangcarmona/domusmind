@@ -13,14 +13,14 @@ description: The Roslyn analyzers, architecture tests, suppression policy and ro
 
 | ID | Rule | Scope today |
 | --- | --- | --- |
-| DMARCH001 | Commands and queries are not visible outside the assembly and handlers are `internal sealed` or nested non-public and sealed, judged by effective accessibility so types nested in a use-case class are checked ([ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md); [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
-| DMARCH002 | A module references another module only through its `.Contracts` assembly. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
-| DMARCH003 | Domain entities and aggregates are not visible outside their module assembly (effective accessibility, nested types included). | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
+| DMARCH001 | Commands and queries are not visible outside the assembly and handlers are `internal sealed` or nested non-public and sealed, judged by effective accessibility so types nested in a use-case class are checked ([ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md); [ADR-0001](../09-architecture-decisions/ADR-0001-use-an-internal-application-mediator.md) interfaces). | Module assemblies |
+| DMARCH002 | A module references another module only through its `.Contracts` assembly. | Module assemblies |
+| DMARCH003 | Domain entities and aggregates are not visible outside their module assembly (effective accessibility, nested types included). | Module assemblies |
 | DMARCH004 | API and contract types never expose a domain type, including through members, base types, interfaces, generic arguments and constraints, and delegate signatures. | `DomusMind.Api`, `DomusMind.Mcp`, `DomusMind.Contracts` and module `.Contracts` assemblies |
-| DMARCH005 | No controllers in a module assembly. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
-| DMARCH006 | A use-case file holds exactly one handler. | Module assemblies; active on `DomusMind.Modules.Languages` and `DomusMind.Modules.Setup` |
+| DMARCH005 | No controllers in a module assembly. | Module assemblies |
+| DMARCH006 | A use-case file holds exactly one handler. | Module assemblies |
 
-A module assembly is `DomusMind.Modules.<Name>` (its `.Contracts` assembly is not a module implementation). Four module assemblies exist today: `DomusMind.Modules.Languages` (with `DomusMind.Modules.Languages.Contracts`), the first module moved out of `DomusMind.Application`, `DomusMind.Modules.Operation`, a new module with no predecessor in the application layer, and `DomusMind.Modules.Knowledge` and `DomusMind.Modules.Removals`, also new ([ADR-0023](../09-architecture-decisions/ADR-0023-own-assembly-and-schema-per-new-module.md)). Rules 001 to 003, 005 and 006 run on all of them and the build is clean, with no suppression. They do not run on the modules still in `DomusMind.Application`, and start to apply to each of them in the change that moves it. The scope is deliberate: `DomusMind.Api` controllers need public commands, and [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) makes the change per module. This is not a claim that the existing code conforms. `DomusMind.Application` holds public handlers and commands, and some files with several handlers; this is recorded as known debt in [section 11](../11-risks-and-technical-debt/README.md). DMARCH004 applies now and found no violation in the API, MCP and contract projects.
+A module assembly is `DomusMind.Modules.<Name>` (its `.Contracts` assembly is not a module implementation). Rules 001 to 003, 005 and 006 run on every module assembly and the build is clean, with no suppression. They do not run on the modules still in `DomusMind.Application`, and start to apply to each of them in the change that moves it. The scope is deliberate: `DomusMind.Api` controllers need public commands, and [ADR-0024](../09-architecture-decisions/ADR-0024-enforce-architecture-with-analyzers-and-tests.md) makes the change per module. This is not a claim that the existing code conforms. `DomusMind.Application` holds public handlers and commands, and some files with several handlers; this is recorded as known debt in [section 11](../11-risks-and-technical-debt/README.md). DMARCH004 applies now and found no violation in the API, MCP and contract projects.
 
 Each rule has a positive and a negative compiler fixture in `tests/backend/DomusMind.ArchitectureAnalyzers.Tests`. Deliberately broken projects under `tests/architecture-fixtures` are outside `DomusMind.slnx` and reference the real Application and Domain assemblies: `BrokenFixture` (DMARCH001 including a nested type, 003, 005, 006), `BrokenContractsFixture` (DMARCH004) and `BrokenReferenceFixture` (DMARCH002, a module referencing another module's implementation). The backend CI step runs `scripts/check-broken-architecture-fixture.sh`, which passes only if each build fails with its expected rule IDs. The fixture harness also fails a fixture that does not compile, so a typo cannot pass as a clean case.
 
@@ -29,13 +29,42 @@ Each rule has a positive and a negative compiler fixture in `tests/backend/Domus
 `DomusMind.ArchitectureTests` checks what a compiler rule cannot:
 
 - the domain references no framework or infrastructure package;
-- every command and query has exactly one registered handler;
+- every command and query of `DomusMind.Application` has exactly one registered handler; the guardrails below cover the modules;
 - `LoggerMessage` event IDs are unique across the solution;
 - the analyzers are attached: the root `Directory.Build.props` is the only Directory.Build file, and no project or build file removes the analyzer or opts out;
 - the checked-in list [`architecture/modules-not-yet-moved.txt`](../../../architecture/modules-not-yet-moved.txt) equals the feature folders still in `DomusMind.Application`; that it only shrinks is checked in CI by `scripts/check-module-baseline-only-shrinks.sh`, which rejects added lines against the base branch;
 - `DomusMind.Modules.Languages` and its Contracts assembly exist, are in the solution, hold no controller and respect the reference rules (`LanguagesModuleTests`); `LanguagesDbContext` maps only schema `languages` and the core `DomusMindDbContext` no longer maps `supported_languages`;
 - the module domain-folder rule (no framework namespace in a module `Domain` folder) has no subject yet, because the Languages module has no `Domain` folder; it becomes effective with the first module that has one;
 - the documentation claims below match the code (`ModuleDocumentationTests`).
+
+## Guardrails on the composed application
+
+The tests in `tests/backend/DomusMind.Api.Tests/Guardrails` start the real `Program.cs` on PostgreSQL and inspect what it composes. A module is covered because the application uses it, not because a test names it.
+
+| Rule | What it refuses |
+| --- | --- |
+| `handler-registration` | A command or query of any assembly without exactly one registered handler |
+| `module-schema` | A `DbContext` whose EF model maps a table outside its own schema |
+| `api-controller` | A new controller in any assembly; [ADR-0026](../09-architecture-decisions/ADR-0026-write-each-use-case-as-one-file-with-its-endpoint.md) puts endpoints in use-case files |
+| `one-use-case-per-handler` | A handler class that implements several handler interfaces, which DMARCH006 does not see |
+| `agent-route-tool` | An `/api/agent` route that neither requires a tool nor states why it needs none |
+| `unmoved-source` | A new file in a module that still lives in `DomusMind.Application` |
+| `undeclared-response` | An operation that declares no response. The contract itself is compared with [`architecture/api-contract.txt`](../../../architecture/api-contract.txt) |
+| `anonymous-refusal`, `household-boundary`, `access-refusal`, `access-admission` | An endpoint that answers a caller it should refuse, or refuses one it should admit |
+
+**Access.** [`architecture/endpoint-access.txt`](../../../architecture/endpoint-access.txt) declares who may call each endpoint and the source of that decision. An endpoint that is not declared fails. The policy on the route must fit the audience, and an audience narrower than the household needs a caller who is refused with a real request. `unreviewed` marks the endpoints nobody has decided yet.
+
+**Product.** `scripts/product-guardrails.mjs` requires a test citation for every business rule and refuses new drift markers. Its list is [`architecture/known-product-gaps.txt`](../../../architecture/known-product-gaps.txt).
+
+**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails, an entry that no longer applies fails, and `scripts/check-guardrail-lists-only-shrink.sh` refuses new entries in a pull request. `GuardrailsCanFailTests` gives each guardrail a deliberate violation.
+
+What they cannot see:
+
+- A route that names a resource and no household is not called by another household, except for the Calendar cases.
+- A rule that is wrong or missing in the product model.
+- Whether a test that cites a rule is a good test.
+- A command that commits more than once; that waits for the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md).
+- New code inside an existing file of a module that has not moved.
 
 ## Suppression policy
 
@@ -57,4 +86,3 @@ Each module issue enables the module-scoped rules by moving the module into its 
 - The Languages move migration is tested against a throwaway database on a Testcontainers PostgreSQL server (pgvector image), or on the server named by `DOMUSMIND_TEST_POSTGRES` when that variable is set; see [section 11](../11-risks-and-technical-debt/README.md).
 - `LanguagesModuleTests` also fails when module sources use core persistence, features, domain or shared contracts; the project reference to `DomusMind.Application` itself is a recorded gap (section 11).
 - Rule numbering and the scoping by assembly-name pattern are set here; the ADR lists the rules without IDs.
-- The test for the logging marker (marker text in no log or trace) is skipped as a recorded gap until the [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) decorator chain exists; the removal-ledger reconciliation test waits for the [ADR-0027](../09-architecture-decisions/ADR-0027-keep-removals-in-a-core-wide-ledger.md) ledger content. Both are listed in [section 11](../11-risks-and-technical-debt/README.md).

@@ -14,11 +14,12 @@ Before a change is integrated, run the applicable checks below and inspect the P
 | Product and behavior | `npx --no-install prodshape validate`, `npx --no-install prodshape integration update --check`, `npx --no-install openspec validate --all` and `npx --no-install prodshape citations verify --provider openspec` |
 | Architecture | `npx arcshape validate --links --citations`, the Markdown lint invocation in `docs-ci.yml`, and `npx prodshape citations verify docs/architecture` |
 | Architecture enforcement | `dotnet test tests/backend/DomusMind.ArchitectureAnalyzers.Tests`, `dotnet test tests/backend/DomusMind.ArchitectureTests`, `scripts/check-broken-architecture-fixture.sh` and, in pull requests, `scripts/check-module-baseline-only-shrinks.sh` |
+| Guardrails | `npm run verify:guardrails` runs every architecture and product guardrail that CI runs; it needs a container runtime or `DOMUSMIND_TEST_POSTGRES` |
 | Browser journeys | The existing browser checks documented in [`engineering-e2e.md`](engineering-e2e.md) |
 
 Install the pinned engineering tools first with `npm ci --ignore-scripts` at the repository root. `npx --no-install` uses that installation and puts the pinned OpenSpec CLI on `PATH` for authoritative citation population discovery.
 
-The backend CI build runs the DMARCH analyzers on every project (attached by `Directory.Build.props`), the architecture tests with the rest of `dotnet test`, and a step that builds the deliberately broken fixtures and passes only if each fails with the expected rule IDs, and in pull requests rejects added lines in the unmoved-module baseline. The path filter includes `.editorconfig` and `.globalconfig`. See [architecture enforcement](architecture/08-crosscutting-concepts/architecture-enforcement.md).
+The backend CI build runs the DMARCH analyzers on every project (attached by `Directory.Build.props`), every test project under `tests/backend` as a matrix read from the folders (the architecture tests among them), and a step that builds the deliberately broken fixtures and passes only if each fails with the expected rule IDs, and in pull requests rejects added lines in the unmoved-module baseline and in the lists of known violations. The path filter includes `.editorconfig` and `.globalconfig`. See [architecture enforcement](architecture/08-crosscutting-concepts/architecture-enforcement.md).
 
 CodeQL, dependency and secret scanning remain repository security controls. A skipped or missing expected security check does not prove the change has passed that check.
 

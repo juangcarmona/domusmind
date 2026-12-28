@@ -49,7 +49,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|docs/architecture/|docs/design/|architecture/known-product-gaps\.txt$|scripts/product-guardrails(\.test)?\.mjs$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -94,6 +94,11 @@ jobs:
           npx --no-install prodshape citations verify openspec
           npx --no-install prodshape citations verify docs/architecture
           npx --no-install prodshape citations verify docs/design
+
+      - name: Every business rule has a test or a listed gap, and drift does not grow
+        run: |
+          node --test scripts/product-guardrails.test.mjs
+          node scripts/product-guardrails.mjs
 
       - name: Report product citations in source code
         continue-on-error: true

@@ -22,6 +22,10 @@ public static class OpenApiAuthExtensions
                 Description = "Auth endpoints: POST /api/auth/login → copy AccessToken → Authorize. Public registration is disabled; use first-run setup or have a household manager provision member access.",
             });
 
+            // Use-case files nest their request types (ADR-0026), so "Body" alone would name several schemas and break the document.
+            var nameOf = options.SchemaGeneratorOptions.SchemaIdSelector;
+            options.CustomSchemaIds(type => type is { IsNested: true, IsGenericType: false } ? type.DeclaringType!.Name + type.Name : nameOf(type));
+
             var bearerScheme = new OpenApiSecurityScheme
             {
                 Name = "Authorization",

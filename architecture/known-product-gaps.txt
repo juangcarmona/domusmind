@@ -1,0 +1,202 @@
+# Product rules without a test, and recorded drift, that exist today (#574). Format: kind | subject | #issue | reason
+#
+# scripts/product-guardrails.mjs compares what it finds with this list. A gap that is not here fails, and so does an entry that
+# no longer applies. scripts/check-guardrail-lists-only-shrink.sh refuses new entries in a pull request, except for a rule that
+# the base branch does not have yet.
+
+uncited-rule | BR-AGENDA-ANSWER | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-DEFAULT-ENTRY-STATE | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-ENTRY-PRIORITY-ORDER | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-MEMBER-SCOPE-PLANS | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-PROJECTION-READ-ONLY | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-SCOPE-SWITCH-KEEPS-CONTEXT | #574 | no test cites the rule
+uncited-rule | BR-AGENDA-WEEK-STARTS-ON-HOUSEHOLD-FIRST-DAY | #574 | no test cites the rule
+uncited-rule | BR-AGENT-INITIATIVE | #574 | no test cites the rule
+uncited-rule | BR-AREAS-ANY-MEMBER-MANAGES | #574 | no test cites the rule
+uncited-rule | BR-AREAS-EXPLICIT-OWNERSHIP-CHANGE | #574 | no test cites the rule
+uncited-rule | BR-AREAS-NAME-REQUIRED | #574 | no test cites the rule
+uncited-rule | BR-AREAS-NO-INACTIVE-ASSIGNEE | #574 | no test cites the rule
+uncited-rule | BR-AREAS-ONE-HOUSEHOLD | #574 | no test cites the rule
+uncited-rule | BR-AREAS-OWNER-NOT-SUPPORT | #574 | no test cites the rule
+uncited-rule | BR-AREAS-OWNERSHIP-EXCLUSIVE | #574 | no test cites the rule
+uncited-rule | BR-AREAS-OWNERSHIP-OPTIONAL | #574 | no test cites the rule
+uncited-rule | BR-AREAS-SAME-HOUSEHOLD-PEOPLE | #574 | no test cites the rule
+uncited-rule | BR-AREAS-SINGLE-OWNER | #574 | no test cites the rule
+uncited-rule | BR-AREAS-UNIQUE-SUPPORT | #574 | no test cites the rule
+uncited-rule | BR-ASSET-ARCHIVE-AND-RESTORE | #574 | no test cites the rule
+uncited-rule | BR-ASSET-HIERARCHY-MEANING | #574 | no test cites the rule
+uncited-rule | BR-ASSET-OBLIGATION-EXECUTION-BOUNDARY | #574 | no test cites the rule
+uncited-rule | BR-ASSET-OCCURRENCE-HISTORY | #574 | no test cites the rule
+uncited-rule | BR-ASSET-RECURRENCE-DUE-STATE | #574 | no test cites the rule
+uncited-rule | BR-ASSISTANT-PROVIDER-FALLBACK | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-DEFAULT-REFRESH-HOURLY | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-DISCONNECT-IS-LOCAL | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-HORIZON-CHANGE-RELOADS | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-NO-CONCURRENT-SYNC | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-OUTLOOK-REQUIRED-ACCESS | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-PARTICIPANT-UNIQUE | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-PLAN-BELONGS-TO-ONE-HOUSEHOLD | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-PLAN-END-AFTER-START | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-PLAN-REQUIRES-TITLE-AND-START | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-REFRESH-FAILURES-ISOLATED | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-REMINDER-BEFORE-START | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-REMINDER-OFFSET-UNIQUE | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-SUBSCRIPTION-ACCESS | #574 | no test cites the rule
+uncited-rule | BR-CALENDAR-SUPPORTED-SYNC-HORIZONS | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-ANSWER-EVIDENCE | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-DATES-PROPOSED | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-DESCRIBED | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-FILE-CHANGES-CONFIRMED | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-FOLLOWS-ITS-FILE | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-SAVE-FROM-GROUP | #574 | no test cites the rule
+uncited-rule | BR-DOCUMENT-WHO-MAY-ASK | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-BIRTH-DATE-IN-PAST | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-CREATOR-IS-FIRST-MANAGER | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-DIRECTORY-ORDER | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-HOUSEHOLD-NAME-REQUIRED | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-MANAGER-KEEPS-OWN-ACCESS | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-MANAGER-MUST-BE-ADULT | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-MANAGERS-ADMINISTER | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-PERSON-NEEDS-NAME-AND-ROLE | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD | #574 | no test cites the rule
+uncited-rule | BR-FAMILY-PET-RESTRICTIONS | #574 | no test cites the rule
+uncited-rule | BR-HOUSEHOLD-CONNECTIONS | #574 | no test cites the rule
+uncited-rule | BR-INTERPRETATION-HAS-NO-AUTHORITY | #574 | no test cites the rule
+uncited-rule | BR-KNOWLEDGE-CLASSIFICATION | #574 | no test cites the rule
+uncited-rule | BR-LISTS-AGENDA-PROJECTION | #574 | no test cites the rule
+uncited-rule | BR-LISTS-ARCHIVE-STATE | #574 | no test cites the rule
+uncited-rule | BR-LISTS-ARCHIVED-READ-ONLY | #574 | no test cites the rule
+uncited-rule | BR-LISTS-CONTEXT-LINKS-INFORMATIONAL | #574 | no test cites the rule
+uncited-rule | BR-LISTS-DELETE-PERMANENT | #574 | no test cites the rule
+uncited-rule | BR-LISTS-HOUSEHOLD-SCOPED | #574 | no test cites the rule
+uncited-rule | BR-LISTS-IMPORTANCE-BINARY | #574 | no test cites the rule
+uncited-rule | BR-LISTS-ITEM-IS-NOT-A-TASK | #574 | no test cites the rule
+uncited-rule | BR-LISTS-ITEM-NAME-REQUIRED | #574 | no test cites the rule
+uncited-rule | BR-LISTS-LIST-NAME-REQUIRED | #574 | no test cites the rule
+uncited-rule | BR-LISTS-NEW-ITEM-UNCHECKED-APPENDED | #574 | no test cites the rule
+uncited-rule | BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT | #574 | no test cites the rule
+uncited-rule | BR-LISTS-PRIVATE-LIST | #574 | no test cites the rule
+uncited-rule | BR-LISTS-REORDER-FULL-SET | #574 | no test cites the rule
+uncited-rule | BR-LISTS-TEMPORAL-FIELDS-INDEPENDENT | #574 | no test cites the rule
+uncited-rule | BR-LISTS-TOGGLE-PRESERVES-ITEM | #574 | no test cites the rule
+uncited-rule | BR-MACHINE-CHANGES | #574 | no test cites the rule
+uncited-rule | BR-MEALS-AGENDA-PROJECTION | #574 | no test cites the rule
+uncited-rule | BR-MEALS-COPY-EXCLUDES-SHOPPING-LIST | #574 | no test cites the rule
+uncited-rule | BR-MEALS-FULL-SLOT-GRID | #574 | no test cites the rule
+uncited-rule | BR-MEALS-HOUSEHOLD-SCOPED-MEALS | #574 | no test cites the rule
+uncited-rule | BR-MEALS-LOCKED-SLOT | #574 | no test cites the rule
+uncited-rule | BR-MEALS-MEAL-TYPE-ORDER | #574 | no test cites the rule
+uncited-rule | BR-MEALS-NO-AUTOMATIC-TASKS | #574 | no test cites the rule
+uncited-rule | BR-MEALS-ONE-PLAN-PER-WEEK | #574 | no test cites the rule
+uncited-rule | BR-MEALS-PLAN-LIFECYCLE | #574 | no test cites the rule
+uncited-rule | BR-MEALS-SHOPPING-LIST-CONSOLIDATION | #574 | no test cites the rule
+uncited-rule | BR-MEALS-SHOPPING-LIST-NEW-EACH-TIME | #574 | no test cites the rule
+uncited-rule | BR-MEALS-SHOPPING-LIST-REQUIRES-RECIPE | #574 | no test cites the rule
+uncited-rule | BR-MEALS-SLOT-SOURCE-CONSISTENCY | #574 | no test cites the rule
+uncited-rule | BR-MEALS-TEMPLATE-NAME-UNIQUE | #574 | no test cites the rule
+uncited-rule | BR-MEALS-TEMPLATE-SNAPSHOT | #574 | no test cites the rule
+uncited-rule | BR-MEALS-WEEK-DEFINITION | #574 | no test cites the rule
+uncited-rule | BR-MEMORY-IS-NOT-AUTHORITY | #574 | no test cites the rule
+uncited-rule | BR-NO-CIRCULAR-AUTOMATION | #574 | no test cites the rule
+uncited-rule | BR-OIDC-IDENTITY-BOUND-TO-ACCESS | #574 | no test cites the rule
+uncited-rule | BR-PRODUCT-HOUSEHOLD-LANGUAGE | #574 | no test cites the rule
+uncited-rule | BR-QUIET-HOURS | #574 | no test cites the rule
+uncited-rule | BR-RECENT-MESSAGES | #574 | no test cites the rule
+uncited-rule | BR-RECIPES-ALLOWED-MEAL-TYPES | #574 | no test cites the rule
+uncited-rule | BR-RECIPES-DELETE-GUARD | #574 | no test cites the rule
+uncited-rule | BR-RECIPES-INGREDIENT-NAME-UNIQUE | #574 | no test cites the rule
+uncited-rule | BR-RECIPES-NAME-UNIQUE | #574 | no test cites the rule
+uncited-rule | BR-RECIPES-TOTAL-TIME | #574 | no test cites the rule
+uncited-rule | BR-REMEMBERED-FACTS | #574 | no test cites the rule
+uncited-rule | BR-REMINDER-DELIVERY | #574 | no test cites the rule
+uncited-rule | BR-STANDING-PERMISSION | #574 | no test cites the rule
+uncited-rule | BR-TASKS-ARCHIVED-AREA-CLEARED | #574 | no test cites the rule
+uncited-rule | BR-TASKS-AREA-CATEGORISES-ONLY | #574 | no test cites the rule
+uncited-rule | BR-TASKS-ASSIGNEE-IN-HOUSEHOLD | #574 | no test cites the rule
+uncited-rule | BR-TASKS-CLOSED-TASK-FINAL | #574 | no test cites the rule
+uncited-rule | BR-TASKS-DISTINCT-EXECUTION-MODELS | #574 | no test cites the rule
+uncited-rule | BR-TASKS-EXPLICIT-ASSIGNMENT | #574 | no test cites the rule
+uncited-rule | BR-TASKS-PAUSE-RESUME | #574 | no test cites the rule
+uncited-rule | BR-TASKS-PAUSE-UNTIL-RESUMES | #574 | no test cites the rule
+uncited-rule | BR-TASKS-PEOPLE-SCOPE-NEEDS-TARGETS | #574 | no test cites the rule
+uncited-rule | BR-TASKS-ROUTINES-PROJECTED | #574 | no test cites the rule
+uncited-rule | BR-TASKS-TASKS-CREATED-EXPLICITLY | #574 | no test cites the rule
+uncited-rule | BR-TASKS-TITLE-REQUIRED | #574 | no test cites the rule
+uncited-rule | BR-TASKS-VALID-ROUTINE-RECURRENCE | #574 | no test cites the rule
+uncited-rule | BR-TELEGRAM-CLOSED-AUDIENCE | #574 | no test cites the rule
+uncited-rule | BR-TELEGRAM-DELIVERY | #574 | no test cites the rule
+uncited-rule | BR-TELEGRAM-JOB-POLICY | #574 | no test cites the rule
+uncited-rule | BR-WEB-LOOKUP | #574 | no test cites the rule
+uncited-rule | BR-WEB-SETTINGS-STAYS-CONFIGURATION | #574 | no test cites the rule
+
+drift | docs/architecture/02-constraints/README.md CON-PRODUCT-NO-MAGIC-AUTOMATION | #574 | the document has a drift marker
+drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
+drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md FR-TELEGRAM-REPLY | #574 | the document has a drift marker
+drift | openspec/changes/archive/2026-12-14-issue-392-product-change/proposal.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE CON-PRODUCT-NO-MAGIC-AUTOMATION CON-PRODUCT-NON-GOALS CON-PRODUCT-PHASED-ROADMAP | #574 | the document has a drift marker
+drift | openspec/changes/archive/2026-12-26-withdrawn-nextcloud-storage/proposal.md BR-DOCUMENT-WHO-MAY-ASK FR-DOCUMENTS-SCREEN | #574 | the document has a drift marker
+drift | openspec/changes/document-synopsis/proposal.md CON-PRODUCT-CURRENT-SCOPE | #574 | the document has a drift marker
+drift | openspec/changes/issue-394-proposal/design.md BR-TELEGRAM-CLOSED-AUDIENCE BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-394-proposal/proposal.md FR-TELEGRAM-PUBLICATION FR-TELEGRAM-REPLY | #574 | the document has a drift marker
+drift | openspec/changes/issue-395-proposal/design.md BR-TELEGRAM-CLOSED-AUDIENCE | #574 | the document has a drift marker
+drift | openspec/changes/issue-395-proposal/proposal.md BR-TELEGRAM-CLOSED-AUDIENCE | #574 | the document has a drift marker
+drift | openspec/changes/issue-396-telegram-ingress/design.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-396-telegram-ingress/proposal.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-397-telegram-answers/design.md BR-LISTS-PRIVATE-LIST BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-397-telegram-answers/proposal.md BR-LISTS-PRIVATE-LIST BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-398-telegram-publications/design.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/changes/issue-398-telegram-publications/proposal.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
+drift | openspec/specs/areas/spec.md BC-RESPONSIBILITIES | #574 | the document has a drift marker
+drift | openspec/specs/areas/spec.md BC-RESPONSIBILITIES BR-AREAS-OWNERSHIP-EXCLUSIVE TERM-AREA | #574 | the document has a drift marker
+drift | openspec/specs/areas/spec.md BR-AREAS-EXPLICIT-OWNERSHIP-CHANGE FR-AREAS-ASSIGN-OWNER FR-AREAS-TRANSFER-OWNERSHIP TERM-RESPONSIBILITY-TRANSFER | #574 | the document has a drift marker
+drift | openspec/specs/areas/spec.md BR-AREAS-OWNER-NOT-SUPPORT FR-AREAS-ADD-SUPPORT SB-AREAS-REJECT-OWNER-AS-SUPPORT | #574 | the document has a drift marker
+drift | openspec/specs/areas/spec.md FR-AREAS-AREA-COLOR TERM-AREA UC-AREAS-CHANGE-AREA-COLOR | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM BR-REMINDER-DELIVERY FR-TELEGRAM-REMINDERS TERM-REMINDER | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-CANCEL-PLAN | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-EDIT-PLAN-DETAILS | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-RESCHEDULE-PLAN | #574 | the document has a drift marker
+drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-SCHEDULE-PLAN | #574 | the document has a drift marker
+drift | openspec/specs/chats/spec.md BC-CHATS TERM-ASSISTANT-RESPONSE TERM-CHAT-MESSAGE TERM-CHAT-THREAD | #574 | the document has a drift marker
+drift | openspec/specs/chats/spec.md BR-CHAT-ASSISTANT-READ-ONLY BR-FAMILY-ACTION-CONFIRMATION FR-CHAT-ASK-ASSISTANT TERM-INBOX-PROPOSAL UC-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
+drift | openspec/specs/chats/spec.md BR-CHAT-MEMBER-ACCESS FR-CHAT-MANAGE-THREADS QR-CHAT-PRIVATE-CONTENT UC-CHAT-USE-CONVERSATIONS | #574 | the document has a drift marker
+drift | openspec/specs/inbox/spec.md BC-INBOX BR-INBOX-REVIEW-AND-EXECUTION CON-PRODUCT-CURRENT-SCOPE FR-INBOX-CAPTURE FR-INBOX-INTERPRET FR-INBOX-REVIEW LC-INBOX-PROPOSAL TERM-INBOX-ITEM TERM-INBOX-PROPOSAL | #574 | the document has a drift marker
+drift | openspec/specs/lists/spec.md BC-INBOX BC-LISTS BR-FAMILY-ACTION-CONFIRMATION | #574 | the document has a drift marker
+drift | openspec/specs/lists/spec.md BC-LISTS BR-FAMILY-ACTION-CONFIRMATION BR-INBOX-REVIEW-AND-EXECUTION FR-INBOX-INTERPRET | #574 | the document has a drift marker
+drift | openspec/specs/lists/spec.md BR-LISTS-ARCHIVED-READ-ONLY FR-LISTS-ARCHIVE-LIST TERM-ARCHIVED-LIST | #574 | the document has a drift marker
+drift | openspec/specs/lists/spec.md BR-LISTS-HOUSEHOLD-SCOPED BR-LISTS-PRIVATE-LIST FR-LISTS-PRIVATE-LIST | #574 | the document has a drift marker
+drift | openspec/specs/meal-planning/spec.md BR-MEALS-ONE-PLAN-PER-WEEK FR-MEALS-CREATE-PLAN | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BC-TASKS FR-TASKS-CREATE-ROUTINE TERM-ROUTINE | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BR-TASKS-ARCHIVED-AREA-CLEARED BR-TASKS-AREA-CATEGORISES-ONLY | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL FR-TASKS-CANCEL-TASK SB-TASKS-CANCEL-TASK TERM-TASK-STATUS | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL FR-TASKS-COMPLETE-TASK SB-TASKS-COMPLETE-TASK TERM-TASK-STATUS | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL TERM-TASK-STATUS | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md BR-TASKS-PAUSE-UNTIL-RESUMES FR-TASKS-PAUSE-ROUTINE-UNTIL SB-TASKS-PAUSE-UNTIL-AUTO-RESUME | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-CREATE-ROUTINE TERM-ROUTINE UC-TASKS-CREATE-ROUTINE | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-DELETE-ROUTINE UC-TASKS-DELETE-ROUTINE | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-RENAME-TASK UC-TASKS-RENAME-TASK | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-ROUTINE-END-TIME-AREA TERM-ROUTINE-RECURRENCE UC-TASKS-CREATE-ROUTINE | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-ROUTINE-END-TIME-AREA UC-TASKS-UPDATE-ROUTINE | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-TASK-DETAILS TERM-TASK UC-TASKS-CREATE-TASK | #574 | the document has a drift marker
+drift | openspec/specs/tasks/spec.md FR-TASKS-UNASSIGN-TASK UC-TASKS-UNASSIGN-TASK | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE FR-TELEGRAM-CONVERSATIONS FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-NOTICES FR-TELEGRAM-REMINDERS | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-AGENDA-ANSWER BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY FR-TELEGRAM-REPLY | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES FR-TELEGRAM-REPLY | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES QR-TELEGRAM-PRIVACY SB-TELEGRAM-ORDINARY-MESSAGE | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-FAMILY-ACTION-CONFIRMATION FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-REPLY SB-TELEGRAM-ACTION-TO-INBOX | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-QUIET-HOURS BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-RECENT-MESSAGES FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY TERM-TELEGRAM-EXPLICIT-MENTION | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-RESUME-AFTER-OUTAGE | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
+drift | openspec/specs/telegram/spec.md FR-TELEGRAM-REPLY TERM-TELEGRAM-ATTRIBUTION | #574 | the document has a drift marker
+drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
+drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-MANAGE-THREADS | #574 | the document has a drift marker
+drift | openspec/specs/web-app/spec.md BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker
