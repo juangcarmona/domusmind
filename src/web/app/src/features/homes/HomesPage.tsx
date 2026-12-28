@@ -5,6 +5,7 @@ import { assetsApi, type AssetLocation } from "../../api/assetsApi";
 import { useAppSelector } from "../../store/hooks";
 import { HomeCameras } from "../chats/homes/HomeCameras";
 import { homesApi, type HomeDirectory, type HomeDirectoryEntry } from "../settings/homes/homesApi";
+import { HomeDevices } from "./HomeDevices";
 import { ManageHome } from "./ManageHome";
 import "./homes-page.css";
 
@@ -47,7 +48,7 @@ function HomesDirectory({ familyId, homeId, manage }: { familyId: string; homeId
       : !home ? <p>{t("homes.directory.notFound")}</p>
       : manage ? directory.canManage ? <ManageHome key={home.id} familyId={familyId} homeId={home.id} onChanged={refresh} />
         : <p>{t("homes.managerRequired")}</p>
-      : <HomeOverview key={home.id} home={home} familyId={familyId} canManage={directory.canManage} />}
+      : <HomeOverview key={home.id} home={home} familyId={familyId} canManage={directory.canManage} onChanged={refresh} />}
   </div>;
 }
 
@@ -84,7 +85,9 @@ function HomeList({ homes, familyId }: { homes: HomeDirectoryEntry[]; familyId: 
   </ul> : <p>{t("homes.empty")}</p>;
 }
 
-function HomeOverview({ home, familyId, canManage }: { home: HomeDirectoryEntry; familyId: string; canManage: boolean }) {
+function HomeOverview({ home, familyId, canManage, onChanged }: {
+  home: HomeDirectoryEntry; familyId: string; canManage: boolean; onChanged: () => void;
+}) {
   const { t } = useTranslation("settings");
   return <>
     <div className="homes-overview-toolbar">
@@ -92,15 +95,9 @@ function HomeOverview({ home, familyId, canManage }: { home: HomeDirectoryEntry;
       <Link to={`/assets?home=${home.id}`}>{t("homes.directory.inventory")}</Link>
       {canManage && <Link className="c-button c-button--ghost" to={`/homes/${home.id}/manage`}>{t("homes.directory.manage")}</Link>}
     </div>
-    {home.status === "disconnected" || home.status === "setup" ? <p>{t("homes.directory.pending")}</p>
-      : home.status === "closed" ? null : <section aria-labelledby="home-rooms-title">
-        <h2 id="home-rooms-title">{t("homes.directory.rooms")}</h2>
-        {home.rooms.length ? <ul className="homes-directory">
-          {home.rooms.map(room => <li className="homes-room" key={room.name}>
-            <strong>{room.name}</strong><span>{t("homes.directory.devices", { count: room.deviceCount })}</span>
-          </li>)}
-        </ul> : <p>{t("homes.noLocatedDevices")}</p>}
-      </section>}
+    {(home.status === "disconnected" || home.status === "setup") && <p>{t("homes.directory.pending")}</p>}
+    {(canManage || home.status === "connected") &&
+      <HomeDevices home={home} familyId={familyId} canManage={canManage} onChanged={onChanged} />}
     {home.hasCameras && <HomeCameras familyId={familyId} connectionIds={home.connectionIds} />}
   </>;
 }
