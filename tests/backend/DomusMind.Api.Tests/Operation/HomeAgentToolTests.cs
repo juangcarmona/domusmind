@@ -7,6 +7,7 @@ using DomusMind.Modules.Operation;
 using DomusMind.Modules.Operation.Contracts;
 using DomusMind.Modules.Operation.Persistence;
 using DomusMind.Modules.Platform.Contracts;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DomusMind.Api.Tests.Operation;
@@ -117,6 +118,42 @@ public sealed class HomeAgentToolTests
         using var all = await client.PostAsJsonAsync(ListAgentHomeEntities.Path, new { });
         all.EnsureSuccessStatusCode();
         (await all.Content.ReadFromJsonAsync<HomeEntitiesToolResponse>())!.Homes.Should().Equal("Almorox", "Main house");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Setup_inspection_is_scoped_to_the_manager_and_does_not_classify(bool manager)
+    {
+        const string thermostat = "climate.living_room_thermostat";
+        await using var host = await HostAsync(manager ? FakeMembers.ManagerUser : FakeMembers.AdultUser, [ToolNames.InspectHomeSetup]);
+        await using var scope = host.App.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+        var main = await db.HomeAssistantConnections.Include(home => home.Entities).Include(home => home.Operations).SingleAsync();
+        main.ObserveEntity(thermostat);
+        main.RevokeOperation("call-service");
+        var other = HomeSeed.Ready(family: FakeMembers.OtherFamilyId);
+        other.ObserveEntity("climate.other_family");
+        db.HomeAssistantConnections.Add(other);
+        await db.SaveChangesAsync();
+
+        using var client = host.WorkClient();
+        using var response = await client.PostAsJsonAsync(InspectAgentHomeSetup.Path,
+            new { home = "Main house", room = "Salón", domain = "climate", verb = "turn_off" });
+        response.StatusCode.Should().Be(manager ? HttpStatusCode.OK : HttpStatusCode.Forbidden);
+        if (!manager) return;
+
+        var report = (await response.Content.ReadFromJsonAsync<HomeSetupToolResponse>())!;
+        var result = report.Entities.Should().ContainSingle().Subject;
+        result.EntityId.Should().Be(thermostat);
+        result.Room.Should().BeNull();
+        result.ReadingStatus.Should().Be("Unclassified");
+        result.ActionStatus.Should().Be("Action service requires review or verification");
+        result.ReviewPath.Should().Be($"/homes/{main.HomeId:D}/manage?connection={main.Id:D}&entity={thermostat}&room=Sal%C3%B3n&kind=thermostat");
+        using var dbCheck = host.App.Services.CreateScope();
+        var check = dbCheck.ServiceProvider.GetRequiredService<OperationDbContext>();
+        var saved = await check.HomeAssistantConnections.Include(home => home.Entities).SingleAsync(home => home.Id == main.Id);
+        saved.Entities.Single(entity => entity.EntityId == thermostat).Classified.Should().BeFalse();
     }
 
     [Fact]

@@ -169,6 +169,8 @@ export default {
     "room": "Estancia",
     "kind": "Tipo",
     "securityDevice": "Dispositivo de seguridad",
+    "setupReview": "Propuesta de clasificación",
+    "setupUnavailable": "El dispositivo ya no está disponible para esta propuesta.",
     "saveClassification": "Guardar clasificación",
     "allow": "Quitar restricción",
     "restrict": "Restringir",

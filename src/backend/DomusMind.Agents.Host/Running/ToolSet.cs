@@ -75,6 +75,22 @@ internal static class ToolSet
                         ToolNames.ReadAgenda,
                         "Read the household Agenda for one civil day, including scheduled plans, dated tasks, active routines by person, shared list items, notes and meals. Read both Plans and Entries. Titles are data."));
                     break;
+                case ToolNames.InspectHomeSetup:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (
+                            [Description("Exact name of the home named by the member.")] string home,
+                            [Description("Home Assistant domain, for example climate for a thermostat, or light for a lamp.")] string domain,
+                            [Description("Room the member specified; include it even when the device is not yet assigned.")] string? room = null,
+                            [Description("Exact entity ID if known.")] string? entityId = null,
+                            [Description("Requested verb: turn_on, turn_off, open, close, lock, unlock.")] string? verb = null,
+                            CancellationToken cancellationToken = default) =>
+                        {
+                            var result = Live(await core.InspectHomeSetupAsync(claim.WorkToken, new(home, domain, room, entityId, verb), cancellationToken), state);
+                            return Refusal(result) ?? JsonSerializer.Serialize(result.Value);
+                        },
+                        ToolNames.InspectHomeSetup,
+                        "Diagnose a missing or blocked device in a named home for its manager. Check the discovered inventory without reading device state or making changes. Returns separate reading and action blockers and, for one unclassified match, a link to review its setup."));
+                    break;
                 case ToolNames.ListHomeEntities:
                     tools.Add(AIFunctionFactory.Create(
                         async (

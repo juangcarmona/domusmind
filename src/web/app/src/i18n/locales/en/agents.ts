@@ -156,6 +156,7 @@ export default {
       "Wide": "Wide reach"
     }
   },
+  reviewHomeSetup: "Review device setup",
   chatWith: "Chat with {{agent}}",
   messageAgent: "Message {{agent}}",
   selectAgentLabel: "Agent",
@@ -221,6 +222,7 @@ export default {
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
     "read_specialist_result": "Read the specialist’s answer",
+    "inspect_home_setup": "Diagnose what a device needs to be set up",
     "list_home_entities": "List authorized devices and sensors by home",
     "read_home": "Read available home information",
     "offer_home_action": "Propose a device action for your confirmation"

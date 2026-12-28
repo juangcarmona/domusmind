@@ -98,6 +98,10 @@ internal sealed class CoreClient(IHttpClientFactory factory, IOptions<CoreConnec
         ToolAsync<AgendaReadToolResponse>(
             HttpMethod.Get, $"api/agent/agenda/read?day={Uri.EscapeDataString(day)}", workToken, null, cancellationToken);
 
+    public Task<ToolCall<HomeSetupToolResponse>> InspectHomeSetupAsync(string workToken, HomeSetupToolRequest input, CancellationToken cancellationToken) =>
+        ToolAsync<HomeSetupToolResponse>(
+            HttpMethod.Post, "api/agent/home/setup", workToken, JsonContent.Create(input), cancellationToken);
+
     public Task<ToolCall<HomeEntitiesToolResponse>> ListHomeEntitiesAsync(string workToken, HomeEntitiesToolRequest input, CancellationToken cancellationToken) =>
         ToolAsync<HomeEntitiesToolResponse>(
             HttpMethod.Post, "api/agent/home/entities", workToken, JsonContent.Create(input), cancellationToken);
