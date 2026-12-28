@@ -1,0 +1,119 @@
+.home-classification-review {
+  min-width: 0;
+  color: var(--lh-text);
+  background: var(--lh-surface);
+  border: 1px solid var(--lh-border);
+}
+
+.home-classification-review__header,
+.home-classification-review__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+}
+
+.home-classification-review__header {
+  background: var(--lh-surface-muted);
+  border-block-end: 1px solid var(--lh-border);
+}
+
+.home-classification-review h3,
+.home-classification-review h4,
+.home-classification-review h5,
+.home-classification-review p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.home-classification-review h3 { font-size: 1rem; }
+.home-classification-review h4 { font-size: .9375rem; }
+.home-classification-review h5 { font-size: .875rem; }
+
+.home-classification-review__header span,
+.home-classification-review__secondary,
+.home-classification-review time {
+  color: var(--lh-text-muted);
+  font-size: .8125rem;
+}
+
+.home-classification-review__homes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1px;
+  background: var(--lh-border);
+}
+
+.home-classification-review__home {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--lh-surface);
+  font-size: .875rem;
+}
+
+.home-classification-review__home a { justify-self: start; }
+
+.home-classification-review summary {
+  min-height: 2rem;
+  padding-block: var(--space-1);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.home-classification-review summary:focus-visible {
+  outline: 2px solid var(--lh-focus, var(--primary));
+  outline-offset: 2px;
+}
+
+.home-classification-review__room + .home-classification-review__room {
+  margin-block-start: var(--space-2);
+}
+
+.home-classification-review__room h5 {
+  margin-block-end: var(--space-1);
+}
+
+.home-classification-review__room ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--lh-border);
+}
+
+.home-classification-review__room li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(5rem, auto);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--lh-border);
+  overflow-wrap: anywhere;
+}
+
+.home-classification-review code {
+  color: var(--lh-text-muted);
+  font-family: var(--lh-font-mono, monospace);
+  font-size: .75rem;
+}
+
+.home-classification-review__footer {
+  border-block-start: 1px solid var(--lh-border);
+}
+
+.home-classification-review__applied {
+  color: var(--lh-positive, var(--lh-text));
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.home-classification-review .home-classification-review__error {
+  padding: var(--space-2) var(--space-3);
+  color: var(--lh-caution, var(--lh-text));
+  background: var(--lh-caution-surface, var(--lh-surface-muted));
+  font-size: .875rem;
+}

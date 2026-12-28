@@ -2,11 +2,13 @@ name: ${COMPOSE_PROJECT_NAME:-domusmind-image-smoke}
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_DB: domusmind_smoke
       POSTGRES_USER: domusmind_smoke
       POSTGRES_PASSWORD: ${SMOKE_DB_PASSWORD:?SMOKE_DB_PASSWORD must be set}
+    volumes:
+      - ./create-removals.sql:/docker-entrypoint-initdb.d/20-removals.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U domusmind_smoke -d domusmind_smoke"]
       interval: 2s
@@ -33,6 +35,7 @@ services:
       ReverseProxy__KnownProxies: 172.30.160.10
       ReverseProxy__AllowedHosts: household.example.test
       ConnectionStrings__domusmind: "Host=postgres;Port=5432;Database=domusmind_smoke;Username=domusmind_smoke;Password=${SMOKE_DB_PASSWORD:?SMOKE_DB_PASSWORD must be set}"
+      ConnectionStrings__removals: "Host=postgres;Port=5432;Database=removals;Username=domusmind_smoke;Password=${SMOKE_DB_PASSWORD:?SMOKE_DB_PASSWORD must be set}"
       Jwt__SigningKey: ${SMOKE_JWT_SIGNING_KEY:?SMOKE_JWT_SIGNING_KEY must be set}
       Jwt__Issuer: domusmind-smoke
       Jwt__Audience: domusmind-smoke

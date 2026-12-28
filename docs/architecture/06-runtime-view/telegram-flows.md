@@ -5,6 +5,8 @@ description: Authorized pairing, mention processing, publication and restart flo
 
 # Proposed Telegram runtime flows
 
+> This page describes the delivered or earlier accepted design. The product definition has since changed: see [accepted behaviour that is not built](../11-risks-and-technical-debt/README.md#accepted-behaviour-that-is-not-built).
+
 These textual sequences map the [proposed components](../05-building-block-view/telegram-components.md) to runtime actions. They are implementation contracts for subsequent children, not live observations. [Section 08](../08-crosscutting-concepts/telegram-safety-and-delivery.md) owns reusable authorization and delivery policy.
 
 Implementation status after #396: pairing/identity handlers, fresh audience policy, revocation fences, persisted polling leases/cursors and original-text mention admission exist. The production stream seam now derives from actual last-poll/lease evidence. New ownership, webhook/consumer conflicts, membership changes and unavailable transport pause disclosure; no automatic recovery renews household authority. Grant management, direct/history-free inferred answer production and interactive delivery now exist. Explicit disabled-by-default DailyAgenda job APIs, local-slot claims, single production and bounded publication retries now exist. UI, operations and connected acceptance remain later slices. The full sequences below remain implementation contracts, rather than a live Telegram acceptance receipt.
@@ -37,7 +39,17 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 4. Capture requester and effective producer/target/fallback attribution in the immutable transient result. Persist the result and parts before marking `Produced`; discard the input at that point. Provider context is never stored. A missing provider or unsupported/read-denied request uses a fixed non-sensitive answer, not invented facts or raw provider errors.
 5. Deliver through the same outbox flow as a publication, with the initial interactive retry budget set to zero rather than inventing an interactive timezone policy. Terminal completion erases all bodies. If the process dies after production started but before a safely reusable result committed, close as `failed` with `production_interrupted`; do not rerun inference. Existing provider-routing fallback within the original attempt is distinct from transport retry.
 
+For an already-admitted one-day Agenda request, the optional Owl coordinator may supply a receipt for the same day. The typed direct projection serves the request when Owl is stopped, unavailable, or returns a different day. The receiver rechecks the grant and audience before committing and delivering the result. If the Agenda source fails, the response says it is unavailable.
+
+<!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:a124370a89f73ff092d68fceb5482c7b289b968b47470dbaf138b7062122e726" -->
+
 The existing web handler selects twelve previous messages regardless of explicit invocation; that observed history behavior is the reuse hazard. This target resolves it by excluding the entire handler/history entry path, not by promising that its existing request is safe. Web Chat semantics remain unchanged and no live disclosure test is performed by this documentation slice.
+
+## Interpret a family action through the agents host
+
+The receiver admits an explicit family action under the current binding, complete audience and family action consent. With native planning enabled, the core gives the agents host a short-lived, tool-free work lease ([ADR-0022](../09-architecture-decisions/ADR-0022-agents-pull-work-and-use-typed-core-tools.md)). The queue holds an opaque reference and the requester identity. The bounded input and proposed result exist in memory during inference. The host calls the core's local model route, and the core checks the binding, pairing, consent and lease again on that route and on completion.
+
+The core validates the proposed intent against the available actions and the original request. A request to pick a time and the following confirmation use the existing actor-bound Telegram proposal. The Calendar command uses the current member binding once the owner of the proposal confirms. A missing or expired inference result does not create an action.
 
 ## Publish a local occurrence
 
@@ -47,13 +59,21 @@ The existing web handler selects twelve previous messages regardless of explicit
 4. Insert/claim the occurrence and advance its scan watermark transactionally before production. An atomic job lease and unique key permit one active execution. An elapsed lease does not authorize rerunning unknown production. On restart, mark old unfinished work according to its claim evidence, skip anything more than 30 minutes overdue, advance past stale intervals in bounded batches, and never flood a backlog. At exactly 30 minutes the slot is still within the product window; no later attempt may exceed it.
 5. Recheck job enabled revision, current authorizer/grant, audience, destination and route disclosures before source reads/production. Produce once, persist immutable result/attribution, then send through the delivery flow. Each part and retry rechecks all current authority plus freshness and quiet hours. A changed scope, producer, group, schedule, timezone, quiet hours or provider-disclosure route disables the job and invalidates old pending work; renewed enablement cannot restore old work.
 
+The household read form commits the explicit consent and optional schedule in one PostgreSQL save. A new consent covers all eligible shared Agenda and List resources and the current asset overview. The job still produces only Agenda. An existing grant or job keeps its own scope, revision and occurrence fence.
+
+The manager can preserve an enabled legacy Agenda job or explicitly replace it from the household read form. Saving only read consent preserves the existing publication. To replace it, acquire the same stream and job locks as the scheduler, check the exact configuration revisions and current audience, and verify that no delivery is active. The old job keeps its history. The replacement carries the latest consumed civil date, including an uncertain delivery. When the time zone changes, convert the recorded occurrence instants of the legacy job and of any reused shared schedule to the new zone before combining their dates. Keep the legacy job and return a conflict when the retained history cannot establish a date. Renewing read consent alone preserves the zone attached to the existing publication fence.
+
 ## Deliver and recover
 
 `DeliverTelegramResult` claims each part transactionally before any external send. The [delivery table](../08-crosscutting-concepts/telegram-safety-and-delivery.md#delivery-outcomes-and-retries) defines known rejection versus uncertain acceptance. A crash with a persisted `Sending` claim and no durable acknowledgement becomes uncertain, even if a send might not actually have started. This conservative loss is deliberate: Bot API `sendMessage` has no client idempotency key.
 
 `migrate_to_chat_id` in a message or Bot API error is control evidence only: pause the old pairing, invalidate its generation and unsent parts, and retain no content in terminal work. Never follow it as an automatic redirect. The manager must explicitly pair the new private supergroup, reconcile the full roster and grants, then explicitly re-enable jobs; old results are not retargeted. A new bot token is accepted only if `getMe` proves the same numeric bot; a different bot requires a new pairing.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:cd117a6242ad1a1c679070396eb8caa114765cb54786ffeae0681212f8f0d64c" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:ce06f74ab85e07fd4d579e98cdba1e79c91bd5f58ddea665b2217622547cae3b" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:77b013aa62f8f062392bc68a111576960137fc129c89471136dc349c389554cf" -->
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:0daf37ca1fa32a9ea7badb69a37cff8eecd545f8b44ca2905cab338f583330ee" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
+
+## Power and network recovery
+
+The opted-in receiver now uses the archived [ADR-0020 proposal](../09-architecture-decisions/archive/ADR-0020-revalidate-audience-after-a-bounded-receiver-restart.md): technical outages leave existing authority dormant while the new sole receiver drains retained events and checks the current authorized audience. Long downtime and transient transport errors do not demand another human attestation. Manual/revoked/changed audience authority stays blocked. Legacy restart-only pauses can rebind only immediately preceding active authority after live validation. Schedules retain occurrence fences; old uncertain deliveries and commands never replay. The proposal is implemented for owner-requested qualification, not applied to the product baseline.

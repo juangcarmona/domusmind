@@ -32,14 +32,14 @@ test('loads the complete arc42 contract and architecture decision records', asyn
   const docs = await loadDocs(architectureDirectory);
   const records = await loadDecisionRecords(architectureDirectory);
   assert.equal(docs.sections.length, 12);
-  assert.equal(records.length, 11);
-  assert.ok(records.some(({ name }) => name === '0010-use-guid-backed-strongly-typed-identifiers.md'));
-  assert.ok(records.some(({ name }) => name === '0011-pilot-oidc-bff-in-development.md'));
+  assert.equal(records.length, 21);
+  assert.ok(records.some(({ name }) => name === 'ADR-0009-use-guid-backed-strongly-typed-identifiers.md'));
+  assert.ok(records.some(({ name }) => name === 'ADR-0010-pilot-oidc-bff-in-development.md'));
   assert.ok(records.every(({ content }) => content.includes('#')));
 });
 
 test('rejects an invalid architecture document folder instead of publishing a partial snapshot', async () => {
-  await assert.rejects(loadDocs(resolve(repoRoot, 'docs/adr')), /no NN-\*\.md section files found/);
+  await assert.rejects(loadDocs(resolve(repoRoot, 'docs/architecture/09-architecture-decisions/archive')), /no NN-\*\.md section files found/);
 });
 
 test('turns source links into revision-pinned GitHub links in the offline snapshot', async () => {

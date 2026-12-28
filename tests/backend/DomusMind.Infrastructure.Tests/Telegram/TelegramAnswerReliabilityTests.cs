@@ -98,9 +98,9 @@ public sealed class TelegramAnswerReliabilityTests
     public async Task RevocationBetweenUnicodePartsPreservesAcknowledgedPrefixAndCancelsTheRest()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        await using (var seed = f.Open())
+        await using (var seed = f.OpenTasks())
         {
-            for (var n = 0; n < 20; n++) seed.Tasks.Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId),
+            for (var n = 0; n < 20; n++) seed.Set<HouseholdTask>().Add(HouseholdTask.Create(TaskId.New(), FamilyId.From(f.FamilyId),
                 TaskTitle.Create(n.ToString("D2") + new string('x', 195)), null, TaskSchedule.WithDueDate(h.Day), HexColor.From("#AABBCC"), f.Clock.Now.UtcDateTime));
             await seed.SaveChangesAsync();
         }
@@ -120,6 +120,9 @@ public sealed class TelegramAnswerReliabilityTests
         f.Assistant.Answer = "He creado un evento sin tu aprobación.";
         var id = await h.Mention("@fixture_bot compara la agenda de hoy"); Assert.True(await h.Produce(id)); await h.Deliver(id);
         var text = Assert.Single(f.Messages.Sent).Text;
-        Assert.Contains("/inbox", text); Assert.DoesNotContain("He creado", text);
+        Assert.Equal(1, f.Assistant.Calls);
+        Assert.Contains("No se ha guardado ningún cambio", text);
+        Assert.DoesNotContain("/inbox", text);
+        Assert.DoesNotContain("He creado", text);
     }
 }

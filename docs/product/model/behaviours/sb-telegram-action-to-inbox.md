@@ -2,7 +2,7 @@
 id: SB-TELEGRAM-ACTION-TO-INBOX
 type: structured-behaviour
 title: "A Telegram change request requires authenticated Inbox capture and approval"
-status: active
+status: deprecated
 illustrates:
   - UC-TELEGRAM-ASK
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -19,6 +19,8 @@ uses-terms:
   - TERM-TELEGRAM-GROUP-ANSWER
 ---
 ## Intent
+
+**Deprecated.** The member decides in the same chat. SB-FAMILY-SHOPPING-IMMEDIATE and SB-FAMILY-ACTION-OVERLAP show the replacement.
 
 The first external read/publication slice does not add a hidden action executor or conversation archive.
 

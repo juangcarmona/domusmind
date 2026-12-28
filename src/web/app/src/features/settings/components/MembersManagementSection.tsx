@@ -63,6 +63,7 @@ export function MembersManagementSection() {
   useEffect(() => {
     if (!selectedMember) return;
     const updated = members.find((m) => m.memberId === selectedMember.memberId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (updated) setSelectedMember(updated);
   }, [members]); // eslint-disable-line react-hooks/exhaustive-deps
 

@@ -12,7 +12,7 @@ uses-terms:
   - "TERM-PLAN"
   - "TERM-AGENDA"
 provenance:
-  source: "openspec/specs/calendar/spec.md (Purpose, Member Agenda Projection); docs/_legacy/04_contexts/calendar.md (ExternalCalendarEntry, External Calendar Entry Boundary); src/backend/DomusMind.Domain/Calendar/ExternalConnections/ExternalCalendarEntry.cs"
+  source: "openspec/specs/calendar/spec.md (Purpose, Member Agenda Projection); docs/_legacy/04_contexts/calendar.md (ExternalCalendarEntry, External Calendar Entry Boundary); src/backend/DomusMind.Domain/Calendar/ExternalConnections/ExternalCalendarEntry.cs; owner clarification 28 December 2026 (shared external entries)"
   confidence: "high"
   recovered-from: "documentation"
 ---
@@ -29,4 +29,4 @@ An entry deleted at the provider is removed or marked deleted locally and stops 
 
 ## Usage
 
-Shown only in the owning person's Member-scope Agenda, with a source label such as "Outlook", as read-only detail that may offer "Open in Outlook" (observed: calendar spec, Member Agenda Projection; agenda.md, External calendar entry rules).
+Shown in the shared family and individual Agenda under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, with read-only detail and a source label such as "Outlook" when full detail is allowed. A full-detail view may offer "Open in Outlook"; a reduced-detail representation does not disclose the provider link.

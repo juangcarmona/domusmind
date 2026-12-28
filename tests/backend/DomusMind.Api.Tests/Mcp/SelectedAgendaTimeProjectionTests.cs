@@ -1,4 +1,4 @@
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Mcp.Tools;
 
 namespace DomusMind.Api.Tests.Mcp;

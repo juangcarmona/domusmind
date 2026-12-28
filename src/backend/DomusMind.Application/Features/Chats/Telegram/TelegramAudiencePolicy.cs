@@ -17,6 +17,9 @@ public sealed class TelegramAudiencePolicy(IDomusMindDbContext db, TelegramAcces
         try { ids = JsonSerializer.Deserialize<Guid[]>(pairing.AttestedBindingIdsJson) ?? []; }
         catch (JsonException) { await invalidator.PauseAsync(pairingId, "audience_unverified", ct); return false; }
         var result = await EvaluateAsync(pairing, ids, ct);
+        // A concurrent local save can change only the optimistic fence. Refuse this
+        // read or activation, leaving verified authority to the latest committed state.
+        if (result.Reason == "authority_changed") return false;
         if (result.Reason is not null)
         {
             await invalidator.PauseAsync(pairingId, result.Reason, ct);

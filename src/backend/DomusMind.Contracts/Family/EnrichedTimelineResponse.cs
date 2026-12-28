@@ -1,4 +1,4 @@
-using DomusMind.Contracts.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 
 namespace DomusMind.Contracts.Family;
 

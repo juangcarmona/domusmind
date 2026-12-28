@@ -1,5 +1,5 @@
 <!-- pdac-scope: cited -->
-<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:7ef8f288d6a2e0b72196fea88cc74154ba22b0f0566d861f107b2035ebd3e914" -->
+<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:c9b0e44ce26c39fac45aeb6e2cc6679eb1c4e762e20baa7de253c84c438350ff" -->
 
 ## 1. Approved contract and implementation
 - [x] 1.1 Record the owner's narrow pilot/timezone approval and native product apply

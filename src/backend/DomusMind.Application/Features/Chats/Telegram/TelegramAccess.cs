@@ -2,13 +2,13 @@ using System.Globalization;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Chats.Telegram;
-using DomusMind.Domain.Family;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed class TelegramAccess(IDomusMindDbContext db, IFamilyAuthorizationService authorization,
-    IAuthUserRepository users)
+public sealed class TelegramAccess(IFamilyAuthorizationService authorization,
+    IAuthUserRepository users, IHouseholdReader household)
 {
     public async Task<TelegramMemberAccess> RequireMemberAsync(Guid familyId, Guid userId, CancellationToken ct)
     {
@@ -17,11 +17,9 @@ public sealed class TelegramAccess(IDomusMindDbContext db, IFamilyAuthorizationS
         var statuses = await users.GetStatusByIdsAsync([userId], ct);
         if (!statuses.TryGetValue(userId, out var status) || status.IsDisabled)
             throw new UnauthorizedAccessException();
-        return await db.Set<Domain.Family.Family>().AsNoTracking()
-            .Where(x => x.Id == FamilyId.From(familyId)).SelectMany(x => x.Members)
-            .Where(x => x.AuthUserId == userId)
-            .Select(x => new TelegramMemberAccess(x.Id.Value, x.IsManager)).SingleOrDefaultAsync(ct)
-            ?? throw new UnauthorizedAccessException();
+        return await household.FindMemberByAccountAsync(familyId, userId, ct) is { } member
+            ? new TelegramMemberAccess(member.Id, member.IsManager)
+            : throw new UnauthorizedAccessException();
     }
 
     public async Task<TelegramMemberAccess> RequireManagerAsync(Guid familyId, Guid userId, CancellationToken ct)

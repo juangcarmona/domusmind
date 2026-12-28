@@ -34,7 +34,7 @@ The person opens the integrations part of their settings (observed: external-cal
 
 1. The person opens their connections.
 2. DomusMind lists each connection with its provider, account and label, number of selected calendars, horizon, refresh settings, last successful sync, status (one of the seven product states in FR-CALENDAR-SHOW-CONNECTION-STATUS, decided in CHG-STATE-MODEL-COMPLETION), whether a sync is running and the last error (observed: external-calendar-api.md).
-3. The person opens one connection to see its selected and available provider calendars and each calendar's sync window (observed: external-calendar-api.md, Get connection detail).
+3. The person opens one connection to see its selected and available provider calendars and each calendar's sync window and default family sharing detail.
 
 ## Alternative Flows
 

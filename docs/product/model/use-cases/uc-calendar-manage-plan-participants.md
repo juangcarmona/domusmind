@@ -45,6 +45,7 @@ Someone joins or drops out of a plan.
 
 ## Failure Conditions
 
+- A child changes who takes part, except in a plan that they created only for themselves, or adds someone else to it: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - The person is already a participant: rejected (observed: calendar spec).
 - The plan is cancelled: adding is rejected (observed: calendar spec).
 - Removing someone who is not a participant: rejected (observed: calendar spec).

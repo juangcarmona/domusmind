@@ -20,13 +20,11 @@ on:
       - 'src/web/app/package.json'
       - 'src/web/app/package-lock.json'
       - 'docs/architecture/**'
-      - 'docs/adr/**'
       - 'docs/product/model/**'
       - '.product/config.yaml'
       - 'docs/engineering-site.md'
       - 'docs/engineering-e2e.md'
   pull_request:
-    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '23 3 * * *'
@@ -66,7 +64,7 @@ jobs:
           fi
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/web/app/(e2e/|playwright\.config\.ts$|package(-lock)?\.json$)|docs/(architecture|adr|product/model)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/web/app/(e2e/|playwright\.config\.ts$|package(-lock)?\.json$)|docs/(architecture|product/model)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -109,7 +107,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:17-alpine
+        # pgvector for the Knowledge schema (ADR-0021).
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_USER: domusmind
           POSTGRES_PASSWORD: e2e-local-only
@@ -134,45 +133,104 @@ jobs:
           cache: npm
           cache-dependency-path: src/web/app/package-lock.json
 
-      - name: Restore and build the API
-        run: |
-          dotnet restore src/backend/DomusMind.Api/DomusMind.Api.csproj
-          dotnet build src/backend/DomusMind.Api/DomusMind.Api.csproj --no-restore --configuration Release
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj', '**/Directory.Build.*', '**/Directory.Packages.props') }}
+          restore-keys: nuget-${{ runner.os }}-
 
-      - name: Install and build the web app
-        run: npm ci && npm run build
-        working-directory: src/web/app
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('src/web/app/package-lock.json') }}
+
+      # The API build and the web app install/build are independent: run them
+      # side by side.
+      - name: Build the API and the web app in parallel
+        run: |
+          set -euo pipefail
+          (dotnet restore src/backend/DomusMind.Api/DomusMind.Api.csproj \
+            && dotnet build src/backend/DomusMind.Api/DomusMind.Api.csproj --no-restore --configuration Release) > /tmp/api-build.log 2>&1 &
+          api=$!
+          (cd src/web/app && npm ci && npm run build) > /tmp/web-build.log 2>&1 &
+          web=$!
+          status=0
+          wait "$api" || status=1
+          wait "$web" || status=1
+          echo "::group::API build"; cat /tmp/api-build.log; echo "::endgroup::"
+          echo "::group::Web app build"; cat /tmp/web-build.log; echo "::endgroup::"
+          exit "$status"
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
         working-directory: src/web/app
+        run: |
+          if [ "${{ steps.playwright-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
 
       - name: Validate report generation logic
         run: node tools/e2e-report/report.test.mjs
 
+      # ADR-0027: the removal ledger has a database of its own; the API refuses to start without it.
+      - name: Create the removals database
+        env:
+          PGPASSWORD: e2e-local-only
+        run: |
+          command -v psql > /dev/null || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+          psql --host 127.0.0.1 --username domusmind --dbname domusmind --command 'CREATE DATABASE removals'
+
       - name: Start the API and web app with a deterministic interpreter
         run: |
-          nohup node tools/e2e/mock-inbox-interpreter.mjs > /tmp/domusmind-e2e-interpreter.log 2>&1 &
-          nohup env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:52250 ConnectionStrings__domusmind='Host=127.0.0.1;Port=5432;Database=domusmind;Username=domusmind;Password=e2e-local-only' Jwt__SigningKey='e2e-run-only-signing-key-never-used-outside-this-job' Inbox__Interpreter__Provider=OpenAICompatible Inbox__Interpreter__Endpoint=http://127.0.0.1:39002/v1/chat/completions Inbox__Interpreter__Model=domusmind-e2e dotnet run --project src/backend/DomusMind.Api/DomusMind.Api.csproj --no-build --no-launch-profile --configuration Release > /tmp/domusmind-e2e-api.log 2>&1 &
-          nohup env API_HTTP=http://127.0.0.1:52250 npm --prefix src/web/app run dev -- --host 127.0.0.1 --port 61546 --strictPort > /tmp/domusmind-e2e-web.log 2>&1 &
+          # Ports are asked from the kernel right before use (bind to port 0),
+          # so a listener already on the runner cannot collide with them.
+          free_port() {
+            python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'
+          }
+          api_port=$(free_port)
+          web_port=$(free_port)
+          interpreter_port=$(free_port)
+          echo "E2E_WEB_PORT=${web_port}" >> "$GITHUB_ENV"
+          nohup env PORT="${interpreter_port}" node tools/e2e/mock-inbox-interpreter.mjs > /tmp/domusmind-e2e-interpreter.log 2>&1 &
+          interpreter_pid=$!
+          nohup env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:${api_port}" ConnectionStrings__domusmind='Host=127.0.0.1;Port=5432;Database=domusmind;Username=domusmind;Password=e2e-local-only' ConnectionStrings__removals='Host=127.0.0.1;Port=5432;Database=removals;Username=domusmind;Password=e2e-local-only' Jwt__SigningKey='e2e-run-only-signing-key-never-used-outside-this-job' Inbox__Interpreter__Provider=OpenAICompatible Inbox__Interpreter__Endpoint="http://127.0.0.1:${interpreter_port}/v1/chat/completions" Inbox__Interpreter__Model=domusmind-e2e dotnet run --project src/backend/DomusMind.Api/DomusMind.Api.csproj --no-build --no-launch-profile --configuration Release > /tmp/domusmind-e2e-api.log 2>&1 &
+          api_pid=$!
+          nohup env API_HTTP="http://127.0.0.1:${api_port}" npm --prefix src/web/app run dev -- --host 127.0.0.1 --port "${web_port}" --strictPort > /tmp/domusmind-e2e-web.log 2>&1 &
+          web_pid=$!
+          dump_logs() {
+            echo "::group::API log"; cat /tmp/domusmind-e2e-api.log; echo "::endgroup::"
+            echo "::group::Web log"; cat /tmp/domusmind-e2e-web.log; echo "::endgroup::"
+            echo "::group::Interpreter log"; cat /tmp/domusmind-e2e-interpreter.log; echo "::endgroup::"
+          }
           for attempt in $(seq 1 60); do
-            if curl --silent --fail http://127.0.0.1:39002/health > /dev/null && curl --silent --fail http://127.0.0.1:52250/api/setup/status > /dev/null && curl --silent --fail http://127.0.0.1:61546/ > /dev/null; then exit 0; fi
+            # Fail fast with the logs when a service has already exited.
+            for entry in "interpreter:${interpreter_pid}" "api:${api_pid}" "web:${web_pid}"; do
+              if ! kill -0 "${entry#*:}" 2> /dev/null; then
+                echo "::error::The ${entry%%:*} process exited before it became ready."
+                dump_logs
+                exit 1
+              fi
+            done
+            if curl --silent --fail "http://127.0.0.1:${interpreter_port}/health" > /dev/null && curl --silent --fail "http://127.0.0.1:${api_port}/api/setup/status" > /dev/null && curl --silent --fail "http://127.0.0.1:${web_port}/" > /dev/null; then exit 0; fi
             sleep 2
           done
-          cat /tmp/domusmind-e2e-api.log
-          cat /tmp/domusmind-e2e-web.log
-          cat /tmp/domusmind-e2e-interpreter.log
+          echo "::error::The services did not become ready in time."
+          dump_logs
           exit 1
 
       - name: Run the selected browser journeys
-        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts
+        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts
         working-directory: src/web/app
         env:
           CI: 'true'
           PLAYWRIGHT_JSON: ${{ github.workspace }}/playwright-results/results.json
           PLAYWRIGHT_REPORT_DIR: ${{ github.workspace }}/playwright-results/html
           PLAYWRIGHT_OUTPUT_DIR: ${{ github.workspace }}/playwright-results/evidence
-          E2E_BASE_URL: http://127.0.0.1:61546
+          E2E_BASE_URL: http://127.0.0.1:${{ env.E2E_WEB_PORT }}
 
       - name: Prepare a report, including missing-evidence failures
         id: report
@@ -242,7 +300,7 @@ jobs:
 
       - name: Download the current E2E report, including failure evidence
         if: needs.e2e.outputs.report_available == 'true'
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: e2e-report-${{ github.run_id }}
           path: e2e-report

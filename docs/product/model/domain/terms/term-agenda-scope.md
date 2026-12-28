@@ -12,7 +12,7 @@ uses-terms:
   - "TERM-HOUSEHOLD"
   - "TERM-MEMBER"
 provenance:
-  source: "docs/_legacy/00_product/surfaces/agenda.md (Scope); openspec/specs/calendar/spec.md (Household Timeline Projection, Member Agenda Projection); interview: product owner decision Q-0041 (E-0158)"
+  source: "docs/_legacy/00_product/surfaces/agenda.md (Scope); openspec/specs/calendar/spec.md (Household Timeline Projection, Member Agenda Projection); interview: product owner decision Q-0041 (E-0158); owner clarification 28 December 2026 (shared external entries)"
   confidence: "high"
   recovered-from: "documentation"
 ---
@@ -28,4 +28,4 @@ Whose picture the Agenda shows. **Household scope** shows the household as one c
 
 ## Usage
 
-Household scope is coordination-oriented (who has what, where load concentrates, what is unassigned); Member scope is individual-clarity-oriented (a person's day, conflicts, overload). External calendar entries appear only in Member scope (observed: agenda.md, Scope; calendar spec).
+Household scope is coordination-oriented (who has what, where load concentrates, what is unassigned); Member scope is individual-clarity-oriented (a person's day, conflicts, overload). Eligible imported calendar entries appear in both scopes under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.

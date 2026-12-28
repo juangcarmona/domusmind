@@ -2,7 +2,7 @@
 id: SB-INBOX-RECOVER-UNAPPLIED-FAILURE
 type: structured-behaviour
 title: A failed unapplied proposal returns for correction
-status: active
+status: deprecated
 illustrates:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -26,6 +26,8 @@ provenance:
 ---
 
 ## Intent
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 Give the member a clear, editable recovery point after an unapplied action fails.
 

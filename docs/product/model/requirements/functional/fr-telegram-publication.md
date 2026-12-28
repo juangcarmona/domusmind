@@ -28,9 +28,9 @@ uses-terms:
 ---
 ## Requirement
 
-The product MUST expose per-job producer, scope, audience, schedule, IANA timezone and quiet hours, with explicit manager enable, pause and revoke controls. Daily Agenda at 09:00 Europe/Madrid MUST remain a suggestion selected explicitly, never an inferred household or server-local default. The job MUST follow quiet-hours, 30-minute freshness, DST and durable occurrence rules, limit active execution to one per household/job and recheck current authority before production and each send.
+The product MUST expose per-job producer, scope, audience, schedule and IANA timezone, and the household's quiet hours, with explicit manager enable, pause and revoke controls. Daily Agenda at 09:00 Europe/Madrid MUST remain a suggestion selected explicitly, never an inferred household or server-local default. The job MUST follow quiet-hours, 30-minute freshness, DST and durable occurrence rules, limit active execution to one per household/job and recheck current authority before production and each send.
 
-Publication MUST only read, produce and send the authorized result. It MUST NOT mutate household records, approve Inbox proposals or impersonate a person. Delivery retries MUST reuse that result, remain within policy and stop on ambiguous post-send failure as uncertain without automatic resend. Status MUST distinguish production from transport acceptance and never claim exactly-once delivery or human reading.
+Publication MUST only read, produce and send the authorized result. It MUST NOT mutate household records or impersonate a person. Delivery retries MUST reuse that result, remain within policy and stop on ambiguous post-send failure as uncertain without automatic resend. Status MUST distinguish production from transport acceptance and never claim exactly-once delivery or human reading.
 
 ## Rationale
 

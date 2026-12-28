@@ -1,9 +1,9 @@
-using DomusMind.Application.Abstractions.Integrations.Calendar;
-using DomusMind.Application.Features.Calendar.GetExternalCalendarConnectionDetail;
+using DomusMind.Modules.Calendar.Integrations;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -16,22 +16,22 @@ public sealed class GetExternalCalendarConnectionDetailQueryHandlerTests
     // Helpers
     // -----------------------------------------------------------------------
 
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static CalendarDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static GetExternalCalendarConnectionDetailQueryHandler BuildHandler(
-        DomusMindDbContext db,
+    private static GetExternalCalendarConnectionDetail.Handler BuildHandler(
+        CalendarDbContext db,
         IExternalCalendarAuthService? authService = null,
         IExternalCalendarProviderClient? providerClient = null) =>
         new(db,
             new StubCalendarAuthorizationService(),
             authService ?? new StubExternalCalendarAuthService(accessToken: null),
             providerClient ?? new StubExternalCalendarProviderClient(),
-            NullLogger<GetExternalCalendarConnectionDetailQueryHandler>.Instance);
+            NullLogger<GetExternalCalendarConnectionDetail.Handler>.Instance);
 
-    private static async Task<(DomusMindDbContext Db, ExternalCalendarConnection Connection, Guid FamilyId, Guid MemberId)>
+    private static async Task<(CalendarDbContext Db, ExternalCalendarConnection Connection, Guid FamilyId, Guid MemberId)>
         SeedConnectionWithFeedsAsync(
             params (string CalendarId, string Name, bool IsDefault, bool IsSelected)[] feeds)
     {
@@ -83,7 +83,7 @@ public sealed class GetExternalCalendarConnectionDetailQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetExternalCalendarConnectionDetailQuery(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
+            new GetExternalCalendarConnectionDetail.Query(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Feeds.Should().HaveCount(2);
@@ -113,7 +113,7 @@ public sealed class GetExternalCalendarConnectionDetailQueryHandlerTests
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new GetExternalCalendarConnectionDetailQuery(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
+            new GetExternalCalendarConnectionDetail.Query(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.Feeds.Should().HaveCount(2);
@@ -139,7 +139,7 @@ public sealed class GetExternalCalendarConnectionDetailQueryHandlerTests
         var handler = BuildHandler(db, authService, providerClient);
 
         var result = await handler.Handle(
-            new GetExternalCalendarConnectionDetailQuery(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
+            new GetExternalCalendarConnectionDetail.Query(familyId, memberId, connection.Id.Value, Guid.NewGuid()),
             CancellationToken.None);
 
         result.AvailableCalendars.Should().HaveCount(2);

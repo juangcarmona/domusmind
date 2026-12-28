@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -21,10 +21,24 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar\DomusMind.Modules.Calendar.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Calendar.Contracts\DomusMind.Modules.Calendar.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists\DomusMind.Modules.Lists.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Lists.Contracts\DomusMind.Modules.Lists.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats\DomusMind.Modules.Chats.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Chats.Contracts\DomusMind.Modules.Chats.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Application\DomusMind.Application.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Domain\DomusMind.Domain.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Contracts\DomusMind.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks\DomusMind.Modules.Tasks.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Family\DomusMind.Modules.Family.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Family.Contracts\DomusMind.Modules.Family.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Tasks.Contracts\DomusMind.Modules.Tasks.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Languages.Contracts\DomusMind.Modules.Languages.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.MealPlanning\DomusMind.Modules.MealPlanning.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Responsibilities\DomusMind.Modules.Responsibilities.csproj" />
+    <ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Responsibilities.Contracts\DomusMind.Modules.Responsibilities.Contracts.csproj" />
     <ProjectReference Include="..\..\..\src\backend\DomusMind.Infrastructure\DomusMind.Infrastructure.csproj" />
   </ItemGroup>
 
-</Project>
+<ItemGroup><ProjectReference Include="..\..\..\src\backend\DomusMind.Modules.Setup\DomusMind.Modules.Setup.csproj" /></ItemGroup></Project>

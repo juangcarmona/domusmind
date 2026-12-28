@@ -36,11 +36,15 @@ public sealed class TelegramReadGrantConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.ResourceIdsJson).HasColumnName("resource_ids_json");
         b.Property(x => x.ReadTimeZone).HasColumnName("read_time_zone").HasMaxLength(128);
         b.Property(x => x.AllowInference).HasColumnName("allow_inference");
+        b.Property(x => x.DisclosedHerdRevision).HasColumnName("disclosed_herd_revision").HasMaxLength(128);
         b.Property(x => x.DisclosedRouteRevision).HasColumnName("disclosed_route_revision").HasMaxLength(128);
         b.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc");
         b.Property(x => x.ExpiresAtUtc).HasColumnName("expires_at_utc");
         b.Property(x => x.RevokedAtUtc).HasColumnName("revoked_at_utc");
-        b.HasIndex(x => x.PairingId).IsUnique().HasFilter("\"revoked_at_utc\" IS NULL");
+        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_pairing_id")
+            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NOT NULL");
+        b.HasIndex(x => x.PairingId, "IX_telegram_read_grants_shared_agenda")
+            .IsUnique().HasFilter("revoked_at_utc IS NULL AND expires_at_utc IS NULL");
         b.HasOne<TelegramPairingRecord>().WithMany().HasForeignKey(x => x.PairingId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -51,6 +55,8 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
     {
         b.ToTable("telegram_executions", t => {
             t.HasCheckConstraint("ck_telegram_execution_job", "job_id IS NULL OR (job_revision IS NOT NULL AND scheduled_local_date IS NOT NULL AND scheduled_local_time IS NOT NULL AND binding_id IS NULL)");
+            t.HasCheckConstraint("ck_telegram_execution_document_search",
+                "NOT is_document_search OR (job_id IS NULL AND binding_id IS NOT NULL AND grant_id = '00000000-0000-0000-0000-000000000000')");
             t.HasCheckConstraint("ck_telegram_execution_retries", "retry_count BETWEEN 0 AND 3");
         }); b.HasKey(x => x.Id);
         b.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -69,6 +75,12 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.DueAtUtc).HasColumnName("due_at_utc");
         b.Property(x => x.RetryCount).HasColumnName("retry_count");
         b.Property(x => x.BindingId).HasColumnName("binding_id");
+        b.Property(x => x.IsShoppingAction).HasColumnName("is_shopping_action");
+        b.Property(x => x.IsFamilyAction).HasColumnName("is_family_action");
+        b.Property(x => x.IsFamilyPolicyRequest).HasColumnName("is_family_policy_request");
+        b.Property(x => x.IsFamilyTimePrompt).HasColumnName("is_family_time_prompt");
+        b.Property(x => x.FamilyPromptId).HasColumnName("family_time_prompt_id");
+        b.Property(x => x.IsDocumentSearch).HasColumnName("is_document_search");
         b.Property(x => x.GrantId).HasColumnName("grant_id");
         b.Property(x => x.PairingGeneration).HasColumnName("pairing_generation");
         b.Property(x => x.BindingRevision).HasColumnName("binding_revision");
@@ -80,6 +92,9 @@ public sealed class TelegramExecutionConfiguration : IEntityTypeConfiguration<Te
         b.Property(x => x.BodyExpiresAtUtc).HasColumnName("body_expires_at_utc");
         b.Property(x => x.InputCiphertext).HasColumnName("input_ciphertext");
         b.Property(x => x.ResultCiphertext).HasColumnName("result_ciphertext");
+        b.Property(x => x.SpecialistSource).HasColumnName("specialist_source").HasMaxLength(40);
+        b.Property(x => x.SpecialistExecutionId).HasColumnName("specialist_execution_id");
+        b.Property(x => x.SpecialistModel).HasColumnName("specialist_model").HasMaxLength(200);
         b.Property(x => x.ClaimId).HasColumnName("claim_id");
         b.Property(x => x.ClaimExpiresAtUtc).HasColumnName("claim_expires_at_utc");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();

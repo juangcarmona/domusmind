@@ -18,6 +18,9 @@ public sealed class TelegramDeliveryPartConfiguration : IEntityTypeConfiguration
         b.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(64);
         b.Property(x => x.AttemptCount).HasColumnName("attempt_count");
         b.Property(x => x.NextAttemptAtUtc).HasColumnName("next_attempt_at_utc");
+        b.Property(x => x.KeyboardCiphertext).HasColumnName("keyboard_ciphertext");
+        b.Property(x => x.KeyboardExpiresAtUtc).HasColumnName("keyboard_expires_at_utc");
+        b.Property(x => x.KeyboardRetirementAttemptedAtUtc).HasColumnName("keyboard_retirement_attempted_at_utc");
         b.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken();
         b.HasOne<TelegramExecutionRecord>().WithMany().HasForeignKey(x => x.ExecutionId).OnDelete(DeleteBehavior.Cascade);
     }

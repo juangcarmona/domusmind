@@ -1,0 +1,92 @@
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Persistence;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Domain.Calendar;
+using DomusMind.Domain.Family;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Calendar.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Modules.Calendar;
+
+internal static class RemoveEventParticipant
+{
+    internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapDelete("/api/events/{id:guid}/participants/{memberId:guid}", async (Guid id, Guid memberId, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
+        {
+            try { return Results.Ok(await commands.Dispatch(new Command(id, memberId, user.UserId!.Value), ct)); }
+            catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
+        })
+        .RequireAuthorization()
+        .WithTags(CalendarEndpoints.Events)
+        .Produces<RemoveEventParticipantResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status404NotFound);
+
+    internal sealed record Command(
+        Guid CalendarEventId,
+        Guid MemberId,
+        Guid RequestedByUserId)
+        : ICommand<RemoveEventParticipantResponse>;
+
+    internal sealed class Handler
+        : ICommandHandler<Command, RemoveEventParticipantResponse>
+    {
+        private readonly CalendarDbContext _dbContext;
+        private readonly IEventLogWriter _eventLogWriter;
+        private readonly IFamilyAuthorizationService _authorizationService;
+
+        public Handler(
+            CalendarDbContext dbContext,
+            IEventLogWriter eventLogWriter,
+            IFamilyAuthorizationService authorizationService)
+        {
+            _dbContext = dbContext;
+            _eventLogWriter = eventLogWriter;
+            _authorizationService = authorizationService;
+        }
+
+        public async Task<RemoveEventParticipantResponse> Handle(
+            Command command,
+            CancellationToken cancellationToken)
+        {
+            var calendarEvent = await _dbContext
+                .Set<Domain.Calendar.CalendarEvent>()
+                .SingleOrDefaultAsync(
+                    e => e.Id == CalendarEventId.From(command.CalendarEventId),
+                    cancellationToken);
+
+            if (calendarEvent is null)
+                throw new CalendarException(CalendarErrorCode.EventNotFound, "Event was not found.");
+
+            var canAccess = await _authorizationService.CanAccessFamilyAsync(
+                command.RequestedByUserId, calendarEvent.FamilyId.Value, cancellationToken);
+
+            if (!canAccess)
+                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+
+            try
+            {
+                calendarEvent.RemoveParticipant(MemberId.From(command.MemberId));
+            }
+            catch (CalendarEventAlreadyCancelledException ex)
+            {
+                throw new CalendarException(CalendarErrorCode.EventAlreadyCancelled, ex.Message);
+            }
+            catch (InvalidOperationException ex)
+            {
+                throw new CalendarException(CalendarErrorCode.ParticipantNotFound, ex.Message);
+            }
+
+            await _eventLogWriter.WriteAsync([calendarEvent], cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            calendarEvent.ClearDomainEvents();
+
+            return new RemoveEventParticipantResponse(command.CalendarEventId, command.MemberId);
+        }
+    }
+}

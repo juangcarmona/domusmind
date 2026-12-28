@@ -12,6 +12,7 @@ given:
 when: "the member connects the Outlook account"
 then:
   - "an external calendar connection is created for that member"
+  - "before import, the member is told that eligible entries are shared with the household by default and can use reduced detail"
   - "the connection is pending its initial sync"
   - "no plan is created"
 uses-terms:

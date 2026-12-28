@@ -37,13 +37,14 @@ jobs:
       release_date: ${{ steps.meta.outputs.release_date }}
       image: ${{ steps.meta.outputs.image }}
       image_tags: ${{ steps.meta.outputs.image_tags }}
+      agents_image_tags: ${{ steps.meta.outputs.agents_image_tags }}
       prerelease: ${{ inputs.prerelease }}
 
     steps:
       - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -54,8 +55,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          BRANCH="$(git rev-parse --abbrev-ref HEAD)"
-          [ "$BRANCH" = "main" ] || { echo "Release must run from main"; exit 1; }
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "Release must run from main"; exit 1; }
 
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]; then
             echo "Invalid version. Allowed: x.y.z, x.y.z-beta.n, x.y.z-rc.n"
@@ -108,6 +108,15 @@ jobs:
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
+          # The agents host is released together with the core under the same tags (ADR-0017).
+          {
+            echo "agents_image_tags<<EOF"
+            echo "${IMAGE}-agents:${TAG}"
+            echo "${IMAGE}-agents:${VERSION}"
+            echo "${IMAGE}-agents:sha-${SHORT_SHA}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
   backend:
     name: Backend validation
     runs-on: ubuntu-latest
@@ -116,10 +125,28 @@ jobs:
     permissions:
       contents: read
 
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_DB: domusmind_tests
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d domusmind_tests"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DOMUSMIND_TEST_POSTGRES: Host=localhost;Port=5432;Database=domusmind_tests;Username=postgres;Password=postgres
+
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -149,7 +176,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -175,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -261,7 +288,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: src/backend/DomusMind.Api/Dockerfile
@@ -277,8 +304,25 @@ jobs:
           cache-from: type=gha,scope=domusmind
           cache-to: type=gha,scope=domusmind,mode=max
 
+      - name: Build and push agents host
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: src/backend/DomusMind.Agents.Host/Dockerfile
+          build-args: |
+            DOMUSMIND_VERSION=${{ needs.prepare.outputs.version }}
+            DOMUSMIND_COMMIT=${{ needs.prepare.outputs.short_sha }}
+          push: true
+          tags: ${{ needs.prepare.outputs.agents_image_tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.prepare.outputs.short_sha }}
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+          cache-from: type=gha,scope=domusmind-agents
+          cache-to: type=gha,scope=domusmind-agents,mode=max
+
       - name: Upload release manifest
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-manifest
           path: release-artifacts/release-manifest.json
@@ -297,7 +341,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Download manifest
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: release-manifest
           path: release-artifacts
@@ -306,45 +350,30 @@ jobs:
         env:
           DB_USER: ci-test
           DB_PASSWORD: ci-test-password
+          DB_CORE_PASSWORD: ci-test-core
+          DB_AGENTS_PASSWORD: ci-test-agents
+          DB_REMOVALS_PASSWORD: ci-test-removals
           JWT_SECRET: ci-test-jwt-secret-placeholder-32ch
-          JWT_ISSUER: domusmind
-          JWT_AUDIENCE: domusmind
+          IDENTITY_AUTHORITY: https://identity.example.invalid/realms/household
+          IDENTITY_CLIENT_ID: fixture
+          IDENTITY_CLIENT_SECRET: fixture
+          DOMUSMIND_ORIGIN: https://app.example.invalid
+          AGENTS_CLIENT_SECRET: ci-test-agents-client
+          AGENTS_WORK_TOKEN_KEY: ci-test-work-token-key-32-characters
           VERSION: ${{ needs.prepare.outputs.version }}
           IMAGE_REGISTRY: ghcr.io
           IMAGE_OWNER: ${{ github.repository_owner }}
-          APP_PORT: "24365"
         run: docker compose -f deploy/docker-compose.yml config --quiet
 
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: "10.0.x"
-
-      - name: Install Aspire CLI
+      - name: Package installation files
         run: |
-          dotnet tool install --global Aspire.Cli --version 13.6.1
-          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
-
-      - name: Generate Aspire installation bundle
-        env:
-          Image__Tag: ${{ needs.prepare.outputs.version }}
-        run: |
-          aspire publish --apphost src/backend/DomusMind.Deployment/DomusMind.Deployment.csproj \
-            --environment Production --non-interactive --nologo \
-            --output-path "$RUNNER_TEMP/domusmind-aspire"
-          cp deploy/README-aspire.md "$RUNNER_TEMP/domusmind-aspire/README.md"
-          mv "$RUNNER_TEMP/domusmind-aspire/.env" "$RUNNER_TEMP/domusmind-aspire/env.example"
-          DB_USER=ci DB_PASSWORD=ci JWT_SECRET=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-            IDENTITY_AUTHORITY=https://identity.example.invalid/realms/household \
-            IDENTITY_CLIENT_ID=fixture IDENTITY_CLIENT_SECRET=fixture DOMUSMIND_ORIGIN=https://app.example.invalid \
-            IDENTITY_SETUP_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-            REVERSE_PROXY_KNOWN_PROXIES=127.0.0.1 REVERSE_PROXY_ALLOWED_HOSTS=app.example.invalid \
-            docker compose --file "$RUNNER_TEMP/domusmind-aspire/docker-compose.yaml" config --quiet
+          set -euo pipefail
+          scripts/package-deploy.sh "$RUNNER_TEMP/domusmind-deploy"
           mkdir -p release-artifacts
-          (cd "$RUNNER_TEMP/domusmind-aspire" && zip -q "$GITHUB_WORKSPACE/release-artifacts/domusmind-aspire-${{ needs.prepare.outputs.version }}.zip" docker-compose.yaml env.example README.md)
+          (cd "$RUNNER_TEMP/domusmind-deploy" && zip -qr "$GITHUB_WORKSPACE/release-artifacts/domusmind-deploy-${{ needs.prepare.outputs.version }}.zip" .)
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: DomusMind ${{ needs.prepare.outputs.tag }}
@@ -352,12 +381,6 @@ jobs:
           generate_release_notes: true
           body: ${{ inputs.summary }}
           files: |
-            deploy/docker-compose.yml
-            deploy/.env.example
             deploy/README.md
-            deploy/identity.override.yml
-            deploy/README-identity.md
-            deploy/prepare-existing-identity.py
-            deploy/prepare-identity-candidate.py
             release-artifacts/release-manifest.json
-            release-artifacts/domusmind-aspire-${{ needs.prepare.outputs.version }}.zip
+            release-artifacts/domusmind-deploy-${{ needs.prepare.outputs.version }}.zip

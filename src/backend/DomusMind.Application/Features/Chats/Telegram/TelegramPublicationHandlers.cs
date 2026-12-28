@@ -21,6 +21,7 @@ public sealed class UpdateTelegramPublicationHandler(TelegramPublicationConfigur
     public async Task<TelegramMutationResult> Handle(UpdateTelegramPublicationCommand c, CancellationToken ct)
     {
         var job = await config.LoadAsync(c.FamilyId, c.UserId, c.JobId, c.Request.ExpectedRevision, ct);
+        if (job.IsSharedAgendaSchedule) throw new TelegramOperationException("use_shared_agenda_settings");
         var next = await config.FromRequestAsync(c.FamilyId, c.UserId, c.Request, ct);
         if (job.Name == next.Name && job.GrantId == next.GrantId && job.ResourceIdsJson == next.ResourceIdsJson
             && job.TimeZoneId == next.TimeZoneId && job.AtLocal == next.AtLocal && job.QuietStart == next.QuietStart && job.QuietEnd == next.QuietEnd)
@@ -39,19 +40,16 @@ public sealed class EnableTelegramPublicationHandler(TelegramPublicationConfigur
     public async Task<TelegramMutationResult> Handle(EnableTelegramPublicationCommand c, CancellationToken ct)
     {
         var job = await config.LoadAsync(c.FamilyId, c.UserId, c.JobId, c.Request.ExpectedRevision, ct);
+        if (job.IsSharedAgendaSchedule) throw new TelegramOperationException("use_shared_agenda_settings");
         if (job.State == "Enabled") throw new TelegramOperationException("publication_already_enabled");
         var read = await reads.AuthorizeAsync(job.GrantId, null, ct);
         if (!c.Request.AcknowledgeExternalProcessing || read is null || read.Pairing.Id != job.PairingId
             || read.Grant.DisclosedRouteRevision != c.Request.DisclosureRevision
             || TelegramPublicationPolicy.Scope(job, read.Scope) is not { } scope)
             throw new TelegramOperationException("disclosures_or_authority_changed");
-        var now = clock.GetUtcNow().UtcDateTime;
-        var yesterday = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(now, scope.TimeZone)).AddDays(-1);
-        if (job.LocalDateFence is null || job.LocalDateFence < yesterday) job.LocalDateFence = yesterday;
-        job.State = "Enabled"; job.Reason = null; job.Revision++; job.EnabledRevision = job.Revision;
-        job.AuthorizedByUserId = c.UserId; job.EnabledAtUtc = now; job.LastScanAtUtc = now;
-        job.PairingGeneration = read.Pairing.Generation; job.GrantRevision = read.Grant.Revision;
-        job.DisclosedRouteRevision = read.Grant.DisclosedRouteRevision;
+        await config.FenceEnableAsync(read.Pairing, job, ct);
+        TelegramPublicationConfiguration.Enable(job, c.UserId, clock.GetUtcNow().UtcDateTime, scope.TimeZone,
+            read.Pairing.Generation, read.Grant.Revision, read.Grant.DisclosedRouteRevision);
         await config.SaveAsync(job, c.UserId, "job_enabled", ct); return new(job.Id, job.State);
     }
 }
@@ -61,7 +59,7 @@ public sealed class PauseTelegramPublicationHandler(TelegramPublicationConfigura
     public async Task<TelegramMutationResult> Handle(PauseTelegramPublicationCommand c, CancellationToken ct)
     {
         var job = await config.LoadAsync(c.FamilyId, c.UserId, c.JobId, c.ExpectedRevision, ct);
-        job.State = "Paused"; job.Reason = "manager_paused"; job.Revision++; job.EnabledRevision = null;
+        TelegramPublicationConfiguration.Pause(job, "manager_paused");
         await config.SaveAsync(job, c.UserId, "job_paused", ct); return new(job.Id, job.State, job.Reason);
     }
 }
@@ -71,6 +69,7 @@ public sealed class RevokeTelegramPublicationHandler(TelegramPublicationConfigur
     public async Task<TelegramMutationResult> Handle(RevokeTelegramPublicationCommand c, CancellationToken ct)
     {
         var job = await config.LoadAsync(c.FamilyId, c.UserId, c.JobId, c.ExpectedRevision, ct);
+        if (job.IsSharedAgendaSchedule) throw new TelegramOperationException("use_shared_agenda_settings");
         job.State = "Revoked"; job.Reason = "manager_revoked"; job.Revision++; job.EnabledRevision = null;
         job.RevokedAtUtc = clock.GetUtcNow().UtcDateTime;
         await config.SaveAsync(job, c.UserId, "job_revoked", ct); return new(job.Id, job.State, job.Reason);

@@ -26,7 +26,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show a member each of their external calendar connections with provider, account, label, number of selected calendars, horizon, refresh settings, last successful sync, whether a sync is running, its status and the last error, and for one connection its selected and available calendars (observed: external-calendar-api.md). The statuses shown MUST be Pending initial sync, Healthy, Syncing, Partial failure, Failed, Authorization expired and Disconnected. Failed and Authorization expired MUST show the failure reason. A full reload MUST remain part of Syncing. Needs attention and Rehydrating are not separate product states; this owner decision supersedes that part of Q-0049 (CHG-STATE-MODEL-COMPLETION).
+The product MUST show a member each of their external calendar connections with provider, account, label, number of selected calendars, horizon, refresh settings, last successful sync, whether a sync is running, its status and the last error, and for one connection its selected and available calendars and each calendar’s default family sharing detail. The statuses shown MUST be Pending initial sync, Healthy, Syncing, Partial failure, Failed, Authorization expired and Disconnected. Failed and Authorization expired MUST show the failure reason. A full reload MUST remain part of Syncing. Needs attention and Rehydrating are not separate product states; this owner decision supersedes that part of Q-0049 (CHG-STATE-MODEL-COMPLETION).
 
 ## Rationale
 

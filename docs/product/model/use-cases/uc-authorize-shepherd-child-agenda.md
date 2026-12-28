@@ -1,7 +1,7 @@
 ---
 id: UC-AUTHORIZE-SHEPHERD-CHILD-AGENDA
 type: use-case
-title: Authorize Shepherd to read selected child agendas
+title: Authorize Elephant to read selected child agendas
 status: draft
 primary-actor: ACT-HOUSEHOLD-MEMBER
 bounded-context: BC-FAMILY
@@ -12,12 +12,14 @@ uses-terms:
 
 ## Goal
 
-A current household adult grants Shepherd individually revocable access to the
+Elephant is the agent that earlier definitions call Shepherd. The identifier of this use case keeps the old name.
+
+A current household adult grants Elephant individually revocable access to the
 agenda of explicitly selected children without creating a member or sharing a login.
 
 ## Trigger
 
-The adult requests the supervised read-only Shepherd connection.
+The adult requests the supervised read-only Elephant connection.
 
 ## Preconditions
 
@@ -26,9 +28,9 @@ household timezone is configured by a manager before relative-date agenda answer
 
 ## Main Flow
 
-1. The adult identifies Shepherd and selects the household and intended children in DomusMind.
+1. The adult identifies Elephant and selects the household and intended children in DomusMind.
 2. DomusMind records the named grant, selected child set, agenda-only scope and expiry.
-3. Shepherd reads only the permitted child agendas for the explicit household-local date.
+3. Elephant reads only the permitted child agendas for the explicit household-local date.
 4. The adult inspects or revokes the grant in DomusMind.
 5. Revocation denies the next fresh read and prevents cached family-content replay.
 

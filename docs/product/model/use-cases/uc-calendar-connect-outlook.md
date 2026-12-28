@@ -7,6 +7,7 @@ primary-actor: "ACT-HOUSEHOLD-MEMBER"
 supporting-actors: []
 bounded-context: "BC-CALENDAR"
 governed-by:
+  - "BR-CALENDAR-SHARED-EXTERNAL-ENTRIES"
   - "BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT"
   - "BR-CALENDAR-OUTLOOK-REQUIRED-ACCESS"
   - "BR-CALENDAR-SUPPORTED-SYNC-HORIZONS"
@@ -25,7 +26,7 @@ provenance:
 
 ## Goal
 
-See one's Outlook calendar alongside household life in one's own Agenda, without retyping it (inferred from calendar spec, Purpose).
+Bring an Outlook calendar into the shared family and individual Agenda without retyping its entries.
 
 ## Trigger
 
@@ -41,7 +42,8 @@ The person chooses to connect Outlook from their settings (observed: external-ca
 1. The person signs in to their Microsoft account and grants access.
 2. DomusMind checks calendar read and continued access were granted and that the person has no active connection to that account.
 3. DomusMind creates the connection for that person, discovers their provider calendars and may preselect the default one (observed: external-calendar-api.md).
-4. DomusMind applies the default settings: yesterday to 90 days ahead, scheduled refresh on every 60 minutes; the connection waits for its first sync (observed: calendar spec).
+4. Before entries are imported, DomusMind explains that eligible entries are shared with household members by default, that the owner can choose reduced detail and that Outlook-private entries are shown as Busy with their time.
+5. DomusMind applies the default settings: yesterday to 90 days ahead, scheduled refresh on every 60 minutes; the connection waits for its first sync (observed: calendar spec).
 
 ## Alternative Flows
 

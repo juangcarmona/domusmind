@@ -18,7 +18,7 @@ Once a household has completed onboarding, the web client's authenticated router
 
 <!-- pdac:cite id="QR-PRODUCT-TODAY-AT-A-GLANCE" digest="sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37" -->
 
-Evidence: [`AuthedRoutes.tsx`](../../../src/web/app/src/app/AuthedRoutes.tsx), [`GetWeeklyGridQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Family/GetWeeklyGrid/GetWeeklyGridQueryHandler.cs), [`GetEnrichedTimelineQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Family/GetEnrichedTimeline/GetEnrichedTimelineQueryHandler.cs).
+Evidence: [`AuthedRoutes.tsx`](../../../src/web/app/src/app/AuthedRoutes.tsx), [`GetWeeklyGrid.cs`](../../../src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs), [`GetEnrichedTimeline.cs`](../../../src/backend/DomusMind.Modules.Family/GetEnrichedTimeline.cs).
 
 ### Mobile is the same product
 
@@ -42,7 +42,7 @@ For lists, adding an item is one command whose only required value is the name, 
 
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
-Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Application/Features/Lists/AddItemToList/AddItemToListCommand.cs), [`CreateTaskCommand.cs`](../../../src/backend/DomusMind.Application/Features/Tasks/CreateTask/CreateTaskCommand.cs), [`ScheduleEventCommand.cs`](../../../src/backend/DomusMind.Application/Features/Calendar/ScheduleEvent/ScheduleEventCommand.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
+Evidence: [`AddItemToListCommand.cs`](../../../src/backend/DomusMind.Modules.Lists/AddItemToList.cs), [`CreateTask.cs`](../../../src/backend/DomusMind.Modules.Tasks/CreateTask.cs), [`ScheduleEvent.cs`](../../../src/backend/DomusMind.Modules.Calendar/ScheduleEvent.cs), [`QuickAddBar.tsx`](../../../src/web/app/src/components/QuickAddBar.tsx), [`listsSlice.ts`](../../../src/web/app/src/store/listsSlice.ts).
 
 ### List changes reach the whole household
 
@@ -50,7 +50,7 @@ The API exposes an authenticated server-sent-events stream for an open list. Aft
 
 <!-- pdac:cite id="QR-LISTS-REAL-TIME-SHARING" digest="sha256:f6395989e6f67550ef00dca8128c89a18c06d7f918afd3c90d3300b5e2c64b9e" -->
 
-Evidence: [`ListsController.cs`](../../../src/backend/DomusMind.Api/Controllers/ListsController.cs), [`ListChangeNotifier.cs`](../../../src/backend/DomusMind.Api/Realtime/ListChangeNotifier.cs), [`useListChangeStream.ts`](../../../src/web/app/src/features/lists/useListChangeStream.ts). The in-process notifier supports the documented single-application-instance deployment; a multi-instance deployment would need a shared notification channel. The product requirement defines no latency SLO, so verification asserts eventual propagation without a manual refresh and sets no product latency target.
+Evidence: [`ListsController.cs`](../../../src/backend/DomusMind.Modules.Lists/ListEndpoints.cs), [`ListChangeNotifier.cs`](../../../src/backend/DomusMind.Modules.Lists/ListChangeNotifier.cs), [`useListChangeStream.ts`](../../../src/web/app/src/features/lists/useListChangeStream.ts). The in-process notifier supports the documented single-application-instance deployment; a multi-instance deployment would need a shared notification channel. The product requirement defines no latency SLO, so verification asserts eventual propagation without a manual refresh and sets no product latency target.
 
 ### Low-effort meal planning
 
@@ -58,7 +58,7 @@ Reuse and derivation are single server-side commands rather than client-side seq
 
 <!-- pdac:cite id="QR-MEALS-LOW-EFFORT-PLANNING" digest="sha256:4791efc078efb88dccaddd5efad2ef16055fe6c61c8bd618f7c331bf3d0ec3da" -->
 
-Evidence: [`CopyMealPlanFromPreviousWeek`](../../../src/backend/DomusMind.Application/Features/MealPlanning/CopyMealPlanFromPreviousWeek/), [`ApplyWeeklyTemplate`](../../../src/backend/DomusMind.Application/Features/MealPlanning/ApplyWeeklyTemplate/), [`RequestShoppingListCommandHandler.cs`](../../../src/backend/DomusMind.Application/Features/MealPlanning/RequestShoppingList/RequestShoppingListCommandHandler.cs). Gap: the shopping-list command changes two aggregates in two modules (see [11 Risks and technical debt](../11-risks-and-technical-debt/README.md)).
+Evidence: [`CopyMealPlanFromPreviousWeek`](../../../src/backend/DomusMind.Modules.MealPlanning/CopyMealPlanFromPreviousWeek.cs), [`ApplyWeeklyTemplate`](../../../src/backend/DomusMind.Modules.MealPlanning/ApplyWeeklyTemplate.cs), [`RequestShoppingList.cs`](../../../src/backend/DomusMind.Modules.MealPlanning/RequestShoppingList.cs). Gap: the shopping-list command changes two aggregates in two modules (see [11 Risks and technical debt](../11-risks-and-technical-debt/README.md)).
 
 ### Ownership gaps at a glance
 
@@ -66,7 +66,7 @@ The Areas surface reads one projection query that returns every area with its pr
 
 <!-- pdac:cite id="QR-AREAS-GAPS-AT-A-GLANCE" digest="sha256:f1a55dc43455210a0ed6dd85f11f80d67e68d984acd0d84e65e8f392fce5829f" -->
 
-Evidence: [`GetHouseholdAreasQueryHandler.cs`](../../../src/backend/DomusMind.Application/Features/Responsibilities/GetHouseholdAreas/GetHouseholdAreasQueryHandler.cs), [`AssignPrimaryOwner`](../../../src/backend/DomusMind.Application/Features/Responsibilities/AssignPrimaryOwner/).
+Evidence: [`GetHouseholdAreas.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/GetHouseholdAreas.cs), [`AssignPrimaryOwner.cs`](../../../src/backend/DomusMind.Modules.Responsibilities/AssignPrimaryOwner.cs).
 
 ## Quality Scenarios
 
@@ -80,3 +80,7 @@ These scenarios evaluate the architecture against the requirements above; their 
 | Shared list edit | Member A changes a list while member B has it open | The API sends an invalidation notice; B reloads the authorized detail and sees the change without refreshing the page | Met; browser journey uses two authenticated members and checks eventual visibility without setting a latency SLO |
 | Week from last week | A member copies the previous week and requests a shopping list | Two commands, each completing server-side in one request | Met; shopping-list command crosses a module boundary |
 | Spot unowned areas | A member opens Areas | One projection query returns all areas with owners | Met |
+
+## Integrated platform proposal — issue #442
+
+The owner selected one DomusMind product/monorepo. Archived [ADR-0024](../09-architecture-decisions/archive/ADR-0024-integrated-platform-and-runtime-boundaries.md) records the proposed boundary transition; [#445](https://github.com/juangcarmona/domusmind/issues/445) owns this section's detailed target view. The [refinement agreement](../../engineering/platform-442-refinement.md) separates selected direction, current evidence and unresolved design. Existing deployed views remain evidence of the preceding runtime, not a completed migration.

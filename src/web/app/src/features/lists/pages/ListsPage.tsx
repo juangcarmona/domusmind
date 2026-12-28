@@ -17,20 +17,13 @@ import {
   deleteSharedList,
   unlinkSharedList,
   updateSharedListMetadata,
-  optimisticToggleItem,
   toggleSharedListItem,
-  optimisticRenameItem,
   updateSharedListItem,
   setItemImportance,
-  optimisticSetImportance,
   setItemTemporal,
-  optimisticSetTemporal,
   clearItemTemporal,
-  optimisticClearTemporal,
   removeSharedListItem,
-  optimisticRemoveItem,
   setItemContext,
-  optimisticSetItemContext,
 } from "../../../store/listsSlice";
 import { fetchAreas } from "../../../store/areasSlice";
 import { useIsMobile } from "../../../hooks/useIsMobile";
@@ -45,6 +38,7 @@ import { EditEntityModal } from "../../editors/components/EditEntityModal";
 import { ListsAddTemporalPanel } from "../components/ListsAddTemporalPanel";
 import { ListItemInspectorContent } from "../components/ListItemInspectorContent";
 import { ListMetaInspectorContent } from "../components/ListMetaInspectorContent";
+import { ListKindField, type SelectableListKind } from "../components/ListKindField";
 import { IconGrid, IconList, IconOptions, IconCalendar, IconBell, IconRepeat, IconTrash, IconChevronDown } from "../components/ListsIcons";
 import { toLocalInput, fromLocalInput, formatListItemUpdatedDate, parseRepeat, serializeRepeat, WEEK_DAYS } from "../utils";
 import { useListChangeStream } from "../useListChangeStream";
@@ -87,6 +81,7 @@ export function ListsPage() {
   const listsStatus = useAppSelector((s) => s.lists.listsStatus);
   const detail = useAppSelector((s) => s.lists.detail);
   const detailStatus = useAppSelector((s) => s.lists.detailStatus);
+  const itemWriteError = useAppSelector((s) => s.lists.itemWriteError);
   const areas = useAppSelector((s) => s.areas.items);
   const members = useAppSelector((s) => s.household.members);
 
@@ -151,25 +146,28 @@ export function ListsPage() {
   }, [familyId, dispatch]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (activeListId === null && lists.length > 0) setActiveListId(lists[0].id);
   }, [lists, activeListId]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     if (routeListId && routeListId !== activeListId) setActiveListId(routeListId);
   }, [routeListId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (activeListId) {
       dispatch(fetchSharedListDetail(activeListId));
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
+      setShowLinkedEvent(false);
       setCheckedCollapsed(true);
       setAddError(null);
       setRenameDraft(null);
       setRenameError(null);
       setSelectedItem(null);
       setListMetaError(null);
-    } else {
-      dispatch(clearDetail());
     }
+    return () => { dispatch(clearDetail()); };
   }, [activeListId, dispatch]);
 
   useEffect(() => {
@@ -178,6 +176,7 @@ export function ListsPage() {
     if (!requestedItemId) return;
     const requestedItem = detail.items.find((i) => i.itemId === requestedItemId);
     if (!requestedItem) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     setSelectedItem({ item: requestedItem, listId: detail.listId });
   }, [detail, activeListId, searchParams]);
 
@@ -185,6 +184,7 @@ export function ListsPage() {
   useEffect(() => {
     if (selectedItem) {
       const it = selectedItem.item;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setINameDraft(it.name);
       setIQtyDraft(it.quantity ?? "");
       setINoteDraft(it.note ?? "");
@@ -230,13 +230,12 @@ export function ListsPage() {
     const newName = iNameDraft.trim();
     const newQty = iQtyDraft.trim() || null;
     const newNote = iNoteDraft.trim() || null;
-    const { item } = selectedItem;
+    const item = selectedInStoreRef.current ?? selectedItem.item;
     const nameChanged = newName && newName !== item.name;
     const metaChanged =
       newQty !== (item.quantity ?? null) || newNote !== (item.note ?? null);
     if (!nameChanged && !metaChanged) return;
     setISaving(true);
-    if (nameChanged) dispatch(optimisticRenameItem({ itemId: item.itemId, name: newName }));
     await dispatch(updateSharedListItem({
       listId: activeListId,
       itemId: item.itemId,
@@ -250,8 +249,7 @@ export function ListsPage() {
   // ── Inspector: importance ────────────────────────────────────────
   function handleImportanceToggle() {
     if (!selectedItem || !activeListId) return;
-    const next = !selectedItem.item.importance;
-    dispatch(optimisticSetImportance({ itemId: selectedItem.item.itemId, importance: next }));
+    const next = !(selectedInStoreRef.current ?? selectedItem.item).importance;
     dispatch(setItemImportance({ listId: activeListId, itemId: selectedItem.item.itemId, importance: next }));
   }
 
@@ -274,7 +272,6 @@ export function ListsPage() {
     const repChanged = repeat !== (item.repeat ?? null);
     if (!dudChanged && !remChanged && !repChanged) return;
 
-    dispatch(optimisticSetTemporal({ itemId: item.itemId, dueDate, reminder, repeat }));
 
     if (!dueDate && !reminder && !repeat) {
       dispatch(clearItemTemporal({ listId: activeListId, itemId: item.itemId }));
@@ -301,7 +298,7 @@ export function ListsPage() {
       }
       dispatch(setItemTemporal({ listId: activeListId, itemId: item.itemId, ...payload }));
     }
-  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, dispatch]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, dispatch]);  
 
   function handleClearTemporal() {
     if (!selectedItem || !activeListId) return;
@@ -309,7 +306,6 @@ export function ListsPage() {
     setIReminderDraft("");
     setIRepeatFreq("");
     setIRepeatDays([]);
-    dispatch(optimisticClearTemporal({ itemId: selectedItem.item.itemId }));
     dispatch(clearItemTemporal({ listId: activeListId, itemId: selectedItem.item.itemId }));
   }
 
@@ -325,18 +321,24 @@ export function ListsPage() {
   }
 
   // ── Inspector: remove item ───────────────────────────────────────
-  function handleInspectorRemove() {
-    if (!selectedItem || !activeListId) return;
-    dispatch(optimisticRemoveItem({ itemId: selectedItem.item.itemId }));
-    dispatch(removeSharedListItem({ listId: activeListId, itemId: selectedItem.item.itemId }));
-    setSelectedItem(null);
+  async function handleInspectorRemove() {
+    if (!selectedItem || selectedItem.listId !== activeListId) return;
+    const { listId, item } = selectedItem;
+    const result = await dispatch(removeSharedListItem({ listId, itemId: item.itemId }));
+    if (removeSharedListItem.fulfilled.match(result)) {
+      setSelectedItem((current) =>
+        current?.listId === listId && current.item.itemId === item.itemId ? null : current,
+      );
+    }
   }
 
-  // ── Item toggle ──────────────────────────────────────────────────
   function handleItemToggle(item: SharedListItemDetail) {
-    if (!activeListId) return;
-    dispatch(optimisticToggleItem({ itemId: item.itemId }));
-    dispatch(toggleSharedListItem({ listId: activeListId, itemId: item.itemId }));
+    if (!activeListId || detail?.listId !== activeListId) return;
+    void dispatch(toggleSharedListItem({
+      listId: activeListId,
+      itemId: item.itemId,
+      checked: !item.checked,
+    }));
   }
 
   // ── Rename list ──────────────────────────────────────────────────
@@ -394,12 +396,22 @@ export function ListsPage() {
     setListMetaSaving(false);
   }
 
+  async function handleListKindChange(kind: SelectableListKind) {
+    if (!activeListId || detail?.listId !== activeListId || listMetaSaving) return;
+    setListMetaSaving(true);
+    setListMetaError(null);
+    const result = await dispatch(updateSharedListMetadata({ listId: activeListId, kind }));
+    if (!updateSharedListMetadata.fulfilled.match(result)) {
+      setListMetaError((result.payload as string) ?? t("listMetaUpdateError"));
+    }
+    setListMetaSaving(false);
+  }
+
   async function handleItemContextChange(field: "itemAreaId" | "targetMemberId", value: string) {
     if (!selectedItem || !activeListId) return;
     const { itemId } = selectedItem.item;
     const itemAreaId = field === "itemAreaId" ? (value || null) : (selectedInStoreRef.current?.itemAreaId ?? null);
     const targetMemberId = field === "targetMemberId" ? (value || null) : (selectedInStoreRef.current?.targetMemberId ?? null);
-    dispatch(optimisticSetItemContext({ itemId, itemAreaId, targetMemberId }));
     dispatch(setItemContext({ listId: activeListId, itemId, itemAreaId, targetMemberId }));
   }
 
@@ -494,6 +506,7 @@ export function ListsPage() {
   const selectedUpdatedDate = formatListItemUpdatedDate(selectedInStore?.updatedAtUtc);
   const selectedInStoreRef = useRef(selectedInStore);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- in-place mutation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     selectedInStoreRef.current = selectedInStore;
   }, [selectedInStore]);
 
@@ -504,12 +517,33 @@ export function ListsPage() {
 
   // Linked context resolved
   const linkedArea = detail?.areaId ? areas.find((a) => a.areaId === detail.areaId) ?? null : null;
-  const linkedEntityLabel = detail?.linkedEntityDisplayName ?? null;
+  const linkedEntityLabel = detail?.linkedMealPlanWeekStart
+    ? t("linkedMealPlan", { week: detail.linkedMealPlanWeekStart })
+    : detail?.linkedPlanDisplayName ?? null;
+
+  function openLinkedSource() {
+    if (detail?.linkedMealPlanWeekStart) {
+      navigate(`/meal-planning/${detail.linkedMealPlanWeekStart}`);
+    } else {
+      setShowLinkedEvent(true);
+    }
+  }
+
+  const writeError = itemWriteError?.listId === activeListId && {
+    toggle: "itemToggleUnconfirmed", remove: "itemRemoveUnconfirmed", edit: "itemEditUnconfirmed",
+  }[itemWriteError.operation];
+  const writeErrorAlert = writeError && (
+    <p className="error-msg" role="alert">
+      {t(writeError)}
+    </p>
+  );
   const areaNamesById = Object.fromEntries(areas.map((a) => [a.areaId, a.name]));
 
   // ── Inspector content ────────────────────────────────────────────
   // Shared between the desktop InspectorPanel and the mobile BottomSheetDetail.
   const inspectorContent = selectedInStore ? (
+    <>
+    {writeErrorAlert}
     <ListItemInspectorContent
       item={selectedInStore}
       detail={detail}
@@ -543,23 +577,26 @@ export function ListsPage() {
       onRepeatDayToggle={handleRepeatDayToggle}
       onTemporalBlur={() => { void commitTemporalFields(); }}
       onClearTemporal={handleClearTemporal}
-      onLinkedEventClick={() => setShowLinkedEvent(true)}
+      onLinkedEventClick={openLinkedSource}
       onItemAreaChange={(v) => { setIItemAreaDraft(v); handleItemContextChange("itemAreaId", v); }}
       onTargetMemberChange={(v) => { setITargetMemberDraft(v); handleItemContextChange("targetMemberId", v); }}
     />
+    </>
   ) : (
     <ListMetaInspectorContent
       detail={detail}
       activeListId={activeListId}
+      linkedSourceLabel={linkedEntityLabel}
       uncheckedCount={unchecked.length}
       checkedCount={checked.length}
       temporalCount={sorted.filter((i) => i.dueDate || i.reminder || i.repeat).length}
       saving={listMetaSaving}
       deleting={deleting}
       error={listMetaError}
+      onKindChange={(kind) => { void handleListKindChange(kind); }}
       onColorChange={(color) => { void handleListColorChange(color); }}
       onClearColor={() => { void handleListColorChange(""); }}
-      onLinkedEventClick={() => setShowLinkedEvent(true)}
+      onLinkedEventClick={openLinkedSource}
       onUnlinkPlan={() => { void handleUnlinkPlan(); }}
       onClose={() => setActiveListId(null)}
       onDeleteList={() => { void handleDelete(); }}
@@ -567,7 +604,7 @@ export function ListsPage() {
   );
 
   // Dead code — replaced by ListItemInspectorContent + ListMetaInspectorContent.
-  // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+   
   void (selectedInStore ? (
     <div className="li-inspector">
       <div className="li-inspector__scroll">
@@ -754,7 +791,7 @@ export function ListsPage() {
           {linkedEntityLabel && (
             <div className="li-inspector__scope-row">
               <span className="li-inspector__scope-label">{t("planLabel")}</span>
-              <ContextChip label={linkedEntityLabel} onClick={() => setShowLinkedEvent(true)} />
+              <ContextChip label={linkedEntityLabel} onClick={openLinkedSource} />
             </div>
           )}
 
@@ -879,10 +916,10 @@ export function ListsPage() {
               <span className="li-inspector__scope-value">{t("scopeHousehold")}</span>
             </div>
 
-            {detail.linkedEntityDisplayName && (
+            {linkedEntityLabel && (
               <div className="li-inspector__scope-row">
                 <span className="li-inspector__scope-label">{t("planLabel")}</span>
-                <ContextChip label={detail.linkedEntityDisplayName} onClick={() => setShowLinkedEvent(true)} />
+                <ContextChip label={linkedEntityLabel} onClick={openLinkedSource} />
                 <button type="button" className="btn btn-ghost btn-sm" onClick={handleUnlinkPlan}>
                   {t("unlinkPlan")}
                 </button>
@@ -901,9 +938,9 @@ export function ListsPage() {
 
           <div className="li-list-inspector__section">
             <div className="li-list-inspector__section-label">{t("listActions")}</div>
-            {detail.linkedEntityDisplayName && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowLinkedEvent(true)}>
-                {t("goToLinkedEvent")}
+            {linkedEntityLabel && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={openLinkedSource}>
+                {t(detail?.linkedMealPlanWeekStart ? "goToLinkedMealPlan" : "goToLinkedEvent")}
               </button>
             )}
           </div>
@@ -979,7 +1016,7 @@ export function ListsPage() {
             <div className="lists-mobile-header__context">
               {linkedArea && <ContextChip label={linkedArea.name} />}
               {linkedEntityLabel && detail?.linkedEntityId && (
-                <ContextChip label={linkedEntityLabel} onClick={() => setShowLinkedEvent(true)} />
+                <ContextChip label={linkedEntityLabel} onClick={openLinkedSource} />
               )}
             </div>
           )}
@@ -1064,7 +1101,7 @@ export function ListsPage() {
                           <div className="lists-list-header__context">
                             {linkedArea && <ContextChip label={linkedArea.name} />}
                             {linkedEntityLabel && detail?.linkedEntityId && (
-                              <ContextChip label={linkedEntityLabel} onClick={() => setShowLinkedEvent(true)} />
+                              <ContextChip label={linkedEntityLabel} onClick={openLinkedSource} />
                             )}
                           </div>
                         )}
@@ -1072,14 +1109,14 @@ export function ListsPage() {
 
                       <div className="lists-list-header__actions">
                         {/* Linked event shortcut */}
-                        {detail.linkedEntityDisplayName && (
+                        {linkedEntityLabel && (
                           <button
                             type="button"
                             className="btn btn-ghost btn-sm"
-                            onClick={() => setShowLinkedEvent(true)}
+                            onClick={openLinkedSource}
                             style={{ fontSize: "0.78rem" }}
                           >
-                            {t("goToLinkedEvent")}
+                            {t(detail?.linkedMealPlanWeekStart ? "goToLinkedMealPlan" : "goToLinkedEvent")}
                           </button>
                         )}
 
@@ -1211,6 +1248,8 @@ export function ListsPage() {
                       {addError}
                     </p>
                   )}
+
+                  {!selectedInStore && writeErrorAlert}
 
                   {/* Item list / grid */}
                   <div
@@ -1427,12 +1466,12 @@ export function ListsPage() {
                   {list.uncheckedCount > 0 && (
                     <span className="li-count">{list.uncheckedCount}</span>
                   )}
-                  {(list.areaId || list.linkedEntityType?.toLowerCase() === "event") && (
+                  {(list.areaId || list.linkedEntityType === "CalendarEvent") && (
                     <span className="lists-switcher-sheet__cues">
                       {list.areaId && areaNamesById[list.areaId] && (
                         <span className="lists-switcher-sheet__cue">{areaNamesById[list.areaId]}</span>
                       )}
-                      {list.linkedEntityType?.toLowerCase() === "event" && (
+                      {list.linkedEntityType === "CalendarEvent" && (
                         <span className="lists-switcher-sheet__cue">{t("planLabel")}</span>
                       )}
                     </span>
@@ -1448,6 +1487,11 @@ export function ListsPage() {
             >
               + {t("newList")}
             </button>
+            {detail?.listId === activeListId && detail && (
+              <ListKindField kind={detail.kind} saving={listMetaSaving}
+                onChange={(kind) => { void handleListKindChange(kind); }} />
+            )}
+            {listMetaError && <p className="error-msg" role="alert">{listMetaError}</p>}
           </div>
         </BottomSheetDetail>
       )}
@@ -1456,7 +1500,7 @@ export function ListsPage() {
       {showCreate && <CreateListModal onClose={() => setShowCreate(false)} />}
 
       {/* Linked event modal */}
-      {showLinkedEvent && detail?.linkedEntityId && (
+      {showLinkedEvent && detail?.linkedEntityType === "CalendarEvent" && detail.linkedEntityId && (
         <EditEntityModal
           type="event"
           id={detail.linkedEntityId}

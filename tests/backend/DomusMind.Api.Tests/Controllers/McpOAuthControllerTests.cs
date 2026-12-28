@@ -1,3 +1,4 @@
+using DomusMind.Modules.Setup.Contracts;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -6,13 +7,15 @@ using System.Text;
 using System.Text.Json;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Calendar.GetFamilyTimeline;
-using DomusMind.Application.Features.Calendar.GetMemberAgenda;
-using DomusMind.Application.Features.Family.GetFamilyMembers;
-using DomusMind.Application.Features.Family.GetFamily;
-using DomusMind.Application.Features.Family.GetMyFamily;
+using DomusMind.Modules.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Family;
+using DomusMind.Modules.Family.Persistence;
 using DomusMind.Api.Controllers;
-using DomusMind.Contracts.Calendar;
+using DomusMind.Api.Auth;
+using Microsoft.AspNetCore.Authentication;
+using System.Security.Claims;
 using DomusMind.Contracts.Family;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
@@ -41,6 +44,24 @@ namespace DomusMind.Api.Tests.Controllers;
 
 public sealed class McpOAuthControllerTests
 {
+    [Theory]
+    [InlineData(true, HttpStatusCode.OK)]
+    [InlineData(false, HttpStatusCode.Redirect)]
+    public async Task Grant_management_uses_the_current_Bff_session_not_a_legacy_cookie(bool bffCookie, HttpStatusCode expected)
+    {
+        await using var host = await TestHost.CreateAsync(enabled: true, herdOnly: true, bffSession: true);
+        using var client = host.CreateClient();
+        using var session = await client.GetAsync(bffCookie ? "/fixture/bff-session" : "/fixture/legacy-session");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/oauth/grants");
+        request.Headers.TryAddWithoutValidation("Cookie", GetCookieHeader(session.Headers));
+        using var response = await client.SendAsync(request);
+        Assert.Equal(expected, response.StatusCode);
+        if (bffCookie)
+            Assert.Contains("No active Shepherd grants.", await response.Content.ReadAsStringAsync());
+        else
+            Assert.DoesNotContain("No active Shepherd grants.", await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task Herd_grant_is_limited_to_selected_child_agendas_and_read_only_tools()
     {
@@ -132,6 +153,16 @@ public sealed class McpOAuthControllerTests
         });
         Assert.NotEqual(true, emptyDay.IsError);
         Assert.Empty(emptyDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events").EnumerateArray());
+
+        var privateDay = await mcpClient.CallToolAsync("agenda_get", new Dictionary<string, object?>
+        {
+            ["from"] = "2026-10-23", ["to"] = "2026-10-23",
+        });
+        Assert.NotEqual(true, privateDay.IsError);
+        var privateEvent = Assert.Single(privateDay.StructuredContent!.Value.GetProperty("memberAgendas")[0].GetProperty("events").EnumerateArray());
+        Assert.Equal("Busy", privateEvent.GetProperty("title").GetString());
+        Assert.Equal("2026-10-23T00:00:00Z", privateEvent.GetProperty("startsAtUtc").GetString());
+        Assert.DoesNotContain("Europe/Madrid", privateEvent.GetRawText());
 
         foreach (var date in new[] { new DateOnly(2026, 3, 29), new DateOnly(2026, 10, 25) })
         {
@@ -827,6 +858,12 @@ public sealed class McpOAuthControllerTests
             .SelectMany(value => value.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Distinct(StringComparer.Ordinal));
 
+    private sealed class TestInitializationState : ISystemInitializationState
+    {
+        public Task<bool> IsInitializedAsync(CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task MarkInitializedAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
     private sealed class TestHost : IAsyncDisposable
     {
         private readonly WebApplication _app;
@@ -877,8 +914,8 @@ public sealed class McpOAuthControllerTests
         public async Task ChangeSelectedChildRoleAsync(MemberRole role)
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
-            var family = await db.Set<Family>().Include(value => value.Members)
+            var db = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+            var family = await db.Set<Domain.Family.Family>().Include(value => value.Members)
                 .SingleAsync(value => value.Id == FamilyId.From(TestHouseholdId));
             family.UpdateMember(MemberId.From(TestChildId), MemberName.Create("OAuth Test Child"),
                 role, false, null, DateTime.UtcNow);
@@ -888,7 +925,7 @@ public sealed class McpOAuthControllerTests
         public async Task AddNativeChildEventAsync(DateOnly date, TimeOnly time)
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
             var entry = Domain.Calendar.CalendarEvent.Create(CalendarEventId.New(), FamilyId.From(TestHouseholdId),
                 EventTitle.Create("Owned native DST fixture"), null, EventTime.Moment(date, time),
                 HexColor.From("#3B82F6"), createdAtUtc: DateTime.UtcNow);
@@ -900,7 +937,7 @@ public sealed class McpOAuthControllerTests
         public async Task AddImportedChildEventsAcrossMidnightAsync()
         {
             using var scope = _app.Services.CreateScope();
-            var db = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var db = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
             var now = DateTime.UtcNow;
             var connectionId = ExternalCalendarConnectionId.New();
             var connection = ExternalCalendarConnection.Connect(connectionId, FamilyId.From(TestHouseholdId),
@@ -917,10 +954,20 @@ public sealed class McpOAuthControllerTests
                 db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
                 {
                     Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id,
-                    Provider = "microsoft", ExternalEventId = title, Title = title,
+                    Provider = "microsoft", ExternalEventId = title, Title = title, ProviderSensitivity = "normal",
                     StartsAtUtc = start, EndsAtUtc = start.AddMinutes(30), OriginalTimezone = "Europe/Madrid",
                     Status = "confirmed", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
                 });
+            db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+            {
+                Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id,
+                Provider = "microsoft", ExternalEventId = "private-all-day", Title = "Private event",
+                ProviderSensitivity = "private", IsAllDay = true,
+                StartsAtUtc = new DateTime(2026, 10, 22, 22, 0, 0, DateTimeKind.Utc),
+                EndsAtUtc = new DateTime(2026, 10, 23, 22, 0, 0, DateTimeKind.Utc),
+                OriginalTimezone = "Europe/Madrid", Status = "confirmed",
+                CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
+            });
             await db.SaveChangesAsync();
         }
 
@@ -938,7 +985,7 @@ public sealed class McpOAuthControllerTests
             string? expectedAudience = null,
             TimeProvider? timeProvider = null,
             bool householdReadOnlyEnabled = false,
-            bool useKestrelHttps = false, bool herdOnly = false)
+            bool useKestrelHttps = false, bool herdOnly = false, bool bffSession = false)
         {
             var databaseRoot = new InMemoryDatabaseRoot();
             var databaseName = $"mcp-oauth-{Guid.NewGuid():N}";
@@ -984,23 +1031,41 @@ public sealed class McpOAuthControllerTests
             builder.Services.AddControllers()
                 .AddApplicationPart(typeof(McpOAuthController).Assembly);
             builder.Services.AddScoped<IQueryDispatcher, QueryDispatcher>();
+            builder.Services.AddScoped<DomusMind.Modules.Lists.Contracts.ITemporalListReader,
+                DomusMind.Api.Tests.EmptyTemporalListReader>();
             builder.Services.AddScoped<
-                IQueryHandler<GetFamilyTimelineQuery, FamilyTimelineResponse>,
-                GetFamilyTimelineQueryHandler>();
+                IQueryHandler<GetFamilyTimeline.Query, FamilyTimelineResponse>,
+                GetFamilyTimeline.Handler>();
             builder.Services.AddScoped<
-                IQueryHandler<GetMemberAgendaQuery, MemberAgendaResponse>,
-                GetMemberAgendaQueryHandler>();
-            builder.Services.AddScoped<
-                IQueryHandler<GetFamilyMembersQuery, IReadOnlyCollection<MemberDirectoryItemResponse>>,
-                GetFamilyMembersQueryHandler>();
-            builder.Services.AddScoped<IQueryHandler<GetFamilyQuery, FamilyResponse>, GetFamilyQueryHandler>();
-            builder.Services.AddScoped<IQueryHandler<GetMyFamilyQuery, FamilyResponse>, GetMyFamilyQueryHandler>();
+                IQueryHandler<GetMemberAgenda.Query, MemberAgendaResponse>,
+                GetMemberAgenda.Handler>();
+            builder.Services.AddScoped<IHouseholdReader, DomusMind.Modules.Family.HouseholdReader>();
+            builder.Services.AddScoped<IFamilyQueries, DomusMind.Modules.Family.FamilyQueries>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamily.GetFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetFamily.GetFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQuery, FamilyResponse>,
+                DomusMind.Modules.Family.GetMyFamily.GetMyFamilyQueryHandler>();
+            builder.Services.AddScoped<IQueryHandler<DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQuery,
+                IReadOnlyCollection<MemberDirectoryItemResponse>>, DomusMind.Modules.Family.GetFamilyMembers.GetFamilyMembersQueryHandler>();
+            builder.Services.AddDbContext<FamilyDbContext>(options =>
+                options.UseInMemoryDatabase(databaseName + "-family", databaseRoot));
+            builder.Services.AddDbContext<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>(options =>
+                options.UseInMemoryDatabase(databaseName + "-calendar", databaseRoot));
+            builder.Services.AddScoped<DomusMind.Modules.Calendar.Contracts.ICalendarQueries,
+                DomusMind.Modules.Calendar.CalendarQueries>();
             builder.Services.AddAntiforgery();
             builder.Services.AddDbContext<DomusMindDbContext>(options =>
                 options.UseInMemoryDatabase(databaseName, databaseRoot));
             builder.Services.AddScoped<IDomusMindDbContext>(services =>
                 services.GetRequiredService<DomusMindDbContext>());
+            builder.Services.AddScoped<ISystemInitializationState, TestInitializationState>();
             builder.Services.AddDomusMindAuthentication(builder.Configuration);
+            if (bffSession)
+            {
+                builder.Configuration["Authentication:Mode"] = "oidc-bff";
+                builder.Services.AddAuthentication(options => options.DefaultAuthenticateScheme = BffAuthenticationExtensions.CookieScheme)
+                    .AddCookie(BffAuthenticationExtensions.CookieScheme);
+            }
             builder.Services.AddDomusMindMcpOAuth(builder.Configuration, builder.Environment);
             builder.Services.AddDomusMindMcp(builder.Configuration);
             builder.Services.AddDomusMindAuthorization();
@@ -1013,6 +1078,16 @@ public sealed class McpOAuthControllerTests
             app.UseDomusMindMcpOAuthResourceAuthorization();
             app.MapControllers();
             app.MapDomusMindMcp();
+            if (bffSession)
+            {
+                app.MapGet("/fixture/{kind}-session", async (HttpContext context, string kind) =>
+                {
+                    var scheme = kind == "bff" ? BffAuthenticationExtensions.CookieScheme : McpOAuthConstants.CookieScheme;
+                    var principal = new ClaimsPrincipal(new ClaimsIdentity(
+                        [new Claim(ClaimTypes.NameIdentifier, TestUserId.ToString())], scheme));
+                    await context.SignInAsync(scheme, principal);
+                });
+            }
             using (var scope = app.Services.CreateScope())
             {
                 var database = scope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
@@ -1040,7 +1115,8 @@ public sealed class McpOAuthControllerTests
                     });
                 }
 
-                if (!await database.Set<Domain.Family.Family>().AnyAsync(family => family.Id == FamilyId.From(TestHouseholdId)))
+                var familyDatabase = scope.ServiceProvider.GetRequiredService<FamilyDbContext>();
+                if (!await familyDatabase.Set<Domain.Family.Family>().AnyAsync(family => family.Id == FamilyId.From(TestHouseholdId)))
                 {
                     var now = new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc);
                     var family = Domain.Family.Family.Create(
@@ -1082,9 +1158,12 @@ public sealed class McpOAuthControllerTests
                         HexColor.From("#3B82F6"),
                         createdAtUtc: now);
                     childEvent.AddParticipant(child.Id);
-                    database.Set<Domain.Family.Family>().Add(family);
-                    database.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
-                    database.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);
+                    familyDatabase.Set<Domain.Family.Family>().Add(family);
+                    await familyDatabase.SaveChangesAsync();
+                    var calendar = scope.ServiceProvider.GetRequiredService<DomusMind.Modules.Calendar.Persistence.CalendarDbContext>();
+                    calendar.Set<Domain.Calendar.CalendarEvent>().Add(calendarEvent);
+                    calendar.Set<Domain.Calendar.CalendarEvent>().Add(childEvent);
+                    await calendar.SaveChangesAsync();
                 }
                 await database.SaveChangesAsync();
                 await McpOAuthSeedService.SeedClientAsync(scope.ServiceProvider, CancellationToken.None);

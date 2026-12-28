@@ -2,13 +2,18 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
-public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options) : ITelegramBotApi, ITelegramUpdates, ITelegramMessages
+public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<TelegramOptions> options,
+    IHostEnvironment? environment = null) : ITelegramBotApi, ITelegramUpdates, ITelegramMessages
 {
-    public bool Enabled => options.CurrentValue.Enabled;
+    // Development safety: a development start never reaches Telegram, even with Telegram:Enabled, unless
+    // Telegram:AllowDevelopmentReceiver is set on purpose. Every Telegram worker gates on this property.
+    public bool Enabled => options.CurrentValue.Enabled
+        && (environment?.IsDevelopment() != true || options.CurrentValue.AllowDevelopmentReceiver);
 
     public async Task<TelegramBotIdentity> GetMeAsync(CancellationToken ct)
     {
@@ -57,11 +62,11 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
         });
     }
 
-    private async Task<JsonElement> CallAsync(string method, object body, CancellationToken ct)
+    private async Task<JsonElement> CallAsync(string method, object body, CancellationToken ct, string? scopedToken = null)
     {
         try
         {
-            using var request = await CreateRequestAsync(method, body, ct);
+            using var request = await CreateRequestAsync(method, body, ct, scopedToken);
             using var response = await client.SendAsync(request, ct);
             if (response.StatusCode == System.Net.HttpStatusCode.Conflict) throw new TelegramConsumerConflictException();
             if (!response.IsSuccessStatusCode) throw new TelegramTransportUnavailableException();
@@ -79,17 +84,24 @@ public sealed partial class TelegramBotApi(HttpClient client, IOptionsMonitor<Te
         }
     }
 
-    private async Task<HttpRequestMessage> CreateRequestAsync(string method, object body, CancellationToken ct)
+    private async Task<HttpRequestMessage> CreateRequestAsync(string method, object body, CancellationToken ct,
+        string? scopedToken = null)
+    {
+        var token = scopedToken ?? await ReadConfiguredTokenAsync(ct);
+        return new HttpRequestMessage(HttpMethod.Post,
+                new Uri($"https://api.telegram.org/bot{token}/{method}")) { Content = JsonContent.Create(body) };
+    }
+
+    private async Task<string> ReadConfiguredTokenAsync(CancellationToken ct)
     {
         var settings = options.CurrentValue;
-        if (!settings.Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
+        if (!Enabled || string.IsNullOrWhiteSpace(settings.BotTokenFile))
             throw new TelegramTransportUnavailableException();
         var file = new FileInfo(settings.BotTokenFile);
         if (!file.Exists || file.Length is < 20 or > 512) throw new TelegramTransportUnavailableException();
         var token = (await File.ReadAllTextAsync(settings.BotTokenFile, ct)).Trim();
         if (!TokenPattern().IsMatch(token)) throw new TelegramTransportUnavailableException();
-        return new HttpRequestMessage(HttpMethod.Post,
-                new Uri($"https://api.telegram.org/bot{token}/{method}")) { Content = JsonContent.Create(body) };
+        return token;
     }
 
     private static string TelegramNumber(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);

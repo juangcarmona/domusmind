@@ -18,7 +18,7 @@ Calendar also manages **external calendar connections** — member-scoped delega
 
 Calendar also serves private, revocable ICS subscriptions for outbound read-only sharing of DomusMind Plans. This is separate from importing external calendars. It owns standalone dated family timeline notes, which do not change a Plan or another household record.
 
-Calendar does not own the Agenda or household timeline read models. It is one source for those projections, alongside Tasks, Lists, Meal Planning, and external calendar connections in Member scope.
+Calendar does not own the Agenda or household timeline read models. It is one source for those projections, alongside Tasks, Lists, Meal Planning, and eligible imported entries in Household and Member scopes.
 
 The household-facing term is **Plan**; `Event` is a domain-code synonym for the same concept.
 
@@ -30,11 +30,11 @@ Imported external calendar data is read-only integration state. It must never be
 
 <!-- pdac:cite id="TERM-CALENDAR-SUBSCRIPTION" digest="sha256:cedc0b1c2b89b20e16f3332e222c5db3aedd6c2ad530cb30a74e665f0ef72c83" -->
 
-<!-- pdac:cite id="TERM-AGENDA" digest="sha256:a83d53e6c8e54bf187b9038ee34722a44ddd5c98211e1c69089db40b96b26014" -->
+<!-- pdac:cite id="TERM-AGENDA" digest="sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS" digest="sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:0a46d8c63e8a5ca97a1757e7ed3e0528c2c10779a63621783793131b2bf55522" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20" -->
 
 ## Requirements
 
@@ -59,9 +59,9 @@ A household SHALL be able to schedule a Plan with a title and a start date as th
 
 Optional inputs include an end after the start, household member participants (of any role), reminders, an optional description and colour, and an Area reference for context. A new Plan starts scheduled and belongs to exactly one household.
 
-<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:7ea76dfa3ca8621928f91c69c1c1d37e876909d528926405ac053fecda627fa7" -->
+<!-- pdac:cite id="FR-CALENDAR-SCHEDULE-PLAN" digest="sha256:f2557cbb2ec76cc2fadd3c2137e6d1b15012191700d1ac948bbbe229cc9eff0d" -->
 
-<!-- pdac:cite id="UC-CALENDAR-SCHEDULE-PLAN" digest="sha256:be241830302906c9a08258b12b322a738c73ca574a0f755e65063fe77defa743" -->
+<!-- pdac:cite id="UC-CALENDAR-SCHEDULE-PLAN" digest="sha256:49424b92fd90f39819f0a4cb4637214cb34741972c3990484a2ee8bede16ba17" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PLAN-REQUIRES-TITLE-AND-START" digest="sha256:285002bc7e1031cb3d8357f5d6c9a63ebf2a3d7aae3518884b46eecd846ab03f" -->
 
@@ -82,6 +82,7 @@ Optional inputs include an end after the start, household member participants (o
 <!-- pdac:cite id="SB-CALENDAR-SCHEDULE-PLAN-UNKNOWN-PARTICIPANT" digest="sha256:d0285426afc652cf64e1784ea223f40cf3a2e9144e4e0c1b05bbfba892d8fe0f" -->
 
 <!-- pdac:cite id="SB-CALENDAR-SCHEDULE-ALL-DAY-PLAN" digest="sha256:1cee6b7ebccd3f4ed7cc6470f0b8a33913bb19d62f0d0e2db427be66331d46b2" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-SCHEDULE-PLAN" summary="Spec lets any member create a Plan with any participants; the model lets a child create one only for themselves (#459)" -->
 
 #### Scenario: Household creates a Plan with minimum inputs
 
@@ -124,9 +125,9 @@ A household SHALL be able to update the schedule of a scheduled Plan.
 
 Rescheduling updates the start and optionally the end. A Plan's identity, participants, and reminders remain unchanged. A cancelled Plan cannot be changed.
 
-<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:eb8196f1f6a0539ffc24d27abfce3b939c96d6478f5389f866cc3feaea196abf" -->
+<!-- pdac:cite id="FR-CALENDAR-RESCHEDULE-PLAN" digest="sha256:db27dffdf3ee5cabd9ee52732f4ee2dc35d0c3d0c9a72a1e60b45f5d8d0b0273" -->
 
-<!-- pdac:cite id="UC-CALENDAR-RESCHEDULE-PLAN" digest="sha256:614a41bed3c42e2c3c77f34c2b7dea394d3cf0714d2e326cdb84405f4039217f" -->
+<!-- pdac:cite id="UC-CALENDAR-RESCHEDULE-PLAN" digest="sha256:777bf61d1c1cbaddb516b1ecd3d74db18e6f6b028017803cc4c25753624b1918" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PLAN-END-AFTER-START" digest="sha256:6d0419337b4972f996926be897f47ef476618d4c0625aeb2b329502d5b6371ad" -->
 
@@ -137,6 +138,7 @@ Rescheduling updates the start and optionally the end. A Plan's identity, partic
 <!-- pdac:cite id="SB-CALENDAR-RESCHEDULE-CANCELLED-PLAN" digest="sha256:c4da368bf019f8373db923f9f98330546b5dc28614732e33172f4b06113e7b77" -->
 
 <!-- pdac:cite id="SB-CALENDAR-RESCHEDULE-INVALID-TIMES" digest="sha256:ae47b032ef0620b656f3e32d49454eddc80e607650c017c97aee51fe1e5106c9" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-RESCHEDULE-PLAN" summary="Spec lets any member reschedule any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Event is rescheduled
 
@@ -165,9 +167,9 @@ A household SHALL be able to cancel a scheduled Plan.
 
 Cancellation preserves the Plan in history but removes it from active planning. Once cancelled, a Plan cannot be changed: it cannot be rescheduled or cancelled again; participants cannot be added or removed; reminders cannot be added or removed; and title, description, or colour cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:a2f690a66110025b8a6aebe5cfb527f521094a376a10e58ca64d77a0006be9ef" -->
+<!-- pdac:cite id="FR-CALENDAR-CANCEL-PLAN" digest="sha256:cd9a03cb4d3a8afbcd563933d38bc12872e068f64c285075d6ec74815390c556" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CANCEL-PLAN" digest="sha256:16f41091b62c6a5c17afce8708424bb7f768ef8ec54c028dd47c0b10ca7c1a56" -->
+<!-- pdac:cite id="UC-CALENDAR-CANCEL-PLAN" digest="sha256:8a289622c9baf49e172796a21809e638e83d1772fb8bdd0090d2005dc33aca4c" -->
 
 <!-- pdac:cite id="BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED" digest="sha256:599c500bb2d7c2fe55ab003998aad87f2aa58f667553ba880045ed02a70120a9" -->
 
@@ -176,6 +178,7 @@ Cancellation preserves the Plan in history but removes it from active planning. 
 <!-- pdac:cite id="SB-CALENDAR-CANCEL-CANCELLED-PLAN" digest="sha256:cfff3ff5d8a8c573a7aac5c289fb4862225f35f4c6fafa2c848502b3102d843d" -->
 
 <!-- pdac:cite id="SB-CALENDAR-CHANGE-REMINDER-CANCELLED-PLAN" digest="sha256:3b9d7c2f3a373f14dd6da506e39a66eaec8d42465de25c38d8cfd13b0c7ea15d" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-CANCEL-PLAN" summary="Spec lets any member cancel any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Event is cancelled
 
@@ -203,11 +206,12 @@ Cancellation preserves the Plan in history but removes it from active planning. 
 
 A household member SHOULD be able to change a scheduled Plan's title, description, and colour without changing its identity or schedule. A cancelled Plan cannot be edited.
 
-<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:05fb5aad0a232d2e82327ad16fd64f738035088cf8647b9d6da5b796d3f8d764" -->
+<!-- pdac:cite id="FR-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:3b9fe3aa0bb923aa8851e4b4cb9e65376851f80795ed115398df321ffe6c6a27" -->
 
-<!-- pdac:cite id="UC-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:ae9fa81ee1600c3d1ff76dc2462d6592571cc167c140fb1745dcb6e7e92757fd" -->
+<!-- pdac:cite id="UC-CALENDAR-EDIT-PLAN-DETAILS" digest="sha256:720ea4a65f794b9cc1b7700c96547f7ad8c88dbfa9dd90c61caa668b1fd619c4" -->
 
 <!-- pdac:cite id="BR-CALENDAR-CANCELLED-PLAN-IS-CLOSED" digest="sha256:599c500bb2d7c2fe55ab003998aad87f2aa58f667553ba880045ed02a70120a9" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-EDIT-PLAN-DETAILS" summary="Spec lets any member edit any Plan; the model limits a child to Plans they created only for themselves (#460)" -->
 
 #### Scenario: Member edits a scheduled Plan's details
 
@@ -231,9 +235,9 @@ A household SHALL be able to add and remove participants from an event.
 
 Each participant must be a household member and may appear only once on a Plan. Participants cannot be added to or removed from a cancelled Plan.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:1e28b7ae34e7fea44abc0475780fbf89bbc3a19c192fdca5272ed07db498b66c" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:06d2a69221acac03db6597a15b0f4ba21cb139ad62d928323ac0795bb4135abc" -->
 
-<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:accc944b47bbe87b04554585e32df9a9bdf952538173877b7332752a8ee3e8bc" -->
+<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-PARTICIPANTS" digest="sha256:c43784ff07de595c417768030d8d857dbaff95ca32aa2125626048e27d082e22" -->
 
 <!-- pdac:cite id="BR-CALENDAR-PARTICIPANT-UNIQUE" digest="sha256:b690a242a9d3d0ef4a1db0a8bebc1aef35a991b1a0a27e10f84eebc3dca78282" -->
 
@@ -252,6 +256,7 @@ Each participant must be a household member and may appear only once on a Plan. 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-PARTICIPANT" digest="sha256:7a3168aefbee3875be165bdbb01625cc71bd2fd55366fe0053186eb9b50ebdfd" -->
 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-NON-PARTICIPANT" digest="sha256:da3e7d4e873e5e51abbdbfc4453a8a702c33826b63c3ed4502644796d5c9de55" -->
+<!-- pdac-drift ids="BR-CALENDAR-WHO-PLANS-FOR-WHOM, FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS" summary="Spec lets any member change participants; the model limits a child to Plans they created only for themselves, with nobody else in them (#460)" -->
 
 #### Scenario: Participant is added to an event
 
@@ -300,15 +305,15 @@ A household SHALL be able to add and remove time-based reminders on a scheduled 
 
 Reminders are defined as offsets relative to the event's start time (e.g. 30 minutes before, 24 hours before). Each offset must be unique per event. Calendar defines reminder schedules; notification delivery belongs to infrastructure.
 
-<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:134cc135b54a2d2972ffd16d3bc76930495e33a836558fd605d96849dd8b560c" -->
+<!-- pdac:cite id="FR-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:dd871667f046f59446c323e0f1512944b5680459a6f38a1be9b479425a1ea568" -->
 
-<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:4d20b53488a2c974a97cdd0125d646c0f2b4d49a32ff4ac3cc010e8bb8affb9d" -->
+<!-- pdac:cite id="UC-CALENDAR-MANAGE-PLAN-REMINDERS" digest="sha256:a18c706609245afb9e80b31a9d7a4784cab0a0490daa724bdd4c9185328335b9" -->
 
 <!-- pdac:cite id="BR-CALENDAR-REMINDER-OFFSET-UNIQUE" digest="sha256:c01cb2c91642c63975eb58fc956c40913bfad385ffea1c0b69b97f8ddd118a1e" -->
 
 <!-- pdac:cite id="BR-CALENDAR-REMINDER-BEFORE-START" digest="sha256:f2d7b2ea5566604e52fc9639e3d7a31efe73cfe682fd21926e8fe19c4e0eed4b" -->
 
-<!-- pdac:cite id="TERM-REMINDER" digest="sha256:a5ca233e79dc46068bff49c2b45fc8468b5b0f64e1b6ff962e12f628734a4e3e" -->
+<!-- pdac:cite id="TERM-REMINDER" digest="sha256:b38b1c576bee0732b7aea54f6f1216c03fe33cc574b7b8919307fbd87b8972e1" -->
 
 <!-- pdac:cite id="SB-CALENDAR-ADD-REMINDER" digest="sha256:7187bfa5569469aa3d110d79fe757c79208bf6e767fd32ebf87f451e0049acec" -->
 
@@ -317,6 +322,7 @@ Reminders are defined as offsets relative to the event's start time (e.g. 30 min
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-REMINDER" digest="sha256:b0d2e277e6afe0aba8d16fe3fa1a3f1fd663735984ba36053d2c0e7f122d0bf1" -->
 
 <!-- pdac:cite id="SB-CALENDAR-REMOVE-MISSING-REMINDER" digest="sha256:a4861167aedb5073221e926ebf2b5460b002219d1f7cec4e44192724e3e5a056" -->
+<!-- pdac-drift ids="TERM-REMINDER, BR-REMINDER-DELIVERY, FR-TELEGRAM-REMINDERS, BR-CALENDAR-WHO-PLANS-FOR-WHOM" summary="Spec leaves reminder delivery to infrastructure and lets any member change reminders; the model publishes each reminder in the family group and limits what a child may change (#462)" -->
 
 #### Scenario: Reminder is added to an event
 
@@ -355,15 +361,15 @@ Reminders are defined as offsets relative to the event's start time (e.g. 30 min
 
 ### Requirement: Outlook Account Connection
 
-A member SHALL be able to connect a Microsoft Outlook account to their DomusMind identity for read-only calendar ingestion.
+A member SHALL be able to connect a Microsoft Outlook account to their DomusMind identity for read-only calendar ingestion. Before the member starts provider authorization, the product SHALL explain that eligible entries are shared with the household by default, that a calendar default can be overridden for individual events, and that Outlook-private entries appear as Busy with their time.
 
 Connecting establishes a delegated external calendar connection. Connection requires a successful delegated authorization including `Calendars.Read` and `offline_access` scopes. A member may not have two active connections to the same Outlook account. Connecting does not create native Event aggregates. The initial data import occurs through a subsequent sync operation. On connection creation, default sync settings are applied: a sync horizon of now − 1 day to now + 90 days forward, scheduled refresh enabled with a default interval of 60 minutes.
 
-<!-- pdac:cite id="FR-CALENDAR-CONNECT-OUTLOOK" digest="sha256:50cfc7aa037888b885e20f91a1a152ec089c55f4f6fa051fcb2d31a8a227a768" -->
+<!-- pdac:cite id="FR-CALENDAR-CONNECT-OUTLOOK" digest="sha256:6dd4f7c12cd5cfdd562f72a4822c9dbe4460ba97eaeafab2beb8824d9d71ca37" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:2b5979801bddd1324f3c23b0958b000afe550e98e17a11ce792c2ea54235c034" -->
+<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f" -->
 
-<!-- pdac:cite id="JRN-CALENDAR-BRING-OUTLOOK-INTO-AGENDA" digest="sha256:525b0a9415a662490181aa092811e0cad1f0c48fffd408f3d2505c8e70a4dc05" -->
+<!-- pdac:cite id="JRN-CALENDAR-BRING-OUTLOOK-INTO-AGENDA" digest="sha256:1d019646645fc9bb9285fef03baf726155e9eb2e07d35333fbaf574b47148ef5" -->
 
 <!-- pdac:cite id="ACT-MICROSOFT-OUTLOOK" digest="sha256:a274a18ef29171d475391275699318abf8c93ee7fa3daf494741dbe1fce6af66" -->
 
@@ -371,7 +377,7 @@ Connecting establishes a delegated external calendar connection. Connection requ
 
 <!-- pdac:cite id="BR-CALENDAR-ONE-CONNECTION-PER-ACCOUNT" digest="sha256:7ebb4f852677a608d2037cf65b1910e49d3a2e4ee13cb70e59a83cf525777e94" -->
 
-<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:a3c89a729bbc1b61d0b8104ceacce71dc29a6e915ab2a90834c869b72c0a9da8" -->
+<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc" -->
 
 <!-- pdac:cite id="BR-CALENDAR-DEFAULT-REFRESH-HOURLY" digest="sha256:c575f89178139004976122190d8a13c8136f3992a7a9190d2fd419859c41f54a" -->
 
@@ -381,7 +387,7 @@ Connecting establishes a delegated external calendar connection. Connection requ
 
 <!-- pdac:cite id="TERM-SYNC-HORIZON" digest="sha256:d5e8c5b396642312a552935a31f6134a752040f75fb821ceb329e545f6aac81f" -->
 
-<!-- pdac:cite id="SB-CALENDAR-CONNECT-OUTLOOK" digest="sha256:1b65fce3b6a17f8b0aafbe33bb30a4b9ae43e0cc5fa51d39a2bba8fa5489c346" -->
+<!-- pdac:cite id="SB-CALENDAR-CONNECT-OUTLOOK" digest="sha256:ccc495aab7a5f152ae5cd027a6c82491bfe64c0d8ad8e0938ffd10aff893d732" -->
 
 <!-- pdac:cite id="SB-CALENDAR-CONNECT-DUPLICATE-ACCOUNT" digest="sha256:f3900665713dc2f78171d2306284576fe3fdc4e676b9757e73af1b3bd2ee2949" -->
 
@@ -412,11 +418,11 @@ Connecting establishes a delegated external calendar connection. Connection requ
 
 ### Requirement: External Calendar Connection Health
 
-<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:49e6cb0c06c0278bef22fced1c67a24cc388fdbe533f10582bc25acd308bf39e" -->
+<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
 <!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec" -->
 <!-- pdac:cite id="SB-CALENDAR-FULL-RELOAD-STAYS-SYNCING" digest="sha256:5c47b53b4138ee73b15324084013653997f70ab972d86903c35951afd4bb76e6" -->
 
-A member SHALL see each connection's product status and its last error when present. The status catalog is Pending initial sync, Healthy, Syncing, Partial failure, Failed, Authorization expired and Disconnected. Failed and Authorization expired SHALL carry the failure reason. A full reload SHALL run within Syncing; Needs attention and Rehydrating are not separate product states (CHG-STATE-MODEL-COMPLETION).
+A member SHALL see each connection's product status, each selected calendar's default family sharing detail, and its last error when present. The status catalog is Pending initial sync, Healthy, Syncing, Partial failure, Failed, Authorization expired and Disconnected. Failed and Authorization expired SHALL carry the failure reason. A full reload SHALL run within Syncing; Needs attention and Rehydrating are not separate product states (CHG-STATE-MODEL-COMPLETION).
 
 #### Scenario: Full reload retains the sync progress state
 
@@ -427,23 +433,23 @@ A member SHALL see each connection's product status and its last error when pres
 
 ### Requirement: External Calendar Configuration
 
-A member SHALL be able to configure which provider calendars are selected for ingestion and which sync horizon applies to a connection.
+A member SHALL be able to configure which provider calendars are selected for ingestion, each calendar’s default family sharing detail, an individual-event override and the connection’s sync horizon.
 
 Supported sync horizons: 30, 90, 180, or 365 days forward. Changing the selected calendars or the sync horizon triggers rehydration of affected feeds. Removed feeds stop projecting entries and their sync state is cleared. A configuration change must not create native Event aggregates.
 
-<!-- pdac:cite id="FR-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:cce36628f25ef3a79295b09126348ef04778f8fac999eaddaa4c80341fbc1a83" -->
+<!-- pdac:cite id="FR-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:b8ae8b52b1f93b399848dfd6cfb7de8b8388b1067aa5c72a098d7a16a95bebeb" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:eaf278bf6b3a77c0dc9ff934b444ab82b5aa23dac9c882f3c16ed698f1f410ff" -->
+<!-- pdac:cite id="UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d" -->
 
 <!-- pdac:cite id="BR-CALENDAR-SUPPORTED-SYNC-HORIZONS" digest="sha256:5d1b47fcee5b94be9694ea0fa110b322e2a49bad64c13f55960f9ba08d041adf" -->
 
-<!-- pdac:cite id="BR-CALENDAR-HORIZON-CHANGE-RELOADS" digest="sha256:79b8c9607677595440cf3ec07c3501c38a75c4a6fdb12a17365fe24803cbcfc8" -->
+<!-- pdac:cite id="BR-CALENDAR-HORIZON-CHANGE-RELOADS" digest="sha256:527642b201f7aacf2cdfc8441a3bda28fad89badfc903e904535019f900d22bb" -->
 
 <!-- pdac:cite id="BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT" digest="sha256:99f6fe7d4fa4be123e4b54cc5e23a54b6f9810ffc173e74c7295ea1c6e6baf9e" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS" digest="sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e" -->
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-FEED" digest="sha256:5624402938f25e7089946fa295798b0c0152942eb66ddf9ec900619d2d0a84ea" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-FEED" digest="sha256:772d12e882f0dacbf4f924ec49feafbeb981292391ec93648456b5b9413a9792" -->
 
 <!-- pdac:cite id="TERM-SYNC-HORIZON" digest="sha256:d5e8c5b396642312a552935a31f6134a752040f75fb821ceb329e545f6aac81f" -->
 
@@ -460,6 +466,29 @@ Supported sync horizons: 30, 90, 180, or 365 days forward. Changing the selected
 - GIVEN an active external calendar connection exists
 - WHEN the member selects one or more provider calendars and sets a supported horizon value
 - THEN the connection updates its selected feed set and horizon configuration
+
+<!-- pdac:cite id="SB-AGENDA-CALENDAR-DEFAULT-OVERRIDE" digest="sha256:d489f23cc7e3334ad31f414f51c3f1c416534b051631b7e4f92978aa09106d62" -->
+
+#### Scenario: Owner sets a calendar default and event override
+
+- GIVEN a member owns a connected calendar
+- WHEN they choose a default family visibility and override it for one imported event
+- THEN eligible events use the calendar default except for the overridden event
+- AND the provider calendar and its event are not modified
+
+#### Scenario: Outlook presents an event as a new identity
+
+- GIVEN an event has an individual sharing override
+- AND Outlook presents an event under a new identifier that cannot be reliably matched to the earlier entry
+- WHEN the new entry is imported
+- THEN it uses the destination calendar's default sharing detail
+- AND the product explains that a full-detail default can expose its original details
+
+#### Scenario: Another member cannot change a sharing choice
+
+- GIVEN an imported calendar belongs to one household member
+- WHEN another household member, including a household manager, attempts to change its sharing choices
+- THEN the change is denied
 
 #### Scenario: Deselected feed stops projecting
 
@@ -524,23 +553,23 @@ A member SHALL be able to manually trigger synchronization of an external calend
 
 Synchronization imports new, updated, and deleted occurrences from each selected feed within the active sync horizon. The sync operates incrementally using a stored delta cursor when one is available; otherwise it performs a fresh bounded load. Two synchronizations of the same connection must not run concurrently. Imported entries remain read-only.
 
-<!-- pdac:cite id="FR-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:786617e80baa09464aa3e3c5588a596444e4963880d8be17a3e48288d6fd6925" -->
+<!-- pdac:cite id="FR-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:f16504c1d6cf6675d7c6c69c42341df2bbd3bbf0bb34fafbdf436295cfe0d04b" -->
 
-<!-- pdac:cite id="UC-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:20397f50049cb36f540d4e65b7989c0f38be858535349e86daf4790319b37fe4" -->
+<!-- pdac:cite id="UC-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1" -->
 
 <!-- pdac:cite id="BR-CALENDAR-NO-CONCURRENT-SYNC" digest="sha256:cb91537c8a00c86ee5a8efeb0ae78ae4d5c94f112a9f7445c4792e78295b0d78" -->
 
 <!-- pdac:cite id="BR-CALENDAR-ONLY-SELECTED-FEEDS-IMPORT" digest="sha256:99f6fe7d4fa4be123e4b54cc5e23a54b6f9810ffc173e74c7295ea1c6e6baf9e" -->
 
-<!-- pdac:cite id="BR-CALENDAR-HORIZON-CHANGE-RELOADS" digest="sha256:79b8c9607677595440cf3ec07c3501c38a75c4a6fdb12a17365fe24803cbcfc8" -->
+<!-- pdac:cite id="BR-CALENDAR-HORIZON-CHANGE-RELOADS" digest="sha256:527642b201f7aacf2cdfc8441a3bda28fad89badfc903e904535019f900d22bb" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:0a46d8c63e8a5ca97a1757e7ed3e0528c2c10779a63621783793131b2bf55522" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20" -->
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-SYNC" digest="sha256:2e1eed83b3396992d892883d9f0efd7616821812d36bd069f085960f95756bea" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-SYNC" digest="sha256:0e5da4d3e6581d5bf94cb0170f4300c4b79ec1f611944fd9055a4a3088e3a72e" -->
 
 <!-- pdac:cite id="SB-CALENDAR-MANUAL-SYNC" digest="sha256:d2bb53909bbecb5dff7cfdc073dbd4f73fda69653322c0044b6785aadd914c3e" -->
 
-<!-- pdac:cite id="SB-CALENDAR-SYNC-INVALID-STATE" digest="sha256:9605a38c6c360385f8371ef2b3f437b6866427195a5890a2632541ff897bdfd9" -->
+<!-- pdac:cite id="SB-CALENDAR-SYNC-INVALID-STATE" digest="sha256:370dca1d13b48e90d8162c7abac63a757345f12b1e1fde3cb798614476dde235" -->
 
 <!-- pdac:cite id="SB-CALENDAR-SYNC-CONCURRENT" digest="sha256:f008c597906fc26b4326b2c9d9fdfe0f441b312037e758cb88068188187e362b" -->
 
@@ -557,9 +586,15 @@ Synchronization imports new, updated, and deleted occurrences from each selected
 
 - GIVEN a stored delta cursor is invalid or stale
 - WHEN a sync is triggered
-- THEN local entries for the affected feed are cleared
-- AND a fresh bounded load is performed
-- AND a new cursor is stored
+- THEN a fresh bounded load is performed while existing entries and sharing choices are retained under the applicable visibility policy
+- AND a new cursor is stored after successful reconciliation
+- AND a failed load does not erase the existing entries or sharing choices
+
+#### Scenario: Failed reload does not replace the recorded window
+
+- GIVEN a selected feed has a recorded sync window and retained entries
+- WHEN a bounded reload fails before the provider completes it
+- THEN the previous recorded window, entries and sharing choices remain unchanged
 
 #### Scenario: Concurrent sync for the same connection is rejected
 
@@ -581,9 +616,9 @@ The system SHALL automatically refresh stale external calendar connections in th
 
 The default refresh interval is 60 minutes. Catch-up triggers also fire on user login and when Agenda is opened in Member scope with a stale connection. A connection is never synced concurrently with itself. A batch failure for one connection must not prevent other connections from refreshing. Background refresh must not create native Event aggregates.
 
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:ba16ad06b77cfb02dcfcbee49418c1a7bf18251f91c4bf5858a6209cf87e59b4" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
 
-<!-- pdac:cite id="UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS" digest="sha256:b9b47a9df92b0d6a7d456d2831e4359e16c414180f0ec2ccb000906a54c94ab5" -->
+<!-- pdac:cite id="UC-CALENDAR-REFRESH-EXTERNAL-CALENDARS" digest="sha256:3e4dc7edcf6b4b08e8baa562cf32b64550329556140a280919d04499ac1d44a6" -->
 
 <!-- pdac:cite id="ACT-CALENDAR-SYNC-SCHEDULER" digest="sha256:93756f5008efb26952e8def217428fcc7601ce2adecce3b0dddf877757493a33" -->
 
@@ -597,7 +632,7 @@ The default refresh interval is 60 minutes. Catch-up triggers also fire on user 
 
 <!-- pdac:cite id="SB-CALENDAR-REFRESH-STALE" digest="sha256:2cf9fb91fc8460221c43e1f02ce2454e619ae4a3416dbbab49cc6165f12b4e8a" -->
 
-<!-- pdac:cite id="SB-CALENDAR-REFRESH-SKIP-FRESH" digest="sha256:adcf47457405c4c43919233af05a0fe529dbdcaec2aab1b5a8cc84f76e183293" -->
+<!-- pdac:cite id="SB-CALENDAR-REFRESH-SKIP-FRESH" digest="sha256:eb3552e4ea5c9042198cf32f5b7e9890e59edbc52a77a94050bb16d18a703eac" -->
 
 <!-- pdac:cite id="SB-CALENDAR-CATCH-UP-ON-AGENDA-OPEN" digest="sha256:ac3ec6421a6dcf9c4c0f0a07350c93e5be1f7dc0faa0400a1b3b33d9d9e48404" -->
 
@@ -610,9 +645,21 @@ The default refresh interval is 60 minutes. Catch-up triggers also fire on user 
 
 #### Scenario: Already-fresh connection is skipped
 
-- GIVEN a connection was recently synchronized
+- GIVEN a connection was recently synchronized and no selected feed needs privacy-metadata recovery
 - WHEN the background worker evaluates connections
 - THEN that connection is skipped
+
+<!-- pdac:cite id="BR-CALENDAR-PRIVACY-METADATA-BACKFILL" digest="sha256:8d6dcb68459176e84cfd6896be54149e5457454a64a56d893b5ab17f0a9575ca" -->
+
+<!-- pdac:cite id="SB-CALENDAR-PRIVACY-BACKFILL" digest="sha256:9a7a826021c7cc0245fe16d43469482b590ecfbf15eaf61d13accce8a39bcd92" -->
+
+#### Scenario: Recently synchronized calendar needs privacy-metadata recovery
+
+- GIVEN a selected calendar has an eligible stored event with unknown provider privacy metadata
+- AND scheduled refresh is enabled
+- WHEN the scheduler evaluates the connection at its configured interval
+- THEN a bounded recovery load is eligible even when ordinary synchronization is fresh
+- AND existing entries and sharing choices are retained until successful reconciliation
 
 #### Scenario: Catch-up sync fires when Agenda opens with stale state
 
@@ -627,33 +674,35 @@ The default refresh interval is 60 minutes. Catch-up triggers also fire on user 
 
 The system SHALL produce a unified household-scope temporal read model for a requested date window.
 
-The Agenda assembles Plans, Tasks due within the window, projected Routine occurrences, temporal List Items, and Meal slots. External calendar entries are excluded from the household scope and appear only in the owning member's scope. The projection is read-only; it must not create or modify any record. A temporal List Item linked to a Plan projects independently of that Plan as a separate entry.
+This requirement governs the shared Agenda projection. The older household-timeline endpoint and conversational or scheduled audiences retain their separately scoped behaviour; they do not yet include imported calendar entries.
 
-Projected entries follow this priority order within a day: overdue → tasks due today → list items with importance → plans (by start time) → routines → list items without importance → completed/checked.
+The Agenda assembles Plans, Tasks due within the window, projected Routine occurrences, temporal List Items, Meal slots and eligible imported external calendar entries. Household members generally see one another’s eligible imported entries, subject to the applicable sharing detail and provider privacy rules. The projection is read-only; it must not create or modify any record. A temporal List Item linked to a Plan projects independently of that Plan as a separate entry.
 
-<!-- pdac:cite id="FR-AGENDA-HOUSEHOLD-TIMELINE" digest="sha256:59ee527f3c3b47e2d6e747ad3374de5794d21c2b28897ff86548ccc936638df3" -->
+Projected entries follow this priority order within a day: overdue → tasks due today → list items with importance → plans and eligible active imported entries (by start time) → routines → list items without importance → completed/checked.
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-HOUSEHOLD-AGENDA" digest="sha256:06da1c10928a2e14a7b2ace4e421c5d68123aa381fe516d913f405bbf4a88893" -->
+<!-- pdac:cite id="FR-AGENDA-HOUSEHOLD-TIMELINE" digest="sha256:63d42626b1ae5adb59517418d3f3cf0f0d0092cf9a56602c1922256eafa2917b" -->
 
-<!-- pdac:cite id="TERM-HOUSEHOLD-TIMELINE" digest="sha256:410a4fc4b9ef563f593931082c0a49dd92d6d3a90f41a31c56ec86dcb9d358a3" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-HOUSEHOLD-AGENDA" digest="sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82" -->
 
-<!-- pdac:cite id="TERM-AGENDA" digest="sha256:a83d53e6c8e54bf187b9038ee34722a44ddd5c98211e1c69089db40b96b26014" -->
+<!-- pdac:cite id="TERM-HOUSEHOLD-TIMELINE" digest="sha256:36a5f8f4457d08ce2acd207c69aaba66f247b8fa7b1084d8330850d8af3b0331" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:a3c72a044c52c99808fa103720f30e8737d55fc1f7c9b6d7cc78e56c7539359c" -->
+<!-- pdac:cite id="TERM-AGENDA" digest="sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976" -->
 
-<!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:4bb5b5f53d3f74ab929768074734785133a92a7ea30c940f17bb0e353e63f1ba" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
+<!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:01ee179e2c1be8bd924a388eda85bc3ef705c8cad586dd06e93d1858a2e25090" -->
+
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 
 <!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:043eef067ee7db97dd23b7dc3dc2e7c9b7c52b4c9f5aefc6e3d2066abd179350" -->
 
 <!-- pdac:cite id="BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT" digest="sha256:2bdc7fe6d5bc3727361258ac8d5fd7e22f16d3056002e48b7eaa663a2ff1c150" -->
 
-<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-ALL-SOURCES" digest="sha256:1259c37a9fe9ab08722ddf6abb550f9168ed8ae73ad40793bcc7108c3d86677f" -->
+<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-ALL-SOURCES" digest="sha256:6cc0744da108b831d0721c583bd408eed23fe39d4c6c4a62496104e98de52b5c" -->
 
 <!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-LIST-ITEMS" digest="sha256:4bb5ce58eb9e9aca02dc0897f38d3f6ffe17afba2dff74f55947180e313027da" -->
 
-<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL" digest="sha256:7783dc44b8b6ab700b8fb8b48ee763fe3e9b904ff78b9b37b7169da7ebad11a5" -->
+<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-SHARED-EXTERNAL" digest="sha256:edf5cf022f776fe490d8569af6c94313a24bc2d0d71470de566addc232f369a6" -->
 
 <!-- pdac:cite id="BR-MEALS-AGENDA-PROJECTION" digest="sha256:fecf2e8fbd7fdf7674ba5f7d8870727b2d53f87d2da15c73e0bed19ffb4af998" -->
 
@@ -666,7 +715,7 @@ Projected entries follow this priority order within a day: overdue → tasks due
 - GIVEN a family has scheduled events, pending tasks, active routines, and list items with due dates
 - WHEN the household timeline is requested for a date
 - THEN the Plan, task, routine, and List Item appear for that date
-- AND external calendar entries do not appear
+- AND eligible imported calendar entries appear under the applicable sharing rules
 
 #### Scenario: Meal slots appear as distinct household Agenda entries
 
@@ -683,11 +732,11 @@ Projected entries follow this priority order within a day: overdue → tasks due
 - THEN the list item appears with a list-item type discriminator
 - AND it is distinguishable from tasks and plans
 
-#### Scenario: External entries are excluded from the household timeline
+#### Scenario: Eligible external entries appear in the household timeline
 
-- GIVEN a member has imported external calendar entries
-- WHEN the household timeline is requested
-- THEN those external entries do not appear
+- GIVEN a member has eligible imported external calendar entries
+- WHEN a household member requests the household timeline
+- THEN those entries appear with the detail permitted by the sharing and provider privacy rules
 
 ---
 
@@ -695,40 +744,41 @@ Projected entries follow this priority order within a day: overdue → tasks due
 
 The system SHALL produce a member-scoped temporal read model for a requested date window.
 
-The projection includes Plans the member participates in and household Plans with no participants, Tasks assigned to the member, Routines for the member or household scope, temporal List Items, and External Calendar Entries from that member's active connections. A Plan whose participants are only other people is not shown. External entries are scoped to the member whose connection owns them, are read-only, and carry a source label (e.g. "Outlook"). An external entry is included only when the connection is active, the feed is selected, the entry falls within the active sync horizon, and the entry has not been tombstoned as deleted. The projection is read-only; it must not create or modify any record.
+The projection includes Plans the member participates in and household Plans with no participants, Tasks assigned to the member, Routines for the member or household scope, temporal List Items, and External Calendar Entries from that member's active connections. A Plan whose participants are only other people is not shown. External entries belong to the member whose connection owns them, are read-only and use the permitted sharing representation; full-detail entries carry a source label (e.g. "Outlook"). An external entry is included only when the connection is active, the feed is selected, the entry falls within its last completed recorded sync window when one exists, and the entry has not been tombstoned as deleted. When a legacy feed has no recorded window or a reload has invalidated it, existing entries remain available in the requested date window under their sharing and provider-privacy rules until a successful sync records a new window. The projection is read-only; it must not create or modify any record.
 
-<!-- pdac:cite id="FR-AGENDA-MEMBER-AGENDA" digest="sha256:328356fe526ea42592dbe73abaf794a0e32b7764d771baffe1ce7bfd2ac462db" -->
+<!-- pdac:cite id="FR-AGENDA-MEMBER-AGENDA" digest="sha256:e38a286704259f281f9568b19b7e821dee83a4e2912049819d4fe9fc1fa1baac" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:500f25f0376043d38af118a8e6824e8c032a27831f7aa01719c04fda98dc2c44" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b" -->
 
-<!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:7d64b169305cffdcfae55f7c66209f15ca27c3d00065ff7123253fc234d394e9" -->
+<!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:ceeec597aea248359259463b13030ebd9226083ab75cbc8db1103b1d119e77b7" -->
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:a544452b97f1df5874ba287953f6e9ad857c23c3dd1902fc5f3d22bca412ca6b" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa" -->
 
 <!-- pdac:cite id="BR-AGENDA-MEMBER-SCOPE-PLANS" digest="sha256:fb1cc45142f9871212ec0c144e92003d0cdeeb427ce92397612c38ca1f2a175a" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:a3c72a044c52c99808fa103720f30e8737d55fc1f7c9b6d7cc78e56c7539359c" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:f5ff9e1bf15f609303b4f41707eb08eae2c98e859ccff3d7a30f470c7562f4ef" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:0a46d8c63e8a5ca97a1757e7ed3e0528c2c10779a63621783793131b2bf55522" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20" -->
 
-<!-- pdac:cite id="SB-AGENDA-MEMBER-INCLUDES-IMPORTED" digest="sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370" -->
+<!-- pdac:cite id="SB-AGENDA-MEMBER-INCLUDES-IMPORTED" digest="sha256:d931b63fe9991cc51625409b252c881ba5eb6336922881ca915b8aaa642bcd02" -->
 
-<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL" digest="sha256:7783dc44b8b6ab700b8fb8b48ee763fe3e9b904ff78b9b37b7169da7ebad11a5" -->
+<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-SHARED-EXTERNAL" digest="sha256:edf5cf022f776fe490d8569af6c94313a24bc2d0d71470de566addc232f369a6" -->
 
 <!-- pdac:cite id="SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY" digest="sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df" -->
 
 <!-- pdac:cite id="SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS" digest="sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53" -->
+
 
 #### Scenario: Member agenda includes personal events and imported entries
 
 - GIVEN a member participates in an event and has an active Outlook connection with entries
 - WHEN the member agenda is requested for that date
 - THEN both the native event and the external entries appear
-- AND external entries carry a source label and are read-only
+- AND external entries are read-only and full-detail entries carry a source label
 
 #### Scenario: Member Agenda includes unassigned household Plans only
 
@@ -738,11 +788,11 @@ The projection includes Plans the member participates in and household Plans wit
 - THEN the Plan without participants appears
 - AND the Plan for the other member does not appear
 
-#### Scenario: External entries do not appear in household scope
+#### Scenario: Imported entries remain available in household scope
 
-- GIVEN a member has imported external calendar entries
-- WHEN the household-scope timeline (not member agenda) is requested
-- THEN those external entries are not included
+- GIVEN a member has eligible imported external calendar entries
+- WHEN a household member requests Household scope
+- THEN the entries appear with their permitted representation
 
 #### Scenario: Member agenda projected list items are not editable in-view
 

@@ -21,7 +21,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a manager set the household's name, primary language, first day of week, date format and timezone, applied to everyone in the household, and MUST reject such a change from a person who is not a manager. The first four settings are current product (decided: Q-0025; observed: src/backend/DomusMind.Domain/Family/Family.cs, UpdateSettings). The configured household timezone MUST be a valid named IANA zone owned by the household and MUST govern household-local due dates and assistant agenda dates independently of member device, server or connector timezone. A missing timezone MUST prevent relative-date assistant answers; no default is silently selected.
+The product MUST let a manager set the household's name, primary language, first day of week, date format, timezone and quiet hours, applied to everyone in the household, and MUST reject such a change from a person who is not a manager. The first four settings are current product (decided: Q-0025; observed: src/backend/DomusMind.Domain/Family/Family.cs, UpdateSettings). The configured household timezone MUST be a valid named IANA zone owned by the household and MUST govern household-local due dates and assistant agenda dates independently of member device, server or connector timezone. A missing timezone MUST prevent relative-date assistant answers; no default is silently selected.
 
 ## Rationale
 

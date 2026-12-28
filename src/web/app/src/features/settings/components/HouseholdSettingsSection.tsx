@@ -6,6 +6,8 @@ import { setUiLanguage } from "../../../store/uiSlice";
 
 import { FIRST_DAY_OPTIONS, DATE_FORMAT_OPTIONS } from "../types";
 import { AssistantProvidersSection } from "./AssistantProvidersSection";
+import { FamilyIconField } from "./FamilyIconField";
+import { FamilyStorageSection } from "./FamilyStorageSection";
 
 export function HouseholdSettingsSection() {
   const { t } = useTranslation("settings");
@@ -16,6 +18,8 @@ export function HouseholdSettingsSection() {
   const allLanguages = useAppSelector((s) => s.languages.items);
 
   const [name, setName] = useState(family?.name ?? "");
+  const [iconPng, setIconPng] = useState<string>();
+  const [preparingIcon, setPreparingIcon] = useState(false);
   const [languageCode, setLanguageCode] = useState(family?.primaryLanguageCode ?? "");
   const [firstDayOfWeek, setFirstDayOfWeek] = useState(family?.firstDayOfWeek ?? "");
   const [timeZoneId, setTimeZoneId] = useState(family?.timeZoneId ?? "");
@@ -29,7 +33,7 @@ export function HouseholdSettingsSection() {
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    if (!family || !canEdit) return;
+    if (!family || !canEdit || preparingIcon || saving) return;
     setError(null);
     setSuccess(null);
     setSaving(true);
@@ -42,12 +46,14 @@ export function HouseholdSettingsSection() {
         firstDayOfWeek: firstDayOfWeek || null,
         dateFormatPreference: dateFormat || null,
         timeZoneId: timeZoneId || null,
+        iconPng,
       }),
     );
 
     setSaving(false);
 
     if (updateHouseholdSettings.fulfilled.match(result)) {
+      setIconPng(undefined);
       setSuccess(t("household.saved"));
       // Language is now applied automatically via uiSlice extraReducers
       // reacting to updateHouseholdSettings.fulfilled.
@@ -74,6 +80,9 @@ export function HouseholdSettingsSection() {
               maxLength={100}
             />
           </div>
+
+          <FamilyIconField name={name} iconPng={iconPng ?? family.iconPng}
+            canEdit={canEdit} onChange={setIconPng} onPreparing={setPreparingIcon} />
 
           <div className="form-group">
             <label htmlFor="household-lang">{t("household.language")}</label>
@@ -140,12 +149,13 @@ export function HouseholdSettingsSection() {
           {error && <p className="error-msg">{error}</p>}
           {success && <p className="success-msg">{success}</p>}
 
-          <button type="submit" className="btn" disabled={saving || !name.trim()}>
+          <button type="submit" className="btn" disabled={saving || preparingIcon || !name.trim()}>
             {saving ? t("household.saving") : t("household.save")}
           </button>
           </fieldset>
         </form>
       </section>
+      {canEdit && <FamilyStorageSection familyId={family.familyId} />}
       <AssistantProvidersSection />
     </>
   );

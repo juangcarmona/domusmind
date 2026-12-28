@@ -1,4 +1,14 @@
 export default {
+  timelineNotes: {
+    title: "日程备注",
+    add: "添加备注",
+    text: "备注",
+    save: "保存备注",
+    cancel: "取消",
+    saveFailed: "无法保存备注。",
+    loadFailed: "无法加载备注。",
+    retry: "重试",
+  },
   nav: {
     back: "返回",
     prevDay: "前一天",

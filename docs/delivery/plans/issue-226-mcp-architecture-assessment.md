@@ -12,7 +12,7 @@ Produce an evidence-based assessment of MCP hosting, identity, authorization, an
 - Initial inspection found a possible documentation/implementation mismatch: `IFamilyAuthorizationService` comments describe a deny-all placeholder, while `FamilyAuthorizationService` queries persisted `UserFamilyAccess` grants. Confirm the current wiring, callers, migration history, and effective household/member boundaries.
 - The Epic’s Product Change remains draft. Its existing open identity and host questions stay open unless the product owner explicitly decides them.
 
-Relevant source: `docs/architecture/05-building-block-view.md`, `06-runtime-view.md`, `07-deployment-view.md`, `08-crosscutting-concepts.md`, `11-risks-and-technical-debt.md`; accepted `docs/adr/0002-keep-authentication-local-and-separate-from-member-identity.md`; `src/backend/DomusMind.Api/Program.cs`; `src/backend/DomusMind.Infrastructure/Auth/`; `src/backend/DomusMind.Application/Abstractions/Security/`; and the corresponding backend tests.
+Relevant source: `docs/architecture/05-building-block-view.md`, `06-runtime-view.md`, `07-deployment-view.md`, `08-crosscutting-concepts.md`, `11-risks-and-technical-debt.md`; accepted `docs/architecture/09-architecture-decisions/ADR-0002-keep-authentication-local-and-separate-from-member-identity.md`; `src/backend/DomusMind.Api/Program.cs`; `src/backend/DomusMind.Infrastructure/Auth/`; `src/backend/DomusMind.Application/Abstractions/Security/`; and the corresponding backend tests.
 
 ## Proposed approach
 

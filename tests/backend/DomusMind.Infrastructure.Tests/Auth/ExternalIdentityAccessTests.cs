@@ -1,7 +1,8 @@
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
-using DomusMind.Infrastructure.Initialization;
+using DomusMind.Modules.Setup.Contracts;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -29,6 +30,7 @@ public sealed class ExternalIdentityAccessTests
         var access = fixture.Access;
         var id = Guid.NewGuid();
         db.AuthUsers.Add(new AuthUser { UserId = id, Email = "member@example.invalid", PasswordHash = "old-private-hash", CreatedAtUtc = DateTime.UtcNow });
+        await db.SaveFamiliesAsync();
         await db.SaveChangesAsync(Ct);
         var identity = new ExternalIdentity(Issuer, "member-subject", "member@example.invalid", true);
         Assert.Null(await access.FindAsync(identity, Ct));
@@ -89,34 +91,30 @@ public sealed class ExternalIdentityAccessTests
         Assert.Empty(await f.Db.Families.ToListAsync(Ct));
     }
 
+    private sealed class TestInitializationState : ISystemInitializationState
+    {
+        private bool _initialized;
+        public Task<bool> IsInitializedAsync(CancellationToken cancellationToken) => Task.FromResult(_initialized);
+        public Task MarkInitializedAsync(CancellationToken cancellationToken) { _initialized = true; return Task.CompletedTask; }
+    }
+
     private sealed class Fixture : IAsyncDisposable
     {
-        private readonly string _connection;
-        private readonly string _schema = "identity_" + Guid.NewGuid().ToString("N");
-        public DomusMindDbContext Db { get; private set; } = null!;
-        public ExternalIdentityAccess Access => new(Db, new SystemInitializationRepository(Db));
-        private Fixture(string connection) => _connection = connection;
-        public static async Task<Fixture> Create()
+        private readonly MigratedTestDatabase _database;
+        public DomusMindDbContext Db { get; }
+        private readonly TestInitializationState state = new();
+        public ExternalIdentityAccess Access => new(Db, state);
+        private Fixture(MigratedTestDatabase database)
         {
-            var f = new Fixture(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!);
-            await using var c = new NpgsqlConnection(f._connection);
-            await c.OpenAsync();
-            await using var cmd = c.CreateCommand();
-            cmd.CommandText = $"CREATE SCHEMA {f._schema}";
-            await cmd.ExecuteNonQueryAsync();
-            var connection = new NpgsqlConnectionStringBuilder(f._connection) { SearchPath = f._schema }.ConnectionString;
-            f.Db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(connection).Options);
-            await f.Db.Database.MigrateAsync();
-            return f;
+            _database = database;
+            Db = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
         }
+        public static async Task<Fixture> Create() =>
+            new(await MigratedTestDatabase.CreateAsync(Environment.GetEnvironmentVariable("DOMUSMIND_TEST_POSTGRES")!));
         public async ValueTask DisposeAsync()
         {
             await Db.DisposeAsync();
-            await using var c = new NpgsqlConnection(_connection);
-            await c.OpenAsync();
-            await using var cmd = c.CreateCommand();
-            cmd.CommandText = $"DROP SCHEMA {_schema} CASCADE";
-            await cmd.ExecuteNonQueryAsync();
+            await _database.DisposeAsync();
         }
     }
 }

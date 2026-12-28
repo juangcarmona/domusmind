@@ -22,18 +22,18 @@ export interface ApiError {
   code?: string;
 }
 
-export async function request<T>(
+async function authenticatedFetch(
   path: string,
   options?: RequestInit,
   token?: string | null,
-): Promise<T> {
+): Promise<Response> {
   const resolvedToken = isBffMode() ? null : token ?? getStoredToken();
   const method = options?.method?.toUpperCase() ?? "GET";
   const csrf = isBffMode() && !["GET", "HEAD", "OPTIONS"].includes(method)
     ? await getCsrfToken(path === "/api/access/accept")
     : null;
   const headers: HeadersInit = {
-    "Content-Type": "application/json",
+    ...(options?.body instanceof FormData ? {} : { "Content-Type": "application/json" }),
     ...(resolvedToken ? { Authorization: `Bearer ${resolvedToken}` } : {}),
     ...(csrf ? { "X-CSRF-TOKEN": csrf } : {}),
     ...options?.headers,
@@ -47,11 +47,28 @@ export async function request<T>(
       const body = await res.json();
       if (body?.error) message = body.error;
       if (typeof body?.code === "string") code = body.code;
+      if (!body?.error && code === "validation_failed" && Array.isArray(body?.errors)) {
+        message = body.errors.join(", ");
+      }
     } catch {
       // ignore
     }
     throw { status: res.status, message, ...(code ? { code } : {}) } as ApiError;
   }
+  return res;
+}
+
+export async function request<T>(
+  path: string,
+  options?: RequestInit,
+  token?: string | null,
+): Promise<T> {
+  const res = await authenticatedFetch(path, options, token);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+export async function requestBlob(path: string, options?: RequestInit): Promise<Blob> {
+  const res = await authenticatedFetch(path, options);
+  return res.blob();
 }

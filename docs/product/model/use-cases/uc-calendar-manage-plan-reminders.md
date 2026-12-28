@@ -43,6 +43,7 @@ A person wants a prompt before a plan, for example 24 hours before a trip.
 
 ## Failure Conditions
 
+- A child changes the reminders of a plan that they did not create for themselves: rejected (BR-CALENDAR-WHO-PLANS-FOR-WHOM).
 - A reminder with the same offset already exists: rejected (observed: calendar spec).
 - Removing an offset the plan does not have: rejected (observed: calendar spec).
 - A zero or negative offset: rejected (observed: CalendarEvent.cs).
@@ -52,4 +53,4 @@ A person wants a prompt before a plan, for example 24 hours before a trip.
 
 - The plan's reminders are defined. Delivering the reminder is not part of this use case (observed: calendar spec, delivery belongs to infrastructure).
 
-Undecided, deferred (Q-0046): whether DomusMind delivers reminder notifications to people and through which channel is left to a later decision; until then a reminder is informational.
+UC-TELEGRAM-REMIND describes how reminders reach the family.

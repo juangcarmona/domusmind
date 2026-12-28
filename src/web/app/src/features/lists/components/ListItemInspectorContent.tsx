@@ -3,6 +3,8 @@
 // at the page level while keeping the JSX focused and readable here.
 
 import { useTranslation } from "react-i18next";
+import { itemWriteKey } from "../../../store/listsSlice";
+import { useAppSelector } from "../../../store/hooks";
 import { ContextChip } from "../../../components/ContextChip";
 import { formatListItemUpdatedDate, WEEK_DAYS } from "../utils";
 import { IconTrash, IconChevronDown } from "./ListsIcons";
@@ -85,6 +87,9 @@ export function ListItemInspectorContent({
   onTargetMemberChange,
 }: ListItemInspectorContentProps) {
   const { t } = useTranslation("lists");
+  const toggling = useAppSelector((state) => !!state.lists.itemWrites[itemWriteKey(item.itemId, "toggle")]);
+  const removing = useAppSelector((state) => !!state.lists.itemWrites[itemWriteKey(item.itemId, "remove")]);
+  const settingImportance = useAppSelector((state) => !!state.lists.itemWrites[itemWriteKey(item.itemId, "importance")]);
   const updatedByMember = item.updatedByMemberId
     ? members.find((x) => x.memberId === item.updatedByMemberId)
     : null;
@@ -100,6 +105,8 @@ export function ListItemInspectorContent({
           type="button"
           className={`li-inspector__status${item.checked ? " li-inspector__status--done" : ""}`}
           onClick={onToggle}
+          disabled={toggling}
+          aria-pressed={item.checked}
         >
           <span className="li-inspector__status-circle" aria-hidden="true" />
           <span>{item.checked ? t("markUnchecked") : t("markChecked")}</span>
@@ -125,6 +132,8 @@ export function ListItemInspectorContent({
           type="button"
           className={`li-inspector__importance${item.importance ? " li-inspector__importance--on" : ""}`}
           onClick={onImportanceToggle}
+          disabled={settingImportance}
+          aria-pressed={item.importance}
         >
           <span className="li-inspector__importance-star" aria-hidden="true">
             {item.importance ? "★" : "☆"}
@@ -332,6 +341,7 @@ export function ListItemInspectorContent({
           type="button"
           className="li-inspector__bottom-delete"
           onClick={onRemove}
+          disabled={removing}
           aria-label={t("removeItem")}
           title={t("removeItem")}
         >

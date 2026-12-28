@@ -1,0 +1,71 @@
+{
+  "fixtureVersion": 1,
+  "candidateRevision": "22c82f0e67e3efdc9eb98b8d86ad4108ceecaedc",
+  "clock": "2027-01-12T08:00:00Z",
+  "readRequest": {
+    "requestId": "synthetic-request-72",
+    "bindingRef": "synthetic-binding-1",
+    "destination": { "botId": "9000123", "senderId": "8000123", "chatId": "8000123" },
+    "operation": "agenda.read",
+    "day": "2027-01-12"
+  },
+  "authority": {
+    "timeZone": "Europe/Madrid",
+    "selectedMemberKeys": ["synthetic-child-1"],
+    "members": [
+      {
+        "key": "synthetic-child-1",
+        "label": "Participante de prueba",
+        "entries": [
+          { "day": "2027-01-12", "localTime": "09:00", "title": "Ensayo sintético", "location": "SYNTHETIC_OMIT_LOCATION" },
+          { "day": "2027-01-13", "localTime": "10:00", "title": "SYNTHETIC_OTHER_DAY" }
+        ]
+      },
+      {
+        "key": "synthetic-child-2",
+        "label": "SYNTHETIC_OUTSIDE_GRANT",
+        "entries": [{ "day": "2027-01-12", "localTime": "08:00", "title": "SYNTHETIC_OMIT_EVENT" }]
+      }
+    ]
+  },
+  "readResponses": {
+    "ok": {
+      "status": "ok",
+      "resultRef": "synthetic-result-1",
+      "projection": {
+        "day": "2027-01-12",
+        "timeZone": "Europe/Madrid",
+        "members": [
+          { "label": "Participante de prueba", "entries": [{ "localTime": "09:00", "title": "Ensayo sintético" }] }
+        ],
+        "attribution": "DomusMind Agenda",
+        "truncated": false
+      }
+    },
+    "empty": {
+      "status": "empty",
+      "resultRef": "synthetic-result-1",
+      "projection": {
+        "day": "2027-01-12",
+        "timeZone": "Europe/Madrid",
+        "members": [{ "label": "Participante de prueba", "entries": [] }],
+        "attribution": "DomusMind Agenda",
+        "truncated": false
+      }
+    },
+    "denied": { "status": "denied" },
+    "unavailable": { "status": "unavailable" }
+  },
+  "deliveryRequest": {
+    "requestId": "synthetic-request-72",
+    "bindingRef": "synthetic-binding-1",
+    "destination": { "botId": "9000123", "senderId": "8000123", "chatId": "8000123" },
+    "operation": "agenda.read",
+    "resultRef": "synthetic-result-1"
+  },
+  "deliveryResponses": {
+    "allow": { "status": "allow", "expiresAt": "2027-01-12T08:00:05Z" },
+    "denied": { "status": "denied" },
+    "unavailable": { "status": "unavailable" }
+  }
+}

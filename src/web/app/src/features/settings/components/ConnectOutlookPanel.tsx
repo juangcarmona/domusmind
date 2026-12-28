@@ -37,6 +37,7 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
 
     if (providerError) {
       if (state) sessionStorage.removeItem(`outlook-oauth:${state}`);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
       setError(tCommon("failed"));
       return;
     }
@@ -102,6 +103,9 @@ export function ConnectOutlookPanel({ familyId, memberId, onConnected, onCancel 
     <div className="connect-outlook-panel">
       <h4 className="connect-outlook-title">{t("connectedCalendars.connectOutlookTitle")}</h4>
       <p className="connect-outlook-description">{t("connectedCalendars.connectOutlookDescription")}</p>
+      <p className="connect-outlook-description">
+        {t("connectedCalendars.sharingExplanation", "Eligible events are shared with your household by default. You can choose a label for each calendar and override individual events. Outlook-private events and events awaiting a privacy check show only Busy and their time.")}
+      </p>
 
       {error && <p className="form-error">{error}</p>}
 

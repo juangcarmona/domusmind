@@ -1,6 +1,5 @@
-using DomusMind.Application.Abstractions.System;
-using DomusMind.Application.Features.Setup;
-using DomusMind.Application.Features.Setup.GetSetupStatus;
+using DomusMind.Modules.Setup.Contracts;
+using DomusMind.Modules.Setup;
 using FluentAssertions;
 
 namespace DomusMind.Application.Tests.Features.Setup;

@@ -2,7 +2,7 @@
 id: FR-INBOX-REVIEW
 type: functional-requirement
 title: Review, refine and decide on Inbox proposals
-status: active
+status: deprecated
 derived-from:
   - UC-INBOX-CAPTURE-AND-REVIEW
   - BR-INBOX-REVIEW-AND-EXECUTION
@@ -21,6 +21,8 @@ uses-terms:
 ---
 
 ## Requirement
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 An authorized household member MUST be able to review proposals, refine a proposal, approve a proposal, or reject a proposal. Approval MUST invoke the owning area behavior for that proposal; rejection MUST leave household state unchanged. The member MUST be able to tell whether a proposal is pending, applied, or rejected.
 

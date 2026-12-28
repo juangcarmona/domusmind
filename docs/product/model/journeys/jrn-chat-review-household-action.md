@@ -2,7 +2,7 @@
 id: JRN-CHAT-REVIEW-HOUSEHOLD-ACTION
 type: journey
 title: Turn a household Chat request into a reviewed action
-status: active
+status: deprecated
 primary-actor: ACT-HOUSEHOLD-MEMBER
 steps:
   - use-case: UC-CHAT-ASK-ASSISTANT
@@ -15,6 +15,8 @@ provenance:
 ---
 
 ## Intended Outcome
+
+**Deprecated.** Inbox is retired. Members ask in the family group or in Chats, and BR-FAMILY-ACTION-CONFIRMATION governs changes.
 
 A member turns a supported Plan creation request into a household commitment after reviewing its proposal.
 

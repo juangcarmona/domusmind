@@ -1,11 +1,10 @@
+using static DomusMind.Modules.Family.InviteMember;
 using DomusMind.Application.Abstractions.Security;
-using DomusMind.Application.Features.Family;
-using DomusMind.Application.Features.Family.InviteMember;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Tests.Features.Auth;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Family.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Family.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -13,25 +12,25 @@ namespace DomusMind.Application.Tests.Features.Family;
 
 public sealed class InviteMemberCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static FamilyDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<FamilyDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
     private static InviteMemberCommandHandler BuildHandler(
-        DomusMindDbContext db,
+        FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null,
         InMemoryAuthUserRepository? userRepo = null,
         StubFamilyAccessGranter? accessGranter = null)
         => new(
             db,
-            new EventLogWriter(db),
+            new FamilyEventLogWriter(db),
             auth ?? new StubFamilyAuthorizationService(),
             userRepo ?? new InMemoryAuthUserRepository(),
             new StubPasswordHasher(),
             accessGranter ?? new StubFamilyAccessGranter());
 
-    private static async Task<(DomusMindDbContext Db, Domain.Family.Family Family, Guid ManagerUserId)> BuildFamilyWithManagerAsync()
+    private static async Task<(FamilyDbContext Db, Domain.Family.Family Family, Guid ManagerUserId)> BuildFamilyWithManagerAsync()
     {
         var db = CreateDb();
         var managerUserId = Guid.NewGuid();

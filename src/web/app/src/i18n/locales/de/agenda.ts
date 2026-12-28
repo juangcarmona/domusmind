@@ -1,4 +1,14 @@
 export default {
+  timelineNotes: {
+    title: "Notizen zur Agenda",
+    add: "Notiz hinzufügen",
+    text: "Notiz",
+    save: "Notiz speichern",
+    cancel: "Abbrechen",
+    saveFailed: "Die Notiz konnte nicht gespeichert werden.",
+    loadFailed: "Notizen konnten nicht geladen werden.",
+    retry: "Erneut versuchen",
+  },
   nav: {
     back: "Zurück",
     prevDay: "Vorheriger Tag",

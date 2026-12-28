@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { getStoredToken } from "../../api/request";
-import { fetchFamilySharedLists, fetchSharedListDetail } from "../../store/listsSlice";
+import { fetchFamilySharedLists, refreshSharedListDetail } from "../../store/listsSlice";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 
 const reconnectDelayMs = 1000;
@@ -17,7 +17,8 @@ export function useListChangeStream(listId: string | null) {
     let reconnectDelay = reconnectDelayMs;
 
     function refreshList() {
-      void dispatch(fetchSharedListDetail(activeListId));
+      if (controller.signal.aborted) return;
+      void dispatch(refreshSharedListDetail(activeListId));
       if (familyId) void dispatch(fetchFamilySharedLists(familyId));
     }
 
@@ -34,8 +35,10 @@ export function useListChangeStream(listId: string | null) {
             signal: controller.signal,
           });
 
-          if (response.status === 401 || response.status === 403 || response.status === 404)
+          if (response.status === 401 || response.status === 403 || response.status === 404) {
+            refreshList();
             return;
+          }
           if (!response.ok || !response.body)
             throw new Error(`List update stream returned ${response.status}`);
 
@@ -64,7 +67,10 @@ export function useListChangeStream(listId: string | null) {
             }
             if (accessRevoked) break;
           }
-          if (accessRevoked) return;
+          if (accessRevoked) {
+            refreshList();
+            return;
+          }
         } catch (error) {
           if (controller.signal.aborted) return;
           console.warn("List updates disconnected; retrying.", error);

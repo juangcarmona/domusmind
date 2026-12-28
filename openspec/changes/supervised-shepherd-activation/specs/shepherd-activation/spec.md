@@ -5,7 +5,7 @@
 The system SHALL persist an explicitly chosen IANA timezone through the existing
 manager-authorized household settings flow and expose that authority to the
 selected-child agenda integration. Older clients SHALL preserve a configured value.
-<!-- pdac:cite id="FR-FAMILY-HOUSEHOLD-SETTINGS" digest="sha256:a5245c1261e82dc2ada1818d893d3ad1581cef2ec0d17ed8a43a66b99e0ffdb0" -->
+<!-- pdac:cite id="FR-FAMILY-HOUSEHOLD-SETTINGS" digest="sha256:ae4b074c5e1ae97ed49ecc804058628b374420f9d4a476a0bbb04c29be37b497" -->
 
 #### Scenario: Manager chooses a zone
 - GIVEN a current adult household manager
@@ -24,7 +24,7 @@ The system SHALL obtain the actual household and selected-child grant through
 current adult authorization without a browser JSON export or human credential
 in Herd. The bearer metadata endpoint SHALL admit only the registered agenda-only
 Herd grant, with current adult and selected-child membership.
-<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:7ef8f288d6a2e0b72196fea88cc74154ba22b0f0566d861f107b2035ebd3e914" -->
+<!-- pdac:cite id="FR-SHEPHERD-CHILD-AGENDA" digest="sha256:c9b0e44ce26c39fac45aeb6e2cc6679eb1c4e762e20baa7de253c84c438350ff" -->
 
 #### Scenario: Consent without pre-shared family identifiers
 - GIVEN the adult authenticates directly with DomusMind

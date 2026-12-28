@@ -1,10 +1,9 @@
-﻿using DomusMind.Application.Features.Lists;
-using DomusMind.Application.Features.Lists.ReorderListItems;
+using DomusMind.Modules.Lists;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists;
 using DomusMind.Domain.Lists.ValueObjects;
-using DomusMind.Infrastructure.Events;
-using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Lists.Persistence;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,22 +11,22 @@ namespace DomusMind.Application.Tests.Features.Lists;
 
 public sealed class ReorderListItemsCommandHandlerTests
 {
-    private static DomusMindDbContext CreateDb()
-        => new(new DbContextOptionsBuilder<DomusMindDbContext>()
+    private static ListsDbContext CreateDb()
+        => new(new DbContextOptionsBuilder<ListsDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
-    private static ReorderListItemsCommandHandler BuildHandler(
-        DomusMindDbContext? db = null,
+    private static ReorderListItems.Handler BuildHandler(
+        ListsDbContext? db = null,
         StubListAuthorizationService? auth = null)
     {
         var context = db ?? CreateDb();
-        return new ReorderListItemsCommandHandler(
-            context, new EventLogWriter(context),
+        return new ReorderListItems.Handler(
+            context, new StubListEventLogWriter(),
             auth ?? new StubListAuthorizationService());
     }
 
-    private static async Task<(DomusMindDbContext db, SharedList list, ListItemId id1, ListItemId id2, ListItemId id3)>
+    private static async Task<(ListsDbContext db, SharedList list, ListItemId id1, ListItemId id2, ListItemId id3)>
         SeedListWithThreeItemsAsync()
     {
         var db = CreateDb();
@@ -52,7 +51,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var result = await handler.Handle(
-            new ReorderListItemsCommand(
+            new ReorderListItems.Command(
                 list.Id.Value, [id3.Value, id1.Value, id2.Value], Guid.NewGuid()),
             CancellationToken.None);
 
@@ -71,7 +70,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new ReorderListItemsCommand(list.Id.Value, [], Guid.NewGuid()),
+            new ReorderListItems.Command(list.Id.Value, [], Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -86,7 +85,7 @@ public sealed class ReorderListItemsCommandHandlerTests
 
         // Only 1 ID provided but list has 3 unchecked items
         var act = async () => await handler.Handle(
-            new ReorderListItemsCommand(list.Id.Value, [id1.Value], Guid.NewGuid()),
+            new ReorderListItems.Command(list.Id.Value, [id1.Value], Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -100,7 +99,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new ReorderListItemsCommand(list.Id.Value, [id1.Value, id1.Value, id1.Value], Guid.NewGuid()),
+            new ReorderListItems.Command(list.Id.Value, [id1.Value, id1.Value, id1.Value], Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -114,7 +113,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db);
 
         var act = async () => await handler.Handle(
-            new ReorderListItemsCommand(Guid.NewGuid(), [Guid.NewGuid()], Guid.NewGuid()),
+            new ReorderListItems.Command(Guid.NewGuid(), [Guid.NewGuid()], Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()
@@ -133,7 +132,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db);
         // Caller must pass all items; checked id2 is included at its desired position
         await handler.Handle(
-            new ReorderListItemsCommand(list.Id.Value, [id3.Value, id2.Value, id1.Value], Guid.NewGuid()),
+            new ReorderListItems.Command(list.Id.Value, [id3.Value, id2.Value, id1.Value], Guid.NewGuid()),
             CancellationToken.None);
 
         var persisted = await db.Set<SharedList>().Include(l => l.Items)
@@ -150,7 +149,7 @@ public sealed class ReorderListItemsCommandHandlerTests
         var handler = BuildHandler(db: db, auth: new StubListAuthorizationService { CanAccess = false });
 
         var act = async () => await handler.Handle(
-            new ReorderListItemsCommand(list.Id.Value, [id1.Value, id2.Value, id3.Value], Guid.NewGuid()),
+            new ReorderListItems.Command(list.Id.Value, [id1.Value, id2.Value, id3.Value], Guid.NewGuid()),
             CancellationToken.None);
 
         await act.Should().ThrowAsync<ListException>()

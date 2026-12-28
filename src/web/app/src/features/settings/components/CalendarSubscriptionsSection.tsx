@@ -33,8 +33,9 @@ export function CalendarSubscriptionsSection() {
 
   useEffect(() => {
     // Loading remote data synchronizes component state with the API.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
     void refresh();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+     
   }, [refresh]);
 
   const create = async (event: FormEvent) => {

@@ -18,7 +18,7 @@ provenance:
 
 ## Definition
 
-One provider calendar under an external calendar connection, for example a person's main Outlook calendar or a "School" calendar. It records the calendar's identity and display name, whether it is selected, the sync window and when it was last synchronized (observed: legacy calendar.md, ExternalCalendarFeed; external-calendar-api.md, Get connection detail).
+One provider calendar under an external calendar connection, for example a person's main Outlook calendar or a "School" calendar. It records the calendar's identity and display name, whether it is selected, the default family sharing detail chosen by its owner, the sync window and when it was last synchronized (observed: legacy calendar.md, ExternalCalendarFeed; external-calendar-api.md, Get connection detail).
 
 Only selected feeds import entries. Deselecting a feed stops its entries from appearing and clears its sync state (observed: calendar spec, External Calendar Configuration).
 

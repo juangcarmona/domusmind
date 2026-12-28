@@ -1,15 +1,15 @@
 using DomusMind.Application.Abstractions.Persistence;
-using DomusMind.Application.Features.Lists;
-using DomusMind.Domain.Calendar;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Domain.Family;
-using DomusMind.Domain.Lists;
-using DomusMind.Domain.Responsibilities;
-using DomusMind.Domain.Tasks;
+using DomusMind.Modules.Lists.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
+using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Application.Features.Chats.Telegram;
 
-public sealed class TelegramReadResources(IDomusMindDbContext db)
+public sealed class TelegramReadResources(ISharedListCatalogReader listsReader, IResponsibilityAreaReader areas, ITaskReader tasks,
+    ICalendarPlanReader plans)
 {
     public async Task<bool> IsValidAsync(Guid familyId, TelegramReadScope scope, CancellationToken ct)
     {
@@ -17,26 +17,19 @@ public sealed class TelegramReadResources(IDomusMindDbContext db)
         var family = FamilyId.From(familyId); var allowed = new HashSet<Guid>();
         if (scope.Allows("Agenda"))
         {
-            var ids = scope.ResourceIds.Select(CalendarEventId.From).ToArray();
-            allowed.UnionWith((await db.Set<CalendarEvent>().AsNoTracking()
-                .Where(x => x.FamilyId == family && ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(ct)).Select(x => x.Value));
+            allowed.UnionWith(await plans.GetExistingIdsAsync(familyId, scope.ResourceIds, ct));
         }
         if (scope.Allows("Tasks") || scope.Allows("Agenda"))
         {
-            var ids = scope.ResourceIds.Select(TaskId.From).ToArray();
-            allowed.UnionWith((await db.Set<HouseholdTask>().AsNoTracking()
-                .Where(x => x.FamilyId == family && ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(ct)).Select(x => x.Value));
+            allowed.UnionWith(await tasks.GetExistingTaskIdsAsync(familyId, scope.ResourceIds.ToArray(), ct));
         }
         if (scope.Allows("Lists") || scope.Allows("Agenda"))
         {
-            var ids = scope.ResourceIds.Select(ListId.From).ToArray();
-            allowed.UnionWith((await db.Set<SharedList>().ForHouseholdGroup(family).Where(x => ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(ct)).Select(x => x.Value));
+            allowed.UnionWith(await listsReader.FilterVisibleIdsAsync(familyId, scope.ResourceIds, ct));
         }
         if (scope.Allows("Areas"))
         {
-            var ids = scope.ResourceIds.Select(ResponsibilityDomainId.From).ToArray();
-            allowed.UnionWith((await db.Set<ResponsibilityDomain>().AsNoTracking()
-                .Where(x => x.FamilyId == family && ids.Contains(x.Id)).Select(x => x.Id).ToListAsync(ct)).Select(x => x.Value));
+            allowed.UnionWith(await areas.GetExistingIdsAsync(familyId, scope.ResourceIds, ct));
         }
         return scope.ResourceIds.All(allowed.Contains);
     }

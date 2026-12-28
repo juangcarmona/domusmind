@@ -15,8 +15,12 @@ public sealed class TelegramAnswerWorker(IServiceScopeFactory scopes, TelegramPr
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2), clock);
+        Task import = Task.CompletedTask;
+        Task owl = Task.CompletedTask;
         do
         {
+            if (import.IsCompleted) import = ProcessDocumentAsync(stoppingToken);
+            if (owl.IsCompleted) owl = AcknowledgeOwlAsync(stoppingToken);
             try
             {
                 await using var scan = scopes.CreateAsyncScope();
@@ -41,9 +45,36 @@ public sealed class TelegramAnswerWorker(IServiceScopeFactory scopes, TelegramPr
                         logger.LogWarning("Telegram execution closed after a processing failure.");
                     }
                 }
+                await scan.ServiceProvider.GetRequiredService<TelegramKeyboardRetirement>().RetireOneAsync(stoppingToken);
+
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception) { logger.LogWarning("Telegram answer worker could not complete its bounded sweep."); }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
+        await Task.WhenAll(import, owl);
+    }
+
+    private async Task AcknowledgeOwlAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            if (scope.ServiceProvider.GetService<TelegramOwlReceipts>() is { Enabled: true } receipts)
+                await receipts.ReconcileAsync(null, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception) { logger.LogWarning("Telegram Owl receipt reconciliation was interrupted."); }
+    }
+
+    private async Task ProcessDocumentAsync(CancellationToken ct)
+    {
+        try
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            if (scope.ServiceProvider.GetService<TelegramDocumentImportDelivery>() is { } delivery)
+                await delivery.ProcessOneAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
+        catch (Exception) { logger.LogWarning("Telegram document import processing was interrupted."); }
     }
 }

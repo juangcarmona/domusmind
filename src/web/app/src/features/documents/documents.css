@@ -1,0 +1,25 @@
+.documents-page { max-width: 760px; margin-inline: auto; padding: 1.25rem 1rem 2rem; }
+.documents-page h1, .documents-page h2 { margin: 0; overflow-wrap: anywhere; }
+.documents-header, .documents-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.documents-header { justify-content: space-between; margin-block-end: 1.25rem; }
+.documents-panel { padding: 1rem; margin-block: 1rem; border: 1px solid var(--color-border-default); border-radius: 12px; background: var(--color-bg-surface); }
+.documents-panel fieldset, .documents-panel label, .documents-search label { display: grid; gap: .4rem; min-width: 0; }
+.documents-panel fieldset { gap: .9rem; margin: .85rem 0 0; padding: 0; border: 0; }
+.documents-panel legend { margin-bottom: .65rem; }
+.documents-panel input:not([type="checkbox"]), .documents-panel select, .documents-search input {
+  width: 100%; min-width: 0; min-height: 44px; padding: .5rem; border: 1px solid var(--color-border-default);
+  border-radius: 6px; background: var(--color-bg-surface); color: var(--color-text-primary); font-size: 1rem;
+}
+.documents-panel .documents-checkbox { display: flex; align-items: center; gap: .75rem; min-height: 44px; }
+.documents-checkbox input { width: 1.125rem; height: 1.125rem; }
+.documents-page .btn { min-height: 44px; }
+.documents-search { display: flex; align-items: end; gap: .5rem; }
+.documents-search label { flex: 1; }
+.documents-list { list-style: none; padding: 0; }
+.documents-list li + li { margin-top: .5rem; }
+.documents-list a { display: grid; gap: .3rem; padding: .85rem; border: 1px solid var(--color-border-default); border-radius: 8px; overflow-wrap: anywhere; }
+.documents-list span, .documents-panel small, .documents-metadata dt { color: var(--color-text-muted); }
+.documents-metadata { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .5rem; }
+.documents-metadata dd { margin: 0; overflow-wrap: anywhere; }
+.documents-error { color: var(--color-danger, #b42318); }
+.documents-evidence { white-space: pre-wrap; overflow-wrap: anywhere; }
