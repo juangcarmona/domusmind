@@ -37,7 +37,18 @@ public sealed class GetExternalCalendarEntryTests
         await act.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.AccessDenied);
     }
 
-    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry()
+    [Fact]
+    public async Task DeselectedCalendarEntryCannotBeRead()
+    {
+        var (db, familyId, memberId, entryId) = await SeedEntry(selected: false);
+        var handler = new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), TestCalendar.Household(db));
+
+        var act = () => handler.Handle(new(familyId, memberId, entryId, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.EventNotFound);
+    }
+
+    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry(bool selected = true)
     {
         var db = new CalendarDbContext(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -50,10 +61,12 @@ public sealed class GetExternalCalendarEntryTests
         var connectionId = ExternalCalendarConnectionId.New();
         db.Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(connectionId, familyId, memberId,
             ExternalCalendarProvider.Microsoft, "account", "member@example.com", null, null, now));
+        var feed = ExternalCalendarFeed.Create(connectionId, "calendar", "Calendar", true, selected, now);
+        db.Set<ExternalCalendarFeed>().Add(feed);
         var entryId = Guid.NewGuid();
         db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
         {
-            Id = entryId, ConnectionId = connectionId.Value, FeedId = Guid.NewGuid(), Provider = "microsoft",
+            Id = entryId, ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft",
             ExternalEventId = "event", Title = "Family appointment", Status = "confirmed", StartsAtUtc = now,
             LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now
         });
