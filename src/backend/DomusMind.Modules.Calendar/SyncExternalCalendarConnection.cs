@@ -275,8 +275,15 @@ internal static class SyncExternalCalendarConnection
             feed.RecordSyncWindow(windowStart, windowEnd, now);
 
             int imported = 0, updated = 0, deleted = 0;
-            bool useInitialSync = feed.LastDeltaToken is null;
-            string syncMode = useInitialSync ? "initial" : "delta";
+            // A delta cursor does not include unchanged events imported before privacy
+            // metadata was stored. Re-read this bounded window without clearing entries.
+            var needsPrivacyRecovery = await _dbContext.Set<ExternalCalendarEntry>()
+                .AsNoTracking()
+                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted && (e.ProviderSensitivity == null || e.ProviderSensitivity == "")
+                    && e.StartsAtUtc <= windowEnd && (e.EndsAtUtc == null || e.EndsAtUtc >= windowStart),
+                    cancellationToken);
+            bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;
+            string syncMode = needsPrivacyRecovery ? "privacy-recovery" : useInitialSync ? "initial" : "delta";
 
             _logger.LogInformation(
                 "Feed sync mode resolved. SyncMode={SyncMode}",
@@ -295,19 +302,38 @@ internal static class SyncExternalCalendarConnection
             }
 
             string? lastDeltaToken = null;
+            var sawLastPage = false;
+            var recoveryEvents = needsPrivacyRecovery ? new List<ExternalCalendarProviderEvent>() : null;
             await foreach (var page in pages.WithCancellation(cancellationToken))
             {
-                foreach (var evt in page.Events)
+                if (recoveryEvents is not null)
+                    recoveryEvents.AddRange(page.Events);
+                else
+                    foreach (var evt in page.Events)
+                    {
+                        var (i, u, d) = await ExternalCalendarEntryApplier.ApplyAsync(_dbContext, connection, feed, evt, now, cancellationToken);
+                        imported += i;
+                        updated += u;
+                        deleted += d;
+                    }
+
+                if (page.NextDeltaToken is not null)
+                    lastDeltaToken = page.NextDeltaToken;
+                sawLastPage |= page.IsLastPage;
+            }
+
+            if (needsPrivacyRecovery && (!sawLastPage || lastDeltaToken is null))
+                throw new InvalidOperationException("Privacy recovery did not complete with a new cursor.");
+
+            // A failed recovery must not save a partial provider response.
+            if (recoveryEvents is not null)
+                foreach (var evt in recoveryEvents)
                 {
                     var (i, u, d) = await ExternalCalendarEntryApplier.ApplyAsync(_dbContext, connection, feed, evt, now, cancellationToken);
                     imported += i;
                     updated += u;
                     deleted += d;
                 }
-
-                if (page.NextDeltaToken is not null)
-                    lastDeltaToken = page.NextDeltaToken;
-            }
 
             if (lastDeltaToken is not null)
                 feed.RecordDeltaToken(lastDeltaToken, now);

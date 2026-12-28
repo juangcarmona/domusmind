@@ -1,3 +1,4 @@
+using DomusMind.Application.Tests.Features.Lists;
 using DomusMind.Domain.Calendar;
 using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
@@ -21,6 +22,44 @@ public sealed class GetExternalCalendarEntryTests
         var result = await handler.Handle(new(familyId, memberId, entryId, Guid.NewGuid()), CancellationToken.None);
 
         result.Title.Should().Be("Family appointment");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("private")]
+    [InlineData("PRIVATE")]
+    public async Task PrivateOrUnknownPrivacyIsBusyInDetailAndHouseholdGrid(string? sensitivity)
+    {
+        var (db, familyId, memberId, entryId) = await SeedEntry(sensitivity: sensitivity);
+        var handler = new GetExternalCalendarEntry.Handler(db, new StubCalendarAuthorizationService(), TestCalendar.Household(db));
+
+        var detail = await handler.Handle(new(familyId, memberId, entryId, Guid.NewGuid()), CancellationToken.None);
+        detail.Title.Should().Be("Busy");
+        detail.Date.Should().NotBeNullOrEmpty();
+        detail.Time.Should().NotBeNullOrEmpty();
+        detail.Location.Should().BeNull();
+        detail.OpenInProviderUrl.Should().BeNull();
+        detail.CalendarName.Should().BeNull();
+        detail.ProviderLabel.Should().BeNull();
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var entries = await new CalendarExternalEntryReader(db).GetEntriesAsync([memberId], today, today.AddDays(1), CancellationToken.None);
+        entries.Should().ContainSingle();
+        entries[0].Title.Should().Be("Busy");
+        entries[0].Location.Should().BeNull();
+        entries[0].OpenInProviderUrl.Should().BeNull();
+        entries[0].CalendarName.Should().BeNull();
+
+        var agenda = new GetMemberAgenda.Handler(db, TestCalendar.Household(db),
+            new StubCalendarAuthorizationService(), TestLists.Reader(db));
+        var result = await agenda.Handle(new(familyId, memberId, null, null, Guid.NewGuid()), CancellationToken.None);
+        var item = result.Items.Should().ContainSingle(x => x.Type == "external-calendar-entry").Subject;
+        item.Title.Should().Be("Busy");
+        item.Location.Should().BeNull();
+        item.ParticipantSummary.Should().BeNull();
+        item.ExternalEventId.Should().BeNull();
+        item.OpenInProviderUrl.Should().BeNull();
+        item.OriginalTimezone.Should().BeNull();
     }
 
     [Fact]
@@ -48,7 +87,7 @@ public sealed class GetExternalCalendarEntryTests
         await act.Should().ThrowAsync<CalendarException>().Where(e => e.Code == CalendarErrorCode.EventNotFound);
     }
 
-    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry(bool selected = true)
+    private static async Task<(CalendarDbContext Db, Guid FamilyId, Guid MemberId, Guid EntryId)> SeedEntry(bool selected = true, string? sensitivity = "normal")
     {
         var db = new CalendarDbContext(new DbContextOptionsBuilder<CalendarDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -68,6 +107,8 @@ public sealed class GetExternalCalendarEntryTests
         {
             Id = entryId, ConnectionId = connectionId.Value, FeedId = feed.Id, Provider = "microsoft",
             ExternalEventId = "event", Title = "Family appointment", Status = "confirmed", StartsAtUtc = now,
+            ProviderSensitivity = sensitivity, Location = "Secret location", OpenInProviderUrl = "https://example.test/secret",
+            ParticipantSummaryJson = "[\"Secret participant\"]", OriginalTimezone = "Europe/Madrid",
             LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now
         });
         await db.SaveChangesAsync();

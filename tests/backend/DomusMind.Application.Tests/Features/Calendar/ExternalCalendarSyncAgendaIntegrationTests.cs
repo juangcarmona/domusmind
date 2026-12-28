@@ -166,7 +166,8 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
                         "https://outlook.office.com/calendar/item/1",
                         DateTime.UtcNow,
                         false,
-                        "Europe/Madrid")
+                        "Europe/Madrid",
+                        "normal")
                 ],
                 "delta-token",
                 true);

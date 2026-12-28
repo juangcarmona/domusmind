@@ -82,6 +82,74 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
     // Tests
     // -----------------------------------------------------------------------
 
+    [Theory]
+    [InlineData(null, false, false, 1, 0)]
+    [InlineData("normal", false, false, 0, 1)]
+    [InlineData(null, true, false, 1, 0)]
+    [InlineData(null, false, true, 1, 0)]
+    public async Task ExistingUnknownPrivacyTriggersBoundedRecoveryWithoutDeletingEntries(
+        string? sensitivity, bool fail, bool failAfterPage, int initialCalls, int deltaCalls)
+    {
+        var (db, connection, familyId, memberId) = await SeedConnectionWithFeedsAsync(
+            feeds: [("cal-1", "Calendar", true, true)]);
+        var feed = connection.Feeds.Single();
+        var now = DateTime.UtcNow;
+        feed.RecordDeltaToken("old-cursor", now);
+        var entryId = Guid.NewGuid();
+        db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+        {
+            Id = entryId, ConnectionId = connection.Id.Value, FeedId = feed.Id,
+            Provider = "microsoft", ExternalEventId = "existing", Title = "Keep this event",
+            Status = "confirmed", StartsAtUtc = now, ProviderSensitivity = sensitivity,
+            CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now
+        });
+        await db.SaveChangesAsync();
+        var provider = new StubSyncProviderClient(alwaysThrow: fail, failAfterPage: failAfterPage);
+
+        var result = await BuildHandler(db, providerClient: provider).Handle(
+            BuildCommand(familyId, memberId, connection.Id.Value), CancellationToken.None);
+
+        provider.InitialCalls.Should().Be(initialCalls);
+        provider.DeltaCalls.Should().Be(deltaCalls);
+        result.Status.Should().Be(fail || failAfterPage ? "failed" : "success");
+        db.ChangeTracker.Clear();
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync(e => e.Id == entryId);
+        entry.Title.Should().Be("Keep this event");
+        entry.IsDeleted.Should().BeFalse();
+        if (fail || failAfterPage)
+            (await db.Set<ExternalCalendarFeed>().SingleAsync(f => f.Id == feed.Id)).LastDeltaToken.Should().Be("old-cursor");
+    }
+
+    [Fact]
+    public async Task PrivacyRecoveryUpdatesExistingEntryWithoutReplacingItsIdentity()
+    {
+        var (db, connection, familyId, memberId) = await SeedConnectionWithFeedsAsync(
+            feeds: [("cal-1", "Calendar", true, true)]);
+        var feed = connection.Feeds.Single();
+        var now = DateTime.UtcNow;
+        feed.RecordDeltaToken("old-cursor", now);
+        var entryId = Guid.NewGuid();
+        db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
+        {
+            Id = entryId, ConnectionId = connection.Id.Value, FeedId = feed.Id,
+            Provider = "microsoft", ExternalEventId = "existing", Title = "Keep this event",
+            Status = "confirmed", StartsAtUtc = now, CreatedAtUtc = now,
+            UpdatedAtUtc = now, LastSeenAtUtc = now
+        });
+        await db.SaveChangesAsync();
+        var provider = new StubSyncProviderClient(returnRecoveredEvent: true);
+
+        await BuildHandler(db, providerClient: provider).Handle(
+            BuildCommand(familyId, memberId, connection.Id.Value), CancellationToken.None);
+
+        db.ChangeTracker.Clear();
+        var entry = await db.Set<ExternalCalendarEntry>().SingleAsync();
+        entry.Id.Should().Be(entryId);
+        entry.Title.Should().Be("Keep this event");
+        entry.ProviderSensitivity.Should().Be("normal");
+        entry.IsDeleted.Should().BeFalse();
+    }
+
     [Fact]
     public async Task Handle_WhenAllFeedsFail_DoesNotMarkConnectionSuccessful()
     {
@@ -281,12 +349,18 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
 
     private sealed class StubSyncProviderClient : IExternalCalendarProviderClient
     {
+        public int InitialCalls { get; private set; }
+        public int DeltaCalls { get; private set; }
         private readonly bool _alwaysThrow;
+        private readonly bool _failAfterPage;
+        private readonly bool _returnRecoveredEvent;
         private readonly string? _throwForCalendarId;
 
-        public StubSyncProviderClient(bool alwaysThrow = false, string? throwForCalendarId = null)
+        public StubSyncProviderClient(bool alwaysThrow = false, string? throwForCalendarId = null, bool failAfterPage = false, bool returnRecoveredEvent = false)
         {
             _alwaysThrow = alwaysThrow;
+            _failAfterPage = failAfterPage;
+            _returnRecoveredEvent = returnRecoveredEvent;
             _throwForCalendarId = throwForCalendarId;
         }
 
@@ -298,9 +372,24 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
             string accessToken, string calendarId, DateTime windowStartUtc, DateTime windowEndUtc,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            InitialCalls++;
             if (_alwaysThrow || calendarId == _throwForCalendarId)
                 throw new InvalidOperationException($"Simulated feed sync failure for {calendarId}.");
 
+            if (_failAfterPage)
+            {
+                yield return new ExternalCalendarProviderDeltaPage(
+                    [new ExternalCalendarProviderEvent("existing", null, null, "", DateTime.UtcNow,
+                        null, false, null, null, "cancelled", null, null, true)], null, false);
+                throw new InvalidOperationException("Provider failed after the first page.");
+            }
+            if (_returnRecoveredEvent)
+            {
+                yield return new ExternalCalendarProviderDeltaPage(
+                    [new ExternalCalendarProviderEvent("existing", null, null, "Keep this event", DateTime.UtcNow,
+                        null, false, null, null, "confirmed", null, null, false, Sensitivity: "normal")], "delta-token", true);
+                yield break;
+            }
             yield return new ExternalCalendarProviderDeltaPage([], "delta-token", true);
             await Task.CompletedTask;
         }
@@ -309,6 +398,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
             string accessToken, string calendarId, string deltaToken,
             [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            DeltaCalls++;
             if (_alwaysThrow || calendarId == _throwForCalendarId)
                 throw new InvalidOperationException($"Simulated feed sync failure for {calendarId}.");
 

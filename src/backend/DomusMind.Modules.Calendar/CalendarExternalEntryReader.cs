@@ -37,10 +37,12 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .Select(e =>
             {
                 var connection = connectionById[e.ConnectionId];
-                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, e.Title, e.StartsAtUtc,
-                    e.EndsAtUtc, e.IsAllDay, e.Status, e.Location, e.OpenInProviderUrl,
-                    connection.Feeds.FirstOrDefault(f => f.Id == e.FeedId)?.CalendarName,
-                    ExternalCalendarProviderNames.ToProviderLabel(connection.Provider));
+                var busyOnly = ExternalCalendarDisclosure.IsBusyOnly(e);
+                return new ExternalCalendarEntryRecord(e.Id, connection.MemberId.Value, busyOnly ? "Busy" : e.Title, e.StartsAtUtc,
+                    e.EndsAtUtc, e.IsAllDay, busyOnly ? "busy" : e.Status, busyOnly ? null : e.Location,
+                    busyOnly ? null : e.OpenInProviderUrl,
+                    busyOnly ? null : connection.Feeds.FirstOrDefault(f => f.Id == e.FeedId)?.CalendarName,
+                    busyOnly ? null : ExternalCalendarProviderNames.ToProviderLabel(connection.Provider));
             })
             .ToArray();
     }

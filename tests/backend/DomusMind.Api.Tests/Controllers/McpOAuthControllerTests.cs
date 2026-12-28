@@ -944,7 +944,7 @@ public sealed class McpOAuthControllerTests
                 db.Set<ExternalCalendarEntry>().Add(new ExternalCalendarEntry
                 {
                     Id = Guid.NewGuid(), ConnectionId = connectionId.Value, FeedId = feed.Id,
-                    Provider = "microsoft", ExternalEventId = title, Title = title,
+                    Provider = "microsoft", ExternalEventId = title, Title = title, ProviderSensitivity = "normal",
                     StartsAtUtc = start, EndsAtUtc = start.AddMinutes(30), OriginalTimezone = "Europe/Madrid",
                     Status = "confirmed", CreatedAtUtc = now, UpdatedAtUtc = now, LastSeenAtUtc = now,
                 });

@@ -112,19 +112,21 @@ internal static class GetExternalCalendarEntry
                 ? null
                 : entry.EndsAtUtc.Value.ToString("HH:mm");
 
+            var busyOnly = ExternalCalendarDisclosure.IsBusyOnly(entry);
+
             return new GetExternalCalendarEntryResponse(
                 entry.Id,
-                entry.Title,
+                busyOnly ? "Busy" : entry.Title,
                 date,
                 time,
                 endDate,
                 endTime,
                 entry.IsAllDay,
-                entry.Status,
-                entry.Location,
-                feedName,
-                providerLabel,
-                entry.OpenInProviderUrl);
+                busyOnly ? "busy" : entry.Status,
+                busyOnly ? null : entry.Location,
+                busyOnly ? null : feedName,
+                busyOnly ? null : providerLabel,
+                busyOnly ? null : entry.OpenInProviderUrl);
         }
     }
 }
