@@ -2,19 +2,6 @@
 .homes-page h1 { margin: 0 0 var(--space-3); }
 .homes-page h2 { font-size: 1.125rem; margin: var(--space-4) 0 var(--space-2); }
 .homes-breadcrumb { display: flex; gap: 8px; margin-block-end: 8px; }
-.homes-directory { margin: 0; padding: 0; list-style: none; border-block-start: 1px solid var(--border); }
-.homes-room {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  padding: 6px 8px;
-  border-block-end: 1px solid var(--border);
-  color: var(--text);
-  text-decoration: none;
-}
-.homes-room span { color: var(--muted); font-size: .875rem; }
 .homes-overview-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .homes-overview-toolbar p { margin: 0; }
 

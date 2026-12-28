@@ -42,6 +42,8 @@ Chats shows an external-provider notice when the selected assistant sends questi
 <!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:448795bb447986548ba1c0cf9e9aa432ab4a1779885f831273a34b8b64e1a3b6" -->
 <!-- pdac:cite id="QR-CHAT-PRIVATE-CONTENT" digest="sha256:5edf8e45690acc32381890ef05c78bb36a1b32441fec357922108dd477635c85" -->
 
+Format assistant replies as Markdown with readable headings, emphasis, lists, links, code and tables. Keep long tables and code within the message width. Suppress embedded HTML and remote images in replies.
+
 ## Privacy and access
 
 Only participants can find, read or post to a private group. A rejected request does not reveal the title or message content. The page does not show member details for a thread the current member cannot access.

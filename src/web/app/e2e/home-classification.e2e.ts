@@ -39,7 +39,7 @@ test("Chats disables confirmation when the visible proposal expires", async ({ p
   expect(confirmations()).toBe(0);
 });
 
-async function openReview(page: Page, width: number) {
+async function openReview(page: Page, width: number, answer = "Review both homes below.") {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const conversation = "33333333-3333-4333-8333-333333333333";
@@ -59,7 +59,7 @@ async function openReview(page: Page, width: number) {
   const turn = {
     text: "Prepare classification for Paracuellos and Almorox",
     createdAt: "2027-01-01T09:00:00Z",
-    request: { id: requestId, status: "completed", agent: "gecko", answer: "Review both homes below.", contributions: [] },
+    request: { id: requestId, status: "completed", agent: "gecko", answer, contributions: [] },
   };
   const replies: Record<string, unknown> = {
     "/api/session/mode": { mode: "local-jwt" },
@@ -94,3 +94,34 @@ async function openReview(page: Page, width: number) {
   await page.goto(`/chats?conversation=${conversation}&agent=gecko`);
   return { card: page.getByRole("region", { name: "Classification proposal" }), confirmations: () => confirmations };
 }
+
+test("Chats renders assistant Markdown and retains the house review link", async ({ page }) => {
+  const review = "/homes/33333333-3333-4333-8333-333333333333/manage?connection=44444444-4444-4444-8444-444444444444&entity=sensor.study&room=Study&kind=temperature";
+  await openReview(page, 320, [
+    "## Living room",
+    "",
+    "I found **two devices** and a `sensor.study`.",
+    "",
+    "- First sensor",
+    "- Second sensor",
+    "",
+    "| Room | Type |",
+    "| --- | --- |",
+    "| Study | Temperature |",
+    "",
+    review,
+    "",
+    "[Unsafe](javascript:void%280%29) ![Remote image](https://example.test/remote.png)",
+    "",
+    "<div>Embedded HTML</div>",
+  ].join("\n"));
+  const answer = page.locator(".chat-answer");
+  await expect(answer.getByRole("heading", { name: "Living room" })).toBeVisible();
+  await expect(answer.locator("strong")).toHaveText("two devices");
+  await expect(answer.locator("code")).toHaveText("sensor.study");
+  await expect(answer.getByRole("listitem")).toHaveCount(2);
+  await expect(answer.getByRole("table").getByRole("cell", { name: "Temperature" })).toBeVisible();
+  await expect(answer.getByRole("link")).toHaveAttribute("href", review);
+  await expect(answer.getByRole("img")).toHaveCount(0);
+  await expect(answer.getByText("Embedded HTML")).toHaveCount(0);
+});
