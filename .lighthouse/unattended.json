@@ -8,13 +8,16 @@
     "src/backend/DomusMind.Modules.Calendar/",
     "src/backend/DomusMind.Modules.Calendar.Contracts/",
     "src/backend/DomusMind.Modules.Family/",
+    "src/backend/DomusMind.Infrastructure/Persistence/Migrations/",
+    "src/web/app/",
     "tests/backend/DomusMind.Application.Tests/Features/Calendar/",
     "tests/backend/DomusMind.Application.Tests/Features/Family/",
+    "tests/backend/DomusMind.Api.Tests/",
     "docs/architecture/11-risks-and-technical-debt/"
   ],
   "reviewerProfile": "plan",
   "allowFivePoint": false,
-  "merge": true,
+  "merge": false,
   "maxCorrections": 2,
   "timeoutSeconds": 7200
 }

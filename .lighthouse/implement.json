@@ -20,7 +20,7 @@
   },
   "563": {
     "reviewRequired": false,
-    "scope": "Implement only the authorized issue and its acceptance criteria while preserving DomusMind product and architecture authorities.",
+    "scope": "Implement issue 563: preserve the shared family Agenda, apply the accepted calendar-sharing and reduced-detail decisions, protect household boundaries and existing calendar data, and follow the reconciled product, specification and architecture authorities.",
     "paths": [
       "*"
     ],
@@ -48,16 +48,21 @@
         "src/web/app/package-lock.json",
         "src/web/public/package.json",
         "src/web/public/package-lock.json",
-        "src/backend/"
+        "src/backend/",
+        "docs/product/",
+        "openspec/specs/",
+        "docs/architecture/",
+        "src/web/app/src/",
+        "src/web/app/e2e/"
       ],
       "corrections": {
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetMemberAgendaQueryHandlerTests.cs": "Add regression cases for imported-entry owner and child access in issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSyncAgendaIntegrationTests.cs": "Add regression coverage for imported-entry access in issue 563.",
-        "tests/backend/DomusMind.Application.Tests/Features/Family/GetWeeklyGridQueryHandlerTests.cs": "Add regression coverage for imported-entry exclusion in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/GetMemberAgenda.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/GetExternalCalendarEntry.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Calendar/CalendarQueries.cs": "Implement the owner and child access rules for imported entries in issue 563.",
-        "src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs": "Implement the owner and child access rules for imported entries in issue 563."
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/GetMemberAgendaQueryHandlerTests.cs": "Test shared family entries, reduced detail and household boundaries for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSyncAgendaIntegrationTests.cs": "Test preservation, provider privacy and calendar sharing across synchronization for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Family/GetWeeklyGridQueryHandlerTests.cs": "Preserve shared imported entries and test authorized reduced representations for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/GetMemberAgenda.cs": "Preserve the shared member Agenda and enforce the approved detail and household rules for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/GetExternalCalendarEntry.cs": "Enforce household, selected-calendar and approved detail rules for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/CalendarQueries.cs": "Apply the approved sharing and household rules to calendar queries for issue 563.",
+        "src/backend/DomusMind.Modules.Family/GetWeeklyGrid.cs": "Preserve the shared family grid and apply approved representations for issue 563."
       }
     }
   }
