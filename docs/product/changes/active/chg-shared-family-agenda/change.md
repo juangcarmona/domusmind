@@ -469,6 +469,8 @@ operations:
     - UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
     - FR-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
     - TERM-EXTERNAL-CALENDAR-FEED
+    - BR-CALENDAR-HORIZON-CHANGE-RELOADS
+    - SB-CALENDAR-SYNC-INVALID-STATE
     - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
     - BR-CHILD-INFORMATION-OPEN-TO-MANAGERS
     - FR-CALENDAR-MANAGER-CONNECTION-SUMMARY
@@ -523,6 +525,7 @@ The downstream reconciliation includes `openspec/specs/calendar/spec.md`, `opens
 - What can parents and other household members see of a child's imported entries, and how is the child's access or disclosure explained?
 - For a private conversation, the family group, other conversations and scheduled summaries, which calendar entries and details may be used or sent to each audience? Is busy-only ever desired?
 - How do selected feeds and a later change or withdrawal of sharing affect each surface?
+- How are individual-event sharing choices reconciled if the provider changes an event identifier, including moves or recurring-event changes?
 - How are already imported events handled while provider privacy is unknown, preserving existing calendar data and avoiding disclosure until the privacy decision is established? Microsoft Graph delta returns changes after the initial synchronization, so existing unmodified events need an explicit metadata backfill; see [event delta](https://learn.microsoft.com/graph/api/event-delta).
 
 ## Owner Decisions
