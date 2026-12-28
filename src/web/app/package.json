@@ -24,7 +24,7 @@
     "react-i18next": "^17.0.15",
     "react-markdown": "10.1.0",
     "react-redux": "^9.3.0",
-    "react-router-dom": "^7.18.4",
+    "react-router-dom": "^7.18.8",
     "remark-gfm": "4.0.1"
   },
   "devDependencies": {
