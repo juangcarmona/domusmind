@@ -129,7 +129,7 @@ public sealed class OwlSpecialistRoundTripTests(AgentsDatabase database) : IClas
                 .Select(message => message.GetProperty("content").GetString()!).ToArray();
             var specialist = functions.Select(tool => tool.GetProperty("name").GetString()).SingleOrDefault(
                 name => name is ToolNames.ReadAgenda or ToolNames.ReadShopping);
-            if (specialist is not null)
+            if (specialist is not null && !functions.Any(tool => tool.GetProperty("name").GetString() == ToolNames.AskSpecialist))
                 return Specialist(model, specialist, results);
 
             Catalogue = functions.Single(tool => tool.GetProperty("name").GetString() == ToolNames.AskSpecialist)
