@@ -29,7 +29,7 @@ internal static class CalendarSharingOwnership
     {
         if (!await authorization.CanAccessFamilyAsync(userId, familyId, ct) ||
             (await household.FindMemberByAccountAsync(familyId, userId, ct))?.Id != memberId)
-            throw new CalendarException(CalendarErrorCode.AccessDenied, "Only the calendar owner can change sharing.");
+            throw new CalendarException(CalendarErrorCode.AccessDenied, "Only the calendar owner can manage this connection.");
     }
 
     internal static (string Mode, string? Label) Validate(CalendarSharingRequest request, bool allowInherit)

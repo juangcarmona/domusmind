@@ -13,6 +13,7 @@ import { externalCalendarApi, type CalendarSharingChoice, type ExternalCalendarC
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import { ConnectOutlookPanel, OUTLOOK_CALLBACK_PATH } from "./ConnectOutlookPanel";
 import { CalendarFeedSelector } from "./CalendarFeedSelector";
+import { HouseholdCalendarStatuses } from "./HouseholdCalendarStatuses";
 
 export function ConnectedCalendarsSection() {
   const { t } = useTranslation("settings");
@@ -161,6 +162,8 @@ export function ConnectedCalendarsSection() {
       <p className="settings-description">
         {t("connectedCalendars.description")}
       </p>
+
+      {myMember.isManager && <HouseholdCalendarStatuses familyId={family.familyId} members={members} currentMemberId={myMember.memberId} />}
 
       {error && <p className="form-error">{error}</p>}
 

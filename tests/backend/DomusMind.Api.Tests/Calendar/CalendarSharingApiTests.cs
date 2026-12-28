@@ -23,6 +23,44 @@ namespace DomusMind.Api.Tests.Calendar;
 public sealed class CalendarSharingApiTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     [Fact]
+    public async Task ConnectionStatusIsAvailableToManagersWithoutAccountDetails()
+    {
+        await using var host = await AgentApiHost.StartAsync(database,
+            configureServices: services =>
+            {
+                services.AddScoped<IFamilyAuthorizationService, TestFamilyAuthorization>();
+                services.AddScoped<IQueryHandler<GetMemberExternalCalendarConnections.Query, IReadOnlyCollection<ExternalCalendarConnectionSummaryResponse>>, GetMemberExternalCalendarConnections.Handler>();
+                services.AddScoped<IQueryHandler<GetHouseholdCalendarConnectionStatuses.Query, IReadOnlyList<HouseholdCalendarConnectionStatusResponse>>, GetHouseholdCalendarConnectionStatuses.Handler>();
+            },
+            configureApp: app => { app.MapCalendarEndpoints(); return Task.CompletedTask; });
+        var owner = (await host.Services.GetRequiredService<IHouseholdReader>().FindMemberByAccountAsync(
+            AgentApiHost.Household, AgentApiHost.Brian, CancellationToken.None))!;
+        await using (var core = new DomusMindDbContext(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options))
+            await core.Database.MigrateAsync();
+        using (var scope = host.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
+            await db.Database.MigrateAsync();
+            db.Set<ExternalCalendarConnection>().Add(ExternalCalendarConnection.Connect(ExternalCalendarConnectionId.New(),
+                FamilyId.From(AgentApiHost.Household), MemberId.From(owner.Id), ExternalCalendarProvider.Microsoft,
+                "private-account", "secret@example.test", "Private account", null, DateTime.UtcNow));
+            await db.SaveChangesAsync();
+        }
+        var list = $"/api/families/{AgentApiHost.Household}/members/{owner.Id}/external-calendar-connections";
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, list, AgentApiHost.Alice))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var ownerResponse = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, list, AgentApiHost.Brian));
+        ownerResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await ownerResponse.Content.ReadAsStringAsync()).Should().Contain("secret@example.test");
+        var statuses = $"/api/families/{AgentApiHost.Household}/external-calendar-statuses";
+        var managerResponse = await host.Client.SendAsync(host.AsMember(HttpMethod.Get, statuses, AgentApiHost.Alice));
+        managerResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await managerResponse.Content.ReadAsStringAsync();
+        body.Should().Contain(owner.Id.ToString()).And.NotContain("secret").And.NotContain("account");
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, statuses, AgentApiHost.Brian))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.Client.SendAsync(host.AsMember(HttpMethod.Get, statuses, AgentApiHost.Carol))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task OnlyTheCalendarOwnerCanReadOrChangeSharingChoices()
     {
         await using var host = await AgentApiHost.StartAsync(database,

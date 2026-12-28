@@ -27,6 +27,7 @@ public sealed class ConfigureExternalCalendarConnectionCommandHandlerTests
             db,
             new StubCalendarEventLogWriter(),
             auth ?? new StubCalendarAuthorizationService(),
+            new ConnectionOwnerTestReader(db),
             NullLogger<ConfigureExternalCalendarConnection.Handler>.Instance);
 
     /// <summary>
@@ -296,11 +297,11 @@ public sealed class ConfigureExternalCalendarConnectionCommandHandlerTests
     [Fact]
     public async Task Handle_ConnectionNotFound_ThrowsCalendarException()
     {
-        var db = CreateDb();
+        var (db, _, familyId, memberId) = await SeedConnectionAsync();
         var handler = BuildHandler(db);
 
         var configure = () => handler.Handle(
-            BuildCommand(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(),
+            BuildCommand(familyId, memberId, Guid.NewGuid(),
                 [("cal-1", "Work", IsSelected: true)]),
             CancellationToken.None);
 

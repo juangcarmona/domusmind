@@ -347,6 +347,7 @@ export default {
     stable: "Stable",
   },
   connectedCalendars: {
+    householdStatus: "Household connection status",
     tabTitle: "Connected Calendars",
     title: "Connected Calendars",
     description: "Connect your Microsoft Outlook calendar to read your events in DomusMind.",

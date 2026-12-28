@@ -94,7 +94,8 @@ internal sealed class ExternalCalendarRefreshWorker : BackgroundService
                         conn.MemberId.Value,
                         conn.Value,
                         "scheduled",
-                        Guid.Empty),
+                        Guid.Empty,
+                        IsScheduled: true),
                     cancellationToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
