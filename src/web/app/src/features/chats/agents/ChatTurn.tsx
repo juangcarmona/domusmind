@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { agentPortraits } from "../../agents/agentPortraits";
 import { HomeClassificationReview } from "../homes/HomeClassificationReview";
 import { AgentActivity } from "./AgentActivity";
+import { ChatAnswer } from "./ChatAnswer";
 import type { ConversationTurn } from "./agentConversationsApi";
 
 export function ChatTurn({ turn, latest, cancel, cancelling }: {
@@ -31,19 +31,4 @@ export function ChatTurn({ turn, latest, cancel, cancelling }: {
       <button className="chats-secondary" type="button" disabled={cancelling} onClick={cancel}>{t("cancel")}</button>
     </div>}
   </div>;
-}
-
-
-const homeReviewPath = /^\/homes\/[0-9a-f-]{36}\/manage\?connection=[0-9a-f-]{36}&entity=[a-z0-9_.]+&room=[^\s&#]*&kind=[a-z0-9_]+$/i;
-
-function ChatAnswer({ text }: { text: string }) {
-  const { t } = useTranslation("agents");
-  const lines = text.split("\n");
-  if (!lines.some(line => homeReviewPath.test(line.trim()))) return <p>{text}</p>;
-  return <p>{lines.map((line, index) => {
-    const path = line.trim();
-    return <span key={index}>{index !== 0 && <br />}
-      {homeReviewPath.test(path) ? <Link to={path}>{t("reviewHomeSetup")}</Link> : line}
-    </span>;
-  })}</p>;
 }
