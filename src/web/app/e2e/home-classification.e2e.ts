@@ -1,6 +1,45 @@
-import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
 
-test("one Chats confirmation saves the preview of two homes", async ({ page }) => {
+for (const width of [320, 1440]) {
+  test(`one Chats confirmation saves the preview of two homes at ${width}px`, async ({ page }) => {
+    const { card, confirmations } = await openReview(page, width);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", width >= 1000 ? "dark" : "light");
+    await expect(card.getByRole("heading", { name: "Paracuellos" })).toBeVisible();
+    await expect(card.getByRole("heading", { name: "Almorox" })).toBeVisible();
+    await expect(card.getByText("2 entities in the batch")).toBeVisible();
+    await expect(card.locator("time")).toHaveAttribute("datetime", "2027-01-01T10:00:00Z");
+    const paracuellos = card.getByRole("article").filter({ has: page.getByRole("heading", { name: "Paracuellos" }) });
+    const details = paracuellos.getByText("See each entity’s room and type");
+    await details.focus();
+    await details.press("Enter");
+    await expect(paracuellos.getByRole("heading", { name: "Living room" })).toBeVisible();
+    await expect(paracuellos.getByText("climate.living_room_thermostat_with_a_long_zigbee_registry_identifier", { exact: true })).toBeVisible();
+    const cardFits = await card.evaluate(element => element.scrollWidth <= element.clientWidth);
+    expect(cardFits).toBe(true);
+    const accessibility = await new AxeBuilder({ page }).include(".home-classification-review")
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(accessibility.violations).toEqual([]);
+    expect(confirmations()).toBe(0);
+    await card.getByRole("button", { name: "Confirm 2 classifications" }).click();
+    await expect(card.getByRole("status")).toHaveText("2 entities were classified.");
+    await expect(card.locator("time")).toHaveAttribute("datetime", "2027-01-01T09:01:00Z");
+    expect(confirmations()).toBe(1);
+    await expect(card.getByRole("button", { name: "Confirm 2 classifications" })).toHaveCount(0);
+  });
+}
+
+test("Chats disables confirmation when the visible proposal expires", async ({ page }) => {
+  const { card, confirmations } = await openReview(page, 393);
+  const confirm = card.getByRole("button", { name: "Confirm 2 classifications" });
+  await expect(confirm).toBeEnabled();
+  await page.clock.fastForward(10 * 60 * 1000);
+  await expect(confirm).toBeDisabled();
+  await expect(card.getByRole("alert")).toContainText("The proposal has expired.");
+  expect(confirmations()).toBe(0);
+});
+
+async function openReview(page: Page, width: number) {
   const familyId = "11111111-1111-4111-8111-111111111111";
   const userId = "22222222-2222-4222-8222-222222222222";
   const conversation = "33333333-3333-4333-8333-333333333333";
@@ -10,7 +49,7 @@ test("one Chats confirmation saves the preview of two homes", async ({ page }) =
   const review = {
     expiresAt: "2027-01-01T10:00:00Z", appliedAt: null, canConfirm: true, homes: [
       { home: "Paracuellos", status: "Ready", needsReview: 2, rows: [
-        { entityId: "climate.living_room", room: "Living room", kind: "thermostat" },
+        { entityId: "climate.living_room_thermostat_with_a_long_zigbee_registry_identifier", room: "Living room", kind: "thermostat" },
       ] },
       { home: "Almorox", status: "Ready", needsReview: 0, rows: [
         { entityId: "sensor.east_temperature", room: "Study", kind: "temperature" },
@@ -34,8 +73,13 @@ test("one Chats confirmation saves the preview of two homes", async ({ page }) =
     [proposal]: review,
   };
 
-  await page.setViewportSize({ width: 393, height: 852 });
-  await page.addInitScript(() => localStorage.setItem("dm_access_token", "home-classification-fixture"));
+  await page.clock.install({ time: new Date("2027-01-01T09:50:00Z") });
+  await page.setViewportSize({ width, height: 852 });
+  await page.emulateMedia({ colorScheme: width >= 1000 ? "dark" : "light" });
+  await page.addInitScript(() => {
+    localStorage.setItem("dm_access_token", "home-classification-fixture");
+    localStorage.setItem("dm_theme", "system");
+  });
   await page.route(url => url.pathname.startsWith("/api/"), async route => {
     const path = new URL(route.request().url()).pathname;
     if (path === proposal + "/confirm" && route.request().method() === "POST") {
@@ -48,14 +92,5 @@ test("one Chats confirmation saves the preview of two homes", async ({ page }) =
   });
 
   await page.goto(`/chats?conversation=${conversation}&agent=gecko`);
-  const card = page.getByRole("region", { name: "Classification proposal" });
-  await expect(card.getByText("Paracuellos", { exact: true })).toBeVisible();
-  await expect(card.getByText("Almorox", { exact: true })).toBeVisible();
-  await card.getByText("See each entity’s room and type").first().click();
-  await expect(card.getByText("climate.living_room", { exact: true })).toBeVisible();
-  expect(confirmations).toBe(0);
-  await card.getByRole("button", { name: "Confirm 2 classifications" }).click();
-  await expect(card.getByRole("status")).toHaveText("2 entities were classified.");
-  expect(confirmations).toBe(1);
-  await expect(card.getByRole("button", { name: "Confirm 2 classifications" })).toHaveCount(0);
-});
+  return { card: page.getByRole("region", { name: "Classification proposal" }), confirmations: () => confirmations };
+}
