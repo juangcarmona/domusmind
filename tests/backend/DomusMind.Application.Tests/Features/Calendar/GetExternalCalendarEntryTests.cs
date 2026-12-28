@@ -29,6 +29,7 @@ public sealed class GetExternalCalendarEntryTests
     [InlineData("   ")]
     [InlineData("private")]
     [InlineData("PRIVATE")]
+    [InlineData(" Private ")]
     public async Task PrivateOrUnknownPrivacyIsBusyInDetailAndHouseholdGrid(string? sensitivity)
     {
         var (db, familyId, memberId, entryId) = await SeedEntry(sensitivity: sensitivity);
