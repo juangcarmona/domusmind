@@ -160,6 +160,16 @@ export default {
     "noLocatedDevices": "Todavía no hay dispositivos con habitación asignada.",
     "connectionInventory": "Inventario de la conexión · {{count}} sin habitación",
     "connectionInventoryDescription": "Home Assistant detecta estas entidades. Pueden pertenecer a dispositivos ubicados en otras casas.",
+    "technicalInventory": "Entidades técnicas · {{count}}",
+    "technicalInventoryDescription": "Actualizaciones, botones de identificar, lecturas de batería y señal, sol, zonas, personas y localizadores. Siguen sin clasificar hasta que las clasifiques.",
+    "search": "Buscar dispositivos",
+    "searchEmpty": "Ningún dispositivo coincide con la búsqueda.",
+    "searchResults": "Resultados de la búsqueda",
+    "domains": {
+      "light": "Luz", "switch": "Interruptor", "sensor": "Sensor", "binary_sensor": "Sensor binario", "cover": "Persiana o puerta",
+      "lock": "Cerradura", "climate": "Climatización", "camera": "Cámara", "media_player": "Reproductor", "fan": "Ventilador",
+      "vacuum": "Aspirador", "alarm_control_panel": "Alarma", "update": "Actualización", "button": "Botón", "scene": "Escena", "script": "Script"
+    },
     "excludedConnectionInventory": "Detecciones restringidas · {{count}}",
     "restricted": "Restringido",
     "unclassified": "Pendiente de clasificación",
