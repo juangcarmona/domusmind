@@ -33,7 +33,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: juangcarmona/lighthouse
-          ref: 41c91049edabf87ddad74a3fea63c612e3c7cb46
+          ref: cafb57582f8f7830442289fdc78136ada0884a21
           path: .lighthouse-harness
           persist-credentials: false
       - name: Load current product source
