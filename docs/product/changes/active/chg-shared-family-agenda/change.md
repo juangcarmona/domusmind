@@ -1091,12 +1091,6 @@ unaffected:
     digest: sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc
     cause-digest: sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc
     reason: "Connection management and its authorization remain owner-scoped; sharing eligible entries in the Agenda does not grant management of the connection."
-  - id: UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
-    cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
-    relationship: governed-by
-    digest: sha256:20397f50049cb36f540d4e65b7989c0f38be858535349e86daf4790319b37fe4
-    cause-digest: sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc
-    reason: "Connection management and its authorization remain owner-scoped; sharing eligible entries in the Agenda does not grant management of the connection."
   - id: UC-WEB-MANAGE-SETTINGS
     cause: BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
     relationship: governed-by
@@ -1167,6 +1161,8 @@ operations:
     - TERM-EXTERNAL-CALENDAR-FEED
     - BR-AGENDA-ENTRY-PRIORITY-ORDER
     - BR-AGENDA-PROJECTION-READ-ONLY
+    - UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
+    - FR-CALENDAR-SYNC-EXTERNAL-CALENDAR
     - BR-CALENDAR-HORIZON-CHANGE-RELOADS
     - SB-CALENDAR-SYNC-INVALID-STATE
     - BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS

@@ -73,7 +73,9 @@
         "src/backend/DomusMind.Modules.Calendar/Persistence/Migrations/20261228175347_CaptureProviderSensitivity.Designer.cs": "Describe the generated Calendar migration for issue 563.",
         "tests/backend/DomusMind.Infrastructure.Tests/Calendar/MicrosoftGraphCalendarClientTests.cs": "Test provider sensitivity mapping for issue 563.",
         "tests/backend/DomusMind.Application.Tests/Features/Calendar/ExternalCalendarSensitivityTests.cs": "Test privacy metadata updates preserve imported event identity for issue 563.",
-        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563."
+        "tests/backend/DomusMind.Api.Tests/Calendar/CalendarMigrationPostgreSqlTests.cs": "Verify Calendar migrations preserve existing imported records and their unknown provider privacy for issue 563.",
+        "src/backend/DomusMind.Modules.Calendar/SyncExternalCalendarConnection.cs": "Preserve existing calendar entries and sharing choices during synchronization recovery for issue 563.",
+        "tests/backend/DomusMind.Application.Tests/Features/Calendar/SyncExternalCalendarConnectionCommandHandlerTests.cs": "Test that failed calendar recovery preserves existing entries and sharing choices for issue 563."
       }
     }
   }
