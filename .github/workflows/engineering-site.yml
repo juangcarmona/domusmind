@@ -65,7 +65,7 @@ jobs:
           fi
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/web/app/(e2e/|playwright\.config\.ts$|package(-lock)?\.json$)|docs/(architecture|product/model)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/backend/|src/web/app/|tests/|docs/(architecture|product/model|product/changes/active)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -280,12 +280,16 @@ jobs:
     outputs:
       explorer_url: ${{ steps.explorer.outputs.artifact-url }}
     permissions:
+      actions: read
       contents: read
       pages: read
       pull-requests: read
     steps:
+      # The first parent is the base of the pull request, or the previous commit of main.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
@@ -338,21 +342,27 @@ jobs:
           node scripts/build-architecture-site.mjs "$GITHUB_WORKSPACE/_site/architecture/index.html" "${{ github.sha }}"
           node scripts/check-architecture-site.mjs "$GITHUB_WORKSPACE/_site/architecture/index.html"
 
-      - name: Generate ProductShape snapshot
+      # backend-ci tests the same commit in its own workflow.
+      - name: Collect the backend test results
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: tools/product-evidence/collect-backend.sh "$HEAD_SHA"
+
+      - name: Generate the Product Explorer and the coverage report
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          mkdir -p _site/model
-          # A scheduled run that skips the journeys keeps the evidence already published for this commit.
-          if [ -f e2e-report/results.json ]; then
-            rm -f _site/model/evidence.json
-            node tools/product-evidence/evidence.mjs e2e-report/results.json _site/model/evidence.json
-          fi
-          evidence=()
-          if [ -f _site/model/evidence.json ]; then
-            evidence=(--evidence _site/model/evidence.json)
-            npx --no-install prodshape --spec-version 0.5.0 evidence coverage "${evidence[@]}" --status active,draft --format json --output product-results.json
-            evidence+=(--evidence-status active,draft)
-          fi
-          npx --no-install prodshape --spec-version 0.5.0 graph --format html --product-name DomusMind --citations "${evidence[@]}"
+          git diff --name-only HEAD^1 HEAD > changed-files.txt
+          tools/product-evidence/build.sh "$SITE_URL" changed-files.txt
+          cat product-evidence/coverage.md >> "$GITHUB_STEP_SUMMARY"
+          # Replace this generated section restored from the previous publication.
+          rm -rf _site/model
+          mkdir -p _site/model/evidence
+          find product-evidence -name 'tests-*.json' -exec cp {} _site/model/evidence/ \;
+          find product-evidence -name 'evidence-*.json' -exec cp {} _site/model/evidence/ \;
           cp .product/generated/explorer.html _site/model/index.html
           cp .product/generated/explorer.html domusmind-product-explorer.html
 
@@ -371,7 +381,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: product-results
-          path: product-results.json
+          path: product-evidence/coverage.md
           retention-days: 30
           if-no-files-found: ignore
 
@@ -417,7 +427,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           EXPLORER_URL: ${{ needs.build.outputs.explorer_url }}
-        run: node tools/product-evidence/comment.mjs results "$PR_NUMBER" product-results.json "$EXPLORER_URL"
+        run: node tools/product-evidence/comment.mjs results "$PR_NUMBER" coverage.md "$EXPLORER_URL"
 
   deploy:
     name: Publish Engineering site
