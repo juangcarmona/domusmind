@@ -1,6 +1,6 @@
 {
   "provider": "openspec",
-  "version": "0.30.0",
+  "version": "0.31.0",
   "openspecVersion": "1.16.0",
   "installedAt": "2026-09-30T12:52:09.779Z",
   "configPath": "openspec/config.yaml",
