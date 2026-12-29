@@ -145,9 +145,19 @@ Preserve these three consequences:
 
 The [Lighthouse GitHub profile](../.lighthouse/github.json) lists the required contexts for `main`. The `product model` and `architecture docs` jobs enforce model and architecture validation. Findings for stale citations remain advisory, including in the source and test reports. The `product snapshot` job remains optional.
 
+The product and architecture jobs skip validation after a successful relevance check marks a change irrelevant. A failed relevance check or missing decision fails the corresponding required job.
+
 `required_approving_review_count` is `0`. Pull requests are still required, but GitHub forbids approving your own, so on a solo-maintained repository any non-zero count makes every pull request unmergeable without an admin bypass.
 
 The release workflow repeats the backend and web app validation steps inline rather than calling a reusable workflow.
+
+### Issue closure evidence
+
+The final review records one result per acceptance criterion and links its evidence to the integrated revision. Use a CI run, a permanent test or a recorded acceptance check that actually proves that criterion. Each criterion needs evidence that covers its specific behavior.
+
+Use a regular issue reference from a PR when more criteria remain open. A closing reference in the PR or commit allows GitHub to close the issue on merge, before the final review. Follow-up PRs can merge independently while the issue keeps its remaining criteria visible.
+
+Lighthouse currently closes an issue after a passed final review. The criterion-by-criterion check is part of review. Enforcing the evidence mapping in both automated closure and recovery remains tracked by [#574](https://github.com/juangcarmona/domusmind/issues/574).
 
 ## Local Development and Aspire Telemetry
 

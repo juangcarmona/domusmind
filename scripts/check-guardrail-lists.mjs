@@ -2,6 +2,7 @@
 // Compares the guardrail lists with the base ref (#574). The tests prove that each list equals what they find today; this adds the
 // half that needs history, so that a violation cannot be excused by listing it and a protection cannot be removed unseen.
 //   known-violations.txt     no violation may be added
+//   known-product-gaps.txt   no evidence gap may be added to the historical comparison baseline
 //   endpoint-access.txt      nothing new may be unreviewed; a public endpoint cites an accepted ADR; an audience may be widened
 //                            only when an active product rule supports it
 //   refusal-cases.txt        no tested refusal may be removed while its endpoint exists
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ADRS = 'docs/architecture/09-architecture-decisions';
 const RULES = 'docs/product/model/business-rules';
-const LISTS = ['known-violations.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
+const LISTS = ['known-violations.txt', 'known-product-gaps.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
 // How far an audience reaches. Two audiences of the same reach replace each other freely.
 const REACH = { agent: 1, operator: 1, owner: 1, manager: 1, 'by-rule': 1, member: 2, unreviewed: 3, public: 4 };
 
@@ -52,6 +53,17 @@ export function removedRefusals(base, now, endpoints) {
   return rows(base).map((row) => row.join(' | ')).filter((refusal) => !kept.has(refusal) && endpoints.has(refusal.slice(0, refusal.lastIndexOf(': '))));
 }
 
+// Legacy command code is allowed to remain in these directories, but cannot grow while it is being moved.
+// Count tracked C# line deltas (including comments and whitespace); the unmoved-source guard rejects new files.
+export function legacyLineGrowth(numstat) {
+  let net = 0;
+  for (const line of numstat.split('\0')) {
+    const change = /^(\d+)\t(\d+)\t[\s\S]+\.cs$/.exec(line);
+    if (change) net += Number(change[1]) - Number(change[2]);
+  }
+  return Math.max(0, net);
+}
+
 function main() {
   const base = process.argv[2] ?? 'origin/main';
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
@@ -65,6 +77,11 @@ function main() {
     && /^status:\s*"?active"?\s*$/m.test(readFileSync(ruleFile(id), 'utf8').split(/^---\s*$/m)[1] ?? '');
 
   const problems = LISTS.flatMap((name) => hiddenCharacters(now[name]).map((line) => `${name} has a character that is not plain text: ${line}`));
+  for (const slice of ['Auth', 'Chats/Telegram']) {
+    const path = `src/backend/DomusMind.Application/Features/${slice}`;
+    const growth = legacyLineGrowth(git('diff', '--numstat', '-z', '--no-renames', base, '--', path));
+    if (growth > 0) problems.push(`legacy source grew by ${growth} tracked C# line(s): ${path}`);
+  }
   for (const name of LISTS) {
     if (!baseFiles.has(`architecture/${name}`)) {
       console.log(`architecture/${name} does not exist on ${base}; this change introduces it.`);
@@ -73,6 +90,7 @@ function main() {
     const before = git('show', `${base}:architecture/${name}`);
     problems.push(...({
       'known-violations.txt': () => newViolations(before, now[name]).map((entry) => `new violation: ${entry}`),
+      'known-product-gaps.txt': () => newViolations(before, now[name]).map((entry) => `new product evidence baseline entry: ${entry}`),
       'endpoint-access.txt': () => accessProblems(before, now[name], { adrExists, activeRuleExists }),
       'refusal-cases.txt': () => removedRefusals(before, now[name], new Set(rows(now['endpoint-access.txt']).map(([endpoint]) => endpoint)))
         .map((entry) => `a tested refusal is gone: ${entry}`),
