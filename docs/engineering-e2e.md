@@ -43,6 +43,8 @@ The onboarding journey needs an empty database, so it is the first project of
 `playwright.config.ts` and runs before every other file.
 `areas.e2e.ts` covers Areas, with their rules in `tests/backend/DomusMind.Api.Tests/Responsibilities/Behaviours`.
 `meals.e2e.ts` covers Meals and Recipes, with their rules in `tests/backend/DomusMind.Api.Tests/MealPlanning/Behaviours`.
+`people.e2e.ts` covers the household and its people. Their rules, and the invitations and sessions of an installation behind an
+OIDC provider, are in `tests/backend/DomusMind.Api.Tests/Family/Behaviours`.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda

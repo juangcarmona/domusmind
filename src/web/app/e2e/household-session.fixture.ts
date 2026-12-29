@@ -56,3 +56,17 @@ export async function openHousehold(page: Page): Promise<HouseholdSession> {
   const members = await send<Array<{ memberId: string; isCurrentUser: boolean }>>("GET", `/api/families/${familyId}/members`);
   return { familyId, memberId: members.find((member) => member.isCurrentUser)!.memberId, send };
 }
+
+/** Signs another page in as a person of the household with an account of their own. */
+export async function signInAs(page: Page, home: HouseholdSession, memberId: string) {
+  const email = `${memberId}@example.test`;
+  const { temporaryPassword } = await home.send<{ temporaryPassword: string }>(
+    "POST", `/api/families/${home.familyId}/members/${memberId}/provision-access`, { email });
+  const first = await signIn(page.request, { email, password: temporaryPassword });
+  const password = "Synthetic-Passw0rd!";
+  const changed = await page.request.post("/api/auth/change-password",
+    { headers: { Authorization: `Bearer ${first}` }, data: { currentPassword: temporaryPassword, newPassword: password } });
+  expect(changed.ok(), await changed.text()).toBeTruthy();
+  const token = (await signIn(page.request, { email, password }))!;
+  await page.addInitScript((value) => localStorage.setItem("dm_access_token", value), token);
+}
