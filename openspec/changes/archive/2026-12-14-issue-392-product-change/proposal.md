@@ -29,9 +29,8 @@ A household manager can pair one private family group whose entire human audienc
 <!-- pdac:cite id="BR-CHAT-ASSISTANT-READ-ONLY" digest="sha256:d8dd787f0b4bb9bbaaac8e897ecd777ad057866d3e8288a1d060bb1c0dc6321f" -->
 - QR-ASSISTANT-PROVIDER-PRIVACY: preserve web provider protection; the new Telegram privacy obligation adds audience intersection, retention and external delivery disclosures.
 <!-- pdac:cite id="QR-ASSISTANT-PROVIDER-PRIVACY" digest="sha256:17c1d2b4e0e56c4edea6f365bf389d232ba0772e52dd327c8b9ae907b7e2d614" -->
-- BR-LISTS-PRIVATE-LIST and BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY: unchanged restrictions on read sources; private information is never made group-shareable merely because an invoker can read it.
+- BR-LISTS-PRIVATE-LIST and the [then-current external calendar owner-scope rule](https://github.com/juangcarmona/domusmind/blob/c7894d548eebd313e579c09cf9e2bcd0f22453fd/docs/product/model/business-rules/br-calendar-external-entries-owner-scope-only.md): unchanged restrictions at the time of this proposal; private information is never made group-shareable merely because an invoker can read it. The calendar rule was subsequently superseded by the shared-family-agenda Product Change.
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:27f8133a3b62fe78be068c439804784048af6cb561af6fc59443a1170b51b904" -->
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:c1f6a0090e071a7cbca68eb2f1b200e68156542ace4fe9a8ca0223f3aa71df32" -->
 
 ## Neighbours Checked and Left Out
 

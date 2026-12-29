@@ -32,7 +32,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a member manually synchronize one of their connections, importing new, updated and deleted occurrences from every selected calendar within the horizon, incrementally when valid sync state exists and otherwise as a fresh bounded load. Two syncs of one connection MUST NOT run concurrently, and imported entries MUST remain read-only (observed: calendar spec).
+The product MUST let a member manually synchronize one of their connections, importing new, updated and deleted occurrences from every selected calendar within the horizon, incrementally when valid sync state exists and otherwise as a fresh bounded load. A fresh load MUST retain existing entries and the owner’s sharing choices until successful reconciliation; a failure MUST NOT erase them. Two syncs of one connection MUST NOT run concurrently, and imported entries MUST remain read-only.
 
 ## Rationale
 

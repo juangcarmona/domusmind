@@ -96,7 +96,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->
 <!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:d0aa17e3f518b521db1cbb6dd399f564b46c0aef59f6cebf9cccb9a083ca473a" -->
-<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:cc56bf450e1e43e6239b902091e3cf0ade20e9c14f66db0cb279cc594614cce5" -->
+<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:29b4d3d46dae0782eab84ed86c3596649cc02e4994497e7602746c222141e6ec" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 
@@ -122,9 +122,11 @@ Recipe management is delivered while its OpenSpec change remains active.
 
 <!-- pdac:cite id="FR-RECIPES-LIBRARY" digest="sha256:1340dae095e80b3c9ea2f47bb1780af2e6ae2acbd28baeb5750cd532bd02d34d" -->
 
+Calendar sharing choices are stored against the imported entry identity. By owner decision, when Outlook presents an event as a new identity that cannot be reliably matched, the destination calendar default applies. An individual override may be lost, and a full-detail default can expose the original details; the event control explains this and recommends a reduced calendar default for sensitive events. The older household-timeline query does not yet include imported entries, and conversational and scheduled audiences require a separate disclosure decision.
+
 External calendars refresh only through the background worker and manual sync; the web app never triggers the catch-up sync endpoint on sign-in or when the Agenda opens ([`ExternalCalendarRefreshWorker.cs`](../../../src/backend/DomusMind.Modules.Calendar/Jobs/ExternalCalendarRefreshWorker.cs), [`externalCalendarApi.ts`](../../../src/web/app/src/api/externalCalendarApi.ts)).
 
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:ba16ad06b77cfb02dcfcbee49418c1a7bf18251f91c4bf5858a6209cf87e59b4" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
 
 ## Node program and Operation module gaps — issue #453
 

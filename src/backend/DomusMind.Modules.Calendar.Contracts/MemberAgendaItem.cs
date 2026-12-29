@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DomusMind.Modules.Calendar.Contracts;
 
 public sealed record MemberAgendaItem(
@@ -27,4 +29,9 @@ public sealed record MemberAgendaItem(
     bool? Importance,
     DateOnly? DueDate,
     DateTimeOffset? Reminder,
-    string? OriginalTimezone = null);
+    string? OriginalTimezone = null)
+{
+    // Used only by in-process projections to preserve all-day calendar dates.
+    [JsonIgnore]
+    public string? InternalOriginalTimezone { get; init; }
+}

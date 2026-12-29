@@ -158,6 +158,11 @@ export default {
   },
   homeClassification: {
     title: "Propuesta de clasificación",
+    batchCount_one: "{{count}} entidad en el lote",
+    batchCount_other: "{{count}} entidades en el lote",
+    expiresAt: "Caduca el {{date}}",
+    appliedAt: "Guardado el {{date}}",
+    expired: "La propuesta ha caducado. Pídele a Gecko que prepare un lote nuevo.",
     openConnections: "Abrir conexiones",
     details: "Ver estancia y tipo de cada entidad",
     needsReview_one: "{{count}} entidad queda para revisión",

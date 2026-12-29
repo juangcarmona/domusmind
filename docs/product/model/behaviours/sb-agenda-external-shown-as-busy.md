@@ -1,10 +1,10 @@
 ---
 id: SB-AGENDA-EXTERNAL-SHOWN-AS-BUSY
 type: structured-behaviour
-title: "Other people see a personal calendar entry only as busy time"
+title: "The family group receives other members’ external entries as busy time"
 status: draft
 illustrates:
-  - BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+  - BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
 given:
   - Juan has two connected Outlook calendars, each with one meeting today
   - Juan and Gema are linked members in the family group

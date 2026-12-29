@@ -9,7 +9,7 @@ import {
   disconnectConnection,
   clearDetail,
 } from "../../../store/externalCalendarSlice";
-import type { ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
+import { externalCalendarApi, type CalendarSharingChoice, type ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
 import { ConnectionStatusBadge } from "./ConnectionStatusBadge";
 import { ConnectOutlookPanel, OUTLOOK_CALLBACK_PATH } from "./ConnectOutlookPanel";
 import { CalendarFeedSelector } from "./CalendarFeedSelector";
@@ -99,6 +99,12 @@ export function ConnectedCalendarsSection() {
     } finally {
       setDisconnecting(null);
     }
+  }
+
+  async function handleSaveSharing(connectionId: string, feedId: string, choice: CalendarSharingChoice) {
+    if (!family || !myMember) throw new Error("Calendar owner is unavailable");
+    await externalCalendarApi.setFeedSharing(family.familyId, myMember.memberId, connectionId, feedId, choice);
+    await dispatch(fetchConnectionDetail({ familyId: family.familyId, memberId: myMember.memberId, connectionId })).unwrap();
   }
 
   async function handleSaveFeedSelection(
@@ -232,6 +238,7 @@ export function ConnectedCalendarsSection() {
                       <CalendarFeedSelector
                         detail={detail}
                         saving={configuring}
+                        onSaveSharing={(feedId, choice) => handleSaveSharing(conn.connectionId, feedId, choice)}
                         onSave={(selectedIds, horizonDays) =>
                           handleSaveFeedSelection(conn.connectionId, detail, selectedIds, horizonDays)
                         }

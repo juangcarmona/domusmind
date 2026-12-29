@@ -53,8 +53,8 @@ The product rules cited below own the limits, deletion and who can read.
 - [Topics across turns](archive/ADR-0023-retain-owl-topics-across-telegram-turns.md) (archived ADR-0023), which still applies to topics as references. This record replaces its reason for not storing messages
 - Telegram [getChatMember](https://core.telegram.org/bots/api#getchatmember) and [getUpdates](https://core.telegram.org/bots/api#getupdates)
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
-<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:cc56bf450e1e43e6239b902091e3cf0ade20e9c14f66db0cb279cc594614cce5" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:29b4d3d46dae0782eab84ed86c3596649cc02e4994497e7602746c222141e6ec" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->

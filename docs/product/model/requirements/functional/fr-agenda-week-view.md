@@ -22,7 +22,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show Week mode as seven day columns starting on the household's first day of week, with timed plans as positioned blocks, untimed plans in a day lane, routines and tasks in compact lanes and projected list items in a household lane (Household scope) or the task lane (Member scope); overloaded days MUST be scannable (observed: agenda.md).
+The product MUST show Week mode as seven day columns starting on the household's first day of week, with timed plans as positioned blocks, untimed plans in a day lane, routines and tasks in compact lanes and projected list items in a household lane (Household scope) or the task lane (Member scope); overloaded days MUST be scannable (observed: agenda.md). Eligible imported calendar entries MUST also appear alongside the other entries, with their time or all-day status visible.
 
 ## Rationale
 

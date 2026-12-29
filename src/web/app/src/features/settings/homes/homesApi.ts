@@ -6,6 +6,7 @@ export type HomeEntity = {
   kind: string | null;
   classified: boolean;
   canBatchClassify?: boolean;
+  canEditClassificationInBatch?: boolean;
   restricted: boolean;
   securityDevice: boolean;
   readable: boolean;
@@ -43,7 +44,7 @@ export type HomeDirectoryEntry = {
   name: string;
   status: "disconnected" | "setup" | "closed" | "connected";
   connectionIds: string[];
-  rooms: { name: string; deviceCount: number }[];
+  rooms: { name: string; deviceCount: number; devices?: { connectionId: string; entityId: string; kind: string | null }[] }[];
   hasCameras: boolean;
 };
 export type HomeDirectory = { canManage: boolean; homes: HomeDirectoryEntry[] };
@@ -71,7 +72,7 @@ export const homesApi = {
     request<void>(`${entity(familyId, homeId, entityId)}/classification`, {
       method: "PUT", body: JSON.stringify({ ...values, expectedRevision }),
     }),
-  classifyBatch: (familyId: string, homeId: string, entityIds: string[], values: Omit<Classification, "securityDevice">, expectedRevision: number) =>
+  classifyBatch: (familyId: string, homeId: string, entityIds: string[], values: { room?: string; kind?: string }, expectedRevision: number) =>
     request<void>(`${home(familyId, homeId)}/entities/classification`, {
       method: "PUT", body: JSON.stringify({ entityIds, ...values, expectedRevision }),
     }),
