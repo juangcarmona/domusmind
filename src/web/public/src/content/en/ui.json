@@ -1,13 +1,15 @@
 {
   "siteName": "DomusMind",
-  "tagline": "Shared clarity for the household",
+  "tagline": "The operating system for your family",
   "nav": {
     "home": "Home",
     "manifesto": "Manifesto",
     "concept": "Concept",
     "architecture": "Architecture",
     "community": "Community",
-    "docs": "Docs"
+    "docs": "Docs",
+    "howItWorks": "How it works",
+    "install": "Install"
   },
   "themeLabel": "Toggle theme",
   "languageLabel": "Language",

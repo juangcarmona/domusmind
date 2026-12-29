@@ -1,1 +1,23 @@
-{"siteName":"DomusMind","tagline":"Une vision claire et partagée du foyer","nav":{"home":"Accueil","manifesto":"Manifeste","concept":"Concept","architecture":"Architecture","community":"Communauté","docs":"Docs"},"themeLabel":"Changer le thème","languageLabel":"Langue","footer":{"faq":"FAQ","domain":"Domaine","openSource":"Open Source","github":"Dépôt GitHub"},"fallbackNotice":"Cette page n'est pas encore disponible en français. Contenu anglais affiché. Vous souhaitez aider à traduire ?"}
+{
+  "siteName": "DomusMind",
+  "tagline": "Le système d'exploitation de votre famille",
+  "nav": {
+    "home": "Accueil",
+    "manifesto": "Manifeste",
+    "concept": "Concept",
+    "architecture": "Architecture",
+    "community": "Communauté",
+    "docs": "Docs",
+    "howItWorks": "Comment ça marche",
+    "install": "Installer"
+  },
+  "themeLabel": "Changer le thème",
+  "languageLabel": "Langue",
+  "footer": {
+    "faq": "FAQ",
+    "domain": "Domaine",
+    "openSource": "Open Source",
+    "github": "Dépôt GitHub"
+  },
+  "fallbackNotice": "Cette page n'est pas encore disponible en français. Contenu anglais affiché. Vous souhaitez aider à traduire ?"
+}
