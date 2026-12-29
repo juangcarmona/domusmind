@@ -1,6 +1,9 @@
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Infrastructure.Auth;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Setup;
 using DomusMind.Modules.Setup.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -10,6 +13,32 @@ namespace DomusMind.Api.Tests.Setup;
 
 public sealed class SetupMigrationPostgreSqlTests
 {
+    [Fact]
+    public async Task InitializeSystem_leaves_an_auth_account_if_the_setup_write_fails()
+    {
+        await using var database = await MigratedTestDatabase.CreateAsync(await PostgreSqlServer.AdminConnectionStringAsync());
+        var coreOptions = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options;
+        var setupOptions = new DbContextOptionsBuilder<SetupDbContext>().UseNpgsql(database.ConnectionString,
+            x => x.MigrationsHistoryTable("__EFMigrationsHistory", "setup")).Options;
+
+        await using var setup = new SetupDbContext(setupOptions);
+        await setup.Database.MigrateAsync();
+        await Execute(database.ConnectionString,
+            "ALTER TABLE setup.system_initialization ADD CONSTRAINT fixture_reject_initialization CHECK (false)");
+
+        const string email = "partial-initialization@example.invalid";
+        await using (var core = new DomusMindDbContext(coreOptions))
+        {
+            var handler = new InitializeSystemCommandHandler(new SystemInitializationRepository(setup),
+                new AuthUserRepository(core), new PasswordHasher());
+            await handler.Handle(new InitializeSystemCommand(email, "SyntheticPassword123!", null), default);
+        }
+
+        await using var observed = new DomusMindDbContext(coreOptions);
+        Assert.NotNull(await new AuthUserRepository(observed).FindByEmailAsync(email, default));
+        Assert.Equal(0, await Scalar(database.ConnectionString, "SELECT count(*) FROM setup.system_initialization"));
+    }
+
     [Fact]
     public async Task Migration_preserves_the_initialization_row_and_Down_restores_it()
     {

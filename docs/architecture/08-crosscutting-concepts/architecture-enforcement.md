@@ -36,7 +36,7 @@ Each rule has a positive and a negative compiler fixture in `tests/backend/Domus
 | `LoggerMessage` event IDs are unique. | [LoggerMessageEventIdTests](../../../tests/backend/DomusMind.ArchitectureTests/LoggerMessageEventIdTests.cs) |
 | Projects inherit the shared analyzer and individual projects cannot opt out. | [AnalyzerAttachmentTests](../../../tests/backend/DomusMind.ArchitectureTests/AnalyzerAttachmentTests.cs) |
 | The unmoved-module inventory matches the feature folders and can only shrink. | [ModuleBaselineTests](../../../tests/backend/DomusMind.ArchitectureTests/ModuleBaselineTests.cs), [CI comparison against the base branch](../../../scripts/check-module-baseline-only-shrinks.sh) |
-| Languages owns its schema, has no controller and remains in the solution with its Contracts assembly. | [LanguagesModuleTests](../../../tests/backend/DomusMind.ArchitectureTests/LanguagesModuleTests.cs) |
+| `DomusMind.Modules.Languages` owns its schema, has no controller and remains in the solution with its Contracts assembly. | [LanguagesModuleTests](../../../tests/backend/DomusMind.ArchitectureTests/LanguagesModuleTests.cs) |
 | Logs and traces exclude the request marker, and declared removable-content modules reconcile against the ledger. | [DeferredObligationTests](../../../tests/backend/DomusMind.ArchitectureTests/DeferredObligationTests.cs) |
 | Documentation about the Languages move and the unmoved modules matches the code. | [ModuleDocumentationTests](../../../tests/backend/DomusMind.ArchitectureTests/ModuleDocumentationTests.cs) |
 
@@ -65,7 +65,7 @@ A middleware branch that answers requests, a skipped guardrail and an endpoint t
 
 **Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The report is advisory so product decisions and their implementation can land in separate pull requests.
 
-**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, a wider audience whose rule does not change, a new public endpoint without an accepted ADR, and the loss of a tested refusal. [GuardrailsCanFailTests](../../../tests/backend/DomusMind.Api.Tests/Guardrails/GuardrailsCanFailTests.cs) exercises deliberate violations for registration, schema, pipeline branches, use-case count, agent tool declarations, access declarations and OpenAPI. The [list-checker tests](../../../scripts/check-guardrail-lists.test.mjs) exercise amendments to the versioned policy.
+**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, an audience widening without an active product rule, a new public endpoint without an accepted ADR, and the loss of a tested refusal. The rule authorizing an audience widening can be approved in an earlier PR. Reviewers check that the cited rule grants the new audience. [GuardrailsCanFailTests](../../../tests/backend/DomusMind.Api.Tests/Guardrails/GuardrailsCanFailTests.cs) exercises deliberate violations for registration, schema, pipeline branches, use-case count, agent tool declarations, access declarations and OpenAPI. The [list-checker tests](../../../scripts/check-guardrail-lists.test.mjs) exercise amendments to the versioned policy.
 
 What they cannot see:
 
@@ -73,7 +73,7 @@ What they cannot see:
 - The operations under `household-boundary-unproven`: a check removed there goes unnoticed.
 - The tools behind `/mcp`, which is one endpoint.
 - Raw SQL in the code, and new code inside an existing file of `DomusMind.Application`.
-- A command that commits more than once; that waits for the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md).
+- General discovery of commands that commit more than once. The [debt register](../11-risks-and-technical-debt/README.md) records the verified Setup command while the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) remains pending.
 - A rule that is wrong or missing in the product model, and whether a test that cites a rule is a good test.
 - A change to the guardrails themselves. Review them as protected code.
 

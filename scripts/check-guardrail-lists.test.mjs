@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { accessProblems, hiddenCharacters, newViolations, removedRefusals } from './check-guardrail-lists.mjs';
 
-const context = { adrExists: (id) => id === 'ADR-0001', ruleChanged: (id) => id === 'BR-CHANGED' };
+const context = { adrExists: (id) => id === 'ADR-0001', activeRuleExists: (id) => id === 'BR-ACTIVE' };
 const access = (before, now) => accessProblems(before, now, context);
 
 test('a violation cannot be added, moved to another rule or added with Windows line endings', () => {
@@ -19,10 +19,10 @@ test('a new endpoint declares its audience, and a public one needs an accepted A
   assert.equal(access('', 'GET /x | member | BR-A').length, 0);
 });
 
-test('an audience is widened only together with its rule', () => {
-  assert.equal(access('GET /x | owner | BR-A', 'GET /x | member | BR-A').length, 1);
-  assert.equal(access('GET /x | operator | BR-A', 'GET /x | public | BR-CHANGED').length, 1);
-  assert.equal(access('GET /x | owner | BR-A', 'GET /x | member | BR-CHANGED').length, 0);
+test('a wider audience can cite a previously approved product rule', () => {
+  assert.equal(access('GET /x | owner | BR-DRAFT', 'GET /x | member | BR-DRAFT').length, 1);
+  assert.equal(access('GET /x | operator | BR-A', 'GET /x | public | BR-ACTIVE').length, 1);
+  assert.equal(access('GET /x | owner | BR-ACTIVE', 'GET /x | member | BR-ACTIVE').length, 0);
   assert.equal(access('GET /x | unreviewed | #1', 'GET /x | member | BR-A').length, 0);
   assert.equal(access('GET /x | member | BR-A', 'GET /x | owner | BR-A').length, 0);
 });
