@@ -16,6 +16,8 @@ verification:
   - scenario-ref: SB-LISTS-REPEAT-MONTHLY
   - scenario-ref: SB-LISTS-REPEAT-WITHOUT-DUE-DATE
   - scenario-ref: SB-LISTS-REPEAT-SHORT-MONTH
+  - scenario-ref: SB-LISTS-REPEAT-SKIPS-SHORT-MONTH
+  - scenario-ref: SB-LISTS-REPEAT-ASKS-SHORT-MONTH
   - scenario-ref: SB-LISTS-REPEAT-YEARLY
 uses-terms:
   - TERM-ITEM-TEMPORAL-FIELDS
@@ -28,7 +30,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household set a due date, a reminder (absolute date and time) and/or a repeat rule on an item. At least one MUST be provided; fields not provided MUST stay unchanged. Setting any of them MUST make the item eligible to appear in the Agenda and MUST NOT turn it into a task or create a plan. The first time an item gains timing is a distinct scheduling moment; later changes are updates of its timing.
+The product MUST let a household set a due date, a reminder (absolute date and time) and/or a repeat rule on an item. At least one MUST be provided; fields not provided MUST stay unchanged. Setting any of them MUST make the item eligible to appear in the Agenda and MUST NOT turn it into a task or create a plan. The first time an item gains timing is a distinct scheduling moment; later changes are updates of its timing. When a repeat falls on a day that does not come every time, the product MUST ask what to do then.
 
 The product MUST also let a household clear each temporal field of an item on its own (for example remove the due date but keep the repeat), leaving the other temporal fields unchanged (decided: Q-0030; observed: openspec/specs/lists/spec.md, Notes: Partial temporal field clearing). Clearing all three at once is FR-LISTS-CLEAR-ITEM-TIMING.
 

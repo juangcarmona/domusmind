@@ -97,4 +97,8 @@ export default {
   archivedNoItems: "Diese Liste hat keine Einträge.",
   archiveListError: "Liste konnte nicht archiviert werden",
   restoreListError: "Liste konnte nicht wiederhergestellt werden",
+  shortMonthQuestion: "Den Tag {{day}} gibt es nicht immer. Wann soll der Eintrag erscheinen?",
+  shortMonthLastDay: "Am letzten Tag des Monats",
+  shortMonthSkip: "Nur am Tag {{day}}. Er erscheint nicht, wenn es diesen Tag nicht gibt.",
+  shortMonthAnswerFirst: "Gib zuerst an, wann der Eintrag in kurzen Monaten erscheinen soll.",
 } as const;

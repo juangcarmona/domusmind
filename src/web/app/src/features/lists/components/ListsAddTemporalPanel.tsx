@@ -2,6 +2,8 @@
 // Shared between the desktop add row and the mobile add composer to avoid duplication.
 
 import { useTranslation } from "react-i18next";
+import type { ShortMonthAnswer } from "../../../components/ShortMonthQuestion";
+import { RepeatShortMonth } from "./RepeatShortMonth";
 import { WEEK_DAYS } from "../utils";
 
 interface ListsAddTemporalPanelProps {
@@ -10,6 +12,8 @@ interface ListsAddTemporalPanelProps {
   reminderValue: string;
   repeatFreq: string;
   repeatDays: number[];
+  repeatAnswer: ShortMonthAnswer | null;
+  repeatStartsOn: string;
   dueDateInputId: string;
   reminderInputId: string;
   repeatInputId: string;
@@ -17,6 +21,7 @@ interface ListsAddTemporalPanelProps {
   onReminderChange: (v: string) => void;
   onRepeatFreqChange: (v: string) => void;
   onRepeatDayToggle: (day: number) => void;
+  onRepeatAnswer: (answer: ShortMonthAnswer) => void;
 }
 
 export function ListsAddTemporalPanel({
@@ -25,6 +30,8 @@ export function ListsAddTemporalPanel({
   reminderValue,
   repeatFreq,
   repeatDays,
+  repeatAnswer,
+  repeatStartsOn,
   dueDateInputId,
   reminderInputId,
   repeatInputId,
@@ -32,6 +39,7 @@ export function ListsAddTemporalPanel({
   onReminderChange,
   onRepeatFreqChange,
   onRepeatDayToggle,
+  onRepeatAnswer,
 }: ListsAddTemporalPanelProps) {
   const { t } = useTranslation("lists");
 
@@ -106,6 +114,14 @@ export function ListsAddTemporalPanel({
           )}
         </div>
       )}
+
+      <RepeatShortMonth
+        name={`${repeatInputId}-short-months`}
+        freq={repeatFreq}
+        startsOn={repeatStartsOn}
+        answer={repeatAnswer}
+        onAnswer={onRepeatAnswer}
+      />
     </>
   );
 }

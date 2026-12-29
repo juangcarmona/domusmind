@@ -81,4 +81,8 @@ export default {
   archivedNoItems: "此清单没有项目。",
   archiveListError: "归档清单失败",
   restoreListError: "恢复清单失败",
+  shortMonthQuestion: "{{day}} 日并非总是存在。该项目应在何时显示？",
+  shortMonthLastDay: "每月最后一天",
+  shortMonthSkip: "仅在 {{day}} 日。没有该日期时不显示。",
+  shortMonthAnswerFirst: "请先选择该项目在短月份中何时显示。",
 } as const;

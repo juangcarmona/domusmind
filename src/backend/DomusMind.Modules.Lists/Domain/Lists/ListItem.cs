@@ -1,4 +1,5 @@
-﻿using DomusMind.Domain.Abstractions;
+using DomusMind.Application.Temporal;
+using DomusMind.Domain.Abstractions;
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Lists.ValueObjects;
 
@@ -115,7 +116,13 @@ internal sealed class ListItem : Entity<ListItemId>
         if (clearReminder) Reminder = null;
         else if (reminder.HasValue) Reminder = reminder;
         if (clearRepeat) (Repeat, RepeatSetOn) = (null, null);
-        else if (repeat is not null && repeat != Repeat) (Repeat, RepeatSetOn) = (repeat, today);
+        else if (repeat is not null && repeat != Repeat)
+        {
+            // An answer about the short months is not a different repeat, so it does not start it again.
+            var sameDays = RepeatExpansion.Frequency(repeat) is "Monthly" or "Yearly" && RepeatExpansion.Frequency(repeat) == RepeatExpansion.Frequency(Repeat);
+            (Repeat, RepeatSetOn) = (repeat, sameDays ? RepeatSetOn : today);
+        }
+        if ((DueDate ?? RepeatSetOn) is { } startsOn) Repeat = RepeatExpansion.WithoutUnusedAnswer(Repeat, startsOn);
 
         UpdatedAtUtc = updatedAtUtc;
 

@@ -7,6 +7,7 @@ import { fetchTimeline } from "../../store/timelineSlice";
 import { PlanCrudForm } from "../../features/editors/components/PlanCrudForm";
 import { RoutineCrudForm } from "../../features/editors/components/RoutineCrudForm";
 import { TaskCrudForm } from "../../features/editors/components/TaskCrudForm";
+import { parseRepeat } from "../../features/lists/utils";
 import type { CalendarEntry } from "../../features/agenda-today/utils/calendarEntry";
 
 export interface AgendaInspectorMember {
@@ -145,7 +146,10 @@ export function AgendaProjectedListItemBridge({
   onOpenInLists: (listId: string, itemId: string) => void;
 }) {
   const { t } = useTranslation("agenda");
-  const timeSummary = [entry.dueDate, entry.reminder, entry.repeat].filter(Boolean).join(" · ");
+  const { t: tLists } = useTranslation("lists");
+  const { freq } = parseRepeat(entry.repeat ?? null);
+  const repeat = freq ? tLists(`repeat${freq}` as "repeatDaily") : null;
+  const timeSummary = [entry.dueDate, entry.reminder, repeat].filter(Boolean).join(" · ");
 
   return (
     <div className="agenda-inspector-item">

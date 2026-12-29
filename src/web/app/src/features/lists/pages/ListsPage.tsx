@@ -2,6 +2,8 @@
 // /lists         — enters surface, auto-selects first list
 // /lists/:listId — deep-link entry, pre-selects the specified list
 
+import type { ShortMonthAnswer } from "../../../components/ShortMonthQuestion";
+import { toIsoDate } from "../../agenda-today/utils/dateUtils";
 import { useEffect, useRef, useState, useCallback, type KeyboardEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -44,7 +46,7 @@ import { ListItemInspectorContent } from "../components/ListItemInspectorContent
 import { ListMetaInspectorContent } from "../components/ListMetaInspectorContent";
 import { ListKindField, type SelectableListKind } from "../components/ListKindField";
 import { IconGrid, IconList, IconCalendar, IconBell, IconRepeat, IconTrash, IconChevronDown } from "../components/ListsIcons";
-import { toLocalInput, fromLocalInput, formatListItemUpdatedDate, parseRepeat, serializeRepeat, WEEK_DAYS } from "../utils";
+import { toLocalInput, fromLocalInput, formatListItemUpdatedDate, parseRepeat, serializeRepeat, uncertainDay, WEEK_DAYS } from "../utils";
 import { useListChangeStream } from "../useListChangeStream";
 import type { SharedListItemDetail } from "../../../api/types/listTypes";
 import {
@@ -71,6 +73,8 @@ type ViewMode = "list" | "grid";
 function isValidHexColor(value: string): boolean {
   return /^#[0-9A-Fa-f]{6}$/.test(value);
 }
+
+const todayIso = () => toIsoDate(new Date());
 
 export function ListsPage() {
   const { listId: routeListId } = useParams<{ listId?: string }>();
@@ -114,6 +118,7 @@ export function ListsPage() {
   const [addReminderDraft, setAddReminderDraft] = useState("");
   const [addRepeatFreqDraft, setAddRepeatFreqDraft] = useState("");
   const [addRepeatDaysDraft, setAddRepeatDaysDraft] = useState<number[]>([]);
+  const [addRepeatAnswer, setAddRepeatAnswer] = useState<ShortMonthAnswer | null>(null);
 
   // Inspector drafts
   const [iNameDraft, setINameDraft] = useState("");
@@ -123,6 +128,7 @@ export function ListsPage() {
   const [iReminderDraft, setIReminderDraft] = useState("");
   const [iRepeatFreq, setIRepeatFreq] = useState("");
   const [iRepeatDays, setIRepeatDays] = useState<number[]>([]);
+  const [iRepeatAnswer, setIRepeatAnswer] = useState<ShortMonthAnswer | null>(null);
   const [iSaving, setISaving] = useState(false);
   const [iItemAreaDraft, setIItemAreaDraft] = useState<string>("");
   const [iTargetMemberDraft, setITargetMemberDraft] = useState<string>("");
@@ -130,12 +136,16 @@ export function ListsPage() {
   const desktopAddRef = useRef<HTMLInputElement>(null);
   const addInputRef = useRef<HTMLInputElement>(null);
 
+  const addRepeatStartsOn = addDueDateDraft || todayIso();
+  const addNeedsAnswer = uncertainDay(addRepeatFreqDraft, addRepeatStartsOn) !== null && !addRepeatAnswer;
+
   function resetAddDrafts() {
     setAddOpenPanel(null);
     setAddDueDateDraft("");
     setAddReminderDraft("");
     setAddRepeatFreqDraft("");
     setAddRepeatDaysDraft([]);
+    setAddRepeatAnswer(null);
   }
 
   // ── Data loading ─────────────────────────────────────────────────
@@ -193,7 +203,8 @@ export function ListsPage() {
       setINoteDraft(it.note ?? "");
       setIDueDateDraft(it.dueDate ?? "");
       setIReminderDraft(toLocalInput(it.reminder));
-      const { freq, days } = parseRepeat(it.repeat);
+      const { freq, days, answer } = parseRepeat(it.repeat);
+      setIRepeatAnswer(answer);
       setIRepeatFreq(freq);
       setIRepeatDays(days);
       setIItemAreaDraft(it.itemAreaId ?? "");
@@ -246,17 +257,18 @@ export function ListsPage() {
 
   // ── Inspector: temporal fields ───────────────────────────────────
   const commitTemporalFields = useCallback(async (
-    overrides?: { dueDate?: string; reminder?: string; repeat?: string | null },
+    overrides?: { answer?: ShortMonthAnswer },
   ) => {
     if (!selectedItem || !activeListId) return;
     const item = selectedInStoreRef.current ?? selectedItem.item;
-    const dueDate = (overrides?.dueDate !== undefined ? overrides.dueDate : iDueDateDraft) || null;
-    const reminderLocal = overrides?.reminder !== undefined ? overrides.reminder : iReminderDraft;
-    const reminder = fromLocalInput(reminderLocal);
-    // Compute repeat from current freq+days state or override
-    const repeat = overrides?.repeat !== undefined
-      ? overrides.repeat
-      : serializeRepeat(iRepeatFreq, iRepeatDays);
+    const dueDate = iDueDateDraft || null;
+    const reminder = fromLocalInput(iReminderDraft);
+    // A day that does not come every time needs an answer. Until then a new repeat waits, and the other fields do not.
+    const storedRepeat = item.repeat ?? null;
+    const uncertain = uncertainDay(iRepeatFreq, dueDate ?? todayIso()) !== null;
+    const answer = uncertain ? overrides?.answer ?? iRepeatAnswer : null;
+    const isNewFrequency = parseRepeat(storedRepeat).freq !== iRepeatFreq;
+    const repeat = uncertain && !answer && isNewFrequency ? storedRepeat : serializeRepeat(iRepeatFreq, iRepeatDays, answer);
 
     const dudChanged = dueDate !== (item.dueDate ?? null);
     const remChanged = reminder !== (item.reminder ?? null);
@@ -289,7 +301,7 @@ export function ListsPage() {
       }
       dispatch(setItemTemporal({ listId: activeListId, itemId: item.itemId, ...payload }));
     }
-  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, dispatch]);  
+  }, [selectedItem, activeListId, iDueDateDraft, iReminderDraft, iRepeatFreq, iRepeatDays, iRepeatAnswer, dispatch]);
 
   function handleClearTemporal() {
     if (!selectedItem || !activeListId) return;
@@ -297,12 +309,19 @@ export function ListsPage() {
     setIReminderDraft("");
     setIRepeatFreq("");
     setIRepeatDays([]);
+    setIRepeatAnswer(null);
     dispatch(clearItemTemporal({ listId: activeListId, itemId: selectedItem.item.itemId }));
   }
 
   function handleRepeatFreqChange(freq: string) {
     setIRepeatFreq(freq);
     if (freq !== "Weekly") setIRepeatDays([]);
+    setIRepeatAnswer(null);
+  }
+
+  function handleRepeatAnswer(answer: ShortMonthAnswer) {
+    setIRepeatAnswer(answer);
+    void commitTemporalFields({ answer });
   }
 
   function handleRepeatDayToggle(day: number) {
@@ -449,12 +468,13 @@ export function ListsPage() {
     const input = e.target as HTMLInputElement;
     const name = input.value.trim();
     if (!name || !activeListId) return;
+    if (addNeedsAnswer) { setAddError(t("shortMonthAnswerFirst")); return; }
     setAddError(null);
     input.value = "";
     const result = await dispatch(addItemToSharedList({ listId: activeListId, name }));
     if (addItemToSharedList.fulfilled.match(result)) {
       const newItemId = result.payload.itemId;
-      const repeat = serializeRepeat(addRepeatFreqDraft, addRepeatDaysDraft);
+      const repeat = serializeRepeat(addRepeatFreqDraft, addRepeatDaysDraft, addRepeatAnswer);
       const reminder = fromLocalInput(addReminderDraft);
       if (addDueDateDraft || reminder || repeat) {
         dispatch(setItemTemporal({
@@ -485,7 +505,7 @@ export function ListsPage() {
     const result = await dispatch(addItemToSharedList({ listId: activeListId, name }));
     if (addItemToSharedList.fulfilled.match(result)) {
       const newItemId = result.payload.itemId;
-      const repeat = serializeRepeat(addRepeatFreqDraft, addRepeatDaysDraft);
+      const repeat = serializeRepeat(addRepeatFreqDraft, addRepeatDaysDraft, addRepeatAnswer);
       const reminder = fromLocalInput(addReminderDraft);
       if (addDueDateDraft || reminder || repeat) {
         dispatch(setItemTemporal({
@@ -567,6 +587,8 @@ export function ListsPage() {
       reminderDraft={iReminderDraft}
       repeatFreq={iRepeatFreq}
       repeatDays={iRepeatDays}
+      repeatAnswer={iRepeatAnswer}
+      repeatStartsOn={iDueDateDraft || todayIso()}
       itemAreaDraft={iItemAreaDraft}
       targetMemberDraft={iTargetMemberDraft}
       saving={iSaving}
@@ -585,6 +607,7 @@ export function ListsPage() {
       onReminderChange={setIReminderDraft}
       onRepeatFreqChange={handleRepeatFreqChange}
       onRepeatDayToggle={handleRepeatDayToggle}
+      onRepeatAnswer={handleRepeatAnswer}
       onTemporalBlur={() => { void commitTemporalFields(); }}
       onClearTemporal={handleClearTemporal}
       onLinkedEventClick={openLinkedSource}
@@ -1228,6 +1251,9 @@ export function ListsPage() {
                             reminderValue={addReminderDraft}
                             repeatFreq={addRepeatFreqDraft}
                             repeatDays={addRepeatDaysDraft}
+                            repeatAnswer={addRepeatAnswer}
+                            repeatStartsOn={addRepeatStartsOn}
+                            onRepeatAnswer={setAddRepeatAnswer}
                             dueDateInputId="qa-due"
                             reminderInputId="qa-reminder"
                             repeatInputId="qa-repeat"
@@ -1235,6 +1261,7 @@ export function ListsPage() {
                             onReminderChange={setAddReminderDraft}
                             onRepeatFreqChange={(v) => {
                               setAddRepeatFreqDraft(v);
+                              setAddRepeatAnswer(null);
                               if (v !== "Weekly") setAddRepeatDaysDraft([]);
                             }}
                             onRepeatDayToggle={(idx) =>
@@ -1387,6 +1414,7 @@ export function ListsPage() {
               if (e.key !== "Enter") return;
               const name = (e.target as HTMLInputElement).value.trim();
               if (!name) return;
+              if (addNeedsAnswer) { setAddError(t("shortMonthAnswerFirst")); return; }
               (e.target as HTMLInputElement).value = "";
               await handleMobileAddSubmit(name);
               addInputRef.current?.focus();
@@ -1426,6 +1454,9 @@ export function ListsPage() {
             reminderValue={addReminderDraft}
             repeatFreq={addRepeatFreqDraft}
             repeatDays={addRepeatDaysDraft}
+            repeatAnswer={addRepeatAnswer}
+            repeatStartsOn={addRepeatStartsOn}
+            onRepeatAnswer={setAddRepeatAnswer}
             dueDateInputId="m-qa-due"
             reminderInputId="m-qa-rem"
             repeatInputId="m-qa-repeat"
@@ -1433,6 +1464,7 @@ export function ListsPage() {
             onReminderChange={setAddReminderDraft}
             onRepeatFreqChange={(v) => {
               setAddRepeatFreqDraft(v);
+              setAddRepeatAnswer(null);
               if (v !== "Weekly") setAddRepeatDaysDraft([]);
             }}
             onRepeatDayToggle={(idx) =>

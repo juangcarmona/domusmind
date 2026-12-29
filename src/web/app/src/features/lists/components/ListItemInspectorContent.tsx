@@ -2,6 +2,8 @@
 // Receives all draft state and handlers from ListsPage to keep orchestration
 // at the page level while keeping the JSX focused and readable here.
 
+import type { ShortMonthAnswer } from "../../../components/ShortMonthQuestion";
+import { RepeatShortMonth } from "./RepeatShortMonth";
 import { useTranslation } from "react-i18next";
 import { itemWriteKey } from "../../../store/listsSlice";
 import { useAppSelector } from "../../../store/hooks";
@@ -25,6 +27,8 @@ interface ListItemInspectorContentProps {
   reminderDraft: string;
   repeatFreq: string;
   repeatDays: number[];
+  repeatAnswer: ShortMonthAnswer | null;
+  repeatStartsOn: string;
   itemAreaDraft: string;
   targetMemberDraft: string;
   saving: boolean;
@@ -43,6 +47,7 @@ interface ListItemInspectorContentProps {
   onReminderChange: (v: string) => void;
   onRepeatFreqChange: (freq: string) => void;
   onRepeatDayToggle: (day: number) => void;
+  onRepeatAnswer: (answer: ShortMonthAnswer) => void;
   onTemporalBlur: () => void;
   onClearTemporal: () => void;
   onLinkedEventClick: () => void;
@@ -64,6 +69,8 @@ export function ListItemInspectorContent({
   reminderDraft,
   repeatFreq,
   repeatDays,
+  repeatAnswer,
+  repeatStartsOn,
   itemAreaDraft,
   targetMemberDraft,
   saving,
@@ -82,6 +89,7 @@ export function ListItemInspectorContent({
   onReminderChange,
   onRepeatFreqChange,
   onRepeatDayToggle,
+  onRepeatAnswer,
   onTemporalBlur,
   onClearTemporal,
   onLinkedEventClick,
@@ -207,6 +215,14 @@ export function ListItemInspectorContent({
               </div>
             )}
           </div>
+
+          <RepeatShortMonth
+            name="li-short-months"
+            freq={repeatFreq}
+            startsOn={repeatStartsOn}
+            answer={repeatAnswer}
+            onAnswer={onRepeatAnswer}
+          />
 
           {(hasTemporalDraft || itemHasTemporal) && (
             <button
