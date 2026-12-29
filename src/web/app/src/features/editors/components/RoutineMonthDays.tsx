@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ShortMonthQuestion } from "../../../components/ShortMonthQuestion";
 import { parseDaysOfMonth, skippedDays } from "../routineMonthDays";
 
 export interface MonthDays {
@@ -41,35 +42,18 @@ export function RoutineMonthDays({ value, month, onChange }: RoutineMonthDaysPro
         </label>
       </div>
       {skipped.days.length > 0 && (
-        <fieldset className="form-group routine-short-months">
-          <legend>{t("shortMonthQuestion", { days })}</legend>
-          <label>
-            <input
-              type="radio"
-              name="routine-short-months"
-              required
-              checked={false}
-              onChange={() => onChange({
-                text: parseDaysOfMonth(value.text).filter((day) => !skipped.days.includes(day)).join(", "),
-                lastDay: true,
-                skipAccepted: false,
-              })}
-            />
-            {t("shortMonthLastDay")}
-          </label>
-          {!skipped.never && (
-            <label>
-              <input
-                type="radio"
-                name="routine-short-months"
-                required
-                checked={value.skipAccepted}
-                onChange={() => onChange({ ...value, skipAccepted: true })}
-              />
-              {t("shortMonthSkip", { days })}
-            </label>
-          )}
-        </fieldset>
+        <ShortMonthQuestion
+          name="routine-short-months"
+          question={t("shortMonthQuestion", { days })}
+          lastLabel={t("shortMonthLastDay")}
+          skipLabel={skipped.never ? undefined : t("shortMonthSkip", { days })}
+          answer={value.skipAccepted ? "skip" : null}
+          onAnswer={(answer) => onChange(answer === "skip" ? { ...value, skipAccepted: true } : {
+            text: parseDaysOfMonth(value.text).filter((day) => !skipped.days.includes(day)).join(", "),
+            lastDay: true,
+            skipAccepted: false,
+          })}
+        />
       )}
     </>
   );

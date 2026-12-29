@@ -47,7 +47,7 @@
 
 /* Days of the month of a routine: the last day, and the question about the days that do not always come */
 .routine-last-day,
-.routine-short-months label {
+.short-months label {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
@@ -55,7 +55,7 @@
   font-weight: 400;
 }
 
-.routine-short-months {
+.short-months {
   min-width: 0;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border);

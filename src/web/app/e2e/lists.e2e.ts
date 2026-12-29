@@ -459,3 +459,60 @@ test("on a phone a list is renamed and deleted from its options", async ({ page 
   await page.locator(".lists-mobile-header__trigger").click();
   await expect(page.getByRole("dialog").getByText(renamed)).toHaveCount(0);
 });
+
+test("an item that repeats on day 31 asks whether to use the last day of the month", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Payments"));
+  const day31 = `${new Date().getFullYear() + 1}-01-31`;
+  await list.add("Rent", { dueDate: day31 });
+  const repeats = async () => Object.fromEntries((await list.open() as unknown as { items: { name: string; repeat: string | null }[] })
+    .items.map((item) => [item.name, item.repeat]));
+  await page.goto(`/lists/${list.listId}`);
+  await row(page, "Rent").locator(".li-row__name").click();
+  const inspector = page.locator(".li-inspector");
+  const question = inspector.getByRole("group", { name: /Day 31 does not come every time/ });
+  await expect(question).toHaveCount(0);
+
+  await inspector.locator("#li-repeat").selectOption("Monthly");
+  await inspector.locator("#li-note").focus();
+  await expect(question).toBeVisible();
+  expect(await repeats()).toEqual({ Rent: null });
+  await question.getByLabel("On the last day of the month").check();
+  await expect.poll(repeats).toEqual({ Rent: "Monthly:last" });
+  await question.getByLabel(/^Only on day 31/).check();
+  await expect.poll(repeats).toEqual({ Rent: "Monthly:skip" });
+
+  await page.reload();
+  await row(page, "Rent").locator(".li-row__name").click();
+  await expect(question.getByLabel(/^Only on day 31/)).toBeChecked();
+  await inspector.locator("#li-due").fill(day31.replace("-31", "-10"));
+  await inspector.locator("#li-note").focus();
+  await expect(question).toHaveCount(0);
+  await expect.poll(repeats).toEqual({ Rent: "Monthly" });
+});
+
+for (const [device, prefix] of [["desktop", "qa"], ["phone", "m-qa"]] as const) {
+  test(`on a ${device} a new item that repeats on day 31 waits for the answer`, async ({ page }) => {
+    if (device === "phone") await page.setViewportSize(PHONE);
+    const list = await newList(await openHousehold(page), unique("Payments"));
+    const items = async () => (await list.open()).items as { name: string; repeat: string | null }[];
+    await page.goto(`/lists/${list.listId}`);
+    if (device === "phone") await page.getByRole("button", { name: "Add item" }).click();
+    const name = page.getByRole("textbox", { name: "Add item" }).last();
+    await name.fill("Rent");
+    const field = async (label: string) => page.locator(".lists-quick-add__action-btn").and(page.getByRole("button", { name: label })).click();
+    await field("Due date");
+    await page.locator(`#${prefix}-due`).fill(`${new Date().getFullYear() + 1}-01-31`);
+    await field("Repeat");
+    await page.locator(`#${prefix}-repeat`).selectOption("Monthly");
+
+    await name.press("Enter");
+    await expect(page.getByText("Say first when the item should appear in the short months.")).toBeVisible();
+    await expect(name).toHaveValue("Rent");
+    expect(await items()).toEqual([]);
+
+    await page.getByRole("group", { name: /Day 31 does not come every time/ }).getByLabel("On the last day of the month").check();
+    await name.press("Enter");
+    await expect.poll(items).toMatchObject([{ name: "Rent", repeat: "Monthly:last" }]);
+  });
+}

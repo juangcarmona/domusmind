@@ -75,6 +75,10 @@ export default {
   repeatWeekly: "Weekly",
   repeatMonthly: "Monthly",
   repeatYearly: "Yearly",
+  shortMonthQuestion: "Day {{day}} does not come every time. When should the item appear?",
+  shortMonthLastDay: "On the last day of the month",
+  shortMonthSkip: "Only on day {{day}}. It does not appear when that day does not come.",
+  shortMonthAnswerFirst: "Say first when the item should appear in the short months.",
   clearTemporal: "Clear time fields",
   // View toggle
   viewAsList: "View as list",

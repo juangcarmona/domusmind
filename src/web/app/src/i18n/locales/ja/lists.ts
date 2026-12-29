@@ -81,4 +81,8 @@ export default {
   archivedNoItems: "このリストには項目がありません。",
   archiveListError: "リストのアーカイブに失敗しました",
   restoreListError: "リストの復元に失敗しました",
+  shortMonthQuestion: "{{day}}日がない場合があります。項目をいつ表示しますか？",
+  shortMonthLastDay: "月の最終日",
+  shortMonthSkip: "{{day}}日のみ。その日がない場合は表示されません。",
+  shortMonthAnswerFirst: "短い月にいつ表示するかを先に選んでください。",
 } as const;

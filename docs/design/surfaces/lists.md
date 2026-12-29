@@ -378,6 +378,7 @@ Repeat rule:
 - a repeat rule may be set on a list item without a due date
 - the repeat rule alone is sufficient to make the item Agenda-eligible
 - when both `repeat` and `dueDate` are set, `dueDate` acts as the anchor date for the current recurrence
+- when the repeat falls on a day that does not come every time, such as 31, the form asks whether to use the last day of the month or only that day; a new repeat is not saved without the answer
 
 When a plan in Agenda has a related list:
 

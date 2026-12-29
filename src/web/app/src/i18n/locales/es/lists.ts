@@ -84,4 +84,8 @@ export default {
   archivedNoItems: "Esta lista no tiene elementos.",
   archiveListError: "No se pudo archivar la lista",
   restoreListError: "No se pudo restaurar la lista",
+  shortMonthQuestion: "El día {{day}} no existe siempre. ¿Cuándo debe aparecer el elemento?",
+  shortMonthLastDay: "El último día del mes",
+  shortMonthSkip: "Solo el día {{day}}. No aparece cuando ese día no existe.",
+  shortMonthAnswerFirst: "Di primero cuándo debe aparecer en los meses cortos.",
 } as const;
