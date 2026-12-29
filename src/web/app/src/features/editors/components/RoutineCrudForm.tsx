@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { createRoutine, deleteRoutine, updateRoutine } from "../../../store/routinesSlice";
+import { createRoutine, deleteRoutine, pauseRoutine, resumeRoutine, updateRoutine } from "../../../store/routinesSlice";
 import { fetchAreas } from "../../../store/areasSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import type { RoutineListItem } from "../../../api/domusmindApi";
@@ -84,6 +84,7 @@ export function RoutineCrudForm({
   const [routineTime, setRoutineTime] = useState(toLocalTimeInput(initialRoutine?.time));
   const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
+  const isPaused = initialRoutine?.status === "Paused";
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -159,6 +160,21 @@ export function RoutineCrudForm({
     setSubmitting(false);
     if (deleteRoutine.fulfilled.match(result)) {
       await Promise.resolve(onSuccess());
+    } else {
+      setError((result.payload as string) ?? tCommon("failed"));
+    }
+  }
+
+  async function handlePauseOrResume() {
+    if (!initialRoutine) return;
+    setSubmitting(true);
+    setError(null);
+    const change = { routineId: initialRoutine.routineId, familyId };
+    const result = await dispatch(isPaused ? resumeRoutine(change) : pauseRoutine(change));
+    setSubmitting(false);
+    if (result.meta.requestStatus === "fulfilled") {
+      await Promise.resolve(onSuccess());
+      onCancel();
     } else {
       setError((result.payload as string) ?? tCommon("failed"));
     }
@@ -363,6 +379,11 @@ export function RoutineCrudForm({
           {mode === "edit" && (
             <button type="button" className="btn btn-ghost" onClick={() => void handleDelete()} disabled={submitting}>
               {tRoutines("delete")}
+            </button>
+          )}
+          {mode === "edit" && (
+            <button type="button" className="btn btn-ghost" onClick={() => void handlePauseOrResume()} disabled={submitting}>
+              {tRoutines(isPaused ? "resume" : "pause")}
             </button>
           )}
           <button type="button" className="btn btn-ghost" onClick={onCancel}>

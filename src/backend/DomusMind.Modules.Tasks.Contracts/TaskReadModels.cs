@@ -10,7 +10,8 @@ public sealed record TaskItem(
     string Status,
     string Color,
     Guid? AreaId,
-    Guid? AssigneeId);
+    Guid? AssigneeId,
+    string? Description = null);
 
 /// <summary>Read model of a routine for agenda, timeline and chat projections.</summary>
 public sealed record RoutineItem(

@@ -89,6 +89,7 @@ export function AgendaInlineEntityEditor({
         initialDueDate={task.effectiveDate}
         initialDueTime={task.effectiveTime}
         initialColor={task.color}
+        initialDescription={task.description}
         initialAssigneeId={task.assigneeId ?? undefined}
         members={members.map((m) => ({ memberId: m.memberId, name: m.preferredName || m.name }))}
         onCancel={onCancel}

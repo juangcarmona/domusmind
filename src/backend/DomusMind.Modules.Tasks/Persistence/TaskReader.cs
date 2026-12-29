@@ -40,7 +40,7 @@ internal sealed class TaskReader(TasksDbContext db) : ITaskReader
         var rows = await limited.ToListAsync(cancellationToken);
         return rows.Select(task => new TaskItem(
             task.Id.Value, task.FamilyId.Value, task.Title.Value, task.Schedule.Date, task.Schedule.Time,
-            task.Status.ToString(), task.Color.Value, task.AreaId?.Value, task.AssigneeId?.Value)).ToArray();
+            task.Status.ToString(), task.Color.Value, task.AreaId?.Value, task.AssigneeId?.Value, task.Description)).ToArray();
     }
 
     public async Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(

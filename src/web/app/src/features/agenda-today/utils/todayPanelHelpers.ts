@@ -1,11 +1,11 @@
-import type { WeeklyGridCell, WeeklyGridMember } from "../types";
+import type { EnrichedTimelineEntry } from "../../../api/domusmindApi";
+import type { WeeklyGridCell, WeeklyGridMember, WeeklyGridResponse } from "../types";
 import {
   type CalendarEntry,
   type CalendarEntryDisplayType,
   ENTRY_DISPLAY_PRIORITY,
   normalizeCellItems,
   normalizeListItem,
-  normalizeTaskItem,
 } from "./calendarEntry";
 
 // ----------------------------------------------------------------
@@ -33,45 +33,6 @@ export interface TodayPanelDisplayState {
   completedItems: CalendarEntry[];
   /** True when there are no items at all. */
   isEmpty: boolean;
-}
-
-// ----------------------------------------------------------------
-// Today-specific normalization (adds overdue detection)
-// ----------------------------------------------------------------
-
-function isTerminalStatus(status: string): boolean {
-  const s = status.toLowerCase();
-  return s === "completed" || s === "cancelled";
-}
-
-/**
- * Normalize all items in a cell into CalendarEntry records, adding within-cell
- * overdue detection for tasks whose dueDate < selectedDate.
- *
- * NOTE: tasks in a grid cell always have dueDate === cell.date (the backend
- * filters tasks by exact schedule date per day). Within-cell overdue therefore
- * fires only when a past-day cell is explicitly passed (see buildMemberEntries).
- */
-function normalizeCellWithOverdue(
-  cell: WeeklyGridCell,
-  selectedDate: string,
-): CalendarEntry[] {
-  const entries = normalizeCellItems(cell);
-
-  for (const entry of entries) {
-    if (
-      entry.sourceType === "task" &&
-      !isTerminalStatus(entry.status) &&
-      entry.dueDate !== null &&
-      entry.dueDate !== undefined &&
-      entry.dueDate < selectedDate
-    ) {
-      entry.displayType = "overdue";
-      entry.isOverdue = true;
-    }
-  }
-
-  return entries;
 }
 
 // ----------------------------------------------------------------
@@ -133,17 +94,8 @@ export function splitForDisplay(
 /**
  * Build the full sorted entry list for a single member on the selected date.
  *
- * Overdue detection includes within-week past days: any pending tasks from
- * earlier cells in the same grid response are surfaced as overdue entries.
- *
- * DATA GAPS:
- * - Tasks overdue from previous weeks are NOT present in the grid (the API
- *   covers only the requested 7-day window). A dedicated overdue-tasks query
- *   would be needed for full spec compliance.
- *   TODO: add prior-week overdue once backend exposes an overdue query.
- * - Unscheduled tasks (no due date) are not in any grid cell and require a
- *   separate API endpoint. They are not shown here.
- *   TODO: add "No date (N)" compact entry once backend exposes them.
+ * The pending tasks of the days before come in the cell of today (see withOverdueTasks).
+ * Tasks without a due date are not in any cell, so they are not shown here.
  */
 export function buildMemberEntries(
   member: WeeklyGridMember,
@@ -154,7 +106,7 @@ export function buildMemberEntries(
     (c) => c.date.slice(0, 10) === selectedDate,
   ) ?? { date: selectedDate, events: [], tasks: [], routines: [], listItems: [] };
 
-  const todayEntries = normalizeCellWithOverdue(selectedCell, selectedDate);
+  const todayEntries = normalizeCellItems(selectedCell);
 
   if (sharedCellForDate) {
     for (const li of sharedCellForDate.listItems ?? []) {
@@ -162,23 +114,7 @@ export function buildMemberEntries(
     }
   }
 
-  // Within-week overdue: pending tasks from earlier cells in the same grid.
-  const overdueEntries: CalendarEntry[] = [];
-  for (const cell of member.cells) {
-    const cellDate = cell.date.slice(0, 10);
-    if (cellDate >= selectedDate) continue;
-    for (const t of cell.tasks ?? []) {
-      if (!isTerminalStatus(t.status)) {
-        overdueEntries.push({
-          ...normalizeTaskItem(t),
-          displayType: "overdue",
-          isOverdue: true,
-        });
-      }
-    }
-  }
-
-  return sortEntries([...overdueEntries, ...todayEntries]);
+  return sortEntries(todayEntries);
 }
 
 /**
@@ -186,8 +122,6 @@ export function buildMemberEntries(
  *
  * Uses only the selected date's shared cell. Personal member items must not
  * appear here — callers must only pass the grid's sharedCells array.
- *
- * DATA GAPS: same as buildMemberEntries (no prior-week overdue, no unscheduled).
  */
 export function buildSharedEntries(
   sharedCells: WeeklyGridCell[],
@@ -195,6 +129,23 @@ export function buildSharedEntries(
 ): CalendarEntry[] {
   const cell = sharedCells.find((c) => c.date.slice(0, 10) === selectedDate);
   if (!cell) return [];
-  return sortEntries(normalizeCellWithOverdue(cell, selectedDate));
+  return sortEntries(normalizeCellItems(cell));
 }
 
+/** Puts the pending tasks of the days before in the cell of today, for the household or for the person who has them. */
+export function withOverdueTasks(grid: WeeklyGridResponse, overdue: EnrichedTimelineEntry[], today: string): WeeklyGridResponse {
+  const fill = (cells: WeeklyGridCell[], assigneeId: string | null) => cells.map((cell) => cell.date.slice(0, 10) !== today ? cell : {
+    ...cell,
+    overdueTasks: overdue
+      .filter((task) => task.assigneeId === assigneeId && task.effectiveDate !== null && task.effectiveDate < today)
+      .map((task) => ({
+        taskId: task.entryId, title: task.title, dueDate: task.effectiveDate, dueTime: task.effectiveTime,
+        status: task.status, color: task.color,
+      })),
+  });
+  return {
+    ...grid,
+    sharedCells: fill(grid.sharedCells, null),
+    members: grid.members.map((member) => ({ ...member, cells: fill(member.cells, member.memberId) })),
+  };
+}

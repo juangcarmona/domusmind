@@ -1,4 +1,5 @@
 export default {
+  pausedRoutines: "Pausierte Routinen ({{count}})",
   timelineNotes: {
     title: "Notizen zur Agenda",
     add: "Notiz hinzufügen",

@@ -15,6 +15,7 @@ interface TaskCrudFormProps {
   initialDueDate?: string | null;
   initialDueTime?: string | null;
   initialColor?: string | null;
+  initialDescription?: string | null;
   /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
   /** Pre-selects the assignee dropdown (create mode only). */
@@ -32,6 +33,7 @@ export function TaskCrudForm({
   initialDueDate,
   initialDueTime,
   initialColor,
+  initialDescription,
   initialAreaId,
   initialAssigneeId,
   members,
@@ -59,6 +61,7 @@ export function TaskCrudForm({
   );
   const [selectedAreaId, setSelectedAreaId] = useState(initialAreaId ?? "");
   const [assigneeId, setAssigneeId] = useState<string>(initialAssigneeId ?? "");
+  const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,6 +87,7 @@ export function TaskCrudForm({
         createTask({
           familyId,
           title: title.trim(),
+          description: description.trim() || undefined,
           dueDate: dueDate || null,
           dueTime: dueTime || null,
           color,
@@ -120,6 +124,21 @@ export function TaskCrudForm({
       }
       setSubmitting(false);
       await Promise.resolve(onSuccess());
+    } catch (err) {
+      setError((err as { message?: string }).message ?? tCommon("failed"));
+      setSubmitting(false);
+    }
+  }
+
+  /** Closes the task for good, as done or as not needed any more. */
+  async function closeTask(close: (id: string) => Promise<unknown>) {
+    if (!taskId) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await close(taskId);
+      await Promise.resolve(onSuccess());
+      onCancel();
     } catch (err) {
       setError((err as { message?: string }).message ?? tCommon("failed"));
       setSubmitting(false);
@@ -164,7 +183,7 @@ export function TaskCrudForm({
             />
           </div>
         </div>
-        {areas.length > 0 && (
+        {mode === "create" && areas.length > 0 && (
           <div className="inline-form">
             <div className="form-group" style={{ flex: 1 }}>
               <label htmlFor="task-form-area">{tAreas("areaLabel")}</label>
@@ -198,7 +217,7 @@ export function TaskCrudForm({
             </div>
           </div>
         )}
-        {areas.length === 0 && (
+        {(mode === "edit" || areas.length === 0) && (
           <div className="form-group">
             <label htmlFor="task-form-color">{tTasks("colorLabel")}</label>
             <input
@@ -226,6 +245,34 @@ export function TaskCrudForm({
                 </option>
               ))}
             </select>
+          </div>
+        )}
+        {mode === "create" && (
+          <div className="form-group">
+            <label htmlFor="task-form-description">{tTasks("descriptionLabel")}</label>
+            <textarea
+              id="task-form-description"
+              className="form-control"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+        )}
+        {mode === "edit" && initialDescription && <p className="task-form-description">{initialDescription}</p>}
+        {mode === "edit" && (
+          <div className="task-form-close">
+            <button type="button" className="btn btn-sm" disabled={submitting} onClick={() => void closeTask(domusmindApi.completeTask)}>
+              ✓ {tTasks("markDoneTitle")}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              disabled={submitting}
+              onClick={() => { if (window.confirm(tTasks("cancelTaskConfirm", { title: initialTitle }))) void closeTask(domusmindApi.cancelTask); }}
+            >
+              {tTasks("cancelTask")}
+            </button>
           </div>
         )}
         {error && <p className="error-msg">{error}</p>}

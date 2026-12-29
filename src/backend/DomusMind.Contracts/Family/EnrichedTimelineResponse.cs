@@ -16,7 +16,8 @@ public sealed record EnrichedTimelineEntry(
     IReadOnlyCollection<ParticipantProjection>? Participants,
     string Color,
     Guid? AreaId,
-    string? EffectiveTime = null);
+    string? EffectiveTime = null,
+    string? Description = null);
 
 public sealed record TimelineGroup(
     string GroupKey,

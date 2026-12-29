@@ -1,4 +1,5 @@
 export default {
+  pausedRoutines: "已暂停的例行事项 ({{count}})",
   timelineNotes: {
     title: "日程备注",
     add: "添加备注",

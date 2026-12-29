@@ -1,13 +1,20 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { openHousehold } from "./household-session.fixture";
+import { openHousehold, type HouseholdSession } from "./household-session.fixture";
 
 // What a person sees of Tasks. Each test checks one Structured Behaviour of the product model.
 // The rules and refusals are checked through the API, in tests/backend/DomusMind.Api.Tests/Tasks/Behaviours.
 const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
-const today = () => {
+const today = (days = 0) => {
   const date = new Date();
+  date.setDate(date.getDate() + days);
   return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
+const tasksOf = async (home: HouseholdSession) => (await home.send<{ groups: { entries: { title: string; status: string }[] }[] }>(
+  "GET", `/api/families/${home.familyId}/timeline/enriched?types=Task`)).groups.flatMap((group) => group.entries);
+const openDay = async (page: Page) => {
+  await page.goto(`/agenda?date=${today()}`);
+  await expect(page.getByRole("button", { name: "Add entry" }).first()).toBeVisible();
 };
 const entry = (page: Page, title: string) => page.locator(".wg-item").filter({ hasText: title }).first();
 
@@ -107,4 +114,88 @@ test("a routine on day 31 asks whether to use the last day of the month", async 
   await save.click();
   await response;
   expect(await routine(only)).toMatchObject({ daysOfMonth: [31], lastDayOfMonth: false });
+});
+
+for (const [device, size] of Object.entries({ desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } })) {
+  test(`on a ${device} a person completes and cancels tasks from the Agenda`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const home = await openHousehold(page);
+    const [done, dropped] = [unique("Iron"), unique("Hoover")];
+    for (const title of [done, dropped]) await home.send("POST", "/api/tasks", { familyId: home.familyId, title, dueDate: today() });
+    const status = async (title: string) => (await tasksOf(home)).find((task) => task.title === title)?.status;
+    await openDay(page);
+
+    await entry(page, done).click();
+    await page.getByRole("button", { name: "Mark done" }).click();
+    await expect(page.locator("#task-form-title")).toHaveCount(0);
+    expect(await status(done)).toBe("Completed");
+
+    await openDay(page);
+    await entry(page, dropped).click();
+    page.once("dialog", (dialog) => void dialog.dismiss());
+    await page.getByRole("button", { name: "Cancel task" }).click();
+    await expect(page.locator("#task-form-title")).toHaveValue(dropped);
+    expect(await status(dropped)).toBe("Pending");
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Cancel task" }).click();
+    await expect(page.locator("#task-form-title")).toHaveCount(0);
+    expect(await status(dropped)).toBe("Cancelled");
+    await expect(entry(page, dropped)).toHaveCount(0);
+  });
+
+  test(`on a ${device} a person pauses a routine from the Agenda, finds it and resumes it`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const home = await openHousehold(page);
+    const name = unique("Feed the cat");
+    await home.send("POST", "/api/routines", {
+      name, familyId: home.familyId, scope: "Household", kind: "Scheduled", color: "#A9BCF5", frequency: "Daily",
+      daysOfWeek: [], daysOfMonth: [], targetMemberIds: [],
+    });
+    await openDay(page);
+
+    await entry(page, name).click();
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await expect(page.locator("#routine-form-name")).toHaveCount(0);
+    await expect(entry(page, name)).toHaveCount(0);
+
+    await page.getByRole("button", { name: /Paused routines/ }).click();
+    await page.getByRole("button", { name, exact: true }).click();
+    await page.getByRole("button", { name: "Resume", exact: true }).click();
+    await expect(page.locator("#routine-form-name")).toHaveCount(0);
+    await expect(entry(page, name)).toBeVisible();
+  });
+}
+
+test("a pending task of an earlier week comes first today, for whoever has it", async ({ page }) => {
+  const home = await openHousehold(page);
+  const [late, current] = [unique("Renew the passport"), unique("Buy a bulb")];
+  await home.send("POST", "/api/tasks", { familyId: home.familyId, title: current, dueDate: today() });
+  await home.send("POST", "/api/tasks", { familyId: home.familyId, title: late, dueDate: today(-20) });
+  await openDay(page);
+
+  await expect(entry(page, late)).toHaveClass(/wg-item--overdue/);
+  const titles = await page.locator(".wg-item").allInnerTexts();
+  expect(titles.findIndex((text) => text.includes(late))).toBeLessThan(titles.findIndex((text) => text.includes(current)));
+
+  await page.goto(`/agenda?date=${today(1)}`);
+  await expect(page.locator(".agenda-canvas")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(entry(page, late)).toHaveCount(0);
+});
+
+test("a task shows its description and its colour when a person opens it", async ({ page }) => {
+  const home = await openHousehold(page);
+  const title = unique("Water the plants");
+  await openDay(page);
+  await page.getByRole("button", { name: "Add entry" }).first().click();
+  await page.locator(".planning-choice-card").filter({ hasText: "Task" }).click();
+  await page.locator("#task-form-title").fill(title);
+  await page.locator("#task-form-description").fill("Only the ones on the balcony");
+  await page.locator("#task-form-color").fill("#2f855a");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+
+  await entry(page, title).click();
+  await expect(page.getByText("Only the ones on the balcony")).toBeVisible();
+  await expect(page.locator("#task-form-color")).toHaveValue(/^#2f855a$/i);
+  expect((await tasksOf(home)).find((task) => task.title === title)).toMatchObject({ description: "Only the ones on the balcony" });
 });

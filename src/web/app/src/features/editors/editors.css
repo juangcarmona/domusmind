@@ -61,3 +61,11 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
 }
+
+/* What a task says, and the ways to close it */
+.task-form-description { margin: 0.25rem 0 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-form-close { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem; }
+
+@media (max-width: 768px) {
+  .task-form-close .btn { min-height: 2.75rem; }
+}
