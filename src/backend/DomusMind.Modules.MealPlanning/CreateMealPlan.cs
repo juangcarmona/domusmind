@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -44,15 +45,18 @@ internal static class CreateMealPlan
         private readonly MealPlanningDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public CreateMealPlanCommandHandler(
             MealPlanningDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<CreateMealPlanResponse> Handle(
@@ -63,6 +67,8 @@ internal static class CreateMealPlan
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
             if (!canAccess)
                 throw new UnauthorizedAccessException("Access to this family is denied.");
+
+            await _household.RequireWeekStartAsync(command.FamilyId, command.WeekStart, cancellationToken);
 
             var familyId = FamilyId.From(command.FamilyId);
 

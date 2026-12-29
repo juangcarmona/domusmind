@@ -110,7 +110,7 @@ public sealed class MealPlanningModuleTests
                 if (count != 1) problems.Add($"{message.FullName}: {count} registrations");
             }
 
-        checkedMessages.Should().Be(16, "the module has twelve commands and four queries");
+        checkedMessages.Should().Be(18, "the module has fourteen commands and four queries");
         problems.Should().BeEmpty();
     }
 }

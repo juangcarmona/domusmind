@@ -14,6 +14,8 @@ public static class MealPlanningModule
     public static IServiceCollection AddMealPlanningHandlers(this IServiceCollection services)
     {
         services.AddScoped<ICommandHandler<CreateMealPlan.CreateMealPlanCommand, CreateMealPlanResponse>, CreateMealPlan.CreateMealPlanCommandHandler>();
+        services.AddScoped<ICommandHandler<ActivateMealPlan.Command, MealPlanStatusResponse>, ActivateMealPlan.Handler>();
+        services.AddScoped<ICommandHandler<FinishMealPlan.Command, MealPlanStatusResponse>, FinishMealPlan.Handler>();
         services.AddScoped<ICommandHandler<UpdateMealSlot.UpdateMealSlotCommand, UpdateMealSlotResponse>, UpdateMealSlot.UpdateMealSlotCommandHandler>();
         services.AddScoped<ICommandHandler<ApplyWeeklyTemplate.ApplyWeeklyTemplateCommand, ApplyWeeklyTemplateResponse>, ApplyWeeklyTemplate.ApplyWeeklyTemplateCommandHandler>();
         services.AddScoped<ICommandHandler<CopyMealPlanFromPreviousWeek.CopyMealPlanFromPreviousWeekCommand, CopyMealPlanFromPreviousWeekResponse>, CopyMealPlanFromPreviousWeek.CopyMealPlanFromPreviousWeekCommandHandler>();
@@ -40,6 +42,8 @@ public static class MealPlanningModule
     {
         CreateMealPlan.MapEndpoint(routes);
         GetMealPlan.MapEndpoint(routes);
+        ActivateMealPlan.MapEndpoint(routes);
+        FinishMealPlan.MapEndpoint(routes);
         UpdateMealSlot.MapEndpoint(routes);
         ApplyWeeklyTemplate.MapEndpoint(routes);
         CopyMealPlanFromPreviousWeek.MapEndpoint(routes);

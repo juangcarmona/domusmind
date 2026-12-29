@@ -880,6 +880,14 @@ GET /api/meal-plans/family/{familyId}/week/{weekStart} path weekStart: string(da
 GET /api/meal-plans/family/{familyId}/week/{weekStart} -> 200: GetMealPlanResponse
 GET /api/meal-plans/{planId} path planId: string(uuid)
 GET /api/meal-plans/{planId} -> 200: GetMealPlanResponse
+POST /api/meal-plans/{planId}/activate path planId: string(uuid)
+POST /api/meal-plans/{planId}/activate -> 200: MealPlanStatusResponse
+POST /api/meal-plans/{planId}/activate -> 400:
+POST /api/meal-plans/{planId}/activate -> 403:
+POST /api/meal-plans/{planId}/finish path planId: string(uuid)
+POST /api/meal-plans/{planId}/finish -> 200: MealPlanStatusResponse
+POST /api/meal-plans/{planId}/finish -> 400:
+POST /api/meal-plans/{planId}/finish -> 403:
 POST /api/meal-plans/{planId}/shopping-list path planId: string(uuid)
 POST /api/meal-plans/{planId}/shopping-list body application/json: RequestShoppingListRequest
 POST /api/meal-plans/{planId}/shopping-list -> 201: RequestShoppingListResponse
@@ -2177,6 +2185,8 @@ MealPlanDetail.slots?: MealSlotDetail[]
 MealPlanDetail.status?: string
 MealPlanDetail.weekEnd: string(date)
 MealPlanDetail.weekStart: string(date)
+MealPlanStatusResponse.mealPlanId: string(uuid)
+MealPlanStatusResponse.status?: string
 MealPlansForAgendaResponse.slots?: MealPlanAgendaSlot[]
 MealSlotDetail.dayOfWeek?: string
 MealSlotDetail.freeText?: string

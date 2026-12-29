@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk, type PayloadAction } from "@reduxjs/toolkit";
 import { mealPlanningApi } from "../api/mealPlanningApi";
 import type {
+  IngredientDetail,
   MealPlanDetail,
   RecipeSummary,
 } from "../api/types/mealPlanningTypes";
@@ -15,8 +16,10 @@ interface MealPlanningState {
   recipes: RecipeSummary[];
   recipesStatus: "idle" | "loading" | "success" | "error";
   updateSlotStatus: "idle" | "loading" | "error";
+  lifecycleStatus: "idle" | "loading" | "error";
   createRecipeStatus: "idle" | "loading" | "error";
   createError: string | null;
+  createRecipeError: string | null;
   copyStatus: "idle" | "loading" | "error";
   copyError: string | null;
   shoppingListStatus: "idle" | "loading" | "success" | "error";
@@ -31,8 +34,10 @@ const initialState: MealPlanningState = {
   recipes: [],
   recipesStatus: "idle",
   updateSlotStatus: "idle",
+  lifecycleStatus: "idle",
   createRecipeStatus: "idle",
   createError: null,
+  createRecipeError: null,
   copyStatus: "idle",
   copyError: null,
   shoppingListStatus: "idle",
@@ -90,6 +95,8 @@ export const updateMealSlot = createAsyncThunk(
       recipeId,
       freeText,
       notes,
+      isOptional,
+      isLocked,
     }: {
       planId: string;
       familyId: string;
@@ -100,6 +107,8 @@ export const updateMealSlot = createAsyncThunk(
       recipeId?: string | null;
       freeText?: string | null;
       notes?: string | null;
+      isOptional?: boolean;
+      isLocked?: boolean;
     },
     { rejectWithValue },
   ) => {
@@ -109,6 +118,8 @@ export const updateMealSlot = createAsyncThunk(
         recipeId,
         freeText,
         notes,
+        isOptional,
+        isLocked,
       });
       const res = await mealPlanningApi.getMealPlan(familyId, weekStart);
       return res.mealPlan;
@@ -116,6 +127,23 @@ export const updateMealSlot = createAsyncThunk(
       return rejectWithValue(
         (err as { message?: string }).message ?? "Failed to update slot",
       );
+    }
+  },
+);
+
+/** Moves the plan one step on: a Draft becomes Active, and an Active plan becomes Completed. */
+export const advanceMealPlan = createAsyncThunk(
+  "mealPlanning/advance",
+  async (
+    { planId, action, familyId, weekStart }:
+      { planId: string; action: "activate" | "finish"; familyId: string; weekStart: string },
+    { rejectWithValue },
+  ) => {
+    try {
+      await (action === "activate" ? mealPlanningApi.activateMealPlan(planId) : mealPlanningApi.finishMealPlan(planId));
+      return (await mealPlanningApi.getMealPlan(familyId, weekStart)).mealPlan;
+    } catch (err: unknown) {
+      return rejectWithValue((err as { message?: string }).message ?? "Failed to change the meal plan");
     }
   },
 );
@@ -200,6 +228,7 @@ export const createRecipe = createAsyncThunk(
       isFavorite,
       allowedMealTypes,
       tags,
+      ingredients,
     }: {
       familyId: string;
       name: string;
@@ -210,6 +239,7 @@ export const createRecipe = createAsyncThunk(
       isFavorite?: boolean;
       allowedMealTypes?: string[];
       tags?: string[];
+      ingredients?: IngredientDetail[];
     },
     { rejectWithValue },
   ) => {
@@ -226,6 +256,7 @@ export const createRecipe = createAsyncThunk(
         isFavorite,
         allowedMealTypes,
         tags,
+        ingredients,
       });
     } catch (err: unknown) {
       return rejectWithValue(
@@ -247,6 +278,8 @@ const mealPlanningSlice = createSlice({
       state.planStatus = "idle";
       state.planError = null;
       state.createError = null;
+      state.updateSlotStatus = "idle";
+      state.lifecycleStatus = "idle";
       state.copyError = null;
       state.copyStatus = "idle";
       state.shoppingListStatus = "idle";
@@ -267,6 +300,7 @@ const mealPlanningSlice = createSlice({
     },
     clearCreateError(state) {
       state.createError = null;
+      state.createRecipeError = null;
     },
   },
   extraReducers: (builder) => {
@@ -313,6 +347,18 @@ const mealPlanningSlice = createSlice({
       })
       .addCase(updateMealSlot.rejected, (state) => {
         state.updateSlotStatus = "error";
+      });
+
+    builder
+      .addCase(advanceMealPlan.pending, (state) => {
+        state.lifecycleStatus = "loading";
+      })
+      .addCase(advanceMealPlan.fulfilled, (state, action) => {
+        state.lifecycleStatus = "idle";
+        state.currentPlan = action.payload;
+      })
+      .addCase(advanceMealPlan.rejected, (state) => {
+        state.lifecycleStatus = "error";
       });
 
     // ── copyFromPreviousWeek ──────────────────────────────────────────────────
@@ -378,14 +424,14 @@ const mealPlanningSlice = createSlice({
     builder
       .addCase(createRecipe.pending, (state) => {
         state.createRecipeStatus = "loading";
+        state.createRecipeError = null;
       })
       .addCase(createRecipe.fulfilled, (state) => {
         state.createRecipeStatus = "idle";
-        // Invalidate so next open re-fetches
-        state.recipesStatus = "idle";
       })
-      .addCase(createRecipe.rejected, (state) => {
+      .addCase(createRecipe.rejected, (state, action) => {
         state.createRecipeStatus = "error";
+        state.createRecipeError = action.payload as string;
       });
   },
 });

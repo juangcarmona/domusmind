@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -45,15 +46,18 @@ internal static class ApplyWeeklyTemplate
         private readonly MealPlanningDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public ApplyWeeklyTemplateCommandHandler(
             MealPlanningDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<ApplyWeeklyTemplateResponse> Handle(
@@ -64,6 +68,8 @@ internal static class ApplyWeeklyTemplate
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
             if (!canAccess)
                 throw new UnauthorizedAccessException("Access to this family is denied.");
+
+            await _household.RequireWeekStartAsync(command.FamilyId, command.WeekStart, cancellationToken);
 
             var familyId = FamilyId.From(command.FamilyId);
 
@@ -97,6 +103,11 @@ internal static class ApplyWeeklyTemplate
                 throw new InvalidOperationException($"Weekly template '{command.TemplateId}' not found.");
             if (template.FamilyId != familyId)
                 throw new InvalidOperationException("Template does not belong to this family.");
+
+            var recipeIds = template.MealSlotTemplates.Where(slot => slot.RecipeId is not null).Select(slot => slot.RecipeId!.Value).Distinct().ToArray();
+            var known = await _dbContext.Set<Recipe>().CountAsync(recipe => recipe.FamilyId == familyId && recipeIds.Contains(recipe.Id), cancellationToken);
+            if (known != recipeIds.Length)
+                throw new InvalidOperationException("The template uses a recipe that is no longer in the library.");
 
             var now = DateTime.UtcNow;
             var mealPlan = MealPlan.CreateFromTemplate(planId, familyId, command.WeekStart, template, now);

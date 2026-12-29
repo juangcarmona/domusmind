@@ -34,6 +34,8 @@ public sealed class MealPlanningOpenApiContractTests(AgentApiDatabase database) 
             ("/api/meal-plans/apply-template", OperationType.Post),
             ("/api/meal-plans/copy-from-previous-week", OperationType.Post),
             ("/api/meal-plans/{planId}/shopping-list", OperationType.Post),
+            ("/api/meal-plans/{planId}/activate", OperationType.Post),
+            ("/api/meal-plans/{planId}/finish", OperationType.Post),
             ("/api/meal-plans/family/{familyId}/agenda/{weekStart}", OperationType.Get),
             ("/api/weekly-templates", OperationType.Post),
             ("/api/recipes", OperationType.Post),

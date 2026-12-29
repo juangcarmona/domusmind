@@ -85,6 +85,14 @@
   border-right: none;
 }
 
+.mp-week-grid-day-header--today {
+  color: var(--primary);
+}
+
+.mp-week-grid-day-col--today {
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
 /* Short label on narrow screens */
 .mp-week-grid-day-label-short { display: none; }
 
@@ -240,6 +248,7 @@
 
 .mp-recipe-picker-search {
   flex: 1;
+  min-width: 0;
   padding: 0.35rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -477,6 +486,10 @@
     background: var(--surface-alt);
   }
 
+  .mp-week-grid-day-col--today .mp-week-grid-mobile-day {
+    color: var(--primary);
+  }
+
   .mp-week-grid-day-col {
     border-right: none;
     border-bottom: 1px solid var(--border);
@@ -579,6 +592,13 @@
   color: var(--muted);
   margin: 0;
   font-style: italic;
+}
+
+.mp-form-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--font-size-sm);
 }
 
 /* ── Plan actions bar ────────────────────────────────────────────── */

@@ -79,7 +79,8 @@ internal static class UpdateRecipe
                 throw new InvalidOperationException($"A recipe named '{command.Name}' already exists in this family.");
 
             var allowedMealTypes = command.AllowedMealTypes?
-                .Select(s => Enum.Parse<MealType>(s, ignoreCase: true))
+                .Select(s => Enum.TryParse<MealType>(s, ignoreCase: true, out var mealType)
+                    ? mealType : throw new InvalidOperationException($"Invalid MealType: '{s}'."))
                 .ToList();
 
             recipe.Update(

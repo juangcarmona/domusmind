@@ -53,7 +53,7 @@ internal static class GetFamilyRecipes
                 query.RequestedByUserId, query.FamilyId, cancellationToken);
 
             if (!canAccess)
-                throw new InvalidOperationException("Access to this family is denied.");
+                throw new UnauthorizedAccessException("Access to this family is denied.");
 
             var familyId = FamilyId.From(query.FamilyId);
 
@@ -61,21 +61,17 @@ internal static class GetFamilyRecipes
                 .AsNoTracking()
                 .Where(r => r.FamilyId == familyId);
 
-            // When a meal type filter is provided, return recipes that are compatible:
-            // either no restriction (AllowedMealTypes is empty) or the list contains the requested meal type.
-            if (query.MealType.HasValue)
-            {
-                var mealType = query.MealType.Value;
-                recipesQuery = recipesQuery.Where(r =>
-                    !r.AllowedMealTypes.Any() || r.AllowedMealTypes.Contains(mealType));
-            }
-
             var recipes = await recipesQuery
                 .Include(r => r.Ingredients)
                 .OrderBy(r => r.Name)
                 .ToListAsync(cancellationToken);
 
-            var items = recipes.Select(r => new FamilyRecipeItem(
+            // The allowed meal types are one text column, so the database cannot filter by them. No types means no restriction.
+            var offered = query.MealType is { } mealType
+                ? recipes.Where(r => r.AllowedMealTypes.Count == 0 || r.AllowedMealTypes.Contains(mealType))
+                : recipes;
+
+            var items = offered.Select(r => new FamilyRecipeItem(
                     r.Id.Value,
                     r.FamilyId.Value,
                     r.Name,

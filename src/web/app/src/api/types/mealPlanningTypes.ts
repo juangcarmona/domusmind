@@ -51,8 +51,8 @@ export interface MealSlotDetail {
 export interface MealPlanDetail {
   planId: string;
   familyId: string;
-  weekStart: string; // "YYYY-MM-DD" (Monday)
-  weekEnd: string;   // "YYYY-MM-DD" (Sunday)
+  weekStart: string; // "YYYY-MM-DD", the first day of the week of the household
+  weekEnd: string;   // "YYYY-MM-DD"
   status: string;    // "Draft" | "Active" | "Completed"
   appliedTemplateId: string | null;
   shoppingListId: string | null;
@@ -68,7 +68,7 @@ export interface GetMealPlanResponse {
 export interface CreateMealPlanRequest {
   mealPlanId: string;
   familyId: string;
-  weekStart: string; // "YYYY-MM-DD" (Monday)
+  weekStart: string; // "YYYY-MM-DD", the first day of the week of the household
   responsibilityDomainId?: string | null;
 }
 
@@ -80,6 +80,11 @@ export interface CreateMealPlanResponse {
   status: string;
   createdAtUtc: string;
   alreadyExisted: boolean;
+}
+
+export interface MealPlanStatusResponse {
+  mealPlanId: string;
+  status: string;
 }
 
 // ── Slot update ───────────────────────────────────────────────────────────────
@@ -174,6 +179,7 @@ export interface CreateRecipeRequest {
   isFavorite?: boolean;
   allowedMealTypes?: string[] | null;
   tags?: string[] | null;
+  ingredients?: IngredientDetail[];
 }
 
 export interface CreateRecipeResponse {

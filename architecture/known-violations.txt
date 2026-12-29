@@ -23,7 +23,6 @@ access-refusal | POST /api/events: a participant from another household | #567 |
 access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner | #563 | the query for imported entries cannot run on PostgreSQL
 
 household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | GET /api/recipes/family/{familyId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/homes/{connectionId:guid}/cameras/{entityId}/snapshot | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven

@@ -120,7 +120,7 @@ internal static class GetMealPlan
             };
 
             var slots = plan.MealSlots
-                .OrderBy(s => s.DayOfWeek)
+                .OrderBy(s => plan.DateOf(s.DayOfWeek))
                 .ThenBy(s => Array.IndexOf(orderedMealTypes, s.MealType))
                 .Select(s =>
                 {

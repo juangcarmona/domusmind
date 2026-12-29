@@ -72,6 +72,7 @@ internal sealed class MealSlotTemplate : Entity<MealSlotTemplateId>
         bool isLocked,
         DateTime createdAtUtc)
     {
+        MealSlot.RequireContent(mealSourceType, recipeId, freeText);
         return new MealSlotTemplate(id, dayOfWeek, mealType, weeklyTemplateId, mealSourceType,
             recipeId, freeText, notes, isOptional, isLocked, createdAtUtc);
     }
