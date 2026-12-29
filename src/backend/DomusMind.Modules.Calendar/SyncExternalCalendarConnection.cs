@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -35,7 +36,8 @@ internal static class SyncExternalCalendarConnection
         Guid MemberId,
         Guid ConnectionId,
         string Reason,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        bool IsScheduled = false)
         : ICommand<SyncExternalCalendarConnectionResponse>;
 
     internal sealed class Handler
@@ -44,6 +46,7 @@ internal static class SyncExternalCalendarConnection
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IExternalCalendarAuthService _authService;
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly IExternalCalendarSyncLeaseService _leaseService;
@@ -53,6 +56,7 @@ internal static class SyncExternalCalendarConnection
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
             IExternalCalendarSyncLeaseService leaseService,
@@ -61,6 +65,7 @@ internal static class SyncExternalCalendarConnection
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
             _authService = authService;
             _providerClient = providerClient;
             _leaseService = leaseService;
@@ -71,19 +76,21 @@ internal static class SyncExternalCalendarConnection
             Command command,
             CancellationToken cancellationToken)
         {
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            if (!command.IsScheduled)
+                await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                    command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
+            else if (command.RequestedByUserId != Guid.Empty ||
+                !await _household.HasMemberAsync(command.FamilyId, command.MemberId, cancellationToken))
+                throw new CalendarException(CalendarErrorCode.AccessDenied, "Scheduled synchronization requires a member of this household.");
 
             var connectionId = ExternalCalendarConnectionId.From(command.ConnectionId);
             var memberId = MemberId.From(command.MemberId);
+            var familyId = FamilyId.From(command.FamilyId);
 
             var connection = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .Include(c => c.Feeds)
-                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId, cancellationToken);
+                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId && c.FamilyId == familyId, cancellationToken);
 
             if (connection is null)
                 throw new CalendarException(CalendarErrorCode.ConnectionNotFound, "Connection not found.");

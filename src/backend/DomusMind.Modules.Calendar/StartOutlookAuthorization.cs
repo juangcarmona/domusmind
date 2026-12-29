@@ -60,18 +60,8 @@ internal static class StartOutlookAuthorization
             if (string.IsNullOrWhiteSpace(command.RedirectUri))
                 throw new CalendarException(CalendarErrorCode.InvalidInput, "OAuth redirect URI is required.");
 
-            if (!await _authorizationService.CanAccessFamilyAsync(
-                    command.RequestedByUserId, command.FamilyId, cancellationToken))
-            {
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
-            }
-
-            var familyId = FamilyId.From(command.FamilyId);
-            var memberId = MemberId.From(command.MemberId);
-            var memberBelongsToFamily = await _household.HasMemberAsync(command.FamilyId, command.MemberId, cancellationToken);
-
-            if (!memberBelongsToFamily)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "The requested member does not belong to this family.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
 
             var authUrl = await _authService.CreateAuthorizationUrlAsync(
                 command.FamilyId,

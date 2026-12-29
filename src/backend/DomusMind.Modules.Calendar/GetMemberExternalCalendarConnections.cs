@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -37,32 +38,33 @@ internal static class GetMemberExternalCalendarConnections
     {
         private readonly CalendarDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             CalendarDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<IReadOnlyCollection<ExternalCalendarConnectionSummaryResponse>> Handle(
             Query query,
             CancellationToken cancellationToken)
         {
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                query.RequestedByUserId, query.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                query.FamilyId, query.MemberId, query.RequestedByUserId, cancellationToken);
 
             var memberId = MemberId.From(query.MemberId);
+            var familyId = FamilyId.From(query.FamilyId);
 
             var connections = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
                 .Include(c => c.Feeds)
-                .Where(c => c.MemberId == memberId && c.Status != ExternalCalendarConnectionStatus.Disconnected)
+                .Where(c => c.MemberId == memberId && c.FamilyId == familyId && c.Status != ExternalCalendarConnectionStatus.Disconnected)
                 .OrderBy(c => c.CreatedAtUtc)
                 .ToListAsync(cancellationToken);
 
