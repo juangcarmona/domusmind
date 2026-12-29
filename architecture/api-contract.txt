@@ -1712,6 +1712,7 @@ CreateRoutineResponse.status?: string
 CreateRoutineResponse.targetMemberIds?: string(uuid)[]
 CreateRoutineResponse.time?: string(time)
 CreateTaskRequest.areaId?: string(uuid)
+CreateTaskRequest.assigneeId?: string(uuid)
 CreateTaskRequest.color?: string
 CreateTaskRequest.description?: string
 CreateTaskRequest.dueDate?: string

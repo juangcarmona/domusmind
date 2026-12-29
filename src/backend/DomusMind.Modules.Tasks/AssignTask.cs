@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -48,15 +49,18 @@ internal static class AssignTask
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public AssignTaskCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<AssignTaskResponse> Handle(
@@ -77,6 +81,8 @@ internal static class AssignTask
 
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _household.RequireMembersAsync(task.FamilyId, [command.AssigneeId], cancellationToken);
 
             try
             {

@@ -188,7 +188,7 @@ export function normalizeTaskItem(t: WeeklyGridTaskItem): CalendarEntry {
     sourceType: "task",
     displayType: terminal ? "completed" : "task",
     title: t.title,
-    time: null,
+    time: t.dueTime ?? null,
     subtitle: null,
     status: t.status,
     color: t.color ?? null,

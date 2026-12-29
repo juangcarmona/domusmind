@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -59,15 +60,18 @@ internal static class CreateRoutine
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public CreateRoutineCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<CreateRoutineResponse> Handle(
@@ -97,13 +101,15 @@ internal static class CreateRoutine
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), command.TargetMemberIds ?? [], cancellationToken);
+
             var id = RoutineId.New();
             var familyId = FamilyId.From(command.FamilyId);
-            var name = RoutineName.Create(command.Name);
             var now = DateTime.UtcNow;
 
             try
             {
+                var name = RoutineName.Create(command.Name);
                 var scope = ParseScope(command.Scope);
                 var kind = ParseKind(command.Kind);
                 var color = HexColor.From(command.Color);
@@ -151,7 +157,7 @@ internal static class CreateRoutine
                     routine.AreaId?.Value,
                     routine.CreatedAtUtc);
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
                 throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
             }

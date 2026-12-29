@@ -124,9 +124,9 @@ describe("normalizeTaskItem", () => {
     expect(entry.color).toBe("#22c55e");
   });
 
-  it("time is always null (tasks have no time in current model)", () => {
-    const entry = normalizeTaskItem(baseTask);
-    expect(entry.time).toBeNull();
+  it("keeps the time of a task that has one", () => {
+    expect(normalizeTaskItem(baseTask).time).toBeNull();
+    expect(normalizeTaskItem({ ...baseTask, dueTime: "18:30" }).time).toBe("18:30");
   });
 
   it("subtitle is always null for tasks", () => {

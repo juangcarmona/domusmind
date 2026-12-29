@@ -37,6 +37,9 @@ sets up the household itself. The rules and refusals of Lists are checked throug
 API, in `tests/backend/DomusMind.Api.Tests/Lists/Behaviours`. It also archives, finds,
 restores and deletes a list, on a desktop and on a phone.
 
+`tasks.e2e.ts` does the same for tasks and routines. Their rules and refusals are checked
+in `tests/backend/DomusMind.Api.Tests/Tasks/Behaviours`.
+
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda
 notes, the retired Inbox entry point, private agent conversation history, meal planning and shared list reuse. It

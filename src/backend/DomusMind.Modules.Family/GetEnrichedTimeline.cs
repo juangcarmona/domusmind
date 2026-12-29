@@ -130,7 +130,7 @@ internal static class GetEnrichedTimeline
 
             var taskEntries = tasks.Select(t =>
             {
-                var (dueDate, _) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
+                var (dueDate, dueTime) = TemporalParser.FormatTaskSchedule(t.DueDate, t.DueTime);
                 return new EnrichedTimelineEntry(
                     t.Id,
                     "Task",
@@ -144,7 +144,8 @@ internal static class GetEnrichedTimeline
                     t.AssigneeId,
                     null,
                     t.Color,
-                    t.AreaId);
+                    t.AreaId,
+                    dueTime);
             });
 
             var routineEntries = routines.Select(r => new EnrichedTimelineEntry(

@@ -22,6 +22,7 @@ export interface WeeklyGridTaskItem {
   taskId: string;
   title: string;
   dueDate: string | null;
+  dueTime?: string | null;
   status: string;
   color: string;
 }

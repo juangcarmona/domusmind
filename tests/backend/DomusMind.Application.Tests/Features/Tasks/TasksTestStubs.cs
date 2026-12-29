@@ -5,6 +5,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 
 namespace DomusMind.Application.Tests.Features.Tasks;
@@ -16,6 +17,19 @@ internal sealed class StubTasksAuthorizationService : IFamilyAuthorizationServic
     public Task<bool> CanAccessFamilyAsync(
         Guid userId, Guid familyId, CancellationToken cancellationToken = default)
         => Task.FromResult(CanAccess);
+}
+
+/// <summary>A household to which every person belongs. The API tests check the people who do not.</summary>
+internal sealed class StubHouseholdReader : IHouseholdReader
+{
+    public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => Task.FromResult(true);
+
+    public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed record TaskLogEntry(string EventType);

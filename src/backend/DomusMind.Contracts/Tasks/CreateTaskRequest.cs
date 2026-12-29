@@ -7,4 +7,5 @@ public sealed record CreateTaskRequest(
     string? DueDate,
     string? DueTime,
     string? Color,
-    Guid? AreaId);
+    Guid? AreaId,
+    Guid? AssigneeId = null);
