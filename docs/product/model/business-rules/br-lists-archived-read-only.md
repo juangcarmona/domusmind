@@ -17,7 +17,7 @@ provenance:
 
 An archived list is read-only: no item can be added, checked or unchecked, or edited until the list is restored (decided: Q-0031; observed: openspec/specs/lists/spec.md, Item Addition, adding only to an active list). Once restored, the list accepts item changes again like any other active list.
 
-The current code does not check the archived state on item operations (observed: src/backend/DomusMind.Domain/Lists/SharedList.cs); the implementation does not yet meet this rule. Whether list-level changes other than restore (such as renaming an archived list or deleting it) are also blocked is not stated by the decision (inferred: gap).
+Whether list-level changes other than restore (such as renaming an archived list or deleting it) are also blocked is not stated by the decision (inferred: gap).
 
 ## Rationale
 
