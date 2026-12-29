@@ -4,6 +4,7 @@ using DomusMind.Modules.Platform.Contracts;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Controllers;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Routing.Patterns;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,11 @@ namespace DomusMind.Api.Tests.Guardrails;
 /// <summary>Each guardrail is given a deliberate violation and must report it (ADR-0024 decision 3). None of this needs a database.</summary>
 public sealed class GuardrailsCanFailTests
 {
+    private sealed class FixtureController
+    {
+        public void NewAction() { }
+    }
+
     internal sealed record Question : IQuery<int>;
 
     internal sealed record Order : ICommand<int>;
@@ -97,6 +103,23 @@ public sealed class GuardrailsCanFailTests
     {
         CompositionGuardrails.HandledMessages(typeof(HandlerOfTwo)).Should().Be(2);
         CompositionGuardrails.HandledMessages(typeof(QuestionHandler)).Should().Be(1);
+    }
+
+    [Fact]
+    public void A_new_controller_action_is_reported_against_the_known_list()
+    {
+        var action = new ControllerActionDescriptor
+        {
+            ControllerName = "Fixture",
+            MethodInfo = typeof(FixtureController).GetMethod(nameof(FixtureController.NewAction))!,
+        };
+        var actual = CompositionGuardrails.ControllerActionSubjects([action]).ToArray();
+        var known = new[] { new KnownViolations.Entry("controller-action", "Fixture.ExistingAction", "#574", "fixture") };
+
+        var result = KnownViolations.Compare("controller-action", actual, known);
+
+        result.Added.Should().Equal("Fixture.NewAction");
+        result.Resolved.Should().Equal("Fixture.ExistingAction");
     }
 
     private static RouteEndpoint Endpoint(string pattern, params object[] metadata) =>
@@ -194,6 +217,19 @@ public sealed class GuardrailsCanFailTests
         var route = "/api/items/{id:guid}";
         ApiContractGuardrail.OperationOf(document, Endpoint(route, new HttpMethodMetadata(["GET"]))).Should().BeSameAs(get);
         ApiContractGuardrail.OperationOf(document, Endpoint(route, new HttpMethodMetadata(["DELETE"]))).Should().BeNull();
+    }
+
+    [Fact]
+    public void The_versioned_contract_catches_an_unreviewed_response_change()
+    {
+        const string expected = "POST /api/items -> 201: Item\n";
+        const string changed = "POST /api/items -> 204:\n";
+
+        ApiContractGuardrail.VerifyReference(expected, expected);
+        FluentActions.Invoking(() => ApiContractGuardrail.VerifyReference(changed, expected))
+            .Should().Throw<Exception>().WithMessage("*contract gained these lines*");
+        FluentActions.Invoking(() => ApiContractGuardrail.VerifyReference(string.Empty, expected))
+            .Should().Throw<Exception>().WithMessage("*contract lost these lines*");
     }
 
     [Fact]

@@ -143,9 +143,9 @@ GET /api/families/{familyId:guid}/members/{memberId:guid}/activity | unreviewed 
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda | by-rule | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
 POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access | unreviewed | #574
 POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access | unreviewed | #574
-GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections | unreviewed | #574
-POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook | unreviewed | #574
-GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS

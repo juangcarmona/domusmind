@@ -24,7 +24,10 @@ internal static class StartOutlookAuthorization
         .RequireAuthorization()
         .WithTags(CalendarEndpoints.ExternalCalendarConnections)
         .Produces<OutlookAuthorizationUrlResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status401Unauthorized);
+        .Produces(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status503ServiceUnavailable);
 
     internal sealed record Command(
         Guid FamilyId,
