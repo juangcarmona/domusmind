@@ -8,6 +8,11 @@ on:
     branches: [main, 'lighthouse/epic-*', 'lighthouse/verification-*']
   workflow_dispatch:
 
+# A newer push to a pull request cancels the run it replaces. Every other run has a group of its own.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   changes:
     name: public site changes
