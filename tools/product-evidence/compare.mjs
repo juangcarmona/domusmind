@@ -4,8 +4,7 @@
 // Both sides are read with the ProductShape of the current checkout, so a tool upgrade is not reported as a change.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -102,27 +101,18 @@ export function render({ model, changes, base, head }) {
   lines.push('', '### Citations', '', '| | Base | This pull request | Difference |', '| --- | ---: | ---: | ---: |');
   for (const [label, name] of [
     ['Use cases, requirements, rules and examples', 'artifacts'], ['Cited anywhere', 'cited'],
-    ['Cited by a test', 'tested'], ['Outdated citations', 'stale'],
+    ['Cited by a test', 'tested'], ['Stale citations', 'stale'],
   ]) lines.push(`| ${label} | ${base.totals[name]} | ${head.totals[name]} | ${delta(base.totals[name], head.totals[name])} |`);
   lines.push('', `A citation shows what a file says it covers. It does not show that the behaviour is implemented. ${count(head.totals.artifacts - head.totals.cited, 'artifact has', 'artifacts have')} no citation.`);
   return `${lines.join('\n')}\n`;
 }
 
-/** ProductShape 0.30.0 cuts its output when it is read through a pipe, so it goes to a file. */
 function coverage(root) {
-  const folder = mkdtempSync(join(tmpdir(), 'product-coverage-'));
-  const file = join(folder, 'coverage.json');
-  const output = openSync(file, 'w');
-  try {
-    const result = spawnSync('npx', ['--no-install', 'prodshape', 'citations', 'coverage', '--format', 'json', '--root', root],
-      { encoding: 'utf8', stdio: ['ignore', output, 'pipe'] });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`Citation coverage of ${root} failed: ${result.stderr}`);
-    return JSON.parse(readFileSync(file, 'utf8'));
-  } finally {
-    closeSync(output);
-    rmSync(folder, { recursive: true, force: true });
-  }
+  const result = spawnSync('npx', ['--no-install', 'prodshape', 'citations', 'coverage', '--format', 'json', '--root', root],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`Citation coverage of ${root} failed: ${result.stderr}`);
+  return JSON.parse(result.stdout);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

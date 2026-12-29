@@ -8,7 +8,7 @@
     "@juangcarmona/lighthouse": "0.13.12",
     "@juangcarmona/lighthouse-sdlc": "0.24.1",
     "@juangcarmona/lighthouse-ui": "0.2.1",
-    "@prodshape/cli": "0.30.0"
+    "@prodshape/cli": "0.31.0"
   },
   "overrides": {
     "@juangcarmona/lighthouse": {
