@@ -203,7 +203,7 @@ Shows:
 The header must stay compact.
 No oversized banner.
 
-The overflow actions put `Archive list` with the ordinary actions and keep `Delete list` apart, after a divider. Archiving asks for no confirmation because it can be undone. Deleting says that it cannot be undone and asks first. On a phone the overflow offers archiving only.
+The overflow actions put `Archive list` with the ordinary actions and keep `Delete list` apart, after a divider. Archiving asks for no confirmation because it can be undone. Deleting says that it cannot be undone and asks first. A phone offers the same actions.
 
 An archived list replaces the quick add bar with a notice that says it is archived and offers `Restore list`. Its rows and its inspector show the state of each item with every control turned off. The list stays open after it is archived or restored.
 

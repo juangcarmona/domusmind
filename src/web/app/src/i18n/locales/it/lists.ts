@@ -41,6 +41,8 @@ export default {
   deletingList: "Eliminazione in corso…",
   deleteConfirm: "Eliminare \u00ab{{name}}\u00bb? Questa azione non può essere annullata.",
   renameError: "Impossibile rinominare la lista",
+  deleteListError: "Impossibile eliminare la lista",
+  listOptions: "Opzioni della lista",
   deleteError: "Impossibile eliminare la lista",
   linkedBadge: "Collegata",  dragToReorder: "Trascina per riordinare",
   expandItem: "Dettagli",

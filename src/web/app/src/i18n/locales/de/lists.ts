@@ -41,6 +41,8 @@ export default {
   deletingList: "Wird gelöscht…",
   deleteConfirm: "\u201e{{name}}\u201c löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
   renameError: "Liste konnte nicht umbenannt werden",
+  deleteListError: "Liste konnte nicht gelöscht werden",
+  listOptions: "Listenoptionen",
   deleteError: "Liste konnte nicht gelöscht werden",
   linkedBadge: "Verknüpft",
   dragToReorder: "Zum Neuordnen ziehen",

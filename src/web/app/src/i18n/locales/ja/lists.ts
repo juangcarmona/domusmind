@@ -41,6 +41,8 @@ export default {
   deletingList: "削除中…",
   deleteConfirm: "\u300c{{name}}\u300dを削除しますか？この操作は元に戻せません。",
   renameError: "リスト名の変更に失敗しました",
+  deleteListError: "リストの削除に失敗しました",
+  listOptions: "リストのオプション",
   deleteError: "リストの削除に失敗しました",
   linkedBadge: "連携済み",
   dragToReorder: "ドラッグして並べ替え",
