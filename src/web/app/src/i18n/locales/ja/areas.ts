@@ -46,8 +46,9 @@ export default {
   archived: "アーカイブ済み",
   archivedNotice: "このエリアはアーカイブされ、読み取り専用です。",
   archiveAction: "エリアをアーカイブ",
-  archiveConfirm: "「{{name}}」をアーカイブしますか？関連するタスクとルーティンはこのエリアから切り離されます。既存のタスクは残ります。",
   ownerOptionalLabel: "担当者（任意）",
   searchPlaceholder: "エリアまたは人で検索",
   linkedLists: "リスト",
+  archiveConfirm: "「{{name}}」をアーカイブしますか？タスク、ルーティン、予定、リストは残りますが、このエリアには属さなくなります。後で復元できます。",
+  restoreAction: "エリアを復元",
 } as const;

@@ -40,7 +40,7 @@ internal static class AssignSecondaryOwner
     {
         public async Task<AssignSecondaryOwnerResponse> Handle(Command command, CancellationToken cancellationToken)
         {
-            var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
+            var area = await AreaAccess.LoadActive(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
             await AreaAccess.RequirePerson(household, area.FamilyId.Value, command.MemberId, cancellationToken);
             if (area.PrimaryOwnerId?.Value == command.MemberId)

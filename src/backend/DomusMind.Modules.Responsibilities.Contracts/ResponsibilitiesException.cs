@@ -8,6 +8,7 @@ public enum ResponsibilitiesErrorCode
     DuplicateSecondaryOwner,
     InvalidInput,
     AlreadyArchived,
+    NotArchived,
 }
 
 public sealed class ResponsibilitiesException(ResponsibilitiesErrorCode code, string message) : Exception(message)

@@ -50,8 +50,9 @@ export default {
   archived: "Archiviert",
   archivedNotice: "Dieser Bereich ist archiviert und schreibgeschützt.",
   archiveAction: "Bereich archivieren",
-  archiveConfirm: "„{{name}}“ archivieren? Verknüpfte Aufgaben und Routinen gehören danach nicht mehr zu diesem Bereich. Bestehende Aufgaben bleiben erhalten.",
   ownerOptionalLabel: "Verantwortlich (optional)",
   searchPlaceholder: "Nach Bereich oder Person suchen",
   linkedLists: "Listen",
+  archiveConfirm: "„{{name}}“ archivieren? Aufgaben, Routinen, Pläne und Listen bleiben erhalten, aber ohne diesen Bereich. Du kannst ihn später wiederherstellen.",
+  restoreAction: "Bereich wiederherstellen",
 } as const;

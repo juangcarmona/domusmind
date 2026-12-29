@@ -6,7 +6,7 @@ status: active
 derived-from:
   - UC-AREAS-CHANGE-AREA-COLOR
 verification:
-  - scenario: Picking green from the palette in an Area's detail shows a green dot on that Area's row
+  - scenario-ref: SB-AREAS-CHANGE-COLOUR
 uses-terms:
   - TERM-AREA
 provenance:

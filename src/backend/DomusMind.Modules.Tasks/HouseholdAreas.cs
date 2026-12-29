@@ -10,7 +10,7 @@ internal static class HouseholdAreas
     internal static async Task RequireActiveAsync(this IResponsibilityAreaReader areas, FamilyId family, Guid? area,
         CancellationToken cancellationToken)
     {
-        if (area is { } id && (await areas.GetActiveAsync(family.Value, [id], 1, cancellationToken)).Count == 0)
+        if (area is { } id && !await areas.IsActiveAsync(family.Value, id, cancellationToken))
             throw new TasksException(TasksErrorCode.InvalidInput, "The Area is not an active one of this household.");
     }
 }

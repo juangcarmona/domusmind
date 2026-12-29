@@ -9,6 +9,8 @@ bounded-context: BC-RESPONSIBILITIES
 governed-by:
   - BR-AREAS-ANY-MEMBER-MANAGES
   - BR-TASKS-ARCHIVED-AREA-CLEARED
+  - BR-AREAS-ARCHIVED-LEAVES-WORK
+  - BR-AREAS-ARCHIVED-READ-ONLY
 uses-terms:
   - TERM-AREA
 provenance:
@@ -41,10 +43,10 @@ None.
 
 ## Failure Conditions
 
-None stated by the sources.
+- The Area is already archived: the archive is refused.
 
 ## Postconditions
 
-The Area is archived and retained. Tasks and routines that referenced it lose their Area reference (decided: Q-0010).
+The Area is archived and retained. Tasks, routines, plans and lists that referenced it lose their Area reference (decided: Q-0010, and by the owner on 2026-12-29). The household can restore it (UC-AREAS-RESTORE-AREA).
 
-Archiving an Area is current product intent (decided: Q-0013), and ResponsibilityDomain.Archive now records that state (observed: src/backend/DomusMind.Domain/Responsibilities/ResponsibilityDomain.cs); reactivating or deleting an Area is not specified (observed: openspec/specs/areas/spec.md, Notes).
+Archiving an Area is current product intent (decided: Q-0013), and ResponsibilityDomain.Archive now records that state (observed: src/backend/DomusMind.Domain/Responsibilities/ResponsibilityDomain.cs); deleting an Area is not specified (observed: openspec/specs/areas/spec.md, Notes).

@@ -29,7 +29,7 @@ internal static class RenameResponsibilityDomain
             }
             catch (ResponsibilitiesException ex) { return AreaAccess.Error(ex); }
         }).Produces<RenameResponsibilityDomainResponse>(StatusCodes.Status200OK).Produces(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
-          .Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
+          .Produces(StatusCodes.Status409Conflict).Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
     }
 
     internal sealed record Command(Guid ResponsibilityDomainId, string Name, Guid RequestedByUserId)
@@ -42,7 +42,7 @@ internal static class RenameResponsibilityDomain
         {
             if (string.IsNullOrWhiteSpace(command.Name))
                 throw new ResponsibilitiesException(ResponsibilitiesErrorCode.InvalidInput, "Area name is required.");
-            var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
+            var area = await AreaAccess.LoadActive(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
             try
             {

@@ -637,11 +637,11 @@ There is no separate full-detail page for Areas. A direct URL to an area detail 
 
 <!-- pdac:cite id="TERM-OWNERSHIP-GAP" digest="sha256:6315a8195c46d7e4cae41ff65fcaf5a4a777c8d964661988b850cdc6102c4434" -->
 
-<!-- pdac:cite id="FR-AREAS-LINKED-WORK" digest="sha256:b867edbec0a1c2482f5d7e1bd2d88ca1a3a65107d38bb0e15884ae1228db21e6" -->
+<!-- pdac:cite id="FR-AREAS-LINKED-WORK" digest="sha256:a956ecea89cd24f89b20b92f8380f819a1c7d8a83930853987ab0b4233474a2c" -->
 
-<!-- pdac:cite id="FR-AREAS-CREATE-WORK-FROM-AREA" digest="sha256:fadb351fdb99292d3b4d7c5f42c31cef12b77d1ef1a8c0248b8831914c661273" -->
+<!-- pdac:cite id="FR-AREAS-CREATE-WORK-FROM-AREA" digest="sha256:c2fc6bd61ede49f389aa6a3d4b5eee7587922fa081719b43de7e31779e74ae5f" -->
 
-<!-- pdac:cite id="FR-AREAS-AREA-COLOR" digest="sha256:ee51f587835984eb7de4d74edffaa0626f0caeaf06e3001e8949419e76b50df8" -->
+<!-- pdac:cite id="FR-AREAS-AREA-COLOR" digest="sha256:bd22bd523f6183cbf5939b98d1899457d4b4131a19a6b4a30db0577cdd4e71bf" -->
 
 <!-- pdac:cite id="QR-AREAS-GAPS-AT-A-GLANCE" digest="sha256:f1a55dc43455210a0ed6dd85f11f80d67e68d984acd0d84e65e8f392fce5829f" -->
 

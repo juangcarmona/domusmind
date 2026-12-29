@@ -6,7 +6,7 @@ status: active
 derived-from:
   - UC-AREAS-CREATE-WORK-FROM-AREA
 verification:
-  - scenario: Choosing New task on an Area owned by Ana opens the task form with that Area and Ana as assignee already filled in
+  - scenario-ref: SB-AREAS-NEW-TASK-FROM-AREA
 uses-terms:
   - TERM-AREA
   - TERM-AREA-OWNER

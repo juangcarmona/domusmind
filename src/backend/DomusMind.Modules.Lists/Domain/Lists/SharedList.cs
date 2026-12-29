@@ -413,6 +413,18 @@ internal sealed class SharedList : AggregateRoot<ListId>
         return item;
     }
 
+    /// <summary>Forgets an Area that was archived, for the list and for its items. Nobody edits the list, so an archived one forgets it too.</summary>
+    public void ForgetArea(ResponsibilityDomainId areaId, DateTime now)
+    {
+        var items = _items.Where(item => item.ItemAreaId == areaId.Value).ToList();
+        if (AreaId != areaId && items.Count == 0) return;
+
+        if (AreaId == areaId) AreaId = null;
+        foreach (var item in items) item.SetContext(null, item.TargetMemberId, now);
+        Touch();
+        RaiseDomainEvent(new ListAreaCleared(Guid.NewGuid(), Id.Value, FamilyId.Value, areaId.Value, now));
+    }
+
     /// <summary>An archived list and its items stay as they were until it is restored.</summary>
     private void EnsureActive()
     {

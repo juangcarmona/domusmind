@@ -12,6 +12,7 @@ import {
   renameArea,
   updateAreaColor,
   archiveArea,
+  restoreArea,
 } from "../../../store/areasSlice";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchRoutines, pauseRoutine, resumeRoutine } from "../../../store/routinesSlice";
@@ -158,6 +159,7 @@ function AreaInspectorContent({
   onPauseRoutine,
   onResumeRoutine,
   onArchiveArea,
+  onRestoreArea,
 }: {
   area: HouseholdAreaItem | null;
   members: FamilyMemberResponse[];
@@ -195,6 +197,7 @@ function AreaInspectorContent({
   onPauseRoutine: (id: string) => void;
   onResumeRoutine: (id: string) => void;
   onArchiveArea: () => void;
+  onRestoreArea: () => void;
 }) {
   const { t } = useTranslation("areas");
   const nameRef = useRef<HTMLInputElement>(null);
@@ -219,6 +222,7 @@ function AreaInspectorContent({
           <h2 className="area-inspector-name">{area.name}</h2>
         </div>
         <p className="area-inspector-hint">{t("archivedNotice")}</p>
+        <button type="button" className="btn btn-sm" onClick={onRestoreArea}>{t("restoreAction")}</button>
       </div>
     );
   }
@@ -637,6 +641,15 @@ export function AreasPage() {
     }
   }
 
+  async function handleRestoreArea() {
+    if (!selectedArea) return;
+    setArchiveError(null);
+    const result = await dispatch(restoreArea(selectedArea.areaId));
+    // The Area stays selected, so a person sees it back among the active ones.
+    if (restoreArea.fulfilled.match(result)) setShowArchived(false);
+    else setArchiveError((result.payload as string) ?? tCommon("failed"));
+  }
+
   async function handleOwnerChange(e: React.ChangeEvent<HTMLSelectElement>) {
     if (!selectedArea || !familyId) return;
     const newId = e.target.value;
@@ -775,6 +788,7 @@ export function AreasPage() {
     onPauseRoutine: (id: string) => { void handlePauseRoutine(id); },
     onResumeRoutine: (id: string) => { void handleResumeRoutine(id); },
     onArchiveArea: () => { void handleArchiveArea(); },
+    onRestoreArea: () => { void handleRestoreArea(); },
   };
 
   return (

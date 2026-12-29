@@ -86,6 +86,18 @@ export const archiveArea = createAsyncThunk(
   },
 );
 
+export const restoreArea = createAsyncThunk(
+  "areas/restore",
+  async (areaId: string, { rejectWithValue }) => {
+    try {
+      await domusmindApi.restoreArea(areaId);
+      return areaId;
+    } catch (err: unknown) {
+      return rejectWithValue((err as { message?: string }).message ?? "Failed to restore area");
+    }
+  },
+);
+
 export const assignPrimaryOwner = createAsyncThunk(
   "areas/assignPrimary",
   async (

@@ -33,4 +33,4 @@ An archived list is put away with its data intact; keeping it read-only protects
 
 ## Exceptions
 
-None.
+When the Area of an archived list is archived, the list loses it (BR-AREAS-ARCHIVED-LEAVES-WORK).
