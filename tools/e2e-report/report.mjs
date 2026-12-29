@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 function escapeHtml(value) {
@@ -34,7 +34,7 @@ export function collectTests(suites = []) {
   return rows;
 }
 
-export async function prepareReport({ resultsPath, htmlReportDirectory, evidenceDirectory, outputDirectory, metadata }) {
+export async function prepareReport({ resultsPath, htmlReportDirectory, outputDirectory, metadata }) {
   const output = resolve(outputDirectory);
   await rm(output, { recursive: true, force: true });
   await mkdir(output, { recursive: true });
@@ -61,7 +61,6 @@ export async function prepareReport({ resultsPath, htmlReportDirectory, evidence
       if (outcome !== 'failed') outcome = 'missing-evidence';
     }
   }
-  try { await cp(evidenceDirectory, join(output, 'evidence'), { recursive: true }); } catch { /* Missing screenshots are reflected by the empty evidence folder. */ }
   await writeFile(join(output, 'latest.json'), `${JSON.stringify({ ...metadata, outcome, journeyCount: tests.length }, null, 2)}\n`);
   await writeFile(join(output, 'results.json'), `${JSON.stringify({ metadata, outcome, sourceReportError, tests }, null, 2)}\n`);
 
@@ -73,7 +72,20 @@ export async function prepareReport({ resultsPath, htmlReportDirectory, evidence
   return { outcome, journeyCount: tests.length, publishable: true };
 }
 
-export async function addReportToSite(siteDirectory, reportDirectory, { runKey, retention = 14 }) {
+async function directorySize(directory) {
+  let bytes = 0;
+  for (const entry of await readdir(directory, { withFileTypes: true })) {
+    const path = join(directory, entry.name);
+    if (entry.isDirectory()) bytes += await directorySize(path);
+    else if (entry.isFile()) bytes += (await stat(path)).size;
+  }
+  return bytes;
+}
+
+// GitHub Pages rejects sites above 1 GB; the margin leaves room for the other sections.
+const SITE_BUDGET_BYTES = 800_000_000;
+
+export async function addReportToSite(siteDirectory, reportDirectory, { runKey, retention = 14, maxBytes = SITE_BUDGET_BYTES }) {
   const root = resolve(siteDirectory);
   const runs = join(root, 'e2e', 'runs');
   const current = join(runs, runKey);
@@ -91,6 +103,12 @@ export async function addReportToSite(siteDirectory, reportDirectory, { runKey, 
   }
   reports.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const retained = reports.slice(0, retention);
+  // Earlier publications copied raw evidence that the Playwright report already holds.
+  for (const report of reports) await rm(join(runs, report.key, 'evidence'), { recursive: true, force: true });
+  let siteBytes = await directorySize(root);
+  for (const report of reports.slice(retention)) siteBytes -= await directorySize(join(runs, report.key));
+  while (siteBytes > maxBytes && retained.length > 1) siteBytes -= await directorySize(join(runs, retained.pop().key));
+  if (siteBytes > maxBytes) throw new Error(`The site is ${siteBytes} bytes with one report, above the ${maxBytes} byte budget.`);
   const keep = new Set(retained.map((report) => report.key));
   for (const report of reports) if (!keep.has(report.key)) await rm(join(runs, report.key), { recursive: true, force: true });
 
@@ -107,10 +125,10 @@ export async function addReportToSite(siteDirectory, reportDirectory, { runKey, 
 
 if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
   const [command, ...args] = process.argv.slice(2);
-  if (command === 'prepare' && args.length === 5) {
-    const [resultsPath, htmlDirectory, evidenceDirectory, outputDirectory, metadataPath] = args;
+  if (command === 'prepare' && args.length === 4) {
+    const [resultsPath, htmlDirectory, outputDirectory, metadataPath] = args;
     const metadata = JSON.parse(await readFile(metadataPath, 'utf8'));
-    const result = await prepareReport({ resultsPath, htmlReportDirectory: htmlDirectory, evidenceDirectory, outputDirectory, metadata });
+    const result = await prepareReport({ resultsPath, htmlReportDirectory: htmlDirectory, outputDirectory, metadata });
     process.stdout.write(`${JSON.stringify(result)}\n`);
     if (result.outcome !== 'passed') process.exitCode = 1;
   } else if (command === 'publish' && args.length >= 3) {
@@ -118,7 +136,7 @@ if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pat
     const result = await addReportToSite(siteDirectory, reportDirectory, { runKey, retention: Number(retention ?? 14) });
     process.stdout.write(`${JSON.stringify(result)}\n`);
   } else {
-    process.stderr.write('Usage: report.mjs prepare <results.json> <html-dir> <evidence-dir> <output-dir> <metadata.json> | publish <site-dir> <report-dir> <run-key> [retention]\n');
+    process.stderr.write('Usage: report.mjs prepare <results.json> <html-dir> <output-dir> <metadata.json> | publish <site-dir> <report-dir> <run-key> [retention]\n');
     process.exitCode = 2;
   }
 }
