@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { RecipeDetail, RecipeSummary } from "../../../api/types/mealPlanningTypes";
+import type { IngredientDetail, RecipeDetail, RecipeSummary } from "../../../api/types/mealPlanningTypes";
 
-const MEAL_TYPES = ["Breakfast", "Lunch", "Dinner", "MidMorningSnack", "AfternoonSnack"];
+const MEAL_TYPES = ["Breakfast", "MidMorningSnack", "Lunch", "AfternoonSnack", "Dinner"];
+
+interface IngredientRow { name: string; quantity: string; unit: string }
 
 interface RecipeFormModalProps {
   /** When editing an existing recipe, provide it here. Omit for creation. */
@@ -22,6 +24,8 @@ export interface RecipeFormData {
   isFavorite: boolean;
   allowedMealTypes: string[];
   tags: string[];
+  /** Only for a new recipe: afterwards each ingredient changes on its own. */
+  ingredients: IngredientDetail[];
 }
 
 export function RecipeFormModal({
@@ -32,6 +36,7 @@ export function RecipeFormModal({
   onCancel,
 }: RecipeFormModalProps) {
   const { t } = useTranslation("recipeLibrary");
+  const { t: tMeals } = useTranslation("mealPlanning");
 
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
@@ -50,6 +55,8 @@ export function RecipeFormModal({
   );
   const [tagsRaw, setTagsRaw] = useState((initial?.tags ?? []).join(", "));
 
+  const [ingredients, setIngredients] = useState<IngredientRow[]>([]);
+
   // Reset form if `initial` changes (e.g., modal reused)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
@@ -62,6 +69,10 @@ export function RecipeFormModal({
     setAllowedMealTypes(initial?.allowedMealTypes ?? []);
     setTagsRaw((initial?.tags ?? []).join(", "));
   }, [initial]);
+
+  function changeIngredient(index: number, change: Partial<IngredientRow>) {
+    setIngredients((rows) => rows.map((row, i) => (i === index ? { ...row, ...change } : row)));
+  }
 
   function toggleMealType(mt: string) {
     setAllowedMealTypes((prev) =>
@@ -84,18 +95,25 @@ export function RecipeFormModal({
       isFavorite,
       allowedMealTypes,
       tags,
+      ingredients: ingredients.filter((row) => row.name.trim()).map((row) => ({
+        name: row.name.trim(),
+        quantity: row.quantity ? parseFloat(row.quantity) : null,
+        unit: row.unit.trim() || null,
+      })),
     });
   }
 
   const isEditing = !!initial;
 
   return (
-    <div className="mp-modal-overlay" role="dialog" aria-modal="true">
+    <div className="mp-modal-backdrop" role="dialog" aria-modal="true">
       <div className="mp-modal">
-        <h2 className="mp-modal-heading">
-          {isEditing ? t("editHeading") : t("createHeading")}
-        </h2>
-        <form onSubmit={handleSubmit} noValidate>
+        <div className="mp-modal-header">
+          <h2 className="mp-modal-title">
+            {isEditing ? t("editHeading") : t("createHeading")}
+          </h2>
+        </div>
+        <form className="mp-modal-form" onSubmit={handleSubmit} noValidate>
           {/* Name */}
           <div className="mp-form-field">
             <label className="mp-form-label" htmlFor="rl-name">
@@ -174,7 +192,7 @@ export function RecipeFormModal({
           {/* Allowed meal types */}
           <div className="mp-form-field">
             <span className="mp-form-label">{t("allowedMealTypesLabel")}</span>
-            <div className="mp-source-picker" style={{ marginTop: "var(--spacing-1)" }}>
+            <div className="mp-source-picker" style={{ marginTop: "var(--space-1)" }}>
               {MEAL_TYPES.map((mt) => (
                 <button
                   key={mt}
@@ -187,7 +205,7 @@ export function RecipeFormModal({
                     .join(" ")}
                   onClick={() => toggleMealType(mt)}
                 >
-                  {mt}
+                  {tMeals(`mealTypes.${mt}` as Parameters<typeof tMeals>[0])}
                 </button>
               ))}
             </div>
@@ -207,6 +225,50 @@ export function RecipeFormModal({
               onChange={(e) => setTagsRaw(e.target.value)}
             />
           </div>
+
+          {!isEditing && (
+            <div className="mp-form-field">
+              <span className="mp-form-label">{t("ingredients")}</span>
+              {ingredients.map((row, index) => (
+                <div key={index} className="rl-ingredient-form-row">
+                  <input
+                    type="text"
+                    className="rl-ingredient-form-input"
+                    aria-label={t("ingredientName")}
+                    placeholder={t("ingredientName")}
+                    value={row.name}
+                    onChange={(e) => changeIngredient(index, { name: e.target.value })}
+                    autoFocus
+                  />
+                  <input
+                    type="number"
+                    className="rl-ingredient-form-input"
+                    aria-label={t("ingredientQuantity")}
+                    placeholder={t("ingredientQuantity")}
+                    value={row.quantity}
+                    onChange={(e) => changeIngredient(index, { quantity: e.target.value })}
+                    min={0}
+                    step="any"
+                  />
+                  <input
+                    type="text"
+                    className="rl-ingredient-form-input"
+                    aria-label={t("ingredientUnit")}
+                    placeholder={t("ingredientUnit")}
+                    value={row.unit}
+                    onChange={(e) => changeIngredient(index, { unit: e.target.value })}
+                  />
+                </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn-xs btn-ghost"
+                onClick={() => setIngredients((rows) => [...rows, { name: "", quantity: "", unit: "" }])}
+              >
+                + {t("addIngredient")}
+              </button>
+            </div>
+          )}
 
           {/* Favourite */}
           <div className="mp-form-field mp-form-field--inline">

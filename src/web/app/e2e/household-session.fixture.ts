@@ -16,7 +16,7 @@ export function saveAccount(account: Account) {
 export interface HouseholdSession {
   familyId: string;
   memberId: string;
-  send: <T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, data?: unknown) => Promise<T>;
+  send: <T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, data?: unknown) => Promise<T>;
 }
 
 async function signIn(request: APIRequestContext, account: Account): Promise<string | null> {

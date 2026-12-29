@@ -226,6 +226,7 @@ function AddIngredientForm({ recipeId }: { recipeId: string }) {
 
 export function RecipeDetailPanel({ recipe, onEdit, onDelete }: RecipeDetailPanelProps) {
   const { t } = useTranslation("recipeLibrary");
+  const { t: tMeals } = useTranslation("mealPlanning");
   const dispatch = useAppDispatch();
   const ingredientError = useAppSelector(
     (s) => s.recipeLibrary.ingredientMutationError,
@@ -293,7 +294,7 @@ export function RecipeDetailPanel({ recipe, onEdit, onDelete }: RecipeDetailPane
           <div className="rl-meal-type-list">
             {recipe.allowedMealTypes.map((mt) => (
               <span key={mt} className="rl-meal-type-badge">
-                {mt}
+                {tMeals(`mealTypes.${mt}` as Parameters<typeof tMeals>[0])}
               </span>
             ))}
           </div>
@@ -321,7 +322,7 @@ export function RecipeDetailPanel({ recipe, onEdit, onDelete }: RecipeDetailPane
         {ingredientError && (
           <p
             className="mp-form-error"
-            style={{ marginBottom: "var(--spacing-2)" }}
+            style={{ marginBottom: "var(--space-2)" }}
             onClick={() => dispatch(clearIngredientError())}
           >
             {ingredientError}
@@ -331,7 +332,7 @@ export function RecipeDetailPanel({ recipe, onEdit, onDelete }: RecipeDetailPane
         {recipe.ingredients.length === 0 ? (
           <p
             className="rl-list-empty"
-            style={{ padding: "var(--spacing-2) 0", textAlign: "left" }}
+            style={{ padding: "var(--space-2) 0", textAlign: "left" }}
           >
             {t("noIngredients")}
           </p>

@@ -1,13 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-/** Returns the week start shifted by ±7 days from the given ISO date. */
-// eslint-disable-next-line react-refresh/only-export-components -- the file exports shared constants next to its component; owner: juangcarmona; review: 2027-03-31
-export function shiftWeek(weekStart: string, direction: "prev" | "next"): string {
-  const d = new Date(weekStart + "T00:00:00");
-  d.setDate(d.getDate() + (direction === "next" ? 7 : -7));
-  return d.toISOString().slice(0, 10);
-}
-
 /** Format a "YYYY-MM-DD" date as a short localized label. */
 // eslint-disable-next-line react-refresh/only-export-components -- the file exports shared constants next to its component; owner: juangcarmona; review: 2027-03-31
 export function formatShortDate(iso: string): string {
@@ -21,14 +13,16 @@ export function formatShortDate(iso: string): string {
 
 interface WeekNavigatorProps {
   weekStart: string;
+  isCurrentWeek: boolean;
   onPrev: () => void;
+  onCurrent: () => void;
   onNext: () => void;
 }
 
 /**
- * WeekNavigator — compact prev/week-label/next control for the meal planning header.
+ * WeekNavigator — compact previous, week, next and current week control for the meal planning header.
  */
-export function WeekNavigator({ weekStart, onPrev, onNext }: WeekNavigatorProps) {
+export function WeekNavigator({ weekStart, isCurrentWeek, onPrev, onCurrent, onNext }: WeekNavigatorProps) {
   const { t } = useTranslation("mealPlanning");
   const label = t("weekOf", { date: formatShortDate(weekStart) });
 
@@ -51,6 +45,11 @@ export function WeekNavigator({ weekStart, onPrev, onNext }: WeekNavigatorProps)
       >
         ›
       </button>
+      {!isCurrentWeek && (
+        <button type="button" className="btn btn-sm btn-ghost" onClick={onCurrent}>
+          {t("currentWeek")}
+        </button>
+      )}
     </div>
   );
 }

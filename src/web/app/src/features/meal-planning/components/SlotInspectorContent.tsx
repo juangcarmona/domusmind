@@ -7,17 +7,23 @@ type SourceType = "Unplanned" | "Recipe" | "FreeText" | "Leftovers" | "External"
 
 const SOURCE_TYPES: SourceType[] = ["Unplanned", "Recipe", "FreeText", "Leftovers", "External"];
 
+export interface SlotContent {
+  mealSourceType: string;
+  recipeId: string | null;
+  freeText: string | null;
+  notes: string | null;
+  isOptional: boolean;
+  isLocked: boolean;
+}
+
 interface SlotInspectorContentProps {
   slot: MealSlotDetail;
   recipes: RecipeSummary[];
   recipesStatus: "idle" | "loading" | "success" | "error";
+  /** A finished week is history: it is shown and does not change. */
+  readOnly: boolean;
   updateSlotStatus: "idle" | "loading" | "error";
-  onSave: (
-    mealSourceType: string,
-    recipeId: string | null,
-    freeText: string | null,
-    notes: string | null,
-  ) => void;
+  onSave: (content: SlotContent) => void;
   onCreateRecipe: () => void;
 }
 
@@ -29,6 +35,7 @@ export function SlotInspectorContent({
   slot,
   recipes,
   recipesStatus,
+  readOnly,
   updateSlotStatus,
   onSave,
   onCreateRecipe,
@@ -46,7 +53,16 @@ export function SlotInspectorContent({
   const [freeText, setFreeText] = useState(slot.freeText ?? "");
   const [notes, setNotes] = useState(slot.notes ?? "");
 
+  const [isOptional, setIsOptional] = useState(slot.isOptional);
+  const [isLocked, setIsLocked] = useState(slot.isLocked);
+
+  // A locked slot changes only when the same change unlocks it.
+  const disabled = readOnly || (slot.isLocked && isLocked);
+  const isComplete =
+    (sourceType !== "Recipe" || !!pendingRecipeId) && (sourceType !== "FreeText" || !!freeText.trim());
   const isDirty =
+    isOptional !== slot.isOptional ||
+    isLocked !== slot.isLocked ||
     sourceType !== slot.mealSourceType ||
     notes.trim() !== (slot.notes ?? "") ||
     (sourceType === "Recipe" &&
@@ -55,12 +71,14 @@ export function SlotInspectorContent({
       freeText.trim() !== (slot.freeText ?? ""));
 
   function handleSave() {
-    onSave(
-      sourceType,
-      sourceType === "Recipe" ? pendingRecipeId : null,
-      sourceType === "FreeText" ? freeText.trim() || null : null,
-      notes.trim() || null,
-    );
+    onSave({
+      mealSourceType: sourceType,
+      recipeId: sourceType === "Recipe" ? pendingRecipeId : null,
+      freeText: sourceType === "FreeText" ? freeText.trim() || null : null,
+      notes: notes.trim() || null,
+      isOptional,
+      isLocked,
+    });
   }
 
   return (
@@ -96,7 +114,7 @@ export function SlotInspectorContent({
               .filter(Boolean)
               .join(" ")}
             onClick={() => setSourceType(type)}
-            disabled={slot.isLocked}
+            disabled={disabled}
           >
             {t(`sourceTypes.${type}` as Parameters<typeof t>[0])}
           </button>
@@ -104,7 +122,7 @@ export function SlotInspectorContent({
       </div>
 
       {/* Source-type content */}
-      {sourceType === "Recipe" && (
+      {sourceType === "Recipe" && !disabled && (
         <RecipePickerPanel
           recipes={recipes}
           recipesStatus={recipesStatus}
@@ -130,7 +148,7 @@ export function SlotInspectorContent({
             placeholder={t("freeTextPlaceholder")}
             value={freeText}
             onChange={(e) => setFreeText(e.target.value)}
-            disabled={slot.isLocked}
+            disabled={disabled}
           />
         </div>
       )}
@@ -158,18 +176,36 @@ export function SlotInspectorContent({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={2}
-          disabled={slot.isLocked}
+          disabled={disabled}
         />
       </div>
 
+      {!readOnly && (
+        <>
+          <label className="mp-form-check">
+            <input
+              type="checkbox"
+              checked={isOptional}
+              onChange={(e) => setIsOptional(e.target.checked)}
+              disabled={disabled}
+            />
+            {t("slotOptional")}
+          </label>
+          <label className="mp-form-check">
+            <input type="checkbox" checked={isLocked} onChange={(e) => setIsLocked(e.target.checked)} />
+            {t("slotLocked")}
+          </label>
+        </>
+      )}
+
       {/* Save action */}
-      {isDirty && !slot.isLocked && (
+      {isDirty && !disabled && (
         <div className="mp-slot-inspector-actions">
           <button
             type="button"
             className="btn btn-sm btn-primary"
             onClick={handleSave}
-            disabled={updateSlotStatus === "loading"}
+            disabled={!isComplete || updateSlotStatus === "loading"}
           >
             {t("saveSlot")}
           </button>

@@ -10,6 +10,7 @@ import {
   fetchMealPlan,
   createMealPlan,
   updateMealSlot,
+  advanceMealPlan,
   copyFromPreviousWeek,
   requestShoppingList,
   fetchFamilyRecipes,
@@ -19,14 +20,15 @@ import {
   clearCopyError,
   clearCreateError,
 } from "../../../store/mealPlanningSlice";
-import { startOfWeek, toIsoDate } from "../../agenda-today/utils/dateUtils";
+import { addDays, startOfWeek, toIsoDate } from "../../agenda-today/utils/dateUtils";
 import { useIsMobile } from "../../../hooks/useIsMobile";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { PageHeader } from "../../../components/PageHeader";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
-import { WeekNavigator, shiftWeek } from "../components/WeekNavigator";
+import { WeekNavigator } from "../components/WeekNavigator";
 import { WeekGrid } from "../components/WeekGrid";
-import { SlotInspectorContent } from "../components/SlotInspectorContent";
+import { SlotInspectorContent, type SlotContent } from "../components/SlotInspectorContent";
 import { CreateRecipeModal } from "../components/CreateRecipeModal";
 import type { MealSlotDetail } from "../../../api/types/mealPlanningTypes";
 import "../meal-planning.css";
@@ -53,6 +55,7 @@ export function MealPlanningPage() {
     recipes,
     recipesStatus,
     updateSlotStatus,
+    lifecycleStatus,
     createRecipeStatus,
     createError,
     copyStatus,
@@ -62,6 +65,7 @@ export function MealPlanningPage() {
 
   const [selectedSlot, setSelectedSlot] = useState<MealSlotDetail | null>(null);
   const [showCreateRecipe, setShowCreateRecipe] = useState(false);
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const [createRecipeError, setCreateRecipeError] = useState<string | null>(null);
 
   // Resolve current week from household setting (Agenda uses the same utility)
@@ -83,11 +87,11 @@ export function MealPlanningPage() {
     dispatch(fetchMealPlan({ familyId: family.familyId, weekStart }));
   }, [family?.familyId, weekStart, dispatch]);
 
-  // Fetch recipes once per family
+  // The library changes on its own page, so its recipes are read again each time this one opens
   useEffect(() => {
-    if (!family?.familyId || recipesStatus !== "idle") return;
+    if (!family?.familyId) return;
     dispatch(fetchFamilyRecipes(family.familyId));
-  }, [family?.familyId, recipesStatus, dispatch]);
+  }, [family?.familyId, dispatch]);
 
   // Keep selectedSlot in sync after plan update (re-find by composite key)
   useEffect(() => {
@@ -101,8 +105,7 @@ export function MealPlanningPage() {
   // ── Navigation ─────────────────────────────────────────────────────────────
 
   function navigateWeek(direction: "prev" | "next") {
-    const next = shiftWeek(weekStart, direction);
-    navigate(`/meal-planning/${next}`);
+    navigate(`/meal-planning/${addDays(weekStart, direction === "next" ? 7 : -7)}`);
     dispatch(clearCopyError());
     dispatch(clearCreateError());
   }
@@ -119,6 +122,12 @@ export function MealPlanningPage() {
     if (!family?.familyId) return;
     dispatch(clearCopyError());
     dispatch(copyFromPreviousWeek({ familyId: family.familyId, weekStart }));
+  }
+
+  function handleAdvancePlan(action: "activate" | "finish") {
+    if (!currentPlan || !family?.familyId) return;
+    setConfirmFinish(false);
+    dispatch(advanceMealPlan({ planId: currentPlan.planId, action, familyId: family.familyId, weekStart }));
   }
 
   async function handleRequestShoppingList() {
@@ -139,13 +148,7 @@ export function MealPlanningPage() {
 
   const handleUpdateSlot = useCallback(
     // eslint-disable-next-line react-hooks/preserve-manual-memoization -- manual memoisation pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
-    (
-      slot: MealSlotDetail,
-      mealSourceType: string,
-      recipeId: string | null,
-      freeText: string | null,
-      notes: string | null,
-    ) => {
+    (slot: MealSlotDetail, content: SlotContent) => {
       if (!currentPlan || !family?.familyId) return;
       dispatch(
         updateMealSlot({
@@ -154,10 +157,7 @@ export function MealPlanningPage() {
           weekStart: currentPlan.weekStart,
           dayOfWeek: slot.dayOfWeek,
           mealType: slot.mealType,
-          mealSourceType,
-          recipeId,
-          freeText,
-          notes,
+          ...content,
         }),
       );
     },
@@ -175,7 +175,10 @@ export function MealPlanningPage() {
     setCreateRecipeError(null);
     dispatch(createRecipe({ familyId: family.familyId, ...data }))
       .unwrap()
-      .then(() => setShowCreateRecipe(false))
+      .then(() => {
+        setShowCreateRecipe(false);
+        dispatch(fetchFamilyRecipes(family.familyId));
+      })
       .catch((err: unknown) => {
         setCreateRecipeError(
           typeof err === "string" ? err : t("createRecipeError"),
@@ -189,6 +192,7 @@ export function MealPlanningPage() {
     currentPlan?.slots.some((s) => s.mealSourceType === "Recipe") ?? false;
 
   const canCopyFromPrev = !currentPlan && planStatus === "success" && copyStatus !== "loading";
+  const isCompleted = currentPlan?.status === "Completed";
   const canRequestShoppingList =
     !!currentPlan && hasRecipeSlots && shoppingListStatus !== "loading";
 
@@ -205,14 +209,13 @@ export function MealPlanningPage() {
 
   const inspectorContent = selectedSlot ? (
     <SlotInspectorContent
-      key={selectedSlotKey}
+      key={`${selectedSlotKey}:${currentPlan?.status}:${selectedSlot.isLocked}`}
+      readOnly={isCompleted}
       slot={selectedSlot}
       recipes={recipes}
       recipesStatus={recipesStatus}
       updateSlotStatus={updateSlotStatus}
-      onSave={(mealSourceType, recipeId, freeText, notes) =>
-        handleUpdateSlot(selectedSlot, mealSourceType, recipeId, freeText, notes)
-      }
+      onSave={(content) => handleUpdateSlot(selectedSlot, content)}
       onCreateRecipe={() => setShowCreateRecipe(true)}
     />
   ) : null;
@@ -224,7 +227,9 @@ export function MealPlanningPage() {
         nav={
           <WeekNavigator
             weekStart={weekStart}
+            isCurrentWeek={weekStart === currentHouseholdWeekStart}
             onPrev={() => navigateWeek("prev")}
+            onCurrent={() => navigate("/meal-planning")}
             onNext={() => navigateWeek("next")}
           />
         }
@@ -310,14 +315,27 @@ export function MealPlanningPage() {
                   <span className="mp-plan-status">
                     {t(`planStatus.${currentPlan.status}` as Parameters<typeof t>[0])}
                   </span>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-ghost"
-                    disabled
-                    title={t("applyTemplateSoon")}
-                  >
-                    {t("applyTemplate")}
-                  </button>
+                  {currentPlan.status === "Draft" && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary"
+                      onClick={() => handleAdvancePlan("activate")}
+                      disabled={lifecycleStatus === "loading"}
+                    >
+                      {t("activatePlan")}
+                    </button>
+                  )}
+                  {currentPlan.status === "Active" && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => setConfirmFinish(true)}
+                      disabled={lifecycleStatus === "loading"}
+                    >
+                      {t("finishWeek")}
+                    </button>
+                  )}
+                  {isCompleted && <span className="mp-form-hint">{t("completedHint")}</span>}
                 </div>
                 <div className="mp-plan-actions-right">
                   {currentPlan.shoppingListId && (
@@ -325,7 +343,7 @@ export function MealPlanningPage() {
                       {t("openShoppingList")}
                     </Link>
                   )}
-                  <button
+                  {!isCompleted && <button
                     type="button"
                     className="btn btn-sm btn-ghost"
                     onClick={() => void handleRequestShoppingList()}
@@ -334,7 +352,7 @@ export function MealPlanningPage() {
                   >
                     {shoppingListStatus === "loading" ? t("loading")
                       : t(currentPlan.shoppingListId ? "requestNewShoppingList" : "requestShoppingList")}
-                  </button>
+                  </button>}
                 </div>
               </div>
 
@@ -342,10 +360,13 @@ export function MealPlanningPage() {
                 <p className="mp-notice mp-notice--warn">{t("shoppingListError")}</p>
               )}
 
+              {lifecycleStatus === "error" && (
+                <p className="mp-notice mp-notice--warn">{t("lifecycleError")}</p>
+              )}
+
               <WeekGrid
                 plan={currentPlan}
                 selectedSlotKey={selectedSlotKey}
-                firstDayOfWeek={firstDayOfWeek}
                 onSlotClick={(slot) => {
                   setSelectedSlot((prev) =>
                     prev && slotKey(prev) === slotKey(slot) ? null : slot,
@@ -381,6 +402,16 @@ export function MealPlanningPage() {
           {inspectorContent}
         </BottomSheetDetail>
       )}
+
+      <ConfirmDialog
+        isOpen={confirmFinish}
+        title={t("finishWeek")}
+        message={t("finishWeekConfirm")}
+        confirmLabel={t("finishWeek")}
+        cancelLabel={t("cancelSlot")}
+        onConfirm={() => handleAdvancePlan("finish")}
+        onCancel={() => setConfirmFinish(false)}
+      />
 
       {/* Create recipe modal */}
       {showCreateRecipe && (

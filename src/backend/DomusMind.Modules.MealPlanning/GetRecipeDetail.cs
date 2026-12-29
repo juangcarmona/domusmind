@@ -59,8 +59,9 @@ internal static class GetRecipeDetail
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 query.RequestedByUserId, recipe.FamilyId.Value, cancellationToken);
 
+            // The recipe of another household is as unknown as one that does not exist.
             if (!canAccess)
-                throw new UnauthorizedAccessException("Access to this family is denied.");
+                return null;
 
             return new GetRecipeDetailResponse(
                 recipe.Id.Value,

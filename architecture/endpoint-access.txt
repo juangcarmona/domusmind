@@ -197,14 +197,16 @@ GET /api/languages | public | #574, open today; review pending
 GET /api/mcp/write-approvals/{approvalRequestId:guid} | unreviewed | #574
 POST /api/mcp/write-approvals/{approvalRequestId:guid}/approve | unreviewed | #574
 POST /api/mcp/write-approvals/{approvalRequestId:guid}/cancel | unreviewed | #574
-POST /api/meal-plans | unreviewed | #574
-POST /api/meal-plans/apply-template | unreviewed | #574
-POST /api/meal-plans/copy-from-previous-week | unreviewed | #574
-GET /api/meal-plans/family/{familyId:guid}/agenda/{weekStart} | unreviewed | #574
-GET /api/meal-plans/family/{familyId:guid}/week/{weekStart} | unreviewed | #574
-GET /api/meal-plans/{planId:guid} | unreviewed | #574
-POST /api/meal-plans/{planId:guid}/shopping-list | unreviewed | #574
-PUT /api/meal-plans/{planId:guid}/slots/{dayOfWeek}/{mealType} | unreviewed | #574
+POST /api/meal-plans | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/meal-plans/apply-template | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/meal-plans/copy-from-previous-week | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+GET /api/meal-plans/family/{familyId:guid}/agenda/{weekStart} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+GET /api/meal-plans/family/{familyId:guid}/week/{weekStart} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+GET /api/meal-plans/{planId:guid} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/meal-plans/{planId:guid}/activate | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/meal-plans/{planId:guid}/finish | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/meal-plans/{planId:guid}/shopping-list | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+PUT /api/meal-plans/{planId:guid}/slots/{dayOfWeek}/{mealType} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
 GET /api/operation/capabilities | operator | ACT-PLATFORM-OPERATOR
 GET /api/operation/homes | operator | ACT-PLATFORM-OPERATOR
 POST /api/operation/homes | operator | ACT-PLATFORM-OPERATOR
@@ -251,14 +253,14 @@ POST /api/platform/triggers/{id:guid}/owner/rollback | operator | ACT-PLATFORM-O
 POST /api/platform/triggers/{id:guid}/pause | operator | ACT-PLATFORM-OPERATOR
 POST /api/platform/triggers/{id:guid}/resume | operator | ACT-PLATFORM-OPERATOR
 POST /api/platform/triggers/{id:guid}/runs | operator | ACT-PLATFORM-OPERATOR
-POST /api/recipes | unreviewed | #574
-GET /api/recipes/family/{familyId:guid} | unreviewed | #574
-DELETE /api/recipes/{recipeId:guid} | unreviewed | #574
-GET /api/recipes/{recipeId:guid} | unreviewed | #574
-PUT /api/recipes/{recipeId:guid} | unreviewed | #574
-POST /api/recipes/{recipeId:guid}/ingredients | unreviewed | #574
-DELETE /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | unreviewed | #574
-PUT /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | unreviewed | #574
+POST /api/recipes | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+GET /api/recipes/family/{familyId:guid} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+DELETE /api/recipes/{recipeId:guid} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+GET /api/recipes/{recipeId:guid} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+PUT /api/recipes/{recipeId:guid} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+POST /api/recipes/{recipeId:guid}/ingredients | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+DELETE /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
+PUT /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
 GET /api/responsibility-domains | unreviewed | #574
 POST /api/responsibility-domains | member | BR-AREAS-ANY-MEMBER-MANAGES
 GET /api/responsibility-domains/balance | unreviewed | #574
@@ -316,7 +318,7 @@ POST /api/tasks/{id:guid}/complete | unreviewed | #574
 POST /api/tasks/{id:guid}/reassign | unreviewed | #574
 POST /api/tasks/{id:guid}/reschedule | unreviewed | #574
 POST /api/tasks/{id:guid}/unassign | unreviewed | #574
-POST /api/weekly-templates | unreviewed | #574
+POST /api/weekly-templates | member | BR-MEALS-HOUSEHOLD-SCOPED-MEALS
 GET /calendar/subscriptions/{token}.ics | public | #574, open today; review pending
 ANY /health | public | #574, open today; review pending
 DELETE /mcp | public | #574, open today; review pending

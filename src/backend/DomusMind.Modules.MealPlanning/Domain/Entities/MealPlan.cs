@@ -33,6 +33,9 @@ internal sealed class MealPlan : AggregateRoot<MealPlanId>
     private readonly List<MealSlot> _mealSlots = new();
     public IReadOnlyList<MealSlot> MealSlots => _mealSlots.AsReadOnly();
 
+    /// <summary>The date of a day of the week in this plan, which can start on any of them.</summary>
+    public DateOnly DateOf(Enums.DayOfWeek day) => WeekStart.AddDays(((int)day - ((int)WeekStart.DayOfWeek + 6) % 7 + 7) % 7);
+
     // Parameterless constructor for EF Core
     private MealPlan() : base(default!)
     {
@@ -171,11 +174,7 @@ internal sealed class MealPlan : AggregateRoot<MealPlanId>
         if (slot.IsLocked && isLocked != false)
             throw new InvalidOperationException($"Slot {dayOfWeek}/{mealType} is locked. Pass isLocked=false to unlock.");
 
-        if (mealSourceType == MealSourceType.Recipe && recipeId is null)
-            throw new InvalidOperationException("recipeId is required when mealSourceType is Recipe.");
-
-        if (mealSourceType == MealSourceType.FreeText && string.IsNullOrWhiteSpace(freeText))
-            throw new InvalidOperationException("freeText is required when mealSourceType is FreeText.");
+        MealSlot.RequireContent(mealSourceType, recipeId, freeText);
 
         slot.Assign(mealSourceType, recipeId, freeText, notes, isOptional, isLocked, updatedAtUtc);
         UpdatedAtUtc = updatedAtUtc;
@@ -186,8 +185,33 @@ internal sealed class MealPlan : AggregateRoot<MealPlanId>
             RaiseDomainEvent(new MealSlotAssigned(Guid.NewGuid(), Id.Value, dayOfWeek, mealType, mealSourceType, recipeId?.Value, freeText, updatedAtUtc));
     }
 
+    /// <summary>Makes the Draft the working plan of its week. Only a person does it: the calendar never does.</summary>
+    public void Activate(DateTime now)
+    {
+        if (Status != MealPlanStatus.Draft)
+            throw new InvalidOperationException("Only a Draft meal plan can be activated.");
+
+        Status = MealPlanStatus.Active;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new MealPlanActivated(Guid.NewGuid(), Id.Value, FamilyId.Value, now));
+    }
+
+    /// <summary>Closes the week for good. A Completed plan is history: it does not change and does not reopen.</summary>
+    public void Finish(DateTime now)
+    {
+        if (Status != MealPlanStatus.Active)
+            throw new InvalidOperationException("Only an Active meal plan can be finished.");
+
+        Status = MealPlanStatus.Completed;
+        UpdatedAtUtc = now;
+        RaiseDomainEvent(new MealPlanCompleted(Guid.NewGuid(), Id.Value, FamilyId.Value, now));
+    }
+
     public void RequestShoppingList(Guid shoppingListId, string shoppingListName, DateTime now)
     {
+        if (Status == MealPlanStatus.Completed)
+            throw new InvalidOperationException("Cannot modify a completed meal plan.");
+
         var hasRecipeSlot = _mealSlots.Any(s => s.MealSourceType == MealSourceType.Recipe && s.RecipeId.HasValue);
         if (!hasRecipeSlot)
             throw new InvalidOperationException("Cannot derive a shopping list: no recipe slots are assigned.");

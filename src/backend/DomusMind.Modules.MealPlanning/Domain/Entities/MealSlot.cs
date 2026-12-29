@@ -64,6 +64,16 @@ internal sealed class MealSlot : Entity<MealSlotId>
         return new MealSlot(id, dayOfWeek, mealType, mealPlanId, createdAtUtc);
     }
 
+    /// <summary>Refuses a source without the content that it needs.</summary>
+    internal static void RequireContent(MealSourceType mealSourceType, RecipeId? recipeId, string? freeText)
+    {
+        if (mealSourceType == MealSourceType.Recipe && recipeId is null)
+            throw new InvalidOperationException("recipeId is required when mealSourceType is Recipe.");
+
+        if (mealSourceType == MealSourceType.FreeText && string.IsNullOrWhiteSpace(freeText))
+            throw new InvalidOperationException("freeText is required when mealSourceType is FreeText.");
+    }
+
     /// <summary>
     /// Updates slot content. Caller must validate source-type consistency before calling.
     /// If the slot is locked, pass isLocked=false in the same call to unlock before mutating.

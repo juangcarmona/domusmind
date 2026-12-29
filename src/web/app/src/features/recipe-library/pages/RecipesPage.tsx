@@ -13,7 +13,7 @@ import {
   clearUpdateError,
   clearDeleteError,
 } from "../../../store/recipeLibrarySlice";
-import { createRecipe } from "../../../store/mealPlanningSlice";
+import { clearCreateError, createRecipe } from "../../../store/mealPlanningSlice";
 import { useIsMobile } from "../../../hooks/useIsMobile";
 import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
@@ -47,13 +47,13 @@ export function RecipesPage() {
 
   // Create recipe state from mealPlanningSlice
   const createStatus = useAppSelector((s) => s.mealPlanning.createRecipeStatus);
-  const createError = useAppSelector((s) => s.mealPlanning.createError);
+  const createError = useAppSelector((s) => s.mealPlanning.createRecipeError);
 
-  // Fetch recipes once per family
+  // Recipes are also created while planning a meal, so the library is read again each time this page opens
   useEffect(() => {
-    if (!family?.familyId || listStatus !== "idle") return;
+    if (!family?.familyId) return;
     dispatch(fetchRecipes(family.familyId));
-  }, [family?.familyId, listStatus, dispatch]);
+  }, [family?.familyId, dispatch]);
 
   // Fetch detail when a recipe is selected
   useEffect(() => {
@@ -63,25 +63,17 @@ export function RecipesPage() {
     }
   }, [selectedId, detailStatus, selectedRecipe, dispatch]);
 
-  // Close delete confirm and de-select after successful delete
-  useEffect(() => {
-    if (deleteStatus === "idle" && showDeleteConfirm) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- state is synchronised from props or an API inside the effect; pre-dates the React Compiler rule; owner: juangcarmona; review: 2027-03-31
-      setShowDeleteConfirm(false);
-      setSelectedId(null);
-      dispatch(clearSelectedRecipe());
-    }
-  }, [deleteStatus]); // eslint-disable-line react-hooks/exhaustive-deps
-
   // ── Handlers ───────────────────────────────────────────────────────────────
 
   function handleSelectRecipe(id: string) {
     if (id === selectedId) return;
     setSelectedId(id);
+    setShowDeleteConfirm(false);
     dispatch(clearSelectedRecipe());
   }
 
   function handleNewRecipe() {
+    dispatch(clearCreateError());
     setIsEditing(false);
     setShowForm(true);
   }
@@ -99,7 +91,12 @@ export function RecipesPage() {
 
   function handleDeleteConfirm() {
     if (!selectedId) return;
-    dispatch(deleteRecipe(selectedId));
+    dispatch(deleteRecipe(selectedId)).then((result) => {
+      if (result.meta.requestStatus !== "fulfilled") return;
+      setShowDeleteConfirm(false);
+      setSelectedId(null);
+      dispatch(clearSelectedRecipe());
+    });
   }
 
   function handleFormSubmit(data: RecipeFormData) {
@@ -138,6 +135,7 @@ export function RecipesPage() {
           isFavorite: data.isFavorite,
           allowedMealTypes: data.allowedMealTypes,
           tags: data.tags,
+          ingredients: data.ingredients,
         }),
       ).then((result) => {
         if (result.meta.requestStatus === "fulfilled") {
@@ -193,7 +191,7 @@ export function RecipesPage() {
         />
       )
     ) : detailStatus === "loading" ? (
-      <div style={{ padding: "var(--spacing-4)", color: "var(--color-text-secondary)" }}>
+      <div style={{ padding: "var(--space-4)", color: "var(--muted)" }}>
         {t("detailLoading")}
       </div>
     ) : null;
@@ -272,21 +270,22 @@ export function RecipesPage() {
                         {recipe.name}
                       </span>
                       <div className="rl-recipe-row-meta">
-                        {recipe.totalTimeMinutes != null && (
+                        {recipe.cookTimeMinutes != null && (
                           <span className="rl-recipe-row-meta-item">
-                            {t("minutes", { count: recipe.totalTimeMinutes })}
+                            {t("cookMinutes", { count: recipe.cookTimeMinutes })}
                           </span>
                         )}
                         {recipe.servings != null && (
                           <span className="rl-recipe-row-meta-item">
-                            {recipe.servings} srv
+                            {t("servingsCount", { count: recipe.servings })}
                           </span>
                         )}
-                        {recipe.ingredientCount > 0 && (
-                          <span className="rl-recipe-row-meta-item">
-                            {recipe.ingredientCount} ing.
-                          </span>
-                        )}
+                        <span className="rl-recipe-row-meta-item">
+                          {t("tagsCount", { count: recipe.tags.length })}
+                        </span>
+                        <span className="rl-recipe-row-meta-item">
+                          {t("ingredientsCount", { count: recipe.ingredientCount })}
+                        </span>
                       </div>
                     </div>
                   </button>

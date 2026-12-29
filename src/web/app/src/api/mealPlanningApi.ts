@@ -13,6 +13,7 @@ import type {
   CreateRecipeResponse,
   GetFamilyRecipesResponse,
   RecipeDetail,
+  MealPlanStatusResponse,
   UpdateRecipeRequest,
   UpdateRecipeResponse,
   DeleteRecipeResponse,
@@ -43,6 +44,14 @@ export const mealPlanningApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Make a Draft plan the working plan of its week. */
+  activateMealPlan: (planId: string) =>
+    request<MealPlanStatusResponse>(`/api/meal-plans/${planId}/activate`, { method: "POST" }),
+
+  /** Close an Active plan for good. */
+  finishMealPlan: (planId: string) =>
+    request<MealPlanStatusResponse>(`/api/meal-plans/${planId}/finish`, { method: "POST" }),
 
   /** Update a single meal slot (source type, recipe, free text, notes). */
   updateMealSlot: (

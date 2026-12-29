@@ -1,14 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { MealSlotDetail } from "../../../api/types/mealPlanningTypes";
 
-const MEAL_TYPE_ORDER = [
-  "Breakfast",
-  "MidMorningSnack",
-  "Lunch",
-  "AfternoonSnack",
-  "Dinner",
-] as const;
-
 interface MealSlotCellProps {
   slot: MealSlotDetail;
   selected: boolean;
@@ -27,13 +19,19 @@ export function MealSlotCell({ slot, selected, onClick }: MealSlotCellProps) {
 
   const label = (() => {
     switch (mealSourceType) {
-      case "Recipe": return slot.recipe?.name ?? null;
+      case "Recipe": return slot.recipe?.name ?? t("recipeDeleted");
       case "FreeText": return slot.freeText;
       case "Leftovers": return t("sourceTypes.Leftovers");
       case "External": return t("sourceTypes.External");
       default: return null;
     }
   })();
+
+  const details = [
+    slot.recipe?.servings != null ? t("servingsCount", { count: slot.recipe.servings }) : null,
+    slot.recipe?.totalTimeMinutes != null ? t("minutesTotal", { count: slot.recipe.totalTimeMinutes })
+      : slot.recipe?.prepTimeMinutes != null ? t("minutesPrep", { count: slot.recipe.prepTimeMinutes }) : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <button
@@ -60,10 +58,8 @@ export function MealSlotCell({ slot, selected, onClick }: MealSlotCellProps) {
       {label ? (
         <span className="mp-slot-cell-recipe">{label}</span>
       ) : null}
+      {details && <span className="mp-slot-cell-notes">{details}</span>}
       {slot.notes && <span className="mp-slot-cell-notes">{slot.notes}</span>}
     </button>
   );
 }
-
-// eslint-disable-next-line react-refresh/only-export-components -- the file exports shared constants next to its component; owner: juangcarmona; review: 2027-03-31
-export { MEAL_TYPE_ORDER };

@@ -12,16 +12,19 @@ internal static class MealPlansForAgendaProjection
     internal static async Task<MealPlansForAgendaResponse> ReadAsync(MealPlanningDbContext db, FamilyId familyId,
         DateOnly weekStart, CancellationToken cancellationToken)
     {
-        var plan = await db.Set<MealPlan>()
+        // The Agenda asks for seven days, and the plans of the household can start on another day of the week.
+        var weekEnd = weekStart.AddDays(6);
+        var plans = await db.Set<MealPlan>()
             .Include(mp => mp.MealSlots)
             .AsNoTracking()
-            .FirstOrDefaultAsync(mp => mp.FamilyId == familyId && mp.WeekStart == weekStart, cancellationToken);
-
-        if (plan is null)
-            return new MealPlansForAgendaResponse([]);
+            .Where(mp => mp.FamilyId == familyId && mp.WeekStart > weekStart.AddDays(-7) && mp.WeekStart <= weekEnd)
+            .ToListAsync(cancellationToken);
+        var planned = plans.SelectMany(plan => plan.MealSlots.Select(slot => (Date: plan.DateOf(slot.DayOfWeek), Slot: slot)))
+            .Where(entry => entry.Date >= weekStart && entry.Date <= weekEnd)
+            .OrderBy(entry => entry.Date).ThenBy(entry => (int)entry.Slot.MealType).Select(entry => entry.Slot).ToList();
 
         // Resolve recipe names for labeled slots
-        var recipeIds = plan.MealSlots
+        var recipeIds = planned
             .Where(s => s.MealSourceType == MealSourceType.Recipe && s.RecipeId.HasValue)
             .Select(s => s.RecipeId!.Value)
             .Distinct()
@@ -38,10 +41,8 @@ internal static class MealPlansForAgendaProjection
         }
 
         // Return only slots that have content (exclude fully unplanned/empty with no notes)
-        var slots = plan.MealSlots
+        var slots = planned
             .Where(s => s.MealSourceType != MealSourceType.Unplanned || !string.IsNullOrWhiteSpace(s.Notes))
-            .OrderBy(s => s.DayOfWeek)
-            .ThenBy(s => (int)s.MealType)
             .Select(s =>
             {
                 string? label = s.MealSourceType switch
