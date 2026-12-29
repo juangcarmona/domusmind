@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Family;
+using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Lists.Contracts;
 using FluentAssertions;
 
@@ -82,6 +83,22 @@ internal sealed class ListsHousehold(Household home)
     {
         var week = (await Client.GetFromJsonAsync<WeeklyGridResponse>($"/api/families/{Home.Id}/weekly-grid?weekStart={from:yyyy-MM-dd}"))!;
         return [.. week.SharedCells.Where(cell => cell.ListItems.Any(i => i.ItemId == item)).Select(cell => DateOnly.Parse(cell.Date))];
+    }
+
+    /// <summary>The same as <see cref="AgendaDaysAsync(Guid, DateOnly)"/> for a longer time, both days included.</summary>
+    public async Task<DateOnly[]> AgendaDaysAsync(Guid item, DateOnly from, DateOnly to)
+    {
+        var days = new List<DateOnly>();
+        for (var week = from; week <= to; week = week.AddDays(7)) days.AddRange(await AgendaDaysAsync(item, week));
+        return [.. days.Where(day => day <= to)];
+    }
+
+    /// <summary>The days on which the agenda of the manager shows the item, both days included.</summary>
+    public async Task<DateOnly[]> MemberAgendaDaysAsync(Guid item, DateOnly from, DateOnly to)
+    {
+        var agenda = (await Client.GetFromJsonAsync<MemberAgendaResponse>(
+            $"/api/families/{Home.Id}/members/{Home.Manager.MemberId}/agenda?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}"))!;
+        return [.. agenda.Items.Where(entry => entry.ListItemId == item).Select(entry => DateOnly.FromDateTime(entry.StartsAtUtc))];
     }
 
     public static async Task SucceedsAsync(Task<HttpResponseMessage> request)

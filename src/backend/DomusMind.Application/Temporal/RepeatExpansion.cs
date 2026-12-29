@@ -1,66 +1,45 @@
 namespace DomusMind.Application.Temporal;
 
 /// <summary>
-/// Evaluates whether a list-item repeat rule fires within a date window.
+/// The days of a list-item repeat, the same for every view of the Agenda.
 /// Repeat format: "Daily" | "Weekly:0,1,2" | "Monthly" | "Yearly"
 /// Day-of-week encoding: 0=Sunday … 6=Saturday (matches .NET DayOfWeek cast to int).
 /// </summary>
 public static class RepeatExpansion
 {
     /// <summary>
-    /// Returns the dates within [windowStart, windowEnd] on which the repeat pattern fires.
-    /// Used to project repeat-only items (no dueDate, no reminder) into an Agenda window.
+    /// The days within [windowStart, windowEnd] on which the repeat falls. <paramref name="startsOn"/> is its first day, and gives
+    /// the day of the month and the date of the year. A shorter month uses its last day.
     /// </summary>
-    public static IEnumerable<DateOnly> GetFireDates(string? repeat, DateOnly windowStart, DateOnly windowEnd)
+    public static IEnumerable<DateOnly> GetFireDates(string? repeat, DateOnly startsOn, DateOnly windowStart, DateOnly windowEnd)
     {
         if (repeat is null) yield break;
 
-        var sep = repeat.IndexOf(':');
-        var freq = sep >= 0 ? repeat[..sep] : repeat;
-        var payload = sep >= 0 ? repeat[(sep + 1)..] : null;
-
-        switch (freq)
+        var parts = repeat.Split(':', 2);
+        var weekDays = parts.Length == 1 ? [] : parts[1].Split(',')
+            .Select(value => int.TryParse(value.Trim(), out var day) ? day : -1).ToHashSet();
+        var first = Math.Max(startsOn.DayNumber, windowStart.DayNumber);
+        for (var number = first; number <= windowEnd.DayNumber; number++)
         {
-            case "Daily":
-                for (var d = windowStart; d <= windowEnd; d = d.AddDays(1))
-                    yield return d;
-                break;
-
-            case "Weekly" when payload is not null:
-                var targetDays = payload.Split(',')
-                    .Select(s => int.TryParse(s.Trim(), out var n) ? (int?)n : null)
-                    .Where(n => n.HasValue)
-                    .Select(n => n!.Value)
-                    .ToHashSet();
-                for (var d = windowStart; d <= windowEnd; d = d.AddDays(1))
-                {
-                    if (targetDays.Contains((int)d.DayOfWeek))
-                        yield return d;
-                }
-                break;
-
-            case "Monthly":
-                // No dueDate anchor — fire on the same calendar day as windowStart each month.
-                for (var d = windowStart; d <= windowEnd; d = d.AddDays(1))
-                {
-                    if (d.Day == windowStart.Day)
-                        yield return d;
-                }
-                // Ensure single-day windows always get at least one entry.
-                if (windowStart == windowEnd)
-                    yield return windowStart;
-                break;
-
-            case "Yearly":
-                // No dueDate anchor — surface once at the start of the window (V1 simplification).
-                yield return windowStart;
-                break;
+            var day = DateOnly.FromDayNumber(number);
+            if (Falls(parts[0], weekDays, startsOn, day)) yield return day;
         }
     }
 
-    /// <summary>
-    /// Returns true if the repeat pattern fires at least once in [windowStart, windowEnd].
-    /// </summary>
-    public static bool FiresInWindow(string? repeat, DateOnly windowStart, DateOnly windowEnd)
-        => GetFireDates(repeat, windowStart, windowEnd).Any();
+    public static bool FiresInWindow(string? repeat, DateOnly startsOn, DateOnly windowStart, DateOnly windowEnd) =>
+        GetFireDates(repeat, startsOn, windowStart, windowEnd).Any();
+
+    public static bool FiresOn(string? repeat, DateOnly startsOn, DateOnly day) => FiresInWindow(repeat, startsOn, day, day);
+
+    private static bool Falls(string frequency, HashSet<int> weekDays, DateOnly startsOn, DateOnly day) => frequency switch
+    {
+        "Daily" => true,
+        "Weekly" => weekDays.Contains((int)day.DayOfWeek),
+        "Monthly" => IsSameDayOfMonth(startsOn, day),
+        "Yearly" => day.Month == startsOn.Month && IsSameDayOfMonth(startsOn, day),
+        _ => false,
+    };
+
+    private static bool IsSameDayOfMonth(DateOnly startsOn, DateOnly day) =>
+        day.Day == Math.Min(startsOn.Day, DateTime.DaysInMonth(day.Year, day.Month));
 }

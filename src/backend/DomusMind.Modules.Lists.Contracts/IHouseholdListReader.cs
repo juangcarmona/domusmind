@@ -6,7 +6,7 @@ public sealed record HouseholdListItemRow(Guid ListId, string ListName, string N
     int Order);
 
 public sealed record HouseholdDatedItem(Guid ListId, string ListName, string Name, DateOnly? DueDate,
-    DateTimeOffset? Reminder, string? Repeat);
+    DateTimeOffset? Reminder, string? Repeat, DateOnly RepeatStartsOn);
 
 /// <summary>Reads shared household lists inside an authorized scope. A null id set means every shared list.</summary>
 public interface IHouseholdListReader

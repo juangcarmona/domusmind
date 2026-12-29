@@ -67,6 +67,21 @@ public sealed class ListItemTimingBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task Removing_only_the_due_date_keeps_the_repeat()
+    {
+        var (lists, id, item) = await ListWithItemAsync();
+        await SucceedsAsync(lists.ScheduleAsync(id, item, new SetItemTemporalRequest(Wednesday, null, "Weekly:1")));
+        (await lists.AgendaDaysAsync(item, Monday, Monday.AddDays(13))).Should().Equal(Wednesday, Monday.AddDays(7));
+
+        await SucceedsAsync(lists.ScheduleAsync(id, item, new SetItemTemporalRequest(null, null, null, ClearDueDate: true)));
+
+        var after = await lists.ItemAsync(id, item);
+        after.DueDate.Should().BeNull();
+        after.Repeat.Should().Be("Weekly:1");
+        (await lists.AgendaDaysAsync(item, Monday, Monday.AddDays(13))).Should().Equal(Monday, Monday.AddDays(7));
+    }
+
+    [Fact]
     public async Task Clearing_the_timing_of_an_item_without_any_is_safe()
     {
         var (lists, id, item) = await ListWithItemAsync();

@@ -334,7 +334,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         DateTime now,
         bool clearDueDate = false,
         bool clearReminder = false,
-        bool clearRepeat = false)
+        bool clearRepeat = false,
+        DateOnly? today = null)
     {
         EnsureActive();
 
@@ -353,7 +354,7 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
         var hadTemporalData = item.HasTemporalData;
         var isFirstTemporalSet = item.SetTemporal(
-            dueDate, reminder, repeat, now, clearDueDate, clearReminder, clearRepeat);
+            dueDate, reminder, repeat, now, today ?? DateOnly.FromDateTime(now), clearDueDate, clearReminder, clearRepeat);
         Touch();
 
         if (hadTemporalData && !item.HasTemporalData)

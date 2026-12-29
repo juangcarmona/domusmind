@@ -3,6 +3,7 @@ using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Contracts.Family;
 using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Lists.Contracts;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Family.Persistence;
 using DomusMind.Modules.Operation.Contracts;
@@ -47,6 +48,7 @@ public static class FamilyModule
         services.AddScoped<IHomeMembers, HomeMemberDirectory>();
         services.AddScoped<IDocumentFamilyMembers, DocumentFamilyMembers>();
         services.AddScoped<IDocumentFamilyTimeZoneReader, DocumentFamilyTimeZoneReader>();
+        services.AddScoped<IListTimeZoneReader, DocumentFamilyTimeZoneReader>();
         return services;
     }
 

@@ -29,6 +29,13 @@ internal sealed class StubListEventLogWriter : IEventLogWriter
     }
 }
 
+internal sealed class StubListTimeZoneReader : DomusMind.Modules.Lists.Contracts.IListTimeZoneReader
+{
+    public string? TimeZoneId { get; set; }
+
+    public Task<string?> GetTimeZoneIdAsync(Guid familyId, CancellationToken cancellationToken) => Task.FromResult(TimeZoneId);
+}
+
 /// <summary>Knows the Plans a test registers; the Lists module reads Plans only through the Calendar port.</summary>
 internal sealed class StubCalendarPlanReader : DomusMind.Modules.Calendar.Contracts.ICalendarPlanReader
 {

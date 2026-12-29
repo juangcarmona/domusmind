@@ -97,19 +97,26 @@ public sealed class ListsMigrationPostgreSqlTests
                 INSERT INTO public.shared_list_items
                     (id, shared_list_id, name, checked, "order", updated_at_utc, importance)
                 VALUES ('{Guid.NewGuid()}', '{list}', 'Synthetic item', false, 0, now(), false);
+                INSERT INTO public.shared_list_items
+                    (id, shared_list_id, name, checked, "order", updated_at_utc, importance, repeat)
+                VALUES ('{Guid.NewGuid()}', '{list}', 'Repeated item', false, 1, '2026-11-05T10:00:00Z', false, 'Monthly');
                 """);
 
             await using var module = new ListsDbContext(ListsPersistence.Options(connectionString));
             await module.Database.MigrateAsync();
             (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_lists")).Should().Be(1);
-            (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items")).Should().Be(1);
-            (await CountAsync(connectionString, "SELECT count(*) FROM lists.\"__EFMigrationsHistory\"")).Should().Be(1);
+            (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items")).Should().Be(2);
+            (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items WHERE repeat_set_on = '2026-11-05'"))
+                .Should().Be(1, "an existing repeat starts on the last day on which its item changed");
+            (await CountAsync(connectionString, "SELECT count(*) FROM lists.shared_list_items WHERE repeat_set_on IS NULL")).Should().Be(1);
+            (await CountAsync(connectionString, "SELECT count(*) FROM lists.\"__EFMigrationsHistory\""))
+                .Should().Be(module.Database.GetMigrations().Count());
             (await CountAsync(connectionString, "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename LIKE 'shared_list%'"))
                 .Should().Be(0);
 
             await module.GetService<IMigrator>().MigrateAsync("0");
             (await CountAsync(connectionString, "SELECT count(*) FROM public.shared_lists")).Should().Be(1);
-            (await CountAsync(connectionString, "SELECT count(*) FROM public.shared_list_items")).Should().Be(1);
+            (await CountAsync(connectionString, "SELECT count(*) FROM public.shared_list_items")).Should().Be(2);
         }
         finally
         {

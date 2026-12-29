@@ -6,12 +6,17 @@ status: active
 derived-from:
   - UC-LISTS-SCHEDULE-ITEM
   - BR-LISTS-TEMPORAL-FIELDS-INDEPENDENT
+  - BR-LISTS-REPEAT-DAYS
   - BR-LISTS-ITEM-IS-NOT-A-TASK
 verification:
   - scenario-ref: "SB-LISTS-SET-DUE-DATE"
   - scenario-ref: "SB-LISTS-SET-REMINDER-ONLY"
   - scenario-ref: "SB-LISTS-SET-REPEAT-ONLY"
   - scenario-ref: SB-LISTS-CLEAR-DUE-DATE-KEEPS-REPEAT
+  - scenario-ref: SB-LISTS-REPEAT-MONTHLY
+  - scenario-ref: SB-LISTS-REPEAT-WITHOUT-DUE-DATE
+  - scenario-ref: SB-LISTS-REPEAT-SHORT-MONTH
+  - scenario-ref: SB-LISTS-REPEAT-YEARLY
 uses-terms:
   - TERM-ITEM-TEMPORAL-FIELDS
   - TERM-ITEM-REPEAT-RULE
