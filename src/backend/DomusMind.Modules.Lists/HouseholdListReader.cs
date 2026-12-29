@@ -27,7 +27,7 @@ internal sealed class HouseholdListReader(ListsDbContext db) : IHouseholdListRea
         var rows = await Scope(familyId, allowedIds, shoppingOnly).Where(x => selected.Contains(x.Id))
             .SelectMany(l => l.Items, (l, i) => new { l, i })
             .Where(x => !uncheckedOnly || !x.i.Checked)
-            .OrderBy(x => x.l.Id).ThenBy(x => x.i.Order).Take(take)
+            .OrderBy(x => x.l.Id).ThenBy(x => x.i.Order).ThenBy(x => x.i.Id).Take(take)
             .Select(x => new { ListId = x.l.Id, ListName = x.l.Name.Value, Name = x.i.Name.Value,
                 x.i.Checked, x.i.Quantity, x.i.Order }).ToListAsync(cancellationToken);
         return rows.Select(x => new HouseholdListItemRow(x.ListId.Value, x.ListName, x.Name, x.Checked,
@@ -42,7 +42,7 @@ internal sealed class HouseholdListReader(ListsDbContext db) : IHouseholdListRea
             .Where(x => !x.Item.Checked && (x.Item.DueDate >= from && x.Item.DueDate <= to
                 || x.Item.DueDate == null && x.Item.Reminder >= fromUtc && x.Item.Reminder < untilUtc
                 || x.Item.DueDate == null && x.Item.Reminder == null && x.Item.Repeat != null))
-            .OrderBy(x => x.List.Id).ThenBy(x => x.Item.Order).Take(take)
+            .OrderBy(x => x.List.Id).ThenBy(x => x.Item.Order).ThenBy(x => x.Item.Id).Take(take)
             .Select(x => new { ListId = x.List.Id, ListName = x.List.Name.Value, Name = x.Item.Name.Value,
                 x.Item.DueDate, x.Item.Reminder, x.Item.Repeat }).ToListAsync(cancellationToken);
         return rows.Select(x => new HouseholdDatedItem(x.ListId.Value, x.ListName, x.Name, x.DueDate,

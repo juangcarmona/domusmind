@@ -30,7 +30,8 @@ internal static class AddItemToList
         .WithTags(ListEndpoints.Tag)
         .Produces<AddItemToListResponse>(StatusCodes.Status201Created)
         .Produces(StatusCodes.Status400BadRequest)
-        .Produces(StatusCodes.Status404NotFound);
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -85,6 +86,8 @@ internal static class AddItemToList
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            list.RequireActive();
 
             ListItemName itemName;
             try

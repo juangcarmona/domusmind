@@ -1208,22 +1208,26 @@ POST /api/shared-lists/{listId}/items body application/json: AddItemToListReques
 POST /api/shared-lists/{listId}/items -> 201: AddItemToListResponse
 POST /api/shared-lists/{listId}/items -> 400:
 POST /api/shared-lists/{listId}/items -> 404:
+POST /api/shared-lists/{listId}/items -> 409:
 PATCH /api/shared-lists/{listId}/items/order path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/order body application/json: ReorderListItemsRequest
 PATCH /api/shared-lists/{listId}/items/order -> 204:
 PATCH /api/shared-lists/{listId}/items/order -> 400:
 PATCH /api/shared-lists/{listId}/items/order -> 403:
 PATCH /api/shared-lists/{listId}/items/order -> 404:
+PATCH /api/shared-lists/{listId}/items/order -> 409:
 DELETE /api/shared-lists/{listId}/items/{itemId} path itemId: string(uuid)
 DELETE /api/shared-lists/{listId}/items/{itemId} path listId: string(uuid)
 DELETE /api/shared-lists/{listId}/items/{itemId} -> 204:
 DELETE /api/shared-lists/{listId}/items/{itemId} -> 404:
+DELETE /api/shared-lists/{listId}/items/{itemId} -> 409:
 PATCH /api/shared-lists/{listId}/items/{itemId} path itemId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId} path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId} body application/json: UpdateListItemRequest
 PATCH /api/shared-lists/{listId}/items/{itemId} -> 200: UpdateListItemResponse
 PATCH /api/shared-lists/{listId}/items/{itemId} -> 400:
 PATCH /api/shared-lists/{listId}/items/{itemId} -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId} -> 409:
 PATCH /api/shared-lists/{listId}/items/{itemId}/context path itemId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/context path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/context body application/json: SetItemContextRequest
@@ -1231,6 +1235,7 @@ PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 200: SetItemContextRe
 PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 400:
 PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 403:
 PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 409:
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance path itemId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance body application/json: SetItemImportanceRequest
@@ -1238,11 +1243,13 @@ PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 200: SetItemImport
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 400:
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 403:
 PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 409:
 DELETE /api/shared-lists/{listId}/items/{itemId}/temporal path itemId: string(uuid)
 DELETE /api/shared-lists/{listId}/items/{itemId}/temporal path listId: string(uuid)
 DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 200: ClearItemTemporalResponse
 DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 403:
 DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 404:
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 409:
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal path itemId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal body application/json: SetItemTemporalRequest
@@ -1250,11 +1257,13 @@ PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 200: SetItemTemporal
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 400:
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 403:
 PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 409:
 POST /api/shared-lists/{listId}/items/{itemId}/toggle path itemId: string(uuid)
 POST /api/shared-lists/{listId}/items/{itemId}/toggle path listId: string(uuid)
 POST /api/shared-lists/{listId}/items/{itemId}/toggle body application/json: ToggleListItemRequest
 POST /api/shared-lists/{listId}/items/{itemId}/toggle -> 200: ToggleListItemResponse
 POST /api/shared-lists/{listId}/items/{itemId}/toggle -> 404:
+POST /api/shared-lists/{listId}/items/{itemId}/toggle -> 409:
 DELETE /api/shared-lists/{listId}/link path listId: string(uuid)
 DELETE /api/shared-lists/{listId}/link -> 204:
 DELETE /api/shared-lists/{listId}/link -> 403:

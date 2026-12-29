@@ -60,7 +60,9 @@ ArcShape rebuilds it, so a previous reader format cannot block regeneration.
 
 To record what a test checks, cite the example from its sidecar:
 `npx prodshape cite --id SB-LISTS-CHECK-ITEM --to <test file>`. Cite it only when the
-test checks every outcome that the example states. None of this blocks a merge.
+test checks every outcome that the example states. A `Behaviours` folder under
+`tests/backend/` holds end-to-end tests: they use only the API of the composed
+application, on PostgreSQL. None of this blocks a merge.
 
 ## One-time GitHub setup
 

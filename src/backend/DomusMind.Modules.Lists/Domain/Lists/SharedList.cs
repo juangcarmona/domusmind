@@ -83,7 +83,9 @@ internal sealed class SharedList : AggregateRoot<ListId>
         string? note,
         DateTime now)
     {
-        var order = _items.Count + 1;
+        EnsureActive();
+
+        var order = _items.Count == 0 ? 1 : _items.Max(i => i.Order) + 1;
         var item = ListItem.Create(itemId, name, quantity, note, order, now);
         _items.Add(item);
         Touch();
@@ -99,6 +101,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         MemberId? updatedByMemberId,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -118,6 +122,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         string? note,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -132,6 +138,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void RemoveItem(ListItemId itemId, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -227,6 +235,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         Guid? targetMemberId,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -262,6 +272,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
     /// </summary>
     public void ReorderItems(IReadOnlyList<ListItemId> orderedItemIds, DateTime now)
     {
+        EnsureActive();
+
         if (orderedItemIds.Count != _items.Count)
             throw new ArgumentException(
                 $"Reorder payload must include exactly all {_items.Count} items.");
@@ -295,6 +307,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public ListItem SetItemImportance(ListItemId itemId, bool importance, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -322,6 +336,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         bool clearReminder = false,
         bool clearRepeat = false)
     {
+        EnsureActive();
+
         if ((clearDueDate && dueDate.HasValue)
             || (clearReminder && reminder.HasValue)
             || (clearRepeat && repeat is not null))
@@ -367,6 +383,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
     /// </summary>
     public ListItem ClearItemTemporal(ListItemId itemId, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -382,6 +400,13 @@ internal sealed class SharedList : AggregateRoot<ListId>
         }
 
         return item;
+    }
+
+    /// <summary>The items of an archived list stay as they were until it is restored.</summary>
+    private void EnsureActive()
+    {
+        if (IsArchived)
+            throw new InvalidOperationException("The items of an archived list cannot change.");
     }
 
     private void Touch() => Version++;

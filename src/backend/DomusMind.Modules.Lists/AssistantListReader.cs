@@ -14,7 +14,7 @@ internal sealed class AssistantListReader(ListsDbContext db) : IAssistantListRea
             .Where(x => x.FamilyId == FamilyId.From(familyId) && !x.IsArchived)
             .OrderBy(x => x.CreatedAtUtc).ToListAsync(cancellationToken);
         return lists.Select(x => new AssistantList(x.Id.Value, x.Name.Value,
-            x.Items.OrderBy(i => i.Order).Select(i => new AssistantListItem(
+            x.Items.OrderBy(i => i.Order).ThenBy(i => i.Id).Select(i => new AssistantListItem(
                 i.Id.Value, i.Name.Value, i.Quantity, i.Note, i.Checked)).ToArray())).ToArray();
     }
 

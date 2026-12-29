@@ -30,7 +30,8 @@ internal static class SetItemTemporal
         .Produces<SetItemTemporalResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .Produces(StatusCodes.Status403Forbidden);
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -83,6 +84,8 @@ internal static class SetItemTemporal
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            list.RequireActive();
 
             var itemId = ListItemId.From(command.ItemId);
             var now = DateTime.UtcNow;
