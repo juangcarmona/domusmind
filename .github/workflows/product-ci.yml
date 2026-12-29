@@ -58,9 +58,15 @@ jobs:
   verify:
     name: product model
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.relevant != 'false') }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require a valid relevance decision
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+        run: test "$CHANGES_RESULT:$RELEVANT" = success:true
+
       - name: Checkout
         uses: actions/checkout@v7
 

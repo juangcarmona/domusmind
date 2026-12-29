@@ -63,7 +63,9 @@ A middleware branch that answers requests, a skipped guardrail and an endpoint t
 
 **A new endpoint** therefore needs its line in the access list, its responses, and the updated contract (`GUARDRAILS_UPDATE_CONTRACT=1`). When the generated request is not valid for it, add a value to `SampleRequests`.
 
-**Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The report is advisory so product decisions and their implementation can land in separate pull requests.
+**Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The list is the historical comparison baseline and can only shrink. New findings remain advisory so product decisions and their implementation can land in separate pull requests.
+
+**Legacy source.** The list checker compares tracked C# line counts against the base branch separately for Auth and Telegram in the Application layer. A slice can reorganize or remove code at the same or a smaller total size. The count includes comments and whitespace. The composed application guardrail also checks for new source files in that layer.
 
 **Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, an audience widening without an active product rule, a new public endpoint without an accepted ADR, and the loss of a tested refusal. The rule authorizing an audience widening can be approved in an earlier PR. Reviewers check that the cited rule grants the new audience. [GuardrailsCanFailTests](../../../tests/backend/DomusMind.Api.Tests/Guardrails/GuardrailsCanFailTests.cs) exercises deliberate violations for registration, schema, pipeline branches, use-case count, agent tool declarations, access declarations and OpenAPI. The [list-checker tests](../../../scripts/check-guardrail-lists.test.mjs) exercise amendments to the versioned policy.
 
@@ -72,7 +74,7 @@ What they cannot see:
 - Another household on a route that names a resource and no household, except in the Calendar cases.
 - The operations under `household-boundary-unproven`: a check removed there goes unnoticed.
 - The tools behind `/mcp`, which is one endpoint.
-- Raw SQL in the code, and new code inside an existing file of `DomusMind.Application`.
+- Raw SQL in the code, and additional code offset by deletions in the same legacy slice.
 - General discovery of commands that commit more than once. The [debt register](../11-risks-and-technical-debt/README.md) records the verified Setup command while the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) remains pending.
 - A rule that is wrong or missing in the product model, and whether a test that cites a rule is a good test.
 - A change to the guardrails themselves. Review them as protected code.
