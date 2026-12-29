@@ -35,7 +35,7 @@ Lists.
 ## Open Questions
 
 - Do dated items of an archived list appear in the Agenda? BR-LISTS-AGENDA-PROJECTION does not name archiving among the reasons for an item to leave the Agenda. Today the Agenda of the app shows them, and the readers for shared household answers leave them out.
-- Does a Plan still show the cue of its list when that list is archived? Today it does, and the cue opens the archived list.
+- Does a Plan still show the cue of its list when that list is archived? Today it does not: the cue disappears when the list is archived, although the link to the Plan stays, and it returns when the list is restored. BR-LISTS-ARCHIVE-STATE says that archiving does not affect the linked Plan, and does not name the cue.
 - Can an archived list be renamed, or change its kind, colour or plan link? BR-LISTS-ARCHIVED-READ-ONLY records this as a gap. The web app does not offer it; the API accepts it.
 - SB-LISTS-BROWSE-EXCLUDES-ARCHIVED notes that listing archived lists on request is not settled. Should this change remove that note?
 
