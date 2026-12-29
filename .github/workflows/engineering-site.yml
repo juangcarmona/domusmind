@@ -74,7 +74,7 @@ jobs:
             echo "relevant=false" >> "$GITHUB_OUTPUT"
           fi
           # What the browser journeys build, run or read. Without them the coverage report uses the published results.
-          if printf '%s\n' "$files" | grep -E '^(src/backend/|src/web/app/|tools/(e2e|e2e-report)/|\.github/workflows/(engineering-site|development-bff-e2e)\.yml$|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|(.*/)?\.editorconfig$|\.globalconfig$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|src/web/app/|tools/(e2e|e2e-report)/|docs/product/changes/active/chg-household-documents/drafts/design/surfaces/|\.github/workflows/(engineering-site|development-bff-e2e)\.yml$|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|(.*/)?\.editorconfig$|\.globalconfig$)' > /dev/null; then
             echo "journeys=true" >> "$GITHUB_OUTPUT"
           else
             echo "journeys=false" >> "$GITHUB_OUTPUT"
