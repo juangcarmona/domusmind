@@ -1,0 +1,96 @@
+using System.Net;
+using System.Net.Http.Json;
+using DomusMind.Api.Tests.Guardrails;
+using DomusMind.Contracts.Family;
+using DomusMind.Contracts.Tasks;
+using FluentAssertions;
+
+namespace DomusMind.Api.Tests.Tasks.Behaviours;
+
+/// <summary>
+/// A household that uses its tasks and routines only through the API of the composed application, on PostgreSQL. The tests of
+/// this folder check one Structured Behaviour each, from its Given to every outcome of its Then, and their files cite it from a sidecar.
+/// </summary>
+internal sealed class TasksHousehold(Household home)
+{
+    public Household Home { get; } = home;
+    public HttpClient Client => Home.Manager.Client;
+
+    public static async Task<TasksHousehold> CreateAsync(ComposedApp app) => new(await Household.CreateAsync(app));
+
+    public Task<HttpResponseMessage> SendTaskAsync(string title = "Pay the electricity bill", DateOnly? due = null, Guid? assignee = null) =>
+        Client.PostAsJsonAsync("/api/tasks", new CreateTaskRequest(title, Home.Id, null, Iso(due), null, null, null, assignee));
+
+    public async Task<Guid> CreateTaskAsync(string title = "Pay the electricity bill", DateOnly? due = null, Guid? assignee = null) =>
+        (await ReadAsync<CreateTaskResponse>(SendTaskAsync(title, due, assignee))).TaskId;
+
+    public Task<HttpResponseMessage> AssignAsync(Guid task, Guid member) =>
+        Client.PostAsJsonAsync($"/api/tasks/{task}/assign", new AssignTaskRequest(member));
+
+    public Task<HttpResponseMessage> ReassignAsync(Guid task, Guid member) =>
+        Client.PostAsJsonAsync($"/api/tasks/{task}/reassign", new ReassignTaskRequest(member));
+
+    public Task<HttpResponseMessage> RescheduleAsync(Guid task, DateOnly due, string? title = null, string? color = null) =>
+        Client.PostAsJsonAsync($"/api/tasks/{task}/reschedule", new RescheduleTaskRequest(Iso(due), null, title, color));
+
+    public Task<HttpResponseMessage> CompleteAsync(Guid task) => Client.PostAsync($"/api/tasks/{task}/complete", null);
+
+    public Task<HttpResponseMessage> CancelAsync(Guid task) => Client.PostAsync($"/api/tasks/{task}/cancel", null);
+
+    /// <summary>The tasks of the household, whatever their state and date.</summary>
+    public async Task<IReadOnlyList<EnrichedTimelineEntry>> TasksAsync() =>
+        [.. (await Client.GetFromJsonAsync<EnrichedTimelineResponse>($"/api/families/{Home.Id}/timeline/enriched?types=Task"))!
+            .Groups.SelectMany(group => group.Entries)];
+
+    public async Task<EnrichedTimelineEntry> TaskAsync(Guid task) => (await TasksAsync()).Single(entry => entry.EntryId == task);
+
+    public static CreateRoutineRequest Weekly(Guid household, params DayOfWeek[] days) =>
+        new("Take the bins out", household, "Household", "Scheduled", "#A9BCF5", "Weekly", days, [], null, null, null, [], null);
+
+    public Task<HttpResponseMessage> SendRoutineAsync(CreateRoutineRequest routine) => Client.PostAsJsonAsync("/api/routines", routine);
+
+    public async Task<Guid> CreateRoutineAsync(params DayOfWeek[] days) =>
+        (await ReadAsync<CreateRoutineResponse>(SendRoutineAsync(Weekly(Home.Id, days)))).RoutineId;
+
+    public Task<HttpResponseMessage> UpdateRoutineAsync(Guid routine, UpdateRoutineRequest changes) =>
+        Client.PutAsJsonAsync($"/api/routines/{routine}", changes);
+
+    public Task<HttpResponseMessage> PauseAsync(Guid routine) => Client.PostAsync($"/api/routines/{routine}/pause", null);
+
+    public Task<HttpResponseMessage> ResumeAsync(Guid routine) => Client.PostAsync($"/api/routines/{routine}/resume", null);
+
+    public Task<HttpResponseMessage> DeleteRoutineAsync(Guid routine) => Client.DeleteAsync($"/api/routines/{routine}");
+
+    public async Task<IReadOnlyCollection<RoutineListItem>> RoutinesAsync() =>
+        (await Client.GetFromJsonAsync<RoutineListResponse>($"/api/routines?familyId={Home.Id}"))!.Routines;
+
+    /// <summary>The days of the seven that start on the given one on which the Agenda shows the task or the routine, for the household or for a person.</summary>
+    public async Task<DateOnly[]> AgendaDaysAsync(Guid entry, DateOnly from)
+    {
+        var week = (await Client.GetFromJsonAsync<WeeklyGridResponse>($"/api/families/{Home.Id}/weekly-grid?weekStart={Iso(from)}"))!;
+        return [.. week.SharedCells.Concat(week.Members.SelectMany(member => member.Cells))
+            .Where(cell => cell.Tasks.Any(task => task.TaskId == entry) || cell.Routines.Any(routine => routine.RoutineId == entry))
+            .Select(cell => DateOnly.Parse(cell.Date)).Distinct().Order()];
+    }
+
+    public static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request)
+    {
+        using var response = await request;
+        response.IsSuccessStatusCode.Should().BeTrue($"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    public static async Task SucceedsAsync(Task<HttpResponseMessage> request)
+    {
+        using var response = await request;
+        response.IsSuccessStatusCode.Should().BeTrue($"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
+    }
+
+    public static async Task IsRefusedAsync(Task<HttpResponseMessage> request, HttpStatusCode reason)
+    {
+        using var response = await request;
+        response.StatusCode.Should().Be(reason, await response.Content.ReadAsStringAsync());
+    }
+
+    private static string? Iso(DateOnly? day) => day?.ToString("yyyy-MM-dd");
+}

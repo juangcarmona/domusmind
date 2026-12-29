@@ -13,6 +13,8 @@ export interface EnrichedTimelineEntry {
   group: "Overdue" | "Today" | "Tomorrow" | "ThisWeek" | "Later" | "Undated";
   isOverdue: boolean;
   isUnassigned: boolean;
+  /** The time of day (HH:mm) of a task that has one. */
+  effectiveTime?: string | null;
   assigneeId: string | null;
   participants: ParticipantProjection[] | null;
   color: string;

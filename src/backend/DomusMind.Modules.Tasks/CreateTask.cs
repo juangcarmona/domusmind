@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -26,7 +27,7 @@ internal static class CreateTask
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new CreateTaskCommand(request.Title, request.FamilyId, request.Description, request.DueDate, request.DueTime, request.Color, request.AreaId, currentUser.UserId.Value), ct);
+                var result = await commands.Dispatch(new CreateTaskCommand(request.Title, request.FamilyId, request.Description, request.DueDate, request.DueTime, request.Color, request.AreaId, currentUser.UserId.Value, request.AssigneeId), ct);
                 return Results.Created($"/api/tasks/{result.TaskId}", result);
             }
             catch (TasksException ex)
@@ -44,7 +45,8 @@ internal static class CreateTask
         string? DueTime,
         string? Color,
         Guid? AreaId,
-        Guid RequestedByUserId = default)
+        Guid RequestedByUserId = default,
+        Guid? AssigneeId = null)
         : ICommand<CreateTaskResponse>;
 
     internal sealed class CreateTaskCommandHandler
@@ -53,15 +55,18 @@ internal static class CreateTask
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public CreateTaskCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<CreateTaskResponse> Handle(
@@ -77,6 +82,9 @@ internal static class CreateTask
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+            if (command.AssigneeId is { } person)
+                await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), [person], cancellationToken);
+
             TaskSchedule schedule;
             try
             {
@@ -87,25 +95,27 @@ internal static class CreateTask
                 throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
             }
 
+            TaskTitle title;
             HexColor taskColor;
             try
             {
+                title = TaskTitle.Create(command.Title);
                 taskColor = HexColor.From(command.Color ?? "#3B82F6");
             }
-            catch (InvalidOperationException ex)
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
                 throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
             }
 
             var id = TaskId.New();
             var familyId = FamilyId.From(command.FamilyId);
-            var title = TaskTitle.Create(command.Title);
             var now = DateTime.UtcNow;
             var areaId = command.AreaId.HasValue
                 ? ResponsibilityDomainId.From(command.AreaId.Value)
                 : (ResponsibilityDomainId?)null;
 
             var task = HouseholdTask.Create(id, familyId, title, command.Description, schedule, taskColor, areaId, now);
+            if (command.AssigneeId is { } assignee) task.Assign(MemberId.From(assignee));
             _dbContext.Set<HouseholdTask>().Add(task);
 
             await _eventLogWriter.WriteAsync([task], cancellationToken);

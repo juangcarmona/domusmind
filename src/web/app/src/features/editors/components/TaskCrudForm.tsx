@@ -13,6 +13,7 @@ interface TaskCrudFormProps {
   taskId?: string;
   initialTitle?: string;
   initialDueDate?: string | null;
+  initialDueTime?: string | null;
   initialColor?: string | null;
   /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
@@ -29,6 +30,7 @@ export function TaskCrudForm({
   taskId,
   initialTitle,
   initialDueDate,
+  initialDueTime,
   initialColor,
   initialAreaId,
   initialAssigneeId,
@@ -51,7 +53,7 @@ export function TaskCrudForm({
 
   const [title, setTitle] = useState(initialTitle ?? "");
   const [dueDate, setDueDate] = useState(toLocalDateInput(initialDueDate));
-  const [dueTime, setDueTime] = useState(toLocalTimeInput(initialDueDate));
+  const [dueTime, setDueTime] = useState(toLocalTimeInput(initialDueTime ?? initialDueDate));
   const [color, setColor] = useState(
     initialColor ?? "#3B82F6",
   );
@@ -86,17 +88,11 @@ export function TaskCrudForm({
           dueTime: dueTime || null,
           color,
           areaId: selectedAreaId || null,
+          assigneeId: assigneeId || null,
         }),
       );
       setSubmitting(false);
       if (createTask.fulfilled.match(result)) {
-        if (assigneeId) {
-          try {
-            await domusmindApi.assignTask((result.payload as { taskId: string }).taskId, { assigneeId });
-          } catch (assignErr) {
-            console.error("Failed to assign task", assignErr);
-          }
-        }
         await Promise.resolve(onSuccess());
       } else {
         setError((result.payload as string) ?? tCommon("failed"));

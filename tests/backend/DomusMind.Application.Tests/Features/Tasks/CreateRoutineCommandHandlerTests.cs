@@ -22,7 +22,7 @@ public sealed class CreateRoutineCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateRoutineCommandHandler(
             context, new TasksEventLogWriter(context),
-            auth ?? new StubTasksAuthorizationService());
+            auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
     }
 
     private static CreateRoutineCommand WeeklyHouseholdCommand(

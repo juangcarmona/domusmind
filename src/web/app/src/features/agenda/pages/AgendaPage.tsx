@@ -377,7 +377,9 @@ export function AgendaPage() {
       );
     }
 
-    if (!selectedEntry.isReadOnly) {
+    // A closed task is history: it is shown and not edited.
+    const isClosedTask = selectedEntry.sourceType === "task" && selectedEntry.isCompleted;
+    if (!selectedEntry.isReadOnly && !isClosedTask) {
       return (
         <AgendaInlineEntityEditor
           entry={selectedEntry}

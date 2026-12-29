@@ -21,7 +21,7 @@ public sealed class UpdateRoutineCommandHandlerTests
     private static UpdateRoutineCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static async Task<(TasksDbContext Db, Routine Routine, MemberId MemberId)> BuildWithRoutineAsync()
     {
