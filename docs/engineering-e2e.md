@@ -7,9 +7,10 @@ The workflow starts an ephemeral PostgreSQL service, runs the API and Vite app,
 picks free loopback ports right before starting them, and uses only generated household names and credentials in that disposable
 database.
 
-The household job explicitly selects `e2e/household-onboarding.e2e.ts`; the
-development BFF workflow selects its own suite in the Aspire/Keycloak
-environment. An unavailable BFF environment is therefore not included as a
+The `Browser journeys` job names every spec in `src/web/app/e2e/` except
+`development-bff.e2e.ts`, which the development BFF workflow runs in the
+Aspire/Keycloak environment. `tools/e2e-report/coverage.test.mjs` fails when a
+spec is named by neither workflow. An unavailable BFF environment is therefore not included as a
 skipped test in the household report. A selected skipped or flaky test remains
 inconclusive, and an absent result or HTML report is missing evidence. Failed,
 inconclusive and missing-evidence reports are retained and fail the report gate;
@@ -32,9 +33,23 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda
 notes, the retired Inbox entry point, private agent conversation history, meal planning and shared list reuse. It
-checks that the document does not overflow horizontally at phone width. The
-agent and automation interactions run in their own browser journeys, which
-supply controlled API responses.
+checks that the document does not overflow horizontally at phone width.
+
+The other specs in the job run against the web app with controlled API
+responses, so they are not evidence of the composed system:
+
+| Spec | What it exercises |
+| --- | --- |
+| `agent-skills` | Skill draft submission and independently checked proposals |
+| `archived-sections` | Agents, automations, private requests and child chat disclosure |
+| `calendar-sharing` | Calendar sharing label and per-event override |
+| `document-synopsis` | Reading and editing a document description |
+| `family-storage-settings` | Family storage visibility, household name and icon |
+| `home-classification` | Home classification review and confirmation in Chats |
+| `home-inventory` | Inventory and quantity for one home |
+| `home-room-batch` | Moving devices from room cards |
+| `homes-management` | Home lifecycle, entity verification and camera image |
+| `personal-agent-drafts` | Opening a confirmed personal agent from Chats |
 
 ## Development BFF security journey
 
