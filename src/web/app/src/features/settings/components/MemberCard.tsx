@@ -87,7 +87,7 @@ export function MemberCard({
             {tM("provisionAccess")}
           </button>
         )}
-        {isCurrentUserManager && m.hasAccount && m.accessStatus !== "Disabled" && (
+        {isCurrentUserManager && m.hasAccount && m.accessStatus !== "Disabled" && m.accessStatus !== "NoAccess" && (
           <>
             {!isBffMode() && (<button
               type="button"

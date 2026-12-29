@@ -80,6 +80,12 @@ internal static class UpdateFamilySettings
             UpdateFamilySettingsCommand command,
             CancellationToken cancellationToken)
         {
+            var canAccess = await _authorizationService.CanAccessFamilyAsync(
+                command.RequestedByUserId, command.FamilyId, cancellationToken);
+
+            if (!canAccess)
+                throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
+
             if (string.IsNullOrWhiteSpace(command.Name))
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "Family name is required.");
 
@@ -106,12 +112,6 @@ internal static class UpdateFamilySettings
                 throw new FamilyException(
                     FamilyErrorCode.InvalidInput,
                     $"'{command.DateFormatPreference}' is not a supported date format.");
-
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
 
             var family = await _dbContext.Set<FamilyAggregate>()
                 .Include(f => f.Members)

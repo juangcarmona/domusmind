@@ -97,7 +97,12 @@ internal static class CompleteOnboarding
             if (family is null)
                 throw new FamilyException(FamilyErrorCode.FamilyNotFound, "Family was not found.");
 
+            // Setup happens once. Repeating it would make its caller a manager.
+            if (family.Members.Count > 0)
+                throw new FamilyException(FamilyErrorCode.FamilyAlreadyExists, "This household is already set up.");
+
             var now = DateTime.UtcNow;
+            var self = PersonDetails.Create(command.SelfName, MemberRole.Adult.Value, true, command.SelfBirthDate);
             var addedMembers = new List<FamilyMember>();
 
             try
@@ -105,8 +110,8 @@ internal static class CompleteOnboarding
                 var creatorId = MemberId.New();
                 var creator = family.AddMember(
                     creatorId,
-                    MemberName.Create(command.SelfName),
-                    MemberRole.Adult,
+                    self.Name,
+                    self.Role,
                     true,
                     command.SelfBirthDate,
                     now,
@@ -116,10 +121,10 @@ internal static class CompleteOnboarding
                 foreach (var additional in command.AdditionalMembers)
                 {
                     var memberId = MemberId.New();
-                    var role = MemberRole.Create(MapType(additional.Type));
+                    var (name, role) = PersonDetails.Create(additional.Name, MapType(additional.Type), additional.Manager, additional.BirthDate);
                     var member = family.AddMember(
                         memberId,
-                        MemberName.Create(additional.Name),
+                        name,
                         role,
                         additional.Manager,
                         additional.BirthDate,

@@ -17,13 +17,15 @@ interface EditPersonModalProps {
     primaryEmail?: string | null;
     householdNote?: string | null;
   };
+  /** Only a manager changes the role of a person or makes somebody a manager. */
+  canChangeRole: boolean;
   saving: boolean;
   error: string | null;
   onSave: (values: UnifiedPersonFormValues) => void;
   onClose: () => void;
 }
 
-export function EditPersonModal({ member, saving, error, onSave, onClose }: EditPersonModalProps) {
+export function EditPersonModal({ member, canChangeRole, saving, error, onSave, onClose }: EditPersonModalProps) {
   const { t } = useTranslation("settings");
   const tM = (key: string) => t(`household.members.${key}` as never);
 
@@ -112,6 +114,7 @@ export function EditPersonModal({ member, saving, error, onSave, onClose }: Edit
                 id="ep-role"
                 className="form-control"
                 value={role}
+                disabled={!canChangeRole}
                 onChange={(e) => {
                   setRole(e.target.value);
                   if (e.target.value !== "Adult") setIsManager(false);
@@ -143,6 +146,7 @@ export function EditPersonModal({ member, saving, error, onSave, onClose }: Edit
                 <input
                   type="checkbox"
                   checked={isManager}
+                  disabled={!canChangeRole}
                   onChange={(e) => setIsManager(e.target.checked)}
                 />
                 {tM("isManager")}

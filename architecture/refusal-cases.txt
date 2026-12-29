@@ -5,6 +5,9 @@ DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent'
 DELETE /api/events/{id:guid}/participants/{memberId:guid}: another household
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: another household
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: a child
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: an adult who is no manager
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: another household
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
@@ -36,6 +39,9 @@ GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a 
 GET /api/families/{familyId:guid}/weekly-grid: another adult
 GET /api/home/classification-offers/{id:guid}: another adult
 GET /api/home/classification-offers/{id:guid}: another household
+PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: a child
+PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: an adult who is no manager
+PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile: another household
 POST /api/events/{id:guid}/cancel: a child, on a parent's Plan
 POST /api/events/{id:guid}/cancel: another household
 POST /api/events/{id:guid}/participants: a child, on a parent's Plan
@@ -47,6 +53,15 @@ POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan
 POST /api/events/{id:guid}/reschedule: another household
 POST /api/events: a child, for a parent
 POST /api/events: a participant from another household
+POST /api/families/{familyId:guid}/members/invite: a child
+POST /api/families/{familyId:guid}/members/invite: an adult who is no manager
+POST /api/families/{familyId:guid}/members/invite: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access: an adult who is no manager
+POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: an adult who is no manager
+POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access: another household
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a child
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a parent, on the child's account
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: another adult
@@ -59,8 +74,23 @@ POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-con
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account: an adult who is no manager
+POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/provision-access: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/provision-access: an adult who is no manager
+POST /api/families/{familyId:guid}/members/{memberId:guid}/provision-access: another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/regenerate-password: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/regenerate-password: an adult who is no manager
+POST /api/families/{familyId:guid}/members/{memberId:guid}/regenerate-password: another household
+POST /api/families/{familyId:guid}/members: a child
+POST /api/families/{familyId:guid}/members: an adult who is no manager
+POST /api/families/{familyId:guid}/members: another household
 POST /api/home/classification-offers/{id:guid}/confirm: another adult
 POST /api/home/classification-offers/{id:guid}/confirm: another household
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: a child
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: an adult who is no manager
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/entries/{entryId:guid}/sharing: another adult
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/entries/{entryId:guid}/sharing: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/feeds/{feedId:guid}/sharing: another adult
@@ -69,3 +99,9 @@ PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-conn
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+PUT /api/families/{familyId:guid}/members/{memberId:guid}: a child
+PUT /api/families/{familyId:guid}/members/{memberId:guid}: an adult who is no manager
+PUT /api/families/{familyId:guid}/members/{memberId:guid}: another household
+PUT /api/families/{familyId:guid}/settings: a child
+PUT /api/families/{familyId:guid}/settings: an adult who is no manager
+PUT /api/families/{familyId:guid}/settings: another household

@@ -75,6 +75,7 @@ export default {
   slotOptional: "Optional",
   slotLocked: "Gesperrt",
   assignRecipe: "Rezept zuweisen",
+  copyPreviousDay: "Vom Vortag kopieren",
   clearSlot: "Slot leeren",
   slotNotes: "Notizen",
   slotNotesPlaceholder: "Notiz hinzufügen…",

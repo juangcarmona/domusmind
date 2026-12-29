@@ -79,14 +79,14 @@ internal static class ProvisionMemberAccess
             ProvisionMemberAccessCommand command,
             CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(command.Email))
-                throw new FamilyException(FamilyErrorCode.InvalidInput, "Email is required.");
-
             var canAccess = await _authorizationService.CanAccessFamilyAsync(
                 command.RequestedByUserId, command.FamilyId, cancellationToken);
 
             if (!canAccess)
                 throw new FamilyException(FamilyErrorCode.AccessDenied, "Access to this family is denied.");
+
+            if (string.IsNullOrWhiteSpace(command.Email))
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "Email is required.");
 
             var family = await _dbContext.Set<FamilyAggregate>()
                 .Include(f => f.Members)
@@ -103,6 +103,8 @@ internal static class ProvisionMemberAccess
             var targetMember = family.Members.FirstOrDefault(m => m.Id == memberId);
             if (targetMember is null)
                 throw new FamilyException(FamilyErrorCode.MemberNotFound, "Member was not found.");
+
+            PersonDetails.RequireCanHaveAccess(targetMember);
 
             if (targetMember.AuthUserId.HasValue)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "This member already has a linked account.");

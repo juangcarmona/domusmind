@@ -2,6 +2,11 @@ import { defineConfig, devices } from "@playwright/test";
 
 const reportDirectory = process.env.PLAYWRIGHT_REPORT_DIR ?? "playwright-report";
 
+// The household of the journeys lives in Madrid. The tests and the browser use its day too: on a machine in UTC,
+// today is still yesterday during the last hour or two of each day.
+const timezoneId = "Europe/Madrid";
+process.env.TZ = timezoneId;
+
 const firstRun = "**/household-onboarding.e2e.ts";
 const browser = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 960 } };
 
@@ -24,6 +29,7 @@ export default defineConfig({
   ],
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR ?? "test-results/artifacts",
   use: {
+    timezoneId,
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:61546",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
