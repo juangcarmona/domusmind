@@ -119,7 +119,6 @@ drift | openspec/specs/lists/spec.md BC-INBOX BC-LISTS BR-FAMILY-ACTION-CONFIRMA
 drift | openspec/specs/lists/spec.md BC-LISTS BR-FAMILY-ACTION-CONFIRMATION BR-INBOX-REVIEW-AND-EXECUTION FR-INBOX-INTERPRET | #574 | the document has a drift marker
 drift | openspec/specs/lists/spec.md BR-LISTS-ARCHIVED-READ-ONLY FR-LISTS-ARCHIVE-LIST TERM-ARCHIVED-LIST | #574 | the document has a drift marker
 drift | openspec/specs/lists/spec.md BR-LISTS-HOUSEHOLD-SCOPED BR-LISTS-PRIVATE-LIST FR-LISTS-PRIVATE-LIST | #574 | the document has a drift marker
-drift | openspec/specs/meal-planning/spec.md BR-MEALS-ONE-PLAN-PER-WEEK FR-MEALS-CREATE-PLAN | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE FR-TELEGRAM-CONVERSATIONS FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-NOTICES FR-TELEGRAM-REMINDERS | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-AGENDA-ANSWER BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY FR-TELEGRAM-REPLY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES FR-TELEGRAM-REPLY | #574 | the document has a drift marker

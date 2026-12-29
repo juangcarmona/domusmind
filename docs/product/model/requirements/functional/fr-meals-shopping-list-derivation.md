@@ -10,6 +10,7 @@ derived-from:
   - "BR-MEALS-SHOPPING-LIST-NEW-EACH-TIME"
 verification:
   - scenario-ref: "SB-MEALS-SHOPPING-LIST-FROM-PLAN"
+  - scenario-ref: "SB-MEALS-SHOPPING-LIST-ADDS-QUANTITIES"
   - scenario-ref: "SB-MEALS-SHOPPING-LIST-RE-REQUEST"
   - scenario-ref: "SB-MEALS-SHOPPING-LIST-NO-RECIPES"
 uses-terms:
@@ -24,7 +25,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household derive a shopping list from a plan with at least one recipe slot, consolidating ingredients by name (ignoring case) within the same unit; each request MUST create a new shopping List in Lists without changing earlier ones, and the plan MUST keep a reference to the latest list and a derivation version (observed: openspec/specs/meal-planning/spec.md, Shopping List Derivation).
+The product MUST let a household derive a shopping list from a plan with at least one recipe slot, consolidating ingredients by name (ignoring case) within the same unit, and adding their quantities; each request MUST create a new shopping List in Lists without changing earlier ones, and the plan MUST keep a reference to the latest list and a derivation version (observed: openspec/specs/meal-planning/spec.md, Shopping List Derivation).
 
 ## Rationale
 

@@ -45,4 +45,4 @@ None stated. A week holds at most one meal plan, so no other plan can compete fo
 
 ## Postconditions
 
-The plan is Active. No activation capability exists in the domain code or the legacy surface today (observed: src/backend/DomusMind.Domain/MealPlanning/Entities/MealPlan.cs; docs/_legacy/00_product/surfaces/meal-planning.md names no promote action), so this use case is medium confidence.
+The plan is Active.

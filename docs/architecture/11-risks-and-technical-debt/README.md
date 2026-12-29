@@ -114,7 +114,7 @@ The code stores whether a list is private ([`ListVisibility.cs`](../../../src/ba
 
 Shopping-list derivation is delivered, but by a command that writes into the Lists module directly rather than through a Lists reaction.
 
-<!-- pdac:cite id="FR-MEALS-SHOPPING-LIST-DERIVATION" digest="sha256:b80be8ac1ed40f2e58ff5d426c5fcdff0c93c3826ffc5907d595f6349287635b" -->
+<!-- pdac:cite id="FR-MEALS-SHOPPING-LIST-DERIVATION" digest="sha256:2ed19fc682314a2f1d2274379a78604a4c36f507de3a27002361d9d71a3ec8f0" -->
 
 Recipe management is delivered while its OpenSpec change remains active.
 

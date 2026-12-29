@@ -26,4 +26,4 @@ A household fills a Draft for next week over several days and promotes it on Sun
 
 ## Exceptions
 
-The owner resolved the previously deferred completion trigger on 2026-11-14: Finish week is manual and Completed is final (CHG-STATE-MODEL-COMPLETION). Activation remains explicit under Q-0033. The inspected domain class still lacks activation and completion commands.
+The owner resolved the previously deferred completion trigger on 2026-11-14: Finish week is manual and Completed is final (CHG-STATE-MODEL-COMPLETION). Activation remains explicit under Q-0033.

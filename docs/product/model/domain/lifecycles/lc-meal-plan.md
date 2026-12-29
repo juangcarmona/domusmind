@@ -63,4 +63,4 @@ Activation and completion are separate member decisions. Finish week moves an Ac
 
 ## Boundaries
 
-Completion preserves the meal plan and its history. Existing Lists remain owned by Lists. Calendar Plans and Tasks have separate lifecycles. This defines accepted product intent; the inspected MealPlan class does not yet implement activation or completion commands.
+Completion preserves the meal plan and its history. Existing Lists remain owned by Lists. Calendar Plans and Tasks have separate lifecycles.
