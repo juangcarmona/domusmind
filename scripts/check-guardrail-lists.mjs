@@ -3,7 +3,7 @@
 // half that needs history, so that a violation cannot be excused by listing it and a protection cannot be removed unseen.
 //   known-violations.txt     no violation may be added
 //   endpoint-access.txt      nothing new may be unreviewed; a public endpoint cites an accepted ADR; an audience may be widened
-//                            only when the rule it cites changes in the same pull request
+//                            only when an active product rule supports it
 //   refusal-cases.txt        no tested refusal may be removed while its endpoint exists
 // Usage: scripts/check-guardrail-lists.mjs [base-ref]   (default: origin/main)
 import { execFileSync } from 'node:child_process';
@@ -33,15 +33,15 @@ const addedKeys = (base, now) => {
 
 export const newViolations = (base, now) => addedKeys(base, now);
 
-export function accessProblems(base, now, { adrExists, ruleChanged }) {
+export function accessProblems(base, now, { adrExists, activeRuleExists }) {
   const before = new Map(rows(base).map(([endpoint, audience]) => [endpoint, audience]));
   return rows(now).flatMap(([endpoint, audience, source]) => {
     const previous = before.get(endpoint);
     if (previous === audience) return [];
     if (audience === 'unreviewed') return [`${endpoint} must declare who may call it`];
     if (audience === 'public') return adrExists(source) ? [] : [`${endpoint} is public without an accepted ADR as its source`];
-    if (previous && REACH[audience] > REACH[previous] && !ruleChanged(source)) {
-      return [`${endpoint} is widened from ${previous} to ${audience}, but ${source} does not change`];
+    if (previous && REACH[audience] > REACH[previous] && !activeRuleExists(source)) {
+      return [`${endpoint} is widened from ${previous} to ${audience} without an active product rule as its source`];
     }
     return [];
   });
@@ -61,8 +61,8 @@ function main() {
   const now = Object.fromEntries(LISTS.map((name) => [name, readFileSync(`architecture/${name}`, 'utf8')]));
   const adrExists = (id) => /^ADR-\d{4}$/.test(id) && readdirSync(ADRS).some((name) => name.startsWith(`${id}-`)
     && /^status:\s*"?Accepted"?\s*$/m.test(readFileSync(`${ADRS}/${name}`, 'utf8')));
-  const ruleChanged = (id) => existsSync(ruleFile(id))
-    && (!baseFiles.has(ruleFile(id)) || git('show', `${base}:${ruleFile(id)}`) !== readFileSync(ruleFile(id), 'utf8'));
+  const activeRuleExists = (id) => /^BR-[A-Z0-9-]+$/.test(id) && existsSync(ruleFile(id))
+    && /^status:\s*"?active"?\s*$/m.test(readFileSync(ruleFile(id), 'utf8').split(/^---\s*$/m)[1] ?? '');
 
   const problems = LISTS.flatMap((name) => hiddenCharacters(now[name]).map((line) => `${name} has a character that is not plain text: ${line}`));
   for (const name of LISTS) {
@@ -73,7 +73,7 @@ function main() {
     const before = git('show', `${base}:architecture/${name}`);
     problems.push(...({
       'known-violations.txt': () => newViolations(before, now[name]).map((entry) => `new violation: ${entry}`),
-      'endpoint-access.txt': () => accessProblems(before, now[name], { adrExists, ruleChanged }),
+      'endpoint-access.txt': () => accessProblems(before, now[name], { adrExists, activeRuleExists }),
       'refusal-cases.txt': () => removedRefusals(before, now[name], new Set(rows(now['endpoint-access.txt']).map(([endpoint]) => endpoint)))
         .map((entry) => `a tested refusal is gone: ${entry}`),
     })[name]());

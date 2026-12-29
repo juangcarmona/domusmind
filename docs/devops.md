@@ -14,7 +14,7 @@ Before a change is integrated, run the applicable checks below and inspect the P
 | Product and behavior | `npx --no-install prodshape validate`, `npx --no-install prodshape integration update --check`, `npx --no-install openspec validate --all` and `npx --no-install prodshape citations verify --provider openspec` |
 | Architecture | `npx arcshape validate --links --citations`, the Markdown lint invocation in `docs-ci.yml`, and `npx prodshape citations verify docs/architecture` |
 | Architecture enforcement | `dotnet test tests/backend/DomusMind.ArchitectureAnalyzers.Tests`, `dotnet test tests/backend/DomusMind.ArchitectureTests`, `scripts/check-broken-architecture-fixture.sh` and, in pull requests, `scripts/check-module-baseline-only-shrinks.sh` |
-| Guardrails | `npm run verify:guardrails` runs every architecture and product guardrail that CI runs; it needs a container runtime or `DOMUSMIND_TEST_POSTGRES` |
+| Guardrails | `npm run verify:guardrails` runs the product and architecture checks used by their CI jobs and the backend guardrail tests. It needs a container runtime or `DOMUSMIND_TEST_POSTGRES` and an up-to-date `origin/main` for the baseline comparisons. |
 | Browser journeys | The existing browser checks documented in [`engineering-e2e.md`](engineering-e2e.md) |
 
 Install the pinned engineering tools first with `npm ci --ignore-scripts` at the repository root. `npx --no-install` uses that installation and puts the pinned OpenSpec CLI on `PATH` for authoritative citation population discovery.
@@ -143,7 +143,7 @@ Preserve these three consequences:
 - **Do not make a required job a matrix.** The backend tests are a matrix, but only behind the plain `backend build` job, which `needs` every leg and runs with `if: always()`, so it is the one required context.
 - **Do not turn a gated required job back into a matrix.** A skipped matrix job reports a single check run named after the base job, with no matrix expansion, so the per-leg contexts never report and a required check on them can never be satisfied. This is why CodeQL runs as two jobs, `Analyze (csharp)` and `Analyze (javascript-typescript)`, rather than one matrix over `language`.
 
-Current required contexts on `main`: `backend build`, `webapp build`, `Validate Astro site`, `Analyze (csharp)`, `Analyze (javascript-typescript)`. `product model`, `product snapshot` and `architecture docs` follow the same gate but are not required yet.
+The [Lighthouse GitHub profile](../.lighthouse/github.json) lists the required contexts for `main`. The `product model` and `architecture docs` jobs enforce model and architecture validation. Findings for stale citations remain advisory, including in the source and test reports. The `product snapshot` job remains optional.
 
 `required_approving_review_count` is `0`. Pull requests are still required, but GitHub forbids approving your own, so on a solo-maintained repository any non-zero count makes every pull request unmergeable without an admin bypass.
 

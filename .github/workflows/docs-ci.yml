@@ -79,13 +79,4 @@ jobs:
         run: npm ci --ignore-scripts
 
       - name: Verify ArcShape architecture, links, and citations
-        run: |
-          node scripts/architecture-diagrams.test.mjs
-          node scripts/architecture-diagrams.mjs --check
-          npx --no-install arcshape validate --links --citations
-
-      - name: Lint the architecture and ADR docs
-        run: npx -y markdownlint-cli2@0.23.3 "docs/architecture/**/*.md" docs/devops.md docs/engineering-site.md docs/engineering-e2e.md
-
-      - name: Verify architecture citations
-        run: npx --no-install prodshape citations verify docs/architecture --format json
+        run: npm run verify:architecture
