@@ -423,7 +423,8 @@ export function ListsPage() {
     const oldIndex = ids.indexOf(String(active.id));
     const newIndex = ids.indexOf(String(over.id));
     if (oldIndex === -1 || newIndex === -1) return;
-    const reordered = arrayMove(ids, oldIndex, newIndex);
+    // The new order names every item of the list. The completed ones keep theirs, after the rest.
+    const reordered = [...arrayMove(ids, oldIndex, newIndex), ...checked.map((i) => i.itemId)];
     dispatch(optimisticReorderItems({ itemIds: reordered }));
     dispatch(reorderSharedListItems({ listId: activeListId, itemIds: reordered }));
   }
