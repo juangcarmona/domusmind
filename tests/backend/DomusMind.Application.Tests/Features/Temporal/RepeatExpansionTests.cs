@@ -22,6 +22,15 @@ public sealed class RepeatExpansionTests
     }
 
     [Fact]
+    public void An_item_appears_once_a_day_through_its_due_date_and_its_repeat_but_not_on_the_day_of_its_reminder()
+    {
+        DateOnly Day(int day) => new(2027, 3, day);
+
+        RepeatExpansion.GetUntimedDays(Day(10), Day(11), "Daily", Day(10), Day(8), Day(13)).Should().Equal(Day(10), Day(12), Day(13));
+        RepeatExpansion.GetUntimedDays(Day(20), null, null, Day(20), Day(8), Day(13)).Should().BeEmpty();
+    }
+
+    [Fact]
     public void Accepts_a_window_that_ends_on_the_last_possible_day() =>
         RepeatExpansion.FiresInWindow("Monthly", new(2027, 3, 10), new(2027, 3, 11), DateOnly.MaxValue).Should().BeTrue();
 }

@@ -26,6 +26,16 @@ public static class RepeatExpansion
         }
     }
 
+    /// <summary>
+    /// The days within [windowStart, windowEnd] on which an item appears without a time: its due date and its repeat. The day of
+    /// its reminder is left out, because the item already appears then at the time of the reminder.
+    /// </summary>
+    public static IEnumerable<DateOnly> GetUntimedDays(
+        DateOnly? dueDate, DateOnly? reminderDay, string? repeat, DateOnly startsOn, DateOnly windowStart, DateOnly windowEnd) =>
+        GetFireDates(repeat, startsOn, windowStart, windowEnd)
+            .Concat(dueDate >= windowStart && dueDate <= windowEnd ? [dueDate.Value] : [])
+            .Where(day => day != reminderDay).Distinct().Order();
+
     public static bool FiresInWindow(string? repeat, DateOnly startsOn, DateOnly windowStart, DateOnly windowEnd) =>
         GetFireDates(repeat, startsOn, windowStart, windowEnd).Any();
 

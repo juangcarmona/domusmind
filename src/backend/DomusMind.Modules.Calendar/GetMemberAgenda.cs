@@ -200,17 +200,12 @@ internal static class GetMemberAgenda
 
             foreach (var td in await _lists.ReadAsync(query.FamilyId, cancellationToken))
             {
-                var days = RepeatExpansion.GetFireDates(td.Repeat, td.RepeatStartsOn, windowStartDate, windowEndDate).ToHashSet();
-                if (td.DueDate is { } due && due >= windowStartDate && due <= windowEndDate) days.Add(due);
-
-                var moments = new List<(DateTime StartsAt, bool AllDay)>();
-                if (td.Reminder is { } reminder && reminder >= windowStartOffset && reminder <= windowEndOffset)
-                {
-                    days.Remove(DateOnly.FromDateTime(reminder.UtcDateTime));
-                    moments.Add((reminder.UtcDateTime, false));
-                }
-
-                moments.AddRange(days.Select(day => (day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), true)));
+                DateTime? reminder = td.Reminder >= windowStartOffset && td.Reminder <= windowEndOffset ? td.Reminder.Value.UtcDateTime : null;
+                DateOnly? reminderDay = reminder.HasValue ? DateOnly.FromDateTime(reminder.Value) : null;
+                var moments = RepeatExpansion
+                    .GetUntimedDays(td.DueDate, reminderDay, td.Repeat, td.RepeatStartsOn, windowStartDate, windowEndDate)
+                    .Select(day => (StartsAt: day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), AllDay: true))
+                    .Concat(reminder.HasValue ? [(StartsAt: reminder.Value, AllDay: false)] : []);
 
                 items.AddRange(moments.Select(moment => new MemberAgendaItem(
                     "list-item",
