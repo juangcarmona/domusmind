@@ -145,6 +145,8 @@ Preserve these three consequences:
 
 The [Lighthouse GitHub profile](../.lighthouse/github.json) lists the required contexts for `main`. The `product model` and `architecture docs` jobs enforce model and architecture validation. Findings for stale citations remain advisory, including in the source and test reports. The `product snapshot` job remains optional.
 
+The product and architecture jobs skip validation after a successful relevance check marks a change irrelevant. A failed relevance check or missing decision fails the corresponding required job.
+
 `required_approving_review_count` is `0`. Pull requests are still required, but GitHub forbids approving your own, so on a solo-maintained repository any non-zero count makes every pull request unmergeable without an admin bypass.
 
 The release workflow repeats the backend and web app validation steps inline rather than calling a reusable workflow.
