@@ -145,7 +145,8 @@ internal static class GetEnrichedTimeline
                     null,
                     t.Color,
                     t.AreaId,
-                    dueTime);
+                    dueTime,
+                    t.Description);
             });
 
             var routineEntries = routines.Select(r => new EnrichedTimelineEntry(

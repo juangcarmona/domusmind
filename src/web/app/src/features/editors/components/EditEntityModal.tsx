@@ -113,6 +113,7 @@ export function EditEntityModal({ type, id, onClose, onEntitySaved }: EditEntity
             initialTitle={task.title}
             initialDueDate={task.effectiveDate}
             initialDueTime={task.effectiveTime}
+            initialDescription={task.description}
             initialColor={task.color}
             initialAssigneeId={task.assigneeId ?? undefined}
             members={members}

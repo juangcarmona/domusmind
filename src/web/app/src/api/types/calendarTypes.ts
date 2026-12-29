@@ -15,6 +15,8 @@ export interface EnrichedTimelineEntry {
   isUnassigned: boolean;
   /** The time of day (HH:mm) of a task that has one. */
   effectiveTime?: string | null;
+  /** The description of a task that has one. */
+  description?: string | null;
   assigneeId: string | null;
   participants: ParticipantProjection[] | null;
   color: string;

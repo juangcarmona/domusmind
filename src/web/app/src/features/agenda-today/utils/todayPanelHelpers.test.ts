@@ -6,7 +6,9 @@ import {
   splitForDisplay,
   buildMemberEntries,
   buildSharedEntries,
+  withOverdueTasks,
 } from "./todayPanelHelpers";
+import type { EnrichedTimelineEntry } from "../../../api/domusmindApi";
 
 // ----------------------------------------------------------------
 // Factory helpers
@@ -303,51 +305,31 @@ describe("buildMemberEntries", () => {
     expect(entries[0].isCompleted).toBe(true);
   });
 
-  it("surfaces within-week overdue tasks from past day cells", () => {
-    const pastDate = "2026-03-25"; // 2 days before TODAY
-    const pastCell = makeCell(pastDate, {
-      tasks: [makeTask({ taskId: "t-past", dueDate: pastDate, status: "Pending", title: "Past task" })],
-    });
-    const todayCell = makeCell(TODAY, {
-      tasks: [makeTask({ taskId: "t-today", title: "Today task" })],
-    });
-    const member = makeMember([pastCell, todayCell]);
-    const entries = buildMemberEntries(member, TODAY);
+  it("shows the pending tasks of the days before only on today, for whoever has them", () => {
+    const late = (entryId: string, assigneeId: string | null, effectiveDate: string) => ({
+      entryId, assigneeId, effectiveDate, effectiveTime: "09:00", entryType: "Task", title: entryId, status: "Pending", color: "#22c55e",
+    }) as EnrichedTimelineEntry;
+    const tomorrow = "2026-03-28";
+    const member = makeMember([
+      makeCell(TODAY, { tasks: [makeTask({ taskId: "today-task" })] }),
+      makeCell(tomorrow),
+    ]);
+    const grid = withOverdueTasks(
+      { weekStart: TODAY, weekEnd: tomorrow, members: [member], sharedCells: [makeCell(TODAY)] },
+      [late("mine", member.memberId, "2026-02-10"), late("shared", null, "2026-03-26"), late("not-late", null, TODAY)],
+      TODAY,
+    );
 
-    const overdueEntry = entries.find((e) => e.id === "t-past");
-    expect(overdueEntry).toBeDefined();
-    expect(overdueEntry?.displayType).toBe("overdue");
-    expect(overdueEntry?.isOverdue).toBe(true);
+    const mine = buildMemberEntries(grid.members[0], TODAY);
+    expect(mine.map((entry) => entry.id)).toEqual(["mine", "today-task"]);
+    expect(mine[0]).toMatchObject({ displayType: "overdue", isOverdue: true, time: null, dueDate: "2026-02-10" });
+    expect(buildMemberEntries(grid.members[0], tomorrow)).toEqual([]);
+    expect(buildSharedEntries(grid.sharedCells, TODAY).map((entry) => entry.id)).toEqual(["shared"]);
   });
 
-  it("does NOT surface past-cell completed tasks (they are historical, not today's work)", () => {
-    const pastDate = "2026-03-25";
-    const pastCell = makeCell(pastDate, {
-      tasks: [makeTask({ taskId: "t-done", dueDate: pastDate, status: "Completed" })],
-    });
-    const member = makeMember([pastCell]);
-    const entries = buildMemberEntries(member, TODAY);
-
-    // Completed tasks from previous days are not relevant to today's panel.
-    // Only overdue *pending* tasks from past cells are shown.
-    const entry = entries.find((e) => e.id === "t-done");
-    expect(entry).toBeUndefined();
-  });
-
-  it("places overdue entries before regular tasks in the sorted result", () => {
-    const pastDate = "2026-03-25";
-    const pastCell = makeCell(pastDate, {
-      tasks: [makeTask({ taskId: "overdue", dueDate: pastDate, status: "Pending" })],
-    });
-    const todayCell = makeCell(TODAY, {
-      tasks: [makeTask({ taskId: "today-task", title: "Today" })],
-    });
-    const member = makeMember([pastCell, todayCell]);
-    const entries = buildMemberEntries(member, TODAY);
-
-    expect(entries[0].id).toBe("overdue");
-    expect(entries[0].displayType).toBe("overdue");
-    expect(entries[1].id).toBe("today-task");
+  it("does not bring the tasks of another day of the week", () => {
+    const member = makeMember([makeCell("2026-03-25", { tasks: [makeTask({ taskId: "past", dueDate: "2026-03-25" })] })]);
+    expect(buildMemberEntries(member, TODAY)).toEqual([]);
   });
 
   it("returns empty array when cell is missing for selectedDate", () => {

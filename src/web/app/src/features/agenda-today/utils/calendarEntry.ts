@@ -276,6 +276,11 @@ export function normalizeCellItems(cell: WeeklyGridCell): CalendarEntry[] {
     entries.push(normalizeEventItem(e, participantNames));
   }
 
+  for (const t of cell.overdueTasks ?? []) {
+    // The time belongs to its own day, so it does not place the task in this one.
+    entries.push({ ...normalizeTaskItem(t), displayType: "overdue", isOverdue: true, time: null });
+  }
+
   for (const t of cell.tasks ?? []) {
     entries.push(normalizeTaskItem(t));
   }

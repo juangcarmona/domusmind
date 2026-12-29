@@ -1,4 +1,5 @@
 export default {
+  pausedRoutines: "一時停止中のルーティン ({{count}})",
   timelineNotes: {
     title: "予定表のメモ",
     add: "メモを追加",

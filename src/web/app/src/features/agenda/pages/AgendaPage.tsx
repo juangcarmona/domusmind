@@ -8,7 +8,10 @@ import { weekApi } from "../../agenda-today/api/weekApi";
 import type { WeeklyGridResponse } from "../../agenda-today/types";
 import type { ApiError } from "../../../api/domusmindApi";
 import { externalCalendarApi } from "../../../api/externalCalendarApi";
+import { familyApi } from "../../../api/familyApi";
 import { mealPlanningApi } from "../../../api/mealPlanningApi";
+import { withOverdueTasks } from "../../agenda-today/utils/todayPanelHelpers";
+import { PausedRoutines } from "../components/PausedRoutines";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchFamilySharedLists } from "../../../store/listsSlice";
 import { fetchRoutines } from "../../../store/routinesSlice";
@@ -121,12 +124,17 @@ export function AgendaPage() {
       setGridLoading(true);
       setGridError(null);
       try {
-        const [data, mealAgendas] = await Promise.all([
+        const today = toIsoDate(new Date());
+        const [week, late, mealAgendas] = await Promise.all([
           weekApi.getWeeklyGrid(familyId, weekStart),
+          weekStart <= today && today < addDays(weekStart, 7)
+            ? familyApi.getEnrichedTimeline(familyId, { types: "Task", statuses: "Pending", to: addDays(today, -1) })
+            : null,
           Promise.all(mealPlanWeekStarts.map((mealWeekStart) =>
             mealPlanningApi.getForAgenda(familyId, mealWeekStart).then((agenda) => ({ mealWeekStart, agenda })),
           )),
         ]);
+        const data = late ? withOverdueTasks(week, late.groups.flatMap((group) => group.entries), today) : week;
         const mealsByDate = new Map<string, NonNullable<WeeklyGridResponse["sharedCells"][number]["meals"]>>();
         const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
         for (const { mealWeekStart, agenda } of mealAgendas) {
@@ -337,6 +345,8 @@ export function AgendaPage() {
   }
 
   async function handleModalSuccess() {
+    // The panel of an entry reads these, so they include what was just created.
+    if (familyId) await Promise.all([dispatch(fetchTimeline({ familyId })), dispatch(fetchRoutines(familyId)), dispatch(fetchPlans({ familyId }))]);
     await fetchGrid(weekStartForSelected);
   }
 
@@ -538,6 +548,8 @@ export function AgendaPage() {
                   />
                 </>
               )}
+
+              {isHousehold && <PausedRoutines familyId={familyId} onSelect={setSelectedEntry} />}
 
               {!isHousehold && view === "day" && (
                 <MemberDayView

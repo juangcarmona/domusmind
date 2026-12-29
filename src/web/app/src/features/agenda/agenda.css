@@ -1344,3 +1344,23 @@
   font-size: var(--font-size-sm);
   font-weight: 600;
 }
+
+/* Paused routines, below the days of the household */
+.agenda-paused { padding: 0.5rem 1rem 1rem; }
+
+.agenda-paused__toggle,
+.agenda-paused__row {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.4rem 0;
+  border: none;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-paused__row { padding-left: 1.1rem; color: var(--text); }

@@ -279,6 +279,8 @@ Agenda is the unified temporal read surface. It gathers from five source categor
 - imported external calendar entries in Member scope only when they fall inside the selected date window and an active sync horizon
 - **projected list items**: list items with temporal fields (due date, reminder, or repeat) that fall within the selected date window
 - completed items: present but de-emphasized
+- overdue tasks: the pending tasks of the days before, only on today, for the person who has them or for the household
+- paused routines: on no day. A closed `Paused routines` section below the household Agenda lists them, so a person can resume them
 - unavailability blocks: where relevant and available
 
 ### Projected List Items

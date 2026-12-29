@@ -69,6 +69,8 @@ export interface WeeklyGridCell {
   date: string;
   events: WeeklyGridEventItem[];
   tasks: WeeklyGridTaskItem[];
+  /** Only on today: the pending tasks of the days before. */
+  overdueTasks?: WeeklyGridTaskItem[];
   routines: WeeklyGridRoutineItem[];
   listItems: WeeklyGridListItem[];
   meals?: WeeklyGridMealItem[];
