@@ -143,6 +143,12 @@ Preserve these three consequences:
 - **Do not make a required job a matrix.** The backend tests are a matrix, but only behind the plain `backend build` job, which `needs` every leg and runs with `if: always()`, so it is the one required context.
 - **Do not turn a gated required job back into a matrix.** A skipped matrix job reports a single check run named after the base job, with no matrix expansion, so the per-leg contexts never report and a required check on them can never be satisfied. This is why CodeQL runs as two jobs, `Analyze (csharp)` and `Analyze (javascript-typescript)`, rather than one matrix over `language`.
 
+### Superseded runs and browser journeys
+
+A new push to a pull request cancels the runs of the previous commit in every workflow of the table above. Runs on `main`, scheduled runs and manual runs are never cancelled this way: each has a concurrency group of its own, and the publisher of the Engineering site keeps its queue. In `engineering-site.yml` the jobs that follow the journeys use `!cancelled()`, not `always()`, because an `always()` job survives the cancellation and keeps the newer run waiting. `backend build` keeps `always()`: it is a required check, and a skipped required check would pass.
+
+`Browser journeys` runs on a pull request only when it touches the backend, the web app, the end-to-end tools, the build configuration at the root or the workflows that name the specs. In any other pull request the coverage report uses the published browser results and names their commit. The nightly run and manual runs do not apply this filter.
+
 The [Lighthouse GitHub profile](../.lighthouse/github.json) lists the required contexts for `main`. The `product model` and `architecture docs` jobs enforce model and architecture validation. Findings for stale citations remain advisory, including in the source and test reports. The `product snapshot` job remains optional.
 
 The product and architecture jobs skip validation after a successful relevance check marks a change irrelevant. A failed relevance check or missing decision fails the corresponding required job.
