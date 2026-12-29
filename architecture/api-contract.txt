@@ -1,0 +1,2908 @@
+GET /.well-known/oauth-protected-resource/mcp -> 200:
+POST /api/access/accept body application/json: AccessControllerAcceptRequest
+POST /api/access/accept body text/json: AccessControllerAcceptRequest
+POST /api/access/accept body application/*+json: AccessControllerAcceptRequest
+POST /api/access/accept -> 200:
+GET /api/access/csrf -> 200:
+GET /api/agent-conversations query childId?: string(uuid)
+GET /api/agent-conversations query offset?: integer(int32)
+GET /api/agent-conversations -> 200: AgentConversationSummary[]
+GET /api/agent-conversations -> 400:
+GET /api/agent-conversations -> 401:
+GET /api/agent-conversations -> 403:
+GET /api/agent-conversations/disclosure -> 200: ChildChatDisclosureDisclosure
+GET /api/agent-conversations/disclosure -> 401:
+GET /api/agent-conversations/disclosure -> 404:
+GET /api/agent-conversations/{id} query childId?: string(uuid)
+GET /api/agent-conversations/{id} path id: string(uuid)
+GET /api/agent-conversations/{id} query offset?: integer(int32)
+GET /api/agent-conversations/{id} -> 200: AgentConversation
+GET /api/agent-conversations/{id} -> 400:
+GET /api/agent-conversations/{id} -> 401:
+GET /api/agent-conversations/{id} -> 404:
+POST /api/agent-requests header Idempotency-Key?: string
+POST /api/agent-requests body application/json: NewAgentRequest
+POST /api/agent-requests -> 202: AcceptedAgentRequest
+POST /api/agent-requests -> 400:
+POST /api/agent-requests -> 401:
+POST /api/agent-requests -> 403:
+POST /api/agent-requests -> 404:
+POST /api/agent-requests -> 409:
+GET /api/agent-requests/{id} path id: string(uuid)
+GET /api/agent-requests/{id} -> 200: AgentRequestResponse
+GET /api/agent-requests/{id} -> 401:
+GET /api/agent-requests/{id} -> 404:
+POST /api/agent-requests/{id}/cancel path id: string(uuid)
+POST /api/agent-requests/{id}/cancel -> 204:
+POST /api/agent-requests/{id}/cancel -> 401:
+POST /api/agent-requests/{id}/cancel -> 404:
+POST /api/agent-requests/{id}/cancel -> 409:
+GET /api/agent/agenda/read query day?: string
+GET /api/agent/agenda/read -> 200: AgendaReadToolResponse
+POST /api/agent/handoffs body application/json: SealHandoffRequest
+POST /api/agent/handoffs -> 200: HandoffSealed
+POST /api/agent/handoffs -> 400:
+POST /api/agent/handoffs -> 401:
+POST /api/agent/handoffs -> 403:
+POST /api/agent/handoffs -> 409:
+POST /api/agent/handoffs -> 503:
+GET /api/agent/handoffs/{id} path id: string(uuid)
+GET /api/agent/handoffs/{id} -> 200: HandoffOpening
+GET /api/agent/handoffs/{id} -> 401:
+GET /api/agent/handoffs/{id} -> 403:
+GET /api/agent/handoffs/{id} -> 404:
+GET /api/agent/handoffs/{id} -> 409:
+GET /api/agent/handoffs/{id} -> 503:
+PUT /api/agent/handoffs/{id} path id: string(uuid)
+PUT /api/agent/handoffs/{id} body application/json: CorrectHandoffRequest
+PUT /api/agent/handoffs/{id} -> 200: HandoffSealed
+PUT /api/agent/handoffs/{id} -> 400:
+PUT /api/agent/handoffs/{id} -> 401:
+PUT /api/agent/handoffs/{id} -> 403:
+PUT /api/agent/handoffs/{id} -> 404:
+PUT /api/agent/handoffs/{id} -> 409:
+PUT /api/agent/handoffs/{id} -> 503:
+POST /api/agent/handoffs/{id}/acknowledge path id: string(uuid)
+POST /api/agent/handoffs/{id}/acknowledge body application/json: AcknowledgeHandoffRequest
+POST /api/agent/handoffs/{id}/acknowledge -> 204:
+POST /api/agent/handoffs/{id}/acknowledge -> 401:
+POST /api/agent/handoffs/{id}/acknowledge -> 403:
+POST /api/agent/handoffs/{id}/acknowledge -> 404:
+POST /api/agent/handoffs/{id}/acknowledge -> 409:
+POST /api/agent/handoffs/{id}/acknowledge -> 503:
+POST /api/agent/home/classification body application/json: HomeClassificationToolRequest
+POST /api/agent/home/classification -> 200: HomeClassificationToolResponse
+POST /api/agent/home/classification -> 400:
+POST /api/agent/home/classification -> 401:
+POST /api/agent/home/classification -> 403:
+POST /api/agent/home/classification -> 404:
+POST /api/agent/home/classification -> 409:
+POST /api/agent/home/entities body application/json: HomeEntitiesToolRequest
+POST /api/agent/home/entities -> 200: HomeEntitiesToolResponse
+POST /api/agent/home/entities -> 400:
+POST /api/agent/home/entities -> 401:
+POST /api/agent/home/entities -> 403:
+POST /api/agent/home/entities -> 404:
+POST /api/agent/home/entities -> 409:
+POST /api/agent/home/offer body application/json: HomeActionToolRequest
+POST /api/agent/home/offer -> 200: HomeActionToolResponse
+POST /api/agent/home/offer -> 400:
+POST /api/agent/home/offer -> 401:
+POST /api/agent/home/offer -> 403:
+POST /api/agent/home/offer -> 404:
+POST /api/agent/home/offer -> 409:
+POST /api/agent/home/read body application/json: HomeReadToolRequest
+POST /api/agent/home/read -> 200: HomeReadToolResponse
+POST /api/agent/home/read -> 400:
+POST /api/agent/home/read -> 401:
+POST /api/agent/home/read -> 403:
+POST /api/agent/home/read -> 404:
+POST /api/agent/home/read -> 409:
+POST /api/agent/home/setup body application/json: HomeSetupToolRequest
+POST /api/agent/home/setup -> 200: HomeSetupToolResponse
+POST /api/agent/home/setup -> 400:
+POST /api/agent/home/setup -> 401:
+POST /api/agent/home/setup -> 403:
+POST /api/agent/home/setup -> 404:
+POST /api/agent/home/setup -> 409:
+POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
+POST /api/agent/knowledge/search -> 200: SearchResult
+POST /api/agent/knowledge/search -> 400:
+POST /api/agent/knowledge/search -> 401:
+POST /api/agent/knowledge/search -> 403:
+POST /api/agent/knowledge/search -> 404:
+POST /api/agent/knowledge/search -> 409:
+POST /api/agent/knowledge/search -> 503:
+GET /api/agent/memory query type?: string
+GET /api/agent/memory -> 200: MemoryView[]
+GET /api/agent/memory -> 400:
+GET /api/agent/memory -> 401:
+GET /api/agent/memory -> 403:
+GET /api/agent/memory -> 409:
+GET /api/agent/memory -> 503:
+POST /api/agent/memory body application/json: RecordMemoryRequest
+POST /api/agent/memory -> 200: MemoryView
+POST /api/agent/memory -> 400:
+POST /api/agent/memory -> 401:
+POST /api/agent/memory -> 403:
+POST /api/agent/memory -> 409:
+POST /api/agent/memory -> 503:
+GET /api/agent/memory/{id} path id: string(uuid)
+GET /api/agent/memory/{id} -> 200: MemoryView
+GET /api/agent/memory/{id} -> 401:
+GET /api/agent/memory/{id} -> 403:
+GET /api/agent/memory/{id} -> 404:
+GET /api/agent/memory/{id} -> 409:
+GET /api/agent/memory/{id} -> 503:
+PUT /api/agent/memory/{id} path id: string(uuid)
+PUT /api/agent/memory/{id} body application/json: EditMemoryRequest
+PUT /api/agent/memory/{id} -> 200: MemoryView
+PUT /api/agent/memory/{id} -> 400:
+PUT /api/agent/memory/{id} -> 401:
+PUT /api/agent/memory/{id} -> 403:
+PUT /api/agent/memory/{id} -> 404:
+PUT /api/agent/memory/{id} -> 409:
+PUT /api/agent/memory/{id} -> 503:
+DELETE /api/agent/memory/{id} path id: string(uuid)
+DELETE /api/agent/memory/{id} -> 204:
+DELETE /api/agent/memory/{id} -> 401:
+DELETE /api/agent/memory/{id} -> 403:
+DELETE /api/agent/memory/{id} -> 404:
+DELETE /api/agent/memory/{id} -> 409:
+DELETE /api/agent/memory/{id} -> 503:
+GET /api/agent/operation/nodes -> 200:
+POST /api/agent/operation/nodes/{nodeId}/changes path nodeId: string(uuid)
+POST /api/agent/operation/nodes/{nodeId}/changes body application/json: RequestChangeChangeRequestBody
+POST /api/agent/operation/nodes/{nodeId}/changes -> 200:
+POST /api/agent/operation/nodes/{nodeId}/changes/proposals path nodeId: string(uuid)
+POST /api/agent/operation/nodes/{nodeId}/changes/proposals body application/json: ProposeChangeChangeBody
+POST /api/agent/operation/nodes/{nodeId}/changes/proposals -> 200:
+POST /api/agent/operation/nodes/{nodeId}/readings path nodeId: string(uuid)
+POST /api/agent/operation/nodes/{nodeId}/readings body application/json: RequestReadingReadingBody
+POST /api/agent/operation/nodes/{nodeId}/readings -> 200:
+GET /api/agent/shopping/read -> 200: ShoppingReadToolResponse
+POST /api/agent/token body application/json: AgentTokenRequest
+POST /api/agent/token -> 200: AgentTokenResponse
+POST /api/agent/token -> 401:
+POST /api/agent/work/claim query wait?: integer(int32)
+POST /api/agent/work/claim body application/json: ClaimWorkRequest
+POST /api/agent/work/claim -> 200: ClaimWorkResponse
+POST /api/agent/work/claim -> 204:
+POST /api/agent/work/claim -> 401:
+POST /api/agent/work/claim -> 403:
+POST /api/agent/work/{id}/complete path id: string(uuid)
+POST /api/agent/work/{id}/complete body application/json: CompleteWorkRequest
+POST /api/agent/work/{id}/complete -> 200:
+POST /api/agent/work/{id}/complete -> 400:
+POST /api/agent/work/{id}/complete -> 401:
+POST /api/agent/work/{id}/complete -> 403:
+POST /api/agent/work/{id}/complete -> 409:
+POST /api/agent/work/{id}/delegate path id: string(uuid)
+POST /api/agent/work/{id}/delegate body application/json: DelegateWorkRequest
+POST /api/agent/work/{id}/delegate -> 200: DelegatedWorkResponse
+POST /api/agent/work/{id}/delegate -> 400:
+POST /api/agent/work/{id}/delegate -> 401:
+POST /api/agent/work/{id}/delegate -> 403:
+POST /api/agent/work/{id}/delegate -> 409:
+POST /api/agent/work/{id}/delegate -> 429:
+GET /api/agent/work/{id}/delegations/{key} path id: string(uuid)
+GET /api/agent/work/{id}/delegations/{key} path key: string
+GET /api/agent/work/{id}/delegations/{key} -> 200: ChildResultResponse
+GET /api/agent/work/{id}/delegations/{key} -> 401:
+GET /api/agent/work/{id}/delegations/{key} -> 403:
+GET /api/agent/work/{id}/delegations/{key} -> 404:
+GET /api/agent/work/{id}/delegations/{key} -> 409:
+GET /api/agent/work/{id}/delegations/{key} -> 422:
+POST /api/agent/work/{id}/fail path id: string(uuid)
+POST /api/agent/work/{id}/fail body application/json: FailWorkRequest
+POST /api/agent/work/{id}/fail -> 200:
+POST /api/agent/work/{id}/fail -> 400:
+POST /api/agent/work/{id}/fail -> 401:
+POST /api/agent/work/{id}/fail -> 403:
+POST /api/agent/work/{id}/fail -> 409:
+POST /api/agent/work/{id}/heartbeat path id: string(uuid)
+POST /api/agent/work/{id}/heartbeat -> 200: HeartbeatResponse
+POST /api/agent/work/{id}/heartbeat -> 401:
+POST /api/agent/work/{id}/heartbeat -> 403:
+POST /api/agent/work/{id}/heartbeat -> 409:
+POST /api/agent/work/{id}/operator-notices path id: string(uuid)
+POST /api/agent/work/{id}/operator-notices body application/json: OperatorNoticeRequest
+POST /api/agent/work/{id}/operator-notices -> 200:
+POST /api/agent/work/{id}/operator-notices -> 400:
+POST /api/agent/work/{id}/operator-notices -> 401:
+POST /api/agent/work/{id}/operator-notices -> 403:
+POST /api/agent/work/{id}/operator-notices -> 409:
+GET /api/agent/work/{id}/skills/auto-activation path id: string(uuid)
+GET /api/agent/work/{id}/skills/auto-activation -> 200: SkillAutoActivationPermission
+GET /api/agent/work/{id}/skills/auto-activation -> 401:
+GET /api/agent/work/{id}/skills/auto-activation -> 403:
+GET /api/agent/work/{id}/skills/auto-activation -> 409:
+POST /api/agent/work/{id}/skills/{skill}/proposals path id: string(uuid)
+POST /api/agent/work/{id}/skills/{skill}/proposals path skill: string
+POST /api/agent/work/{id}/skills/{skill}/proposals body application/json: ProposeSkillVersionRequest
+POST /api/agent/work/{id}/skills/{skill}/proposals -> 202: ProposedSkillResponse
+POST /api/agent/work/{id}/skills/{skill}/proposals -> 400:
+POST /api/agent/work/{id}/skills/{skill}/proposals -> 401:
+POST /api/agent/work/{id}/skills/{skill}/proposals -> 403:
+POST /api/agent/work/{id}/skills/{skill}/proposals -> 409:
+GET /api/agents -> 200: FamilyAgentModel[]
+GET /api/agents -> 403: ProblemDetails
+GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
+GET /api/agents/personal-drafts -> 503:
+POST /api/agents/personal-drafts body application/json: SavePersonalAgentDraft
+POST /api/agents/personal-drafts body text/json: SavePersonalAgentDraft
+POST /api/agents/personal-drafts body application/*+json: SavePersonalAgentDraft
+POST /api/agents/personal-drafts -> 201: PersonalAgentDraftView
+POST /api/agents/personal-drafts -> 503:
+PUT /api/agents/personal-drafts/{id} path id: string(uuid)
+PUT /api/agents/personal-drafts/{id} body application/json: SavePersonalAgentDraft
+PUT /api/agents/personal-drafts/{id} body text/json: SavePersonalAgentDraft
+PUT /api/agents/personal-drafts/{id} body application/*+json: SavePersonalAgentDraft
+PUT /api/agents/personal-drafts/{id} -> 200: PersonalAgentDraftView
+PUT /api/agents/personal-drafts/{id} -> 503:
+DELETE /api/agents/personal-drafts/{id} path id: string(uuid)
+DELETE /api/agents/personal-drafts/{id} query revision?: string(uuid)
+DELETE /api/agents/personal-drafts/{id} -> 204:
+DELETE /api/agents/personal-drafts/{id} -> 503:
+GET /api/agents/personal/chat-options -> 200: PersonalAgentChatOption[]
+GET /api/agents/personal/chat-options -> 403: ProblemDetails
+GET /api/agents/personal/chat-options -> 404: ProblemDetails
+GET /api/agents/personal/chat-options -> 503:
+PUT /api/agents/personal/{id}/availability path id: string(uuid)
+PUT /api/agents/personal/{id}/availability body application/json: PersonalAgentAvailability
+PUT /api/agents/personal/{id}/availability body text/json: PersonalAgentAvailability
+PUT /api/agents/personal/{id}/availability body application/*+json: PersonalAgentAvailability
+PUT /api/agents/personal/{id}/availability -> 204:
+PUT /api/agents/personal/{id}/availability -> 403: ProblemDetails
+PUT /api/agents/personal/{id}/availability -> 404: ProblemDetails
+PUT /api/agents/personal/{id}/availability -> 503:
+GET /api/agents/personal/{id}/chat path id: string(uuid)
+GET /api/agents/personal/{id}/chat -> 200: PersonalAgentChatView
+GET /api/agents/personal/{id}/chat -> 403: ProblemDetails
+GET /api/agents/personal/{id}/chat -> 404: ProblemDetails
+GET /api/agents/personal/{id}/chat -> 503:
+POST /api/agents/personal/{id}/chat path id: string(uuid)
+POST /api/agents/personal/{id}/chat body application/json: NewPersonalAgentMessage
+POST /api/agents/personal/{id}/chat body text/json: NewPersonalAgentMessage
+POST /api/agents/personal/{id}/chat body application/*+json: NewPersonalAgentMessage
+POST /api/agents/personal/{id}/chat -> 202: PersonalAgentMessageAccepted
+POST /api/agents/personal/{id}/chat -> 403: ProblemDetails
+POST /api/agents/personal/{id}/chat -> 404: ProblemDetails
+POST /api/agents/personal/{id}/chat -> 503:
+POST /api/agents/personal/{id}/confirmation path id: string(uuid)
+POST /api/agents/personal/{id}/confirmation body application/json: ConfirmPersonalAgent
+POST /api/agents/personal/{id}/confirmation body text/json: ConfirmPersonalAgent
+POST /api/agents/personal/{id}/confirmation body application/*+json: ConfirmPersonalAgent
+POST /api/agents/personal/{id}/confirmation -> 204:
+POST /api/agents/personal/{id}/confirmation -> 403: ProblemDetails
+POST /api/agents/personal/{id}/confirmation -> 404: ProblemDetails
+POST /api/agents/personal/{id}/confirmation -> 503:
+POST /api/auth/change-password body application/json: ChangePasswordRequest
+POST /api/auth/change-password body text/json: ChangePasswordRequest
+POST /api/auth/change-password body application/*+json: ChangePasswordRequest
+POST /api/auth/change-password -> 200: ChangePasswordResponse
+POST /api/auth/change-password -> 400: ProblemDetails
+POST /api/auth/change-password -> 401: ProblemDetails
+GET /api/auth/health -> 200: any
+POST /api/auth/login body application/json: LoginRequest
+POST /api/auth/login body text/json: LoginRequest
+POST /api/auth/login body application/*+json: LoginRequest
+POST /api/auth/login -> 200: LoginResponse
+POST /api/auth/login -> 401: ProblemDetails
+POST /api/auth/logout body application/json: LogoutRequest
+POST /api/auth/logout body text/json: LogoutRequest
+POST /api/auth/logout body application/*+json: LogoutRequest
+POST /api/auth/logout -> 204:
+GET /api/auth/me -> 200: MeResponse
+GET /api/auth/me -> 401: ProblemDetails
+POST /api/auth/refresh body application/json: RefreshTokenRequest
+POST /api/auth/refresh body text/json: RefreshTokenRequest
+POST /api/auth/refresh body application/*+json: RefreshTokenRequest
+POST /api/auth/refresh -> 200: RefreshTokenResponse
+POST /api/auth/refresh -> 401: ProblemDetails
+POST /api/auth/register -> 403: ProblemDetails
+GET /api/calendar/subscriptions query familyId: string(uuid)
+GET /api/calendar/subscriptions -> 200: CalendarSubscriptionSummary[]
+POST /api/calendar/subscriptions body application/json: CreateCalendarSubscriptionRequest
+POST /api/calendar/subscriptions -> 201: CreateCalendarSubscriptionResponse
+DELETE /api/calendar/subscriptions/{subscriptionId} path subscriptionId: string(uuid)
+DELETE /api/calendar/subscriptions/{subscriptionId} -> 200:
+GET /api/chats query familyId: string(uuid)
+GET /api/chats -> 200: ChatThreadModel[]
+GET /api/chats -> 403:
+GET /api/chats -> 404:
+GET /api/chats/assistant/providers query familyId: string(uuid)
+GET /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
+GET /api/chats/assistant/providers -> 403:
+GET /api/chats/assistant/providers -> 404:
+PUT /api/chats/assistant/providers query familyId: string(uuid)
+PUT /api/chats/assistant/providers body application/json: ReplaceAssistantProviderRouteRequest
+PUT /api/chats/assistant/providers -> 200: AssistantProviderRouteResponse
+PUT /api/chats/assistant/providers -> 400:
+PUT /api/chats/assistant/providers -> 403:
+PUT /api/chats/assistant/providers -> 404:
+GET /api/chats/{threadId}/messages path threadId: string(uuid)
+GET /api/chats/{threadId}/messages -> 200: ChatMessageModel[]
+GET /api/chats/{threadId}/messages -> 403:
+GET /api/chats/{threadId}/messages -> 404:
+GET /api/events query familyId: string(uuid)
+GET /api/events query from?: string
+GET /api/events query to?: string
+GET /api/events -> 200: FamilyTimelineResponse
+GET /api/events -> 401:
+GET /api/events -> 403:
+POST /api/events body application/json: ScheduleEventRequest
+POST /api/events -> 201: ScheduleEventResponse
+POST /api/events -> 400:
+POST /api/events -> 401:
+POST /api/events -> 403:
+GET /api/events/conflicts query familyId: string(uuid)
+GET /api/events/conflicts query from: string
+GET /api/events/conflicts query to?: string
+GET /api/events/conflicts -> 200: CalendarConflictsResponse
+GET /api/events/conflicts -> 401:
+GET /api/events/conflicts -> 403:
+GET /api/events/plans query familyId: string(uuid)
+GET /api/events/plans query from?: string
+GET /api/events/plans query memberId?: string(uuid)
+GET /api/events/plans query to?: string
+GET /api/events/plans -> 200: FamilyPlansResponse
+GET /api/events/plans -> 401:
+GET /api/events/plans -> 403:
+POST /api/events/timeline-notes body application/json: AddTimelineNoteRequest
+POST /api/events/timeline-notes -> 201: TimelineNoteItem
+GET /api/events/{id}/alternative-times query count: integer(int32)
+GET /api/events/{id}/alternative-times query familyId: string(uuid)
+GET /api/events/{id}/alternative-times path id: string(uuid)
+GET /api/events/{id}/alternative-times -> 200: ProposeAlternativeTimesResponse
+GET /api/events/{id}/alternative-times -> 401:
+GET /api/events/{id}/alternative-times -> 403:
+GET /api/events/{id}/alternative-times -> 404:
+POST /api/events/{id}/cancel path id: string(uuid)
+POST /api/events/{id}/cancel -> 200: CancelEventResponse
+POST /api/events/{id}/cancel -> 401:
+POST /api/events/{id}/cancel -> 403:
+POST /api/events/{id}/cancel -> 404:
+POST /api/events/{id}/cancel -> 409:
+POST /api/events/{id}/participants path id: string(uuid)
+POST /api/events/{id}/participants body application/json: AddEventParticipantRequest
+POST /api/events/{id}/participants -> 200: AddEventParticipantResponse
+POST /api/events/{id}/participants -> 400:
+POST /api/events/{id}/participants -> 401:
+POST /api/events/{id}/participants -> 403:
+POST /api/events/{id}/participants -> 404:
+POST /api/events/{id}/participants -> 409:
+DELETE /api/events/{id}/participants/{memberId} path id: string(uuid)
+DELETE /api/events/{id}/participants/{memberId} path memberId: string(uuid)
+DELETE /api/events/{id}/participants/{memberId} -> 200: RemoveEventParticipantResponse
+DELETE /api/events/{id}/participants/{memberId} -> 401:
+DELETE /api/events/{id}/participants/{memberId} -> 403:
+DELETE /api/events/{id}/participants/{memberId} -> 404:
+POST /api/events/{id}/reminders path id: string(uuid)
+POST /api/events/{id}/reminders body application/json: AddReminderRequest
+POST /api/events/{id}/reminders -> 200: AddReminderResponse
+POST /api/events/{id}/reminders -> 400:
+POST /api/events/{id}/reminders -> 401:
+POST /api/events/{id}/reminders -> 403:
+POST /api/events/{id}/reminders -> 404:
+POST /api/events/{id}/reminders -> 409:
+DELETE /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
+DELETE /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
+DELETE /api/events/{id}/reminders/{minutesBefore} -> 200: RemoveReminderResponse
+DELETE /api/events/{id}/reminders/{minutesBefore} -> 401:
+DELETE /api/events/{id}/reminders/{minutesBefore} -> 403:
+DELETE /api/events/{id}/reminders/{minutesBefore} -> 404:
+POST /api/events/{id}/reschedule path id: string(uuid)
+POST /api/events/{id}/reschedule body application/json: RescheduleEventRequest
+POST /api/events/{id}/reschedule -> 200: RescheduleEventResponse
+POST /api/events/{id}/reschedule -> 400:
+POST /api/events/{id}/reschedule -> 401:
+POST /api/events/{id}/reschedule -> 403:
+POST /api/events/{id}/reschedule -> 404:
+POST /api/events/{id}/reschedule -> 409:
+GET /api/events/{id}/suggest-participants query familyId: string(uuid)
+GET /api/events/{id}/suggest-participants path id: string(uuid)
+GET /api/events/{id}/suggest-participants -> 200: SuggestEventParticipantsResponse
+GET /api/events/{id}/suggest-participants -> 401:
+GET /api/events/{id}/suggest-participants -> 403:
+GET /api/events/{id}/suggest-participants -> 404:
+POST /api/families body application/json: CreateFamilyRequest
+POST /api/families -> 200:
+GET /api/families/mine -> 200:
+GET /api/families/{familyId} path familyId: string(uuid)
+GET /api/families/{familyId} -> 200:
+GET /api/families/{familyId}/asset-locations path familyId: string(uuid)
+GET /api/families/{familyId}/asset-locations -> 200: AssetLocationResponse[]
+POST /api/families/{familyId}/asset-locations path familyId: string(uuid)
+POST /api/families/{familyId}/asset-locations body application/json: CreateAssetLocationRequest
+POST /api/families/{familyId}/asset-locations -> 201: AssetLocationResponse
+GET /api/families/{familyId}/assets query archived?: boolean
+GET /api/families/{familyId}/assets path familyId: string(uuid)
+GET /api/families/{familyId}/assets -> 200: AssetResponse[]
+POST /api/families/{familyId}/assets path familyId: string(uuid)
+POST /api/families/{familyId}/assets body application/json: AssetDetailsRequest
+POST /api/families/{familyId}/assets -> 201: AssetResponse
+GET /api/families/{familyId}/assets/categories path familyId: string(uuid)
+GET /api/families/{familyId}/assets/categories -> 200: string[]
+GET /api/families/{familyId}/assets/{id} path familyId: string(uuid)
+GET /api/families/{familyId}/assets/{id} path id: string(uuid)
+GET /api/families/{familyId}/assets/{id} -> 200: AssetResponse
+PUT /api/families/{familyId}/assets/{id} path familyId: string(uuid)
+PUT /api/families/{familyId}/assets/{id} path id: string(uuid)
+PUT /api/families/{familyId}/assets/{id} body application/json: AssetDetailsRequest
+PUT /api/families/{familyId}/assets/{id} -> 200: AssetResponse
+DELETE /api/families/{familyId}/assets/{id} query expectedRevision?: integer(int64)
+DELETE /api/families/{familyId}/assets/{id} path familyId: string(uuid)
+DELETE /api/families/{familyId}/assets/{id} path id: string(uuid)
+DELETE /api/families/{familyId}/assets/{id} -> 200: AssetResponse
+POST /api/families/{familyId}/assets/{id}/archive query expectedRevision?: integer(int64)
+POST /api/families/{familyId}/assets/{id}/archive path familyId: string(uuid)
+POST /api/families/{familyId}/assets/{id}/archive path id: string(uuid)
+POST /api/families/{familyId}/assets/{id}/archive -> 200: AssetResponse
+POST /api/families/{familyId}/assets/{id}/restore query expectedRevision?: integer(int64)
+POST /api/families/{familyId}/assets/{id}/restore path familyId: string(uuid)
+POST /api/families/{familyId}/assets/{id}/restore path id: string(uuid)
+POST /api/families/{familyId}/assets/{id}/restore -> 200: AssetResponse
+GET /api/families/{familyId}/documents query assetId?: string(uuid)
+GET /api/families/{familyId}/documents path familyId: string(uuid)
+GET /api/families/{familyId}/documents query offset?: integer(int32)
+GET /api/families/{familyId}/documents query title?: string
+GET /api/families/{familyId}/documents -> 200: DocumentListModel
+POST /api/families/{familyId}/documents/external path familyId: string(uuid)
+POST /api/families/{familyId}/documents/external body application/json: RegisterDocumentReferenceRequest
+POST /api/families/{familyId}/documents/external -> 201: DocumentModel
+POST /api/families/{familyId}/documents/pdf path familyId: string(uuid)
+POST /api/families/{familyId}/documents/pdf body multipart/form-data: DocumentFormUpload
+POST /api/families/{familyId}/documents/pdf -> 201: DocumentModel
+POST /api/families/{familyId}/documents/questions path familyId: string(uuid)
+POST /api/families/{familyId}/documents/questions body application/json: DocumentQuestionRequest
+POST /api/families/{familyId}/documents/questions -> 200: DocumentQuestionModel
+POST /api/families/{familyId}/documents/search/content path familyId: string(uuid)
+POST /api/families/{familyId}/documents/search/content body application/json: SearchDocumentContentRequest
+POST /api/families/{familyId}/documents/search/content -> 200: DocumentContentSearchModel
+GET /api/families/{familyId}/documents/status path familyId: string(uuid)
+GET /api/families/{familyId}/documents/status -> 200: DocumentStatusModel
+PUT /api/families/{familyId}/documents/storage path familyId: string(uuid)
+PUT /api/families/{familyId}/documents/storage body application/json: SetFamilyFilesFolderRequest
+PUT /api/families/{familyId}/documents/storage body text/json: SetFamilyFilesFolderRequest
+PUT /api/families/{familyId}/documents/storage body application/*+json: SetFamilyFilesFolderRequest
+PUT /api/families/{familyId}/documents/storage -> 204:
+GET /api/families/{familyId}/documents/telegram-imports path familyId: string(uuid)
+GET /api/families/{familyId}/documents/telegram-imports -> 200: TelegramDocumentImportsModel
+GET /api/families/{familyId}/documents/{documentId} path documentId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId} path familyId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId} -> 200: DocumentModel
+DELETE /api/families/{familyId}/documents/{documentId} path documentId: string(uuid)
+DELETE /api/families/{familyId}/documents/{documentId} query expectedVersion: integer(int64)
+DELETE /api/families/{familyId}/documents/{documentId} path familyId: string(uuid)
+DELETE /api/families/{familyId}/documents/{documentId} -> 200: DocumentDeletionModel
+PUT /api/families/{familyId}/documents/{documentId}/asset path documentId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/asset path familyId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/asset body application/json: SetDocumentAssetRequest
+PUT /api/families/{familyId}/documents/{documentId}/asset -> 200: DocumentModel
+GET /api/families/{familyId}/documents/{documentId}/index path documentId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/index path familyId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/index -> 200: DocumentContentIndexModel
+POST /api/families/{familyId}/documents/{documentId}/index path documentId: string(uuid)
+POST /api/families/{familyId}/documents/{documentId}/index path familyId: string(uuid)
+POST /api/families/{familyId}/documents/{documentId}/index body application/json: SetDocumentIndexRequest
+POST /api/families/{familyId}/documents/{documentId}/index -> 200: DocumentContentIndexModel
+POST /api/families/{familyId}/documents/{documentId}/index/refresh path documentId: string(uuid)
+POST /api/families/{familyId}/documents/{documentId}/index/refresh path familyId: string(uuid)
+POST /api/families/{familyId}/documents/{documentId}/index/refresh body application/json: RefreshDocumentIndexRequest
+POST /api/families/{familyId}/documents/{documentId}/index/refresh -> 200: DocumentContentIndexModel
+GET /api/families/{familyId}/documents/{documentId}/pdf path documentId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/pdf path familyId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/pdf query revision?: integer(int32)
+GET /api/families/{familyId}/documents/{documentId}/pdf -> 200:
+PUT /api/families/{familyId}/documents/{documentId}/pdf path documentId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/pdf path familyId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/pdf body multipart/form-data: DocumentFormReplace
+PUT /api/families/{familyId}/documents/{documentId}/pdf -> 200: DocumentModel
+PUT /api/families/{familyId}/documents/{documentId}/readers path documentId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/readers path familyId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/readers body application/json: SetDocumentReadersRequest
+PUT /api/families/{familyId}/documents/{documentId}/readers -> 200: DocumentModel
+GET /api/families/{familyId}/documents/{documentId}/synopsis path documentId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/synopsis path familyId: string(uuid)
+GET /api/families/{familyId}/documents/{documentId}/synopsis -> 200: DocumentSynopsisModel
+PUT /api/families/{familyId}/documents/{documentId}/synopsis path documentId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/synopsis path familyId: string(uuid)
+PUT /api/families/{familyId}/documents/{documentId}/synopsis body application/json: UpdateDocumentSynopsisRequest
+PUT /api/families/{familyId}/documents/{documentId}/synopsis -> 200: DocumentSynopsisModel
+DELETE /api/families/{familyId}/documents/{documentId}/telegram-search path documentId: string(uuid)
+DELETE /api/families/{familyId}/documents/{documentId}/telegram-search path familyId: string(uuid)
+DELETE /api/families/{familyId}/documents/{documentId}/telegram-search -> 200: DocumentModel
+GET /api/families/{familyId}/external-calendar-statuses path familyId: string(uuid)
+GET /api/families/{familyId}/external-calendar-statuses -> 200: HouseholdCalendarConnectionStatusResponse[]
+GET /api/families/{familyId}/external-calendar-statuses -> 403:
+GET /api/families/{familyId}/homes path familyId: string(uuid)
+GET /api/families/{familyId}/homes -> 200:
+GET /api/families/{familyId}/homes/cameras path familyId: string(uuid)
+GET /api/families/{familyId}/homes/cameras -> 200: ReadHomeCameraCameraModel[]
+GET /api/families/{familyId}/homes/cameras -> 404:
+GET /api/families/{familyId}/homes/directory path familyId: string(uuid)
+GET /api/families/{familyId}/homes/directory -> 200: HomeDirectoryModel
+GET /api/families/{familyId}/homes/{connectionId}/area-preview path connectionId: string(uuid)
+GET /api/families/{familyId}/homes/{connectionId}/area-preview query expectedRevision: integer(int64)
+GET /api/families/{familyId}/homes/{connectionId}/area-preview path familyId: string(uuid)
+GET /api/families/{familyId}/homes/{connectionId}/area-preview -> 200:
+POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot path connectionId: string(uuid)
+POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot path entityId: string
+POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot path familyId: string(uuid)
+POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot -> 200:
+POST /api/families/{familyId}/homes/{connectionId}/cameras/{entityId}/snapshot -> 404:
+PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms path connectionId: string(uuid)
+PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms path familyId: string(uuid)
+PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms body application/json: SaveSuggestedHomeRoomsBody
+PUT /api/families/{familyId}/homes/{connectionId}/suggested-rooms -> 200:
+POST /api/families/{familyId}/homes/{homeId}/close path familyId: string(uuid)
+POST /api/families/{familyId}/homes/{homeId}/close path homeId: string(uuid)
+POST /api/families/{familyId}/homes/{homeId}/close -> 200:
+PUT /api/families/{familyId}/homes/{homeId}/entities/classification path familyId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/classification path homeId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/classification body application/json: ClassifyHomeEntitiesBody
+PUT /api/families/{familyId}/homes/{homeId}/entities/classification -> 200:
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification path entityId: string
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification path familyId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification path homeId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification body application/json: ClassifyHomeEntityBody
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/classification -> 200:
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction path entityId: string
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction path familyId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction path homeId: string(uuid)
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction body application/json: RestrictHomeEntityBody
+PUT /api/families/{familyId}/homes/{homeId}/entities/{entityId}/restriction -> 200:
+POST /api/families/{familyId}/homes/{homeId}/open path familyId: string(uuid)
+POST /api/families/{familyId}/homes/{homeId}/open path homeId: string(uuid)
+POST /api/families/{familyId}/homes/{homeId}/open body application/json: OpenHomeOpenBody
+POST /api/families/{familyId}/homes/{homeId}/open -> 200:
+GET /api/families/{familyId}/members path familyId: string(uuid)
+GET /api/families/{familyId}/members -> 200:
+POST /api/families/{familyId}/members path familyId: string(uuid)
+POST /api/families/{familyId}/members body application/json: AddMemberRequest
+POST /api/families/{familyId}/members -> 200:
+POST /api/families/{familyId}/members/invite path familyId: string(uuid)
+POST /api/families/{familyId}/members/invite body application/json: InviteMemberRequest
+POST /api/families/{familyId}/members/invite -> 200:
+GET /api/families/{familyId}/members/{memberId} path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId} path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId} -> 200:
+PUT /api/families/{familyId}/members/{memberId} path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId} path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId} body application/json: UpdateMemberRequest
+PUT /api/families/{familyId}/members/{memberId} -> 200:
+PUT /api/families/{familyId}/members/{memberId}/access-invitation path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/access-invitation path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/access-invitation body application/json: AccessControllerInvitationRequest
+PUT /api/families/{familyId}/members/{memberId}/access-invitation body text/json: AccessControllerInvitationRequest
+PUT /api/families/{familyId}/members/{memberId}/access-invitation body application/*+json: AccessControllerInvitationRequest
+PUT /api/families/{familyId}/members/{memberId}/access-invitation -> 200:
+DELETE /api/families/{familyId}/members/{memberId}/access-invitation path familyId: string(uuid)
+DELETE /api/families/{familyId}/members/{memberId}/access-invitation path memberId: string(uuid)
+DELETE /api/families/{familyId}/members/{memberId}/access-invitation -> 200:
+GET /api/families/{familyId}/members/{memberId}/activity path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/activity path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/activity -> 200:
+GET /api/families/{familyId}/members/{memberId}/agenda path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/agenda query from?: string
+GET /api/families/{familyId}/members/{memberId}/agenda path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/agenda query to?: string
+GET /api/families/{familyId}/members/{memberId}/agenda -> 200: MemberAgendaResponse
+GET /api/families/{familyId}/members/{memberId}/agenda -> 401:
+GET /api/families/{familyId}/members/{memberId}/agenda -> 403:
+POST /api/families/{familyId}/members/{memberId}/disable-access path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/disable-access path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/disable-access -> 200:
+POST /api/families/{familyId}/members/{memberId}/enable-access path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/enable-access path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/enable-access -> 200:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 200: ExternalCalendarConnectionSummaryResponse[]
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 401:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections -> 403:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook body application/json: ConnectOutlookAccountRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook -> 201: ExternalCalendarConnectionDetailResponse
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook -> 400:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook -> 401:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook -> 403:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook -> 409:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url query redirectUri: string
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 200: OutlookAuthorizationUrlResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 401:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync body application/json: SyncMemberExternalCalendarConnectionsRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync -> 200: SyncMemberExternalCalendarConnectionsResponse
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync -> 401:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync -> 403:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path connectionId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 200: ExternalCalendarConnectionDetailResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 401:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 403:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 404:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path connectionId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} body application/json: ConfigureExternalCalendarConnectionRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 200: ConfigureExternalCalendarConnectionResponse
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 400:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 401:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 403:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 404:
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path connectionId: string(uuid)
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path familyId: string(uuid)
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} path memberId: string(uuid)
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 204:
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 401:
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 403:
+DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 404:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path connectionId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path entryId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body application/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body text/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body application/*+json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 204:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 400: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 403: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 404: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path connectionId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path feedId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body application/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body text/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body application/*+json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 204:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 400: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 403: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 404: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path connectionId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync body application/json: SyncExternalCalendarConnectionRequest
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync -> 200: SyncExternalCalendarConnectionResponse
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync -> 401:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync -> 403:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync -> 404:
+POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync -> 409:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} path entryId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 200: GetExternalCalendarEntryResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 401:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 403:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 404:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path entryId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 200: CalendarEntrySharingResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 403: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 404: ProblemDetails
+POST /api/families/{familyId}/members/{memberId}/link-account path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/link-account path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/link-account body application/json: LinkMemberAccountRequest
+POST /api/families/{familyId}/members/{memberId}/link-account -> 200:
+PATCH /api/families/{familyId}/members/{memberId}/profile path familyId: string(uuid)
+PATCH /api/families/{familyId}/members/{memberId}/profile path memberId: string(uuid)
+PATCH /api/families/{familyId}/members/{memberId}/profile body application/json: UpdateMemberProfileRequest
+PATCH /api/families/{familyId}/members/{memberId}/profile -> 200:
+POST /api/families/{familyId}/members/{memberId}/provision-access path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/provision-access path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/provision-access body application/json: ProvisionMemberAccessRequest
+POST /api/families/{familyId}/members/{memberId}/provision-access -> 200:
+POST /api/families/{familyId}/members/{memberId}/regenerate-password path familyId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/regenerate-password path memberId: string(uuid)
+POST /api/families/{familyId}/members/{memberId}/regenerate-password -> 200:
+POST /api/families/{familyId}/onboarding path familyId: string(uuid)
+POST /api/families/{familyId}/onboarding body application/json: CompleteOnboardingRequest
+POST /api/families/{familyId}/onboarding -> 200:
+PUT /api/families/{familyId}/settings path familyId: string(uuid)
+PUT /api/families/{familyId}/settings body application/json: UpdateFamilySettingsRequest
+PUT /api/families/{familyId}/settings -> 200:
+PUT /api/families/{familyId}/settings/time-zone path familyId: string(uuid)
+PUT /api/families/{familyId}/settings/time-zone body application/json: ConfirmFamilyTimeZoneRequest
+PUT /api/families/{familyId}/settings/time-zone -> 200:
+GET /api/families/{familyId}/telegram path familyId: string(uuid)
+GET /api/families/{familyId}/telegram -> 200: TelegramIntegrationStatus
+PUT /api/families/{familyId}/telegram/audience path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/audience body application/json: AttestTelegramAudienceRequest
+PUT /api/families/{familyId}/telegram/audience body text/json: AttestTelegramAudienceRequest
+PUT /api/families/{familyId}/telegram/audience body application/*+json: AttestTelegramAudienceRequest
+PUT /api/families/{familyId}/telegram/audience -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/document-answers path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/document-answers body application/json: TelegramDocumentAnswerConsentRequest
+PUT /api/families/{familyId}/telegram/document-answers body text/json: TelegramDocumentAnswerConsentRequest
+PUT /api/families/{familyId}/telegram/document-answers body application/*+json: TelegramDocumentAnswerConsentRequest
+PUT /api/families/{familyId}/telegram/document-answers -> 200: TelegramMutationResult
+DELETE /api/families/{familyId}/telegram/identity path familyId: string(uuid)
+DELETE /api/families/{familyId}/telegram/identity -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/identity/challenge path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/identity/challenge -> 200: TelegramChallengeIssued
+POST /api/families/{familyId}/telegram/identity/confirm path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/identity/confirm body application/json: ConfirmTelegramIdentityRequest
+POST /api/families/{familyId}/telegram/identity/confirm body text/json: ConfirmTelegramIdentityRequest
+POST /api/families/{familyId}/telegram/identity/confirm body application/*+json: ConfirmTelegramIdentityRequest
+POST /api/families/{familyId}/telegram/identity/confirm -> 200: TelegramMutationResult
+GET /api/families/{familyId}/telegram/jobs path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/jobs -> 200: TelegramPublicationsResponse
+POST /api/families/{familyId}/telegram/jobs path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/jobs body application/json: TelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs body text/json: TelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs body application/*+json: TelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/jobs/{jobId} path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/jobs/{jobId} path jobId: string(uuid)
+PUT /api/families/{familyId}/telegram/jobs/{jobId} body application/json: TelegramPublicationRequest
+PUT /api/families/{familyId}/telegram/jobs/{jobId} body text/json: TelegramPublicationRequest
+PUT /api/families/{familyId}/telegram/jobs/{jobId} body application/*+json: TelegramPublicationRequest
+PUT /api/families/{familyId}/telegram/jobs/{jobId} -> 200: TelegramMutationResult
+DELETE /api/families/{familyId}/telegram/jobs/{jobId} query expectedRevision?: integer(int64)
+DELETE /api/families/{familyId}/telegram/jobs/{jobId} path familyId: string(uuid)
+DELETE /api/families/{familyId}/telegram/jobs/{jobId} path jobId: string(uuid)
+DELETE /api/families/{familyId}/telegram/jobs/{jobId} -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable path jobId: string(uuid)
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body application/json: EnableTelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body text/json: EnableTelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable body application/*+json: EnableTelegramPublicationRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/enable -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause path jobId: string(uuid)
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body application/json: TelegramPublicationRevisionRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body text/json: TelegramPublicationRevisionRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause body application/*+json: TelegramPublicationRevisionRequest
+POST /api/families/{familyId}/telegram/jobs/{jobId}/pause -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/pairing path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/pairing body application/json: PairTelegramGroupRequest
+POST /api/families/{familyId}/telegram/pairing body text/json: PairTelegramGroupRequest
+POST /api/families/{familyId}/telegram/pairing body application/*+json: PairTelegramGroupRequest
+POST /api/families/{familyId}/telegram/pairing -> 200: TelegramMutationResult
+DELETE /api/families/{familyId}/telegram/pairing path familyId: string(uuid)
+DELETE /api/families/{familyId}/telegram/pairing -> 200: TelegramMutationResult
+GET /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/read-grant -> 200: TelegramReadSettings
+POST /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/read-grant body application/json: CreateTelegramReadGrantRequest
+POST /api/families/{familyId}/telegram/read-grant body text/json: CreateTelegramReadGrantRequest
+POST /api/families/{familyId}/telegram/read-grant body application/*+json: CreateTelegramReadGrantRequest
+POST /api/families/{familyId}/telegram/read-grant -> 200: TelegramMutationResult
+DELETE /api/families/{familyId}/telegram/read-grant path familyId: string(uuid)
+DELETE /api/families/{familyId}/telegram/read-grant -> 200: TelegramMutationResult
+GET /api/families/{familyId}/telegram/setup path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/setup -> 200: TelegramSetupInfo
+GET /api/families/{familyId}/telegram/shared-agenda path familyId: string(uuid)
+GET /api/families/{familyId}/telegram/shared-agenda query previewAtLocal?: string
+GET /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramSharedAgendaSettings
+PUT /api/families/{familyId}/telegram/shared-agenda path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveTelegramSharedAgendaRequest
+PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
+PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
+PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/replace path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/shared-agenda/replace body application/json: ReplaceTelegramAgendaPublicationRequest
+POST /api/families/{familyId}/telegram/shared-agenda/replace body text/json: ReplaceTelegramAgendaPublicationRequest
+POST /api/families/{familyId}/telegram/shared-agenda/replace body application/*+json: ReplaceTelegramAgendaPublicationRequest
+POST /api/families/{familyId}/telegram/shared-agenda/replace -> 200: TelegramMutationResult
+POST /api/families/{familyId}/telegram/shared-agenda/revoke path familyId: string(uuid)
+POST /api/families/{familyId}/telegram/shared-agenda/revoke body application/json: RevokeTelegramSharedAgendaRequest
+POST /api/families/{familyId}/telegram/shared-agenda/revoke body text/json: RevokeTelegramSharedAgendaRequest
+POST /api/families/{familyId}/telegram/shared-agenda/revoke body application/*+json: RevokeTelegramSharedAgendaRequest
+POST /api/families/{familyId}/telegram/shared-agenda/revoke -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shopping-action path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/shopping-action body application/json: TelegramShoppingConsentRequest
+PUT /api/families/{familyId}/telegram/shopping-action body text/json: TelegramShoppingConsentRequest
+PUT /api/families/{familyId}/telegram/shopping-action body application/*+json: TelegramShoppingConsentRequest
+PUT /api/families/{familyId}/telegram/shopping-action -> 200: TelegramMutationResult
+GET /api/families/{familyId}/timeline path familyId: string(uuid)
+GET /api/families/{familyId}/timeline -> 200:
+GET /api/families/{familyId}/timeline/enriched path familyId: string(uuid)
+GET /api/families/{familyId}/timeline/enriched query from?: string
+GET /api/families/{familyId}/timeline/enriched query memberFilter?: string(uuid)
+GET /api/families/{familyId}/timeline/enriched query statuses?: string
+GET /api/families/{familyId}/timeline/enriched query to?: string
+GET /api/families/{familyId}/timeline/enriched query types?: string
+GET /api/families/{familyId}/timeline/enriched -> 200:
+GET /api/families/{familyId}/weekly-grid path familyId: string(uuid)
+GET /api/families/{familyId}/weekly-grid query weekStart?: string
+GET /api/families/{familyId}/weekly-grid -> 200:
+GET /api/home/action-offers -> 200:
+POST /api/home/action-offers/{code}/cancel path code: string
+POST /api/home/action-offers/{code}/cancel -> 200:
+POST /api/home/action-offers/{code}/confirm path code: string
+POST /api/home/action-offers/{code}/confirm -> 200:
+GET /api/home/classification-offers/{id} path id: string(uuid)
+GET /api/home/classification-offers/{id} -> 200: HomeClassificationOffersReview
+GET /api/home/classification-offers/{id} -> 404:
+POST /api/home/classification-offers/{id}/confirm path id: string(uuid)
+POST /api/home/classification-offers/{id}/confirm -> 200: HomeClassificationOffersReview
+POST /api/home/classification-offers/{id}/confirm -> 404:
+POST /api/home/classification-offers/{id}/confirm -> 409:
+GET /api/knowledge/memory query type?: string
+GET /api/knowledge/memory -> 200: MemoryView[]
+GET /api/knowledge/memory -> 400:
+GET /api/knowledge/memory -> 401:
+GET /api/knowledge/memory -> 503:
+GET /api/knowledge/memory/{id} path id: string(uuid)
+GET /api/knowledge/memory/{id} -> 200: MemoryView
+GET /api/knowledge/memory/{id} -> 401:
+GET /api/knowledge/memory/{id} -> 404:
+GET /api/knowledge/memory/{id} -> 503:
+DELETE /api/knowledge/memory/{id} path id: string(uuid)
+DELETE /api/knowledge/memory/{id} -> 204:
+DELETE /api/knowledge/memory/{id} -> 401:
+DELETE /api/knowledge/memory/{id} -> 404:
+DELETE /api/knowledge/memory/{id} -> 503:
+POST /api/knowledge/memory/{id}/accept path id: string(uuid)
+POST /api/knowledge/memory/{id}/accept body application/json: AcceptMemoryRequest
+POST /api/knowledge/memory/{id}/accept -> 200: MemoryView
+POST /api/knowledge/memory/{id}/accept -> 400:
+POST /api/knowledge/memory/{id}/accept -> 401:
+POST /api/knowledge/memory/{id}/accept -> 403:
+POST /api/knowledge/memory/{id}/accept -> 404:
+POST /api/knowledge/memory/{id}/accept -> 409:
+POST /api/knowledge/memory/{id}/accept -> 503:
+POST /api/knowledge/search body application/json: SearchKnowledgeRequest
+POST /api/knowledge/search -> 200: SearchResult
+POST /api/knowledge/search -> 400:
+POST /api/knowledge/search -> 401:
+POST /api/knowledge/search -> 503:
+GET /api/languages -> 200: SupportedLanguagesResponse
+GET /api/mcp/write-approvals/{approvalRequestId} path approvalRequestId: string(uuid)
+GET /api/mcp/write-approvals/{approvalRequestId} -> 200:
+POST /api/mcp/write-approvals/{approvalRequestId}/approve path approvalRequestId: string(uuid)
+POST /api/mcp/write-approvals/{approvalRequestId}/approve -> 200:
+POST /api/mcp/write-approvals/{approvalRequestId}/cancel path approvalRequestId: string(uuid)
+POST /api/mcp/write-approvals/{approvalRequestId}/cancel -> 200:
+POST /api/meal-plans body application/json: CreateMealPlanRequest
+POST /api/meal-plans -> 201: CreateMealPlanResponse
+POST /api/meal-plans/apply-template body application/json: ApplyWeeklyTemplateRequest
+POST /api/meal-plans/apply-template -> 201: ApplyWeeklyTemplateResponse
+POST /api/meal-plans/copy-from-previous-week body application/json: CopyMealPlanFromPreviousWeekRequest
+POST /api/meal-plans/copy-from-previous-week -> 201: CopyMealPlanFromPreviousWeekResponse
+GET /api/meal-plans/family/{familyId}/agenda/{weekStart} path familyId: string(uuid)
+GET /api/meal-plans/family/{familyId}/agenda/{weekStart} path weekStart: string(date)
+GET /api/meal-plans/family/{familyId}/agenda/{weekStart} -> 200: MealPlansForAgendaResponse
+GET /api/meal-plans/family/{familyId}/week/{weekStart} path familyId: string(uuid)
+GET /api/meal-plans/family/{familyId}/week/{weekStart} path weekStart: string(date)
+GET /api/meal-plans/family/{familyId}/week/{weekStart} -> 200: GetMealPlanResponse
+GET /api/meal-plans/{planId} path planId: string(uuid)
+GET /api/meal-plans/{planId} -> 200: GetMealPlanResponse
+POST /api/meal-plans/{planId}/shopping-list path planId: string(uuid)
+POST /api/meal-plans/{planId}/shopping-list body application/json: RequestShoppingListRequest
+POST /api/meal-plans/{planId}/shopping-list -> 201: RequestShoppingListResponse
+PUT /api/meal-plans/{planId}/slots/{dayOfWeek}/{mealType} path dayOfWeek: string
+PUT /api/meal-plans/{planId}/slots/{dayOfWeek}/{mealType} path mealType: string
+PUT /api/meal-plans/{planId}/slots/{dayOfWeek}/{mealType} path planId: string(uuid)
+PUT /api/meal-plans/{planId}/slots/{dayOfWeek}/{mealType} body application/json: UpdateMealSlotRequest
+PUT /api/meal-plans/{planId}/slots/{dayOfWeek}/{mealType} -> 200: UpdateMealSlotResponse
+GET /api/operation/capabilities -> 200:
+GET /api/operation/homes -> 200:
+POST /api/operation/homes body application/json: RegisterHomeConnectionBody
+POST /api/operation/homes -> 200:
+GET /api/operation/homes/registrable -> 200:
+PUT /api/operation/homes/{connectionId}/areas/labels/review path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/areas/labels/review body application/json: ReviewHomeAreasBody
+PUT /api/operation/homes/{connectionId}/areas/labels/review -> 200:
+PUT /api/operation/homes/{connectionId}/areas/review path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/areas/review body application/json: ReviewHomeAreasBody
+PUT /api/operation/homes/{connectionId}/areas/review -> 200:
+PUT /api/operation/homes/{connectionId}/assignment path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/assignment body application/json: AssignHomeConnectionBody
+PUT /api/operation/homes/{connectionId}/assignment -> 200:
+PUT /api/operation/homes/{connectionId}/camera/review path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/camera/review body application/json: ReviewHomeCameraBody
+PUT /api/operation/homes/{connectionId}/camera/review -> 200:
+POST /api/operation/homes/{connectionId}/camera/verify path connectionId: string(uuid)
+POST /api/operation/homes/{connectionId}/camera/verify body application/json: VerifyHomeCameraBody
+POST /api/operation/homes/{connectionId}/camera/verify -> 200:
+POST /api/operation/homes/{connectionId}/catalogue/discover path connectionId: string(uuid)
+POST /api/operation/homes/{connectionId}/catalogue/discover body application/json: DiscoverHomeCatalogueBody
+POST /api/operation/homes/{connectionId}/catalogue/discover -> 200:
+PUT /api/operation/homes/{connectionId}/catalogue/review path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/catalogue/review body application/json: ReviewHomeCatalogueBody
+PUT /api/operation/homes/{connectionId}/catalogue/review -> 200:
+GET /api/operation/homes/{connectionId}/compatible-services path connectionId: string(uuid)
+GET /api/operation/homes/{connectionId}/compatible-services query expectedRevision: integer(int64)
+GET /api/operation/homes/{connectionId}/compatible-services -> 200:
+PUT /api/operation/homes/{connectionId}/enabled path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/enabled body application/json: EnableHomeConnectionBody
+PUT /api/operation/homes/{connectionId}/enabled -> 200:
+PUT /api/operation/homes/{connectionId}/read-state/review path connectionId: string(uuid)
+PUT /api/operation/homes/{connectionId}/read-state/review body application/json: ReviewHomeReadStateBody
+PUT /api/operation/homes/{connectionId}/read-state/review -> 200:
+POST /api/operation/homes/{connectionId}/read-state/verify path connectionId: string(uuid)
+POST /api/operation/homes/{connectionId}/read-state/verify body application/json: VerifyHomeReadStateBody
+POST /api/operation/homes/{connectionId}/read-state/verify -> 200:
+GET /api/operation/nodes -> 200:
+POST /api/operation/nodes body application/json: RegisterNodeRegisterRequest
+POST /api/operation/nodes -> 200:
+POST /api/operation/nodes/{nodeId}/changes/confirmations path nodeId: string(uuid)
+POST /api/operation/nodes/{nodeId}/changes/confirmations body application/json: ConfirmChangeConfirmBody
+POST /api/operation/nodes/{nodeId}/changes/confirmations -> 200:
+POST /api/operation/nodes/{nodeId}/disable path nodeId: string(uuid)
+POST /api/operation/nodes/{nodeId}/disable -> 200:
+POST /api/operation/nodes/{nodeId}/enrolment-tokens path nodeId: string(uuid)
+POST /api/operation/nodes/{nodeId}/enrolment-tokens -> 200:
+PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} path capabilityId: string
+PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} path nodeId: string(uuid)
+PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} body application/json: GrantCapabilityGrantRequest
+PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
+DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path capabilityId: string
+DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path nodeId: string(uuid)
+DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
+GET /api/platform/operator-notices -> 200: OperatorNoticeResponse[]
+GET /api/platform/operator-notices -> 401:
+GET /api/platform/operator-notices -> 403:
+PUT /api/platform/skill-activation body application/json: AutoActivationBody
+PUT /api/platform/skill-activation -> 200: AutoActivationBody
+PUT /api/platform/skill-activation -> 401:
+PUT /api/platform/skill-activation -> 403:
+PUT /api/platform/skill-activation -> 409:
+GET /api/platform/skill-proposals/{id} path id: string(uuid)
+GET /api/platform/skill-proposals/{id} -> 200: GetSkillProposalStatusProposalStatus
+GET /api/platform/skill-proposals/{id} -> 403:
+GET /api/platform/skill-proposals/{id} -> 404:
+POST /api/platform/skill-versions/{versionId}/decision path versionId: string(uuid)
+POST /api/platform/skill-versions/{versionId}/decision body application/json: SkillDecisionBody
+POST /api/platform/skill-versions/{versionId}/decision -> 202: ProposedSkillResponse
+POST /api/platform/skill-versions/{versionId}/decision -> 400:
+POST /api/platform/skill-versions/{versionId}/decision -> 401:
+POST /api/platform/skill-versions/{versionId}/decision -> 403:
+POST /api/platform/skill-versions/{versionId}/decision -> 404:
+POST /api/platform/skill-versions/{versionId}/decision -> 409:
+GET /api/platform/skill-versions/{versionId}/review query digest?: string
+GET /api/platform/skill-versions/{versionId}/review path versionId: string(uuid)
+GET /api/platform/skill-versions/{versionId}/review -> 200: SkillVersionReviewResponse
+GET /api/platform/skill-versions/{versionId}/review -> 400:
+GET /api/platform/skill-versions/{versionId}/review -> 401:
+GET /api/platform/skill-versions/{versionId}/review -> 403:
+GET /api/platform/skill-versions/{versionId}/review -> 404:
+POST /api/platform/skills/{skill}/proposals header Idempotency-Key?: string(uuid)
+POST /api/platform/skills/{skill}/proposals path skill: string
+POST /api/platform/skills/{skill}/proposals body application/json: ProposeSkillVersionRequest
+POST /api/platform/skills/{skill}/proposals -> 202: ProposedSkillResponse
+POST /api/platform/skills/{skill}/proposals -> 400:
+POST /api/platform/skills/{skill}/proposals -> 403:
+POST /api/platform/skills/{skill}/rollback path skill: string
+POST /api/platform/skills/{skill}/rollback body application/json: SkillRollbackBody
+POST /api/platform/skills/{skill}/rollback -> 202: ProposedSkillResponse
+POST /api/platform/skills/{skill}/rollback -> 400:
+POST /api/platform/skills/{skill}/rollback -> 401:
+POST /api/platform/skills/{skill}/rollback -> 403:
+POST /api/platform/skills/{skill}/rollback-preview path skill: string
+POST /api/platform/skills/{skill}/rollback-preview -> 202: ProposedSkillResponse
+POST /api/platform/skills/{skill}/rollback-preview -> 400:
+POST /api/platform/skills/{skill}/rollback-preview -> 401:
+POST /api/platform/skills/{skill}/rollback-preview -> 403:
+GET /api/platform/triggers -> 200: TriggerView[]
+GET /api/platform/triggers -> 403:
+POST /api/platform/triggers body application/json: NewTrigger
+POST /api/platform/triggers -> 201: TriggerView
+POST /api/platform/triggers -> 400:
+POST /api/platform/triggers -> 403:
+GET /api/platform/triggers/occurrences/needs-attention -> 200: OccurrenceView[]
+POST /api/platform/triggers/occurrences/{id}/publish path id: string(uuid)
+POST /api/platform/triggers/occurrences/{id}/publish -> 200: PublicationResult
+POST /api/platform/triggers/occurrences/{id}/publish -> 403:
+POST /api/platform/triggers/occurrences/{id}/publish -> 404:
+POST /api/platform/triggers/occurrences/{id}/publish -> 409:
+POST /api/platform/triggers/occurrences/{id}/retry path id: string(uuid)
+POST /api/platform/triggers/occurrences/{id}/retry -> 202: StartedOccurrence
+POST /api/platform/triggers/occurrences/{id}/retry -> 404:
+POST /api/platform/triggers/occurrences/{id}/retry -> 409:
+POST /api/platform/triggers/preview body application/json: PreviewRequest
+POST /api/platform/triggers/preview -> 200: PreviewResponse
+POST /api/platform/triggers/preview -> 400:
+PUT /api/platform/triggers/{id} path id: string(uuid)
+PUT /api/platform/triggers/{id} body application/json: TriggerChange
+PUT /api/platform/triggers/{id} -> 204:
+PUT /api/platform/triggers/{id} -> 400:
+PUT /api/platform/triggers/{id} -> 404:
+DELETE /api/platform/triggers/{id} path id: string(uuid)
+DELETE /api/platform/triggers/{id} -> 204:
+DELETE /api/platform/triggers/{id} -> 403:
+DELETE /api/platform/triggers/{id} -> 404:
+DELETE /api/platform/triggers/{id} -> 409:
+POST /api/platform/triggers/{id}/enable path id: string(uuid)
+POST /api/platform/triggers/{id}/enable -> 204:
+POST /api/platform/triggers/{id}/enable -> 403:
+POST /api/platform/triggers/{id}/enable -> 404:
+POST /api/platform/triggers/{id}/enable -> 409:
+POST /api/platform/triggers/{id}/grants path id: string(uuid)
+POST /api/platform/triggers/{id}/grants body application/json: GrantChange
+POST /api/platform/triggers/{id}/grants -> 204:
+POST /api/platform/triggers/{id}/grants -> 404:
+GET /api/platform/triggers/{id}/occurrences path id: string(uuid)
+GET /api/platform/triggers/{id}/occurrences -> 200: OccurrenceView[]
+GET /api/platform/triggers/{id}/occurrences -> 404:
+POST /api/platform/triggers/{id}/owner path id: string(uuid)
+POST /api/platform/triggers/{id}/owner body application/json: NewOwner
+POST /api/platform/triggers/{id}/owner -> 204:
+POST /api/platform/triggers/{id}/owner -> 404:
+POST /api/platform/triggers/{id}/owner -> 409:
+POST /api/platform/triggers/{id}/owner -> 422:
+POST /api/platform/triggers/{id}/owner/rollback path id: string(uuid)
+POST /api/platform/triggers/{id}/owner/rollback -> 204:
+POST /api/platform/triggers/{id}/owner/rollback -> 404:
+POST /api/platform/triggers/{id}/owner/rollback -> 409:
+POST /api/platform/triggers/{id}/owner/rollback -> 422:
+POST /api/platform/triggers/{id}/pause path id: string(uuid)
+POST /api/platform/triggers/{id}/pause -> 204:
+POST /api/platform/triggers/{id}/pause -> 403:
+POST /api/platform/triggers/{id}/pause -> 404:
+POST /api/platform/triggers/{id}/pause -> 409:
+POST /api/platform/triggers/{id}/resume path id: string(uuid)
+POST /api/platform/triggers/{id}/resume -> 204:
+POST /api/platform/triggers/{id}/resume -> 403:
+POST /api/platform/triggers/{id}/resume -> 404:
+POST /api/platform/triggers/{id}/resume -> 409:
+POST /api/platform/triggers/{id}/runs path id: string(uuid)
+POST /api/platform/triggers/{id}/runs -> 202: StartedOccurrence
+POST /api/platform/triggers/{id}/runs -> 404:
+POST /api/platform/triggers/{id}/runs -> 409:
+POST /api/recipes body application/json: CreateRecipeRequest
+POST /api/recipes -> 201: CreateRecipeResponse
+GET /api/recipes/family/{familyId} path familyId: string(uuid)
+GET /api/recipes/family/{familyId} query mealType?: string
+GET /api/recipes/family/{familyId} -> 200: GetFamilyRecipesResponse
+GET /api/recipes/{recipeId} path recipeId: string(uuid)
+GET /api/recipes/{recipeId} -> 200: GetRecipeDetailResponse
+PUT /api/recipes/{recipeId} path recipeId: string(uuid)
+PUT /api/recipes/{recipeId} body application/json: UpdateRecipeRequest
+PUT /api/recipes/{recipeId} -> 200: UpdateRecipeResponse
+DELETE /api/recipes/{recipeId} path recipeId: string(uuid)
+DELETE /api/recipes/{recipeId} -> 200: DeleteRecipeResponse
+POST /api/recipes/{recipeId}/ingredients path recipeId: string(uuid)
+POST /api/recipes/{recipeId}/ingredients body application/json: AddRecipeIngredientRequest
+POST /api/recipes/{recipeId}/ingredients -> 201: AddRecipeIngredientResponse
+PUT /api/recipes/{recipeId}/ingredients/{ingredientName} path ingredientName: string
+PUT /api/recipes/{recipeId}/ingredients/{ingredientName} path recipeId: string(uuid)
+PUT /api/recipes/{recipeId}/ingredients/{ingredientName} body application/json: UpdateRecipeIngredientRequest
+PUT /api/recipes/{recipeId}/ingredients/{ingredientName} -> 200: UpdateRecipeIngredientResponse
+DELETE /api/recipes/{recipeId}/ingredients/{ingredientName} path ingredientName: string
+DELETE /api/recipes/{recipeId}/ingredients/{ingredientName} path recipeId: string(uuid)
+DELETE /api/recipes/{recipeId}/ingredients/{ingredientName} -> 200: RemoveRecipeIngredientResponse
+GET /api/responsibility-domains query archivedOnly?: boolean
+GET /api/responsibility-domains query familyId?: string(uuid)
+GET /api/responsibility-domains -> 200: HouseholdAreasResponse
+GET /api/responsibility-domains -> 403:
+POST /api/responsibility-domains body application/json: CreateResponsibilityDomainRequest
+POST /api/responsibility-domains -> 201: CreateResponsibilityDomainResponse
+POST /api/responsibility-domains -> 400:
+POST /api/responsibility-domains -> 403:
+GET /api/responsibility-domains/balance query familyId?: string(uuid)
+GET /api/responsibility-domains/balance -> 200: ResponsibilityBalanceResponse
+GET /api/responsibility-domains/balance -> 403:
+GET /api/responsibility-domains/overload query familyId?: string(uuid)
+GET /api/responsibility-domains/overload query threshold?: integer(int32)
+GET /api/responsibility-domains/overload -> 200: ResponsibilityOverloadResponse
+GET /api/responsibility-domains/overload -> 403:
+GET /api/responsibility-domains/visibility query familyId?: string(uuid)
+GET /api/responsibility-domains/visibility -> 200: ResponsibilityVisibilityResponse
+GET /api/responsibility-domains/visibility -> 403:
+POST /api/responsibility-domains/{id}/archive path id: string(uuid)
+POST /api/responsibility-domains/{id}/archive -> 200: ArchiveResponsibilityDomainResponse
+POST /api/responsibility-domains/{id}/archive -> 403:
+POST /api/responsibility-domains/{id}/archive -> 404:
+PATCH /api/responsibility-domains/{id}/color path id: string(uuid)
+PATCH /api/responsibility-domains/{id}/color body application/json: UpdateResponsibilityDomainColorRequest
+PATCH /api/responsibility-domains/{id}/color -> 200: UpdateResponsibilityDomainColorResponse
+PATCH /api/responsibility-domains/{id}/color -> 400:
+PATCH /api/responsibility-domains/{id}/color -> 403:
+PATCH /api/responsibility-domains/{id}/color -> 404:
+POST /api/responsibility-domains/{id}/primary-owner path id: string(uuid)
+POST /api/responsibility-domains/{id}/primary-owner body application/json: AssignPrimaryOwnerRequest
+POST /api/responsibility-domains/{id}/primary-owner -> 200: AssignPrimaryOwnerResponse
+POST /api/responsibility-domains/{id}/primary-owner -> 400:
+POST /api/responsibility-domains/{id}/primary-owner -> 403:
+POST /api/responsibility-domains/{id}/primary-owner -> 404:
+PATCH /api/responsibility-domains/{id}/rename path id: string(uuid)
+PATCH /api/responsibility-domains/{id}/rename body application/json: RenameResponsibilityDomainRequest
+PATCH /api/responsibility-domains/{id}/rename -> 200: RenameResponsibilityDomainResponse
+PATCH /api/responsibility-domains/{id}/rename -> 400:
+PATCH /api/responsibility-domains/{id}/rename -> 403:
+PATCH /api/responsibility-domains/{id}/rename -> 404:
+POST /api/responsibility-domains/{id}/secondary-owners path id: string(uuid)
+POST /api/responsibility-domains/{id}/secondary-owners body application/json: AssignSecondaryOwnerRequest
+POST /api/responsibility-domains/{id}/secondary-owners -> 200: AssignSecondaryOwnerResponse
+POST /api/responsibility-domains/{id}/secondary-owners -> 400:
+POST /api/responsibility-domains/{id}/secondary-owners -> 403:
+POST /api/responsibility-domains/{id}/secondary-owners -> 404:
+POST /api/responsibility-domains/{id}/secondary-owners -> 409:
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} path id: string(uuid)
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} path memberId: string(uuid)
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 200: RemoveSecondaryOwnerResponse
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 403:
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 404:
+GET /api/responsibility-domains/{id}/suggest-owner query familyId?: string(uuid)
+GET /api/responsibility-domains/{id}/suggest-owner path id: string(uuid)
+GET /api/responsibility-domains/{id}/suggest-owner -> 200: SuggestResponsibilityOwnerResponse
+GET /api/responsibility-domains/{id}/suggest-owner -> 403:
+GET /api/responsibility-domains/{id}/suggest-owner -> 404:
+POST /api/responsibility-domains/{id}/transfer path id: string(uuid)
+POST /api/responsibility-domains/{id}/transfer body application/json: TransferResponsibilityRequest
+POST /api/responsibility-domains/{id}/transfer -> 200: TransferResponsibilityResponse
+POST /api/responsibility-domains/{id}/transfer -> 400:
+POST /api/responsibility-domains/{id}/transfer -> 403:
+POST /api/responsibility-domains/{id}/transfer -> 404:
+GET /api/routines query familyId: string(uuid)
+GET /api/routines -> 200: RoutineListResponse
+POST /api/routines body application/json: CreateRoutineRequest
+POST /api/routines -> 201: CreateRoutineResponse
+PUT /api/routines/{id} path id: string(uuid)
+PUT /api/routines/{id} body application/json: UpdateRoutineRequest
+PUT /api/routines/{id} -> 200: UpdateRoutineResponse
+DELETE /api/routines/{id} path id: string(uuid)
+DELETE /api/routines/{id} -> 200: DeleteRoutineResponse
+POST /api/routines/{id}/pause path id: string(uuid)
+POST /api/routines/{id}/pause -> 200: PauseRoutineResponse
+POST /api/routines/{id}/resume path id: string(uuid)
+POST /api/routines/{id}/resume -> 200: ResumeRoutineResponse
+GET /api/session/csrf -> 200:
+GET /api/session/login query returnUrl?: string
+GET /api/session/login query switchAccount?: boolean
+GET /api/session/login -> 200:
+POST /api/session/logout -> 200:
+GET /api/session/mode -> 200:
+POST /api/setup/initialize body application/json: InitializeSystemRequest
+POST /api/setup/initialize -> 201: InitializeSystemResponse
+POST /api/setup/initialize -> 400:
+POST /api/setup/initialize -> 409:
+GET /api/setup/status -> 200: SetupStatusResponse
+POST /api/shared-lists body application/json: CreateListRequest
+POST /api/shared-lists -> 201: CreateListResponse
+POST /api/shared-lists -> 400:
+POST /api/shared-lists -> 401:
+POST /api/shared-lists -> 403:
+GET /api/shared-lists/by-entity/{entityType}/{entityId} path entityId: string(uuid)
+GET /api/shared-lists/by-entity/{entityType}/{entityId} path entityType: string
+GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 200: GetListByLinkedEntityResponse
+GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 403:
+GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 404:
+GET /api/shared-lists/family/{familyId} path familyId: string(uuid)
+GET /api/shared-lists/family/{familyId} -> 200: GetFamilyListsResponse
+GET /api/shared-lists/family/{familyId} -> 403:
+POST /api/shared-lists/linked/calendar-event/{eventId} path eventId: string(uuid)
+POST /api/shared-lists/linked/calendar-event/{eventId} body application/json: CreateLinkedListForEventRequest
+POST /api/shared-lists/linked/calendar-event/{eventId} -> 201: CreateListResponse
+POST /api/shared-lists/linked/calendar-event/{eventId} -> 400:
+POST /api/shared-lists/linked/calendar-event/{eventId} -> 403:
+GET /api/shared-lists/{listId} path listId: string(uuid)
+GET /api/shared-lists/{listId} -> 200: GetListDetailResponse
+GET /api/shared-lists/{listId} -> 403:
+GET /api/shared-lists/{listId} -> 404:
+DELETE /api/shared-lists/{listId} path listId: string(uuid)
+DELETE /api/shared-lists/{listId} -> 204:
+DELETE /api/shared-lists/{listId} -> 403:
+DELETE /api/shared-lists/{listId} -> 404:
+PATCH /api/shared-lists/{listId} path listId: string(uuid)
+PATCH /api/shared-lists/{listId} body application/json: UpdateListRequest
+PATCH /api/shared-lists/{listId} -> 200: UpdateListResponse
+PATCH /api/shared-lists/{listId} -> 400:
+PATCH /api/shared-lists/{listId} -> 403:
+PATCH /api/shared-lists/{listId} -> 404:
+POST /api/shared-lists/{listId}/archive path listId: string(uuid)
+POST /api/shared-lists/{listId}/archive -> 204:
+POST /api/shared-lists/{listId}/archive -> 400:
+POST /api/shared-lists/{listId}/archive -> 403:
+POST /api/shared-lists/{listId}/archive -> 404:
+GET /api/shared-lists/{listId}/events path listId: string(uuid)
+GET /api/shared-lists/{listId}/events -> 200:
+GET /api/shared-lists/{listId}/events -> 403:
+GET /api/shared-lists/{listId}/events -> 404:
+POST /api/shared-lists/{listId}/items path listId: string(uuid)
+POST /api/shared-lists/{listId}/items body application/json: AddItemToListRequest
+POST /api/shared-lists/{listId}/items -> 201: AddItemToListResponse
+POST /api/shared-lists/{listId}/items -> 400:
+POST /api/shared-lists/{listId}/items -> 404:
+PATCH /api/shared-lists/{listId}/items/order path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/order body application/json: ReorderListItemsRequest
+PATCH /api/shared-lists/{listId}/items/order -> 204:
+PATCH /api/shared-lists/{listId}/items/order -> 400:
+PATCH /api/shared-lists/{listId}/items/order -> 403:
+PATCH /api/shared-lists/{listId}/items/order -> 404:
+DELETE /api/shared-lists/{listId}/items/{itemId} path itemId: string(uuid)
+DELETE /api/shared-lists/{listId}/items/{itemId} path listId: string(uuid)
+DELETE /api/shared-lists/{listId}/items/{itemId} -> 204:
+DELETE /api/shared-lists/{listId}/items/{itemId} -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId} path itemId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId} path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId} body application/json: UpdateListItemRequest
+PATCH /api/shared-lists/{listId}/items/{itemId} -> 200: UpdateListItemResponse
+PATCH /api/shared-lists/{listId}/items/{itemId} -> 400:
+PATCH /api/shared-lists/{listId}/items/{itemId} -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/context path itemId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/context path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/context body application/json: SetItemContextRequest
+PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 200: SetItemContextResponse
+PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 400:
+PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 403:
+PATCH /api/shared-lists/{listId}/items/{itemId}/context -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance path itemId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance body application/json: SetItemImportanceRequest
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 200: SetItemImportanceResponse
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 400:
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 403:
+PATCH /api/shared-lists/{listId}/items/{itemId}/importance -> 404:
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal path itemId: string(uuid)
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal path listId: string(uuid)
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 200: ClearItemTemporalResponse
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 403:
+DELETE /api/shared-lists/{listId}/items/{itemId}/temporal -> 404:
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal path itemId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal body application/json: SetItemTemporalRequest
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 200: SetItemTemporalResponse
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 400:
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 403:
+PATCH /api/shared-lists/{listId}/items/{itemId}/temporal -> 404:
+POST /api/shared-lists/{listId}/items/{itemId}/toggle path itemId: string(uuid)
+POST /api/shared-lists/{listId}/items/{itemId}/toggle path listId: string(uuid)
+POST /api/shared-lists/{listId}/items/{itemId}/toggle body application/json: ToggleListItemRequest
+POST /api/shared-lists/{listId}/items/{itemId}/toggle -> 200: ToggleListItemResponse
+POST /api/shared-lists/{listId}/items/{itemId}/toggle -> 404:
+DELETE /api/shared-lists/{listId}/link path listId: string(uuid)
+DELETE /api/shared-lists/{listId}/link -> 204:
+DELETE /api/shared-lists/{listId}/link -> 403:
+DELETE /api/shared-lists/{listId}/link -> 404:
+PATCH /api/shared-lists/{listId}/link path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/link body application/json: LinkListRequest
+PATCH /api/shared-lists/{listId}/link -> 200: LinkListResponse
+PATCH /api/shared-lists/{listId}/link -> 400:
+PATCH /api/shared-lists/{listId}/link -> 403:
+PATCH /api/shared-lists/{listId}/link -> 404:
+PATCH /api/shared-lists/{listId}/name path listId: string(uuid)
+PATCH /api/shared-lists/{listId}/name body application/json: RenameListRequest
+PATCH /api/shared-lists/{listId}/name -> 200: RenameListResponse
+PATCH /api/shared-lists/{listId}/name -> 400: RequestValidationFailedResponse
+PATCH /api/shared-lists/{listId}/name -> 403:
+PATCH /api/shared-lists/{listId}/name -> 404:
+POST /api/shared-lists/{listId}/restore path listId: string(uuid)
+POST /api/shared-lists/{listId}/restore -> 204:
+POST /api/shared-lists/{listId}/restore -> 400:
+POST /api/shared-lists/{listId}/restore -> 403:
+POST /api/shared-lists/{listId}/restore -> 404:
+GET /api/system/ping -> 200: any
+GET /api/system/telemetry/outbound-probe -> 200:
+POST /api/tasks body application/json: CreateTaskRequest
+POST /api/tasks -> 200:
+POST /api/tasks/{id}/assign path id: string(uuid)
+POST /api/tasks/{id}/assign body application/json: AssignTaskRequest
+POST /api/tasks/{id}/assign -> 200:
+POST /api/tasks/{id}/cancel path id: string(uuid)
+POST /api/tasks/{id}/cancel -> 200:
+POST /api/tasks/{id}/complete path id: string(uuid)
+POST /api/tasks/{id}/complete -> 200:
+POST /api/tasks/{id}/reassign path id: string(uuid)
+POST /api/tasks/{id}/reassign body application/json: ReassignTaskRequest
+POST /api/tasks/{id}/reassign -> 200:
+POST /api/tasks/{id}/reschedule path id: string(uuid)
+POST /api/tasks/{id}/reschedule body application/json: RescheduleTaskRequest
+POST /api/tasks/{id}/reschedule -> 200:
+POST /api/tasks/{id}/unassign path id: string(uuid)
+POST /api/tasks/{id}/unassign -> 200:
+POST /api/weekly-templates body application/json: CreateWeeklyTemplateRequest
+POST /api/weekly-templates -> 201: CreateWeeklyTemplateResponse
+GET /calendar/subscriptions/{token}.ics path token: string
+GET /calendar/subscriptions/{token}.ics -> 200:
+GET /oauth/authorizations -> 200:
+GET /oauth/authorize -> 200:
+POST /oauth/authorize -> 200:
+GET /oauth/grants -> 200:
+GET /oauth/herd-grant -> 200:
+GET /oauth/login query returnUrl?: string
+GET /oauth/login -> 200:
+POST /oauth/login body multipart/form-data: object
+POST /oauth/login -> 200:
+POST /oauth/revoke-consent body multipart/form-data: object
+POST /oauth/revoke-consent -> 200:
+POST /oauth/token -> 200:
+POST /v1/chat/completions body application/json: map of JsonNode
+POST /v1/chat/completions -> 200:
+POST /v1/chat/completions -> 400:
+POST /v1/chat/completions -> 401:
+POST /v1/chat/completions -> 403:
+POST /v1/chat/completions -> 409:
+POST /v1/chat/completions -> 429:
+POST /v1/chat/completions -> 502:
+POST /v1/chat/completions -> 503:
+POST /v1/chat/completions -> 504:
+AcceptMemoryRequest.version: integer(int32)
+AcceptedAgentRequest.conversationId?: string(uuid)
+AcceptedAgentRequest.id: string(uuid)
+AcceptedAgentRequest.status?: string
+AccessControllerAcceptRequest.token?: string
+AccessControllerInvitationRequest.email?: string
+AcknowledgeHandoffRequest.version: integer(int32)
+AddEventParticipantRequest.memberId: string(uuid)
+AddEventParticipantResponse.calendarEventId: string(uuid)
+AddEventParticipantResponse.memberId: string(uuid)
+AddItemToListRequest.name?: string
+AddItemToListRequest.note?: string
+AddItemToListRequest.quantity?: string
+AddItemToListResponse.checked: boolean
+AddItemToListResponse.dueDate?: string(date)
+AddItemToListResponse.importance: boolean
+AddItemToListResponse.itemId: string(uuid)
+AddItemToListResponse.listId: string(uuid)
+AddItemToListResponse.name?: string
+AddItemToListResponse.note?: string
+AddItemToListResponse.order: integer(int32)
+AddItemToListResponse.quantity?: string
+AddItemToListResponse.reminder?: string(date-time)
+AddItemToListResponse.repeat?: string
+AddMemberRequest.birthDate?: string(date)
+AddMemberRequest.isManager: boolean
+AddMemberRequest.name?: string
+AddMemberRequest.role?: string
+AddRecipeIngredientRequest.name?: string
+AddRecipeIngredientRequest.quantity?: number(double)
+AddRecipeIngredientRequest.unit?: string
+AddRecipeIngredientResponse.ingredientCount: integer(int32)
+AddRecipeIngredientResponse.ingredientName?: string
+AddRecipeIngredientResponse.recipeId: string(uuid)
+AddReminderRequest.minutesBefore: integer(int32)
+AddReminderResponse.calendarEventId: string(uuid)
+AddReminderResponse.minutesBefore: integer(int32)
+AddTimelineNoteRequest.date: string(date)
+AddTimelineNoteRequest.familyId: string(uuid)
+AddTimelineNoteRequest.text?: string
+AdditionalMemberRequest.birthDate?: string(date)
+AdditionalMemberRequest.manager: boolean
+AdditionalMemberRequest.name?: string
+AdditionalMemberRequest.type?: string
+AgendaEntryToolItem.endTime?: string(time)
+AgendaEntryToolItem.kind?: string
+AgendaEntryToolItem.people?: string[]
+AgendaEntryToolItem.time?: string(time)
+AgendaEntryToolItem.title?: string
+AgendaPlanToolItem.date: string(date)
+AgendaPlanToolItem.endDate?: string(date)
+AgendaPlanToolItem.endTime?: string(time)
+AgendaPlanToolItem.people?: string[]
+AgendaPlanToolItem.planId: string(uuid)
+AgendaPlanToolItem.time?: string(time)
+AgendaPlanToolItem.title?: string
+AgendaReadToolResponse.day?: string(date)
+AgendaReadToolResponse.entries?: AgendaEntryToolItem[]
+AgendaReadToolResponse.plans?: AgendaPlanToolItem[]
+AgendaReadToolResponse.truncated: boolean
+AgentContribution.agent?: string
+AgentContribution.part?: string
+AgentContribution.status?: string
+AgentConversation.hasOlder: boolean
+AgentConversation.id: string(uuid)
+AgentConversation.turns?: AgentConversationTurn[]
+AgentConversationSummary.id: string(uuid)
+AgentConversationSummary.title?: string
+AgentConversationSummary.updatedAt: string(date-time)
+AgentConversationTurn.createdAt: string(date-time)
+AgentConversationTurn.request: AgentRequestResponse
+AgentConversationTurn.text?: string
+AgentRequestResponse.agent?: string
+AgentRequestResponse.answer?: string
+AgentRequestResponse.answeredBy: AnsweredBy
+AgentRequestResponse.contributions?: AgentContribution[]
+AgentRequestResponse.documentsConsulted: boolean
+AgentRequestResponse.id: string(uuid)
+AgentRequestResponse.outcomeCode?: string
+AgentRequestResponse.status?: string
+AgentTokenRequest.clientId?: string
+AgentTokenRequest.clientSecret?: string
+AgentTokenResponse.accessToken?: string
+AgentTokenResponse.expiresInSeconds: integer(int32)
+AlternativeTimeSlot.date?: string
+AlternativeTimeSlot.endDate?: string
+AlternativeTimeSlot.endTime?: string
+AlternativeTimeSlot.time?: string
+AnsweredBy.endpoint?: string
+AnsweredBy.kind?: string
+ApplyWeeklyTemplateRequest.familyId: string(uuid)
+ApplyWeeklyTemplateRequest.mealPlanId: string(uuid)
+ApplyWeeklyTemplateRequest.templateId: string(uuid)
+ApplyWeeklyTemplateRequest.weekStart: string(date)
+ApplyWeeklyTemplateResponse.alreadyExisted: boolean
+ApplyWeeklyTemplateResponse.appliedTemplateId: string(uuid)
+ApplyWeeklyTemplateResponse.familyId: string(uuid)
+ApplyWeeklyTemplateResponse.mealPlanId: string(uuid)
+ApplyWeeklyTemplateResponse.slotCount: integer(int32)
+ApplyWeeklyTemplateResponse.status?: string
+ApplyWeeklyTemplateResponse.weekEnd: string(date)
+ApplyWeeklyTemplateResponse.weekStart: string(date)
+ArchiveResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
+AssetDetailsRequest.category?: string
+AssetDetailsRequest.expectedRevision?: integer(int64)
+AssetDetailsRequest.locationId?: string(uuid)
+AssetDetailsRequest.make?: string
+AssetDetailsRequest.managementBasis?: string
+AssetDetailsRequest.model?: string
+AssetDetailsRequest.name?: string
+AssetDetailsRequest.parentAssetId?: string(uuid)
+AssetDetailsRequest.responsibleAreaId?: string(uuid)
+AssetDetailsRequest.responsibleMemberId?: string(uuid)
+AssetDetailsRequest.serialNumber?: string
+AssetDetailsRequest.storage: AssetStorageDetails
+AssetLocationResponse.address?: string
+AssetLocationResponse.familyId: string(uuid)
+AssetLocationResponse.homeId?: string(uuid)
+AssetLocationResponse.id: string(uuid)
+AssetLocationResponse.name?: string
+AssetResponse.category?: string
+AssetResponse.familyId: string(uuid)
+AssetResponse.id: string(uuid)
+AssetResponse.locationId?: string(uuid)
+AssetResponse.make?: string
+AssetResponse.managementBasis?: string
+AssetResponse.model?: string
+AssetResponse.name?: string
+AssetResponse.parentAssetId?: string(uuid)
+AssetResponse.responsibleAreaId?: string(uuid)
+AssetResponse.responsibleMemberId?: string(uuid)
+AssetResponse.revision: integer(int64)
+AssetResponse.serialNumber?: string
+AssetResponse.status?: string
+AssetResponse.storage: AssetStorageDetails
+AssetStorageDetails.placement?: string
+AssetStorageDetails.quantity?: integer(int32)
+AssetStorageDetails.vintage?: integer(int32)
+AssignHomeConnectionBody.familyId: string(uuid)
+AssignPrimaryOwnerRequest.memberId: string(uuid)
+AssignPrimaryOwnerResponse.memberId: string(uuid)
+AssignPrimaryOwnerResponse.responsibilityDomainId: string(uuid)
+AssignSecondaryOwnerRequest.memberId: string(uuid)
+AssignSecondaryOwnerResponse.memberId: string(uuid)
+AssignSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
+AssignTaskRequest.assigneeId: string(uuid)
+AssistantProviderRouteResponse.canManage: boolean
+AssistantProviderRouteResponse.familyId: string(uuid)
+AssistantProviderRouteResponse.isDeploymentDefault: boolean
+AssistantProviderRouteResponse.targets?: AssistantProviderTargetResponse[]
+AssistantProviderTargetRequest.apiKey?: string
+AssistantProviderTargetRequest.endpoint?: string
+AssistantProviderTargetRequest.hosting?: string
+AssistantProviderTargetRequest.id: string(uuid)
+AssistantProviderTargetRequest.model?: string
+AssistantProviderTargetRequest.name?: string
+AssistantProviderTargetRequest.protocol?: string
+AssistantProviderTargetResponse.endpoint?: string
+AssistantProviderTargetResponse.hasCredential: boolean
+AssistantProviderTargetResponse.hosting?: string
+AssistantProviderTargetResponse.id: string(uuid)
+AssistantProviderTargetResponse.model?: string
+AssistantProviderTargetResponse.name?: string
+AssistantProviderTargetResponse.protocol?: string
+AttestTelegramAudienceRequest.bindingIds?: string(uuid)[]
+AutoActivationBody.enabled: boolean
+AvailableExternalCalendarResponse.calendarId?: string
+AvailableExternalCalendarResponse.calendarName?: string
+AvailableExternalCalendarResponse.colorHex?: string
+AvailableExternalCalendarResponse.isDefault: boolean
+AvailableExternalCalendarResponse.isSelected: boolean
+CalendarConflict.eventADate?: string
+CalendarConflict.eventAId: string(uuid)
+CalendarConflict.eventATime?: string
+CalendarConflict.eventATitle?: string
+CalendarConflict.eventBDate?: string
+CalendarConflict.eventBId: string(uuid)
+CalendarConflict.eventBTime?: string
+CalendarConflict.eventBTitle?: string
+CalendarConflict.sharedParticipantIds?: string(uuid)[]
+CalendarConflictsResponse.conflicts?: CalendarConflict[]
+CalendarEntrySharingResponse.connectionId: string(uuid)
+CalendarEntrySharingResponse.label?: string
+CalendarEntrySharingResponse.mode?: string
+CalendarSharingRequest.label?: string
+CalendarSharingRequest.mode?: string
+CalendarSubscriptionSummary.accessCount: integer(int32)
+CalendarSubscriptionSummary.createdAtUtc: string(date-time)
+CalendarSubscriptionSummary.expiresAtUtc: string(date-time)
+CalendarSubscriptionSummary.id: string(uuid)
+CalendarSubscriptionSummary.label?: string
+CalendarSubscriptionSummary.lastAccessedAtUtc?: string(date-time)
+CalendarSubscriptionSummary.memberId?: string(uuid)
+CalendarSubscriptionSummary.revokedAtUtc?: string(date-time)
+CancelEventResponse.calendarEventId: string(uuid)
+CancelEventResponse.status?: string
+ChangePasswordRequest.currentPassword?: string
+ChangePasswordRequest.newPassword?: string
+ChangePasswordResponse.userId: string(uuid)
+ChatMessageModel.authorMemberId?: string(uuid)
+ChatMessageModel.authorName?: string
+ChatMessageModel.authorType?: string
+ChatMessageModel.chatMessageId: string(uuid)
+ChatMessageModel.chatThreadId: string(uuid)
+ChatMessageModel.createdAtUtc: string(date-time)
+ChatMessageModel.fallbackOccurred: boolean
+ChatMessageModel.providerHosting?: string
+ChatMessageModel.providerName?: string
+ChatMessageModel.replyToMessageId?: string(uuid)
+ChatMessageModel.text?: string
+ChatThreadModel.chatThreadId: string(uuid)
+ChatThreadModel.createdAtUtc: string(date-time)
+ChatThreadModel.createdByMemberId: string(uuid)
+ChatThreadModel.familyId: string(uuid)
+ChatThreadModel.kind?: string
+ChatThreadModel.participantMemberIds?: string(uuid)[]
+ChatThreadModel.title?: string
+ChildChatDisclosureDisclosure.revision?: string
+ChildChatDisclosureDisclosure.text?: string
+ChildResultResponse.agent?: string
+ChildResultResponse.answer?: string
+ChildResultResponse.key?: string
+ChildResultResponse.part?: string
+ChildResultResponse.status?: string
+ClaimWorkRequest.hostId?: string
+ClaimWorkResponse.allowedDelegates?: string[]
+ClaimWorkResponse.allowedTools?: string[]
+ClaimWorkResponse.evaluationTools?: string[]
+ClaimWorkResponse.item: WorkItemDto
+ClaimWorkResponse.leaseExpiresAt: string(date-time)
+ClaimWorkResponse.workToken?: string
+ClassifyHomeEntitiesBody.entityIds?: string[]
+ClassifyHomeEntitiesBody.expectedRevision?: integer(int64)
+ClassifyHomeEntitiesBody.kind?: string
+ClassifyHomeEntitiesBody.room?: string
+ClassifyHomeEntityBody.expectedRevision?: integer(int64)
+ClassifyHomeEntityBody.kind?: string
+ClassifyHomeEntityBody.room?: string
+ClassifyHomeEntityBody.securityDevice?: boolean
+ClearItemTemporalResponse.itemId: string(uuid)
+ClearItemTemporalResponse.updatedAtUtc: string(date-time)
+CompleteOnboardingRequest.additionalMembers?: AdditionalMemberRequest[]
+CompleteOnboardingRequest.selfBirthDate?: string(date)
+CompleteOnboardingRequest.selfName?: string
+CompleteWorkRequest.answer?: string
+CompleteWorkRequest.skillReview: SkillReviewEvidence
+CompleteWorkRequest.skillRollback: SkillRollbackPoint
+ConfigureExternalCalendarConnectionRequest.forwardHorizonDays: integer(int32)
+ConfigureExternalCalendarConnectionRequest.scheduledRefreshEnabled: boolean
+ConfigureExternalCalendarConnectionRequest.scheduledRefreshIntervalMinutes: integer(int32)
+ConfigureExternalCalendarConnectionRequest.selectedCalendars?: ExternalCalendarSelectionRequest[]
+ConfigureExternalCalendarConnectionResponse.connectionId: string(uuid)
+ConfigureExternalCalendarConnectionResponse.forwardHorizonDays: integer(int32)
+ConfigureExternalCalendarConnectionResponse.scheduledRefreshEnabled: boolean
+ConfigureExternalCalendarConnectionResponse.scheduledRefreshIntervalMinutes: integer(int32)
+ConfigureExternalCalendarConnectionResponse.selectedCalendarCount: integer(int32)
+ConfigureExternalCalendarConnectionResponse.status?: string
+ConfirmChangeConfirmBody.arguments?: map of string
+ConfirmChangeConfirmBody.capabilityId?: string
+ConfirmChangeConfirmBody.changeText?: string
+ConfirmFamilyTimeZoneRequest.timeZoneId?: string
+ConfirmPersonalAgent.acknowledgedScope: boolean
+ConfirmPersonalAgent.revision: string(uuid)
+ConfirmTelegramIdentityRequest.challengeId: string(uuid)
+ConnectOutlookAccountRequest.accountDisplayLabel?: string
+ConnectOutlookAccountRequest.authorizationCode?: string
+ConnectOutlookAccountRequest.connectState?: string
+ConnectOutlookAccountRequest.redirectUri?: string
+ConnectOutlookAccountRequest.state?: string
+CopyMealPlanFromPreviousWeekRequest.familyId: string(uuid)
+CopyMealPlanFromPreviousWeekRequest.mealPlanId: string(uuid)
+CopyMealPlanFromPreviousWeekRequest.sourceMealPlanId?: string(uuid)
+CopyMealPlanFromPreviousWeekRequest.weekStart: string(date)
+CopyMealPlanFromPreviousWeekResponse.alreadyExisted: boolean
+CopyMealPlanFromPreviousWeekResponse.errorCode?: string
+CopyMealPlanFromPreviousWeekResponse.familyId: string(uuid)
+CopyMealPlanFromPreviousWeekResponse.mealPlanId?: string(uuid)
+CopyMealPlanFromPreviousWeekResponse.slotCount: integer(int32)
+CopyMealPlanFromPreviousWeekResponse.sourceMealPlanId?: string(uuid)
+CopyMealPlanFromPreviousWeekResponse.status?: string
+CopyMealPlanFromPreviousWeekResponse.success: boolean
+CopyMealPlanFromPreviousWeekResponse.weekEnd: string(date)
+CopyMealPlanFromPreviousWeekResponse.weekStart: string(date)
+CorrectHandoffRequest.entryIds?: string(uuid)[]
+CorrectHandoffRequest.objective?: string
+CreateAssetLocationRequest.address?: string
+CreateAssetLocationRequest.homeId?: string(uuid)
+CreateAssetLocationRequest.name?: string
+CreateCalendarSubscriptionRequest.familyId: string(uuid)
+CreateCalendarSubscriptionRequest.label?: string
+CreateCalendarSubscriptionRequest.memberId?: string(uuid)
+CreateCalendarSubscriptionResponse.expiresAtUtc: string(date-time)
+CreateCalendarSubscriptionResponse.id: string(uuid)
+CreateCalendarSubscriptionResponse.label?: string
+CreateCalendarSubscriptionResponse.memberId?: string(uuid)
+CreateCalendarSubscriptionResponse.url?: string
+CreateFamilyRequest.name?: string
+CreateFamilyRequest.primaryLanguageCode?: string
+CreateLinkedListForEventRequest.familyId: string(uuid)
+CreateLinkedListForEventRequest.name?: string
+CreateListRequest.areaId?: string(uuid)
+CreateListRequest.familyId: string(uuid)
+CreateListRequest.kind?: string
+CreateListRequest.linkedPlanId?: string(uuid)
+CreateListRequest.name?: string
+CreateListResponse.areaId?: string(uuid)
+CreateListResponse.createdAtUtc: string(date-time)
+CreateListResponse.familyId: string(uuid)
+CreateListResponse.kind?: string
+CreateListResponse.linkedPlanId?: string(uuid)
+CreateListResponse.listId: string(uuid)
+CreateListResponse.name?: string
+CreateMealPlanRequest.familyId: string(uuid)
+CreateMealPlanRequest.mealPlanId: string(uuid)
+CreateMealPlanRequest.responsibilityDomainId?: string(uuid)
+CreateMealPlanRequest.weekStart: string(date)
+CreateMealPlanResponse.alreadyExisted: boolean
+CreateMealPlanResponse.createdAtUtc: string(date-time)
+CreateMealPlanResponse.familyId: string(uuid)
+CreateMealPlanResponse.id: string(uuid)
+CreateMealPlanResponse.status?: string
+CreateMealPlanResponse.weekEnd: string(date)
+CreateMealPlanResponse.weekStart: string(date)
+CreateRecipeRequest.allowedMealTypes?: string[]
+CreateRecipeRequest.cookTimeMinutes?: integer(int32)
+CreateRecipeRequest.description?: string
+CreateRecipeRequest.familyId: string(uuid)
+CreateRecipeRequest.ingredients?: IngredientRequest[]
+CreateRecipeRequest.isFavorite: boolean
+CreateRecipeRequest.name?: string
+CreateRecipeRequest.prepTimeMinutes?: integer(int32)
+CreateRecipeRequest.recipeId: string(uuid)
+CreateRecipeRequest.servings?: integer(int32)
+CreateRecipeRequest.tags?: string[]
+CreateRecipeResponse.familyId: string(uuid)
+CreateRecipeResponse.id: string(uuid)
+CreateRecipeResponse.ingredientCount: integer(int32)
+CreateRecipeResponse.isFavorite: boolean
+CreateRecipeResponse.name?: string
+CreateRecipeResponse.totalTimeMinutes?: integer(int32)
+CreateResponsibilityDomainRequest.familyId: string(uuid)
+CreateResponsibilityDomainRequest.name?: string
+CreateResponsibilityDomainResponse.color?: string
+CreateResponsibilityDomainResponse.createdAtUtc: string(date-time)
+CreateResponsibilityDomainResponse.familyId: string(uuid)
+CreateResponsibilityDomainResponse.name?: string
+CreateResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
+CreateRoutineRequest.areaId?: string(uuid)
+CreateRoutineRequest.color?: string
+CreateRoutineRequest.daysOfMonth?: integer(int32)[]
+CreateRoutineRequest.daysOfWeek?: DayOfWeek[]
+CreateRoutineRequest.endTime?: string(time)
+CreateRoutineRequest.familyId: string(uuid)
+CreateRoutineRequest.frequency?: string
+CreateRoutineRequest.kind?: string
+CreateRoutineRequest.monthOfYear?: integer(int32)
+CreateRoutineRequest.name?: string
+CreateRoutineRequest.scope?: string
+CreateRoutineRequest.targetMemberIds?: string(uuid)[]
+CreateRoutineRequest.time?: string(time)
+CreateRoutineResponse.areaId?: string(uuid)
+CreateRoutineResponse.color?: string
+CreateRoutineResponse.createdAtUtc: string(date-time)
+CreateRoutineResponse.daysOfMonth?: integer(int32)[]
+CreateRoutineResponse.daysOfWeek?: DayOfWeek[]
+CreateRoutineResponse.endTime?: string(time)
+CreateRoutineResponse.familyId: string(uuid)
+CreateRoutineResponse.frequency?: string
+CreateRoutineResponse.kind?: string
+CreateRoutineResponse.monthOfYear?: integer(int32)
+CreateRoutineResponse.name?: string
+CreateRoutineResponse.routineId: string(uuid)
+CreateRoutineResponse.scope?: string
+CreateRoutineResponse.status?: string
+CreateRoutineResponse.targetMemberIds?: string(uuid)[]
+CreateRoutineResponse.time?: string(time)
+CreateTaskRequest.areaId?: string(uuid)
+CreateTaskRequest.color?: string
+CreateTaskRequest.description?: string
+CreateTaskRequest.dueDate?: string
+CreateTaskRequest.dueTime?: string
+CreateTaskRequest.familyId: string(uuid)
+CreateTaskRequest.title?: string
+CreateTelegramReadGrantRequest.acknowledgeExternalProcessing: boolean
+CreateTelegramReadGrantRequest.allSharedResources: boolean
+CreateTelegramReadGrantRequest.allowInference: boolean
+CreateTelegramReadGrantRequest.capabilities?: string[]
+CreateTelegramReadGrantRequest.disclosureRevision?: string
+CreateTelegramReadGrantRequest.expiryDays: integer(int32)
+CreateTelegramReadGrantRequest.herdDisclosureRevision?: string
+CreateTelegramReadGrantRequest.readTimeZone?: string
+CreateTelegramReadGrantRequest.resourceIds?: string(uuid)[]
+CreateWeeklyTemplateRequest.familyId: string(uuid)
+CreateWeeklyTemplateRequest.name?: string
+CreateWeeklyTemplateRequest.slots?: TemplateSlotRequest[]
+CreateWeeklyTemplateRequest.templateId: string(uuid)
+CreateWeeklyTemplateResponse.familyId: string(uuid)
+CreateWeeklyTemplateResponse.name?: string
+CreateWeeklyTemplateResponse.slotCount: integer(int32)
+CreateWeeklyTemplateResponse.templateId: string(uuid)
+DayOfWeek: integer(int32) of 0, 1, 2, 3, 4, 5, 6
+DelegateWorkRequest.agent?: string
+DelegateWorkRequest.key?: string
+DelegateWorkRequest.part?: string
+DelegateWorkRequest.question?: string
+DelegatedWorkResponse.agent?: string
+DelegatedWorkResponse.key?: string
+DelegatedWorkResponse.part?: string
+DelegatedWorkResponse.status?: string
+DeleteRecipeResponse.deleted: boolean
+DeleteRecipeResponse.id: string(uuid)
+DeleteRoutineResponse.routineId: string(uuid)
+DiscoverHomeCatalogueBody.expectedRevision?: integer(int64)
+DocumentContentIndexModel.fileRevision?: integer(int32)
+DocumentContentIndexModel.retryable: boolean
+DocumentContentIndexModel.state?: string
+DocumentContentPassageModel.documentId: string(uuid)
+DocumentContentPassageModel.endPage: integer(int32)
+DocumentContentPassageModel.fileRevision: integer(int32)
+DocumentContentPassageModel.startPage: integer(int32)
+DocumentContentPassageModel.text?: string
+DocumentContentPassageModel.title?: string
+DocumentContentSearchModel.passages?: DocumentContentPassageModel[]
+DocumentDeletionModel.deleted: boolean
+DocumentDeletionModel.withdrawalPending: boolean
+DocumentFormReplace.expectedVersion: integer(int64)
+DocumentFormReplace.pdf?: string(binary)
+DocumentFormReplace.requestId: string(uuid)
+DocumentFormUpload.allowContentSearch: boolean
+DocumentFormUpload.familyDocument: boolean
+DocumentFormUpload.pdf?: string(binary)
+DocumentFormUpload.provenance?: string
+DocumentFormUpload.requestId: string(uuid)
+DocumentFormUpload.title?: string
+DocumentListModel.documents?: DocumentModel[]
+DocumentModel.assetId?: string(uuid)
+DocumentModel.bytes?: integer(int64)
+DocumentModel.canManage: boolean
+DocumentModel.canRevokeTelegramSearch: boolean
+DocumentModel.externalUrl?: string
+DocumentModel.id: string(uuid)
+DocumentModel.isFamilyDocument: boolean
+DocumentModel.kind?: string
+DocumentModel.ownerId?: string(uuid)
+DocumentModel.provenance?: string
+DocumentModel.readerIds?: string(uuid)[]
+DocumentModel.revision?: integer(int32)
+DocumentModel.searchError?: string
+DocumentModel.searchState?: string
+DocumentModel.shareWithWholeFamily: boolean
+DocumentModel.state?: string
+DocumentModel.synopsis: DocumentSynopsisModel
+DocumentModel.title?: string
+DocumentModel.updatedAtUtc: string(date-time)
+DocumentModel.version: integer(int64)
+DocumentQuestionModel.dateLabel?: string
+DocumentQuestionModel.quotes?: DocumentContentPassageModel[]
+DocumentQuestionModel.status?: string
+DocumentQuestionRequest.documentId?: string(uuid)
+DocumentQuestionRequest.fileRevision?: integer(int32)
+DocumentQuestionRequest.locale?: string
+DocumentQuestionRequest.question?: string
+DocumentStatusModel.available: boolean
+DocumentStatusModel.contentSearchConfigured: boolean
+DocumentStatusModel.familyFilesBasePath?: string
+DocumentStatusModel.familyFilesFolder?: string
+DocumentStatusModel.familyFilesPath?: string
+DocumentStatusModel.pdfAvailable: boolean
+DocumentStatusModel.questionsConfigured: boolean
+DocumentSynopsisModel.fileRevision: integer(int32)
+DocumentSynopsisModel.generatedAtUtc?: string(date-time)
+DocumentSynopsisModel.source?: string
+DocumentSynopsisModel.state?: string
+DocumentSynopsisModel.text?: string
+DocumentSynopsisModel.version: integer(int64)
+EditMemoryRequest.body?: string
+EnableHomeConnectionBody.enabled?: boolean
+EnableHomeConnectionBody.expectedRevision?: integer(int64)
+EnableTelegramPublicationRequest.acknowledgeExternalProcessing: boolean
+EnableTelegramPublicationRequest.disclosureRevision?: string
+EnableTelegramPublicationRequest.expectedRevision: integer(int64)
+ExternalCalendarConnectionDetailResponse.accountDisplayLabel?: string
+ExternalCalendarConnectionDetailResponse.accountEmail?: string
+ExternalCalendarConnectionDetailResponse.availableCalendars?: AvailableExternalCalendarResponse[]
+ExternalCalendarConnectionDetailResponse.connectionId: string(uuid)
+ExternalCalendarConnectionDetailResponse.feeds?: ExternalCalendarFeedResponse[]
+ExternalCalendarConnectionDetailResponse.forwardHorizonDays: integer(int32)
+ExternalCalendarConnectionDetailResponse.importedEntryCount: integer(int32)
+ExternalCalendarConnectionDetailResponse.isSyncInProgress: boolean
+ExternalCalendarConnectionDetailResponse.lastErrorCode?: string
+ExternalCalendarConnectionDetailResponse.lastErrorMessage?: string
+ExternalCalendarConnectionDetailResponse.lastSuccessfulSyncUtc?: string(date-time)
+ExternalCalendarConnectionDetailResponse.lastSyncAttemptUtc?: string(date-time)
+ExternalCalendarConnectionDetailResponse.lastSyncFailureUtc?: string(date-time)
+ExternalCalendarConnectionDetailResponse.memberId: string(uuid)
+ExternalCalendarConnectionDetailResponse.provider?: string
+ExternalCalendarConnectionDetailResponse.providerLabel?: string
+ExternalCalendarConnectionDetailResponse.scheduledRefreshEnabled: boolean
+ExternalCalendarConnectionDetailResponse.scheduledRefreshIntervalMinutes: integer(int32)
+ExternalCalendarConnectionDetailResponse.status?: string
+ExternalCalendarConnectionDetailResponse.tenantId?: string
+ExternalCalendarConnectionSummaryResponse.accountDisplayLabel?: string
+ExternalCalendarConnectionSummaryResponse.accountEmail?: string
+ExternalCalendarConnectionSummaryResponse.connectionId: string(uuid)
+ExternalCalendarConnectionSummaryResponse.forwardHorizonDays: integer(int32)
+ExternalCalendarConnectionSummaryResponse.importedEntryCount: integer(int32)
+ExternalCalendarConnectionSummaryResponse.isSyncInProgress: boolean
+ExternalCalendarConnectionSummaryResponse.lastErrorCode?: string
+ExternalCalendarConnectionSummaryResponse.lastErrorMessage?: string
+ExternalCalendarConnectionSummaryResponse.lastSuccessfulSyncUtc?: string(date-time)
+ExternalCalendarConnectionSummaryResponse.lastSyncAttemptUtc?: string(date-time)
+ExternalCalendarConnectionSummaryResponse.lastSyncFailureUtc?: string(date-time)
+ExternalCalendarConnectionSummaryResponse.memberId: string(uuid)
+ExternalCalendarConnectionSummaryResponse.provider?: string
+ExternalCalendarConnectionSummaryResponse.providerLabel?: string
+ExternalCalendarConnectionSummaryResponse.scheduledRefreshEnabled: boolean
+ExternalCalendarConnectionSummaryResponse.scheduledRefreshIntervalMinutes: integer(int32)
+ExternalCalendarConnectionSummaryResponse.selectedCalendarCount: integer(int32)
+ExternalCalendarConnectionSummaryResponse.status?: string
+ExternalCalendarFeedResponse.calendarId?: string
+ExternalCalendarFeedResponse.calendarName?: string
+ExternalCalendarFeedResponse.defaultSharingLabel?: string
+ExternalCalendarFeedResponse.feedId: string(uuid)
+ExternalCalendarFeedResponse.isSelected: boolean
+ExternalCalendarFeedResponse.lastSuccessfulSyncUtc?: string(date-time)
+ExternalCalendarFeedResponse.windowEndUtc?: string(date-time)
+ExternalCalendarFeedResponse.windowStartUtc?: string(date-time)
+ExternalCalendarSelectionRequest.calendarId?: string
+ExternalCalendarSelectionRequest.calendarName?: string
+ExternalCalendarSelectionRequest.colorHex?: string
+ExternalCalendarSelectionRequest.isSelected: boolean
+FailWorkRequest.code?: string
+FailWorkRequest.retryable: boolean
+FamilyAgentModel.delegates?: string[]
+FamilyAgentModel.enabled: boolean
+FamilyAgentModel.id?: string
+FamilyAgentModel.tools?: string[]
+FamilyPlanItem.areaId?: string(uuid)
+FamilyPlanItem.color?: string
+FamilyPlanItem.date?: string
+FamilyPlanItem.endDate?: string
+FamilyPlanItem.endTime?: string
+FamilyPlanItem.eventId: string(uuid)
+FamilyPlanItem.participantMemberIds?: string(uuid)[]
+FamilyPlanItem.participants?: ParticipantProjection[]
+FamilyPlanItem.status?: string
+FamilyPlanItem.time?: string
+FamilyPlanItem.title?: string
+FamilyPlansResponse.plans?: FamilyPlanItem[]
+FamilyRecipeItem.allowedMealTypes?: string[]
+FamilyRecipeItem.cookTimeMinutes?: integer(int32)
+FamilyRecipeItem.createdAtUtc: string(date-time)
+FamilyRecipeItem.description?: string
+FamilyRecipeItem.familyId: string(uuid)
+FamilyRecipeItem.id: string(uuid)
+FamilyRecipeItem.ingredientCount: integer(int32)
+FamilyRecipeItem.isFavorite: boolean
+FamilyRecipeItem.name?: string
+FamilyRecipeItem.prepTimeMinutes?: integer(int32)
+FamilyRecipeItem.servings?: integer(int32)
+FamilyRecipeItem.tags?: string[]
+FamilyRecipeItem.totalTimeMinutes?: integer(int32)
+FamilyTimelineEventItem.areaId?: string(uuid)
+FamilyTimelineEventItem.calendarEventId: string(uuid)
+FamilyTimelineEventItem.color?: string
+FamilyTimelineEventItem.date?: string
+FamilyTimelineEventItem.endDate?: string
+FamilyTimelineEventItem.endTime?: string
+FamilyTimelineEventItem.participantMemberIds?: string(uuid)[]
+FamilyTimelineEventItem.participants?: ParticipantProjection[]
+FamilyTimelineEventItem.status?: string
+FamilyTimelineEventItem.time?: string
+FamilyTimelineEventItem.title?: string
+FamilyTimelineListItem.checked: boolean
+FamilyTimelineListItem.dueDate?: string
+FamilyTimelineListItem.importance: boolean
+FamilyTimelineListItem.itemId: string(uuid)
+FamilyTimelineListItem.itemName?: string
+FamilyTimelineListItem.listId: string(uuid)
+FamilyTimelineListItem.listName?: string
+FamilyTimelineListItem.reminder?: string
+FamilyTimelineNoteItem.createdAtUtc: string(date-time)
+FamilyTimelineNoteItem.date?: string
+FamilyTimelineNoteItem.text?: string
+FamilyTimelineNoteItem.timelineNoteId: string(uuid)
+FamilyTimelineResponse.events?: FamilyTimelineEventItem[]
+FamilyTimelineResponse.listItems?: FamilyTimelineListItem[]
+FamilyTimelineResponse.notes?: FamilyTimelineNoteItem[]
+GetExternalCalendarEntryResponse.calendarName?: string
+GetExternalCalendarEntryResponse.date?: string
+GetExternalCalendarEntryResponse.endDate?: string
+GetExternalCalendarEntryResponse.endTime?: string
+GetExternalCalendarEntryResponse.entryId: string(uuid)
+GetExternalCalendarEntryResponse.isAllDay: boolean
+GetExternalCalendarEntryResponse.location?: string
+GetExternalCalendarEntryResponse.openInProviderUrl?: string
+GetExternalCalendarEntryResponse.providerLabel?: string
+GetExternalCalendarEntryResponse.status?: string
+GetExternalCalendarEntryResponse.time?: string
+GetExternalCalendarEntryResponse.title?: string
+GetFamilyListsResponse.lists?: ListSummary[]
+GetFamilyRecipesResponse.recipes?: FamilyRecipeItem[]
+GetListByLinkedEntityResponse.itemCount: integer(int32)
+GetListByLinkedEntityResponse.kind?: string
+GetListByLinkedEntityResponse.listId: string(uuid)
+GetListByLinkedEntityResponse.name?: string
+GetListByLinkedEntityResponse.uncheckedCount: integer(int32)
+GetListDetailResponse.areaId?: string(uuid)
+GetListDetailResponse.color?: string
+GetListDetailResponse.items?: ListItemDetail[]
+GetListDetailResponse.kind?: string
+GetListDetailResponse.linkedEntityId?: string(uuid)
+GetListDetailResponse.linkedEntityType?: string
+GetListDetailResponse.linkedMealPlanWeekStart?: string(date)
+GetListDetailResponse.linkedPlanDisplayName?: string
+GetListDetailResponse.linkedPlanId?: string(uuid)
+GetListDetailResponse.listId: string(uuid)
+GetListDetailResponse.name?: string
+GetListDetailResponse.uncheckedCount: integer(int32)
+GetMealPlanResponse.mealPlan: MealPlanDetail
+GetRecipeDetailResponse.allowedMealTypes?: string[]
+GetRecipeDetailResponse.cookTimeMinutes?: integer(int32)
+GetRecipeDetailResponse.createdAtUtc: string(date-time)
+GetRecipeDetailResponse.description?: string
+GetRecipeDetailResponse.familyId: string(uuid)
+GetRecipeDetailResponse.id: string(uuid)
+GetRecipeDetailResponse.ingredients?: IngredientDetail[]
+GetRecipeDetailResponse.isFavorite: boolean
+GetRecipeDetailResponse.name?: string
+GetRecipeDetailResponse.prepTimeMinutes?: integer(int32)
+GetRecipeDetailResponse.servings?: integer(int32)
+GetRecipeDetailResponse.tags?: string[]
+GetRecipeDetailResponse.totalTimeMinutes?: integer(int32)
+GetRecipeDetailResponse.updatedAtUtc: string(date-time)
+GetSkillProposalStatusProposalStatus.failureCode?: string
+GetSkillProposalStatusProposalStatus.id: string(uuid)
+GetSkillProposalStatusProposalStatus.outcome?: string
+GetSkillProposalStatusProposalStatus.rollback: SkillRollbackPoint
+GetSkillProposalStatusProposalStatus.status?: string
+GrantCapabilityGrantRequest.reviewedDefinitionHash?: string
+GrantChange.execution?: boolean
+GrantChange.publication?: boolean
+GrantChange.source?: boolean
+HandoffOpening.acknowledged: boolean
+HandoffOpening.complete: boolean
+HandoffOpening.entries?: MemoryView[]
+HandoffOpening.id: string(uuid)
+HandoffOpening.missingEntryIds?: string(uuid)[]
+HandoffOpening.objective?: string
+HandoffOpening.sender?: string
+HandoffOpening.version: integer(int32)
+HandoffSealed.id: string(uuid)
+HandoffSealed.version: integer(int32)
+HeartbeatResponse.leaseExpiresAt: string(date-time)
+HomeActionToolRequest.entityId?: string
+HomeActionToolRequest.home?: string
+HomeActionToolRequest.kind?: string
+HomeActionToolRequest.room?: string
+HomeActionToolRequest.verb?: string
+HomeActionToolResponse.code?: string
+HomeActionToolResponse.description?: string
+HomeActionToolResponse.expiresAt?: string(date-time)
+HomeActionToolResponse.status?: string
+HomeClassificationOffersReview.appliedAt?: string(date-time)
+HomeClassificationOffersReview.canConfirm: boolean
+HomeClassificationOffersReview.expiresAt: string(date-time)
+HomeClassificationOffersReview.homes?: HomeClassificationOffersReviewGroup[]
+HomeClassificationOffersReviewGroup.home?: string
+HomeClassificationOffersReviewGroup.needsReview: integer(int32)
+HomeClassificationOffersReviewGroup.rows?: HomeClassificationRow[]
+HomeClassificationOffersReviewGroup.status?: string
+HomeClassificationRow.entityId?: string
+HomeClassificationRow.kind?: string
+HomeClassificationRow.room?: string
+HomeClassificationToolHome.home?: string
+HomeClassificationToolHome.needsReview: integer(int32)
+HomeClassificationToolHome.status?: string
+HomeClassificationToolHome.suggested: integer(int32)
+HomeClassificationToolRequest.homes?: string[]
+HomeClassificationToolResponse.homes?: HomeClassificationToolHome[]
+HomeDirectoryDeviceModel.connectionId: string(uuid)
+HomeDirectoryDeviceModel.entityId?: string
+HomeDirectoryDeviceModel.kind?: string
+HomeDirectoryEntryModel.connectionIds?: string(uuid)[]
+HomeDirectoryEntryModel.hasCameras: boolean
+HomeDirectoryEntryModel.id: string(uuid)
+HomeDirectoryEntryModel.name?: string
+HomeDirectoryEntryModel.rooms?: HomeDirectoryRoomModel[]
+HomeDirectoryEntryModel.status?: string
+HomeDirectoryModel.canManage: boolean
+HomeDirectoryModel.homes?: HomeDirectoryEntryModel[]
+HomeDirectoryRoomModel.deviceCount: integer(int32)
+HomeDirectoryRoomModel.devices?: HomeDirectoryDeviceModel[]
+HomeDirectoryRoomModel.name?: string
+HomeEntitiesToolRequest.home?: string
+HomeEntitiesToolRequest.kind?: string
+HomeEntitiesToolRequest.offset: integer(int32)
+HomeEntitiesToolRequest.room?: string
+HomeEntitiesToolResponse.entities?: HomeEntityToolItem[]
+HomeEntitiesToolResponse.homes?: string[]
+HomeEntitiesToolResponse.nextOffset?: integer(int32)
+HomeEntityToolItem.entityId?: string
+HomeEntityToolItem.home?: string
+HomeEntityToolItem.kind?: string
+HomeEntityToolItem.room?: string
+HomeReadToolRequest.entityId?: string
+HomeReadToolRequest.home?: string
+HomeReadToolRequest.kind?: string
+HomeReadToolRequest.room?: string
+HomeReadToolResponse.homes?: string[]
+HomeReadToolResponse.outcome?: string
+HomeReadToolResponse.reading: HomeReadingDto
+HomeReadToolResponse.reason?: string
+HomeReadingDto.ageSeconds: integer(int64)
+HomeReadingDto.home?: string
+HomeReadingDto.kind?: string
+HomeReadingDto.observedAt: string(date-time)
+HomeReadingDto.room?: string
+HomeReadingDto.source?: string
+HomeReadingDto.unit?: string
+HomeReadingDto.value?: string
+HomeSetupEntityToolItem.actionStatus?: string
+HomeSetupEntityToolItem.entityId?: string
+HomeSetupEntityToolItem.kind?: string
+HomeSetupEntityToolItem.readingStatus?: string
+HomeSetupEntityToolItem.reviewPath?: string
+HomeSetupEntityToolItem.room?: string
+HomeSetupToolRequest.domain?: string
+HomeSetupToolRequest.entityId?: string
+HomeSetupToolRequest.home?: string
+HomeSetupToolRequest.room?: string
+HomeSetupToolRequest.verb?: string
+HomeSetupToolResponse.entities?: HomeSetupEntityToolItem[]
+HomeSetupToolResponse.home?: string
+HomeSetupToolResponse.status?: string
+HomeSetupToolResponse.truncated: boolean
+HouseholdAreaItem.areaId: string(uuid)
+HouseholdAreaItem.color?: string
+HouseholdAreaItem.isArchived: boolean
+HouseholdAreaItem.name?: string
+HouseholdAreaItem.primaryOwnerId?: string(uuid)
+HouseholdAreaItem.primaryOwnerName?: string
+HouseholdAreaItem.secondaryOwnerIds?: string(uuid)[]
+HouseholdAreasResponse.areas?: HouseholdAreaItem[]
+HouseholdCalendarConnectionStatusResponse.connectionStatus?: string
+HouseholdCalendarConnectionStatusResponse.memberId: string(uuid)
+IngredientDetail.name?: string
+IngredientDetail.quantity?: number(double)
+IngredientDetail.unit?: string
+IngredientRequest.name?: string
+IngredientRequest.quantity?: number(double)
+IngredientRequest.unit?: string
+InitializeSystemRequest.displayName?: string
+InitializeSystemRequest.email?: string
+InitializeSystemRequest.password?: string
+InitializeSystemResponse.email?: string
+InitializeSystemResponse.userId: string(uuid)
+InviteMemberRequest.birthDate?: string(date)
+InviteMemberRequest.isManager: boolean
+InviteMemberRequest.name?: string
+InviteMemberRequest.role?: string
+InviteMemberRequest.temporaryPassword?: string
+InviteMemberRequest.username?: string
+JsonNode.options: JsonNodeOptions
+JsonNode.parent: JsonNode
+JsonNode.root: JsonNode
+JsonNodeOptions.propertyNameCaseInsensitive: boolean
+LinkListRequest.linkedEntityId: string(uuid)
+LinkListRequest.linkedEntityType?: string
+LinkListResponse.linkedEntityId: string(uuid)
+LinkListResponse.linkedEntityType?: string
+LinkListResponse.listId: string(uuid)
+LinkMemberAccountRequest.temporaryPassword?: string
+LinkMemberAccountRequest.username?: string
+ListItemDetail.checked: boolean
+ListItemDetail.dueDate?: string(date)
+ListItemDetail.importance: boolean
+ListItemDetail.itemAreaId?: string(uuid)
+ListItemDetail.itemId: string(uuid)
+ListItemDetail.name?: string
+ListItemDetail.note?: string
+ListItemDetail.order: integer(int32)
+ListItemDetail.quantity?: string
+ListItemDetail.reminder?: string(date-time)
+ListItemDetail.repeat?: string
+ListItemDetail.targetMemberId?: string(uuid)
+ListSummary.areaId?: string(uuid)
+ListSummary.id: string(uuid)
+ListSummary.itemCount: integer(int32)
+ListSummary.kind?: string
+ListSummary.linkedEntityId?: string(uuid)
+ListSummary.linkedEntityType?: string
+ListSummary.linkedPlanId?: string(uuid)
+ListSummary.name?: string
+ListSummary.uncheckedCount: integer(int32)
+LoginRequest.email?: string
+LoginRequest.password?: string
+LoginResponse.accessToken?: string
+LoginResponse.email?: string
+LoginResponse.mustChangePassword: boolean
+LoginResponse.refreshToken?: string
+LoginResponse.userId: string(uuid)
+LogoutRequest.refreshToken?: string
+MeResponse.displayName?: string
+MeResponse.email?: string
+MeResponse.isManager: boolean
+MeResponse.memberId?: string(uuid)
+MeResponse.memberName?: string
+MeResponse.mustChangePassword: boolean
+MeResponse.userId: string(uuid)
+MealPlanAgendaSlot.dayOfWeek?: string
+MealPlanAgendaSlot.isOptional: boolean
+MealPlanAgendaSlot.label?: string
+MealPlanAgendaSlot.mealSourceType?: string
+MealPlanAgendaSlot.mealType?: string
+MealPlanAgendaSlot.notes?: string
+MealPlanDetail.appliedTemplateId?: string(uuid)
+MealPlanDetail.familyId: string(uuid)
+MealPlanDetail.lastDerivedAt?: string(date-time)
+MealPlanDetail.planId: string(uuid)
+MealPlanDetail.shoppingListId?: string(uuid)
+MealPlanDetail.shoppingListVersion: integer(int32)
+MealPlanDetail.slots?: MealSlotDetail[]
+MealPlanDetail.status?: string
+MealPlanDetail.weekEnd: string(date)
+MealPlanDetail.weekStart: string(date)
+MealPlansForAgendaResponse.slots?: MealPlanAgendaSlot[]
+MealSlotDetail.dayOfWeek?: string
+MealSlotDetail.freeText?: string
+MealSlotDetail.isLocked: boolean
+MealSlotDetail.isOptional: boolean
+MealSlotDetail.mealSourceType?: string
+MealSlotDetail.mealType?: string
+MealSlotDetail.notes?: string
+MealSlotDetail.recipe: MealSlotRecipeDetail
+MealSlotRecipeDetail.allowedMealTypes?: string[]
+MealSlotRecipeDetail.name?: string
+MealSlotRecipeDetail.prepTimeMinutes?: integer(int32)
+MealSlotRecipeDetail.recipeId: string(uuid)
+MealSlotRecipeDetail.servings?: integer(int32)
+MealSlotRecipeDetail.totalTimeMinutes?: integer(int32)
+MemberAgendaItem.allDay: boolean
+MemberAgendaItem.calendarId?: string
+MemberAgendaItem.connectionId?: string(uuid)
+MemberAgendaItem.dueDate?: string(date)
+MemberAgendaItem.endsAtUtc?: string(date-time)
+MemberAgendaItem.eventId?: string(uuid)
+MemberAgendaItem.externalEventId?: string
+MemberAgendaItem.importance?: boolean
+MemberAgendaItem.isReadOnly: boolean
+MemberAgendaItem.listId?: string(uuid)
+MemberAgendaItem.listItemId?: string(uuid)
+MemberAgendaItem.listName?: string
+MemberAgendaItem.location?: string
+MemberAgendaItem.openInProviderUrl?: string
+MemberAgendaItem.originalTimezone?: string
+MemberAgendaItem.participantSummary?: string
+MemberAgendaItem.provider?: string
+MemberAgendaItem.providerLabel?: string
+MemberAgendaItem.reminder?: string(date-time)
+MemberAgendaItem.routineId?: string(uuid)
+MemberAgendaItem.sourceLastModifiedUtc?: string(date-time)
+MemberAgendaItem.startsAtUtc: string(date-time)
+MemberAgendaItem.status?: string
+MemberAgendaItem.taskId?: string(uuid)
+MemberAgendaItem.title?: string
+MemberAgendaItem.type?: string
+MemberAgendaResponse.items?: MemberAgendaItem[]
+MemberAgendaResponse.memberId: string(uuid)
+MemberAgendaResponse.mode?: string
+MemberAgendaResponse.windowEndUtc: string(date-time)
+MemberAgendaResponse.windowStartUtc: string(date-time)
+MemberResponsibilityLoad.memberId: string(uuid)
+MemberResponsibilityLoad.memberName?: string
+MemberResponsibilityLoad.primaryOwnerships: integer(int32)
+MemberResponsibilityLoad.secondaryOwnerships: integer(int32)
+MemberResponsibilityLoad.totalLoad: integer(int32)
+MemberResponsibilityView.connections?: ResponsibilityConnection[]
+MemberResponsibilityView.memberId: string(uuid)
+MemberResponsibilityView.memberName?: string
+MemorySourceRef.module?: string
+MemorySourceRef.recordId?: string
+MemorySourceRef.version?: string
+MemoryView.acceptedBy?: string
+MemoryView.acceptedVersion?: integer(int32)
+MemoryView.audience?: string
+MemoryView.body?: string
+MemoryView.createdAt: string(date-time)
+MemoryView.expiresAt: string(date-time)
+MemoryView.id: string(uuid)
+MemoryView.owner?: string
+MemoryView.source: MemorySourceRef
+MemoryView.state?: string
+MemoryView.type?: string
+MemoryView.version: integer(int32)
+NewAgentRequest.agent?: string
+NewAgentRequest.childDisclosureRevision?: string
+NewAgentRequest.conversationId?: string(uuid)
+NewAgentRequest.skillImprovement: boolean
+NewAgentRequest.text?: string
+NewOwner.ownerId: string(uuid)
+NewPersonalAgentMessage.requestId: string(uuid)
+NewPersonalAgentMessage.revision: string(uuid)
+NewPersonalAgentMessage.text?: string
+NewTrigger.atLocal?: string
+NewTrigger.job?: string
+NewTrigger.sourceModule?: string
+NewTrigger.sourceRecordId?: string
+NewTrigger.timeZoneId?: string
+OccurrenceView.cause?: string
+OccurrenceView.causeKnown: boolean
+OccurrenceView.completedAt?: string(date-time)
+OccurrenceView.definitionRevision: integer(int64)
+OccurrenceView.delivery?: string
+OccurrenceView.deliveryCause?: string
+OccurrenceView.draft?: string
+OccurrenceView.dueAt: string(date-time)
+OccurrenceView.grants: TriggerGrantsView
+OccurrenceView.hasDraft: boolean
+OccurrenceView.id: string(uuid)
+OccurrenceView.localDate?: string
+OccurrenceView.origin?: string
+OccurrenceView.owner: string(uuid)
+OccurrenceView.result?: string
+OccurrenceView.retryOf?: string(uuid)
+OccurrenceView.status?: string
+OccurrenceView.triggerId: string(uuid)
+OpenHomeOpenBody.disclosureRevision?: string
+OperatorNoticeRequest.digest?: string
+OperatorNoticeRequest.kind?: string
+OperatorNoticeRequest.reach?: string
+OperatorNoticeRequest.reasons?: string[]
+OperatorNoticeRequest.versionId: string(uuid)
+OperatorNoticeResponse.at: string(date-time)
+OperatorNoticeResponse.audience?: string
+OperatorNoticeResponse.digest?: string
+OperatorNoticeResponse.id: string(uuid)
+OperatorNoticeResponse.kind?: string
+OperatorNoticeResponse.reach?: string
+OperatorNoticeResponse.reasons?: string[]
+OperatorNoticeResponse.skill?: string
+OperatorNoticeResponse.versionId: string(uuid)
+OutlookAuthorizationUrlResponse.authUrl?: string
+OverloadedMember.domainNames?: string[]
+OverloadedMember.memberId: string(uuid)
+OverloadedMember.memberName?: string
+OverloadedMember.totalLoad: integer(int32)
+OwnerSuggestion.currentPrimaryOwnershipCount: integer(int32)
+OwnerSuggestion.memberId: string(uuid)
+OwnerSuggestion.memberName?: string
+PairTelegramGroupRequest.chatId?: string
+ParticipantProjection.displayName?: string
+ParticipantProjection.memberId: string(uuid)
+ParticipantSuggestion.memberId: string(uuid)
+ParticipantSuggestion.memberName?: string
+ParticipantSuggestion.pastParticipationCount: integer(int32)
+PauseRoutineResponse.routineId: string(uuid)
+PauseRoutineResponse.status?: string
+PersonalAgentAvailability.enabled: boolean
+PersonalAgentAvailability.revision: string(uuid)
+PersonalAgentChatOption.id: string(uuid)
+PersonalAgentChatOption.name?: string
+PersonalAgentChatView.agentId: string(uuid)
+PersonalAgentChatView.canConfirm: boolean
+PersonalAgentChatView.canSend: boolean
+PersonalAgentChatView.canSetAvailability: boolean
+PersonalAgentChatView.disclosedToManagers: boolean
+PersonalAgentChatView.name?: string
+PersonalAgentChatView.portrait?: string
+PersonalAgentChatView.purpose?: string
+PersonalAgentChatView.revision: string(uuid)
+PersonalAgentChatView.state?: string
+PersonalAgentChatView.turns?: PersonalAgentTurn[]
+PersonalAgentDraftList.child: boolean
+PersonalAgentDraftList.drafts?: PersonalAgentDraftView[]
+PersonalAgentDraftView.canEdit: boolean
+PersonalAgentDraftView.confirmed: boolean
+PersonalAgentDraftView.id: string(uuid)
+PersonalAgentDraftView.name?: string
+PersonalAgentDraftView.ownerName?: string
+PersonalAgentDraftView.portrait?: string
+PersonalAgentDraftView.purpose?: string
+PersonalAgentDraftView.revision: string(uuid)
+PersonalAgentMessageAccepted.id: string(uuid)
+PersonalAgentTurn.answer?: string
+PersonalAgentTurn.id: string(uuid)
+PersonalAgentTurn.question?: string
+PersonalAgentTurn.status?: string
+PreviewOccurrence.dueAt?: string(date-time)
+PreviewOccurrence.localDate?: string
+PreviewOccurrence.skipped?: string
+PreviewRequest.atLocal?: string
+PreviewRequest.count?: integer(int32)
+PreviewRequest.timeZoneId?: string
+PreviewResponse.occurrences?: PreviewOccurrence[]
+ProblemDetails.detail?: string
+ProblemDetails.instance?: string
+ProblemDetails.status?: integer(int32)
+ProblemDetails.title?: string
+ProblemDetails.type?: string
+ProposeAlternativeTimesResponse.eventId: string(uuid)
+ProposeAlternativeTimesResponse.suggestions?: AlternativeTimeSlot[]
+ProposeChangeChangeBody.arguments?: map of string
+ProposeChangeChangeBody.capabilityId?: string
+ProposeSkillVersionRequest.content?: string
+ProposeSkillVersionRequest.format?: string
+ProposeSkillVersionRequest.summary?: string
+ProposedSkillResponse.id: string(uuid)
+ProposedSkillResponse.status?: string
+ProvisionMemberAccessRequest.displayName?: string
+ProvisionMemberAccessRequest.email?: string
+PublicationResult.cause?: string
+PublicationResult.delivery?: string
+PublicationResult.occurrenceId: string(uuid)
+ReadHomeCameraCameraModel.connectionId: string(uuid)
+ReadHomeCameraCameraModel.entityId?: string
+ReadHomeCameraCameraModel.home?: string
+ReadHomeCameraCameraModel.room?: string
+ReassignTaskRequest.newAssigneeId: string(uuid)
+RecordMemoryRequest.audience?: string
+RecordMemoryRequest.body?: string
+RecordMemoryRequest.expiresAt: string(date-time)
+RecordMemoryRequest.source: MemorySourceRef
+RecordMemoryRequest.type?: string
+RefreshDocumentIndexRequest.fileRevision: integer(int32)
+RefreshTokenRequest.refreshToken?: string
+RefreshTokenResponse.accessToken?: string
+RefreshTokenResponse.refreshToken?: string
+RegisterDocumentReferenceRequest.familyDocument: boolean
+RegisterDocumentReferenceRequest.provenance?: string
+RegisterDocumentReferenceRequest.requestId: string(uuid)
+RegisterDocumentReferenceRequest.title?: string
+RegisterDocumentReferenceRequest.url?: string
+RegisterHomeConnectionBody.connectionId: string(uuid)
+RegisterHomeConnectionBody.homeId: string(uuid)
+RegisterHomeConnectionBody.name?: string
+RegisterNodeRegisterRequest.name?: string
+RemoveEventParticipantResponse.calendarEventId: string(uuid)
+RemoveEventParticipantResponse.memberId: string(uuid)
+RemoveRecipeIngredientResponse.ingredientCount: integer(int32)
+RemoveRecipeIngredientResponse.ingredientName?: string
+RemoveRecipeIngredientResponse.recipeId: string(uuid)
+RemoveReminderResponse.calendarEventId: string(uuid)
+RemoveReminderResponse.minutesBefore: integer(int32)
+RemoveSecondaryOwnerResponse.memberId: string(uuid)
+RemoveSecondaryOwnerResponse.responsibilityDomainId: string(uuid)
+RenameListRequest.name?: string
+RenameListResponse.listId: string(uuid)
+RenameListResponse.name?: string
+RenameResponsibilityDomainRequest.name?: string
+RenameResponsibilityDomainResponse.name?: string
+RenameResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
+ReorderListItemsRequest.itemIds?: string(uuid)[]
+ReplaceAssistantProviderRouteRequest.targets?: AssistantProviderTargetRequest[]
+ReplaceTelegramAgendaPublicationRequest.atLocal?: string
+ReplaceTelegramAgendaPublicationRequest.confirmReplacement: boolean
+ReplaceTelegramAgendaPublicationRequest.consentToSharedAgenda: boolean
+ReplaceTelegramAgendaPublicationRequest.disclosureRevision?: string
+ReplaceTelegramAgendaPublicationRequest.expectedGrantId?: string(uuid)
+ReplaceTelegramAgendaPublicationRequest.expectedGrantRevision?: integer(int64)
+ReplaceTelegramAgendaPublicationRequest.expectedJobId?: string(uuid)
+ReplaceTelegramAgendaPublicationRequest.expectedJobRevision?: integer(int64)
+ReplaceTelegramAgendaPublicationRequest.expectedLegacyRevision: integer(int64)
+ReplaceTelegramAgendaPublicationRequest.expectedTimeZone?: string
+ReplaceTelegramAgendaPublicationRequest.legacyJobId: string(uuid)
+ReplaceTelegramAgendaPublicationRequest.pairingGeneration: integer(int64)
+ReplaceTelegramAgendaPublicationRequest.pairingId: string(uuid)
+RequestChangeChangeRequestBody.arguments?: map of string
+RequestChangeChangeRequestBody.capabilityId?: string
+RequestChangeChangeRequestBody.confirmationId: string(uuid)
+RequestReadingReadingBody.arguments?: map of string
+RequestReadingReadingBody.capabilityId?: string
+RequestShoppingListRequest.familyId: string(uuid)
+RequestShoppingListRequest.shoppingListName?: string
+RequestShoppingListResponse.itemCount: integer(int32)
+RequestShoppingListResponse.mealPlanId: string(uuid)
+RequestShoppingListResponse.shoppingListId: string(uuid)
+RequestShoppingListResponse.shoppingListName?: string
+RequestValidationFailedResponse.code?: string
+RequestValidationFailedResponse.errors?: string[]
+RequestValidationFailedResponse.traceId?: string
+RescheduleEventRequest.color?: string
+RescheduleEventRequest.date?: string
+RescheduleEventRequest.description?: string
+RescheduleEventRequest.endDate?: string
+RescheduleEventRequest.endTime?: string
+RescheduleEventRequest.time?: string
+RescheduleEventRequest.title?: string
+RescheduleEventResponse.calendarEventId: string(uuid)
+RescheduleEventResponse.color?: string
+RescheduleEventResponse.date?: string
+RescheduleEventResponse.endDate?: string
+RescheduleEventResponse.endTime?: string
+RescheduleEventResponse.status?: string
+RescheduleEventResponse.time?: string
+RescheduleEventResponse.title?: string
+RescheduleTaskRequest.color?: string
+RescheduleTaskRequest.dueDate?: string
+RescheduleTaskRequest.dueTime?: string
+RescheduleTaskRequest.title?: string
+ResponsibilityBalanceResponse.loads?: MemberResponsibilityLoad[]
+ResponsibilityConnection.domainId: string(uuid)
+ResponsibilityConnection.domainName?: string
+ResponsibilityConnection.role?: string
+ResponsibilityOverloadResponse.overloaded?: OverloadedMember[]
+ResponsibilityOverloadResponse.threshold: integer(int32)
+ResponsibilityVisibilityResponse.views?: MemberResponsibilityView[]
+RestrictHomeEntityBody.expectedRevision?: integer(int64)
+RestrictHomeEntityBody.restricted?: boolean
+ResumeRoutineResponse.routineId: string(uuid)
+ResumeRoutineResponse.status?: string
+ReviewHomeAreasBody.expectedRevision?: integer(int64)
+ReviewHomeAreasBody.observedDefinitionHash?: string
+ReviewHomeCameraBody.expectedRevision?: integer(int64)
+ReviewHomeCameraBody.observedDefinitionHash?: string
+ReviewHomeCatalogueBody.expectedRevision?: integer(int64)
+ReviewHomeCatalogueBody.observedDefinitionHash?: string
+ReviewHomeReadStateBody.expectedRevision?: integer(int64)
+ReviewHomeReadStateBody.observedDefinitionHash?: string
+RevokeTelegramSharedAgendaRequest.expectedGrantRevision: integer(int64)
+RevokeTelegramSharedAgendaRequest.grantId: string(uuid)
+RoutineListItem.areaId?: string(uuid)
+RoutineListItem.color?: string
+RoutineListItem.createdAtUtc: string(date-time)
+RoutineListItem.daysOfMonth?: integer(int32)[]
+RoutineListItem.daysOfWeek?: DayOfWeek[]
+RoutineListItem.endTime?: string(time)
+RoutineListItem.familyId: string(uuid)
+RoutineListItem.frequency?: string
+RoutineListItem.kind?: string
+RoutineListItem.monthOfYear?: integer(int32)
+RoutineListItem.name?: string
+RoutineListItem.routineId: string(uuid)
+RoutineListItem.scope?: string
+RoutineListItem.status?: string
+RoutineListItem.targetMemberIds?: string(uuid)[]
+RoutineListItem.time?: string(time)
+RoutineListResponse.routines?: RoutineListItem[]
+SavePersonalAgentDraft.acknowledgedChildDisclosure: boolean
+SavePersonalAgentDraft.name?: string
+SavePersonalAgentDraft.portrait?: string
+SavePersonalAgentDraft.purpose?: string
+SavePersonalAgentDraft.revision?: string(uuid)
+SaveSuggestedHomeRoomsBody.expectedRevision?: integer(int64)
+SaveSuggestedHomeRoomsBody.fingerprint?: string
+SaveTelegramSharedAgendaRequest.atLocal?: string
+SaveTelegramSharedAgendaRequest.consentToSharedAgenda: boolean
+SaveTelegramSharedAgendaRequest.disclosureRevision?: string
+SaveTelegramSharedAgendaRequest.expectedGrantRevision?: integer(int64)
+SaveTelegramSharedAgendaRequest.expectedJobRevision?: integer(int64)
+SaveTelegramSharedAgendaRequest.expectedTimeZone?: string
+SaveTelegramSharedAgendaRequest.pairingGeneration: integer(int64)
+SaveTelegramSharedAgendaRequest.pairingId: string(uuid)
+SaveTelegramSharedAgendaRequest.publish: boolean
+ScheduleEventRequest.areaId?: string(uuid)
+ScheduleEventRequest.color?: string
+ScheduleEventRequest.date?: string
+ScheduleEventRequest.description?: string
+ScheduleEventRequest.endDate?: string
+ScheduleEventRequest.endTime?: string
+ScheduleEventRequest.familyId: string(uuid)
+ScheduleEventRequest.participantMemberIds?: string(uuid)[]
+ScheduleEventRequest.time?: string
+ScheduleEventRequest.title?: string
+ScheduleEventResponse.areaId?: string(uuid)
+ScheduleEventResponse.calendarEventId: string(uuid)
+ScheduleEventResponse.color?: string
+ScheduleEventResponse.createdAtUtc: string(date-time)
+ScheduleEventResponse.date?: string
+ScheduleEventResponse.endDate?: string
+ScheduleEventResponse.endTime?: string
+ScheduleEventResponse.familyId: string(uuid)
+ScheduleEventResponse.status?: string
+ScheduleEventResponse.time?: string
+ScheduleEventResponse.title?: string
+SealHandoffRequest.entryIds?: string(uuid)[]
+SealHandoffRequest.objective?: string
+SealHandoffRequest.recipient?: string
+SearchDocumentContentRequest.mode?: string
+SearchDocumentContentRequest.query?: string
+SearchKnowledgeRequest.limit?: integer(int32)
+SearchKnowledgeRequest.query?: string
+SearchPassage.owningModule?: string
+SearchPassage.place?: string
+SearchPassage.score: number(double)
+SearchPassage.sourceId?: string
+SearchPassage.text?: string
+SearchPassage.version?: string
+SearchResult.meaningAvailable: boolean
+SearchResult.passages?: SearchPassage[]
+SearchResult.readsOpen: boolean
+SetDocumentAssetRequest.assetId?: string(uuid)
+SetDocumentAssetRequest.expectedVersion: integer(int64)
+SetDocumentIndexRequest.enabled: boolean required
+SetDocumentReadersRequest.expectedVersion: integer(int64)
+SetDocumentReadersRequest.memberIds?: string(uuid)[]
+SetDocumentReadersRequest.shareWithWholeFamily: boolean
+SetFamilyFilesFolderRequest.expectedFolder?: string
+SetFamilyFilesFolderRequest.folder?: string
+SetItemContextRequest.itemAreaId?: string(uuid)
+SetItemContextRequest.targetMemberId?: string(uuid)
+SetItemContextResponse.itemAreaId?: string(uuid)
+SetItemContextResponse.itemId: string(uuid)
+SetItemContextResponse.targetMemberId?: string(uuid)
+SetItemContextResponse.updatedAtUtc: string(date-time)
+SetItemImportanceRequest.importance: boolean
+SetItemImportanceResponse.importance: boolean
+SetItemImportanceResponse.itemId: string(uuid)
+SetItemImportanceResponse.updatedAtUtc: string(date-time)
+SetItemTemporalRequest.clearDueDate: boolean
+SetItemTemporalRequest.clearReminder: boolean
+SetItemTemporalRequest.clearRepeat: boolean
+SetItemTemporalRequest.dueDate?: string(date)
+SetItemTemporalRequest.reminder?: string(date-time)
+SetItemTemporalRequest.repeat?: string
+SetItemTemporalResponse.dueDate?: string(date)
+SetItemTemporalResponse.itemId: string(uuid)
+SetItemTemporalResponse.reminder?: string(date-time)
+SetItemTemporalResponse.repeat?: string
+SetItemTemporalResponse.updatedAtUtc: string(date-time)
+SetupStatusResponse.isInitialized: boolean
+ShoppingPendingToolItem.list?: string
+ShoppingPendingToolItem.name?: string
+ShoppingPendingToolItem.quantity?: string
+ShoppingReadToolResponse.lists?: string[]
+ShoppingReadToolResponse.pending?: ShoppingPendingToolItem[]
+ShoppingReadToolResponse.truncated: boolean
+SkillAutoActivationPermission.allowed: boolean
+SkillDecisionBody.decision?: string
+SkillDecisionBody.digest?: string
+SkillReviewCase.activeFailures?: string[]
+SkillReviewCase.activePassed: boolean
+SkillReviewCase.id?: string
+SkillReviewCase.proposedFailures?: string[]
+SkillReviewCase.proposedPassed: boolean
+SkillReviewEvidence.activeDigest?: string
+SkillReviewEvidence.allPass: boolean
+SkillReviewEvidence.cases?: SkillReviewCase[]
+SkillReviewEvidence.digest?: string
+SkillReviewEvidence.noWorse: boolean
+SkillReviewEvidence.reach?: string
+SkillReviewEvidence.reasons?: string[]
+SkillReviewEvidence.verifierVersion?: string
+SkillReviewEvidence.versionId: string(uuid)
+SkillRollbackBody.digest?: string
+SkillRollbackBody.expectedActiveVersionId?: string(uuid)
+SkillRollbackBody.versionId: string(uuid)
+SkillRollbackPoint.activeVersionId: string(uuid)
+SkillRollbackPoint.digest?: string
+SkillRollbackPoint.number: integer(int32)
+SkillRollbackPoint.versionId: string(uuid)
+SkillVersionReviewResponse.activeDigest?: string
+SkillVersionReviewResponse.allPass: boolean
+SkillVersionReviewResponse.cases?: SkillReviewCase[]
+SkillVersionReviewResponse.content?: string
+SkillVersionReviewResponse.digest?: string
+SkillVersionReviewResponse.format?: string
+SkillVersionReviewResponse.noWorse: boolean
+SkillVersionReviewResponse.reach?: string
+SkillVersionReviewResponse.reasons?: string[]
+SkillVersionReviewResponse.skill?: string
+SkillVersionReviewResponse.summary?: string
+SkillVersionReviewResponse.verifierVersion?: string
+SkillVersionReviewResponse.versionId: string(uuid)
+StartedOccurrence.occurrenceId: string(uuid)
+SuggestEventParticipantsResponse.eventId: string(uuid)
+SuggestEventParticipantsResponse.suggestions?: ParticipantSuggestion[]
+SuggestResponsibilityOwnerResponse.responsibilityDomainId: string(uuid)
+SuggestResponsibilityOwnerResponse.suggestions?: OwnerSuggestion[]
+SupportedLanguageItem.code?: string
+SupportedLanguageItem.culture?: string
+SupportedLanguageItem.displayName?: string
+SupportedLanguageItem.isDefault: boolean
+SupportedLanguageItem.nativeDisplayName?: string
+SupportedLanguageItem.sortOrder: integer(int32)
+SupportedLanguagesResponse.languages?: SupportedLanguageItem[]
+SyncExternalCalendarConnectionRequest.reason?: string
+SyncExternalCalendarConnectionResponse.connectionId: string(uuid)
+SyncExternalCalendarConnectionResponse.deletedEntryCount: integer(int32)
+SyncExternalCalendarConnectionResponse.importedEntryCount: integer(int32)
+SyncExternalCalendarConnectionResponse.lastSuccessfulSyncUtc?: string(date-time)
+SyncExternalCalendarConnectionResponse.selectedFeedCount: integer(int32)
+SyncExternalCalendarConnectionResponse.status?: string
+SyncExternalCalendarConnectionResponse.syncedFeedCount: integer(int32)
+SyncExternalCalendarConnectionResponse.updatedEntryCount: integer(int32)
+SyncMemberExternalCalendarConnectionsRequest.reason?: string
+SyncMemberExternalCalendarConnectionsResponse.acceptedConnectionCount: integer(int32)
+SyncMemberExternalCalendarConnectionsResponse.memberId: string(uuid)
+SyncMemberExternalCalendarConnectionsResponse.requestedConnectionCount: integer(int32)
+SyncMemberExternalCalendarConnectionsResponse.skippedConnectionCount: integer(int32)
+SyncMemberExternalCalendarConnectionsResponse.status?: string
+TelegramBindingModel.id: string(uuid)
+TelegramBindingModel.isOwn: boolean
+TelegramBindingModel.personId: string(uuid)
+TelegramBindingModel.telegramUserId?: string
+TelegramChallengeIssued.challengeId: string(uuid)
+TelegramChallengeIssued.expiresAtUtc: string(date-time)
+TelegramChallengeIssued.instruction?: string
+TelegramChallengeModel.expiresAtUtc: string(date-time)
+TelegramChallengeModel.id: string(uuid)
+TelegramChallengeModel.observedTelegramUserId?: string
+TelegramDocumentAnswerConsentRequest.disclosureRevision?: integer(int32)
+TelegramDocumentAnswerConsentRequest.enabled: boolean required
+TelegramDocumentAnswerConsentRequest.expectedRevision: integer(int64)
+TelegramDocumentAnswerConsentRequest.pairingGeneration: integer(int64)
+TelegramDocumentAnswerConsentRequest.pairingId: string(uuid)
+TelegramDocumentAnswerSettings.available: boolean
+TelegramDocumentAnswerSettings.disclosureRevision: integer(int32)
+TelegramDocumentAnswerSettings.enabled: boolean
+TelegramDocumentAnswerSettings.familyPdfIntakeApproved: boolean
+TelegramDocumentAnswerSettings.revision: integer(int64)
+TelegramDocumentImportModel.capturedAtUtc: string(date-time)
+TelegramDocumentImportModel.documentId?: string(uuid)
+TelegramDocumentImportModel.indexState?: string
+TelegramDocumentImportModel.state?: string
+TelegramDocumentImportsModel.available: boolean
+TelegramDocumentImportsModel.botUsername?: string
+TelegramDocumentImportsModel.imports?: TelegramDocumentImportModel[]
+TelegramIntegrationStatus.bindings?: TelegramBindingModel[]
+TelegramIntegrationStatus.canManage: boolean
+TelegramIntegrationStatus.documentAnswers: TelegramDocumentAnswerSettings
+TelegramIntegrationStatus.enabled: boolean
+TelegramIntegrationStatus.familyActions: TelegramShoppingActionSettings
+TelegramIntegrationStatus.ownChallenge: TelegramChallengeModel
+TelegramIntegrationStatus.pairing: TelegramPairingModel
+TelegramIntegrationStatus.shoppingAction: TelegramShoppingActionSettings
+TelegramLegacyAgendaPublication.atLocal?: string
+TelegramLegacyAgendaPublication.id: string(uuid)
+TelegramLegacyAgendaPublication.name?: string
+TelegramLegacyAgendaPublication.nextAtUtc?: string(date-time)
+TelegramLegacyAgendaPublication.revision: integer(int64)
+TelegramLegacyAgendaPublication.timeZone?: string
+TelegramMutationResult.id: string(uuid)
+TelegramMutationResult.reason?: string
+TelegramMutationResult.state?: string
+TelegramPairingModel.botId?: string
+TelegramPairingModel.botUsername?: string
+TelegramPairingModel.chatId?: string
+TelegramPairingModel.chatTitle?: string
+TelegramPairingModel.generation: integer(int64)
+TelegramPairingModel.id: string(uuid)
+TelegramPairingModel.reason?: string
+TelegramPairingModel.state?: string
+TelegramProviderDisclosure.hosting?: string
+TelegramProviderDisclosure.id: string(uuid)
+TelegramProviderDisclosure.model?: string
+TelegramProviderDisclosure.name?: string
+TelegramPublicationModel.allSharedResources: boolean
+TelegramPublicationModel.atLocal?: string
+TelegramPublicationModel.grantId: string(uuid)
+TelegramPublicationModel.id: string(uuid)
+TelegramPublicationModel.isSharedAgendaSchedule: boolean
+TelegramPublicationModel.lastAtUtc?: string(date-time)
+TelegramPublicationModel.lastReason?: string
+TelegramPublicationModel.lastState?: string
+TelegramPublicationModel.name?: string
+TelegramPublicationModel.nextAtUtc?: string(date-time)
+TelegramPublicationModel.producer?: string
+TelegramPublicationModel.quietEnd?: string
+TelegramPublicationModel.quietStart?: string
+TelegramPublicationModel.reason?: string
+TelegramPublicationModel.resourceIds?: string(uuid)[]
+TelegramPublicationModel.revision: integer(int64)
+TelegramPublicationModel.state?: string
+TelegramPublicationModel.timeZone?: string
+TelegramPublicationRequest.allSharedResources: boolean
+TelegramPublicationRequest.atLocal?: string
+TelegramPublicationRequest.expectedRevision: integer(int64)
+TelegramPublicationRequest.grantId: string(uuid)
+TelegramPublicationRequest.name?: string
+TelegramPublicationRequest.quietEnd?: string
+TelegramPublicationRequest.quietStart?: string
+TelegramPublicationRequest.resourceIds?: string(uuid)[]
+TelegramPublicationRequest.timeZone?: string
+TelegramPublicationRevisionRequest.expectedRevision: integer(int64)
+TelegramPublicationsResponse.canManage: boolean
+TelegramPublicationsResponse.jobs?: TelegramPublicationModel[]
+TelegramReadDisclosures.explanation?: string
+TelegramReadDisclosures.herdDisclosureRevision?: string
+TelegramReadDisclosures.inboxCaptureUrl?: string
+TelegramReadDisclosures.providers?: TelegramProviderDisclosure[]
+TelegramReadDisclosures.revision?: string
+TelegramReadGrantModel.allSharedResources: boolean
+TelegramReadGrantModel.allowInference: boolean
+TelegramReadGrantModel.allowsHerd: boolean
+TelegramReadGrantModel.capabilities?: string[]
+TelegramReadGrantModel.expiresAtUtc: string(date-time)
+TelegramReadGrantModel.id: string(uuid)
+TelegramReadGrantModel.isCurrent: boolean
+TelegramReadGrantModel.readTimeZone?: string
+TelegramReadGrantModel.reason?: string
+TelegramReadGrantModel.resourceIds?: string(uuid)[]
+TelegramReadSettings.canManage: boolean
+TelegramReadSettings.disclosures: TelegramReadDisclosures
+TelegramReadSettings.grant: TelegramReadGrantModel
+TelegramResourceOption.capabilities?: string[]
+TelegramResourceOption.id: string(uuid)
+TelegramResourceOption.label?: string
+TelegramSetupInfo.botAdministrator?: boolean
+TelegramSetupInfo.botUsername?: string
+TelegramSetupInfo.problem?: string
+TelegramSetupInfo.receiverConnected: boolean
+TelegramSetupInfo.resources?: TelegramResourceOption[]
+TelegramSetupInfo.resourcesTruncated: boolean
+TelegramSetupInfo.suggestedChatId?: string
+TelegramSharedAgendaSettings.atLocal?: string
+TelegramSharedAgendaSettings.consentCurrent: boolean
+TelegramSharedAgendaSettings.consentReason?: string
+TelegramSharedAgendaSettings.existingPublicationName?: string
+TelegramSharedAgendaSettings.grantId?: string(uuid)
+TelegramSharedAgendaSettings.grantRevision?: integer(int64)
+TelegramSharedAgendaSettings.jobId?: string(uuid)
+TelegramSharedAgendaSettings.jobRevision?: integer(int64)
+TelegramSharedAgendaSettings.lastReason?: string
+TelegramSharedAgendaSettings.lastState?: string
+TelegramSharedAgendaSettings.legacyPublication: TelegramLegacyAgendaPublication
+TelegramSharedAgendaSettings.legacyTransitionBlock?: string
+TelegramSharedAgendaSettings.nextAtUtc?: string(date-time)
+TelegramSharedAgendaSettings.publishing: boolean
+TelegramSharedAgendaSettings.timeZone?: string
+TelegramShoppingActionSettings.available: boolean
+TelegramShoppingActionSettings.disclosureRevision?: integer(int32)
+TelegramShoppingActionSettings.enabled: boolean
+TelegramShoppingActionSettings.revision: integer(int64)
+TelegramShoppingConsentRequest.disclosureRevision?: integer(int32)
+TelegramShoppingConsentRequest.enabled: boolean required
+TelegramShoppingConsentRequest.expectedRevision: integer(int64)
+TelegramShoppingConsentRequest.familyActions: boolean
+TelegramShoppingConsentRequest.pairingGeneration: integer(int64)
+TelegramShoppingConsentRequest.pairingId: string(uuid)
+TemplateSlotRequest.dayOfWeek?: string
+TemplateSlotRequest.freeText?: string
+TemplateSlotRequest.isLocked: boolean
+TemplateSlotRequest.isOptional: boolean
+TemplateSlotRequest.mealSourceType?: string
+TemplateSlotRequest.mealType?: string
+TemplateSlotRequest.notes?: string
+TemplateSlotRequest.recipeId?: string(uuid)
+TimelineNoteItem.createdAtUtc: string(date-time)
+TimelineNoteItem.date?: string
+TimelineNoteItem.text?: string
+TimelineNoteItem.timelineNoteId: string(uuid)
+ToggleListItemRequest.checked?: boolean
+ToggleListItemResponse.checked: boolean
+ToggleListItemResponse.itemId: string(uuid)
+ToggleListItemResponse.uncheckedCount: integer(int32)
+TransferResponsibilityRequest.newPrimaryOwnerId: string(uuid)
+TransferResponsibilityResponse.newPrimaryOwnerId: string(uuid)
+TransferResponsibilityResponse.responsibilityDomainId: string(uuid)
+TriggerChange.atLocal?: string
+TriggerChange.sourceRecordId?: string
+TriggerChange.timeZoneId?: string
+TriggerGrantsView.execution: boolean
+TriggerGrantsView.publication: boolean
+TriggerGrantsView.source: boolean
+TriggerView.atLocal?: string
+TriggerView.grants: TriggerGrantsView
+TriggerView.id: string(uuid)
+TriggerView.job?: string
+TriggerView.nextOccurrence?: string(date-time)
+TriggerView.owner: string(uuid)
+TriggerView.previousOwner?: string(uuid)
+TriggerView.revision: integer(int64)
+TriggerView.sourceModule?: string
+TriggerView.sourceRecordId?: string
+TriggerView.state?: string
+TriggerView.timeZoneId?: string
+UpdateDocumentSynopsisRequest.expectedDocumentVersion: integer(int64)
+UpdateDocumentSynopsisRequest.expectedSynopsisVersion: integer(int64)
+UpdateDocumentSynopsisRequest.fileRevision: integer(int32)
+UpdateDocumentSynopsisRequest.text?: string
+UpdateFamilySettingsRequest.dateFormatPreference?: string
+UpdateFamilySettingsRequest.firstDayOfWeek?: string
+UpdateFamilySettingsRequest.iconPng?: string
+UpdateFamilySettingsRequest.name?: string
+UpdateFamilySettingsRequest.primaryLanguageCode?: string
+UpdateFamilySettingsRequest.timeZoneId?: string
+UpdateListItemRequest.name?: string
+UpdateListItemRequest.note?: string
+UpdateListItemRequest.quantity?: string
+UpdateListItemResponse.dueDate?: string(date)
+UpdateListItemResponse.importance: boolean
+UpdateListItemResponse.itemId: string(uuid)
+UpdateListItemResponse.name?: string
+UpdateListItemResponse.note?: string
+UpdateListItemResponse.quantity?: string
+UpdateListItemResponse.reminder?: string(date-time)
+UpdateListItemResponse.repeat?: string
+UpdateListItemResponse.updatedAtUtc: string(date-time)
+UpdateListRequest.areaId?: string(uuid)
+UpdateListRequest.clearArea: boolean
+UpdateListRequest.clearColor: boolean
+UpdateListRequest.clearLinkedPlan: boolean
+UpdateListRequest.color?: string
+UpdateListRequest.kind?: string
+UpdateListRequest.linkedPlanId?: string(uuid)
+UpdateListRequest.name?: string
+UpdateListResponse.areaId?: string(uuid)
+UpdateListResponse.color?: string
+UpdateListResponse.kind?: string
+UpdateListResponse.linkedPlanId?: string(uuid)
+UpdateListResponse.listId: string(uuid)
+UpdateListResponse.name?: string
+UpdateMealSlotRequest.freeText?: string
+UpdateMealSlotRequest.isLocked?: boolean
+UpdateMealSlotRequest.isOptional?: boolean
+UpdateMealSlotRequest.mealSourceType?: string
+UpdateMealSlotRequest.notes?: string
+UpdateMealSlotRequest.recipeId?: string(uuid)
+UpdateMealSlotResponse.dayOfWeek?: string
+UpdateMealSlotResponse.freeText?: string
+UpdateMealSlotResponse.isLocked: boolean
+UpdateMealSlotResponse.isOptional: boolean
+UpdateMealSlotResponse.mealPlanId: string(uuid)
+UpdateMealSlotResponse.mealSourceType?: string
+UpdateMealSlotResponse.mealType?: string
+UpdateMealSlotResponse.notes?: string
+UpdateMealSlotResponse.recipeId?: string(uuid)
+UpdateMemberProfileRequest.avatarColorId?: integer(int32)
+UpdateMemberProfileRequest.avatarIconId?: integer(int32)
+UpdateMemberProfileRequest.householdNote?: string
+UpdateMemberProfileRequest.preferredName?: string
+UpdateMemberProfileRequest.primaryEmail?: string
+UpdateMemberProfileRequest.primaryPhone?: string
+UpdateMemberRequest.birthDate?: string(date)
+UpdateMemberRequest.isManager: boolean
+UpdateMemberRequest.name?: string
+UpdateMemberRequest.role?: string
+UpdateRecipeIngredientRequest.quantity?: number(double)
+UpdateRecipeIngredientRequest.unit?: string
+UpdateRecipeIngredientResponse.ingredientName?: string
+UpdateRecipeIngredientResponse.quantity?: number(double)
+UpdateRecipeIngredientResponse.recipeId: string(uuid)
+UpdateRecipeIngredientResponse.unit?: string
+UpdateRecipeRequest.allowedMealTypes?: string[]
+UpdateRecipeRequest.cookTimeMinutes?: integer(int32)
+UpdateRecipeRequest.description?: string
+UpdateRecipeRequest.isFavorite: boolean
+UpdateRecipeRequest.name?: string
+UpdateRecipeRequest.prepTimeMinutes?: integer(int32)
+UpdateRecipeRequest.servings?: integer(int32)
+UpdateRecipeRequest.tags?: string[]
+UpdateRecipeResponse.familyId: string(uuid)
+UpdateRecipeResponse.id: string(uuid)
+UpdateRecipeResponse.isFavorite: boolean
+UpdateRecipeResponse.name?: string
+UpdateRecipeResponse.totalTimeMinutes?: integer(int32)
+UpdateResponsibilityDomainColorRequest.color?: string
+UpdateResponsibilityDomainColorResponse.color?: string
+UpdateResponsibilityDomainColorResponse.responsibilityDomainId: string(uuid)
+UpdateRoutineRequest.areaId?: string(uuid)
+UpdateRoutineRequest.color?: string
+UpdateRoutineRequest.daysOfMonth?: integer(int32)[]
+UpdateRoutineRequest.daysOfWeek?: DayOfWeek[]
+UpdateRoutineRequest.endTime?: string(time)
+UpdateRoutineRequest.frequency?: string
+UpdateRoutineRequest.kind?: string
+UpdateRoutineRequest.monthOfYear?: integer(int32)
+UpdateRoutineRequest.name?: string
+UpdateRoutineRequest.scope?: string
+UpdateRoutineRequest.targetMemberIds?: string(uuid)[]
+UpdateRoutineRequest.time?: string(time)
+UpdateRoutineResponse.areaId?: string(uuid)
+UpdateRoutineResponse.color?: string
+UpdateRoutineResponse.daysOfMonth?: integer(int32)[]
+UpdateRoutineResponse.daysOfWeek?: DayOfWeek[]
+UpdateRoutineResponse.endTime?: string(time)
+UpdateRoutineResponse.frequency?: string
+UpdateRoutineResponse.kind?: string
+UpdateRoutineResponse.monthOfYear?: integer(int32)
+UpdateRoutineResponse.name?: string
+UpdateRoutineResponse.routineId: string(uuid)
+UpdateRoutineResponse.scope?: string
+UpdateRoutineResponse.status?: string
+UpdateRoutineResponse.targetMemberIds?: string(uuid)[]
+UpdateRoutineResponse.time?: string(time)
+VerifyHomeCameraBody.entityId?: string
+VerifyHomeCameraBody.expectedRevision?: integer(int64)
+VerifyHomeReadStateBody.entityId?: string
+VerifyHomeReadStateBody.expectedRevision?: integer(int64)
+WorkItemDto.agent?: string
+WorkItemDto.attempt: integer(int32)
+WorkItemDto.deadlineAt: string(date-time)
+WorkItemDto.generation: integer(int32)
+WorkItemDto.id: string(uuid)
+WorkItemDto.input?: string
+WorkItemDto.kind?: string
+WorkItemDto.maxAttempts: integer(int32)

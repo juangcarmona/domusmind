@@ -39,7 +39,7 @@ jobs:
             exit 0
           fi
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
-            --paginate --jq '.[].filename')
+            --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "$files"
           if printf '%s\n' "$files" | grep -E '^(src/backend/|src/web/app/|tests/backend/|\.github/workflows/codeql\.yml$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"

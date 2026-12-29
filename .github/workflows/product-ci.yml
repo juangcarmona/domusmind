@@ -47,9 +47,9 @@ jobs:
             exit 0
           fi
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
-            --paginate --jq '.[].filename')
+            --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|(src|tests)/.*\.citations\.yml$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.claude/|\.agents/|openspec/|src/.*\.citations\.yml$|tests/backend/|src/web/app/e2e/|docs/architecture/|docs/design/|architecture/known-product-gaps\.txt$|scripts/product-guardrails(\.test)?\.mjs$|\.github/workflows/product-ci\.yml$)' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -94,6 +94,11 @@ jobs:
           npx --no-install prodshape citations verify openspec
           npx --no-install prodshape citations verify docs/architecture
           npx --no-install prodshape citations verify docs/design
+
+      - name: Report business rule coverage and product drift
+        run: |
+          node --test scripts/product-guardrails.test.mjs
+          node scripts/product-guardrails.mjs
 
       - name: Report product citations in source code
         continue-on-error: true

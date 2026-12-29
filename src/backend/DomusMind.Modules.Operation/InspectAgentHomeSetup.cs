@@ -17,6 +17,8 @@ namespace DomusMind.Modules.Operation;
 
 internal static partial class InspectAgentHomeSetup
 {
+    private static readonly AgentToolRequirement RequiredTool = new(ToolNames.InspectHomeSetup);
+
     internal const string Path = "/api/agent/home/setup";
     private const int Limit = 12;
 
@@ -26,7 +28,7 @@ internal static partial class InspectAgentHomeSetup
             {
                 var derived = await authority.DeriveAsync(AgentWorkAccess.SubjectOf(user), ct);
                 if (derived.Principal is not { } principal) return AgentRefusals.Of(derived.Refusal);
-                if (!principal.MayUse(ToolNames.InspectHomeSetup)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (!RequiredTool.Allows(principal)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, ct)) return Results.Conflict();
 
                 var report = await dispatcher.Dispatch(new Query(principal, body), ct);
@@ -34,11 +36,13 @@ internal static partial class InspectAgentHomeSetup
                 return report is null ? Results.StatusCode(StatusCodes.Status403Forbidden) : Results.Ok(report);
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
+            .WithMetadata(RequiredTool)
             .WithTags("Agent host")
             .Produces<HomeSetupToolResponse>()
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
             .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Query(AgentPrincipal Agent, HomeSetupToolRequest Filter) : IQuery<HomeSetupToolResponse?>;

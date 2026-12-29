@@ -1,0 +1,342 @@
+# Who may call each endpoint (#574). Format: VERB /route | audience | source of the decision
+#
+# public      anyone, without signing in
+# agent       a work item of the agents host (ADR-0022)
+# operator    the platform operator
+# member      any member of the household
+# owner       only the member the resource belongs to
+# manager     only a household manager
+# by-rule     the cited rule decides
+# unreviewed  nobody has decided yet; a pull request cannot add one
+#
+# A new public endpoint cites an accepted ADR and never names a household. member, owner, manager and by-rule cite a business rule. owner, manager
+# and by-rule also need a caller who is refused in tests/backend/DomusMind.Api.Tests/Guardrails/AccessCases.cs.
+# scripts/check-guardrail-lists.mjs refuses to widen an audience unless the rule it cites changes too.
+
+GET / | public | #574, open today; review pending
+GET /.well-known/oauth-protected-resource/mcp | public | #574, open today; review pending
+POST /api/access/accept | unreviewed | #574
+GET /api/access/csrf | unreviewed | #574
+GET /api/agent-conversations | unreviewed | #574
+GET /api/agent-conversations/disclosure | unreviewed | #574
+GET /api/agent-conversations/{id:guid} | unreviewed | #574
+POST /api/agent-requests | unreviewed | #574
+GET /api/agent-requests/{id:guid} | unreviewed | #574
+POST /api/agent-requests/{id:guid}/cancel | unreviewed | #574
+GET /api/agent/agenda/read | agent | ADR-0022
+POST /api/agent/handoffs | agent | ADR-0022
+GET /api/agent/handoffs/{id:guid} | agent | ADR-0022
+PUT /api/agent/handoffs/{id:guid} | agent | ADR-0022
+POST /api/agent/handoffs/{id:guid}/acknowledge | agent | ADR-0022
+POST /api/agent/home/offer | agent | ADR-0022
+POST /api/agent/home/read | agent | ADR-0022
+POST /api/agent/knowledge/search | agent | ADR-0022
+GET /api/agent/memory | agent | ADR-0022
+POST /api/agent/memory | agent | ADR-0022
+DELETE /api/agent/memory/{id:guid} | agent | ADR-0022
+GET /api/agent/memory/{id:guid} | agent | ADR-0022
+PUT /api/agent/memory/{id:guid} | agent | ADR-0022
+GET /api/agent/operation/nodes | agent | ADR-0022
+POST /api/agent/operation/nodes/{nodeId:guid}/changes | agent | ADR-0022
+POST /api/agent/operation/nodes/{nodeId:guid}/changes/proposals | agent | ADR-0022
+POST /api/agent/operation/nodes/{nodeId:guid}/readings | agent | ADR-0022
+GET /api/agent/shopping/read | agent | ADR-0022
+POST /api/agent/token | public | #574, open today; review pending
+POST /api/agent/work/claim | agent | ADR-0022
+POST /api/agent/work/{id:guid}/complete | agent | ADR-0022
+POST /api/agent/work/{id:guid}/delegate | agent | ADR-0022
+GET /api/agent/work/{id:guid}/delegations/{key} | agent | ADR-0022
+POST /api/agent/work/{id:guid}/fail | agent | ADR-0022
+POST /api/agent/work/{id:guid}/heartbeat | agent | ADR-0022
+POST /api/agent/work/{id:guid}/operator-notices | agent | ADR-0022
+GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
+POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
+GET /api/agents | unreviewed | #574
+GET /api/agents/personal-drafts | unreviewed | #574
+POST /api/agents/personal-drafts | unreviewed | #574
+DELETE /api/agents/personal-drafts/{id:guid} | unreviewed | #574
+PUT /api/agents/personal-drafts/{id:guid} | unreviewed | #574
+GET /api/agents/personal/chat-options | unreviewed | #574
+PUT /api/agents/personal/{id:guid}/availability | unreviewed | #574
+GET /api/agents/personal/{id:guid}/chat | unreviewed | #574
+POST /api/agents/personal/{id:guid}/chat | unreviewed | #574
+POST /api/agents/personal/{id:guid}/confirmation | unreviewed | #574
+POST /api/auth/change-password | unreviewed | #574
+GET /api/auth/health | public | #574, open today; review pending
+POST /api/auth/login | public | #574, open today; review pending
+POST /api/auth/logout | public | #574, open today; review pending
+GET /api/auth/me | unreviewed | #574
+POST /api/auth/refresh | public | #574, open today; review pending
+POST /api/auth/register | public | #574, open today; review pending
+GET /api/calendar/subscriptions | unreviewed | #574
+POST /api/calendar/subscriptions | unreviewed | #574
+DELETE /api/calendar/subscriptions/{subscriptionId:guid} | unreviewed | #574
+GET /api/chats | unreviewed | #574
+GET /api/chats/assistant/providers | unreviewed | #574
+PUT /api/chats/assistant/providers | unreviewed | #574
+GET /api/chats/{threadId:guid}/messages | unreviewed | #574
+GET /api/events | unreviewed | #574
+POST /api/events | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+GET /api/events/conflicts | unreviewed | #574
+GET /api/events/plans | unreviewed | #574
+POST /api/events/timeline-notes | unreviewed | #574
+GET /api/events/{id:guid}/alternative-times | unreviewed | #574
+POST /api/events/{id:guid}/cancel | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+POST /api/events/{id:guid}/participants | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+DELETE /api/events/{id:guid}/participants/{memberId:guid} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+POST /api/events/{id:guid}/reminders | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+DELETE /api/events/{id:guid}/reminders/{minutesBefore:int} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+POST /api/events/{id:guid}/reschedule | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+GET /api/events/{id:guid}/suggest-participants | unreviewed | #574
+POST /api/families | unreviewed | #574
+GET /api/families/mine | unreviewed | #574
+GET /api/families/{familyId:guid} | unreviewed | #574
+GET /api/families/{familyId:guid}/asset-locations | unreviewed | #574
+POST /api/families/{familyId:guid}/asset-locations | unreviewed | #574
+GET /api/families/{familyId:guid}/assets | unreviewed | #574
+POST /api/families/{familyId:guid}/assets | unreviewed | #574
+GET /api/families/{familyId:guid}/assets/categories | unreviewed | #574
+DELETE /api/families/{familyId:guid}/assets/{id:guid} | unreviewed | #574
+GET /api/families/{familyId:guid}/assets/{id:guid} | unreviewed | #574
+PUT /api/families/{familyId:guid}/assets/{id:guid} | unreviewed | #574
+POST /api/families/{familyId:guid}/assets/{id:guid}/archive | unreviewed | #574
+POST /api/families/{familyId:guid}/assets/{id:guid}/restore | unreviewed | #574
+GET /api/families/{familyId:guid}/documents | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/external | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/pdf | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/questions | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/search/content | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/status | unreviewed | #574
+PUT /api/families/{familyId:guid}/documents/storage | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/telegram-imports | unreviewed | #574
+DELETE /api/families/{familyId:guid}/documents/{documentId:guid} | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/{documentId:guid} | unreviewed | #574
+PUT /api/families/{familyId:guid}/documents/{documentId:guid}/asset | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/{documentId:guid}/index | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/{documentId:guid}/index | unreviewed | #574
+POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/{documentId:guid}/pdf | unreviewed | #574
+PUT /api/families/{familyId:guid}/documents/{documentId:guid}/pdf | unreviewed | #574
+PUT /api/families/{familyId:guid}/documents/{documentId:guid}/readers | unreviewed | #574
+GET /api/families/{familyId:guid}/documents/{documentId:guid}/synopsis | unreviewed | #574
+PUT /api/families/{familyId:guid}/documents/{documentId:guid}/synopsis | unreviewed | #574
+DELETE /api/families/{familyId:guid}/documents/{documentId:guid}/telegram-search | unreviewed | #574
+GET /api/families/{familyId:guid}/homes | unreviewed | #574
+GET /api/families/{familyId:guid}/homes/cameras | unreviewed | #574
+GET /api/families/{familyId:guid}/homes/directory | unreviewed | #574
+GET /api/families/{familyId:guid}/homes/{connectionId:guid}/area-preview | unreviewed | #574
+POST /api/families/{familyId:guid}/homes/{connectionId:guid}/cameras/{entityId}/snapshot | unreviewed | #574
+PUT /api/families/{familyId:guid}/homes/{connectionId:guid}/suggested-rooms | unreviewed | #574
+POST /api/families/{familyId:guid}/homes/{homeId:guid}/close | unreviewed | #574
+PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/classification | unreviewed | #574
+PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/classification | unreviewed | #574
+PUT /api/families/{familyId:guid}/homes/{homeId:guid}/entities/{entityId}/restriction | unreviewed | #574
+POST /api/families/{familyId:guid}/homes/{homeId:guid}/open | unreviewed | #574
+GET /api/families/{familyId:guid}/members | unreviewed | #574
+POST /api/families/{familyId:guid}/members | unreviewed | #574
+POST /api/families/{familyId:guid}/members/invite | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid} | unreviewed | #574
+PUT /api/families/{familyId:guid}/members/{memberId:guid} | unreviewed | #574
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | unreviewed | #574
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid}/activity | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda | by-rule | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+POST /api/families/{familyId:guid}/members/{memberId:guid}/disable-access | unreviewed | #574
+POST /api/families/{familyId:guid}/members/{memberId:guid}/enable-access | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections | unreviewed | #574
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook | unreviewed | #574
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url | unreviewed | #574
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync | owner | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid} | by-rule | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account | unreviewed | #574
+PATCH /api/families/{familyId:guid}/members/{memberId:guid}/profile | unreviewed | #574
+POST /api/families/{familyId:guid}/members/{memberId:guid}/provision-access | unreviewed | #574
+POST /api/families/{familyId:guid}/members/{memberId:guid}/regenerate-password | unreviewed | #574
+POST /api/families/{familyId:guid}/onboarding | unreviewed | #574
+PUT /api/families/{familyId:guid}/settings | unreviewed | #574
+PUT /api/families/{familyId:guid}/settings/time-zone | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/audience | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/document-answers | unreviewed | #574
+DELETE /api/families/{familyId:guid}/telegram/identity | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/identity/challenge | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/identity/confirm | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/jobs | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/jobs | unreviewed | #574
+DELETE /api/families/{familyId:guid}/telegram/jobs/{jobId:guid} | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/jobs/{jobId:guid} | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/jobs/{jobId:guid}/enable | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/jobs/{jobId:guid}/pause | unreviewed | #574
+DELETE /api/families/{familyId:guid}/telegram/pairing | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/pairing | unreviewed | #574
+DELETE /api/families/{familyId:guid}/telegram/read-grant | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/read-grant | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/read-grant | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/setup | unreviewed | #574
+GET /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/shared-agenda | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/shared-agenda/replace | unreviewed | #574
+POST /api/families/{familyId:guid}/telegram/shared-agenda/revoke | unreviewed | #574
+PUT /api/families/{familyId:guid}/telegram/shopping-action | unreviewed | #574
+GET /api/families/{familyId:guid}/timeline | unreviewed | #574
+GET /api/families/{familyId:guid}/timeline/enriched | unreviewed | #574
+GET /api/families/{familyId:guid}/weekly-grid | by-rule | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+GET /api/home/action-offers | unreviewed | #574
+POST /api/home/action-offers/{code}/cancel | unreviewed | #574
+POST /api/home/action-offers/{code}/confirm | unreviewed | #574
+GET /api/knowledge/memory | unreviewed | #574
+DELETE /api/knowledge/memory/{id:guid} | unreviewed | #574
+GET /api/knowledge/memory/{id:guid} | unreviewed | #574
+POST /api/knowledge/memory/{id:guid}/accept | unreviewed | #574
+POST /api/knowledge/search | unreviewed | #574
+GET /api/languages | public | #574, open today; review pending
+GET /api/mcp/write-approvals/{approvalRequestId:guid} | unreviewed | #574
+POST /api/mcp/write-approvals/{approvalRequestId:guid}/approve | unreviewed | #574
+POST /api/mcp/write-approvals/{approvalRequestId:guid}/cancel | unreviewed | #574
+POST /api/meal-plans | unreviewed | #574
+POST /api/meal-plans/apply-template | unreviewed | #574
+POST /api/meal-plans/copy-from-previous-week | unreviewed | #574
+GET /api/meal-plans/family/{familyId:guid}/agenda/{weekStart} | unreviewed | #574
+GET /api/meal-plans/family/{familyId:guid}/week/{weekStart} | unreviewed | #574
+GET /api/meal-plans/{planId:guid} | unreviewed | #574
+POST /api/meal-plans/{planId:guid}/shopping-list | unreviewed | #574
+PUT /api/meal-plans/{planId:guid}/slots/{dayOfWeek}/{mealType} | unreviewed | #574
+GET /api/operation/capabilities | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/homes | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/homes | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/homes/registrable | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/areas/labels/review | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/areas/review | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/assignment | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/camera/review | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/homes/{connectionId:guid}/camera/verify | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/homes/{connectionId:guid}/catalogue/discover | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/catalogue/review | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/homes/{connectionId:guid}/compatible-services | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/enabled | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/homes/{connectionId:guid}/read-state/review | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/homes/{connectionId:guid}/read-state/verify | operator | ACT-PLATFORM-OPERATOR
+GET /api/operation/nodes | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes/{nodeId:guid}/changes/confirmations | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes/{nodeId:guid}/disable | operator | ACT-PLATFORM-OPERATOR
+POST /api/operation/nodes/{nodeId:guid}/enrolment-tokens | operator | ACT-PLATFORM-OPERATOR
+DELETE /api/operation/nodes/{nodeId:guid}/grants/{capabilityId} | operator | ACT-PLATFORM-OPERATOR
+PUT /api/operation/nodes/{nodeId:guid}/grants/{capabilityId} | operator | ACT-PLATFORM-OPERATOR
+GET /api/platform/operator-notices | unreviewed | #574
+PUT /api/platform/skill-activation | unreviewed | #574
+GET /api/platform/skill-proposals/{id:guid} | unreviewed | #574
+POST /api/platform/skill-versions/{versionId:guid}/decision | unreviewed | #574
+GET /api/platform/skill-versions/{versionId:guid}/review | unreviewed | #574
+POST /api/platform/skills/{skill}/proposals | unreviewed | #574
+POST /api/platform/skills/{skill}/rollback | unreviewed | #574
+POST /api/platform/skills/{skill}/rollback-preview | unreviewed | #574
+GET /api/platform/triggers | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers | operator | ACT-PLATFORM-OPERATOR
+GET /api/platform/triggers/occurrences/needs-attention | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/occurrences/{id:guid}/publish | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/occurrences/{id:guid}/retry | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/preview | operator | ACT-PLATFORM-OPERATOR
+DELETE /api/platform/triggers/{id:guid} | operator | ACT-PLATFORM-OPERATOR
+PUT /api/platform/triggers/{id:guid} | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/enable | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/grants | operator | ACT-PLATFORM-OPERATOR
+GET /api/platform/triggers/{id:guid}/occurrences | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/owner | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/owner/rollback | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/pause | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/resume | operator | ACT-PLATFORM-OPERATOR
+POST /api/platform/triggers/{id:guid}/runs | operator | ACT-PLATFORM-OPERATOR
+POST /api/recipes | unreviewed | #574
+GET /api/recipes/family/{familyId:guid} | unreviewed | #574
+DELETE /api/recipes/{recipeId:guid} | unreviewed | #574
+GET /api/recipes/{recipeId:guid} | unreviewed | #574
+PUT /api/recipes/{recipeId:guid} | unreviewed | #574
+POST /api/recipes/{recipeId:guid}/ingredients | unreviewed | #574
+DELETE /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | unreviewed | #574
+PUT /api/recipes/{recipeId:guid}/ingredients/{ingredientName} | unreviewed | #574
+GET /api/responsibility-domains | unreviewed | #574
+POST /api/responsibility-domains | unreviewed | #574
+GET /api/responsibility-domains/balance | unreviewed | #574
+GET /api/responsibility-domains/overload | unreviewed | #574
+GET /api/responsibility-domains/visibility | unreviewed | #574
+POST /api/responsibility-domains/{id:guid}/archive | unreviewed | #574
+PATCH /api/responsibility-domains/{id:guid}/color | unreviewed | #574
+POST /api/responsibility-domains/{id:guid}/primary-owner | unreviewed | #574
+PATCH /api/responsibility-domains/{id:guid}/rename | unreviewed | #574
+POST /api/responsibility-domains/{id:guid}/secondary-owners | unreviewed | #574
+DELETE /api/responsibility-domains/{id:guid}/secondary-owners/{memberId:guid} | unreviewed | #574
+GET /api/responsibility-domains/{id:guid}/suggest-owner | unreviewed | #574
+POST /api/responsibility-domains/{id:guid}/transfer | unreviewed | #574
+GET /api/routines | unreviewed | #574
+POST /api/routines | unreviewed | #574
+DELETE /api/routines/{id:guid} | unreviewed | #574
+PUT /api/routines/{id:guid} | unreviewed | #574
+POST /api/routines/{id:guid}/pause | unreviewed | #574
+POST /api/routines/{id:guid}/resume | unreviewed | #574
+GET /api/session/csrf | public | #574, open today; review pending
+GET /api/session/login | public | #574, open today; review pending
+POST /api/session/logout | unreviewed | #574
+GET /api/session/mode | public | #574, open today; review pending
+POST /api/setup/initialize | public | #574, open today; review pending
+GET /api/setup/status | public | #574, open today; review pending
+POST /api/shared-lists | unreviewed | #574
+GET /api/shared-lists/by-entity/{entityType}/{entityId:guid} | unreviewed | #574
+GET /api/shared-lists/family/{familyId:guid} | unreviewed | #574
+POST /api/shared-lists/linked/calendar-event/{eventId:guid} | unreviewed | #574
+DELETE /api/shared-lists/{listId:guid} | unreviewed | #574
+GET /api/shared-lists/{listId:guid} | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid} | unreviewed | #574
+POST /api/shared-lists/{listId:guid}/archive | unreviewed | #574
+GET /api/shared-lists/{listId:guid}/events | unreviewed | #574
+POST /api/shared-lists/{listId:guid}/items | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/items/order | unreviewed | #574
+DELETE /api/shared-lists/{listId:guid}/items/{itemId:guid} | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/items/{itemId:guid} | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/items/{itemId:guid}/context | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/items/{itemId:guid}/importance | unreviewed | #574
+DELETE /api/shared-lists/{listId:guid}/items/{itemId:guid}/temporal | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/items/{itemId:guid}/temporal | unreviewed | #574
+POST /api/shared-lists/{listId:guid}/items/{itemId:guid}/toggle | unreviewed | #574
+DELETE /api/shared-lists/{listId:guid}/link | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/link | unreviewed | #574
+PATCH /api/shared-lists/{listId:guid}/name | unreviewed | #574
+POST /api/shared-lists/{listId:guid}/restore | unreviewed | #574
+GET /api/system/ping | public | #574, open today; review pending
+GET /api/system/telemetry/outbound-probe | public | #574, open today; review pending
+POST /api/tasks | unreviewed | #574
+POST /api/tasks/{id:guid}/assign | unreviewed | #574
+POST /api/tasks/{id:guid}/cancel | unreviewed | #574
+POST /api/tasks/{id:guid}/complete | unreviewed | #574
+POST /api/tasks/{id:guid}/reassign | unreviewed | #574
+POST /api/tasks/{id:guid}/reschedule | unreviewed | #574
+POST /api/tasks/{id:guid}/unassign | unreviewed | #574
+POST /api/weekly-templates | unreviewed | #574
+GET /calendar/subscriptions/{token}.ics | public | #574, open today; review pending
+ANY /health | public | #574, open today; review pending
+DELETE /mcp | public | #574, open today; review pending
+GET /mcp | public | #574, open today; review pending
+POST /mcp | public | #574, open today; review pending
+GET /oauth/authorizations | public | #574, open today; review pending
+GET /oauth/authorize | public | #574, open today; review pending
+POST /oauth/authorize | public | #574, open today; review pending
+GET /oauth/grants | public | #574, open today; review pending
+GET /oauth/herd-grant | public | #574, open today; review pending
+GET /oauth/login | public | #574, open today; review pending
+POST /oauth/login | public | #574, open today; review pending
+POST /oauth/revoke-consent | public | #574, open today; review pending
+POST /oauth/token | public | #574, open today; review pending
+POST /v1/chat/completions | agent | ADR-0022
+GET /api/families/{familyId:guid}/external-calendar-statuses | manager | BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing | owner | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/feeds/{feedId:guid}/sharing | owner | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/entries/{entryId:guid}/sharing | owner | BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
+POST /api/agent/home/classification | agent | ADR-0022
+GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
+POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
+POST /api/agent/home/entities | agent | ADR-0022
+POST /api/agent/home/setup | agent | ADR-0022

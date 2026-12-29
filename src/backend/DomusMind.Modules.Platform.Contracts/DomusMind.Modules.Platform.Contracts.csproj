@@ -6,4 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="DomusMind.Modules.Platform" />
+    <InternalsVisibleTo Include="DomusMind.Modules.Operation" />
+    <InternalsVisibleTo Include="DomusMind.Api.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -19,6 +19,7 @@
   "scripts": {
     "product:build": "prodshape graph --format html --product-name DomusMind",
     "verify:foundation": "lighthouse verify && node scripts/architecture-diagrams.test.mjs && node scripts/architecture-diagrams.mjs --check && arcshape validate --links --citations && node --test scripts/check-telegram-compose.test.mjs",
+    "verify:guardrails": "node --test scripts/product-guardrails.test.mjs && node scripts/product-guardrails.mjs && scripts/check-module-baseline-only-shrinks.sh && node --test scripts/check-guardrail-lists.test.mjs && node scripts/check-guardrail-lists.mjs && scripts/check-broken-architecture-fixture.sh && dotnet test tests/backend/DomusMind.ArchitectureTests -c Release && dotnet test tests/backend/DomusMind.ArchitectureAnalyzers.Tests -c Release && dotnet test tests/backend/DomusMind.Api.Tests -c Release --filter FullyQualifiedName~Guardrails",
     "verify:dotnet": "dotnet build DomusMind.slnx --configuration Release && DOMUSMIND_TEST_POSTGRES=\"${DOMUSMIND_TEST_POSTGRES:-${SOFA_TEST_DATABASE:-}}\" dotnet test DomusMind.slnx",
     "verify:web": "npm ci --ignore-scripts --prefix src/web/app && npm run build --prefix src/web/app && npm run lint --prefix src/web/app && npm test --prefix src/web/app",
     "verify:public": "npm ci --ignore-scripts --prefix src/web/public && npm run build --prefix src/web/public",

@@ -11,6 +11,9 @@ namespace DomusMind.Api.Controllers;
 public sealed class CalendarSharingController(ICalendarSharing sharing, ICurrentUser user) : ControllerBase
 {
     [HttpGet("~/api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing")]
+    [ProducesResponseType<CalendarEntrySharingResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetEntry(Guid familyId, Guid memberId, Guid entryId, CancellationToken cancellationToken)
     {
         try { return Ok(await sharing.GetEntryAsync(familyId, memberId, entryId, user.UserId!.Value, cancellationToken)); }
@@ -18,6 +21,10 @@ public sealed class CalendarSharingController(ICalendarSharing sharing, ICurrent
     }
 
     [HttpPut("feeds/{feedId:guid}/sharing")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetFeed(Guid familyId, Guid memberId, Guid connectionId, Guid feedId,
         CalendarSharingRequest request, CancellationToken cancellationToken)
     {
@@ -30,6 +37,10 @@ public sealed class CalendarSharingController(ICalendarSharing sharing, ICurrent
     }
 
     [HttpPut("entries/{entryId:guid}/sharing")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> SetEntry(Guid familyId, Guid memberId, Guid connectionId, Guid entryId,
         CalendarSharingRequest request, CancellationToken cancellationToken)
     {

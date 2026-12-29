@@ -28,6 +28,7 @@ internal static class CompleteWork
                 Guid id, HttpContext http, CompleteWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Answer, body.SkillReview, body.SkillRollback), cancellationToken))
                     .ToHttp(_ => Results.Ok()))
+            .NeedsNoTool("Ends the claimed item with its result.")
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)

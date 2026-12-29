@@ -26,6 +26,7 @@ internal static class FailWork
                 Guid id, HttpContext http, FailWorkRequest body, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
                 (await dispatcher.Dispatch(new Command(http.AgentPrincipal(), body.Code, body.Retryable), cancellationToken))
                     .ToHttp(_ => Results.Ok()))
+            .NeedsNoTool("Ends the claimed item with a failure.")
             .Produces(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status401Unauthorized)
