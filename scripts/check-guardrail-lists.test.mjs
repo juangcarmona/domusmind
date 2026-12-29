@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessProblems, hiddenCharacters, newViolations, removedRefusals } from './check-guardrail-lists.mjs';
+import { accessProblems, hiddenCharacters, legacyLineGrowth, newViolations, removedRefusals } from './check-guardrail-lists.mjs';
 
 const context = { adrExists: (id) => id === 'ADR-0001', activeRuleExists: (id) => id === 'BR-ACTIVE' };
 const access = (before, now) => accessProblems(before, now, context);
@@ -40,4 +40,19 @@ test('a tested refusal stays while its endpoint exists', () => {
 
 test('a character that looks like a space is found', () => {
   assert.equal(hiddenCharacters('GET /x | \u00a0unreviewed | #1\nGET /y | member | BR-A').length, 1);
+});
+
+test('legacy tracked C# line growth is reported, including comment and whitespace lines', () => {
+  assert.deepEqual(legacyLineGrowth('2\t0\tsrc/backend/DomusMind.Application/Features/Auth/A.cs\n'), [
+    { path: 'src/backend/DomusMind.Application/Features/Auth/A.cs', net: 2 },
+  ]);
+});
+
+test('legacy C# line reductions and unchanged files pass; binary and non-C# changes are ignored', () => {
+  assert.deepEqual(legacyLineGrowth([
+    '0\t3\tsrc/backend/DomusMind.Application/Features/Chats/Telegram/A.cs',
+    '2\t2\tsrc/backend/DomusMind.Application/Features/Auth/B.cs',
+    '-\t-\tsrc/backend/DomusMind.Application/Features/Auth/image.png',
+    '3\t0\tsrc/backend/DomusMind.Application/Features/Auth/readme.md',
+  ].join('\n')), []);
 });

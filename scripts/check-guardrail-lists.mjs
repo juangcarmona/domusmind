@@ -53,6 +53,17 @@ export function removedRefusals(base, now, endpoints) {
   return rows(base).map((row) => row.join(' | ')).filter((refusal) => !kept.has(refusal) && endpoints.has(refusal.slice(0, refusal.lastIndexOf(': '))));
 }
 
+// Legacy command code is allowed to remain in these directories, but cannot grow while it is being moved.
+// Count tracked C# line deltas (including comments and whitespace); the unmoved-source guard rejects new files.
+export function legacyLineGrowth(numstat) {
+  return numstat.split(/\r?\n/).filter(Boolean).flatMap((line) => {
+    const [added, deleted, path] = line.split('\t');
+    if (!path || !path.endsWith('.cs') || added === '-' || deleted === '-') return [];
+    const net = Number(added) - Number(deleted);
+    return net > 0 ? [{ path, net }] : [];
+  });
+}
+
 function main() {
   const base = process.argv[2] ?? 'origin/main';
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 * 1024 * 1024 });
@@ -66,6 +77,11 @@ function main() {
     && /^status:\s*"?active"?\s*$/m.test(readFileSync(ruleFile(id), 'utf8').split(/^---\s*$/m)[1] ?? '');
 
   const problems = LISTS.flatMap((name) => hiddenCharacters(now[name]).map((line) => `${name} has a character that is not plain text: ${line}`));
+  const legacyNumstat = git('diff', '--numstat', '--no-renames', base, '--',
+    'src/backend/DomusMind.Application/Features/Auth',
+    'src/backend/DomusMind.Application/Features/Chats/Telegram');
+  problems.push(...legacyLineGrowth(legacyNumstat).map(({ path, net }) =>
+    `legacy command source grew by ${net} tracked C# line(s): ${path}`));
   for (const name of LISTS) {
     if (!baseFiles.has(`architecture/${name}`)) {
       console.log(`architecture/${name} does not exist on ${base}; this change introduces it.`);
