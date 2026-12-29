@@ -63,6 +63,12 @@ internal sealed class MemoryWorld : IAsyncDisposable
     public static readonly string SessionB = MemoryActors.Session(Guid.Parse("bbbbbbbb-0000-0000-0000-00000000000b"));
     public static readonly string SessionC = MemoryActors.Session(Guid.Parse("cccccccc-0000-0000-0000-00000000000c"));
 
+    public static readonly Guid Household = Guid.Parse("dddddddd-0000-0000-0000-000000000001");
+
+    public static MemoryActor Actor(string name, string role = "Adult") =>
+        new(name, Household, MemoryActors.IsMember(name) ? Guid.Parse(name["member:".Length..]) : Alice,
+            _ => Task.FromResult<string?>(role), (_, _, _) => Task.FromResult(true));
+
     public required KnowledgeDbContext Db { get; init; }
     public required FixedClock Clock { get; init; }
     public required FakeSourceVersions Agenda { get; init; }
@@ -91,7 +97,7 @@ internal sealed class MemoryWorld : IAsyncDisposable
 
     public async Task<MemoryView> RecordAsync(string owner, string type, string audience, string body, int days = 30, MemorySourceRef? source = null)
     {
-        var outcome = await Entries.RecordAsync(owner, new RecordMemoryRequest(type, audience, body, InDays(days), source), CancellationToken.None);
+        var outcome = await Entries.RecordAsync(Actor(owner), new RecordMemoryRequest(type, audience, body, InDays(days), source), CancellationToken.None);
         outcome.IsOk.Should().BeTrue($"recording '{body}' should work, got {outcome.Code}");
         return outcome.Value!;
     }

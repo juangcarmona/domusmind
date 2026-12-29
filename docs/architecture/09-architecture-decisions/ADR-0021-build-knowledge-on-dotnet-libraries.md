@@ -58,4 +58,4 @@ On the storage side, `Microsoft.Extensions.VectorData` exposes collections throu
 <!-- pdac:cite id="BR-KNOWLEDGE-CLASSIFICATION" digest="sha256:2db6d4cc04c605d3a8e03bce9e17380bf184fd747df9a346f14c7e27e9617000" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->
 <!-- pdac:cite id="BR-HOUSEHOLD-CONTENT-PROCESSING" digest="sha256:e4b8dd259463b3e22d475fca4b3b6b6fb073cf02ae90750278a31a6082ceca65" -->
-<!-- pdac:cite id="BR-MEMORY-IS-NOT-AUTHORITY" digest="sha256:f806318dae3f3cedab9b4a630d7a6b1c97445592c91c97c74e55848c21af6873" -->
+<!-- pdac:cite id="BR-MEMORY-IS-NOT-AUTHORITY" digest="sha256:5869c18d99852353861dcbd51d9dde56f80dc7438f982737b989b26c851a7f99" -->

@@ -64,6 +64,10 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
+                    b.Property<Guid?>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Recipient")
@@ -241,7 +245,19 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("version");
 
+                    b.Property<Guid?>("HouseholdId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("household_id");
+
+                    b.Property<bool>("LegacyUnscoped")
+                        .HasColumnType("boolean")
+                        .HasColumnName("legacy_unscoped");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId")
+                        .HasDatabaseName("ix_memory_entries_household")
+                        .HasFilter("household_id IS NOT NULL");
 
                     b.HasIndex("ExpiresAt")
                         .HasDatabaseName("ix_memory_entries_expires_at");
@@ -251,6 +267,8 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
 
                     b.ToTable("memory_entries", "knowledge", t =>
                         {
+                            t.HasCheckConstraint("ck_memory_entries_household", "legacy_unscoped = (household_id IS NULL)");
+
                             t.HasCheckConstraint("ck_memory_entries_state", "state IN ('proposal','accepted','check_again')");
                         });
                 });

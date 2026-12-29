@@ -1,6 +1,7 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 namespace DomusMind.Knowledge.Tests;
 
@@ -82,12 +83,14 @@ public sealed class KnowledgeMigrationTests(TestServer server)
     }
 
     [Fact]
-    public async Task Migrating_down_removes_the_tables_and_up_again_restores_them()
+    public async Task Migrations_before_the_household_boundary_can_still_round_trip()
     {
-        var (connection, db) = await MigratedAsync();
-        await using var _ = db;
+        var connection = await server.CreateDatabaseAsync("knowledge_round_trip");
+        await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261227003000_AddIndexEmbeddingProfile");
 
-        await db.Database.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("0");
+        await migrator.MigrateAsync("0");
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory'"))
             .Should().BeEmpty();
 

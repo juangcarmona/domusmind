@@ -9,14 +9,16 @@ namespace DomusMind.Modules.Knowledge.Memory;
 /// <summary>Who may read an entry, when it has expired and how a stored entry becomes the view a reader gets.</summary>
 internal static class MemoryAccess
 {
-    /// <summary>A private note is readable by its owner only. Any other entry is readable by its owner, its named audience or, for the household audience, any actor.</summary>
-    public static Expression<Func<MemoryEntry, bool>> ReadableBy(string actor) =>
-        e => e.Owner == actor
-             || (e.Type != MemoryTypes.PrivateNote && (e.Audience == actor || e.Audience == MemoryActors.Household));
+    /// <summary>A private note is readable by its owner only. Any other entry is readable by its owner, its named audience or a member or agent of its household.</summary>
+    public static Expression<Func<MemoryEntry, bool>> ReadableBy(MemoryActor actor) =>
+        e => e.HouseholdId == actor.HouseholdId && !e.LegacyUnscoped
+             && (e.Owner == actor.Name || (e.Type != MemoryTypes.PrivateNote
+                 && (e.Audience == actor.Name || e.Audience == MemoryActors.Household)));
 
-    public static bool MayRead(MemoryEntry entry, string actor) =>
-        entry.Owner == actor
-        || (entry.Type != MemoryTypes.PrivateNote && (entry.Audience == actor || entry.Audience == MemoryActors.Household));
+    public static bool MayRead(MemoryEntry entry, MemoryActor actor) =>
+        entry.HouseholdId == actor.HouseholdId && !entry.LegacyUnscoped
+        && (entry.Owner == actor.Name || (entry.Type != MemoryTypes.PrivateNote
+            && (entry.Audience == actor.Name || entry.Audience == MemoryActors.Household)));
 
     public static bool IsExpired(MemoryEntry entry, DateTimeOffset now) => entry.ExpiresAt is { } end && end <= now;
 

@@ -16,7 +16,7 @@ namespace DomusMind.Api.Tests.Knowledge;
 /// Memory and handoff endpoints (ADR-0026). Agents work through the work-token routes as <c>session:{work item}</c>; members use the
 /// web routes as <c>member:{id}</c>. Nothing here needs a model: the embedding generator fails on every call.
 /// </summary>
-public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+public sealed partial class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     private const string AgentMemory = "/api/agent/memory";
     private const string AgentHandoffs = "/api/agent/handoffs";
@@ -35,27 +35,24 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
         }
     }
 
-    private sealed class OnlyAlice : IMemoryAcceptanceAuthority
-    {
-        public Task<bool> MayAcceptAsync(Guid memberId, CancellationToken cancellationToken) => Task.FromResult(memberId == AgentApiHost.Alice);
-    }
-
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false)
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null)
     {
         var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
-        return await StartAsync(ledger, ledgerUnreadable);
+        return await StartAsync(ledger, ledgerUnreadable, childInHousehold, sourceAccess);
     }
 
-    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable) => await AgentApiHost.StartAsync(
+    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null) => await AgentApiHost.StartAsync(
         database,
+        settings: new Dictionary<string, string?> { ["Tests:ChildInHousehold"] = childInHousehold.ToString() },
         configureServices: services =>
         {
             var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
             KnowledgeLedgerSupport.AddLedger(services, configuration);
             services.AddKnowledgeModule(configuration);
+            if (sourceAccess is not null) services.AddSingleton(sourceAccess);
+            if (sourceAccess is ISourceVersions versions) services.AddSingleton(versions);
             if (ledgerUnreadable) services.Replace(ServiceDescriptor.Scoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>());
             services.Replace(ServiceDescriptor.Scoped<IEmbeddingGenerator<string, Embedding<float>>, BrokenEmbeddings>());
-            services.Replace(ServiceDescriptor.Singleton<IMemoryAcceptanceAuthority, OnlyAlice>());
         },
         configureApp: async app =>
         {
@@ -174,18 +171,18 @@ public sealed class KnowledgeMemoryEndpointTests(AgentApiDatabase database) : IC
     [Fact]
     public async Task Only_a_member_with_authority_accepts_an_exact_version_and_an_agent_cannot()
     {
-        await using var host = await StartAsync();
+        await using var host = await StartAsync(childInHousehold: true);
         var session = await NewSessionAsync(host, AgentApiHost.Alice, "Compare the boiler quotes.");
         var proposal = await ReadAsync<MemoryView>(await host.Client.SendAsync(Agent(host, HttpMethod.Post, AgentMemory, session, Record(MemoryTypes.Decision, "household", "Book supplier two."))));
         var accept = new AcceptMemoryRequest(proposal.Version);
 
         var byAgent = await host.Client.SendAsync(Agent(host, HttpMethod.Post, $"{WebMemory}/{proposal.Id}/accept", session, accept));
-        var byBrian = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"{WebMemory}/{proposal.Id}/accept", AgentApiHost.Brian, accept));
+        var byChild = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"{WebMemory}/{proposal.Id}/accept", AgentApiHost.Carol, accept));
         var stale = await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"{WebMemory}/{proposal.Id}/accept", AgentApiHost.Alice, new AcceptMemoryRequest(proposal.Version + 1)));
         var byAlice = await ReadAsync<MemoryView>(await host.Client.SendAsync(host.AsMember(HttpMethod.Post, $"{WebMemory}/{proposal.Id}/accept", AgentApiHost.Alice, accept)));
 
         byAgent.StatusCode.Should().BeOneOf(HttpStatusCode.Unauthorized, HttpStatusCode.Forbidden);
-        byBrian.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        byChild.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         stale.StatusCode.Should().Be(HttpStatusCode.Conflict);
         byAlice.Should().BeEquivalentTo(new { State = MemoryEntryStates.Accepted, AcceptedBy = MemoryActors.Member(AgentApiHost.Alice) });
     }
