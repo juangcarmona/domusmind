@@ -4,7 +4,21 @@ namespace DomusMind.Modules.Platform.Contracts;
 /// The grant of one admitted request (ADR-0022 decision 3, BR-AGENT-WORK-IS-GRANTED): the member who made the request
 /// and the tools the request allows. It is read from the core's own record of the request, never from a caller.
 /// </summary>
-public sealed record RequestGrant(Guid RootId, Guid MemberId, IReadOnlySet<string> Tools);
+public sealed record RequestGrant(
+    Guid RootId, Guid MemberId, IReadOnlySet<string> Tools, HouseholdMemoryGrant? Memory = null);
+
+[Flags]
+public enum AgentMemoryAccess
+{
+    None = 0,
+    Read = 1,
+    Write = 2,
+    ReadHandoff = 4,
+    WriteHandoff = 8,
+}
+
+/// <summary>Memory routes are authorized separately from the tools advertised to the model.</summary>
+public sealed record HouseholdMemoryGrant(Guid HouseholdId, AgentMemoryAccess Access);
 
 /// <summary>
 /// What the core derives about the agent behind a live claim on every call: the item and lease generation the work token

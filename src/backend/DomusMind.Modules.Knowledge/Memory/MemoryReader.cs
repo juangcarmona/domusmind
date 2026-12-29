@@ -20,7 +20,8 @@ internal sealed class MemoryReader(KnowledgeDbContext db, SourceRecheck recheck,
         entries = await ReadableSourcesAsync(actor, entries, cancellationToken);
         await recheck.ApplyAsync(entries, cancellationToken);
         entries = await ReadableSourcesAsync(actor, entries, cancellationToken);
-        return await actor.IsCurrentAsync(cancellationToken) ? [.. entries.Select(MemoryAccess.ToView)] : [];
+        entries = await RevalidateAsync(actor, entries, cancellationToken);
+        return [.. entries.Select(MemoryAccess.ToView)];
     }
 
     public async Task<Outcome<MemoryView>> ReadAsync(MemoryActor actor, Guid id, CancellationToken cancellationToken)
@@ -32,9 +33,29 @@ internal sealed class MemoryReader(KnowledgeDbContext db, SourceRecheck recheck,
         if (entry is null || !await CanReadSourceAsync(actor, entry, cancellationToken)) return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
 
         await recheck.ApplyAsync([entry], cancellationToken);
-        return await CanReadSourceAsync(actor, entry, cancellationToken) && await actor.IsCurrentAsync(cancellationToken)
-            ? Outcome<MemoryView>.Ok(MemoryAccess.ToView(entry))
-            : Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+        if (await CanReadSourceAsync(actor, entry, cancellationToken)
+            && (await RevalidateAsync(actor, [entry], cancellationToken)).Count == 1)
+            return Outcome<MemoryView>.Ok(MemoryAccess.ToView(entry));
+        return Outcome<MemoryView>.Fail(Failure.NotFound, "memory.not_found");
+    }
+
+    /// <summary>Keeps only snapshots whose entries survived reconciliation and still match after the source checks.</summary>
+    internal async Task<List<MemoryEntry>> RevalidateAsync(
+        MemoryActor actor, IReadOnlyList<MemoryEntry> entries, CancellationToken cancellationToken)
+    {
+        if (entries.Count == 0 || !await actor.IsCurrentAsync(cancellationToken)) return [];
+        if (!await gate.IsOpenAsync(cancellationToken)) throw new KnowledgeClosedException();
+
+        var now = clock.GetUtcNow();
+        var ids = entries.Select(entry => entry.Id).ToArray();
+        var current = await db.MemoryEntries.AsNoTracking()
+            .Where(e => ids.Contains(e.Id) && e.HouseholdId == actor.HouseholdId && !e.LegacyUnscoped
+                && (e.ExpiresAt == null || e.ExpiresAt > now))
+            .Select(e => new { e.Id, e.Version, e.State })
+            .ToDictionaryAsync(e => e.Id, cancellationToken);
+
+        return [.. entries.Where(entry => current.TryGetValue(entry.Id, out var saved) && saved.Version == entry.Version
+            && (saved.State == entry.State || entry.State == MemoryEntryStates.CheckAgain))];
     }
 
     private static async Task<List<MemoryEntry>> ReadableSourcesAsync(

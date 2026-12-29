@@ -11,7 +11,7 @@ namespace DomusMind.Modules.Knowledge.Handoffs;
 /// Opens a handoff for its recipient (complete or incomplete) and records an acknowledgement of one exact version. An acknowledgement
 /// writes a receipt and nothing else: it neither accepts a proposal nor performs pending work (BR-MEMORY-IS-NOT-AUTHORITY).
 /// </summary>
-internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck recheck, TimeProvider clock, IKnowledgeReadGate gate)
+internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck recheck, TimeProvider clock, IKnowledgeReadGate gate, MemoryReader memory)
 {
     public async Task<Outcome<HandoffOpening>> OpenAsync(MemoryActor recipient, Guid id, CancellationToken cancellationToken)
     {
@@ -78,12 +78,13 @@ internal sealed class HandoffReceiver(KnowledgeDbContext db, SourceRecheck reche
             if (await MemoryReader.CanReadSourceAsync(recipient, entry, cancellationToken))
                 authorized.Add(entry);
 
-        var delivered = authorized
+        var acknowledged = await HasReceiptAsync(handoff, cancellationToken);
+        var candidates = authorized
             .Where(e => !MemoryAccess.IsExpired(e, now) && e.State != MemoryEntryStates.CheckAgain && e.Type != MemoryTypes.PrivateNote
                         && (e.Owner == handoff.Sender || MemoryAccess.MayRead(e, recipient)))
-            .ToDictionary(e => e.Id);
+            .ToList();
+        var delivered = (await memory.RevalidateAsync(recipient, candidates, cancellationToken)).ToDictionary(e => e.Id);
         var missing = listed.Where(id => !delivered.ContainsKey(id)).Select(id => id.Value).ToList();
-        var acknowledged = await HasReceiptAsync(handoff, cancellationToken);
         var entries = missing.Count == 0 ? listed.Select(id => MemoryAccess.ToView(delivered[id])).ToList() : [];
         return new HandoffOpening(handoff.Id.Value, handoff.Version, handoff.Sender, handoff.Objective, missing.Count == 0, acknowledged, entries, missing);
     }

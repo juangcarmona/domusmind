@@ -15,16 +15,26 @@ internal sealed class MemoryActorResolver(
     IWorkLeases leases,
     ScopeResolver sources)
 {
-    public async Task<MemoryActor?> ResolveAsync(WorkTokenSubject? work, CancellationToken cancellationToken)
+    public async Task<Outcome<T>> RunAsync<T>(
+        WorkTokenSubject? work, AgentMemoryAccess access, Func<MemoryActor, Task<Outcome<T>>> run, CancellationToken cancellationToken)
     {
         var principal = work is not null ? (await agents.DeriveAsync(work, cancellationToken)).Principal : null;
         var account = work is null ? currentUser.UserId : principal?.MemberId;
         if (account is not { } id || id == Guid.Empty
             || await households.GetFamilyIdForUserAsync(id, cancellationToken) is not { } household)
-            return null;
+            return OutcomeHttp.NoActor<T>();
+
+        if (work is not null && !Permits(principal))
+            return Outcome<T>.Fail(Failure.Forbidden, "memory.work_not_granted");
 
         var actor = new MemoryActor(work is null ? MemoryActors.Member(id) : MemoryActors.Session(work.ItemId), household, id, CurrentRole, CanReadDocument);
-        return await actor.IsCurrentAsync(cancellationToken) ? actor : null;
+        return await actor.IsCurrentAsync(cancellationToken)
+            ? await OutcomeHttp.WhenOpen(() => run(actor))
+            : OutcomeHttp.NoActor<T>();
+
+        bool Permits(AgentPrincipal? current) =>
+            current is not null && current.MemberId == id && current.Grant.Memory is { } grant
+            && grant.HouseholdId == household && (grant.Access & access) == access;
 
         async Task<bool> CanReadDocument(string sourceId, string version, CancellationToken ct)
         {
@@ -38,7 +48,7 @@ internal sealed class MemoryActorResolver(
         async Task<string?> CurrentRole(CancellationToken ct)
         {
             if (work is not null
-                && ((await agents.DeriveAsync(work, ct)).Principal?.MemberId != id
+                && (!Permits((await agents.DeriveAsync(work, ct)).Principal)
                     || !await leases.IsCurrentAsync(work.ItemId, work.Generation, ct)))
                 return null;
             if (await households.GetFamilyIdForUserAsync(id, ct) != household)

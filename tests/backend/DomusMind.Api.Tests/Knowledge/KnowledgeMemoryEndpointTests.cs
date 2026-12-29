@@ -35,22 +35,22 @@ public sealed partial class KnowledgeMemoryEndpointTests(AgentApiDatabase databa
         }
     }
 
-    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null)
+    private async Task<AgentApiHost> StartAsync(bool ledgerUnreadable = false, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null, ISourceVersions? sourceVersions = null)
     {
         var ledger = await KnowledgeLedgerSupport.CreateLedgerDatabaseAsync(database.ConnectionString);
-        return await StartAsync(ledger, ledgerUnreadable, childInHousehold, sourceAccess);
+        return await StartAsync(ledger, ledgerUnreadable, childInHousehold, sourceAccess, sourceVersions);
     }
 
-    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null) => await AgentApiHost.StartAsync(
+    private async Task<AgentApiHost> StartAsync(string ledger, bool ledgerUnreadable, bool childInHousehold = false, IPermittedVersionSource? sourceAccess = null, ISourceVersions? sourceVersions = null) => await AgentApiHost.StartAsync(
         database,
-        settings: new Dictionary<string, string?> { ["Tests:ChildInHousehold"] = childInHousehold.ToString() },
+        settings: new Dictionary<string, string?> { ["Tests:ChildInHousehold"] = childInHousehold.ToString(), ["Platform:Operators:UserIds:1"] = AgentApiHost.Alice.ToString() },
         configureServices: services =>
         {
             var configuration = KnowledgeLedgerSupport.Configuration(database.ConnectionString, ledger);
             KnowledgeLedgerSupport.AddLedger(services, configuration);
             services.AddKnowledgeModule(configuration);
             if (sourceAccess is not null) services.AddSingleton(sourceAccess);
-            if (sourceAccess is ISourceVersions versions) services.AddSingleton(versions);
+            if ((sourceVersions ?? sourceAccess as ISourceVersions) is { } versions) services.AddSingleton(versions);
             if (ledgerUnreadable) services.Replace(ServiceDescriptor.Scoped<DomusMind.Modules.Removals.Contracts.IRemovalLedger, UnreadableLedger>());
             services.Replace(ServiceDescriptor.Scoped<IEmbeddingGenerator<string, Embedding<float>>, BrokenEmbeddings>());
         },

@@ -83,13 +83,14 @@ internal sealed class MemoryWorld : IAsyncDisposable
         var clock = new FixedClock(new DateTimeOffset(2026, 6, 1, 9, 0, 0, TimeSpan.Zero));
         var agenda = new FakeSourceVersions("agenda");
         var recheck = new SourceRecheck(db, [agenda]);
+        var reader = new MemoryReader(db, recheck, clock, new OpenGate());
         return new MemoryWorld
         {
             Db = db, Clock = clock, Agenda = agenda,
             Entries = new MemoryEntries(db, clock, new FakeAuthority(Alice), recheck, new OpenGate(), new InMemoryLedger()),
-            Reader = new MemoryReader(db, recheck, clock, new OpenGate()),
+            Reader = reader,
             Sender = new HandoffSender(db, clock, new OpenGate()),
-            Receiver = new HandoffReceiver(db, recheck, clock, new OpenGate()),
+            Receiver = new HandoffReceiver(db, recheck, clock, new OpenGate(), reader),
         };
     }
 
