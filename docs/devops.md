@@ -155,6 +155,12 @@ The product and architecture jobs skip validation after a successful relevance c
 
 The release workflow repeats the backend and web app validation steps inline rather than calling a reusable workflow.
 
+### Superseded runs and browser journeys
+
+A new push to a pull request cancels the runs of the previous commit in every workflow of the table above. Runs on `main`, scheduled runs and manual runs are never cancelled this way: each has a concurrency group of its own, and the publisher of the Engineering site keeps its queue. In `engineering-site.yml` the jobs that follow the journeys use `!cancelled()`, not `always()`, because an `always()` job survives the cancellation and keeps the newer run waiting. `backend build` keeps `always()`: it is a required check, and a skipped required check would pass.
+
+`Browser journeys` runs on a pull request only when it touches the backend, the web app, the end-to-end tools, the build configuration at the root or the workflows that name the specs. In any other pull request the coverage report uses the published browser results and names their commit. The nightly run and manual runs do not apply this filter.
+
 ### Issue closure evidence
 
 The final review records one result per acceptance criterion and links its evidence to the integrated revision. Use a CI run, a permanent test or a recorded acceptance check that actually proves that criterion. Each criterion needs evidence that covers its specific behavior.
