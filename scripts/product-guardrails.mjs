@@ -4,7 +4,7 @@
 //   drift         a recorded difference between a consumer document and the product model
 // Compare with architecture/known-product-gaps.txt for reporting. Product rules and their evidence can change independently.
 // A citation shows that a test claims to cover the rule. It cannot show that the test is a good one.
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,8 +57,16 @@ export function currentRules(documents) {
 }
 
 function prodshape(...args) {
-  const output = execFileSync('npx', ['--no-install', 'prodshape', ...args, '--format', 'json'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return JSON.parse(output);
+  const result = spawnSync('npx', ['--no-install', 'prodshape', ...args, '--format', 'json'],
+    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  const report = JSON.parse(result.stdout);
+  // The citation verifier returns 1 for findings, even when it produced a usable report.
+  const citationFindings = args[0] === 'citations' && result.status === 1 &&
+    report.citations?.some(({ status }) => ['stale', 'unresolved', 'tampered'].includes(status));
+  if (result.status !== 0 && !citationFindings)
+    throw new Error(`ProductShape ${args.join(' ')} failed: ${result.stderr}`);
+  return report;
 }
 
 function main() {
@@ -75,8 +83,10 @@ function main() {
   if (process.argv.includes('--print')) return void console.log(found.sort().join('\n'));
 
   const { added, resolved } = compare(found, parseGaps(readFileSync(GAPS, 'utf8')));
-  for (const citation of citations.filter(({ status }) => status === 'stale'))
-    console.log(`Stale test citation: ${citation.id} in ${citation.source}`);
+  for (const { id, source, status } of citations.filter(({ status }) => status !== 'current')) {
+    const label = status[0].toUpperCase() + status.slice(1);
+    console.log(`${label} test citation: ${id} in ${source}`);
+  }
   for (const source of empty) console.log(`Citation without a running test: ${source}`);
   for (const gap of added) console.log(`New evidence gap: ${gap}`);
   for (const gap of resolved) console.log(`Resolved evidence gap: ${gap}`);
