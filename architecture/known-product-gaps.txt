@@ -45,17 +45,6 @@ uncited-rule | BR-DOCUMENT-FILE-CHANGES-CONFIRMED | #574 | no test cites the rul
 uncited-rule | BR-DOCUMENT-FOLLOWS-ITS-FILE | #574 | no test cites the rule
 uncited-rule | BR-DOCUMENT-SAVE-FROM-GROUP | #574 | no test cites the rule
 uncited-rule | BR-DOCUMENT-WHO-MAY-ASK | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-BIRTH-DATE-IN-PAST | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-CREATOR-IS-FIRST-MANAGER | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-DIRECTORY-ORDER | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-HOUSEHOLD-NAME-REQUIRED | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-MANAGER-KEEPS-OWN-ACCESS | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-MANAGER-MUST-BE-ADULT | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-MANAGERS-ADMINISTER | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-OWNS-HOUSEHOLD-STRUCTURE | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-PERSON-NEEDS-NAME-AND-ROLE | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-PERSON-UNIQUE-IN-HOUSEHOLD | #574 | no test cites the rule
-uncited-rule | BR-FAMILY-PET-RESTRICTIONS | #574 | no test cites the rule
 uncited-rule | BR-HOUSEHOLD-CONNECTIONS | #574 | no test cites the rule
 uncited-rule | BR-INTERPRETATION-HAS-NO-AUTHORITY | #574 | no test cites the rule
 uncited-rule | BR-KNOWLEDGE-CLASSIFICATION | #574 | no test cites the rule
@@ -71,7 +60,6 @@ uncited-rule | BR-LISTS-TOGGLE-PRESERVES-ITEM | #574 | no test cites the rule
 uncited-rule | BR-MACHINE-CHANGES | #574 | no test cites the rule
 uncited-rule | BR-MEMORY-IS-NOT-AUTHORITY | #574 | no test cites the rule
 uncited-rule | BR-NO-CIRCULAR-AUTOMATION | #574 | no test cites the rule
-uncited-rule | BR-OIDC-IDENTITY-BOUND-TO-ACCESS | #574 | no test cites the rule
 uncited-rule | BR-PRODUCT-HOUSEHOLD-LANGUAGE | #574 | no test cites the rule
 uncited-rule | BR-QUIET-HOURS | #574 | no test cites the rule
 uncited-rule | BR-RECENT-MESSAGES | #574 | no test cites the rule

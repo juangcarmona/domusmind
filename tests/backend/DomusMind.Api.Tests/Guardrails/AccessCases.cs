@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using DomusMind.Contracts.Family;
 using DomusMind.Modules.Calendar.Contracts;
 
 namespace DomusMind.Api.Tests.Guardrails;
@@ -51,6 +52,10 @@ internal sealed class AccessCases(Household home, Household neighbours)
         .. PlanChanges("another household", neighbours.Manager),
         new("POST /api/events", "a child, for a parent", async () =>
             Unrefused(await home.Child.Client.PostAsJsonAsync("/api/events", home.PlanFor(home.Adult.MemberId)))),
+        // BR-FAMILY-MANAGERS-ADMINISTER
+        .. Administration("an adult who is no manager", home.Adult),
+        .. Administration("a child", home.Child),
+        .. Administration("another household", neighbours.Manager),
         // BR-CALENDAR-PARTICIPANT-IN-HOUSEHOLD
         new("POST /api/events", "a participant from another household", async () =>
             Unrefused(await home.Manager.Client.PostAsJsonAsync("/api/events", home.PlanFor(neighbours.Adult.MemberId)), invalidInput: true)),
@@ -185,6 +190,36 @@ internal sealed class AccessCases(Household home, Household neighbours)
 
     private static string? Answer(HttpResponseMessage response, bool permitted) =>
         permitted ? response.IsSuccessStatusCode ? null : $"is answered {(int)response.StatusCode}" : Unrefused(response);
+
+    /// <summary>
+    /// Every call is about the manager, whom nobody else may change. Without an OIDC provider the invitation endpoints do not exist;
+    /// AccessBehaviours checks who may use them in an installation that has one.
+    /// </summary>
+    private IEnumerable<AccessCase> Administration(string caller, Person actor)
+    {
+        var people = $"/api/families/{home.Id}/members";
+        var person = $"{people}/{home.Manager.MemberId}";
+        AccessCase Call(string endpoint, Func<HttpClient, Task<HttpResponseMessage>> send) =>
+            new(endpoint, caller, async () => Unrefused(await send(actor.Client)));
+        const string all = "/api/families/{familyId:guid}/members";
+
+        yield return Call($"POST {all}", client => client.PostAsJsonAsync(people, new AddMemberRequest("Lucia", "Child")));
+        yield return Call($"POST {all}/invite", client =>
+            client.PostAsJsonAsync($"{people}/invite", new InviteMemberRequest("Lucia", "Child", null, false, "lucia", "Synthetic-1")));
+        yield return Call($"PUT {Members}", client => client.PutAsJsonAsync(person, new UpdateMemberRequest("Other", "Adult", null, false)));
+        yield return Call($"PATCH {Members}/profile", client =>
+            client.PatchAsJsonAsync($"{person}/profile", new UpdateMemberProfileRequest("Other", null, null, null, null, null)));
+        yield return Call($"PUT {Members}/access-invitation", client => client.PutAsJsonAsync($"{person}/access-invitation", new { email = "other@example.test" }));
+        yield return Call($"DELETE {Members}/access-invitation", client => client.DeleteAsync($"{person}/access-invitation"));
+        yield return Call($"POST {Members}/provision-access", client =>
+            client.PostAsJsonAsync($"{person}/provision-access", new ProvisionMemberAccessRequest("other@example.test", null)));
+        yield return Call($"POST {Members}/link-account", client =>
+            client.PostAsJsonAsync($"{person}/link-account", new LinkMemberAccountRequest("other", "Synthetic-1")));
+        foreach (var action in new[] { "disable-access", "enable-access", "regenerate-password" })
+            yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
+        yield return Call("PUT /api/families/{familyId:guid}/settings", client =>
+            client.PutAsJsonAsync($"/api/families/{home.Id}/settings", new UpdateFamilySettingsRequest("Other", "en", null, null)));
+    }
 
     private IEnumerable<AccessCase> ConnectionCalls(string caller, Household route, Person owner, Person actor)
     {
