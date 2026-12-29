@@ -41,6 +41,8 @@ export default {
   deletingList: "删除中…",
   deleteConfirm: "删除\u201c{{name}}\u201d？此操作无法撤销。",
   renameError: "重命名失败",
+  deleteListError: "删除清单失败",
+  listOptions: "清单选项",
   deleteError: "删除清单失败",
   linkedBadge: "已关联",
   dragToReorder: "拖动以重新排序",

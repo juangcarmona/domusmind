@@ -418,3 +418,44 @@ test("on a phone a list is archived, found and restored", async ({ page }) => {
   await page.locator(".lists-mobile-header__trigger").click();
   await expect(drawer.getByRole("button", { name: list.name })).toBeVisible();
 });
+
+test("lists can be deleted one after another, and a deletion that fails says so", async ({ page }) => {
+  const home = await openHousehold(page);
+  const first = await newList(home, unique("Camping"));
+  const second = await newList(home, unique("Shopping"));
+  page.on("dialog", (dialog) => void dialog.accept());
+  await page.goto(`/lists/${first.listId}`);
+  await chooseOption(page, "Delete list");
+  await expect(activeLists(page).getByText(first.name)).toHaveCount(0);
+
+  await activeLists(page).getByText(second.name).click();
+  const refuse = `**/api/shared-lists/${second.listId}`;
+  await page.route(refuse, (route) => route.request().method() === "DELETE" ? route.fulfill({ status: 500 }) : route.fallback());
+  await chooseOption(page, "Delete list");
+  await expect(page.getByRole("alert")).toHaveText("Could not delete the list");
+  await expect(activeLists(page).getByText(second.name)).toBeVisible();
+
+  await page.unroute(refuse);
+  await chooseOption(page, "Delete list");
+  await expect(activeLists(page).getByText(second.name)).toHaveCount(0);
+});
+
+test("on a phone a list is renamed and deleted from its options", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Shoping"));
+  await page.goto(`/lists/${list.listId}`);
+
+  await chooseOption(page, "Rename list");
+  const renamed = unique("Shopping");
+  await page.getByRole("textbox", { name: "Rename list" }).fill(renamed);
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".lists-mobile-header__name")).toHaveText(renamed);
+  expect(await list.open()).toMatchObject({ name: renamed });
+
+  page.once("dialog", (dialog) => void dialog.accept());
+  await chooseOption(page, "Delete list");
+  await expect(page.locator(".lists-mobile-header__name")).not.toHaveText(renamed);
+  await page.locator(".lists-mobile-header__trigger").click();
+  await expect(page.getByRole("dialog").getByText(renamed)).toHaveCount(0);
+});

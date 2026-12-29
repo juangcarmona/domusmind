@@ -98,7 +98,7 @@ export function ListsPage() {
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [moving, setMoving] = useState(false);
-  const [moveError, setMoveError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [listMetaSaving, setListMetaSaving] = useState(false);
   const [listMetaError, setListMetaError] = useState<string | null>(null);
   const [showLinkedEvent, setShowLinkedEvent] = useState(false);
@@ -168,7 +168,7 @@ export function ListsPage() {
       setRenameError(null);
       setSelectedItem(null);
       setListMetaError(null);
-      setMoveError(null);
+      setActionError(null);
     }
     return () => { dispatch(clearDetail()); };
   }, [activeListId, dispatch]);
@@ -351,9 +351,11 @@ export function ListsPage() {
     const confirmed = window.confirm(t("deleteConfirm", { name: detail.name }));
     if (!confirmed) return;
     setDeleting(true);
+    setActionError(null);
     const result = await dispatch(deleteSharedList(activeListId));
     if (deleteSharedList.fulfilled.match(result)) setActiveListId(null);
-    else setDeleting(false);
+    else setActionError(t("deleteListError"));
+    setDeleting(false);
   }
 
   // ── Archive and restore ──────────────────────────────────────────
@@ -361,9 +363,9 @@ export function ListsPage() {
   async function handleMove(move: typeof archiveSharedList | typeof restoreSharedList, error: string) {
     if (!activeListId || moving) return;
     setMoving(true);
-    setMoveError(null);
+    setActionError(null);
     const result = await dispatch(move(activeListId));
-    if (result.meta.requestStatus === "rejected") setMoveError(error);
+    if (result.meta.requestStatus === "rejected") setActionError(error);
     setMoving(false);
   }
   const handleArchive = () => { void handleMove(archiveSharedList, t("archiveListError")); };
@@ -987,6 +989,30 @@ export function ListsPage() {
     </div>
   ));
 
+  const startRename = () => { if (openDetail) setRenameDraft(openDetail.name); };
+  const renameInput = (
+    <input
+      className="lists-list-header__rename"
+      value={renameDraft ?? ""}
+      onChange={(e) => setRenameDraft(e.target.value)}
+      onBlur={handleRenameCommit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") { e.preventDefault(); handleRenameCommit(); }
+        else if (e.key === "Escape") { e.preventDefault(); setRenameDraft(null); }
+      }}
+      autoFocus
+      aria-label={t("renameList")}
+    />
+  );
+  const listOptions = (
+    <ListOptionsMenu
+      deleting={deleting}
+      onRename={isArchived ? undefined : startRename}
+      onArchive={isArchived ? undefined : handleArchive}
+      onDelete={() => { void handleDelete(); }}
+    />
+  );
+
   return (
     <div className="lists-surface l-surface">
 
@@ -994,7 +1020,7 @@ export function ListsPage() {
       {isMobile && (
         <>
           <header className="lists-mobile-header">
-            <button
+            {renameDraft !== null && !isArchived ? renameInput : <button
               type="button"
               className="lists-mobile-header__trigger"
               onClick={(e) => { e.stopPropagation(); setShowSwitcherSheet(true); }}
@@ -1006,7 +1032,7 @@ export function ListsPage() {
                 <span className="li-count">{activeListSummary.uncheckedCount}</span>
               )}
               <span aria-hidden="true">▾</span>
-            </button>
+            </button>}
 
             {/* Mobile view toggle */}
             {activeListId && (
@@ -1019,8 +1045,9 @@ export function ListsPage() {
                 {viewMode === "grid" ? <IconList /> : <IconGrid />}
               </button>
             )}
-            {openDetail && !isArchived && <ListOptionsMenu onArchive={handleArchive} />}
+            {openDetail && listOptions}
           </header>
+          {renameError && <p className="error-msg lists-move-error" role="alert">{renameError}</p>}
           {(linkedArea || linkedEntityLabel) && (
             <div className="lists-mobile-header__context">
               {linkedArea && <ContextChip label={linkedArea.name} />}
@@ -1080,18 +1107,7 @@ export function ListsPage() {
                         {isArchived ? (
                           <h2 className="lists-list-header__name">{detail.name}</h2>
                         ) : renameDraft !== null ? (
-                          <input
-                            className="lists-list-header__rename"
-                            value={renameDraft}
-                            onChange={(e) => setRenameDraft(e.target.value)}
-                            onBlur={handleRenameCommit}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") { e.preventDefault(); handleRenameCommit(); }
-                              else if (e.key === "Escape") { e.preventDefault(); setRenameDraft(null); }
-                            }}
-                            autoFocus
-                            aria-label={t("renameList")}
-                          />
+                          renameInput
                         ) : (
                           <button
                             type="button"
@@ -1141,12 +1157,7 @@ export function ListsPage() {
                           {viewMode === "grid" ? <IconList /> : <IconGrid />}
                         </button>
 
-                        <ListOptionsMenu
-                          deleting={deleting}
-                          onRename={isArchived ? undefined : () => setRenameDraft(detail.name)}
-                          onArchive={isArchived ? undefined : handleArchive}
-                          onDelete={() => { void handleDelete(); }}
-                        />
+                        {listOptions}
                       </div>
                     </div>
                   )}
@@ -1159,7 +1170,7 @@ export function ListsPage() {
                       </button>
                     </div>
                   )}
-                  {moveError && <p className="error-msg lists-move-error" role="alert">{moveError}</p>}
+                  {actionError && <p className="error-msg lists-move-error" role="alert">{actionError}</p>}
 
                   {/* Quick add — TOP of list, expands on focus */}
                   {!isArchived && <div

@@ -41,6 +41,7 @@ export default {
   deletingList: "Deleting…",
   deleteConfirm: "Delete \u201c{{name}}\u201d? This cannot be undone.",
   renameError: "Failed to rename list",
+  deleteListError: "Could not delete the list",
   deleteError: "Failed to delete list",
   reorderMode: "Reorder",
   exitReorder: "Done reordering",

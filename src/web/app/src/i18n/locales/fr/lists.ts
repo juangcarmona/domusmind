@@ -41,6 +41,8 @@ export default {
   deletingList: "Suppression…",
   deleteConfirm: "Supprimer \u00ab {{name}} \u00bb ? Cette action est irréversible.",
   renameError: "Impossible de renommer la liste",
+  deleteListError: "Impossible de supprimer la liste",
+  listOptions: "Options de la liste",
   deleteError: "Impossible de supprimer la liste",
   linkedBadge: "Liée",  dragToReorder: "Glisser pour réordonner",
   expandItem: "Détails",

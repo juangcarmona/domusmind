@@ -46,6 +46,8 @@ export default {
   deletingList: "Eliminando…",
   deleteConfirm: "¿Eliminar \u00ab{{name}}\u00bb? Esta acción no se puede deshacer.",
   renameError: "No se pudo renombrar la lista",
+  deleteListError: "No se pudo eliminar la lista",
+  listOptions: "Opciones de la lista",
   deleteError: "No se pudo eliminar la lista",
   linkedBadge: "Vinculada",  dragToReorder: "Arrastrar para reordenar",
   expandItem: "Detalles",
