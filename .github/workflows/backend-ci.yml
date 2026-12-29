@@ -128,7 +128,20 @@ jobs:
       - name: Test
         env:
           DOTNET_PROCESSOR_COUNT: '2'
-        run: dotnet test "$TEST_PROJECT_PATH" --no-build --configuration Release --disable-build-servers
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          printf '{"runId":"%s","revision":"%s"}' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/results/run.json"
+          dotnet test "$TEST_PROJECT_PATH" --no-build --configuration Release --disable-build-servers --logger trx --results-directory "$RUNNER_TEMP/results"
+
+      # Also when a test failed: engineering-site.yml shows the result beside the behaviour that the test cites.
+      - name: Save the test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-results-${{ matrix.project.name }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+          if-no-files-found: ignore
 
   publish:
     name: backend publish

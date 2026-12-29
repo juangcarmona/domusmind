@@ -321,6 +321,20 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await addItem.fill("Apples");
       await addItem.press("Enter");
       await expect(memberPage.getByText("Apples", { exact: true })).toBeVisible();
+      await addItem.fill("Pears");
+      await addItem.press("Enter");
+      await expect(memberPage.getByText("Pears", { exact: true })).toBeVisible();
+
+      const stored = await page.request.get(`/api/shared-lists/${list.listId}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      expect(stored.ok()).toBeTruthy();
+      const { items } = await stored.json() as { items: Array<{ name: string; checked: boolean; order: number }> };
+      const inOrder = [...items].sort((left, right) => left.order - right.order);
+      expect(inOrder.map(({ name, checked }) => ({ name, checked }))).toEqual([
+        { name: "Apples", checked: false },
+        { name: "Pears", checked: false },
+      ]);
     });
 
     await test.step("propagate an item update to the other open browser", async () => {

@@ -18,8 +18,8 @@ Its source content is generated from the repository on every relevant push to
   `node scripts/architecture-diagrams.mjs --check`. To regenerate previews, run
   `node scripts/architecture-diagrams.mjs` in a browser-capable environment.
 - `/model/` copies `.product/generated/explorer.html` to `model/index.html`.
-  It shows where each artifact is cited and the recorded results of the browser
-  journeys, whose evidence document is published beside it as `model/evidence.json`.
+  It shows where each artifact is cited and the recorded results of the browser and
+  backend tests, whose evidence documents are published beside it in `model/evidence/`.
   See [Product evidence](#product-evidence).
   It uses the root lockfile’s ProductShape CLI, shared with `product-snapshot.yml`,
   which copies the same entry point to `domusmind-product-snapshot.html` for download.
@@ -40,21 +40,27 @@ ArcShape rebuilds it, so a previous reader format cannot block regeneration.
 
 `tools/product-evidence/` connects the test runs with the product definition:
 
-- `evidence.mjs` turns the browser report into a PDaC evidence document. A sidecar
-  cites from a whole spec file, so the file passes only when all its journeys pass.
-  Only a citation of an example (`SB-…`), or of one scenario by its anchor, counts.
-  ProductShape applies a citation of a whole requirement to all its scenarios
-  without an id, and one journey would make them all look checked.
+- `evidence.mjs` turns the browser report and the backend `.trx` files into PDaC
+  evidence documents. A sidecar cites from a whole test file, so the file passes only
+  when all its tests pass. Only a citation of an example (`SB-…`), or of one scenario
+  by its anchor, counts. ProductShape applies a citation of a whole requirement to all
+  its scenarios without an id, and one test would make them all look checked.
 - `compare.mjs` compares the definition and its citations with the base branch:
   what the accepted model changes, what a live Product Change proposes, and how many
   documents, code files and tests cite each artifact.
+- `coverage.mjs` shows each use case that the change touches: its Structured
+  Behaviours, how many a test cites and how many pass, and its rules cited in code. It
+  also lists the tests that cite what changed. Terms and contexts do not select a use
+  case, because they would select almost all of them.
 - `comment.mjs` keeps one comment on the pull request. `product-snapshot.yml` writes
-  the comparison, and `engineering-site.yml` adds the results of the same commit.
+  the comparison, and `engineering-site.yml` adds the coverage of the same commit.
+- `collect-backend.sh` waits for `backend-ci` and downloads its results. `build.sh` puts
+  everything together. When the backend tests do not run for a commit, it uses the
+  published results, and the report names the commit they belong to.
 
-To record what a journey checks, cite the example from its sidecar:
-`npx prodshape cite --id SB-LISTS-CHECK-ITEM --to src/web/app/e2e/<name>.e2e.ts`.
-Cite it only when the journey checks every outcome that the example states. The
-backend tests do not supply evidence yet. None of this blocks a merge.
+To record what a test checks, cite the example from its sidecar:
+`npx prodshape cite --id SB-LISTS-CHECK-ITEM --to <test file>`. Cite it only when the
+test checks every outcome that the example states. None of this blocks a merge.
 
 ## One-time GitHub setup
 
