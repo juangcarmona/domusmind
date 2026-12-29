@@ -97,9 +97,13 @@ public sealed partial class CompositionGuardrails(ComposedApp app)
     public void No_controller_action_is_added()
     {
         var actions = app.Services.GetRequiredService<IActionDescriptorCollectionProvider>().ActionDescriptors.Items.OfType<ControllerActionDescriptor>().ToArray();
+        actions.Should().NotBeEmpty("an empty MVC action scan would prove nothing");
 
-        KnownViolations.Verify("controller-action", actions.Select(action => $"{action.ControllerName}.{action.MethodInfo.Name}"));
+        KnownViolations.Verify("controller-action", ControllerActionSubjects(actions));
     }
+
+    internal static IEnumerable<string> ControllerActionSubjects(IEnumerable<ControllerActionDescriptor> actions) =>
+        actions.Select(action => $"{action.ControllerName}.{action.MethodInfo.Name}");
 
     [Fact]
     public void A_handler_serves_one_use_case()
