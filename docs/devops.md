@@ -102,7 +102,7 @@ Warnings are treated as defects: a warning that reaches CI fails the build.
 
 ## Dependency updates
 
-[`dependabot.yml`](../.github/dependabot.yml) opens one weekly pull request per area with its minor and patch updates, and separate ones for major updates. Packages that must move together, such as `i18next` and `react-i18next`, share a group. Security updates are grouped per area too. Dependabot skips the `lighthouse*` workflows: Lighthouse generates them, so their actions change with a Lighthouse upgrade.
+[`dependabot.yml`](../.github/dependabot.yml) opens one weekly pull request per area with its minor and patch updates, and separate ones for major updates. Packages that must move together, such as `i18next` and `react-i18next`, share a group. Security updates are grouped per area too. Dependabot skips the `lighthouse*` workflows: Lighthouse generates them, so their actions change with a Lighthouse upgrade. It also skips `@juangcarmona/lighthouse-ui`, which is pinned with the other Lighthouse packages.
 
 ## CI Workflows
 
