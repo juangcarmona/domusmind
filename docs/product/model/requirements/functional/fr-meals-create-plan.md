@@ -10,6 +10,7 @@ derived-from:
   - "BR-MEALS-WEEK-DEFINITION"
 verification:
   - scenario-ref: "SB-MEALS-CREATE-PLAN-FOR-WEEK"
+  - scenario-ref: "SB-MEALS-WEEK-START-REFUSED"
   - scenario-ref: "SB-MEALS-CREATE-PLAN-EXISTING-WEEK"
 uses-terms:
   - "TERM-MEAL-PLAN"

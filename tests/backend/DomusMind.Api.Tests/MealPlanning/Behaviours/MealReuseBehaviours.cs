@@ -97,6 +97,26 @@ public sealed class MealReuseBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task A_shopping_list_adds_the_quantities_of_every_time_a_recipe_is_planned()
+    {
+        var home = await CreateAsync(app);
+        var bread = await home.RecipeAsync("Bread", null, new IngredientRequest("Flour", 500, "g"));
+        var pancakes = await home.RecipeAsync("Pancakes", null, new IngredientRequest("flour", 250, "g"));
+        var biscuits = await home.RecipeAsync("Biscuits", null, new IngredientRequest("Flour", null, "g"));
+        var plan = (await home.PlanAsync(Week)).Id;
+        await SucceedsAsync(home.AssignRecipeAsync(plan, "Monday", "Breakfast", bread));
+        await SucceedsAsync(home.AssignRecipeAsync(plan, "Friday", "Breakfast", bread));
+        await SucceedsAsync(home.AssignRecipeAsync(plan, "Saturday", "Breakfast", pancakes));
+        await SucceedsAsync(home.AssignRecipeAsync(plan, "Sunday", "AfternoonSnack", biscuits));
+
+        var list = await ReadAsync<RequestShoppingListResponse>(home.RequestShoppingAsync(plan));
+
+        var item = (await home.OpenListAsync(list.ShoppingListId)).Items.Should().ContainSingle().Subject;
+        item.Name.Should().BeEquivalentTo("flour");
+        item.Quantity.Should().StartWith("1250").And.EndWith(" g");
+    }
+
+    [Fact]
     public async Task Each_request_creates_a_new_shopping_list_and_keeps_the_last_one_as_it_was()
     {
         var home = await CreateAsync(app);

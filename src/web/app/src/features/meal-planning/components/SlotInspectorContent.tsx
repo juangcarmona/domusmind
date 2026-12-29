@@ -18,6 +18,8 @@ export interface SlotContent {
 
 interface SlotInspectorContentProps {
   slot: MealSlotDetail;
+  /** The same meal of the day before, or null on the first day of the plan. */
+  previous: MealSlotDetail | null;
   recipes: RecipeSummary[];
   recipesStatus: "idle" | "loading" | "success" | "error";
   /** A finished week is history: it is shown and does not change. */
@@ -33,6 +35,7 @@ interface SlotInspectorContentProps {
  */
 export function SlotInspectorContent({
   slot,
+  previous,
   recipes,
   recipesStatus,
   readOnly,
@@ -81,6 +84,26 @@ export function SlotInspectorContent({
     });
   }
 
+  // A meal whose recipe was deleted has nothing left to copy.
+  const canCopy = !!previous && previous.mealSourceType !== "Unplanned" &&
+    (previous.mealSourceType !== "Recipe" || !!previous.recipe);
+
+  function handleCopyPrevious() {
+    if (!previous) return;
+    onSave({
+      mealSourceType: previous.mealSourceType,
+      recipeId: previous.recipe?.recipeId ?? null,
+      freeText: previous.freeText,
+      notes: previous.notes,
+      isOptional: previous.isOptional,
+      isLocked: false,
+    });
+  }
+
+  function handleClear() {
+    onSave({ mealSourceType: "Unplanned", recipeId: null, freeText: null, notes: slot.notes, isOptional: slot.isOptional, isLocked: false });
+  }
+
   return (
     <div className="mp-slot-inspector">
       {/* Slot identity */}
@@ -100,6 +123,21 @@ export function SlotInspectorContent({
           <span className="mp-slot-badge">{t("slotOptional")}</span>
         )}
       </div>
+
+      {!disabled && (canCopy || slot.mealSourceType !== "Unplanned") && (
+        <div className="mp-slot-inspector-actions">
+          {canCopy && (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={handleCopyPrevious} disabled={updateSlotStatus === "loading"}>
+              {t("copyPreviousDay")}
+            </button>
+          )}
+          {slot.mealSourceType !== "Unplanned" && (
+            <button type="button" className="btn btn-sm btn-ghost" onClick={handleClear} disabled={updateSlotStatus === "loading"}>
+              {t("clearSlot")}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Source type selector */}
       <div className="mp-source-picker" role="group" aria-label={t("slotSourceType")}>

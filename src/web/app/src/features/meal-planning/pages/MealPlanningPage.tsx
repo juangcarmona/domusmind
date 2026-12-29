@@ -207,9 +207,14 @@ export function MealPlanningPage() {
 
   const selectedSlotKey = selectedSlot ? slotKey(selectedSlot) : null;
 
+  // The plan lists its slots day by day, so the same meal of the day before is one day of slots earlier
+  const sameMeal = currentPlan?.slots.filter((s) => s.mealType === selectedSlot?.mealType) ?? [];
+  const previousDaySlot = sameMeal[sameMeal.findIndex((s) => s.dayOfWeek === selectedSlot?.dayOfWeek) - 1] ?? null;
+
   const inspectorContent = selectedSlot ? (
     <SlotInspectorContent
-      key={`${selectedSlotKey}:${currentPlan?.status}:${selectedSlot.isLocked}`}
+      key={`${currentPlan?.status}:${JSON.stringify(selectedSlot)}`}
+      previous={previousDaySlot}
       readOnly={isCompleted}
       slot={selectedSlot}
       recipes={recipes}

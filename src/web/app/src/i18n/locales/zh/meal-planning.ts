@@ -38,6 +38,7 @@ export default {
   },
   slotEmpty: "未分配餐食",
   assignRecipe: "分配食谱",
+  copyPreviousDay: "从前一天复制",
   clearSlot: "清空时段",
   slotNotes: "备注",
   slotNotesPlaceholder: "添加备注…",

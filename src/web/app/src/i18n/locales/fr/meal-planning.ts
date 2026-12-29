@@ -40,6 +40,7 @@ export default {
   },
   slotEmpty: "Aucun repas attribué",
   assignRecipe: "Assigner une recette",
+  copyPreviousDay: "Copier du jour précédent",
   clearSlot: "Vider le créneau",
   slotNotes: "Notes",
   slotNotesPlaceholder: "Ajouter une note…",
