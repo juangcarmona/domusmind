@@ -314,6 +314,37 @@ test("an archived list offers no way to change its items", async ({ page }) => {
   await expect(inspector.getByRole("button", { name: "Delete item" })).toHaveCount(0);
 });
 
+test("the Agenda shows nothing of an archived list until it is restored", async ({ page }) => {
+  const home = await openHousehold(page);
+  const trip = unique("Beach trip");
+  const { calendarEventId } = await home.send<{ calendarEventId: string }>("POST", "/api/events",
+    { familyId: home.familyId, title: trip, date: localDate(0), time: "10:00", participantMemberIds: [] });
+  const list = await newList(home, unique("Packing"), calendarEventId);
+  const passport = unique("Passport");
+  await list.add(passport, { dueDate: localDate(0) });
+  const cue = page.getByRole("button", { name: `Open ${list.name}, 1 left`, exact: true });
+  const item = page.locator(".wg-item").filter({ hasText: passport });
+  const openAgenda = async () => {
+    await page.goto(`/agenda?date=${localDate(0)}`);
+    await expect(page.getByText(trip).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  };
+  await openAgenda();
+  await expect(cue).toBeVisible();
+  await expect(item).toBeVisible();
+
+  await home.send("POST", `/api/shared-lists/${list.listId}/archive`);
+  await openAgenda();
+  await expect(item).toHaveCount(0);
+  await expect(cue).toHaveCount(0);
+  expect(await list.open()).toMatchObject({ linkedEntityId: calendarEventId });
+
+  await home.send("POST", `/api/shared-lists/${list.listId}/restore`);
+  await openAgenda();
+  await expect(cue).toBeVisible();
+  await expect(item).toBeVisible();
+});
+
 test("a list that another person archives becomes read-only while it is open", async ({ page }) => {
   const home = await openHousehold(page);
   const list = await newList(home, unique("Camping"));

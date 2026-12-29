@@ -207,6 +207,8 @@ The overflow actions put `Archive list` with the ordinary actions and keep `Dele
 
 An archived list replaces the quick add bar with a notice that says it is archived and offers `Restore list`. Its rows and its inspector show the state of each item with every control turned off. The list stays open after it is archived or restored.
 
+While a list is archived, the Agenda shows neither its dated items nor its cue on a Plan.
+
 ### 3. Active List Body
 
 Shows the items of the selected list.

@@ -152,6 +152,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void LinkToEntity(string entityType, Guid entityId, DateTime now)
     {
+        EnsureActive();
+
         LinkedEntityType = entityType;
         LinkedEntityId = entityId;
         Touch();
@@ -160,6 +162,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void Unlink(DateTime now)
     {
+        EnsureActive();
+
         LinkedEntityType = null;
         LinkedEntityId = null;
         Touch();
@@ -168,6 +172,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void Rename(ListName newName, DateTime now)
     {
+        EnsureActive();
+
         Name = newName;
         Touch();
         RaiseDomainEvent(new ListRenamed(Guid.NewGuid(), Id.Value, newName.Value, now));
@@ -188,6 +194,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         ListKind? newKind,
         DateTime now)
     {
+        EnsureActive();
+
         Touch();
         if (newName is not null)
         {
@@ -219,6 +227,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void SetColor(string? color, DateTime now)
     {
+        EnsureActive();
+
         Color = color;
         Touch();
     }
@@ -403,11 +413,11 @@ internal sealed class SharedList : AggregateRoot<ListId>
         return item;
     }
 
-    /// <summary>The items of an archived list stay as they were until it is restored.</summary>
+    /// <summary>An archived list and its items stay as they were until it is restored.</summary>
     private void EnsureActive()
     {
         if (IsArchived)
-            throw new InvalidOperationException("The items of an archived list cannot change.");
+            throw new InvalidOperationException("An archived list cannot change.");
     }
 
     private void Touch() => Version++;

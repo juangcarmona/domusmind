@@ -25,4 +25,4 @@ A person can read what was put away without trying a change that is refused.
 
 ## Boundaries
 
-Does not cover changes to the list itself, such as its name.
+Changes to the list itself are in SB-LISTS-ARCHIVED-CHANGE-REFUSED.

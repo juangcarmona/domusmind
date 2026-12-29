@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Modules.Lists.Contracts;
 using FluentAssertions;
@@ -123,6 +124,51 @@ public sealed class ArchivedListBehaviours(ComposedApp app)
         await IsRefusedAsync(lists.ClearScheduleAsync(id, item), HttpStatusCode.Conflict);
 
         (await lists.OpenAsync(id)).Should().BeEquivalentTo(archived, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
+    public async Task An_archived_list_refuses_changes_to_the_list_itself()
+    {
+        var lists = await CreateAsync(app);
+        var plan = await lists.Home.PlanAsync(lists.Home.Manager);
+        var id = await lists.CreateListAsync("Dentist papers", plan);
+        await SucceedsAsync(lists.ArchiveAsync(id));
+        var archived = await lists.OpenAsync(id);
+
+        UpdateListRequest[] changes =
+        [
+            new("Papers for the dentist", null, false, null, false, null, null, false),
+            new(null, Guid.NewGuid(), false, null, false, null, null, false),
+            new(null, null, false, null, true, null, null, false),
+            new(null, null, false, null, false, "shopping", null, false),
+            new(null, null, false, null, false, null, "#A9BCF5", false),
+        ];
+        foreach (var change in changes)
+            await IsRefusedAsync(lists.Client.PatchAsJsonAsync($"/api/shared-lists/{id}", change), HttpStatusCode.Conflict);
+        await IsRefusedAsync(lists.Client.PatchAsJsonAsync($"/api/shared-lists/{id}/name", new RenameListRequest("Papers for the dentist")), HttpStatusCode.Conflict);
+        await IsRefusedAsync(lists.Client.PatchAsJsonAsync($"/api/shared-lists/{id}/link", new LinkListRequest("CalendarEvent", plan)), HttpStatusCode.Conflict);
+        await IsRefusedAsync(lists.Client.DeleteAsync($"/api/shared-lists/{id}/link"), HttpStatusCode.Conflict);
+        (await lists.OpenAsync(id)).Should().BeEquivalentTo(archived, options => options.WithStrictOrdering());
+
+        await SucceedsAsync(lists.RestoreAsync(id));
+        await SucceedsAsync(lists.UpdateListAsync(id, "Papers for the dentist"));
+    }
+
+    [Fact]
+    public async Task The_dated_items_of_a_list_leave_the_Agenda_while_it_is_archived()
+    {
+        var (lists, id, item) = await ListWithItemsAsync();
+        await SucceedsAsync(lists.ScheduleAsync(id, item, new SetItemTemporalRequest(Household.Day, null, null)));
+        (await lists.AgendaDaysAsync(item, Household.Day)).Should().Equal(Household.Day);
+        (await lists.MemberAgendaDaysAsync(item, Household.Day, Household.Day)).Should().Equal(Household.Day);
+
+        await SucceedsAsync(lists.ArchiveAsync(id));
+        (await lists.AgendaDaysAsync(item, Household.Day)).Should().BeEmpty();
+        (await lists.MemberAgendaDaysAsync(item, Household.Day, Household.Day)).Should().BeEmpty();
+
+        await SucceedsAsync(lists.RestoreAsync(id));
+        (await lists.AgendaDaysAsync(item, Household.Day)).Should().Equal(Household.Day);
+        (await lists.MemberAgendaDaysAsync(item, Household.Day, Household.Day)).Should().Equal(Household.Day);
     }
 
     private async Task<(ListsHousehold Lists, Guid List, Guid UncheckedItem)> ListWithItemsAsync()
