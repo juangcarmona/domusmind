@@ -36,13 +36,27 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
             var claimedBy = string.IsNullOrWhiteSpace(command.HostId) ? command.Caller.ClientId : $"{command.Caller.ClientId}/{command.HostId}";
             var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
+
+            if (lease.Kind == OperatorNodeWork.Kind)
+            {
+                if (operatorNodes is null || !await operatorNodes.AuthorizedAsync(lease.Id.Value, lease.Generation, cancellationToken))
+                {
+                    await queue.FailAsync(lease.Id, lease.Generation, AgentOutcomeCodes.AgentsUnavailable, false, null, cancellationToken);
+                    return CallResult<ClaimWorkResponse?>.Ok(null);
+                }
+                var operatorInput = JsonSerializer.Serialize(new { text = OperatorNodeAdmission.Read(lease.PayloadJson)!.Text });
+                var work = new WorkItemDto(lease.Id.Value, lease.Kind, lease.Agent, operatorInput,
+                    lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
+                return CallResult<ClaimWorkResponse?>.Ok(new(work,
+                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, [OperatorNodeWork.ReadTool]));
+            }
 
             if (lease.Kind == PersonalAgentWork.Kind)
             {

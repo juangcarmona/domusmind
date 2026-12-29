@@ -58,6 +58,11 @@ internal static class ToolSet
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
                     break;
+                case OperatorNodeWork.ReadTool:
+                    tools.Add(AIFunctionFactory.Create(async (CancellationToken cancellationToken) =>
+                        await ReadNodeAsync(claim, core, options, state, cancellationToken), OperatorNodeWork.ReadTool,
+                        "Read memory, load and uptime of the one operator-authorized node; report each source, observation time and missing evidence."));
+                    break;
                 case ToolNames.ReadShopping:
                     tools.Add(AIFunctionFactory.Create(
                         async (CancellationToken cancellationToken) =>
@@ -276,4 +281,18 @@ internal static class ToolSet
             await Task.Delay(options.SpecialistPollInterval, cancellationToken);
         }
     }
+    private static async Task<string> ReadNodeAsync(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state, CancellationToken ct)
+    {
+        var stopAt = claim.Item.DeadlineAt - options.SpecialistWaitReserve;
+        while (true)
+        {
+            var call = Live(await core.ReadNodeAsync(claim.WorkToken, ct), state);
+            if (Refusal(call) is { } refusal) return refusal;
+            var result = call.Value!;
+            if (result.Status != "Pending" || DateTimeOffset.UtcNow + options.SpecialistPollInterval >= stopAt)
+                return JsonSerializer.Serialize(result);
+            await Task.Delay(options.SpecialistPollInterval, ct);
+        }
+    }
+
 }

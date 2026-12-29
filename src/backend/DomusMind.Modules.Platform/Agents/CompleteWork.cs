@@ -57,7 +57,7 @@ internal static class CompleteWork
 
     internal sealed class Handler(
         WorkQueue queue, IModelAnswers modelAnswers, PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options,
-        TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null) : ICommandHandler<Command, CallResult<bool>>
+        TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null) : ICommandHandler<Command, CallResult<bool>>
     {
         public async Task<CallResult<bool>> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -85,6 +85,10 @@ internal static class CompleteWork
                     : await personalAgents.CompleteAsync(id, generation, outcome, cancellationToken);
                 return personal == LeaseResult.Stale ? CallResult<bool>.Failed(CallStatus.Conflict) : CallResult<bool>.Ok(true);
             }
+
+            if (command.Principal.Kind == OperatorNodeWork.Kind &&
+                (operatorNodes is null || !await operatorNodes.AuthorizedAsync(itemId, generation, cancellationToken)))
+                return CallResult<bool>.Failed(CallStatus.Conflict);
 
             var result = command.Principal.Kind == SkillWorkKinds.Decision && command.Answer == SkillWorkOutcomes.Applied
                 ? await CompleteSkillDecisionAsync(id, generation, outcome, cancellationToken)

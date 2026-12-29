@@ -53,6 +53,9 @@ public static class OperationModule
         services.AddOptions<AuthorizationOptions>().Configure<IOptions<OperationHomeOperatorOptions>>(OperationHomeOperatorPolicy.Configure);
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
         services.TryAddScoped<IOperatorAgentGate, AuthorityOperatorAgentGate>();
+        services.AddScoped<OperatorNodeReadAccess>();
+        services.AddScoped<IOperatorNodeAccess>(sp => sp.GetRequiredService<OperatorNodeReadAccess>());
+        services.AddScoped<ICommandHandler<ReadOperatorNode.Command, NodeDiagnosisResponse>, ReadOperatorNode.Handler>();
 
         services.AddScoped<ICommandHandler<RegisterNode.Command, RegisterNode.Response>, RegisterNode.Handler>();
         services.AddScoped<IValidator<RegisterNode.Command>, RegisterNode.Validator>();
@@ -217,6 +220,7 @@ public static class OperationModule
                 return await next(invocation);
             })
             .WithTags("OperationAgent");
+        ReadOperatorNode.MapEndpoint(routes);
         ListNodes.MapAgentEndpoint(agentGroup);
         RequestReading.MapAgentEndpoint(agentGroup);
         ProposeChange.MapAgentEndpoint(agentGroup);

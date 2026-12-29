@@ -20,7 +20,8 @@ public sealed record AgentPrincipal(
     Guid MemberId,
     RequestGrant Grant,
     IReadOnlySet<string> Tools,
-    string Kind = "agent-request")
+    string Kind = "agent-request",
+    Guid? OperatorNodeId = null)
 {
     /// <summary>True when the agent may use <paramref name="tool"/>. An unknown tool name and a tool outside the allowlist answer the same.</summary>
     public bool MayUse(string tool) => Tools.Contains(tool);

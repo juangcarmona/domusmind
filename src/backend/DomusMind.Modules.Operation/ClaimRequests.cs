@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Http;
@@ -33,7 +34,7 @@ internal static class ClaimRequests
 
     internal sealed record Response(IReadOnlyList<NodeRequest> Requests);
 
-    internal sealed class Handler(OperationDbContext db, TimeProvider time, IOptions<OperationOptions> options)
+    internal sealed class Handler(OperationDbContext db, TimeProvider time, IOptions<OperationOptions> options, IAgentAuthority? authority = null)
         : ICommandHandler<Command, Response>
     {
         public async Task<Response> Handle(Command command, CancellationToken cancellationToken)
@@ -59,7 +60,8 @@ internal static class ClaimRequests
             var handedOut = new List<NodeRequest>();
             foreach (var request in queued)
             {
-                if (capabilities.TryGetValue(request.CapabilityId, out var capability)
+                if (await OperatorReadOrigin.IsCurrentAsync(request.RequestedBy, node.Id, authority, cancellationToken)
+                    && capabilities.TryGetValue(request.CapabilityId, out var capability)
                     && grants.TryGetValue(request.CapabilityId, out var grant)
                     && grant.IsUsableFor(capability))
                 {

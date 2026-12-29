@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
 import i18nSingleton from "../i18n";
 import { bootstrapHousehold } from "../store/householdSlice";
@@ -17,6 +17,7 @@ import { RecipesPage } from "../features/recipe-library/pages/RecipesPage";
 import { TelegramDocumentImportsPage } from "../features/documents/TelegramDocumentImportsPage";
 import { DocumentContentSearchPage } from "../features/documents/DocumentContentSearchPage";
 import { DocumentsPage } from "../features/documents/DocumentsPage";
+import { OperatorSuricataPage } from "../features/agents/operator/OperatorSuricataPage";
 import { AgentsPage } from "../features/agents/AgentsPage";
 import { PersonalAgentChatPage } from "../features/agents/personal/PersonalAgentChatPage";
 import { ChatsPage } from "../features/chats/pages/ChatsPage";
@@ -28,6 +29,7 @@ import { AssetsPage } from "../features/assets/AssetsPage";
  */
 export function AuthedRoutes() {
   const dispatch = useAppDispatch();
+  const location = useLocation();
   const bootstrapStatus = useAppSelector((s) => s.household.bootstrapStatus);
   const uiLanguage = useAppSelector((s) => s.ui.language);
 
@@ -41,6 +43,9 @@ export function AuthedRoutes() {
   useEffect(() => {
     i18nSingleton.changeLanguage(uiLanguage);
   }, [uiLanguage]);  
+
+  // An operator need not be a household member to inspect their own machine.
+  if (location.pathname === "/chats/operator/suricata" && bootstrapStatus !== "ready") return <OperatorSuricataPage />;
 
   if (bootstrapStatus === "idle" || bootstrapStatus === "loading") {
     return <SplashScreen />;
@@ -64,6 +69,7 @@ export function AuthedRoutes() {
         {/* Primary surfaces */}
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/inbox" element={<Navigate to="/agenda" replace />} />
+        <Route path="/chats/operator/suricata" element={<OperatorSuricataPage />} />
         <Route path="/chats" element={<ChatsPage />} />
         <Route path="/chats/personal/:agentId" element={<PersonalAgentChatPage />} />
         <Route path="/agents/:agentId?" element={<AgentsPage />} />

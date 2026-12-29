@@ -343,3 +343,9 @@ GET /api/home/classification-offers/{id:guid} | by-rule | BR-HOME-ACCESS
 POST /api/home/classification-offers/{id:guid}/confirm | by-rule | BR-HOME-ACCESS
 POST /api/agent/home/entities | agent | ADR-0022
 POST /api/agent/home/setup | agent | ADR-0022
+
+GET /api/operator-agents/suricata | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests | operator | BR-OPERATOR-NODE-DIAGNOSIS
+GET /api/operator-agents/suricata/requests/{id:guid} | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/operator-agents/suricata/requests/{id:guid}/cancel | operator | BR-OPERATOR-NODE-DIAGNOSIS
+POST /api/agent/operation/diagnosis | agent | BR-OPERATOR-NODE-DIAGNOSIS

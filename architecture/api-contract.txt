@@ -150,6 +150,10 @@ DELETE /api/agent/memory/{id} -> 403:
 DELETE /api/agent/memory/{id} -> 404:
 DELETE /api/agent/memory/{id} -> 409:
 DELETE /api/agent/memory/{id} -> 503:
+POST /api/agent/operation/diagnosis -> 200: NodeDiagnosisResponse
+POST /api/agent/operation/diagnosis -> 401:
+POST /api/agent/operation/diagnosis -> 403:
+POST /api/agent/operation/diagnosis -> 409:
 GET /api/agent/operation/nodes -> 200:
 POST /api/agent/operation/nodes/{nodeId}/changes path nodeId: string(uuid)
 POST /api/agent/operation/nodes/{nodeId}/changes body application/json: RequestChangeChangeRequestBody
@@ -951,6 +955,26 @@ PUT /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path capabilityId: string
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} path nodeId: string(uuid)
 DELETE /api/operation/nodes/{nodeId}/grants/{capabilityId} -> 200:
+GET /api/operator-agents/suricata -> 200: OperatorSuricataProfile
+GET /api/operator-agents/suricata -> 401:
+GET /api/operator-agents/suricata -> 403:
+POST /api/operator-agents/suricata/requests body application/json: NewOperatorQuestion
+POST /api/operator-agents/suricata/requests -> 202: OperatorQuestionAccepted
+POST /api/operator-agents/suricata/requests -> 400:
+POST /api/operator-agents/suricata/requests -> 401:
+POST /api/operator-agents/suricata/requests -> 403:
+POST /api/operator-agents/suricata/requests -> 409:
+GET /api/operator-agents/suricata/requests/{id} path id: string(uuid)
+GET /api/operator-agents/suricata/requests/{id} -> 200: OperatorQuestionView
+GET /api/operator-agents/suricata/requests/{id} -> 401:
+GET /api/operator-agents/suricata/requests/{id} -> 403:
+GET /api/operator-agents/suricata/requests/{id} -> 404:
+POST /api/operator-agents/suricata/requests/{id}/cancel path id: string(uuid)
+POST /api/operator-agents/suricata/requests/{id}/cancel -> 204:
+POST /api/operator-agents/suricata/requests/{id}/cancel -> 401:
+POST /api/operator-agents/suricata/requests/{id}/cancel -> 403:
+POST /api/operator-agents/suricata/requests/{id}/cancel -> 404:
+POST /api/operator-agents/suricata/requests/{id}/cancel -> 409:
 GET /api/platform/operator-notices -> 200: OperatorNoticeResponse[]
 GET /api/platform/operator-notices -> 401:
 GET /api/platform/operator-notices -> 403:
@@ -2261,6 +2285,9 @@ NewAgentRequest.childDisclosureRevision?: string
 NewAgentRequest.conversationId?: string(uuid)
 NewAgentRequest.skillImprovement: boolean
 NewAgentRequest.text?: string
+NewOperatorQuestion.requestId: string(uuid)
+NewOperatorQuestion.revision: string(uuid)
+NewOperatorQuestion.text?: string
 NewOwner.ownerId: string(uuid)
 NewPersonalAgentMessage.requestId: string(uuid)
 NewPersonalAgentMessage.revision: string(uuid)
@@ -2270,6 +2297,16 @@ NewTrigger.job?: string
 NewTrigger.sourceModule?: string
 NewTrigger.sourceRecordId?: string
 NewTrigger.timeZoneId?: string
+NodeDiagnosisReading.ageSeconds?: integer(int64)
+NodeDiagnosisReading.capability?: string
+NodeDiagnosisReading.observedAt?: string(date-time)
+NodeDiagnosisReading.reason?: string
+NodeDiagnosisReading.source?: string
+NodeDiagnosisReading.status?: string
+NodeDiagnosisReading.values?: map of string
+NodeDiagnosisResponse.node?: string
+NodeDiagnosisResponse.readings?: NodeDiagnosisReading[]
+NodeDiagnosisResponse.status?: string
 OccurrenceView.cause?: string
 OccurrenceView.causeKnown: boolean
 OccurrenceView.completedAt?: string(date-time)
@@ -2303,6 +2340,15 @@ OperatorNoticeResponse.reach?: string
 OperatorNoticeResponse.reasons?: string[]
 OperatorNoticeResponse.skill?: string
 OperatorNoticeResponse.versionId: string(uuid)
+OperatorQuestionAccepted.id: string(uuid)
+OperatorQuestionView.answer?: string
+OperatorQuestionView.id: string(uuid)
+OperatorQuestionView.outcomeCode?: string
+OperatorQuestionView.question?: string
+OperatorQuestionView.status?: string
+OperatorSuricataProfile.agent?: string
+OperatorSuricataProfile.nodeId: string(uuid)
+OperatorSuricataProfile.revision: string(uuid)
 OutlookAuthorizationUrlResponse.authUrl?: string
 OverloadedMember.domainNames?: string[]
 OverloadedMember.memberId: string(uuid)

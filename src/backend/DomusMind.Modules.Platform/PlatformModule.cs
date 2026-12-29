@@ -99,6 +99,10 @@ public static class PlatformModule
     /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
     {
+        GetOperatorSuricata.MapEndpoint(routes);
+        AskOperatorSuricata.MapEndpoint(routes);
+        ReadOperatorSuricata.MapEndpoint(routes);
+        CancelOperatorSuricata.MapEndpoint(routes);
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
@@ -192,6 +196,15 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
         PersonalAgentDrafts.AddHandlers(services);
         PersonalAgentChats.AddHandlers(services);
+        services.AddAuthorizationBuilder().AddPolicy("PlatformOperator", policy =>
+            policy.RequireAuthenticatedUser().AddRequirements(new OperatorNodeRequirement()));
+        services.AddScoped<IAuthorizationHandler, OperatorNodePolicy>();
+        services.Configure<OperatorNodeOptions>(configuration.GetSection(OperatorNodeOptions.Section));
+        services.AddScoped<OperatorNodeAdmission>();
+        services.AddScoped<IQueryHandler<GetOperatorSuricata.Query, CallResult<OperatorSuricataProfile>>, GetOperatorSuricata.Handler>();
+        services.AddScoped<ICommandHandler<AskOperatorSuricata.Command, CallResult<OperatorQuestionAccepted>>, AskOperatorSuricata.Handler>();
+        services.AddScoped<IQueryHandler<ReadOperatorSuricata.Query, CallResult<OperatorQuestionView>>, ReadOperatorSuricata.Handler>();
+        services.AddScoped<ICommandHandler<CancelOperatorSuricata.Command, CallResult<bool>>, CancelOperatorSuricata.Handler>();
         services.AddScoped<PersonalAgentWorkAdmission>();
         services.AddScoped<PersonalAgentRetirement>();
         services.AddHostedService<PersonalAgentRetirementReconciliation>();
