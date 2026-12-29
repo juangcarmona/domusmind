@@ -12,6 +12,12 @@ test('a violation cannot be added, moved to another rule or added with Windows l
   assert.deepEqual(newViolations(base, 'rule-a | x | #2 | a better reason'), []);
 });
 
+test('a product evidence gap cannot be added to the historical comparison baseline', () => {
+  const baseline = 'uncited-rule | BR-A | #574 | no test cites the rule';
+  assert.deepEqual(newViolations(baseline, `${baseline}\nuncited-rule | BR-B | #595 | newly uncovered`), ['uncited-rule | BR-B']);
+  assert.deepEqual(newViolations(baseline, baseline), []);
+});
+
 test('a new endpoint declares its audience, and a public one needs an accepted ADR', () => {
   assert.equal(access('', 'GET /x | unreviewed | #1').length, 1);
   assert.equal(access('', 'GET /x | public | asked for in the ticket').length, 1);

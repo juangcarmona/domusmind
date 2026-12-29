@@ -2,6 +2,7 @@
 // Compares the guardrail lists with the base ref (#574). The tests prove that each list equals what they find today; this adds the
 // half that needs history, so that a violation cannot be excused by listing it and a protection cannot be removed unseen.
 //   known-violations.txt     no violation may be added
+//   known-product-gaps.txt   no evidence gap may be added to the historical comparison baseline
 //   endpoint-access.txt      nothing new may be unreviewed; a public endpoint cites an accepted ADR; an audience may be widened
 //                            only when an active product rule supports it
 //   refusal-cases.txt        no tested refusal may be removed while its endpoint exists
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const ADRS = 'docs/architecture/09-architecture-decisions';
 const RULES = 'docs/product/model/business-rules';
-const LISTS = ['known-violations.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
+const LISTS = ['known-violations.txt', 'known-product-gaps.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
 // How far an audience reaches. Two audiences of the same reach replace each other freely.
 const REACH = { agent: 1, operator: 1, owner: 1, manager: 1, 'by-rule': 1, member: 2, unreviewed: 3, public: 4 };
 
@@ -73,6 +74,7 @@ function main() {
     const before = git('show', `${base}:architecture/${name}`);
     problems.push(...({
       'known-violations.txt': () => newViolations(before, now[name]).map((entry) => `new violation: ${entry}`),
+      'known-product-gaps.txt': () => newViolations(before, now[name]).map((entry) => `new product evidence baseline entry: ${entry}`),
       'endpoint-access.txt': () => accessProblems(before, now[name], { adrExists, activeRuleExists }),
       'refusal-cases.txt': () => removedRefusals(before, now[name], new Set(rows(now['endpoint-access.txt']).map(([endpoint]) => endpoint)))
         .map((entry) => `a tested refusal is gone: ${entry}`),
