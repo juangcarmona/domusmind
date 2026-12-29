@@ -39,7 +39,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|scripts/check-module-baseline-only-shrinks\.sh$|scripts/check-guardrail-lists(\.test)?\.mjs$|docs/product/model/business-rules/|Directory\.Build\.(props|targets)$|(.*/)?\.editorconfig$|\.globalconfig$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|tests/backend/|tests/architecture-fixtures/|architecture/|scripts/check-broken-architecture-fixture\.sh$|scripts/check-module-baseline-only-shrinks\.sh$|scripts/check-guardrail-lists(\.test)?\.mjs$|scripts/discover-backend-test-projects(\.test)?\.mjs$|docs/product/model/business-rules/|Directory\.Build\.(props|targets)$|(.*/)?\.editorconfig$|\.globalconfig$|DomusMind\.slnx$|\.github/workflows/backend-ci\.yml$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -47,17 +47,19 @@ jobs:
 
       - uses: actions/checkout@v7
         with:
-          sparse-checkout: tests/backend
+          sparse-checkout: |
+            tests/backend
+            scripts
 
       # The list comes from the folders, so a test project cannot be left out by forgetting to name it here (#574).
       - name: List the backend test projects
         id: projects
         run: |
           set -euo pipefail
-          projects=$(find tests/backend -mindepth 2 -maxdepth 2 -name '*.csproj' -printf '%f\n' | sed 's/\.csproj$//' | sort)
-          [ -n "$projects" ] || { echo "No backend test project was found." >&2; exit 1; }
+          node --test scripts/discover-backend-test-projects.test.mjs
+          projects=$(node scripts/discover-backend-test-projects.mjs tests/backend)
           echo "$projects"
-          echo "projects=$(jq -Rnc '[inputs]' <<<"$projects")" >> "$GITHUB_OUTPUT"
+          echo "projects=$projects" >> "$GITHUB_OUTPUT"
 
   # The test projects run as parallel legs, one runner each. This is a matrix on
   # purpose, and it is safe because none of these job names is a required check:
@@ -65,7 +67,7 @@ jobs:
   # aggregates them. See "Required checks and the `changes` gate" in
   # docs/devops.md before touching this.
   test:
-    name: backend tests (${{ matrix.project }})
+    name: backend tests (${{ matrix.project.name }})
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
@@ -92,6 +94,7 @@ jobs:
           --health-retries 5
 
     env:
+      TEST_PROJECT_PATH: tests/backend/${{ matrix.project.path }}.csproj
       DOTNET_CLI_DO_NOT_USE_MSBUILD_SERVER: '1'
       MSBUILDDISABLENODEREUSE: '1'
       DOMUSMIND_TEST_POSTGRES: Host=localhost;Port=5432;Database=domusmind_tests;Username=postgres;Password=postgres
@@ -112,12 +115,12 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Restore
-        run: dotnet restore tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj
+        run: dotnet restore "$TEST_PROJECT_PATH"
 
       # Only the project under test and what it references is built, and the
       # build uses every core of the runner.
       - name: Build
-        run: dotnet build tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj --no-restore --configuration Release --disable-build-servers
+        run: dotnet build "$TEST_PROJECT_PATH" --no-restore --configuration Release --disable-build-servers
 
       # The test host stays bounded to two processors: the original serial job
       # set this to keep the in-process backend hosts of the API and
@@ -125,7 +128,7 @@ jobs:
       - name: Test
         env:
           DOTNET_PROCESSOR_COUNT: '2'
-        run: dotnet test tests/backend/${{ matrix.project }}/${{ matrix.project }}.csproj --no-build --configuration Release --disable-build-servers
+        run: dotnet test "$TEST_PROJECT_PATH" --no-build --configuration Release --disable-build-servers
 
   publish:
     name: backend publish
