@@ -29,14 +29,14 @@ export function comparisonBody(markdown, explorerUrl, sha) {
 
 export function resultsText(report, explorerUrl) {
   const groups = Object.entries(report.summary).filter(([, group]) => group.entries > 0);
-  const lines = ['### Recorded test results', '', '| Artifacts | Scenarios | Passing | Failing | Outdated | No evidence |', '| --- | ---: | ---: | ---: | ---: | ---: |'];
+  const lines = ['### Recorded test results', '', '| Artifacts | Scenarios | Passing | Failing | Stale | No evidence |', '| --- | ---: | ---: | ---: | ---: | ---: |'];
   for (const [status, { entries, states }] of groups) {
     lines.push(`| ${status} | ${entries} | ${states.passing} | ${states.failing} | ${states.outdated} | ${states['no-evidence']} |`);
   }
   const examples = report.entries.filter(({ form, state }) => form === 'structured-behaviour' && state !== 'no-evidence');
   if (examples.length > 0) {
     lines.push('', '<details><summary>Examples with a result</summary>', '');
-    for (const { artifact, title, state } of examples) lines.push(`- \`${artifact}\` ${title.replaceAll('<', '&lt;').replaceAll('@', '@\u200b')}: **${state}**`);
+    for (const { artifact, title, state } of examples) lines.push(`- \`${artifact}\` ${title.replaceAll('<', '&lt;').replaceAll('@', '@\u200b')}: **${state === 'outdated' ? 'stale' : state}**`);
     lines.push('', '</details>');
   }
   lines.push('', 'Only the browser journeys are recorded. "No evidence" means that no recorded result cites the scenario, not that it is untested.',
