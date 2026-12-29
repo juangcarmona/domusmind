@@ -2,7 +2,7 @@
 id: CHG-RULE-CONTRADICTIONS
 type: product-change
 title: Make five pairs of rules about documents, quiet hours and publications agree
-status: draft
+status: applied
 base-revision: 'd1eb77d1'
 operations:
   add: []

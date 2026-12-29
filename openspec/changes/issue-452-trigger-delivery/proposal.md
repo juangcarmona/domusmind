@@ -6,7 +6,7 @@
 
 Issue #452 built work triggers with a publication sink whose default reports "no channel", so a published result reached nobody. The owner decided on 25 December 2026 (CHG-OWNER-DECISIONS-TELEGRAM-AND-HOME, then CHG-NOTICES-THREAD-AND-OPERATOR-RESULTS) where the result of an operator-only job goes: to the member who created the trigger, in that member's Notices thread in Chats, written by the agent that ran the job; for now not to Telegram. This change delivers it.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
 
 <!-- pdac:cite id="TERM-NOTICES-THREAD" digest="sha256:1531980986198030cbda41959514e90b6f798c9156bd27f997e15ddaf6187030" -->
 

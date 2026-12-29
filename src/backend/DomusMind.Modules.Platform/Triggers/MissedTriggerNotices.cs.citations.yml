@@ -1,5 +1,5 @@
 citations:
   - id: BR-TRIGGER-IS-NOT-PUBLICATION
-    digest: sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40
+    digest: sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903
   - id: FR-WORK-TRIGGERS
     digest: sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52

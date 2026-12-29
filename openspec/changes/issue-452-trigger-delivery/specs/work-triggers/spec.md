@@ -6,7 +6,7 @@
 
 A published result of an operator-only job SHALL be delivered only to the member who created the trigger, in that member's Notices thread, written by the agent that ran the job. It SHALL NOT be delivered to another operator, another member, the family group or a Telegram conversation. A later owner of the trigger and the person who publishes SHALL NOT change the recipient. If the creator is no longer a household member, the delivery SHALL fail and reach nobody else.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
 <!-- pdac:cite id="TERM-NOTICES-THREAD" digest="sha256:1531980986198030cbda41959514e90b6f798c9156bd27f997e15ddaf6187030" -->
 
 #### Scenario: Another operator publishes

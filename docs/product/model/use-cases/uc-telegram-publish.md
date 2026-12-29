@@ -23,11 +23,11 @@ Deliver the explicitly enabled read-only result for one eligible local occurrenc
 
 ## Trigger
 
-An enabled job's configured local occurrence becomes due.
+An enabled job's configured local occurrence becomes due, or the manager responsible asks to retry one that did not run.
 
 ## Preconditions
 
-The job is enabled, current authority and audience can be established, the occurrence is outside quiet hours and not more than 30 minutes overdue, and its durable identity has not already been handled.
+The job is enabled, current authority and audience can be established, it is outside quiet hours, and the occurrence has not already run, unless quiet hours stopped it before any part was sent. A scheduled occurrence is not more than 30 minutes overdue, counted from the end of quiet hours if it waited for them. An older one that did not run needs the manager's request to retry it.
 
 ## Main Flow
 
@@ -40,7 +40,7 @@ The job is enabled, current authority and audience can be established, the occur
 
 ## Alternative Flows
 
-Quiet hours, nonexistent local time, stale work or previous handling skips the occurrence. A folded local slot uses the first instant and one shared identity. A definitely retryable transport rejection may retry the already-produced result within policy.
+An occurrence that falls in quiet hours waits and starts when they end. One that quiet hours stop before any part is sent also waits, and its result is prepared again. A nonexistent local time, stale work or previous handling skips the occurrence. When it could not run in time, the manager responsible is told and can retry it once until the end of that day; the main flow then starts again with every check (BR-TELEGRAM-JOB-POLICY). A folded local slot uses the first instant and one shared identity. A definitely retryable transport rejection may retry the already-produced result within policy.
 
 ## Failure Conditions
 

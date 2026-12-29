@@ -18,7 +18,7 @@ An authenticated household manager SHALL pair at most one private group per hous
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="UC-TELEGRAM-PAIR-GROUP" digest="sha256:f29eb45573b5c0fd83c006284d482defe98ecb32a6ad6e1002155e441d7adced" -->
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac-drift ids="BR-TELEGRAM-CLOSED-AUDIENCE, FR-TELEGRAM-RESUME-AFTER-OUTAGE" summary="Spec resumes only after manager reconciliation; the model also resumes by itself after a restart or outage when fresh checks prove the same people and destination" -->
 
 #### Scenario: Explicit pairing does not enable schedules
@@ -78,7 +78,7 @@ Only an original text message from a currently authorized bound human in the pai
 Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and imported external calendar entries SHALL be excluded before provider context is built pending a separate group-audience decision. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
 
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
 <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 <!-- pdac-drift ids="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, BR-AGENDA-ANSWER, FR-TELEGRAM-REPLY" summary="Spec always leaves personal calendar entries out; the model describes own-day detail and otherwise busy time; group disclosure remains an open decision (#458)" -->
@@ -123,9 +123,9 @@ Telegram requests to change household records SHALL direct the person to authent
 
 An authenticated manager SHALL inspect and explicitly enable a job after reviewing its producer, information scope, paired audience, schedule, IANA timezone, quiet hours and external disclosures. The single household consent covers shared Agenda entries, shared lists including shopping, and the names and categories of current Household Assets. Automatic Agenda publication requires its own explicit activation. Pausing it SHALL preserve permitted direct reads. Daily Agenda at 09:00 Europe/Madrid SHALL be an optional explicit selection. Quiet hours default to 22:00 inclusive through 08:00 exclusive in the job timezone. Pause and revoke SHALL block pending work and retries. Material configuration changes SHALL invalidate old work and require enablement again.
 
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac:cite id="UC-TELEGRAM-CONFIGURE-JOB" digest="sha256:ae7a7a6a0a869c234d6271513061d652bb01584304e5f3867727f864a6a36ef5" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY, FR-TELEGRAM-PUBLICATION" summary="Spec gives each job its own quiet hours; the model has one quiet-hours setting for the household (#462)" -->
 
 #### Scenario: One household consent enables normal group reads
@@ -159,10 +159,11 @@ An authenticated manager SHALL inspect and explicitly enable a job after reviewi
 
 Jobs SHALL use durable household/job/local-occurrence identity and permit at most one active execution per household and job. Quiet-hours occurrences, nonexistent local times and occurrences more than 30 minutes overdue SHALL be skipped. A DST fold SHALL use the first instant and one occurrence identity. Reconfiguration, restart or re-enablement SHALL NOT replay previously handled or stale occurrences. Authority SHALL be checked before production and immediately before every send or retry.
 
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
-<!-- pdac:cite id="UC-TELEGRAM-PUBLISH" digest="sha256:8937347148a9c1316e58b96c86786597e2e40d17c59ee162b0ff4b0de86f1926" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
-<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Spec only skips occurrences more than 30 minutes overdue; the model also tells the manager responsible for the job that it did not run and lets them retry it once (#442)" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="UC-TELEGRAM-PUBLISH" digest="sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
+<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Spec only skips occurrences more than 30 minutes overdue; the model also tells the manager responsible for the job that it did not run and lets them retry it once until the end of that day (#442)" -->
+<!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY, UC-TELEGRAM-PUBLISH, FR-TELEGRAM-PUBLICATION" summary="Spec skips an occurrence that falls in quiet hours; in the model it waits until they end and is prepared then, and only the newer of two occurrences of one job is sent (#462)" -->
 
 #### Scenario: Restart does not flood the group
 
@@ -178,9 +179,10 @@ Jobs SHALL use durable household/job/local-occurrence identity and permit at mos
 
 Redelivery or restart SHALL NOT repeat inference or domain actions for the same durable identity. A definitely rejected retryable send MAY retry the same produced result at most three times after the initial attempt within its 30-minute eligibility window and outside quiet hours. Ambiguous post-send failure SHALL become uncertain without automatic resend. Interrupted work with unknown execution progress SHALL NOT be blindly replayed.
 
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac:cite id="TERM-TELEGRAM-DELIVERY-OUTCOME" digest="sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a" -->
+<!-- pdac-drift ids="BR-TELEGRAM-DELIVERY, FR-TELEGRAM-PUBLICATION" summary="Spec drops a publication whose retries reach quiet hours; in the model one of which no part was sent is prepared again when they end, and a retry that a person asks for has 30 minutes from the request (#462)" -->
 
 #### Scenario: Definite rate limiting reuses the result
 
@@ -214,7 +216,7 @@ Interactive answers SHALL identify requester and effective producer; publication
 <!-- pdac:cite id="TERM-TELEGRAM-ATTRIBUTION" digest="sha256:d61eacfaf677f5b607b89a0e95faf2d6dad502d467841cb8d85144da09456365" -->
 <!-- pdac:cite id="TERM-TELEGRAM-DELIVERY-OUTCOME" digest="sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
 <!-- pdac-drift ids="TERM-TELEGRAM-ATTRIBUTION, FR-TELEGRAM-REPLY" summary="Spec identifies the effective producer of every answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks, and a personal agent signs with its own name in private (#458, #442)" -->
 
 #### Scenario: Production is distinct from delivery

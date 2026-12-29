@@ -13,6 +13,8 @@ verification:
   - scenario: "Someone sets a reminder for 06:00; the bot asks whether to send it in quiet hours, and it does so only after Yes."
   - scenario: "DomusMind was down at the reminder time and returns before the Plan starts; the reminder is sent once and says that it is late."
   - scenario: "The Plan was created in the parents' conversation; the reminder appears in the family group."
+  - scenario: "A reminder falls at 07:00 for a Plan at 10:00; it is sent at 08:00, when quiet hours end, and does not say that it is late."
+  - scenario: "A reminder falls at 07:00 for a Plan at 08:30; it is sent just before quiet hours start the evening before."
 uses-terms:
   - TERM-REMINDER
 ---

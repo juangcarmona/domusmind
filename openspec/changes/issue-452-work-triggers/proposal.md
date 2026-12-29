@@ -6,7 +6,7 @@
 
 Issue #452 lets the operator decide when a supported agent job runs and see what each run did, without starting, reading and publishing ever being granted together. The product model already states the behaviour (UC-MANAGE-WORK-TRIGGER, FR-WORK-TRIGGERS, LC-WORK-TRIGGER, BR-TRIGGER-IS-NOT-PUBLICATION); ADR-0018 puts scheduled triggers in the durable work of the Platform module. No Product Change is needed. This change adds the trigger, its occurrences and their delivery to the Platform module, and the first supported job.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:d7a4bcf25e48bd66612f2a9be8792ece17af7be6da1280416325ef25bf1eae40" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
 
 <!-- pdac:cite id="FR-WORK-TRIGGERS" digest="sha256:3c5becd708e018ce126d92bd17ac9b6b3986d99d035ce8ce8660c0df7a67cf52" -->
 

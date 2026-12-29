@@ -8,7 +8,7 @@ Move the Household Documents bounded context to the assembly and schema required
 
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
 
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 
