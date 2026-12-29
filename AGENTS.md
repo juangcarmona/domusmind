@@ -8,7 +8,7 @@ Start at [`docs/README.md`](docs/README.md), which maps every kind of document.
 
 - **What the product does:** the product model in `docs/product/model/`. It changes only through a Product Change in `docs/product/changes/`.
 - **How it is built:** the arc42 architecture in [`docs/architecture/`](docs/architecture/README.md). Decisions are the ADRs in [`docs/architecture/09-architecture-decisions/`](docs/architecture/09-architecture-decisions/README.md); only `Accepted` records bind a change. Read the ADRs that cover the code you touch before changing it.
-- **Behaviour:** the OpenSpec specs in `openspec/specs/`.
+- **Behaviour:** the Structured Behaviours of the product model, with the end-to-end tests that cite them. The specs that remain in `openspec/specs/` are being retired area by area (#612). Do not add to them. When one disagrees with the product model, the model wins. Lists has no spec.
 - **Visual design:** [`docs/design/`](docs/design/README.md); `surface-system.md` and its palette are canonical.
 - **Checks, CI and releases:** [`docs/devops.md`](docs/devops.md).
 - **Planning:** epic [#442](https://github.com/juangcarmona/domusmind/issues/442) and its issues. Its current state, owner decisions and work queue are in [`docs/engineering/epic-442-handoff.md`](docs/engineering/epic-442-handoff.md).
