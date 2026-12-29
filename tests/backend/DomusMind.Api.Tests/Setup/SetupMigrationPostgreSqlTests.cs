@@ -1,5 +1,8 @@
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Security;
 using DomusMind.Infrastructure.Auth;
+using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Persistence;
 using DomusMind.Modules.Setup;
 using DomusMind.Modules.Setup.Persistence;
@@ -7,6 +10,8 @@ using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace DomusMind.Api.Tests.Setup;
@@ -17,25 +22,29 @@ public sealed class SetupMigrationPostgreSqlTests
     public async Task InitializeSystem_leaves_an_auth_account_if_the_setup_write_fails()
     {
         await using var database = await MigratedTestDatabase.CreateAsync(await PostgreSqlServer.AdminConnectionStringAsync());
-        var coreOptions = new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options;
-        var setupOptions = new DbContextOptionsBuilder<SetupDbContext>().UseNpgsql(database.ConnectionString,
-            x => x.MigrationsHistoryTable("__EFMigrationsHistory", "setup")).Options;
-
-        await using var setup = new SetupDbContext(setupOptions);
-        await setup.Database.MigrateAsync();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:domusmind"] = database.ConnectionString,
+        }).Build();
+        await using var services = new ServiceCollection()
+            .AddInfrastructure(configuration)
+            .AddSetupModule(configuration)
+            .AddScoped<IAuthUserRepository, AuthUserRepository>()
+            .AddSingleton<IPasswordHasher, PasswordHasher>()
+            .BuildServiceProvider();
+        await SetupModule.MigrateSetupAsync(services, default);
         await Execute(database.ConnectionString,
             "ALTER TABLE setup.system_initialization ADD CONSTRAINT fixture_reject_initialization CHECK (false)");
 
         const string email = "partial-initialization@example.invalid";
-        await using (var core = new DomusMindDbContext(coreOptions))
+        await using (var scope = services.CreateAsyncScope())
         {
-            var handler = new InitializeSystemCommandHandler(new SystemInitializationRepository(setup),
-                new AuthUserRepository(core), new PasswordHasher());
-            await handler.Handle(new InitializeSystemCommand(email, "SyntheticPassword123!", null), default);
+            var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+            await dispatcher.Dispatch(new InitializeSystemCommand(email, "SyntheticPassword123!", null));
         }
 
-        await using var observed = new DomusMindDbContext(coreOptions);
-        Assert.NotNull(await new AuthUserRepository(observed).FindByEmailAsync(email, default));
+        await using var observed = services.CreateAsyncScope();
+        Assert.NotNull(await observed.ServiceProvider.GetRequiredService<IAuthUserRepository>().FindByEmailAsync(email, default));
         Assert.Equal(0, await Scalar(database.ConnectionString, "SELECT count(*) FROM setup.system_initialization"));
     }
 
