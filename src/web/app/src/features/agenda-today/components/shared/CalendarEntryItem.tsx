@@ -1,5 +1,6 @@
 import type { CalendarEntry } from "../../utils/calendarEntry";
 import { ENTRY_GLYPH } from "../../utils/calendarEntry";
+import { PlanListCue } from "./PlanListCue";
 
 interface CalendarEntryItemProps {
   entry: CalendarEntry;
@@ -99,6 +100,7 @@ export function CalendarEntryItem({ entry, onClick }: CalendarEntryItemProps) {
       </span>
       {entry.time && <span className="wg-item-time">{entry.time}</span>}
       <span className="wg-item-title">{entry.title}</span>
+      {entry.sourceType === "event" && <PlanListCue planId={entry.id} />}
       {entry.isReadOnly && (
         <span className="wg-item-readonly-cue">{entry.sourceLabel ?? "External"}</span>
       )}

@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { itemWriteKey, setItemImportance } from "../../../store/listsSlice";
 import type { SharedListItemDetail } from "../../../api/types/listTypes";
+import { IconBell } from "./ListsIcons";
 
 interface ItemRowProps {
   item: SharedListItemDetail;
@@ -132,8 +133,11 @@ export function ItemRow({
                   {formatDueDate(item.dueDate, dueDateLabels)}
                 </span>
               )}
-              {item.reminder && !item.dueDate && (
-                <span className="li-row__reminder">⏰ {formatReminder(item.reminder)}</span>
+              {item.reminder && (
+                <span className="li-row__reminder" role="img" aria-label={`${t("reminderLabel")} ${formatReminder(item.reminder)}`}>
+                  <IconBell />
+                  {!item.dueDate && formatReminder(item.reminder)}
+                </span>
               )}
               {item.repeat && (
                 <span className="li-row__repeat" title={item.repeat}>↻</span>

@@ -1,0 +1,233 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openHousehold, type HouseholdSession } from "./household-session.fixture";
+
+// What a person sees of Lists. Each test checks one Structured Behaviour of the product model.
+// The rules and refusals are checked through the API, in tests/backend/DomusMind.Api.Tests/Lists/Behaviours.
+const PHONE = { width: 390, height: 844 };
+const FIELDS = ["#li-due", "#li-reminder", "#li-repeat", "#li-qty", "#li-note"];
+
+const unique = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
+const localDate = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
+const row = (page: Page, name: string) => page.locator(".li-row").filter({ hasText: name });
+const height = async (locator: Locator) => (await locator.boundingBox())!.height;
+
+async function newList(home: HouseholdSession, name: string, linkedPlanId?: string) {
+  const { listId } = await home.send<{ listId: string }>("POST", "/api/shared-lists", { familyId: home.familyId, name, linkedPlanId });
+  const add = async (item: string, timing?: { dueDate?: string; reminder?: string; repeat?: string }) => {
+    const { itemId } = await home.send<{ itemId: string }>("POST", `/api/shared-lists/${listId}/items`, { name: item });
+    if (timing) await home.send("PATCH", `/api/shared-lists/${listId}/items/${itemId}/temporal`, timing);
+    return itemId;
+  };
+  const check = (itemId: string) => home.send("POST", `/api/shared-lists/${listId}/items/${itemId}/toggle`, {});
+  return { listId, name, add, check };
+}
+
+test("several items can be captured in a row without interruption", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Shopping"));
+  await page.goto(`/lists/${list.listId}`);
+
+  await page.getByRole("textbox", { name: "Add item" }).click();
+  for (const name of ["Milk", "Bread", "Eggs"]) {
+    await page.keyboard.type(name);
+    await page.keyboard.press("Enter");
+    await expect(row(page, name)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+
+  await expect(page.locator(".li-row__name")).toHaveText(["Milk", "Bread", "Eggs"]);
+});
+
+test("a list shows its unchecked items first and collapses the completed ones", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Shopping"));
+  await list.check(await list.add("Milk"));
+  await list.add("Bread");
+  await list.check(await list.add("Eggs"));
+  await list.add("Apples");
+  await list.add("Rice");
+
+  await page.goto(`/lists/${list.listId}`);
+  await expect(page.locator(".li-row__name")).toHaveText(["Bread", "Apples", "Rice"]);
+  await page.getByRole("button", { name: /completed \(2\)/i }).click();
+
+  await expect(page.locator(".li-row__name")).toHaveText(["Bread", "Apples", "Rice", "Milk", "Eggs"]);
+});
+
+test("a checked item is struck through and stands out less", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Shopping"));
+  await list.check(await list.add("Milk"));
+  await list.add("Bread");
+
+  await page.goto(`/lists/${list.listId}`);
+  await page.getByRole("button", { name: /completed \(1\)/i }).click();
+
+  await expect(row(page, "Milk").locator(".li-row__name")).toHaveCSS("text-decoration-line", "line-through");
+  await expect(row(page, "Bread").locator(".li-row__name")).toHaveCSS("text-decoration-line", "none");
+  const opacity = (name: string) => row(page, name).evaluate((element) => Number(getComputedStyle(element).opacity));
+  expect(await opacity("Milk")).toBeLessThan(await opacity("Bread"));
+});
+
+test("a row shows the state of its item without growing", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Shopping"));
+  const item = await list.add("Pay the school trip", { dueDate: localDate(-3), reminder: new Date(Date.now() + 3_600_000).toISOString() });
+  await home.send("PATCH", `/api/shared-lists/${list.listId}/items/${item}/importance`, { importance: true });
+  await list.add("Bread");
+
+  await page.goto(`/lists/${list.listId}`);
+  const full = row(page, "Pay the school trip");
+  const plain = row(page, "Bread");
+
+  await expect(full.getByRole("button", { name: "Remove importance" })).toHaveText("★");
+  await expect(plain.getByRole("button", { name: "Mark as important" })).toHaveText("☆");
+  const colour = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).color);
+  await expect(full.locator(".li-row__date")).toBeVisible();
+  expect(await colour(full.locator(".li-row__date"))).not.toBe(await colour(full.locator(".li-row__name")));
+  await expect(full.getByRole("img", { name: /^Reminder/ })).toBeVisible();
+  await expect(plain.locator(".li-row__date")).toHaveCount(0);
+  await expect(plain.getByRole("img", { name: /^Reminder/ })).toHaveCount(0);
+  expect(await height(full)).toBeCloseTo(await height(plain), 0);
+});
+
+test("the order can be changed by dragging when some items are completed", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Shopping"));
+  await list.check(await list.add("Milk"));
+  for (const name of ["Bread", "Apples", "Rice"]) await list.add(name);
+  await page.goto(`/lists/${list.listId}`);
+
+  const saved = page.waitForResponse((response) => response.url().endsWith("/items/order"));
+  await row(page, "Bread").getByRole("button", { name: "Drag to reorder" }).hover();
+  await page.mouse.down();
+  const target = (await row(page, "Rice").boundingBox())!;
+  await page.mouse.move(target.x + 40, target.y + target.height / 2, { steps: 10 });
+  await page.mouse.up();
+  expect((await saved).status()).toBe(204);
+  await page.reload();
+
+  await expect(page.locator(".li-row__name")).toHaveText(["Apples", "Rice", "Bread"]);
+});
+
+test("on a desktop an item opens beside its list", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Shopping"));
+  await list.add("Milk");
+  await page.goto(`/lists/${list.listId}`);
+
+  await row(page, "Milk").locator(".li-row__name").click();
+
+  const inspector = page.locator(".li-inspector");
+  await expect(inspector.getByRole("textbox", { name: "Item name" })).toHaveValue("Milk");
+  await expect(inspector.getByRole("button", { name: "Mark complete" })).toBeVisible();
+  await expect(inspector.getByRole("button", { name: "Mark as important" })).toBeVisible();
+  for (const field of FIELDS) await expect(inspector.locator(field)).toBeVisible();
+  await expect(inspector.getByRole("button", { name: "Delete item" })).toBeVisible();
+  await expect(page.locator(".list-switcher-pane").getByText(list.name)).toBeVisible();
+  await expect(row(page, "Milk")).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/lists/${list.listId}`));
+});
+
+test("on a phone the lists open in a drawer and an item opens over its list", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const home = await openHousehold(page);
+  const other = await newList(home, unique("Camping"));
+  const list = await newList(home, unique("Shopping"));
+  await list.add("Milk");
+  await page.goto(`/lists/${list.listId}`);
+
+  await page.locator(".lists-mobile-header__trigger").click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer.getByRole("button", { name: new RegExp(other.name) })).toBeVisible();
+  await drawer.getByRole("button", { name: new RegExp(list.name) }).click();
+  await expect(drawer).toHaveCount(0);
+  await row(page, "Milk").locator(".li-row__name").click();
+
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("textbox", { name: "Item name" })).toHaveValue("Milk");
+  await expect(sheet.getByRole("button", { name: "Mark complete" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Mark as important" })).toBeVisible();
+  for (const field of FIELDS) await expect(sheet.locator(field)).toBeAttached();
+  await expect(sheet.getByRole("button", { name: "Delete item" })).toBeAttached();
+  const box = (await sheet.boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThanOrEqual(PHONE.height - 1);
+});
+
+test("an item due today appears in the Agenda with its list and is told apart from a task and a Plan", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Shopping"));
+  const [item, task, plan] = [unique("Milk"), unique("Iron"), unique("Dentist")];
+  await list.add(item, { dueDate: localDate(0) });
+  await home.send("POST", "/api/tasks", { familyId: home.familyId, title: task, dueDate: localDate(0) });
+  await home.send("POST", "/api/events", { familyId: home.familyId, title: plan, date: localDate(0), time: "17:00", participantMemberIds: [] });
+
+  await page.goto(`/agenda?date=${localDate(0)}`);
+
+  const entry = (title: string) => page.locator(".wg-item").filter({ hasText: title }).first();
+  await expect(entry(item).locator(".wg-item-readonly-cue")).toHaveText("List");
+  const look = (title: string) => entry(title).evaluate((element) => element.className);
+  expect(await look(item)).not.toBe(await look(task));
+  expect(await look(item)).not.toBe(await look(plan));
+});
+
+test("a checked item stays in the Agenda, less prominent, until its timing is cleared", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Shopping"));
+  const [done, pending] = [unique("Milk"), unique("Bread")];
+  const item = await list.add(done, { dueDate: localDate(0) });
+  await list.add(pending, { dueDate: localDate(0) });
+  await list.check(item);
+
+  await page.goto(`/agenda?date=${localDate(0)}`);
+  const entry = (title: string) => page.locator(".wg-item").filter({ hasText: title }).first();
+  const opacity = (title: string) => entry(title).locator(".wg-item-title").evaluate((element) => Number(getComputedStyle(element).opacity));
+  await expect(entry(done)).toBeVisible();
+  expect(await opacity(done)).toBeLessThan(await opacity(pending));
+
+  await home.send("DELETE", `/api/shared-lists/${list.listId}/items/${item}/temporal`);
+  await page.reload();
+  await expect(entry(pending)).toBeVisible();
+  await expect(entry(done)).toHaveCount(0);
+});
+
+test("a list item in the Agenda is read there and opens in its list", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Shopping"));
+  const item = unique("Milk");
+  await list.add(item, { dueDate: localDate(0) });
+  await page.goto(`/agenda?date=${localDate(0)}`);
+
+  await page.locator(".wg-item").filter({ hasText: item }).first().click();
+  const detail = page.locator(".agenda-inspector-item");
+  await expect(page.getByText(item).last()).toBeVisible();
+  await expect(detail).toContainText(localDate(0));
+  await expect(detail).toContainText("Unchecked");
+  await expect(detail).toContainText(list.name);
+  await expect(detail.locator("input, textarea, select")).toHaveCount(0);
+  await expect(detail.getByRole("button")).toHaveCount(1);
+  await detail.getByRole("button", { name: "Open in Lists" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/lists/${list.listId}`));
+  await expect(row(page, item)).toBeVisible();
+});
+
+test("a Plan shows the name of its list and how much is left, and opens it", async ({ page }) => {
+  const home = await openHousehold(page);
+  const trip = unique("Beach trip");
+  const { calendarEventId } = await home.send<{ calendarEventId: string }>("POST", "/api/events",
+    { familyId: home.familyId, title: trip, date: localDate(0), time: "10:00", participantMemberIds: [] });
+  const list = await newList(home, unique("Packing"), calendarEventId);
+  for (const name of ["Towels", "Sunscreen", "Water", "Umbrella"]) await list.add(name);
+  await list.check(await list.add("Tickets"));
+
+  await page.goto(`/agenda?date=${localDate(0)}`);
+  await expect(page.getByText(trip).first()).toBeVisible();
+  const cue = page.getByRole("button", { name: `Open ${list.name}, 4 left`, exact: true });
+
+  await expect(cue).toHaveText(`${list.name} · 4`);
+  for (const name of ["Towels", "Sunscreen", "Water", "Umbrella", "Tickets"]) await expect(page.getByText(name, { exact: true })).toHaveCount(0);
+  await cue.click();
+  await expect(page).toHaveURL(new RegExp(`/lists/${list.listId}`));
+});
