@@ -7,7 +7,9 @@ public sealed record AuthUserStatusProjection(
     bool IsDisabled,
     bool MustChangePassword,
     DateTime? LastLoginAtUtc,
-    bool ExternalIdentityBound = false);
+    bool ExternalIdentityBound = false,
+    // The account waits for a provider identity, and no invitation is pending: it was revoked or it expired.
+    bool IsUninvited = false);
 
 public interface IAuthUserRepository
 {

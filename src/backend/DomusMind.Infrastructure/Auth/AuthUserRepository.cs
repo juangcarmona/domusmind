@@ -41,7 +41,9 @@ public sealed class AuthUserRepository : IAuthUserRepository
         var result = await _db.Set<AuthUser>()
             .AsNoTracking()
             .Where(u => userIds.Contains(u.UserId))
-            .Select(u => new AuthUserStatusProjection(u.UserId, u.Email, u.IsDisabled, u.MustChangePassword || (u.PasswordHash == "" && u.ExternalSubject == null), u.LastLoginAtUtc, u.ExternalSubject != null))
+            .Select(u => new AuthUserStatusProjection(u.UserId, u.Email, u.IsDisabled, u.MustChangePassword || (u.PasswordHash == "" && u.ExternalSubject == null), u.LastLoginAtUtc, u.ExternalSubject != null,
+                u.PasswordHash == "" && u.ExternalSubject == null
+                    && !_db.Set<ExternalAccessInvitation>().Any(i => i.UserId == u.UserId && i.ExpiresAtUtc > DateTime.UtcNow)))
             .ToListAsync(cancellationToken);
 
         return result.ToDictionary(p => p.UserId);

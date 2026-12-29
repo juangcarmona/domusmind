@@ -29,7 +29,14 @@ public sealed class ExternalIdentityAccess(DomusMindDbContext db, ISystemInitial
         if (user.IsDisabled || user.ExternalSubject is not null)
             throw new InvalidOperationException("Access is disabled or already bound to a provider identity.");
         if (!string.Equals(user.Email, normalizedEmail, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The invitation email must match the intended account.");
+        {
+            // A pending link keeps its email. Once it is revoked, the manager can correct a wrong email.
+            if (await db.Set<ExternalAccessInvitation>().AnyAsync(x => x.UserId == userId && x.ExpiresAtUtc > DateTime.UtcNow, cancellationToken))
+                throw new InvalidOperationException("Revoke the pending invitation before you use another email.");
+            if (await db.AuthUsers.AnyAsync(u => u.Email == normalizedEmail, cancellationToken))
+                throw new InvalidOperationException("This email is already assigned to an account.");
+            user.Email = normalizedEmail;
+        }
 
         var invitation = await db.Set<ExternalAccessInvitation>().FindAsync([userId], cancellationToken);
         if (invitation is null)
