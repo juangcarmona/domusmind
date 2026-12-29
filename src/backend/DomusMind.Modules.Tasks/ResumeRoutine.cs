@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -47,15 +48,18 @@ internal static class ResumeRoutine
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public ResumeRoutineCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<ResumeRoutineResponse> Handle(
@@ -77,9 +81,11 @@ internal static class ResumeRoutine
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+            var today = await _household.TodayAsync(routine.FamilyId, cancellationToken);
+
             try
             {
-                routine.Resume();
+                routine.Resume(today);
             }
             catch (InvalidOperationException ex)
             {

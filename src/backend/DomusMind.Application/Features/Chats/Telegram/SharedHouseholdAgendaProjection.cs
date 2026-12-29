@@ -54,8 +54,8 @@ internal static class SharedHouseholdAgendaProjection
     private static async Task<bool> AddRoutinesAsync(IHouseholdReader household, ITaskReader taskReader, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)
     {
-        var routines = await taskReader.ListRoutinesAsync(family.Value, true, limit + 1, ct);
-        var due = routines.Where(item => item.OccursOn(day)).ToArray();
+        var routines = await taskReader.ListRoutineOccurrencesAsync(family.Value, day, day, ct);
+        var due = routines.Take(limit + 1).ToArray();
         var targets = due.Where(item => item.Scope == "Members")
             .SelectMany(item => item.TargetMemberIds).Distinct().Select(MemberId.From).ToArray();
         var names = targets.Length == 0 ? new Dictionary<MemberId, string>() :
@@ -75,7 +75,7 @@ internal static class SharedHouseholdAgendaProjection
                 people = string.Join(", ", currentNames);
             }
 
-            rows.Add(new(routine.Id, "Rutina", routine.Name, day, routine.Time,
+            rows.Add(new(routine.RoutineId, "Rutina", routine.Name, day, routine.Time,
                 EndTime: routine.EndTime, PersonName: people));
         }
 

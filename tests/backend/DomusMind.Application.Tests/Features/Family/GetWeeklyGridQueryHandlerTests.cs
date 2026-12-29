@@ -97,7 +97,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
                 new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday,
                          DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday, DayOfWeek.Saturday }),
             null,
-            DateTime.UtcNow);
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
     private static SharedList MakeList(FamilyId familyId, string name = "Groceries")
         => SharedList.Create(
@@ -587,7 +587,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             HexColor.From("#FF0000"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Wednesday }),
             new[] { memberId },
-            DateTime.UtcNow);
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         db.Tasks().Set<Routine>().Add(wednesdayRoutine);
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
@@ -642,7 +642,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday }),
             null,
-            DateTime.UtcNow);
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         db.Tasks().Set<Routine>().Add(routine);
         await db.SaveAllAsync();
         var handler = BuildHandler(db);
@@ -683,7 +683,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday, DayOfWeek.Thursday },
                 new TimeOnly(8, 30)),
             null,
-            DateTime.UtcNow);
+            new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         db.Tasks().Set<Routine>().Add(householdRoutine);
         await db.SaveAllAsync();
         var handler = BuildHandler(db);

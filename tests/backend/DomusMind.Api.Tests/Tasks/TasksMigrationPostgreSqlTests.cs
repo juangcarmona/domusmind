@@ -56,7 +56,7 @@ public sealed class TasksMigrationPostgreSqlTests
                 INSERT INTO public.routines
                     (id, family_id, name, scope, kind, color, schedule_frequency, schedule_days_of_week,
                      schedule_days_of_month, "Status", "CreatedAtUtc")
-                VALUES ('{routine}', '{family}', 'Synthetic routine', 'Members', 'Cue', '#3B82F6', 'Daily', '', '', 0, now());
+                VALUES ('{routine}', '{family}', 'Synthetic routine', 'Members', 'Cue', '#3B82F6', 'Daily', '', '', 0, '2026-11-05T10:00:00Z');
                 INSERT INTO public.routine_target_members (routine_id, member_id) VALUES ('{routine}', '{member}');
                 """);
 
@@ -65,7 +65,9 @@ public sealed class TasksMigrationPostgreSqlTests
             (await CountAsync(connectionString, "SELECT count(*) FROM tasks.household_tasks")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM tasks.routines")).Should().Be(1);
             (await CountAsync(connectionString, "SELECT count(*) FROM tasks.routine_target_members")).Should().Be(1);
-            (await CountAsync(connectionString, "SELECT count(*) FROM tasks.\"__EFMigrationsHistory\"")).Should().Be(1);
+            (await CountAsync(connectionString, "SELECT count(*) FROM tasks.\"__EFMigrationsHistory\"")).Should().Be(module.Database.GetMigrations().Count());
+            (await CountAsync(connectionString, "SELECT count(*) FROM tasks.routines WHERE shown_from = '2026-11-05' AND past_periods = '[]'"))
+                .Should().Be(1, "an existing routine counts from the day on which it was created");
             (await module.Set<Routine>().AsNoTracking().Include("_targetMembers").SingleAsync())
                 .TargetMemberIds.Should().ContainSingle(id => id.Value == member);
 

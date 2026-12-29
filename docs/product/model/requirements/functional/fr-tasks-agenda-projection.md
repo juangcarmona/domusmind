@@ -11,6 +11,7 @@ verification:
   - scenario-ref: "SB-TASKS-AGENDA-SHOWS-DUE-TASK"
   - scenario-ref: "SB-TASKS-AGENDA-SHOWS-ROUTINE-OCCURRENCE"
   - scenario-ref: "SB-TASKS-AGENDA-HIDES-PAUSED-ROUTINE"
+  - scenario-ref: "SB-TASKS-AGENDA-KEEPS-COMPLETED-TASK"
 uses-terms:
   - TERM-TASK
   - TERM-ROUTINE
@@ -24,7 +25,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show each task that has a due date in the Agenda on its due date, and each active routine on every date matching its recurrence. Showing them MUST NOT create or modify tasks or routines (observed: openspec/specs/tasks/spec.md, Requirement Agenda Projection).
+The product MUST show each task that has a due date in the Agenda on its due date, unless it was cancelled, and each active routine on every date matching its recurrence. Showing them MUST NOT create or modify tasks or routines (observed: openspec/specs/tasks/spec.md, Requirement Agenda Projection).
 
 ## Rationale
 

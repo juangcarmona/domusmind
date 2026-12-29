@@ -14,4 +14,5 @@ public sealed record UpdateRoutineResponse(
     TimeOnly? EndTime,
     IReadOnlyCollection<Guid> TargetMemberIds,
     string Status,
-    Guid? AreaId);
+    Guid? AreaId,
+    bool LastDayOfMonth = false);

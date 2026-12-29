@@ -16,7 +16,8 @@ public sealed record RoutineListItem(
     IReadOnlyCollection<Guid> TargetMemberIds,
     string Status,
     Guid? AreaId,
-    DateTime CreatedAtUtc);
+    DateTime CreatedAtUtc,
+    bool LastDayOfMonth = false);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

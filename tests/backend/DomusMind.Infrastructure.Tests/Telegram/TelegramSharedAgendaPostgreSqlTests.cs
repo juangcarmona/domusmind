@@ -41,7 +41,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             Routine.Create(RoutineId.New(), family, RoutineName.Create(title), RoutineScope.Members,
                 RoutineKind.Scheduled, HexColor.From("#AABBCC"), schedule, targets, now);
         var paused = MemberRoutine("PAUSED-ROUTINE", RoutineSchedule.Daily(), child.Id);
-        paused.Pause();
+        paused.Pause(DateOnly.FromDateTime(now));
         var routines = new[]
         {
             MemberRoutine("Uniforme de prueba", RoutineSchedule.Weekly([DayOfWeek.Tuesday], new TimeOnly(7, 30)),

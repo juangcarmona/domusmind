@@ -264,31 +264,6 @@ public sealed class RoutineTests
             .WithMessage("*target at least one member*");
     }
 
-    // --- AppliesTo ---
-
-    [Fact]
-    public void AppliesTo_HouseholdRoutine_ReturnsTrueForAnyMember()
-    {
-        var routine = BuildRoutine(scope: RoutineScope.Household);
-
-        routine.AppliesTo(MemberId.New()).Should().BeTrue();
-        routine.AppliesTo(MemberId.New()).Should().BeTrue();
-    }
-
-    [Fact]
-    public void AppliesTo_MemberScopedRoutine_ReturnsTrueOnlyForTargetMembers()
-    {
-        var memberA = MemberId.New();
-        var memberB = MemberId.New();
-
-        var routine = BuildRoutine(
-            scope: RoutineScope.Members,
-            targetMembers: new[] { memberA });
-
-        routine.AppliesTo(memberA).Should().BeTrue();
-        routine.AppliesTo(memberB).Should().BeFalse();
-    }
-
     // --- Pause ---
 
     [Fact]

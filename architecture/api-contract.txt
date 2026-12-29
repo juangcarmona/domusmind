@@ -1690,6 +1690,7 @@ CreateRoutineRequest.endTime?: string(time)
 CreateRoutineRequest.familyId: string(uuid)
 CreateRoutineRequest.frequency?: string
 CreateRoutineRequest.kind?: string
+CreateRoutineRequest.lastDayOfMonth: boolean
 CreateRoutineRequest.monthOfYear?: integer(int32)
 CreateRoutineRequest.name?: string
 CreateRoutineRequest.scope?: string
@@ -1704,6 +1705,7 @@ CreateRoutineResponse.endTime?: string(time)
 CreateRoutineResponse.familyId: string(uuid)
 CreateRoutineResponse.frequency?: string
 CreateRoutineResponse.kind?: string
+CreateRoutineResponse.lastDayOfMonth: boolean
 CreateRoutineResponse.monthOfYear?: integer(int32)
 CreateRoutineResponse.name?: string
 CreateRoutineResponse.routineId: string(uuid)
@@ -2467,6 +2469,7 @@ RoutineListItem.endTime?: string(time)
 RoutineListItem.familyId: string(uuid)
 RoutineListItem.frequency?: string
 RoutineListItem.kind?: string
+RoutineListItem.lastDayOfMonth: boolean
 RoutineListItem.monthOfYear?: integer(int32)
 RoutineListItem.name?: string
 RoutineListItem.routineId: string(uuid)
@@ -2894,6 +2897,7 @@ UpdateRoutineRequest.daysOfWeek?: DayOfWeek[]
 UpdateRoutineRequest.endTime?: string(time)
 UpdateRoutineRequest.frequency?: string
 UpdateRoutineRequest.kind?: string
+UpdateRoutineRequest.lastDayOfMonth: boolean
 UpdateRoutineRequest.monthOfYear?: integer(int32)
 UpdateRoutineRequest.name?: string
 UpdateRoutineRequest.scope?: string
@@ -2906,6 +2910,7 @@ UpdateRoutineResponse.daysOfWeek?: DayOfWeek[]
 UpdateRoutineResponse.endTime?: string(time)
 UpdateRoutineResponse.frequency?: string
 UpdateRoutineResponse.kind?: string
+UpdateRoutineResponse.lastDayOfMonth: boolean
 UpdateRoutineResponse.monthOfYear?: integer(int32)
 UpdateRoutineResponse.name?: string
 UpdateRoutineResponse.routineId: string(uuid)

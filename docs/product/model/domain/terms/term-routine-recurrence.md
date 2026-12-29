@@ -17,7 +17,7 @@ provenance:
 
 ## Definition
 
-The rule describing on which dates a routine occurs: a frequency (Daily, Weekly, Monthly or Yearly) plus day selectors. Weekly needs at least one day of the week; Monthly at least one day of the month; Yearly a month of the year and at least one day of the month (observed: openspec/specs/tasks/spec.md, Routine Creation). It may carry a time of day (observed: openspec/specs/tasks/spec.md, Routine Creation) and an end time after that time (decided: Q-0058; observed: src/backend/DomusMind.Domain/Tasks/ValueObjects/RoutineSchedule.cs).
+The rule describing on which dates a routine occurs: a frequency (Daily, Weekly, Monthly or Yearly) plus day selectors. Weekly needs at least one day of the week; Monthly at least one day of the month; Yearly a month of the year and at least one day of the month (observed: openspec/specs/tasks/spec.md, Routine Creation). A day of the month can also be "the last day of the month", whichever it is. It may carry a time of day (observed: openspec/specs/tasks/spec.md, Routine Creation) and an end time after that time (decided: Q-0058; observed: src/backend/DomusMind.Domain/Tasks/ValueObjects/RoutineSchedule.cs).
 
 ## Distinguish From
 

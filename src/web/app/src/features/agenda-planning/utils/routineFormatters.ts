@@ -54,9 +54,9 @@ export function formatRoutineDays(
   }
   if (
     (routine.frequency === "Monthly" || routine.frequency === "Yearly") &&
-    routine.daysOfMonth.length > 0
+    (routine.daysOfMonth.length > 0 || routine.lastDayOfMonth)
   ) {
-    return routine.daysOfMonth.join(", ");
+    return [...routine.daysOfMonth, ...(routine.lastDayOfMonth ? [t("lastDayOfMonth")] : [])].join(", ");
   }
   return "";
 }

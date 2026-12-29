@@ -21,7 +21,7 @@ public sealed class PauseRoutineCommandHandlerTests
     private static PauseRoutineCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static Routine CreateValidRoutine(FamilyId familyId)
         => Routine.Create(

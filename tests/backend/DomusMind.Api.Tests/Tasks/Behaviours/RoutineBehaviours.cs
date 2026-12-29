@@ -2,6 +2,7 @@ using System.Net;
 using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Tasks;
 using FluentAssertions;
+using WeeklyGridRoutineItem = DomusMind.Contracts.Family.WeeklyGridRoutineItem;
 using static DomusMind.Api.Tests.Tasks.Behaviours.TasksHousehold;
 
 namespace DomusMind.Api.Tests.Tasks.Behaviours;
@@ -39,6 +40,7 @@ public sealed class RoutineBehaviours(ComposedApp app)
             routine with { Frequency = "Monthly", DaysOfMonth = [32] },
             routine with { Frequency = "Yearly", DaysOfMonth = [1] },
             routine with { Frequency = "Yearly", MonthOfYear = 5 },
+            routine with { Frequency = "Yearly", MonthOfYear = 4, DaysOfMonth = [31] },
         ];
         foreach (var request in invalid) await IsRefusedAsync(tasks.SendRoutineAsync(request), HttpStatusCode.BadRequest);
 
@@ -118,4 +120,99 @@ public sealed class RoutineBehaviours(ComposedApp app)
         (await tasks.AgendaDaysAsync(id, Monday)).Should().BeEmpty();
         await IsRefusedAsync(tasks.ResumeAsync(id), HttpStatusCode.NotFound);
     }
+
+    [Fact]
+    public async Task A_routine_does_not_appear_before_the_day_it_was_created()
+    {
+        var tasks = await CreateAsync(app);
+
+        var id = await DailyAsync(tasks);
+
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-6))).Should().Equal(Today);
+        (await tasks.AgendaDaysAsync(id, new DateOnly(2020, 1, 6))).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_change_of_a_routine_counts_from_its_day()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        await tasks.DaysPassAsync(id, 3);
+
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Feed the cats", "Household", "Scheduled", "#FFAA00",
+            "Weekly", [Today.DayOfWeek], [], null, null, null, [], null)));
+
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-3))).Should().Equal(Today.AddDays(-3), Today.AddDays(-2), Today.AddDays(-1), Today);
+        NameAndColour(await tasks.RoutineEntryAsync(id, Today.AddDays(-1))).Should().Be(("Take the bins out", "#A9BCF5"));
+        NameAndColour(await tasks.RoutineEntryAsync(id, Today)).Should().Be(("Feed the cats", "#FFAA00"));
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(1))).Should().Equal(Today.AddDays(7));
+    }
+
+    [Fact]
+    public async Task A_resumed_routine_keeps_the_days_before_the_pause_and_does_not_add_those_of_the_pause()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        await tasks.DaysPassAsync(id, 2);
+        await SucceedsAsync(tasks.PauseAsync(id));
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-3))).Should().Equal(Today.AddDays(-2), Today.AddDays(-1));
+        await tasks.DaysPassAsync(id, 3);
+
+        await SucceedsAsync(tasks.ResumeAsync(id));
+
+        (await tasks.RoutinesAsync()).Single().Status.Should().Be("Active");
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-6))).Should().Equal(Today.AddDays(-5), Today.AddDays(-4), Today);
+        (await tasks.AgendaDaysAsync(id, Today)).Should().HaveCount(7);
+    }
+
+    [Fact]
+    public async Task A_routine_of_the_31st_skips_a_shorter_month_and_one_of_the_last_day_does_not()
+    {
+        var tasks = await CreateAsync(app);
+        var monthly = Weekly(tasks.Home.Id) with { Frequency = "Monthly" };
+        var only31 = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(monthly with { DaysOfMonth = [31] }))).RoutineId;
+        var last = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(monthly with { LastDayOfMonth = true }))).RoutineId;
+
+        foreach (var (month, day31) in new[] { (3, true), (4, false), (5, true) })
+        {
+            var end = new DateOnly(2027, month, 1).AddMonths(1).AddDays(-1);
+            (await tasks.AgendaDaysAsync(last, end.AddDays(-6))).Should().Equal(end);
+            (await tasks.AgendaDaysAsync(only31, end.AddDays(-6))).Should().Equal(day31 ? [end] : []);
+        }
+        (await tasks.AgendaDaysAsync(last, new DateOnly(2028, 2, 23))).Should().Equal(new DateOnly(2028, 2, 29));
+    }
+
+    [Fact]
+    public async Task A_routine_shows_its_time_span_and_its_Area()
+    {
+        var tasks = await CreateAsync(app);
+        var area = await tasks.CreateAreaAsync("Pets");
+
+        var id = (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(Weekly(tasks.Home.Id, DayOfWeek.Tuesday)
+            with { Time = new TimeOnly(18, 0), EndTime = new TimeOnly(19, 0), AreaId = area }))).RoutineId;
+
+        var routine = (await tasks.RoutinesAsync()).Single();
+        (routine.Time, routine.EndTime, routine.AreaId).Should().Be((new TimeOnly(18, 0), new TimeOnly(19, 0), area));
+        var shown = await tasks.RoutineEntryAsync(id, Tuesday);
+        (shown.Time, shown.EndTime).Should().Be(("18:00", "19:00"));
+    }
+
+    [Fact]
+    public async Task A_routine_that_ends_without_a_start_or_before_it_is_not_created()
+    {
+        var tasks = await CreateAsync(app);
+        var routine = Weekly(tasks.Home.Id, DayOfWeek.Tuesday) with { EndTime = new TimeOnly(17, 0) };
+
+        await IsRefusedAsync(tasks.SendRoutineAsync(routine), HttpStatusCode.BadRequest);
+        await IsRefusedAsync(tasks.SendRoutineAsync(routine with { Time = new TimeOnly(18, 0) }), HttpStatusCode.BadRequest);
+
+        (await tasks.RoutinesAsync()).Should().BeEmpty();
+    }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
+
+    private static (string, string) NameAndColour(WeeklyGridRoutineItem shown) => (shown.Name, shown.Color);
+
+    private static async Task<Guid> DailyAsync(TasksHousehold tasks) =>
+        (await ReadAsync<CreateRoutineResponse>(tasks.SendRoutineAsync(Weekly(tasks.Home.Id) with { Frequency = "Daily" }))).RoutineId;
 }

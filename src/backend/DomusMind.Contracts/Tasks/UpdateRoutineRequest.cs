@@ -12,4 +12,5 @@ public sealed record UpdateRoutineRequest(
     TimeOnly? Time,
     TimeOnly? EndTime,
     IReadOnlyCollection<Guid> TargetMemberIds,
-    Guid? AreaId);
+    Guid? AreaId,
+    bool LastDayOfMonth = false);

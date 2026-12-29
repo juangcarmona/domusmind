@@ -22,6 +22,12 @@ internal sealed class Routine : AggregateRoot<RoutineId>
     public ResponsibilityDomainId? AreaId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
+    /// <summary>The first day on which the current definition counts, while the routine is active.</summary>
+    public DateOnly ShownFrom { get; private set; }
+
+    /// <summary>How the routine was before. A change or a pause does not alter the days that have passed.</summary>
+    public IReadOnlyList<RoutinePeriod> PastPeriods { get; private set; } = [];
+
     public IReadOnlyCollection<MemberId> TargetMemberIds =>
         _targetMembers.Select(x => x.MemberId).ToArray();
 
@@ -35,7 +41,8 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         RoutineSchedule schedule,
         ResponsibilityDomainId? areaId,
         IEnumerable<MemberId> targetMembers,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        DateOnly shownFrom)
         : base(id)
     {
         FamilyId = familyId;
@@ -47,6 +54,7 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         AreaId = areaId;
         Status = RoutineStatus.Active;
         CreatedAtUtc = createdAtUtc;
+        ShownFrom = shownFrom;
 
         ReplaceTargetMembers(targetMembers);
     }
@@ -61,7 +69,8 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         RoutineSchedule schedule,
         ResponsibilityDomainId? areaId,
         IEnumerable<MemberId>? targetMembers,
-        DateTime? createdAtUtc = null)
+        DateTime? createdAtUtc = null,
+        DateOnly? today = null)
     {
         var effectiveCreatedAtUtc = createdAtUtc ?? DateTime.UtcNow;
         var members = targetMembers?.Distinct().ToList() ?? [];
@@ -78,7 +87,8 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             schedule,
             areaId,
             members,
-            effectiveCreatedAtUtc);
+            effectiveCreatedAtUtc,
+            today ?? DateOnly.FromDateTime(effectiveCreatedAtUtc));
 
         routine.RaiseDomainEvent(new RoutineCreated(
             Guid.NewGuid(),
@@ -112,11 +122,13 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         HexColor newColor,
         RoutineSchedule newSchedule,
         ResponsibilityDomainId? newAreaId,
-        IEnumerable<MemberId>? targetMembers = null)
+        IEnumerable<MemberId>? targetMembers = null,
+        DateOnly? today = null)
     {
         var members = targetMembers?.Distinct().ToList() ?? [];
 
         ValidateScope(newScope, members);
+        if (Status == RoutineStatus.Active) ClosePeriod(today);
 
         Name = newName;
         Scope = newScope;
@@ -146,11 +158,12 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         IEnumerable<MemberId>? targetMembers)
         => Update(newName, newScope, newKind, newColor, newSchedule, null, targetMembers);
 
-    public void Pause()
+    public void Pause(DateOnly? today = null)
     {
         if (Status == RoutineStatus.Paused)
             throw new InvalidOperationException("Routine is already paused.");
 
+        ClosePeriod(today);
         Status = RoutineStatus.Paused;
 
         RaiseDomainEvent(new RoutinePaused(
@@ -159,11 +172,12 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             DateTime.UtcNow));
     }
 
-    public void Resume()
+    public void Resume(DateOnly? today = null)
     {
         if (Status == RoutineStatus.Active)
             throw new InvalidOperationException("Routine is already active.");
 
+        ShownFrom = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
         Status = RoutineStatus.Active;
 
         RaiseDomainEvent(new RoutineResumed(
@@ -186,8 +200,18 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             Guid.NewGuid(), Id.Value, FamilyId.Value, previousAreaId.Value, DateTime.UtcNow));
     }
 
-    public bool AppliesTo(MemberId memberId)
-        => Scope == RoutineScope.Household || _targetMembers.Any(x => x.MemberId == memberId);
+    /// <summary>How the routine is on a day on which it occurs, or null when it does not occur.</summary>
+    public RoutinePeriod? OccurrenceOn(DateOnly date) =>
+        PastPeriods.Concat(Status == RoutineStatus.Active ? [CurrentPeriod(DateOnly.MaxValue)] : []).FirstOrDefault(period => period.OccursOn(date));
+
+    private RoutinePeriod CurrentPeriod(DateOnly until) => new(ShownFrom, until, Name, Scope, Color, Schedule, TargetMemberIds);
+
+    private void ClosePeriod(DateOnly? today)
+    {
+        var day = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        if (ShownFrom < day) PastPeriods = [.. PastPeriods, CurrentPeriod(day)];
+        ShownFrom = day;
+    }
 
     private void ReplaceTargetMembers(IEnumerable<MemberId> members)
     {

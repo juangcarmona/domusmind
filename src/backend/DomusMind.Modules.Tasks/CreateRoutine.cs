@@ -27,7 +27,7 @@ internal static class CreateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value), ct);
+                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
                 return Results.Created($"/api/routines/{result.RoutineId}", result);
             }
             catch (TasksException ex)
@@ -51,7 +51,8 @@ internal static class CreateRoutine
         TimeOnly? EndTime,
         IReadOnlyCollection<Guid> TargetMemberIds,
         Guid? AreaId,
-        Guid RequestedByUserId = default)
+        Guid RequestedByUserId = default,
+        bool LastDayOfMonth = false)
         : ICommand<CreateRoutineResponse>;
 
     internal sealed class CreateRoutineCommandHandler
@@ -102,6 +103,7 @@ internal static class CreateRoutine
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), command.TargetMemberIds ?? [], cancellationToken);
+            var today = await _household.TodayAsync(FamilyId.From(command.FamilyId), cancellationToken);
 
             var id = RoutineId.New();
             var familyId = FamilyId.From(command.FamilyId);
@@ -132,7 +134,8 @@ internal static class CreateRoutine
                     schedule,
                     areaId,
                     targetMembers,
-                    now);
+                    now,
+                    today);
 
                 _dbContext.Set<Routine>().Add(routine);
 
@@ -155,7 +158,8 @@ internal static class CreateRoutine
                     routine.TargetMemberIds.Select(x => x.Value).ToArray(),
                     routine.Status.ToString(),
                     routine.AreaId?.Value,
-                    routine.CreatedAtUtc);
+                    routine.CreatedAtUtc,
+                    schedule.LastDayOfMonth);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -196,13 +200,15 @@ internal static class CreateRoutine
                 RoutineFrequency.Monthly => RoutineSchedule.Monthly(
                     command.DaysOfMonth ?? Array.Empty<int>(),
                     command.Time,
-                    command.EndTime),
+                    command.EndTime,
+                    command.LastDayOfMonth),
 
                 RoutineFrequency.Yearly => RoutineSchedule.Yearly(
                     command.MonthOfYear ?? throw new InvalidOperationException("Yearly routine requires month of year."),
                     command.DaysOfMonth ?? Array.Empty<int>(),
                     command.Time,
-                    command.EndTime),
+                    command.EndTime,
+                    command.LastDayOfMonth),
 
                 _ => throw new InvalidOperationException("Unsupported routine frequency.")
             };

@@ -9,7 +9,6 @@ uses-terms:
   - TERM-TASK
   - TERM-ROUTINE
   - TERM-PLAN
-  - TERM-TASK-ORIGIN
 provenance:
   source: openspec/specs/tasks/spec.md (Purpose); docs/_legacy/04_contexts/tasks.md (Internal Entities, TaskOrigin; Calendar Context)
   confidence: high

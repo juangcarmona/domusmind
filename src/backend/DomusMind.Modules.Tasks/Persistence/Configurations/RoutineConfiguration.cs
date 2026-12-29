@@ -65,6 +65,9 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
             schedule.Property(s => s.MonthOfYear)
                 .HasColumnName("schedule_month_of_year");
 
+            schedule.Property(s => s.LastDayOfMonth)
+                .HasColumnName("schedule_last_day_of_month");
+
             schedule.Property(s => s.Time)
                 .HasColumnName("schedule_time");
 
@@ -131,6 +134,20 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
 
         builder.Navigation("_targetMembers")
             .UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        builder.Property(r => r.ShownFrom)
+            .HasColumnName("shown_from")
+            .IsRequired();
+
+        builder.Property(r => r.PastPeriods)
+            .HasConversion(periods => RoutinePeriodJson.Write(periods), json => RoutinePeriodJson.Read(json),
+                new ValueComparer<IReadOnlyList<RoutinePeriod>>(
+                    (current, snapshot) => ReferenceEquals(current, snapshot),
+                    periods => periods.Count,
+                    periods => periods))
+            .HasColumnName("past_periods")
+            .HasColumnType("jsonb")
+            .IsRequired();
 
         builder.Ignore(r => r.TargetMemberIds);
         builder.Ignore(r => r.DomainEvents);

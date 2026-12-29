@@ -6,7 +6,7 @@ status: active
 derived-from:
   - UC-TASKS-UNASSIGN-TASK
 verification:
-  - scenario: A person removes the assignee from an assigned task and the task becomes unassigned
+  - scenario-ref: "SB-TASKS-UNASSIGN-TASK"
 uses-terms:
   - TERM-TASK
   - TERM-TASK-ASSIGNEE

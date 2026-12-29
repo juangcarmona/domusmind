@@ -116,19 +116,12 @@ uncited-rule | BR-RECIPES-TOTAL-TIME | #574 | no test cites the rule
 uncited-rule | BR-REMEMBERED-FACTS | #574 | no test cites the rule
 uncited-rule | BR-REMINDER-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-STANDING-PERMISSION | #574 | no test cites the rule
-uncited-rule | BR-TASKS-ARCHIVED-AREA-CLEARED | #574 | no test cites the rule
 uncited-rule | BR-TASKS-AREA-CATEGORISES-ONLY | #574 | no test cites the rule
-uncited-rule | BR-TASKS-ASSIGNEE-IN-HOUSEHOLD | #574 | no test cites the rule
-uncited-rule | BR-TASKS-CLOSED-TASK-FINAL | #574 | no test cites the rule
 uncited-rule | BR-TASKS-DISTINCT-EXECUTION-MODELS | #574 | no test cites the rule
 uncited-rule | BR-TASKS-EXPLICIT-ASSIGNMENT | #574 | no test cites the rule
-uncited-rule | BR-TASKS-PAUSE-RESUME | #574 | no test cites the rule
 uncited-rule | BR-TASKS-PAUSE-UNTIL-RESUMES | #574 | no test cites the rule
-uncited-rule | BR-TASKS-PEOPLE-SCOPE-NEEDS-TARGETS | #574 | no test cites the rule
 uncited-rule | BR-TASKS-ROUTINES-PROJECTED | #574 | no test cites the rule
 uncited-rule | BR-TASKS-TASKS-CREATED-EXPLICITLY | #574 | no test cites the rule
-uncited-rule | BR-TASKS-TITLE-REQUIRED | #574 | no test cites the rule
-uncited-rule | BR-TASKS-VALID-ROUTINE-RECURRENCE | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-CLOSED-AUDIENCE | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-JOB-POLICY | #574 | no test cites the rule
@@ -172,19 +165,6 @@ drift | openspec/specs/lists/spec.md BC-LISTS BR-FAMILY-ACTION-CONFIRMATION BR-I
 drift | openspec/specs/lists/spec.md BR-LISTS-ARCHIVED-READ-ONLY FR-LISTS-ARCHIVE-LIST TERM-ARCHIVED-LIST | #574 | the document has a drift marker
 drift | openspec/specs/lists/spec.md BR-LISTS-HOUSEHOLD-SCOPED BR-LISTS-PRIVATE-LIST FR-LISTS-PRIVATE-LIST | #574 | the document has a drift marker
 drift | openspec/specs/meal-planning/spec.md BR-MEALS-ONE-PLAN-PER-WEEK FR-MEALS-CREATE-PLAN | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BC-TASKS FR-TASKS-CREATE-ROUTINE TERM-ROUTINE | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BR-TASKS-ARCHIVED-AREA-CLEARED BR-TASKS-AREA-CATEGORISES-ONLY | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL FR-TASKS-CANCEL-TASK SB-TASKS-CANCEL-TASK TERM-TASK-STATUS | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL FR-TASKS-COMPLETE-TASK SB-TASKS-COMPLETE-TASK TERM-TASK-STATUS | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BR-TASKS-CLOSED-TASK-FINAL TERM-TASK-STATUS | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md BR-TASKS-PAUSE-UNTIL-RESUMES FR-TASKS-PAUSE-ROUTINE-UNTIL SB-TASKS-PAUSE-UNTIL-AUTO-RESUME | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-CREATE-ROUTINE TERM-ROUTINE UC-TASKS-CREATE-ROUTINE | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-DELETE-ROUTINE UC-TASKS-DELETE-ROUTINE | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-RENAME-TASK UC-TASKS-RENAME-TASK | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-ROUTINE-END-TIME-AREA TERM-ROUTINE-RECURRENCE UC-TASKS-CREATE-ROUTINE | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-ROUTINE-END-TIME-AREA UC-TASKS-UPDATE-ROUTINE | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-TASK-DETAILS TERM-TASK UC-TASKS-CREATE-TASK | #574 | the document has a drift marker
-drift | openspec/specs/tasks/spec.md FR-TASKS-UNASSIGN-TASK UC-TASKS-UNASSIGN-TASK | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BC-CHATS CON-PRODUCT-CURRENT-SCOPE FR-TELEGRAM-CONVERSATIONS FR-TELEGRAM-HOUSEHOLD-ACTIONS FR-TELEGRAM-NOTICES FR-TELEGRAM-REMINDERS | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-AGENDA-ANSWER BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY FR-TELEGRAM-REPLY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-CHAT-MEMBER-ACCESS BR-RECENT-MESSAGES FR-TELEGRAM-REPLY | #574 | the document has a drift marker

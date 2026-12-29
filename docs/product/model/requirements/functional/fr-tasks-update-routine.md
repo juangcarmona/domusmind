@@ -6,8 +6,10 @@ status: active
 derived-from:
   - UC-TASKS-UPDATE-ROUTINE
   - BR-TASKS-VALID-ROUTINE-RECURRENCE
+  - BR-TASKS-ROUTINE-HISTORY
 verification:
   - scenario-ref: "SB-TASKS-UPDATE-ROUTINE"
+  - scenario-ref: "SB-TASKS-ROUTINE-CHANGE-FROM-ITS-DAY"
 uses-terms:
   - TERM-ROUTINE
   - TERM-ROUTINE-OCCURRENCE

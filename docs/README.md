@@ -16,4 +16,4 @@ Behaviour lives in the product model, and end-to-end tests cite it. The specs th
 
 Until October 2026 the documentation was hand-written under numbered folders (`docs/00_product` to `docs/09_roadmap`). It was recovered into the product model, arc42 and ADRs, then retired; commit `623ce92` is the last one that contains all of it. The model's `provenance` fields and some OpenSpec notes still name those original paths.
 
-The spec of Lists was retired on 29 December 2026. Commit `d66701ea` is the last one that contains it. The `provenance` fields and the notes of the model still name it as the source from which they were recovered.
+The specs of Lists and Tasks were retired on 29 December 2026. Commit `d66701ea` is the last one that contains the spec of Lists, and `ddd5a556` the one of Tasks. The `provenance` fields and the notes of the model still name it as the source from which they were recovered.

@@ -92,7 +92,8 @@ internal static class GetRoutinesByFamily
                     r.TargetMemberIds.Select(x => x.Value).ToArray(),
                     r.Status.ToString(),
                     r.AreaId?.Value,
-                    r.CreatedAtUtc))
+                    r.CreatedAtUtc,
+                    r.Schedule.LastDayOfMonth))
                 .ToList();
 
             return new RoutineListResponse(items);
