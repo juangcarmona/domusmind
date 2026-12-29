@@ -61,6 +61,8 @@ export function MemberDetailPanel({
     <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", justifyContent: "flex-end" }}>
       <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)" }} onClick={onClose} />
       <div
+        role="dialog"
+        aria-label={displayName}
         style={{
           position: "relative",
           width: "min(420px, 95vw)",
@@ -180,7 +182,7 @@ export function MemberDetailPanel({
                     {tM("provisionAccess")}
                   </button>
                 )}
-                {isCurrentUserManager && member.hasAccount && member.accessStatus !== "Disabled" && (
+                {isCurrentUserManager && member.hasAccount && member.accessStatus !== "Disabled" && member.accessStatus !== "NoAccess" && (
                   <>
                     {!isBffMode() && (<button
                       type="button"
@@ -277,6 +279,7 @@ export function MemberDetailPanel({
             primaryEmail: detail?.primaryEmail ?? null,
             householdNote: detail?.householdNote ?? null,
           }}
+          canChangeRole={isCurrentUserManager}
           saving={saving}
           error={error}
           onSave={(values) => {

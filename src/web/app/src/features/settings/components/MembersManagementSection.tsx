@@ -17,15 +17,8 @@ import {
 } from "./MemberModals";
 import { MemberGroup } from "./MemberGroup";
 import { MemberDetailPanel } from "./MemberDetailPanel";
-import type { FamilyMemberResponse, MemberAccessStatus } from "../../../api/domusmindApi";
+import type { FamilyMemberResponse } from "../../../api/domusmindApi";
 import { domusmindApi, type MemberDetailResponse } from "../../../api/domusmindApi";
-
-function accessPriority(status: MemberAccessStatus): number {
-  if (status === "Active") return 0;
-  if (status === "InvitedOrProvisioned" || status === "PasswordResetRequired") return 1;
-  if (status === "Disabled") return 2;
-  return 3;
-}
 
 export function MembersManagementSection() {
   const { t } = useTranslation("settings");
@@ -71,20 +64,11 @@ export function MembersManagementSection() {
 
   const tM = (key: string) => t(`household.members.${key}` as never);
 
-  const sortedOthers = members
-    .filter((m) => !m.isCurrentUser)
-    .slice()
-    .sort((a, b) => {
-      const md = (b.isManager ? 1 : 0) - (a.isManager ? 1 : 0);
-      if (md !== 0) return md;
-      const ad = accessPriority(a.accessStatus) - accessPriority(b.accessStatus);
-      if (ad !== 0) return ad;
-      return (a.preferredName || a.name).localeCompare(b.preferredName || b.name);
-    });
-
-  const adults = sortedOthers.filter((m) => m.role === "Adult" || m.role === "Caregiver");
-  const children = sortedOthers.filter((m) => m.role === "Child");
-  const pets = sortedOthers.filter((m) => m.role === "Pet");
+  // The product decides the order of the directory: managers first and then by name.
+  const others = members.filter((m) => !m.isCurrentUser);
+  const adults = others.filter((m) => m.role === "Adult");
+  const children = others.filter((m) => m.role === "Child");
+  const pets = others.filter((m) => m.role === "Pet");
 
   async function handleSelectMember(m: FamilyMemberResponse) {
     setSelectedMember(m);

@@ -30,13 +30,13 @@ export function AddMemberModal({ saving, error, onSave, onClose }: AddMemberModa
         <h2 style={{ marginBottom: "1rem" }}>{tM("addMember")}</h2>
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>{tM("name")}</label>
-            <input className="form-control" type="text" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
+            <label htmlFor="am-name">{tM("name")}</label>
+            <input id="am-name" className="form-control" type="text" value={name} onChange={(e) => setName(e.target.value)} required autoFocus />
           </div>
           <div className="inline-form" style={{ marginBottom: "0.75rem" }}>
             <div className="form-group" style={{ flex: 1 }}>
-              <label>{tM("role")}</label>
-              <select
+              <label htmlFor="am-role">{tM("role")}</label>
+              <select id="am-role"
                 className="form-control"
                 value={role}
                 onChange={(e) => { setRole(e.target.value); if (e.target.value !== "Adult") setIsManager(false); }}
@@ -47,8 +47,8 @@ export function AddMemberModal({ saving, error, onSave, onClose }: AddMemberModa
               </select>
             </div>
             <div className="form-group" style={{ flex: 1 }}>
-              <label>{tM("birthDate")}</label>
-              <input className="form-control" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+              <label htmlFor="am-birth">{tM("birthDate")}</label>
+              <input id="am-birth" className="form-control" type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
             </div>
           </div>
           {role === "Adult" && (
