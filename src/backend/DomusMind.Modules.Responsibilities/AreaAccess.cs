@@ -38,6 +38,13 @@ internal static class AreaAccess
         => await reader.GetMembersAsync(familyId, cancellationToken)
             ?? throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AccessDenied, "Family not found.");
 
+    /// <summary>Refuses someone who cannot be accountable: a person of another household, or a pet.</summary>
+    internal static async Task RequirePerson(IHouseholdReader reader, Guid familyId, Guid memberId, CancellationToken cancellationToken)
+    {
+        if (await reader.FindMemberAsync(familyId, memberId, cancellationToken) is not { Role: not "Pet" })
+            throw new ResponsibilitiesException(ResponsibilitiesErrorCode.InvalidInput, "Only a person of this household can own or support an Area.");
+    }
+
     internal static IResult Error(ResponsibilitiesException error) => Results.Json(new { error = error.Message },
         statusCode: error.Code switch
         {

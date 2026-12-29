@@ -6,6 +6,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -35,12 +36,15 @@ internal static class AssignSecondaryOwner
     internal sealed record Command(Guid ResponsibilityDomainId, Guid MemberId, Guid RequestedByUserId) : ICommand<AssignSecondaryOwnerResponse>;
 
     internal sealed class Handler(ResponsibilitiesDbContext db, IEventLogWriter events,
-        IFamilyAuthorizationService authorization) : ICommandHandler<Command, AssignSecondaryOwnerResponse>
+        IFamilyAuthorizationService authorization, IHouseholdReader household) : ICommandHandler<Command, AssignSecondaryOwnerResponse>
     {
         public async Task<AssignSecondaryOwnerResponse> Handle(Command command, CancellationToken cancellationToken)
         {
             var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
+            await AreaAccess.RequirePerson(household, area.FamilyId.Value, command.MemberId, cancellationToken);
+            if (area.PrimaryOwnerId?.Value == command.MemberId)
+                throw new ResponsibilitiesException(ResponsibilitiesErrorCode.InvalidInput, "The Owner of an Area is not also its Support.");
             try
             {
                 area.AssignSecondaryOwner(MemberId.From(command.MemberId));

@@ -51,4 +51,7 @@ export default {
   archivedNotice: "This area is archived and read-only.",
   archiveAction: "Archive area",
   archiveConfirm: "Archive “{{name}}”? Linked tasks and routines will no longer belong to this area. Existing tasks remain.",
+  ownerOptionalLabel: "Owner (optional)",
+  searchPlaceholder: "Search by area or person",
+  linkedLists: "Lists",
 } as const;

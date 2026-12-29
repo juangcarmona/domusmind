@@ -47,4 +47,7 @@ export default {
   archivedNotice: "このエリアはアーカイブされ、読み取り専用です。",
   archiveAction: "エリアをアーカイブ",
   archiveConfirm: "「{{name}}」をアーカイブしますか？関連するタスクとルーティンはこのエリアから切り離されます。既存のタスクは残ります。",
+  ownerOptionalLabel: "担当者（任意）",
+  searchPlaceholder: "エリアまたは人で検索",
+  linkedLists: "リスト",
 } as const;

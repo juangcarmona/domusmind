@@ -573,3 +573,9 @@
   font-size: 0.8rem;
   margin: 0;
 }
+
+.areas-search { margin-top: 0.5rem; }
+
+.area-linked-lists { list-style: none; margin: 0; padding: 0; }
+
+.area-linked-lists li { padding-block: 0.35rem; }

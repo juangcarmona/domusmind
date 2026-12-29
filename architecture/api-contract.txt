@@ -1676,8 +1676,11 @@ CreateRecipeResponse.ingredientCount: integer(int32)
 CreateRecipeResponse.isFavorite: boolean
 CreateRecipeResponse.name?: string
 CreateRecipeResponse.totalTimeMinutes?: integer(int32)
+CreateResponsibilityDomainRequest.color?: string
 CreateResponsibilityDomainRequest.familyId: string(uuid)
 CreateResponsibilityDomainRequest.name?: string
+CreateResponsibilityDomainRequest.primaryOwnerId?: string(uuid)
+CreateResponsibilityDomainRequest.secondaryOwnerIds?: string(uuid)[]
 CreateResponsibilityDomainResponse.color?: string
 CreateResponsibilityDomainResponse.createdAtUtc: string(date-time)
 CreateResponsibilityDomainResponse.familyId: string(uuid)

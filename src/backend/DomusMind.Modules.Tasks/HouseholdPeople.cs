@@ -15,6 +15,14 @@ internal static class HouseholdPeople
                 throw new TasksException(TasksErrorCode.InvalidInput, "The person does not belong to this household.");
     }
 
+    /// <summary>Refuses an assignee who is not a person of the household. A pet is not one: nobody expects it to do the work.</summary>
+    internal static async Task RequireAssigneeAsync(this IHouseholdReader household, FamilyId family, Guid person,
+        CancellationToken cancellationToken)
+    {
+        if (await household.FindMemberAsync(family.Value, person, cancellationToken) is not { Role: not "Pet" })
+            throw new TasksException(TasksErrorCode.InvalidInput, "Only a person of this household can be the assignee.");
+    }
+
     /// <summary>The current day in the time zone of the household.</summary>
     internal static async Task<DateOnly> TodayAsync(this IHouseholdReader household, FamilyId family, CancellationToken cancellationToken)
     {

@@ -82,7 +82,7 @@ internal static class AssignTask
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
-            await _household.RequireMembersAsync(task.FamilyId, [command.AssigneeId], cancellationToken);
+            await _household.RequireAssigneeAsync(task.FamilyId, command.AssigneeId, cancellationToken);
 
             try
             {

@@ -39,6 +39,9 @@ restores and deletes a list, on a desktop and on a phone.
 
 `tasks.e2e.ts` does the same for tasks and routines. Their rules and refusals are checked
 in `tests/backend/DomusMind.Api.Tests/Tasks/Behaviours`.
+The onboarding journey needs an empty database, so it is the first project of
+`playwright.config.ts` and runs before every other file.
+`areas.e2e.ts` covers Areas, with their rules in `tests/backend/DomusMind.Api.Tests/Responsibilities/Behaviours`.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda

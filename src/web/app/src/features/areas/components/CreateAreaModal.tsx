@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useAppDispatch } from "../../../store/hooks";
-import { createArea, updateAreaColor } from "../../../store/areasSlice";
+import { useAppDispatch, useAppSelector } from "../../../store/hooks";
+import { createArea } from "../../../store/areasSlice";
 import { AREA_PALETTE } from "../utils/areaColors";
 
 interface CreateAreaModalProps {
@@ -16,6 +16,8 @@ export function CreateAreaModal({ familyId, onClose }: CreateAreaModalProps) {
 
   const [name, setName] = useState("");
   const [color, setColor] = useState(AREA_PALETTE[0]);
+  const people = useAppSelector((s) => s.household.members).filter((member) => member.role !== "Pet");
+  const [ownerId, setOwnerId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,12 +28,12 @@ export function CreateAreaModal({ familyId, onClose }: CreateAreaModalProps) {
     if (!name.trim()) return;
     setSubmitting(true);
     setError(null);
-    const result = await dispatch(createArea({ familyId, name: name.trim() }));
+    const owner = people.find((member) => member.memberId === ownerId);
+    const result = await dispatch(createArea({
+      familyId, name: name.trim(), color, owner: owner ? { memberId: owner.memberId, name: owner.preferredName || owner.name } : null,
+    }));
     setSubmitting(false);
     if (createArea.fulfilled.match(result)) {
-      if (color !== result.payload.color) {
-        await dispatch(updateAreaColor({ areaId: result.payload.areaId, color }));
-      }
       onClose();
     } else {
       setError((result.payload as string) ?? t("createError"));
@@ -84,6 +86,15 @@ export function CreateAreaModal({ familyId, onClose }: CreateAreaModalProps) {
                 />
               </div>
             </div>
+          </div>
+          <div className="form-group">
+            <label htmlFor="area-owner-input">{t("ownerOptionalLabel")}</label>
+            <select id="area-owner-input" className="form-control" value={ownerId} onChange={(e) => setOwnerId(e.target.value)}>
+              <option value="">{t("noOwner")}</option>
+              {people.map((member) => (
+                <option key={member.memberId} value={member.memberId}>{member.preferredName || member.name}</option>
+              ))}
+            </select>
           </div>
           {error && <p className="error-msg">{error}</p>}
           <div className="modal-footer">

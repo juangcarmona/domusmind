@@ -26,7 +26,8 @@ internal sealed class StubHouseholdReader : IHouseholdReader
     public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => Task.FromResult(true);
 
     public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
-    public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) =>
+        Task.FromResult<HouseholdMember?>(new(memberId, "Person", "Person", null, "Adult", false));
     public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();

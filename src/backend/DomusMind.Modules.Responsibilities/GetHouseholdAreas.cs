@@ -45,7 +45,7 @@ internal static class GetHouseholdAreas
             var areas = await db.Areas.AsNoTracking()
                 .Where(d => d.FamilyId == familyId && d.IsArchived == query.ArchivedOnly)
                 .ToListAsync(cancellationToken);
-            var memberNameById = members.ToDictionary(m => m.Id, m => m.Name);
+            var memberNameById = members.ToDictionary(m => m.Id, m => m.DisplayName);
             var items = areas
                 .OrderBy(d => d.Name.Value)
                 .Select(d => new HouseholdAreaItem(

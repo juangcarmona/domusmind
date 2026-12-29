@@ -15,6 +15,8 @@ export interface HouseholdAreasResponse {
 export interface CreateResponsibilityDomainRequest {
   name: string;
   familyId: string;
+  color?: string;
+  primaryOwnerId?: string | null;
 }
 
 export interface CreateResponsibilityDomainResponse {

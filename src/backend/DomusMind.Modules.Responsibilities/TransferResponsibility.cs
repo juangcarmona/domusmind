@@ -6,6 +6,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -35,12 +36,13 @@ internal static class TransferResponsibility
     internal sealed record Command(Guid ResponsibilityDomainId, Guid NewPrimaryOwnerId, Guid RequestedByUserId) : ICommand<TransferResponsibilityResponse>;
 
     internal sealed class Handler(ResponsibilitiesDbContext db, IEventLogWriter events,
-        IFamilyAuthorizationService authorization) : ICommandHandler<Command, TransferResponsibilityResponse>
+        IFamilyAuthorizationService authorization, IHouseholdReader household) : ICommandHandler<Command, TransferResponsibilityResponse>
     {
         public async Task<TransferResponsibilityResponse> Handle(Command command, CancellationToken cancellationToken)
         {
             var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
+            await AreaAccess.RequirePerson(household, area.FamilyId.Value, command.NewPrimaryOwnerId, cancellationToken);
             area.TransferPrimaryOwner(MemberId.From(command.NewPrimaryOwnerId));
             await events.WriteAsync([area], cancellationToken);
             area.ClearDomainEvents();

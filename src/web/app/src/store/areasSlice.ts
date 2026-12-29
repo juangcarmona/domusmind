@@ -51,17 +51,17 @@ export const updateAreaColor = createAsyncThunk(
 export const createArea = createAsyncThunk(
   "areas/create",
   async (
-    { familyId, name }: { familyId: string; name: string },
+    { familyId, name, color, owner }: { familyId: string; name: string; color?: string; owner?: { memberId: string; name: string } | null },
     { rejectWithValue },
   ) => {
     try {
-      const res = await domusmindApi.createArea({ name, familyId });
+      const res = await domusmindApi.createArea({ name, familyId, color, primaryOwnerId: owner?.memberId ?? null });
       return {
         areaId: res.responsibilityDomainId,
         name: res.name,
         color: res.color,
-        primaryOwnerId: null,
-        primaryOwnerName: null,
+        primaryOwnerId: owner?.memberId ?? null,
+        primaryOwnerName: owner?.name ?? null,
         secondaryOwnerIds: [],
         isArchived: false,
       } as HouseholdAreaItem;

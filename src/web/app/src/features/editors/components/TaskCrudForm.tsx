@@ -45,6 +45,9 @@ export function TaskCrudForm({
   const { t: tAreas } = useTranslation("areas");
 
   const areas = useAppSelector((s) => s.areas.items);
+  const household = useAppSelector((s) => s.household.members);
+  // A pet belongs to the household, but nobody expects it to do a task.
+  const assignees = members?.filter((m) => household.find((person) => person.memberId === m.memberId)?.role !== "Pet") ?? [];
   const areasStatus = useAppSelector((s) => s.areas.status);
 
   useEffect(() => {
@@ -229,7 +232,7 @@ export function TaskCrudForm({
             />
           </div>
         )}
-        {members && members.length > 0 && (
+        {assignees.length > 0 && (
           <div className="form-group">
             <label htmlFor="task-form-assignee">{tTasks("assignTo")}</label>
             <select
@@ -239,7 +242,7 @@ export function TaskCrudForm({
               onChange={(e) => setAssigneeId(e.target.value)}
             >
               <option value="">{tTasks("unassigned")}</option>
-              {members.map((m) => (
+              {assignees.map((m) => (
                 <option key={m.memberId} value={m.memberId}>
                   {m.name}
                 </option>

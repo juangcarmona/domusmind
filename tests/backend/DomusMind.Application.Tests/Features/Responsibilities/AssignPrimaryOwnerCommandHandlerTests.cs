@@ -17,7 +17,7 @@ public sealed class AssignPrimaryOwnerCommandHandlerTests
     private static AssignPrimaryOwner.Handler BuildHandler(
         ResponsibilitiesDbContext db,
         StubResponsibilitiesAuthorizationService? auth = null)
-        => new(db, new SavingEventLogWriter(db), auth ?? new StubResponsibilitiesAuthorizationService());
+        => new(db, new SavingEventLogWriter(db), auth ?? new StubResponsibilitiesAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
     private static async Task<(ResponsibilitiesDbContext Db, ResponsibilityDomain Domain)> BuildWithDomainAsync()
     {

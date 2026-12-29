@@ -47,4 +47,7 @@ export default {
   archivedNotice: "Cette zone est archivée et en lecture seule.",
   archiveAction: "Archiver la zone",
   archiveConfirm: "Archiver « {{name}} » ? Les tâches et routines liées ne dépendront plus de cette zone. Les tâches existantes seront conservées.",
+  ownerOptionalLabel: "Responsable (facultatif)",
+  searchPlaceholder: "Rechercher un domaine ou une personne",
+  linkedLists: "Listes",
 } as const;
