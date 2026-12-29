@@ -115,7 +115,7 @@ internal static class GetWeeklyGrid
 
             var areaNameMap = await _areas.GetNamesAsync(query.FamilyId, cancellationToken);
 
-            var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, true, null, cancellationToken);
+            var routines = await _taskReader.ListRoutineOccurrencesAsync(query.FamilyId, weekStart, weekEnd.AddDays(-1), cancellationToken);
 
             var memberIds = family.Members.Select(m => m.Id.Value).ToList();
             var externalEntries = await _externalEntries.GetEntriesAsync(memberIds, weekStart, weekEnd, cancellationToken);
@@ -134,9 +134,9 @@ internal static class GetWeeklyGrid
                 .Select(day =>
                 {
                     var dayRoutines = householdRoutines
-                        .Where(r => r.OccursOn(day))
+                        .Where(r => r.Date == day)
                         .Select(r => new WeeklyGridRoutineItem(
-                            r.Id,
+                            r.RoutineId,
                             r.Name,
                             r.Kind,
                             r.Color,
@@ -330,9 +330,9 @@ internal static class GetWeeklyGrid
                                 .ToList();
 
                             var cellRoutines = memberRoutines
-                                .Where(r => r.AppliesTo(member.Id.Value) && r.OccursOn(day))
+                                .Where(r => r.AppliesTo(member.Id.Value) && r.Date == day)
                                 .Select(r => new WeeklyGridRoutineItem(
-                                    r.Id,
+                                    r.RoutineId,
                                     r.Name,
                                     r.Kind,
                                     r.Color,

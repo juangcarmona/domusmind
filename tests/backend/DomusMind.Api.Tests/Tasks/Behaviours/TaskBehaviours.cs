@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
+using DomusMind.Contracts.Tasks;
 using FluentAssertions;
 using static DomusMind.Api.Tests.Tasks.Behaviours.TasksHousehold;
 
@@ -180,5 +182,61 @@ public sealed class TaskBehaviours(ComposedApp app)
         await SucceedsAsync(tasks.CompleteAsync(id));
 
         (await tasks.AgendaDaysAsync(id, Wednesday)).Should().Equal(Wednesday);
+    }
+
+    [Fact]
+    public async Task A_renamed_task_keeps_the_rest()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync("Pay the eletricity bill", Wednesday, tasks.Home.Adult.MemberId);
+        var before = await tasks.TaskAsync(id);
+
+        await SucceedsAsync(tasks.RescheduleAsync(id, Wednesday, title: "Pay the electricity bill"));
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before with { Title = "Pay the electricity bill" });
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_closed_task_is_not_renamed(bool completed)
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+        await SucceedsAsync(completed ? tasks.CompleteAsync(id) : tasks.CancelAsync(id));
+        var closed = await tasks.TaskAsync(id);
+
+        await IsRefusedAsync(tasks.RescheduleAsync(id, Wednesday, title: "Another title"), HttpStatusCode.Conflict);
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(closed);
+    }
+
+    [Fact]
+    public async Task A_task_without_its_assignee_keeps_the_rest()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday, assignee: tasks.Home.Adult.MemberId);
+        var before = await tasks.TaskAsync(id);
+
+        await SucceedsAsync(tasks.UnassignAsync(id));
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before with { AssigneeId = null, IsUnassigned = true });
+    }
+
+    [Fact]
+    public async Task Archiving_an_Area_takes_it_from_its_tasks_and_routines()
+    {
+        var tasks = await CreateAsync(app);
+        var area = await tasks.CreateAreaAsync("Pets");
+        var task = (await ReadAsync<CreateTaskResponse>(tasks.Client.PostAsJsonAsync("/api/tasks",
+            new CreateTaskRequest("Buy cat food", tasks.Home.Id, null, null, null, null, area)))).TaskId;
+        await SucceedsAsync(tasks.SendRoutineAsync(Weekly(tasks.Home.Id, DayOfWeek.Tuesday) with { AreaId = area }));
+        var (taskBefore, routineBefore) = (await tasks.TaskAsync(task), (await tasks.RoutinesAsync()).Single());
+        (taskBefore.AreaId, routineBefore.AreaId).Should().Be((area, area));
+
+        await SucceedsAsync(tasks.Client.PostAsync($"/api/responsibility-domains/{area}/archive", null));
+
+        (await tasks.TaskAsync(task)).Should().BeEquivalentTo(taskBefore with { AreaId = null });
+        (await tasks.RoutinesAsync()).Single().Should().BeEquivalentTo(routineBefore with { AreaId = null });
     }
 }

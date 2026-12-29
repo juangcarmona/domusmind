@@ -26,4 +26,4 @@ The person of the household responsible for executing a task. A task has zero or
 
 ## Usage
 
-Set at creation or later; can be changed (observed: openspec/specs/tasks/spec.md, Task Creation, Task Assignment). Personal task lists show the tasks assigned to one person (observed: docs/_legacy/04_contexts/tasks.md, Read Models, Personal Task List).
+Set at creation or later; can be changed (observed: openspec/specs/tasks/spec.md, Task Creation, Task Assignment). The Agenda of a person shows the tasks assigned to them.

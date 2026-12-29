@@ -79,7 +79,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await using (var tasksDb = f.OpenTasks())
         {
             tasksDb.Set<Routine>().Add(Routine.Create(RoutineId.New(), family, RoutineName.Create("ROUTINE-OUTSIDE-SELECTED-GRANT"),
-                RoutineScope.Members, RoutineKind.Scheduled, color, RoutineSchedule.Daily(), [MemberId.From(f.ManagerPersonId)]));
+                RoutineScope.Members, RoutineKind.Scheduled, color, RoutineSchedule.Daily(), [MemberId.From(f.ManagerPersonId)], f.Clock.Now.UtcDateTime));
             await tasksDb.SaveChangesAsync();
         }
 
@@ -167,10 +167,10 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         db.CalendarContext.Set<TimelineNote>().Add(TimelineNote.Create(TimelineNoteId.New(), family, day, "Traer el paraguas"));
         var routine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Recoger el reciclaje"),
             RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
-            RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: []);
+            RoutineSchedule.Daily(new TimeOnly(18, 30)), targetMembers: [], f.Clock.Now.UtcDateTime);
         var memberRoutine = Routine.Create(RoutineId.New(), family, RoutineName.Create("Uniforme del gestor"),
             RoutineScope.Members, RoutineKind.Scheduled, HexColor.From("#AABBCC"),
-            RoutineSchedule.Daily(new TimeOnly(19, 30)), targetMembers: [MemberId.From(f.ManagerPersonId)]);
+            RoutineSchedule.Daily(new TimeOnly(19, 30)), targetMembers: [MemberId.From(f.ManagerPersonId)], f.Clock.Now.UtcDateTime);
         await using (var tasksDb = f.OpenTasks())
         {
             tasksDb.Set<Routine>().AddRange(routine, memberRoutine);

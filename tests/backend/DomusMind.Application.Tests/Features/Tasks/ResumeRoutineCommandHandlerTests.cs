@@ -21,7 +21,7 @@ public sealed class ResumeRoutineCommandHandlerTests
     private static ResumeRoutineCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static Routine CreateRoutine(
         string name = "Homework Review",

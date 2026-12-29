@@ -7,8 +7,8 @@ derived-from:
   - UC-TASKS-RENAME-TASK
   - BR-TASKS-TITLE-REQUIRED
 verification:
-  - scenario: "A person renames a pending task and the task shows the new title"
-  - scenario: "Renaming a completed task is rejected"
+  - scenario-ref: "SB-TASKS-RENAME-TASK"
+  - scenario-ref: "SB-TASKS-RENAME-CLOSED-REJECTED"
 uses-terms:
   - TERM-TASK
 provenance:

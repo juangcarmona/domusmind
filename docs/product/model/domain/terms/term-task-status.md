@@ -25,4 +25,4 @@ The lifecycle state of a task: a task is pending, then completed or cancelled (d
 
 ## Usage
 
-Cancelled tasks stay in history but are no longer treated as active work (observed: openspec/specs/tasks/spec.md, Task Cancellation). Task overviews group tasks by status (observed: docs/_legacy/04_contexts/tasks.md, Read Models, Task Board).
+Cancelled tasks stay in history but are no longer treated as active work (observed: openspec/specs/tasks/spec.md, Task Cancellation).

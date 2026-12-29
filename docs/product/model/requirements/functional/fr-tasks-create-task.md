@@ -23,7 +23,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a person create a task with a title as the only required input, optionally with an assignee from the household, a due date and an area for grouping. A new task MUST start pending with a manual origin. An assignee from outside the household MUST be rejected (observed: openspec/specs/tasks/spec.md, Requirement Task Creation).
+The product MUST let a person create a task with a title as the only required input, optionally with an assignee from the household, a due date and an area for grouping. A new task MUST start pending. An assignee from outside the household MUST be rejected (observed: openspec/specs/tasks/spec.md, Requirement Task Creation).
 
 ## Rationale
 

@@ -115,7 +115,7 @@ The code stores whether a list is private ([`ListVisibility.cs`](../../../src/ba
 
 The routine kind still required by the create and update routine handlers has no counterpart in the product's routine definition.
 
-<!-- pdac:cite id="FR-TASKS-CREATE-ROUTINE" digest="sha256:a3a40147d3e2cc80d9bc822f878d5ef81d91f9f3a3e77255921ec0cd42ce5ae6" -->
+<!-- pdac:cite id="FR-TASKS-CREATE-ROUTINE" digest="sha256:1ebffe290873a78fbe70b7609c700062a8de7924cc499cdeb698e235e44b4a80" -->
 
 Shopping-list derivation is delivered, but by a command that writes into the Lists module directly rather than through a Lists reaction.
 

@@ -60,6 +60,22 @@ internal sealed class TaskReader(TasksDbContext db) : ITaskReader
             routine.Schedule.EndTime, routine.TargetMemberIds.Select(member => member.Value).ToArray())).ToArray();
     }
 
+    public async Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(
+        Guid familyId, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    {
+        var family = FamilyId.From(familyId);
+        var routines = await db.Set<Routine>().AsNoTracking().Include("_targetMembers")
+            .Where(routine => routine.FamilyId == family).OrderBy(routine => routine.Id).ToListAsync(cancellationToken);
+        var occurrences = new List<RoutineOccurrence>();
+        for (var date = from; date <= to; date = date.AddDays(1))
+            foreach (var routine in routines)
+                if (routine.OccurrenceOn(date) is { } period)
+                    occurrences.Add(new RoutineOccurrence(date, routine.Id.Value, period.Name.Value, period.Scope.ToString(),
+                        routine.Kind.ToString(), period.Color.Value, period.Schedule.Frequency.ToString(), period.Schedule.Time,
+                        period.Schedule.EndTime, period.TargetMemberIds.Select(member => member.Value).ToArray()));
+        return occurrences;
+    }
+
     public async Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(
         Guid familyId, IReadOnlyCollection<Guid> taskIds, CancellationToken cancellationToken)
     {

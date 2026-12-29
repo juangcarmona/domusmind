@@ -90,11 +90,20 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("kind");
 
+                    b.Property<string>("PastPeriods")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("past_periods");
+
                     b.Property<string>("Scope")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("scope");
+
+                    b.Property<DateOnly>("ShownFrom")
+                        .HasColumnType("date")
+                        .HasColumnName("shown_from");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -227,6 +236,10 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)")
                                 .HasColumnName("schedule_frequency");
+
+                            b1.Property<bool>("LastDayOfMonth")
+                                .HasColumnType("boolean")
+                                .HasColumnName("schedule_last_day_of_month");
 
                             b1.Property<int?>("MonthOfYear")
                                 .HasColumnType("integer")

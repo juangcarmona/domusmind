@@ -45,9 +45,8 @@ internal static class ReadAgentAgenda
                 }).ToArray();
 
             var due = await tasks.ListAsync(family, new TaskListFilter(PendingOnly: true, DueFrom: day, DueTo: day), ct);
-            var active = await tasks.ListRoutinesAsync(family, true, null, ct);
             var entries = due.Select(task => new AgendaEntryToolItem("task", task.Title, task.DueTime, null, Assigned(task.AssigneeId))).ToList();
-            foreach (var routine in active.Where(routine => routine.OccursOn(day)))
+            foreach (var routine in await tasks.ListRoutineOccurrencesAsync(family, day, day, ct))
             {
                 var people = Names(routine.TargetMemberIds);
                 if (routine.Scope == "Household" || routine.Scope == "Members" && people.Length > 0)

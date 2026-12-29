@@ -18,11 +18,11 @@ provenance:
 
 ## Rule
 
-A routine MUST NOT produce tasks or stored occurrences; it MUST be shown in read surfaces on the fly, on each date matching its recurrence, while it is active.
+A routine MUST NOT produce tasks or stored occurrences; it MUST be shown in read surfaces on the fly, on each date matching its recurrence, while it is active. Which dates count, and with which definition, is in BR-TASKS-ROUTINE-HISTORY.
 
 ## Rationale
 
-Views always reflect the routine's current definition without background scheduling or persisted occurrences (observed: docs/_legacy/04_contexts/tasks.md, Routine Projection Model; openspec/specs/tasks/spec.md, Purpose).
+Views follow the definition of the routine without background scheduling or persisted occurrences (observed: docs/_legacy/04_contexts/tasks.md, Routine Projection Model; openspec/specs/tasks/spec.md, Purpose).
 
 ## Examples
 

@@ -6,8 +6,8 @@ status: active
 derived-from:
   - UC-TASKS-CREATE-TASK
 verification:
-  - scenario: "A person creates a task with a description and a colour, and the task shows both"
-  - scenario: "A person creates a task due on a date at a time, and the task appears in the Agenda on that date with that time"
+  - scenario-ref: "SB-TASKS-DESCRIPTION-AND-COLOUR"
+  - scenario-ref: "SB-TASKS-DUE-AT-A-TIME"
 uses-terms:
   - TERM-TASK
   - TERM-AGENDA

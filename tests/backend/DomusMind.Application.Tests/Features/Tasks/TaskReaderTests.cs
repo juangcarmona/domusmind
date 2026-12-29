@@ -97,7 +97,7 @@ public sealed class TaskReaderTests
         var member = MemberId.New();
         var weekly = Routine.Create(RoutineId.New(), family, RoutineName.Create("Mondays"), RoutineScope.Members,
             RoutineKind.Scheduled, HexColor.From("#3B82F6"), RoutineSchedule.Weekly([DayOfWeek.Friday]),
-            [member]);
+            [member], new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc));
         var paused = Routine.Create(RoutineId.New(), family, RoutineName.Create("Paused"), RoutineScope.Household,
             RoutineKind.Cue, HexColor.From("#3B82F6"), RoutineSchedule.Daily(), Array.Empty<MemberId>());
         paused.Pause();
@@ -112,9 +112,12 @@ public sealed class TaskReaderTests
         var item = active.Should().ContainSingle().Subject;
         item.Name.Should().Be("Mondays");
         item.TargetMemberIds.Should().Equal(member.Value);
-        item.OccursOn(Today).Should().BeTrue(); // 2026-12-25 is a Friday
-        item.OccursOn(Today.AddDays(1)).Should().BeFalse();
-        item.AppliesTo(member.Value).Should().BeTrue();
-        item.AppliesTo(Guid.NewGuid()).Should().BeFalse();
+
+        var occurrence = (await reader.ListRoutineOccurrencesAsync(family.Value, Today.AddDays(-7), Today.AddDays(1), default))
+            .Should().ContainSingle().Subject;
+        occurrence.Date.Should().Be(Today); // 2026-12-25 is a Friday
+        occurrence.RoutineId.Should().Be(item.Id);
+        occurrence.AppliesTo(member.Value).Should().BeTrue();
+        occurrence.AppliesTo(Guid.NewGuid()).Should().BeFalse();
     }
 }

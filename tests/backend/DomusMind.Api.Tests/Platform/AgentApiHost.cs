@@ -306,19 +306,19 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
         Task.FromResult<IReadOnlyList<TaskItem>>(Seeded && filter.DueFrom is { } date
             ? [new(Guid.NewGuid(), familyId, "Pack fruit", date, new TimeOnly(8, 15), "Pending", "", null, null)] : []);
 
-    public async Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, bool activeOnly, int? limit, CancellationToken ct)
+    public Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, bool activeOnly, int? limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<RoutineItem>>([]);
+
+    public async Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(Guid familyId, DateOnly from, DateOnly to, CancellationToken ct)
     {
         if (!Seeded) return [];
         var person = (await roster.GetMembersAsync(familyId, ct))!.Single(member => member.AuthUserId == AgentApiHost.Brian);
-        return
-        [
-            new(Guid.NewGuid(), familyId, "Daily routine", "Members", "Routine", "", "Active",
-                null, "Daily", [], [], null, null, null, [person.Id]),
-            new(Guid.NewGuid(), familyId, "Swimming", "Members", "Routine", "", "Active",
-                null, "Weekly", [DayOfWeek.Monday], [], null, new TimeOnly(9, 0), null, [person.Id]),
-            new(Guid.NewGuid(), familyId, "Tuesday only", "Members", "Routine", "", "Active",
-                null, "Weekly", [DayOfWeek.Tuesday], [], null, null, null, [person.Id]),
-        ];
+        List<RoutineOccurrence> routines = [new(from, Guid.NewGuid(), "Daily routine", "Members", "Routine", "", "Daily", null, null, [person.Id])];
+        if (from.DayOfWeek == DayOfWeek.Monday)
+            routines.Add(new(from, Guid.NewGuid(), "Swimming", "Members", "Routine", "", "Weekly", new TimeOnly(9, 0), null, [person.Id]));
+        if (from.DayOfWeek == DayOfWeek.Tuesday)
+            routines.Add(new(from, Guid.NewGuid(), "Tuesday only", "Members", "Routine", "", "Weekly", null, null, [person.Id]));
+        return routines;
     }
 
     public Task<IReadOnlyCollection<Guid>> GetExistingTaskIdsAsync(Guid familyId, IReadOnlyCollection<Guid> taskIds, CancellationToken ct) =>

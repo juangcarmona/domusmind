@@ -3,3 +3,9 @@ citations:
     digest: sha256:64d57651301e3967dc29a1dde6e10cdc0988ca5cd9432bf5dabbd096c9e8e386
   - id: SB-TASKS-AGENDA-SHOWS-DUE-TASK
     digest: sha256:df5be20d603c04e9d6e88b7ce37b20301bae1f7aeda2bad1dd9203424f5d845b
+  - id: SB-TASKS-DUE-AT-A-TIME
+    digest: sha256:bc859c43d6f2cd20bfd83d4547ae83ac5fc71e6fb8127d3ff3f780b27d6ee9f2
+  - id: SB-TASKS-AGENDA-KEEPS-COMPLETED-TASK
+    digest: sha256:25685bd55360d6ee4f2b5a4a97e78f4d08eadb8bfed46812c5b8ee7755bf75c5
+  - id: SB-TASKS-ROUTINE-ASKS-ABOUT-SHORT-MONTHS
+    digest: sha256:5e03d9cb7f0cdd6e2855266c04debe02f196d9081db3aafcbb13ba3208a30a64

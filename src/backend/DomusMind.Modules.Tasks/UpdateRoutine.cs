@@ -27,7 +27,7 @@ internal static class UpdateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value), ct);
+                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
                 return Results.Ok(result);
             }
             catch (TasksException ex)
@@ -51,7 +51,8 @@ internal static class UpdateRoutine
         TimeOnly? EndTime,
         IReadOnlyCollection<Guid> TargetMemberIds,
         Guid? AreaId,
-        Guid RequestedByUserId = default)
+        Guid RequestedByUserId = default,
+        bool LastDayOfMonth = false)
         : ICommand<UpdateRoutineResponse>;
 
     internal sealed class UpdateRoutineCommandHandler
@@ -96,6 +97,7 @@ internal static class UpdateRoutine
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             await _household.RequireMembersAsync(routine.FamilyId, command.TargetMemberIds ?? [], cancellationToken);
+            var today = await _household.TodayAsync(routine.FamilyId, cancellationToken);
 
             try
             {
@@ -119,7 +121,8 @@ internal static class UpdateRoutine
                     newColor,
                     newSchedule,
                     newAreaId,
-                    targetMembers);
+                    targetMembers,
+                    today);
 
                 await _eventLogWriter.WriteAsync([routine], cancellationToken);
                 routine.ClearDomainEvents();
@@ -138,7 +141,8 @@ internal static class UpdateRoutine
                     routine.Schedule.EndTime,
                     routine.TargetMemberIds.Select(x => x.Value).ToArray(),
                     routine.Status.ToString(),
-                    routine.AreaId?.Value);
+                    routine.AreaId?.Value,
+                    routine.Schedule.LastDayOfMonth);
             }
             catch (ArgumentException ex)
             {
@@ -183,13 +187,15 @@ internal static class UpdateRoutine
                 RoutineFrequency.Monthly => RoutineSchedule.Monthly(
                     command.DaysOfMonth ?? Array.Empty<int>(),
                     command.Time,
-                    command.EndTime),
+                    command.EndTime,
+                    command.LastDayOfMonth),
 
                 RoutineFrequency.Yearly => RoutineSchedule.Yearly(
                     command.MonthOfYear ?? throw new InvalidOperationException("Yearly routine requires month of year."),
                     command.DaysOfMonth ?? Array.Empty<int>(),
                     command.Time,
-                    command.EndTime),
+                    command.EndTime,
+                    command.LastDayOfMonth),
 
                 _ => throw new InvalidOperationException("Unsupported routine frequency.")
             };

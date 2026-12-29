@@ -5,6 +5,8 @@ import { fetchAreas } from "../../../store/areasSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import type { RoutineListItem } from "../../../api/domusmindApi";
 import { toLocalTimeInput } from "../utils";
+import { parseDaysOfMonth } from "../routineMonthDays";
+import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
 import { DAY_ORDER } from "../../agenda-today/utils/dateUtils";
 
@@ -24,13 +26,6 @@ interface RoutineCrudFormProps {
   initialAreaId?: string;
   onCancel: () => void;
   onSuccess: () => void | Promise<void>;
-}
-
-function parseDaysOfMonth(raw: string): number[] {
-  return raw
-    .split(",")
-    .map((s) => parseInt(s.trim(), 10))
-    .filter((n) => !isNaN(n) && n >= 1 && n <= 31);
 }
 
 function toRoutineDaysOfMonthValue(days: number[]): string {
@@ -80,7 +75,11 @@ export function RoutineCrudForm({
   const [selectedAreaId, setSelectedAreaId] = useState(initialAreaId ?? initialRoutine?.areaId ?? "");
   const [routineFrequency, setRoutineFrequency] = useState(initialRoutine?.frequency ?? "Weekly");
   const [routineDaysOfWeek, setRoutineDaysOfWeek] = useState<number[]>(initialRoutine?.daysOfWeek ?? []);
-  const [routineDaysOfMonth, setRoutineDaysOfMonth] = useState(toRoutineDaysOfMonthValue(initialRoutine?.daysOfMonth ?? []));
+  const [routineMonthDays, setRoutineMonthDays] = useState<MonthDays>({
+    text: toRoutineDaysOfMonthValue(initialRoutine?.daysOfMonth ?? []),
+    lastDay: initialRoutine?.lastDayOfMonth ?? false,
+    skipAccepted: true,
+  });
   const [routineMonthOfYear, setRoutineMonthOfYear] = useState(initialRoutine?.monthOfYear ? String(initialRoutine.monthOfYear) : "");
   const [routineTime, setRoutineTime] = useState(toLocalTimeInput(initialRoutine?.time));
   const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
@@ -102,6 +101,7 @@ export function RoutineCrudForm({
     setSubmitting(true);
     setError(null);
 
+    const usesMonthDays = routineFrequency === "Monthly" || routineFrequency === "Yearly";
     const payload = {
       name: routineName.trim(),
       scope: routineScope,
@@ -109,7 +109,8 @@ export function RoutineCrudForm({
       color: routineColor,
       frequency: routineFrequency,
       daysOfWeek: routineFrequency === "Weekly" ? routineDaysOfWeek : [],
-      daysOfMonth: routineFrequency !== "Weekly" ? parseDaysOfMonth(routineDaysOfMonth) : [],
+      daysOfMonth: usesMonthDays ? parseDaysOfMonth(routineMonthDays.text) : [],
+      lastDayOfMonth: usesMonthDays && routineMonthDays.lastDay,
       monthOfYear:
         routineFrequency === "Yearly" && routineMonthOfYear
           ? parseInt(routineMonthOfYear, 10)
@@ -258,7 +259,7 @@ export function RoutineCrudForm({
             onChange={(e) => {
               setRoutineFrequency(e.target.value);
               setRoutineDaysOfWeek([]);
-              setRoutineDaysOfMonth("");
+              setRoutineMonthDays({ text: "", lastDay: false, skipAccepted: false });
               setRoutineMonthOfYear("");
             }}
           >
@@ -292,17 +293,11 @@ export function RoutineCrudForm({
           </div>
         )}
         {(routineFrequency === "Monthly" || routineFrequency === "Yearly") && (
-          <div className="form-group">
-            <label htmlFor="routine-form-days-of-month">{tRoutines("daysOfMonthLabel")}</label>
-            <input
-              id="routine-form-days-of-month"
-              className="form-control"
-              type="text"
-              value={routineDaysOfMonth}
-              onChange={(e) => setRoutineDaysOfMonth(e.target.value)}
-              placeholder={tRoutines("daysOfMonthPlaceholder")}
-            />
-          </div>
+          <RoutineMonthDays
+            value={routineMonthDays}
+            month={routineFrequency === "Yearly" && routineMonthOfYear ? parseInt(routineMonthOfYear, 10) : null}
+            onChange={setRoutineMonthDays}
+          />
         )}
         {routineFrequency === "Yearly" && (
           <div className="form-group">
@@ -311,7 +306,10 @@ export function RoutineCrudForm({
               id="routine-form-month"
               className="form-control"
               value={routineMonthOfYear}
-              onChange={(e) => setRoutineMonthOfYear(e.target.value)}
+              onChange={(e) => {
+                setRoutineMonthOfYear(e.target.value);
+                setRoutineMonthDays((days) => ({ ...days, skipAccepted: false }));
+              }}
             >
               <option value="">{tRoutines("selectMonth")}</option>
               {Array.from({ length: 12 }, (_, i) => (

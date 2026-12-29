@@ -8,8 +8,8 @@ derived-from:
   - UC-TASKS-UPDATE-ROUTINE
   - BR-TASKS-VALID-ROUTINE-RECURRENCE
 verification:
-  - scenario: "A person creates a routine from 18:00 to 19:00 in the Pets Area, and the routine shows that time span and Area"
-  - scenario: "A routine with an end time but no time of day is rejected"
+  - scenario-ref: "SB-TASKS-ROUTINE-TIME-SPAN-AND-AREA"
+  - scenario-ref: "SB-TASKS-ROUTINE-END-TIME-REJECTED"
 uses-terms:
   - TERM-ROUTINE
   - TERM-ROUTINE-RECURRENCE

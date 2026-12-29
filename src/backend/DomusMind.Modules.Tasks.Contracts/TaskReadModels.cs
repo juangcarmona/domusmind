@@ -28,18 +28,21 @@ public sealed record RoutineItem(
     int? MonthOfYear,
     TimeOnly? Time,
     TimeOnly? EndTime,
+    IReadOnlyCollection<Guid> TargetMemberIds);
+
+/// <summary>A routine on one of its days, as it was defined on that day.</summary>
+public sealed record RoutineOccurrence(
+    DateOnly Date,
+    Guid RoutineId,
+    string Name,
+    string Scope,
+    string Kind,
+    string Color,
+    string Frequency,
+    TimeOnly? Time,
+    TimeOnly? EndTime,
     IReadOnlyCollection<Guid> TargetMemberIds)
 {
-    /// <summary>Whether the routine schedule falls on <paramref name="date"/>.</summary>
-    public bool OccursOn(DateOnly date) => Frequency switch
-    {
-        "Daily" => true,
-        "Weekly" => DaysOfWeek.Contains(date.DayOfWeek),
-        "Monthly" => DaysOfMonth.Contains(date.Day),
-        "Yearly" => MonthOfYear == date.Month && DaysOfMonth.Contains(date.Day),
-        _ => false,
-    };
-
     /// <summary>Whether the routine applies to the member: household scope or an explicit target.</summary>
     public bool AppliesTo(Guid memberId) => Scope == "Household" || TargetMemberIds.Contains(memberId);
 }

@@ -39,7 +39,7 @@ The household exists and the person belongs to it.
 
 1. The person gives the task a title.
 2. Optionally, the person picks an assignee from the household, a due date (a date, or a date and time), and an area for grouping (observed: openspec/specs/tasks/spec.md, Task Creation; src/backend/DomusMind.Domain/Tasks/ValueObjects/TaskSchedule.cs).
-3. The product creates the task in pending state with a manual origin.
+3. The product creates the task in pending state.
 
 ## Alternative Flows
 

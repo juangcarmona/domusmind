@@ -106,6 +106,7 @@ export interface RoutineListItem {
   frequency: string;
   daysOfWeek: number[];
   daysOfMonth: number[];
+  lastDayOfMonth?: boolean;
   monthOfYear: number | null;
   time: string | null;
   endTime: string | null;
@@ -128,6 +129,7 @@ export interface CreateRoutineRequest {
   frequency: string;
   daysOfWeek: number[];
   daysOfMonth: number[];
+  lastDayOfMonth?: boolean;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;
@@ -143,6 +145,7 @@ export interface UpdateRoutineRequest {
   frequency: string;
   daysOfWeek: number[];
   daysOfMonth: number[];
+  lastDayOfMonth?: boolean;
   monthOfYear?: number | null;
   time?: string | null;
   endTime?: string | null;

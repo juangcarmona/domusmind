@@ -69,3 +69,42 @@ test("a completed task stays on its day with less emphasis and is not edited", a
   await entry(page, open).click();
   await expect(page.locator("#task-form-title")).toHaveValue(open);
 });
+
+test("a routine on day 31 asks whether to use the last day of the month", async ({ page }) => {
+  const home = await openHousehold(page);
+  const routine = async (name: string) => (await home.send<{ routines: { name: string; daysOfMonth: number[]; lastDayOfMonth: boolean }[] }>(
+    "GET", `/api/routines?familyId=${home.familyId}`)).routines.find((entry) => entry.name === name);
+  const start = async (name: string, days: string) => {
+    await page.goto(`/agenda?date=${today()}`);
+    await page.getByRole("button", { name: "Add entry" }).first().click();
+    await page.locator(".planning-choice-card").filter({ hasText: "Routine" }).click();
+    await page.locator("#routine-form-name").fill(name);
+    await page.locator("#routine-form-frequency").selectOption("Monthly");
+    await page.locator("#routine-form-days-of-month").fill(days);
+  };
+  const save = page.getByRole("button", { name: "Save", exact: true });
+  const question = page.getByRole("group", { name: /Day 31 does not come every time/ });
+  const saved = () => page.waitForResponse((response) => response.url().endsWith("/api/routines") && response.request().method() === "POST");
+
+  const [last, only] = [unique("Pay the rent"), unique("Read the meter")];
+  await start(last, "1, 31");
+  await expect(question).toBeVisible();
+  await save.click();
+  await expect(page.locator("#routine-form-name")).toBeVisible();
+  expect(await routine(last)).toBeUndefined();
+  await question.getByLabel("On the last day of the month").click();
+  await expect(question).toHaveCount(0);
+  await expect(page.locator("#routine-form-days-of-month")).toHaveValue("1");
+  await expect(page.getByLabel("Last day of the month")).toBeChecked();
+  let response = saved();
+  await save.click();
+  await response;
+  expect(await routine(last)).toMatchObject({ daysOfMonth: [1], lastDayOfMonth: true });
+
+  await start(only, "31");
+  await question.getByLabel(/^Only on day 31/).check();
+  response = saved();
+  await save.click();
+  await response;
+  expect(await routine(only)).toMatchObject({ daysOfMonth: [31], lastDayOfMonth: false });
+});
