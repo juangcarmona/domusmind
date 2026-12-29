@@ -150,7 +150,7 @@ The independently testable request/result schemas, normalization, MCP `isError` 
 - [Production confirmed-write contract](../contracts/issue-231-mcp-confirmed-write-pilot.md)
 - [#229 OAuth/OIDC authorization plan](issue-229-mcp-oauth-authorization.md)
 - [#230 authorized read-only release plan](issue-230-mcp-readonly-release.md)
-- [Lists specification](../../../openspec/specs/lists/spec.md)
+- [Lists specification](https://github.com/juangcarmona/domusmind/blob/d66701ea/openspec/specs/lists/spec.md)
 - [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
 - [MCP specification](https://modelcontextprotocol.io/specification/2026-07-28)
 - [Official .NET MCP SDK](https://github.com/modelcontextprotocol/csharp-sdk)
