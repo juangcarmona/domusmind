@@ -189,9 +189,16 @@ internal sealed class AccessCases(Household home, Household neighbours)
     private IEnumerable<AccessCase> ConnectionCalls(string caller, Household route, Person owner, Person actor)
     {
         var connections = $"/api/families/{route.Id}/members/{owner.MemberId}/external-calendar-connections";
+        const string redirect = "https://app.example.test/calendar/callback";
         AccessCase Call(string endpoint, Func<ImportedEntry, Task<HttpResponseMessage>> send) =>
             new(endpoint, caller, async () => Unrefused(await send(await home.ImportAsync(owner))));
 
+        yield return new($"GET {Connections}", caller, async () => Unrefused(await actor.Client.GetAsync(connections)));
+        yield return new($"GET {Connections}/outlook/auth-url", caller, async () =>
+            Unrefused(await actor.Client.GetAsync($"{connections}/outlook/auth-url?redirectUri={Uri.EscapeDataString(redirect)}")));
+        yield return new($"POST {Connections}/outlook", caller, async () =>
+            Unrefused(await actor.Client.PostAsJsonAsync($"{connections}/outlook",
+                new ConnectOutlookAccountRequest("authorization-code", "state", redirect, null, null))));
         yield return Call($"GET {Connection}", entry => actor.Client.GetAsync($"{connections}/{entry.ConnectionId}"));
         yield return Call($"PUT {Connection}", entry => actor.Client.PutAsJsonAsync($"{connections}/{entry.ConnectionId}",
             new ConfigureExternalCalendarConnectionRequest([], 90, true, 60)));

@@ -614,7 +614,10 @@ GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/ou
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url path memberId: string(uuid)
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url query redirectUri: string
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 200: OutlookAuthorizationUrlResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 400:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 401:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 403:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-connections/outlook/auth-url -> 503:
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/sync body application/json: SyncMemberExternalCalendarConnectionsRequest

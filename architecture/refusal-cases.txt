@@ -14,10 +14,18 @@ GET /api/families/{familyId:guid}/external-calendar-statuses: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: a parent, on the child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook/auth-url: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections: a child
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections: a parent, on the child's account
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing: another adult
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child
@@ -39,6 +47,10 @@ POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan
 POST /api/events/{id:guid}/reschedule: another household
 POST /api/events: a child, for a parent
 POST /api/events: a participant from another household
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a child
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: a parent, on the child's account
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: another adult
+POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/outlook: another household
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another adult
