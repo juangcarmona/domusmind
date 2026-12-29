@@ -15,6 +15,8 @@ public sealed class AddMemberCommandHandlerTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options);
 
+    private static readonly Guid Manager = Guid.NewGuid();
+
     private static AddMemberCommandHandler BuildHandler(
         FamilyDbContext db,
         StubFamilyAuthorizationService? auth = null)
@@ -28,6 +30,7 @@ public sealed class AddMemberCommandHandlerTests
             FamilyName.Create("Test Family"),
             null,
             DateTime.UtcNow);
+        family.AddMember(MemberId.New(), MemberName.Create("Ana"), MemberRole.Adult, true, null, DateTime.UtcNow, Manager);
         db.Set<Domain.Family.Family>().Add(family);
         await db.SaveChangesAsync();
         return (db, family);
@@ -37,11 +40,10 @@ public sealed class AddMemberCommandHandlerTests
     public async Task Handle_WithValidInput_ReturnsMemberResponse()
     {
         var (db, family) = await BuildWithFamilyAsync();
-        var userId = Guid.NewGuid();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new AddMemberCommand(family.Id.Value, "Alice", "Adult", null, false, userId),
+            new AddMemberCommand(family.Id.Value, "Alice", "Adult", null, false, Manager),
             CancellationToken.None);
 
         result.MemberId.Should().NotBeEmpty();
@@ -54,11 +56,10 @@ public sealed class AddMemberCommandHandlerTests
     public async Task Handle_PersistsMemberToDatabase()
     {
         var (db, family) = await BuildWithFamilyAsync();
-        var userId = Guid.NewGuid();
         var handler = BuildHandler(db);
 
         var result = await handler.Handle(
-            new AddMemberCommand(family.Id.Value, "Bob", "Child", null, false, userId),
+            new AddMemberCommand(family.Id.Value, "Bob", "Child", null, false, Manager),
             CancellationToken.None);
 
         var saved = await db.Set<FamilyMember>().FindAsync(MemberId.From(result.MemberId));
@@ -111,7 +112,7 @@ public sealed class AddMemberCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_InvalidRole_ThrowsArgumentException()
+    public async Task Handle_InvalidRole_ThrowsFamilyException()
     {
         var (db, family) = await BuildWithFamilyAsync();
         var handler = BuildHandler(db);
@@ -120,6 +121,7 @@ public sealed class AddMemberCommandHandlerTests
             new AddMemberCommand(family.Id.Value, "Eve", "Owner", null, false, Guid.NewGuid()),
             CancellationToken.None);
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<FamilyException>()
+            .Where(e => e.Code == FamilyErrorCode.InvalidInput);
     }
 }
