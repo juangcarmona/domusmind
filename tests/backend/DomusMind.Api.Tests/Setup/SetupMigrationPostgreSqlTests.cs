@@ -1,15 +1,53 @@
 using DomusMind.Api.Tests.Languages;
+using DomusMind.Application.Abstractions.Messaging;
+using DomusMind.Application.Abstractions.Security;
+using DomusMind.Infrastructure.Auth;
+using DomusMind.Infrastructure.DependencyInjection;
 using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Setup;
 using DomusMind.Modules.Setup.Persistence;
+using DomusMind.Tests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace DomusMind.Api.Tests.Setup;
 
 public sealed class SetupMigrationPostgreSqlTests
 {
+    [Fact]
+    public async Task InitializeSystem_leaves_an_auth_account_if_the_setup_write_fails()
+    {
+        await using var database = await MigratedTestDatabase.CreateAsync(await PostgreSqlServer.AdminConnectionStringAsync());
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:domusmind"] = database.ConnectionString,
+        }).Build();
+        await using var services = new ServiceCollection()
+            .AddInfrastructure(configuration)
+            .AddSetupModule(configuration)
+            .AddScoped<IAuthUserRepository, AuthUserRepository>()
+            .AddSingleton<IPasswordHasher, PasswordHasher>()
+            .BuildServiceProvider();
+        await SetupModule.MigrateSetupAsync(services, default);
+        await Execute(database.ConnectionString,
+            "ALTER TABLE setup.system_initialization ADD CONSTRAINT fixture_reject_initialization CHECK (false)");
+
+        const string email = "partial-initialization@example.invalid";
+        await using (var scope = services.CreateAsyncScope())
+        {
+            var dispatcher = scope.ServiceProvider.GetRequiredService<ICommandDispatcher>();
+            await dispatcher.Dispatch(new InitializeSystemCommand(email, "SyntheticPassword123!", null));
+        }
+
+        await using var observed = services.CreateAsyncScope();
+        Assert.NotNull(await observed.ServiceProvider.GetRequiredService<IAuthUserRepository>().FindByEmailAsync(email, default));
+        Assert.Equal(0, await Scalar(database.ConnectionString, "SELECT count(*) FROM setup.system_initialization"));
+    }
+
     [Fact]
     public async Task Migration_preserves_the_initialization_row_and_Down_restores_it()
     {

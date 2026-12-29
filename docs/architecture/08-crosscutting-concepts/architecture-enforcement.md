@@ -26,16 +26,21 @@ Each rule has a positive and a negative compiler fixture in `tests/backend/Domus
 
 ## Architecture tests
 
-`DomusMind.ArchitectureTests` checks what a compiler rule cannot:
+`DomusMind.ArchitectureTests` checks what a compiler rule cannot. The test names below identify the evidence for the corresponding decisions in ADR-0024.
 
-- the domain references no framework or infrastructure package;
-- every command and query of `DomusMind.Application` has exactly one registered handler; the guardrails below cover the modules;
-- `LoggerMessage` event IDs are unique across the solution;
-- the analyzers are attached: the root `Directory.Build.props` is the only Directory.Build file, and no project or build file removes the analyzer or opts out;
-- the checked-in list [`architecture/modules-not-yet-moved.txt`](../../../architecture/modules-not-yet-moved.txt) equals the feature folders still in `DomusMind.Application`; that it only shrinks is checked in CI by `scripts/check-module-baseline-only-shrinks.sh`, which rejects added lines against the base branch;
-- `DomusMind.Modules.Languages` and its Contracts assembly exist, are in the solution, hold no controller and respect the reference rules (`LanguagesModuleTests`); `LanguagesDbContext` maps only schema `languages` and the core `DomusMindDbContext` no longer maps `supported_languages`;
-- the module domain-folder rule (no framework namespace in a module `Domain` folder) has no subject yet, because the Languages module has no `Domain` folder; it becomes effective with the first module that has one;
-- the documentation claims below match the code (`ModuleDocumentationTests`).
+| Claim | Evidence |
+| --- | --- |
+| The shared domain has no framework or infrastructure dependencies. | [DomainPurityTests](../../../tests/backend/DomusMind.ArchitectureTests/DomainPurityTests.cs) |
+| Module domain folders have no framework dependencies in Operation and Knowledge. | [OperationModuleTests](../../../tests/backend/DomusMind.ArchitectureTests/OperationModuleTests.cs), [KnowledgeAndRemovalsModuleTests](../../../tests/backend/DomusMind.ArchitectureTests/KnowledgeAndRemovalsModuleTests.cs) |
+| A command or query in the Application layer has one registered handler. | [HandlerRegistrationTests](../../../tests/backend/DomusMind.ArchitectureTests/HandlerRegistrationTests.cs) |
+| `LoggerMessage` event IDs are unique. | [LoggerMessageEventIdTests](../../../tests/backend/DomusMind.ArchitectureTests/LoggerMessageEventIdTests.cs) |
+| Projects inherit the shared analyzer and individual projects cannot opt out. | [AnalyzerAttachmentTests](../../../tests/backend/DomusMind.ArchitectureTests/AnalyzerAttachmentTests.cs) |
+| The unmoved-module inventory matches the feature folders and can only shrink. | [ModuleBaselineTests](../../../tests/backend/DomusMind.ArchitectureTests/ModuleBaselineTests.cs), [CI comparison against the base branch](../../../scripts/check-module-baseline-only-shrinks.sh) |
+| `DomusMind.Modules.Languages` owns its schema, has no controller and remains in the solution with its Contracts assembly. | [LanguagesModuleTests](../../../tests/backend/DomusMind.ArchitectureTests/LanguagesModuleTests.cs) |
+| Logs and traces exclude the request marker, and declared removable-content modules reconcile against the ledger. | [DeferredObligationTests](../../../tests/backend/DomusMind.ArchitectureTests/DeferredObligationTests.cs) |
+| Documentation about the Languages move and the unmoved modules matches the code. | [ModuleDocumentationTests](../../../tests/backend/DomusMind.ArchitectureTests/ModuleDocumentationTests.cs) |
+
+The module domain-folder checks are scoped to the modules named in the table. The composed application checks below cover handler registration and schema ownership across the API.
 
 ## Guardrails on the composed application
 
@@ -58,17 +63,19 @@ A middleware branch that answers requests, a skipped guardrail and an endpoint t
 
 **A new endpoint** therefore needs its line in the access list, its responses, and the updated contract (`GUARDRAILS_UPDATE_CONTRACT=1`). When the generated request is not valid for it, add a value to `SampleRequests`.
 
-**Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The report is advisory so product decisions and their implementation can land in separate pull requests.
+**Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The list is the historical comparison baseline and can only shrink. New findings remain advisory so product decisions and their implementation can land in separate pull requests.
 
-**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, a wider audience whose rule does not change, a new public endpoint without an accepted ADR, and the loss of a tested refusal. `GuardrailsCanFailTests` gives each guardrail a deliberate violation.
+**Legacy source.** The list checker compares tracked C# line counts against the base branch separately for Auth and Telegram in the Application layer. A slice can reorganize or remove code at the same or a smaller total size. The count includes comments and whitespace. The composed application guardrail also checks for new source files in that layer.
+
+**Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, an audience widening without an active product rule, a new public endpoint without an accepted ADR, and the loss of a tested refusal. The rule authorizing an audience widening can be approved in an earlier PR. Reviewers check that the cited rule grants the new audience. [GuardrailsCanFailTests](../../../tests/backend/DomusMind.Api.Tests/Guardrails/GuardrailsCanFailTests.cs) exercises deliberate violations for registration, schema, pipeline branches, use-case count, agent tool declarations, access declarations and OpenAPI. The [list-checker tests](../../../scripts/check-guardrail-lists.test.mjs) exercise amendments to the versioned policy.
 
 What they cannot see:
 
 - Another household on a route that names a resource and no household, except in the Calendar cases.
 - The operations under `household-boundary-unproven`: a check removed there goes unnoticed.
 - The tools behind `/mcp`, which is one endpoint.
-- Raw SQL in the code, and new code inside an existing file of `DomusMind.Application`.
-- A command that commits more than once; that waits for the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md).
+- Raw SQL in the code, and additional code offset by deletions in the same legacy slice.
+- General discovery of commands that commit more than once. The [debt register](../11-risks-and-technical-debt/README.md) records the verified Setup command while the transaction step of [ADR-0025](../09-architecture-decisions/ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md) remains pending.
 - A rule that is wrong or missing in the product model, and whether a test that cites a rule is a good test.
 - A change to the guardrails themselves. Review them as protected code.
 

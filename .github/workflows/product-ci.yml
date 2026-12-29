@@ -58,9 +58,15 @@ jobs:
   verify:
     name: product model
     needs: changes
-    if: needs.changes.outputs.relevant == 'true'
+    if: ${{ always() && (needs.changes.result != 'success' || needs.changes.outputs.relevant != 'false') }}
     runs-on: ubuntu-latest
     steps:
+      - name: Require a valid relevance decision
+        env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          RELEVANT: ${{ needs.changes.outputs.relevant }}
+        run: test "$CHANGES_RESULT:$RELEVANT" = success:true
+
       - name: Checkout
         uses: actions/checkout@v7
 
@@ -72,33 +78,8 @@ jobs:
       - name: Install engineering tools
         run: npm ci --ignore-scripts
 
-      - name: Validate OpenSpec specifications
-        run: npx --no-install openspec validate --all
-
-      - name: Validate the product model
-        run: npx --no-install prodshape validate
-
-      - name: Validate active Product Change overlays
-        run: npx --no-install prodshape change validate
-
-      - name: Verify ProductShape integration integrity
-        run: npx --no-install prodshape integration update --check
-
-      # Every current OpenSpec document must be bound to the model with current
-      # citations, or exempt with a human-approved reason.
-      - name: Verify OpenSpec citations
-        run: npx --no-install prodshape citations verify --provider openspec
-
-      - name: Verify documentation citations
-        run: |
-          npx --no-install prodshape citations verify openspec
-          npx --no-install prodshape citations verify docs/architecture
-          npx --no-install prodshape citations verify docs/design
-
-      - name: Report business rule coverage and product drift
-        run: |
-          node --test scripts/product-guardrails.test.mjs
-          node scripts/product-guardrails.mjs
+      - name: Verify product, consumer documentation and evidence report
+        run: npm run verify:product
 
       - name: Report product citations in source code
         continue-on-error: true
@@ -107,6 +88,3 @@ jobs:
       - name: Report product citations in tests
         continue-on-error: true
         run: npx --no-install prodshape citations verify tests
-
-      - name: Build the Product Explorer
-        run: npm run product:build

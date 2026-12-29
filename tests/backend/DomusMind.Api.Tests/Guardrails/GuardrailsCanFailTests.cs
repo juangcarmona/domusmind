@@ -180,6 +180,23 @@ public sealed class GuardrailsCanFailTests
     }
 
     [Fact]
+    public void A_route_is_hidden_if_its_verb_is_missing_from_the_contract()
+    {
+        var get = new OpenApiOperation();
+        var document = new OpenApiDocument
+        {
+            Paths = new OpenApiPaths
+            {
+                ["/api/items/{id}"] = new OpenApiPathItem { Operations = { [OperationType.Get] = get } },
+            },
+        };
+
+        var route = "/api/items/{id:guid}";
+        ApiContractGuardrail.OperationOf(document, Endpoint(route, new HttpMethodMetadata(["GET"]))).Should().BeSameAs(get);
+        ApiContractGuardrail.OperationOf(document, Endpoint(route, new HttpMethodMetadata(["DELETE"]))).Should().BeNull();
+    }
+
+    [Fact]
     public void A_route_is_filled_with_the_household_and_fresh_values()
     {
         var household = Guid.NewGuid();

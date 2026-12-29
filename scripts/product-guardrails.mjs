@@ -22,8 +22,8 @@ export function parseGaps(text) {
   });
 }
 
-export function uncitedRules(rules, citations) {
-  const cited = new Set(citations.filter((citation) => citation.status === 'current').map((citation) => citation.id));
+export function uncitedRules(rules, citations, eligible = () => true) {
+  const cited = new Set(citations.filter((citation) => citation.status === 'current' && eligible(citation)).map((citation) => citation.id));
   return rules.filter((rule) => !cited.has(rule)).map((rule) => `uncited-rule | ${rule}`);
 }
 
@@ -74,12 +74,12 @@ function main() {
   const rules = currentRules(readdirSync(folder).filter((name) => name.endsWith('.md')).map((name) => readFileSync(join(folder, name), 'utf8')));
   if (rules.length < 100) throw new Error(`Only ${rules.length} business rules were found; the scan is broken.`);
   const citations = TEST_ROOTS.flatMap((root) => prodshape('citations', 'verify', root).citations);
-  const empty = [...new Set(citations.map(({ source }) => source))].filter((source) => {
+  const empty = new Set([...new Set(citations.map(({ source }) => source))].filter((source) => {
     const file = testFileOf(source, existsSync);
     return !file || !holdsTest(readFileSync(file, 'utf8'));
-  });
+  }));
 
-  const found = [...uncitedRules(rules, citations), ...driftSubjects(prodshape('drift').drift)];
+  const found = [...uncitedRules(rules, citations, ({ source }) => !empty.has(source)), ...driftSubjects(prodshape('drift').drift)];
   if (process.argv.includes('--print')) return void console.log(found.sort().join('\n'));
 
   const { added, resolved } = compare(found, parseGaps(readFileSync(GAPS, 'utf8')));
