@@ -12,6 +12,7 @@ internal static class ListEndpoints
         ListErrorCode.ListNotFound => 404,
         ListErrorCode.ItemNotFound => 404,
         ListErrorCode.AccessDenied => 403,
+        ListErrorCode.ListArchived => 409,
         ListErrorCode.InvalidInput => 400,
         _ => 500,
     });

@@ -196,8 +196,6 @@ A list that is already archived cannot be archived again.
 
 <!-- pdac:cite id="TERM-ARCHIVED-LIST" digest="sha256:3283e585a3a3a503e6af9b70f17f75c99dcc79f5e3a0b7ad58cbaa29bf5ed860" -->
 
-<!-- pdac-drift ids="BR-LISTS-ARCHIVED-READ-ONLY, FR-LISTS-ARCHIVE-LIST, TERM-ARCHIVED-LIST" summary="Spec does not make an archived list read-only and its item toggle, update, importance and timing requirements apply to any item; the model rejects item changes on an archived list until it is restored (Q-0031)" -->
-
 #### Scenario: Household archives a list
 
 - GIVEN an active list exists
