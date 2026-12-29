@@ -23,6 +23,14 @@
     {
       "context": "Analyze (javascript-typescript)",
       "integrationId": 15368
+    },
+    {
+      "context": "product model",
+      "integrationId": 15368
+    },
+    {
+      "context": "architecture docs",
+      "integrationId": 15368
     }
   ],
   "requiredApprovals": 0,
@@ -55,7 +63,7 @@
     },
     "rules.main": {
       "value": null,
-      "reason": "Retain classic main protection with its five checks; bind each to GitHub Actions."
+      "reason": "Retain classic main protection and bind its seven required checks, including product model and architecture docs, to GitHub Actions."
     },
     "rules.evidence": {
       "value": null,
