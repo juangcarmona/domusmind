@@ -213,7 +213,7 @@ export function normalizeRoutineItem(
     time: r.time ?? null,
     endTime: r.endTime ?? null,
     subtitle: null,
-    status: r.kind,
+    status: "Active",
     color: r.color ?? null,
     isCompleted: false,
     isOverdue: false,

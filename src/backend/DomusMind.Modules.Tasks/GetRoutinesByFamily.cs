@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -47,13 +48,16 @@ internal static class GetRoutinesByFamily
     {
         private readonly TasksDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public GetRoutinesByFamilyQueryHandler(
             TasksDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<RoutineListResponse> Handle(
@@ -67,6 +71,7 @@ internal static class GetRoutinesByFamily
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             var familyId = FamilyId.From(query.FamilyId);
+            var today = await _household.TodayAsync(familyId, cancellationToken);
 
             var routines = await _dbContext.Set<Routine>()
                 .AsNoTracking()
@@ -81,7 +86,6 @@ internal static class GetRoutinesByFamily
                     r.FamilyId.Value,
                     r.Name.Value,
                     r.Scope.ToString(),
-                    r.Kind.ToString(),
                     r.Color.Value,
                     r.Schedule.Frequency.ToString(),
                     r.Schedule.DaysOfWeek.ToArray(),
@@ -90,10 +94,11 @@ internal static class GetRoutinesByFamily
                     r.Schedule.Time,
                     r.Schedule.EndTime,
                     r.TargetMemberIds.Select(x => x.Value).ToArray(),
-                    r.Status.ToString(),
+                    r.StatusOn(today).ToString(),
                     r.AreaId?.Value,
                     r.CreatedAtUtc,
-                    r.Schedule.LastDayOfMonth))
+                    r.Schedule.LastDayOfMonth,
+                    r.StatusOn(today) == RoutineStatus.Paused ? r.PausedUntil : null))
                 .ToList();
 
             return new RoutineListResponse(items);

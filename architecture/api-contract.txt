@@ -1148,6 +1148,7 @@ PUT /api/routines/{id} -> 200: UpdateRoutineResponse
 DELETE /api/routines/{id} path id: string(uuid)
 DELETE /api/routines/{id} -> 200: DeleteRoutineResponse
 POST /api/routines/{id}/pause path id: string(uuid)
+POST /api/routines/{id}/pause body application/json: PauseRoutineRequest
 POST /api/routines/{id}/pause -> 200: PauseRoutineResponse
 POST /api/routines/{id}/resume path id: string(uuid)
 POST /api/routines/{id}/resume -> 200: ResumeRoutineResponse
@@ -1689,7 +1690,6 @@ CreateRoutineRequest.daysOfWeek?: DayOfWeek[]
 CreateRoutineRequest.endTime?: string(time)
 CreateRoutineRequest.familyId: string(uuid)
 CreateRoutineRequest.frequency?: string
-CreateRoutineRequest.kind?: string
 CreateRoutineRequest.lastDayOfMonth: boolean
 CreateRoutineRequest.monthOfYear?: integer(int32)
 CreateRoutineRequest.name?: string
@@ -1704,7 +1704,6 @@ CreateRoutineResponse.daysOfWeek?: DayOfWeek[]
 CreateRoutineResponse.endTime?: string(time)
 CreateRoutineResponse.familyId: string(uuid)
 CreateRoutineResponse.frequency?: string
-CreateRoutineResponse.kind?: string
 CreateRoutineResponse.lastDayOfMonth: boolean
 CreateRoutineResponse.monthOfYear?: integer(int32)
 CreateRoutineResponse.name?: string
@@ -2295,6 +2294,7 @@ ParticipantProjection.memberId: string(uuid)
 ParticipantSuggestion.memberId: string(uuid)
 ParticipantSuggestion.memberName?: string
 ParticipantSuggestion.pastParticipationCount: integer(int32)
+PauseRoutineRequest.until?: string(date)
 PauseRoutineResponse.routineId: string(uuid)
 PauseRoutineResponse.status?: string
 PersonalAgentAvailability.enabled: boolean
@@ -2436,6 +2436,7 @@ RescheduleEventResponse.status?: string
 RescheduleEventResponse.time?: string
 RescheduleEventResponse.title?: string
 RescheduleTaskRequest.color?: string
+RescheduleTaskRequest.details: TaskDetails
 RescheduleTaskRequest.dueDate?: string
 RescheduleTaskRequest.dueTime?: string
 RescheduleTaskRequest.title?: string
@@ -2468,10 +2469,10 @@ RoutineListItem.daysOfWeek?: DayOfWeek[]
 RoutineListItem.endTime?: string(time)
 RoutineListItem.familyId: string(uuid)
 RoutineListItem.frequency?: string
-RoutineListItem.kind?: string
 RoutineListItem.lastDayOfMonth: boolean
 RoutineListItem.monthOfYear?: integer(int32)
 RoutineListItem.name?: string
+RoutineListItem.pausedUntil?: string(date)
 RoutineListItem.routineId: string(uuid)
 RoutineListItem.scope?: string
 RoutineListItem.status?: string
@@ -2631,6 +2632,8 @@ SyncMemberExternalCalendarConnectionsResponse.memberId: string(uuid)
 SyncMemberExternalCalendarConnectionsResponse.requestedConnectionCount: integer(int32)
 SyncMemberExternalCalendarConnectionsResponse.skippedConnectionCount: integer(int32)
 SyncMemberExternalCalendarConnectionsResponse.status?: string
+TaskDetails.areaId?: string(uuid)
+TaskDetails.description?: string
 TelegramBindingModel.id: string(uuid)
 TelegramBindingModel.isOwn: boolean
 TelegramBindingModel.personId: string(uuid)
@@ -2896,7 +2899,6 @@ UpdateRoutineRequest.daysOfMonth?: integer(int32)[]
 UpdateRoutineRequest.daysOfWeek?: DayOfWeek[]
 UpdateRoutineRequest.endTime?: string(time)
 UpdateRoutineRequest.frequency?: string
-UpdateRoutineRequest.kind?: string
 UpdateRoutineRequest.lastDayOfMonth: boolean
 UpdateRoutineRequest.monthOfYear?: integer(int32)
 UpdateRoutineRequest.name?: string
@@ -2909,7 +2911,6 @@ UpdateRoutineResponse.daysOfMonth?: integer(int32)[]
 UpdateRoutineResponse.daysOfWeek?: DayOfWeek[]
 UpdateRoutineResponse.endTime?: string(time)
 UpdateRoutineResponse.frequency?: string
-UpdateRoutineResponse.kind?: string
 UpdateRoutineResponse.lastDayOfMonth: boolean
 UpdateRoutineResponse.monthOfYear?: integer(int32)
 UpdateRoutineResponse.name?: string

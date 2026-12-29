@@ -71,7 +71,6 @@ public sealed class TasksCollectionValueComparerTests
             FamilyId.New(),
             RoutineName.Create("Test routine"),
             RoutineScope.Household,
-            RoutineKind.Scheduled,
             HexColor.From("#336699"),
             schedule,
             Array.Empty<MemberId>());

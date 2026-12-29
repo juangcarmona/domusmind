@@ -18,7 +18,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a person pause an active routine until a given date, and MUST resume that routine automatically on that date (decided: Q-0007). The current model has no pause-until date yet (observed: src/backend/DomusMind.Domain/Tasks/Routine.cs).
+The product MUST let a person pause an active routine until a given date, and MUST resume that routine automatically on that date (decided: Q-0007). While it is paused, the product MUST show that date.
 
 ## Rationale
 

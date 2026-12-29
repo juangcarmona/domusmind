@@ -138,7 +138,6 @@ internal static class GetWeeklyGrid
                         .Select(r => new WeeklyGridRoutineItem(
                             r.RoutineId,
                             r.Name,
-                            r.Kind,
                             r.Color,
                             r.Frequency,
                             r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,
@@ -334,7 +333,6 @@ internal static class GetWeeklyGrid
                                 .Select(r => new WeeklyGridRoutineItem(
                                     r.RoutineId,
                                     r.Name,
-                                    r.Kind,
                                     r.Color,
                                     r.Frequency,
                                     r.Time.HasValue ? r.Time.Value.ToString("HH:mm") : null,

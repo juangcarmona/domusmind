@@ -19,7 +19,7 @@ public sealed class RescheduleTaskCommandHandlerTests
     private static RescheduleTaskCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubAreaReader());
 
     private static async Task<(TasksDbContext Db, HouseholdTask Task)> BuildWithTaskAsync()
     {

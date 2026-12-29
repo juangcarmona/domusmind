@@ -4,7 +4,6 @@ public sealed record UpdateRoutineResponse(
     Guid RoutineId,
     string Name,
     string Scope,
-    string Kind,
     string Color,
     string Frequency,
     IReadOnlyCollection<DayOfWeek> DaysOfWeek,

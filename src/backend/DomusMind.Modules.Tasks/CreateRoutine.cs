@@ -9,6 +9,7 @@ using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -27,7 +28,7 @@ internal static class CreateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
+                var result = await commands.Dispatch(new CreateRoutineCommand(request.Name, request.FamilyId, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
                 return Results.Created($"/api/routines/{result.RoutineId}", result);
             }
             catch (TasksException ex)
@@ -41,7 +42,6 @@ internal static class CreateRoutine
         string Name,
         Guid FamilyId,
         string Scope,
-        string Kind,
         string Color,
         string Frequency,
         IReadOnlyCollection<DayOfWeek> DaysOfWeek,
@@ -61,17 +61,20 @@ internal static class CreateRoutine
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IResponsibilityAreaReader _areas;
         private readonly IHouseholdReader _household;
 
         public CreateRoutineCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IResponsibilityAreaReader areas,
             IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _areas = areas;
             _household = household;
         }
 
@@ -84,9 +87,6 @@ internal static class CreateRoutine
 
             if (string.IsNullOrWhiteSpace(command.Scope))
                 throw new TasksException(TasksErrorCode.InvalidInput, "Routine scope is required.");
-
-            if (string.IsNullOrWhiteSpace(command.Kind))
-                throw new TasksException(TasksErrorCode.InvalidInput, "Routine kind is required.");
 
             if (string.IsNullOrWhiteSpace(command.Color))
                 throw new TasksException(TasksErrorCode.InvalidInput, "Routine color is required.");
@@ -102,6 +102,8 @@ internal static class CreateRoutine
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _areas.RequireActiveAsync(FamilyId.From(command.FamilyId), command.AreaId, cancellationToken);
+
             await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), command.TargetMemberIds ?? [], cancellationToken);
             var today = await _household.TodayAsync(FamilyId.From(command.FamilyId), cancellationToken);
 
@@ -113,7 +115,6 @@ internal static class CreateRoutine
             {
                 var name = RoutineName.Create(command.Name);
                 var scope = ParseScope(command.Scope);
-                var kind = ParseKind(command.Kind);
                 var color = HexColor.From(command.Color);
                 var schedule = BuildSchedule(command);
                 var targetMembers = (command.TargetMemberIds ?? Array.Empty<Guid>())
@@ -129,7 +130,6 @@ internal static class CreateRoutine
                     familyId,
                     name,
                     scope,
-                    kind,
                     color,
                     schedule,
                     areaId,
@@ -147,7 +147,6 @@ internal static class CreateRoutine
                     routine.FamilyId.Value,
                     routine.Name.Value,
                     routine.Scope.ToString(),
-                    routine.Kind.ToString(),
                     routine.Color.Value,
                     schedule.Frequency.ToString(),
                     schedule.DaysOfWeek.ToArray(),
@@ -171,14 +170,6 @@ internal static class CreateRoutine
         {
             if (!Enum.TryParse<RoutineScope>(raw, true, out var value))
                 throw new InvalidOperationException("Routine scope is invalid.");
-
-            return value;
-        }
-
-        private static RoutineKind ParseKind(string raw)
-        {
-            if (!Enum.TryParse<RoutineKind>(raw, true, out var value))
-                throw new InvalidOperationException("Routine kind is invalid.");
 
             return value;
         }

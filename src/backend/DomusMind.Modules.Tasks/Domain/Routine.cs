@@ -15,7 +15,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
     public FamilyId FamilyId { get; private set; }
     public RoutineName Name { get; private set; }
     public RoutineScope Scope { get; private set; }
-    public RoutineKind Kind { get; private set; }
     public HexColor Color { get; private set; }
     public RoutineSchedule Schedule { get; private set; }
     public RoutineStatus Status { get; private set; }
@@ -24,6 +23,9 @@ internal sealed class Routine : AggregateRoot<RoutineId>
 
     /// <summary>The first day on which the current definition counts, while the routine is active.</summary>
     public DateOnly ShownFrom { get; private set; }
+
+    /// <summary>The day on which a paused routine is active again by itself, or null when a person has to resume it.</summary>
+    public DateOnly? PausedUntil { get; private set; }
 
     /// <summary>How the routine was before. A change or a pause does not alter the days that have passed.</summary>
     public IReadOnlyList<RoutinePeriod> PastPeriods { get; private set; } = [];
@@ -36,7 +38,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         FamilyId familyId,
         RoutineName name,
         RoutineScope scope,
-        RoutineKind kind,
         HexColor color,
         RoutineSchedule schedule,
         ResponsibilityDomainId? areaId,
@@ -48,7 +49,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         FamilyId = familyId;
         Name = name;
         Scope = scope;
-        Kind = kind;
         Color = color;
         Schedule = schedule;
         AreaId = areaId;
@@ -64,7 +64,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         FamilyId familyId,
         RoutineName name,
         RoutineScope scope,
-        RoutineKind kind,
         HexColor color,
         RoutineSchedule schedule,
         ResponsibilityDomainId? areaId,
@@ -82,7 +81,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             familyId,
             name,
             scope,
-            kind,
             color,
             schedule,
             areaId,
@@ -96,7 +94,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             familyId.Value,
             name.Value,
             scope.ToString(),
-            kind.ToString(),
             color.Value,
             effectiveCreatedAtUtc));
 
@@ -108,17 +105,15 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         FamilyId familyId,
         RoutineName name,
         RoutineScope scope,
-        RoutineKind kind,
         HexColor color,
         RoutineSchedule schedule,
         IEnumerable<MemberId>? targetMembers,
         DateTime? createdAtUtc = null)
-        => Create(id, familyId, name, scope, kind, color, schedule, null, targetMembers, createdAtUtc);
+        => Create(id, familyId, name, scope, color, schedule, null, targetMembers, createdAtUtc);
 
     public void Update(
         RoutineName newName,
         RoutineScope newScope,
-        RoutineKind newKind,
         HexColor newColor,
         RoutineSchedule newSchedule,
         ResponsibilityDomainId? newAreaId,
@@ -128,11 +123,11 @@ internal sealed class Routine : AggregateRoot<RoutineId>
         var members = targetMembers?.Distinct().ToList() ?? [];
 
         ValidateScope(newScope, members);
+        EndDuePause(today);
         if (Status == RoutineStatus.Active) ClosePeriod(today);
 
         Name = newName;
         Scope = newScope;
-        Kind = newKind;
         Color = newColor;
         Schedule = newSchedule;
         AreaId = newAreaId;
@@ -144,7 +139,6 @@ internal sealed class Routine : AggregateRoot<RoutineId>
             Id.Value,
             newName.Value,
             newScope.ToString(),
-            newKind.ToString(),
             newColor.Value,
             DateTime.UtcNow));
     }
@@ -152,19 +146,20 @@ internal sealed class Routine : AggregateRoot<RoutineId>
     public void Update(
         RoutineName newName,
         RoutineScope newScope,
-        RoutineKind newKind,
         HexColor newColor,
         RoutineSchedule newSchedule,
         IEnumerable<MemberId>? targetMembers)
-        => Update(newName, newScope, newKind, newColor, newSchedule, null, targetMembers);
+        => Update(newName, newScope, newColor, newSchedule, null, targetMembers);
 
-    public void Pause(DateOnly? today = null)
+    public void Pause(DateOnly? today = null, DateOnly? until = null)
     {
+        EndDuePause(today);
         if (Status == RoutineStatus.Paused)
             throw new InvalidOperationException("Routine is already paused.");
 
         ClosePeriod(today);
         Status = RoutineStatus.Paused;
+        PausedUntil = until;
 
         RaiseDomainEvent(new RoutinePaused(
             Guid.NewGuid(),
@@ -174,10 +169,12 @@ internal sealed class Routine : AggregateRoot<RoutineId>
 
     public void Resume(DateOnly? today = null)
     {
+        EndDuePause(today);
         if (Status == RoutineStatus.Active)
             throw new InvalidOperationException("Routine is already active.");
 
         ShownFrom = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        PausedUntil = null;
         Status = RoutineStatus.Active;
 
         RaiseDomainEvent(new RoutineResumed(
@@ -202,14 +199,25 @@ internal sealed class Routine : AggregateRoot<RoutineId>
 
     /// <summary>How the routine is on a day on which it occurs, or null when it does not occur.</summary>
     public RoutinePeriod? OccurrenceOn(DateOnly date) =>
-        PastPeriods.Concat(Status == RoutineStatus.Active ? [CurrentPeriod(DateOnly.MaxValue)] : []).FirstOrDefault(period => period.OccursOn(date));
+        PastPeriods.Concat(ActiveFrom is { } from ? [CurrentPeriod(from, DateOnly.MaxValue)] : []).FirstOrDefault(period => period.OccursOn(date));
 
-    private RoutinePeriod CurrentPeriod(DateOnly until) => new(ShownFrom, until, Name, Scope, Color, Schedule, TargetMemberIds);
+    public RoutineStatus StatusOn(DateOnly today) => ActiveFrom <= today ? RoutineStatus.Active : RoutineStatus.Paused;
+
+    private DateOnly? ActiveFrom => Status == RoutineStatus.Active ? ShownFrom : PausedUntil;
+
+    private RoutinePeriod CurrentPeriod(DateOnly from, DateOnly until) => new(from, until, Name, Scope, Color, Schedule, TargetMemberIds);
+
+    /// <summary>Ends a pause whose date has come. Nobody has to act, so it happens when the routine is next used.</summary>
+    private void EndDuePause(DateOnly? today)
+    {
+        if (Status != RoutineStatus.Paused || PausedUntil is not { } until || until > (today ?? DateOnly.FromDateTime(DateTime.UtcNow))) return;
+        (Status, ShownFrom, PausedUntil) = (RoutineStatus.Active, until, null);
+    }
 
     private void ClosePeriod(DateOnly? today)
     {
         var day = today ?? DateOnly.FromDateTime(DateTime.UtcNow);
-        if (ShownFrom < day) PastPeriods = [.. PastPeriods, CurrentPeriod(day)];
+        if (ShownFrom < day) PastPeriods = [.. PastPeriods, CurrentPeriod(ShownFrom, day)];
         ShownFrom = day;
     }
 

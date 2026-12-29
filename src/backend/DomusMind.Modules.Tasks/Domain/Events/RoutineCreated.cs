@@ -8,7 +8,6 @@ public sealed record RoutineCreated(
     Guid FamilyId,
     string Name,
     string Scope,
-    string Kind,
     string Color,
     DateTime OccurredAtUtc
 ) : IDomainEvent;

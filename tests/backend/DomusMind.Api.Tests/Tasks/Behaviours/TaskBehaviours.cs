@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Api.Tests.Guardrails;
+using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Tasks;
 using FluentAssertions;
 using static DomusMind.Api.Tests.Tasks.Behaviours.TasksHousehold;
@@ -238,5 +239,48 @@ public sealed class TaskBehaviours(ComposedApp app)
 
         (await tasks.TaskAsync(task)).Should().BeEquivalentTo(taskBefore with { AreaId = null });
         (await tasks.RoutinesAsync()).Single().Should().BeEquivalentTo(routineBefore with { AreaId = null });
+    }
+
+    [Fact]
+    public async Task The_description_and_the_Area_of_a_pending_task_change_and_the_rest_stays()
+    {
+        var tasks = await CreateAsync(app);
+        var (kitchen, garden) = (await tasks.CreateAreaAsync("Kitchen"), await tasks.CreateAreaAsync("Garden"));
+        var id = await tasks.CreateTaskAsync(due: Wednesday, assignee: tasks.Home.Adult.MemberId);
+        var before = await tasks.TaskAsync(id);
+
+        await SucceedsAsync(tasks.RescheduleAsync(id, Wednesday, details: new("Ask for the invoice", kitchen)));
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before with { Description = "Ask for the invoice", AreaId = kitchen });
+
+        await SucceedsAsync(tasks.RescheduleAsync(id, Friday));
+        (await tasks.TaskAsync(id)).Should().Match<EnrichedTimelineEntry>(task => task.Description == "Ask for the invoice" && task.AreaId == kitchen);
+
+        await SucceedsAsync(tasks.RescheduleAsync(id, Wednesday, details: new(null, garden)));
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before with { AreaId = garden });
+
+        await SucceedsAsync(tasks.CompleteAsync(id));
+        await IsRefusedAsync(tasks.RescheduleAsync(id, Wednesday, details: new("Too late", null)), HttpStatusCode.Conflict);
+        (await tasks.TaskAsync(id)).AreaId.Should().Be(garden);
+    }
+
+    [Fact]
+    public async Task Work_does_not_take_an_Area_of_another_household_or_an_archived_one()
+    {
+        var tasks = await CreateAsync(app);
+        var foreign = await (await CreateAsync(app)).CreateAreaAsync("Kitchen");
+        var archived = await tasks.CreateAreaAsync("Garden");
+        await SucceedsAsync(tasks.Client.PostAsync($"/api/responsibility-domains/{archived}/archive", null));
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+
+        foreach (var area in new[] { foreign, archived })
+        {
+            await IsRefusedAsync(tasks.RescheduleAsync(id, Wednesday, details: new(null, area)), HttpStatusCode.BadRequest);
+            await IsRefusedAsync(tasks.Client.PostAsJsonAsync("/api/tasks",
+                new CreateTaskRequest("Buy seeds", tasks.Home.Id, null, null, null, null, area)), HttpStatusCode.BadRequest);
+            await IsRefusedAsync(tasks.SendRoutineAsync(Weekly(tasks.Home.Id, DayOfWeek.Tuesday) with { AreaId = area }), HttpStatusCode.BadRequest);
+        }
+
+        (await tasks.TasksAsync()).Should().ContainSingle().Which.AreaId.Should().BeNull();
+        (await tasks.RoutinesAsync()).Should().BeEmpty();
     }
 }

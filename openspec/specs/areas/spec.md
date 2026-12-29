@@ -322,7 +322,7 @@ Referencing an Area does not change ownership assignments. Ownership belongs exc
 
 <!-- pdac:cite id="BR-AREAS-OWNERSHIP-EXCLUSIVE" digest="sha256:0139a48e2daf32671e19923ef4917d8ab38585d4a224bfdafed1735dcb5c7eb0" -->
 
-<!-- pdac:cite id="BR-TASKS-AREA-CATEGORISES-ONLY" digest="sha256:1c63c0149739660ca8a8626e6f2eb9260cab229cdb5bb667aebefb36c89e314e" -->
+<!-- pdac:cite id="BR-TASKS-AREA-CATEGORISES-ONLY" digest="sha256:ce8e5cddc66ea41f7f9dbfa41834a89820ad284041b1e206fea01069c26ae8e1" -->
 
 <!-- pdac:cite id="BC-RESPONSIBILITIES" digest="sha256:031c9bd3da1ee33bb97c7f5b66f5d37827db17703653d1b00013680d61c55e58" -->
 

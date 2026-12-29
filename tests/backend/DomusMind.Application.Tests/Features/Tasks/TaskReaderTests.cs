@@ -38,7 +38,7 @@ public sealed class TaskReaderTests
     public async Task ListAsync_ScopesToTheFamilyAndFiltersPendingTasksInTheDueWindow()
     {
         var (db, family, _, dated, _, _) = await SeedAsync();
-        var reader = new TaskReader(db);
+        var reader = new TaskReader(db, new StubHouseholdReader());
 
         var window = await reader.ListAsync(family.Value,
             new TaskListFilter(PendingOnly: true, DueFrom: Today, DueTo: Today), default);
@@ -51,7 +51,7 @@ public sealed class TaskReaderTests
     public async Task ListAsync_IncludesUndatedTasksOnlyWhenAsked()
     {
         var (db, family, _, _, _, _) = await SeedAsync();
-        var reader = new TaskReader(db);
+        var reader = new TaskReader(db, new StubHouseholdReader());
 
         var withUndated = await reader.ListAsync(family.Value,
             new TaskListFilter(PendingOnly: true, DueFrom: Today, DueTo: Today, IncludeUndated: true,
@@ -67,7 +67,7 @@ public sealed class TaskReaderTests
     public async Task ListAsync_FiltersByAssigneeIdsAndLimit()
     {
         var (db, family, member, dated, undated, done) = await SeedAsync();
-        var reader = new TaskReader(db);
+        var reader = new TaskReader(db, new StubHouseholdReader());
 
         (await reader.ListAsync(family.Value, new TaskListFilter(AssigneeId: member.Value), default))
             .Select(task => task.Id).Should().Equal(dated.Id.Value);
@@ -80,7 +80,7 @@ public sealed class TaskReaderTests
     public async Task GetExistingTaskIdsAsync_ReturnsOnlyIdsOfTheFamily()
     {
         var (db, family, _, dated, _, _) = await SeedAsync();
-        var reader = new TaskReader(db);
+        var reader = new TaskReader(db, new StubHouseholdReader());
 
         var found = await reader.GetExistingTaskIdsAsync(family.Value, [dated.Id.Value, Guid.NewGuid()], default);
         var otherFamily = await reader.GetExistingTaskIdsAsync(Guid.NewGuid(), [dated.Id.Value], default);
@@ -96,20 +96,20 @@ public sealed class TaskReaderTests
         var family = FamilyId.New();
         var member = MemberId.New();
         var weekly = Routine.Create(RoutineId.New(), family, RoutineName.Create("Mondays"), RoutineScope.Members,
-            RoutineKind.Scheduled, HexColor.From("#3B82F6"), RoutineSchedule.Weekly([DayOfWeek.Friday]),
+            HexColor.From("#3B82F6"), RoutineSchedule.Weekly([DayOfWeek.Friday]),
             [member], new DateTime(2026, 12, 20, 9, 0, 0, DateTimeKind.Utc));
         var paused = Routine.Create(RoutineId.New(), family, RoutineName.Create("Paused"), RoutineScope.Household,
-            RoutineKind.Cue, HexColor.From("#3B82F6"), RoutineSchedule.Daily(), Array.Empty<MemberId>());
+            HexColor.From("#3B82F6"), RoutineSchedule.Daily(), Array.Empty<MemberId>());
         paused.Pause();
         db.Set<Routine>().AddRange(weekly, paused);
         await db.SaveChangesAsync();
-        var reader = new TaskReader(db);
+        var reader = new TaskReader(db, new StubHouseholdReader());
 
-        var active = await reader.ListRoutinesAsync(family.Value, true, null, default);
-        var all = await reader.ListRoutinesAsync(family.Value, false, null, default);
+        var all = await reader.ListRoutinesAsync(family.Value, default);
 
         all.Should().HaveCount(2);
-        var item = active.Should().ContainSingle().Subject;
+        all.Single(routine => routine.Name == "Paused").Status.Should().Be("Paused");
+        var item = all.Single(routine => routine.Status == "Active");
         item.Name.Should().Be("Mondays");
         item.TargetMemberIds.Should().Equal(member.Value);
 

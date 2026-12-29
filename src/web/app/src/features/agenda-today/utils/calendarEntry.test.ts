@@ -161,7 +161,6 @@ describe("normalizeTaskItem", () => {
 const baseRoutine = {
   routineId: "r1",
   name: "Daily walk",
-  kind: "Daily",
   color: "#f59e0b",
   frequency: "Daily",
   time: "07:00",
@@ -188,11 +187,6 @@ describe("normalizeRoutineItem", () => {
   it("handles null color without throwing", () => {
     const entry = normalizeRoutineItem({ ...baseRoutine, color: null });
     expect(entry.color).toBeNull();
-  });
-
-  it("maps kind to status field", () => {
-    const entry = normalizeRoutineItem(baseRoutine);
-    expect(entry.status).toBe("Daily");
   });
 
   it("propagates endTime when present", () => {

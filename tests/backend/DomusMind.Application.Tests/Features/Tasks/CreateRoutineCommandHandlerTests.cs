@@ -22,7 +22,7 @@ public sealed class CreateRoutineCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateRoutineCommandHandler(
             context, new TasksEventLogWriter(context),
-            auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
+            auth ?? new StubTasksAuthorizationService(), new StubAreaReader(), new StubHouseholdReader());
     }
 
     private static CreateRoutineCommand WeeklyHouseholdCommand(
@@ -32,7 +32,6 @@ public sealed class CreateRoutineCommandHandlerTests
             name,
             familyId ?? Guid.NewGuid(),
             "Household",
-            "Scheduled",
             "#3B82F6",
             "Weekly",
             new[] { DayOfWeek.Monday, DayOfWeek.Wednesday },
@@ -57,7 +56,6 @@ public sealed class CreateRoutineCommandHandlerTests
         result.FamilyId.Should().Be(familyId);
         result.Name.Should().Be("Morning Workout");
         result.Scope.Should().Be("Household");
-        result.Kind.Should().Be("Scheduled");
         result.Color.Should().Be("#3B82F6");
         result.Frequency.Should().Be("Weekly");
         result.DaysOfWeek.Should().BeEquivalentTo(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday });
@@ -79,7 +77,6 @@ public sealed class CreateRoutineCommandHandlerTests
         saved.Should().NotBeNull();
         saved!.Name.Value.Should().Be("Evening Walk");
         saved.Scope.Should().Be(RoutineScope.Household);
-        saved.Kind.Should().Be(RoutineKind.Scheduled);
         saved.Schedule.Frequency.Should().Be(RoutineFrequency.Weekly);
     }
 
@@ -108,7 +105,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Chore Rotation",
                 Guid.NewGuid(),
                 "Members",
-                "Cue",
                 "#8B5CF6",
                 "Weekly",
                 new[] { DayOfWeek.Friday },
@@ -149,7 +145,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Morning Stretch",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#10B981",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -181,7 +176,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Morning Block",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -212,7 +206,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Morning Walk",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -238,7 +231,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Untimed Chore",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -264,7 +256,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Invalid Block",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -290,7 +281,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Zero Duration",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),
@@ -316,7 +306,6 @@ public sealed class CreateRoutineCommandHandlerTests
                 "Dangling EndTime",
                 Guid.NewGuid(),
                 "Household",
-                "Scheduled",
                 "#3B82F6",
                 "Daily",
                 Array.Empty<DayOfWeek>(),

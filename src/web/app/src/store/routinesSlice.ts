@@ -72,9 +72,9 @@ export const deleteRoutine = createAsyncThunk(
 
 export const pauseRoutine = createAsyncThunk(
   "routines/pause",
-  async ({ routineId, familyId }: { routineId: string; familyId: string }, { dispatch, rejectWithValue }) => {
+  async ({ routineId, familyId, until }: { routineId: string; familyId: string; until?: string | null }, { dispatch, rejectWithValue }) => {
     try {
-      await domusmindApi.pauseRoutine(routineId);
+      await domusmindApi.pauseRoutine(routineId, until);
       dispatch(fetchRoutines(familyId));
       return routineId;
     } catch (err: unknown) {

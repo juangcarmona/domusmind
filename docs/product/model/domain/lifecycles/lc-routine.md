@@ -81,4 +81,4 @@ A member can pause, resume or delete a routine. A dated pause ends automatically
 
 ## Boundaries
 
-Automatic resumption is accepted intent; the current Routine domain class has no dated-pause mechanism. The lifecycle does not claim that this mechanism has been delivered. Deletion removes a definition rather than completing household work.
+Deletion removes a definition rather than completing household work.

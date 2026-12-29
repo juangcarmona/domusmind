@@ -84,16 +84,14 @@ namespace DomusMind.Modules.Tasks.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
-                        .HasColumnName("kind");
-
                     b.Property<string>("PastPeriods")
                         .IsRequired()
                         .HasColumnType("jsonb")
                         .HasColumnName("past_periods");
+
+                    b.Property<DateOnly?>("PausedUntil")
+                        .HasColumnType("date")
+                        .HasColumnName("paused_until");
 
                     b.Property<string>("Scope")
                         .IsRequired()

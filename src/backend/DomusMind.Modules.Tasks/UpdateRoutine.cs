@@ -9,6 +9,7 @@ using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -27,7 +28,7 @@ internal static class UpdateRoutine
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Kind, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
+                var result = await commands.Dispatch(new UpdateRoutineCommand(id, request.Name, request.Scope, request.Color, request.Frequency, request.DaysOfWeek, request.DaysOfMonth, request.MonthOfYear, request.Time, request.EndTime, request.TargetMemberIds, request.AreaId, currentUser.UserId.Value, request.LastDayOfMonth), ct);
                 return Results.Ok(result);
             }
             catch (TasksException ex)
@@ -41,7 +42,6 @@ internal static class UpdateRoutine
         Guid RoutineId,
         string Name,
         string Scope,
-        string Kind,
         string Color,
         string Frequency,
         IReadOnlyCollection<DayOfWeek> DaysOfWeek,
@@ -61,17 +61,20 @@ internal static class UpdateRoutine
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IResponsibilityAreaReader _areas;
         private readonly IHouseholdReader _household;
 
         public UpdateRoutineCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IResponsibilityAreaReader areas,
             IHouseholdReader household)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _areas = areas;
             _household = household;
         }
 
@@ -96,6 +99,8 @@ internal static class UpdateRoutine
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _areas.RequireActiveAsync(routine.FamilyId, command.AreaId, cancellationToken);
+
             await _household.RequireMembersAsync(routine.FamilyId, command.TargetMemberIds ?? [], cancellationToken);
             var today = await _household.TodayAsync(routine.FamilyId, cancellationToken);
 
@@ -103,7 +108,6 @@ internal static class UpdateRoutine
             {
                 var newName = RoutineName.Create(command.Name);
                 var newScope = ParseScope(command.Scope);
-                var newKind = ParseKind(command.Kind);
                 var newColor = HexColor.From(command.Color);
                 var newSchedule = BuildSchedule(command);
                 var targetMembers = (command.TargetMemberIds ?? Array.Empty<Guid>())
@@ -117,7 +121,6 @@ internal static class UpdateRoutine
                 routine.Update(
                     newName,
                     newScope,
-                    newKind,
                     newColor,
                     newSchedule,
                     newAreaId,
@@ -131,7 +134,6 @@ internal static class UpdateRoutine
                     routine.Id.Value,
                     routine.Name.Value,
                     routine.Scope.ToString(),
-                    routine.Kind.ToString(),
                     routine.Color.Value,
                     routine.Schedule.Frequency.ToString(),
                     routine.Schedule.DaysOfWeek.ToArray(),
@@ -158,14 +160,6 @@ internal static class UpdateRoutine
         {
             if (!Enum.TryParse<RoutineScope>(raw, true, out var value))
                 throw new InvalidOperationException("Routine scope is invalid.");
-
-            return value;
-        }
-
-        private static RoutineKind ParseKind(string raw)
-        {
-            if (!Enum.TryParse<RoutineKind>(raw, true, out var value))
-                throw new InvalidOperationException("Routine kind is invalid.");
 
             return value;
         }

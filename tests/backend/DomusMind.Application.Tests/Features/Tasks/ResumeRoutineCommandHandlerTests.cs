@@ -25,15 +25,13 @@ public sealed class ResumeRoutineCommandHandlerTests
 
     private static Routine CreateRoutine(
         string name = "Homework Review",
-        RoutineScope scope = RoutineScope.Household,
-        RoutineKind kind = RoutineKind.Cue)
+        RoutineScope scope = RoutineScope.Household)
     {
         return Routine.Create(
             RoutineId.New(),
             FamilyId.New(),
             RoutineName.Create(name),
             scope,
-            kind,
             HexColor.From("#8B5CF6"),
             RoutineSchedule.Weekly(
                 new[] { DayOfWeek.Monday, DayOfWeek.Wednesday, DayOfWeek.Friday },

@@ -76,7 +76,7 @@ public sealed class RoutineBehaviours(ComposedApp app)
         var tasks = await CreateAsync(app);
         var id = await tasks.CreateRoutineAsync(DayOfWeek.Tuesday);
 
-        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Recycle the glass", "Members", "Scheduled", "#FFAA00",
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Recycle the glass", "Members", "#FFAA00",
             "Weekly", [DayOfWeek.Friday], [], null, null, null, [tasks.Home.Child.MemberId], null)));
 
         var routine = (await tasks.RoutinesAsync()).Should().ContainSingle().Subject;
@@ -139,7 +139,7 @@ public sealed class RoutineBehaviours(ComposedApp app)
         var id = await DailyAsync(tasks);
         await tasks.DaysPassAsync(id, 3);
 
-        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Feed the cats", "Household", "Scheduled", "#FFAA00",
+        await SucceedsAsync(tasks.UpdateRoutineAsync(id, new UpdateRoutineRequest("Feed the cats", "Household", "#FFAA00",
             "Weekly", [Today.DayOfWeek], [], null, null, null, [], null)));
 
         (await tasks.AgendaDaysAsync(id, Today.AddDays(-3))).Should().Equal(Today.AddDays(-3), Today.AddDays(-2), Today.AddDays(-1), Today);
@@ -207,6 +207,54 @@ public sealed class RoutineBehaviours(ComposedApp app)
         await IsRefusedAsync(tasks.SendRoutineAsync(routine with { Time = new TimeOnly(18, 0) }), HttpStatusCode.BadRequest);
 
         (await tasks.RoutinesAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_routine_paused_until_a_date_is_active_again_on_that_date()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        await tasks.DaysPassAsync(id, 1);
+
+        await SucceedsAsync(tasks.PauseAsync(id, Today.AddDays(3)));
+
+        var paused = (await tasks.RoutinesAsync()).Single();
+        (paused.Status, paused.PausedUntil).Should().Be(("Paused", Today.AddDays(3)));
+        DateOnly[] expected = [Today.AddDays(-1), Today.AddDays(3), Today.AddDays(4), Today.AddDays(5)];
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-1))).Should().Equal(expected);
+
+        await tasks.DaysPassAsync(id, 3);
+        var active = (await tasks.RoutinesAsync()).Single();
+        (active.Status, active.PausedUntil).Should().Be(("Active", null));
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-4))).Should().Equal(expected.Select(day => day.AddDays(-3)));
+        await IsRefusedAsync(tasks.ResumeAsync(id), HttpStatusCode.Conflict);
+
+        await SucceedsAsync(tasks.PauseAsync(id));
+        (await tasks.AgendaDaysAsync(id, Today.AddDays(-4))).Should().Equal(Today.AddDays(-4));
+    }
+
+    [Fact]
+    public async Task A_person_can_end_a_dated_pause_before_its_date()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+        await SucceedsAsync(tasks.PauseAsync(id, Today.AddDays(5)));
+
+        await SucceedsAsync(tasks.ResumeAsync(id));
+
+        (await tasks.RoutinesAsync()).Single().PausedUntil.Should().BeNull();
+        (await tasks.AgendaDaysAsync(id, Today)).Should().HaveCount(7);
+    }
+
+    [Fact]
+    public async Task A_pause_does_not_last_until_a_day_that_has_come()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await DailyAsync(tasks);
+
+        await IsRefusedAsync(tasks.PauseAsync(id, Today), HttpStatusCode.BadRequest);
+
+        (await tasks.RoutinesAsync()).Single().Status.Should().Be("Active");
     }
 
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);

@@ -1,12 +1,13 @@
 using DomusMind.Domain.Family;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Tasks.Persistence;
 
-internal sealed class TaskReader(TasksDbContext db) : ITaskReader
+internal sealed class TaskReader(TasksDbContext db, IHouseholdReader household) : ITaskReader
 {
     public async Task<IReadOnlyList<TaskItem>> ListAsync(
         Guid familyId, TaskListFilter filter, CancellationToken cancellationToken)
@@ -44,17 +45,15 @@ internal sealed class TaskReader(TasksDbContext db) : ITaskReader
     }
 
     public async Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(
-        Guid familyId, bool activeOnly, int? limit, CancellationToken cancellationToken)
+        Guid familyId, CancellationToken cancellationToken)
     {
         var family = FamilyId.From(familyId);
-        var query = db.Set<Routine>().AsNoTracking().Include("_targetMembers").Where(routine => routine.FamilyId == family);
-        if (activeOnly)
-            query = query.Where(routine => routine.Status == RoutineStatus.Active);
-        var ordered = query.OrderBy(routine => routine.Id);
-        var rows = await (limit is { } take ? ordered.Take(take) : ordered).ToListAsync(cancellationToken);
+        var today = await household.TodayAsync(family, cancellationToken);
+        var rows = await db.Set<Routine>().AsNoTracking().Include("_targetMembers").Where(routine => routine.FamilyId == family)
+            .OrderBy(routine => routine.Id).ToListAsync(cancellationToken);
         return rows.Select(routine => new RoutineItem(
             routine.Id.Value, routine.FamilyId.Value, routine.Name.Value, routine.Scope.ToString(),
-            routine.Kind.ToString(), routine.Color.Value, routine.Status.ToString(), routine.AreaId?.Value,
+            routine.Color.Value, routine.StatusOn(today).ToString(), routine.AreaId?.Value,
             routine.Schedule.Frequency.ToString(), routine.Schedule.DaysOfWeek.ToArray(),
             routine.Schedule.DaysOfMonth.ToArray(), routine.Schedule.MonthOfYear, routine.Schedule.Time,
             routine.Schedule.EndTime, routine.TargetMemberIds.Select(member => member.Value).ToArray())).ToArray();
@@ -71,7 +70,7 @@ internal sealed class TaskReader(TasksDbContext db) : ITaskReader
             foreach (var routine in routines)
                 if (routine.OccurrenceOn(date) is { } period)
                     occurrences.Add(new RoutineOccurrence(date, routine.Id.Value, period.Name.Value, period.Scope.ToString(),
-                        routine.Kind.ToString(), period.Color.Value, period.Schedule.Frequency.ToString(), period.Schedule.Time,
+                        period.Color.Value, period.Schedule.Frequency.ToString(), period.Schedule.Time,
                         period.Schedule.EndTime, period.TargetMemberIds.Select(member => member.Value).ToArray()));
         return occurrences;
     }

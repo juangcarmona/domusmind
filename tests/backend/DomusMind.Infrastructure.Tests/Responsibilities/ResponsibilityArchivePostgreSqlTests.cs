@@ -62,7 +62,7 @@ public sealed class ResponsibilityArchivePostgreSqlTests(AssetPostgreSqlFixture 
             var task = HouseholdTask.Create(taskId, fixture.FamilyId, TaskTitle.Create("Pay invoice"),
                 null, TaskSchedule.NoSchedule(), HexColor.From("#AABBCC"), fixture.AreaId);
             var routine = Routine.Create(routineId, fixture.FamilyId, RoutineName.Create("Check supplies"),
-                RoutineScope.Household, RoutineKind.Cue, HexColor.From("#AABBCC"),
+                RoutineScope.Household, HexColor.From("#AABBCC"),
                 RoutineSchedule.Daily(), fixture.AreaId, null);
             task.ClearDomainEvents();
             routine.ClearDomainEvents();

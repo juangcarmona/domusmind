@@ -173,6 +173,18 @@ internal sealed class HouseholdTask : AggregateRoot<TaskId>
         Title = newTitle;
     }
 
+    public void Describe(string? newDescription, ResponsibilityDomainId? newAreaId)
+    {
+        if (Status == HouseholdTaskStatus.Completed)
+            throw new InvalidOperationException("Cannot describe a completed task.");
+
+        if (Status == HouseholdTaskStatus.Cancelled)
+            throw new InvalidOperationException("Cannot describe a cancelled task.");
+
+        Description = newDescription;
+        AreaId = newAreaId;
+    }
+
     public void ClearArea()
     {
         if (AreaId is null) return;

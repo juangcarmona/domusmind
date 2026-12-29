@@ -11,7 +11,8 @@ export function useDateFormatter() {
 
   function formatDate(iso: string | null): string {
     if (!iso) return "";
-    const d = new Date(iso);
+    // A date without a time is a day, not a moment in UTC.
+    const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T00:00:00` : iso);
     if (dateFormat) {
       return applyDateFormat(d, dateFormat);
     }

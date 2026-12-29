@@ -62,10 +62,12 @@
   border-radius: var(--radius-sm);
 }
 
-/* What a task says, and the ways to close it */
-.task-form-description { margin: 0.25rem 0 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* The ways to close a task */
 .task-form-close { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 0.75rem; }
 
 @media (max-width: 768px) {
   .task-form-close .btn { min-height: 2.75rem; }
 }
+
+.routine-form-pause { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; margin-block: 0.75rem; }
+.routine-form-pause .form-group { flex: 1; margin-bottom: 0; }

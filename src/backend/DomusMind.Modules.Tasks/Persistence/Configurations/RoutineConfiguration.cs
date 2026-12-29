@@ -40,12 +40,6 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
             .HasMaxLength(20)
             .IsRequired();
 
-        builder.Property(r => r.Kind)
-            .HasConversion<string>()
-            .HasColumnName("kind")
-            .HasMaxLength(20)
-            .IsRequired();
-
         builder.OwnsOne(r => r.Color, color =>
         {
             color.Property(c => c.Value)
@@ -138,6 +132,9 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
         builder.Property(r => r.ShownFrom)
             .HasColumnName("shown_from")
             .IsRequired();
+
+        builder.Property(r => r.PausedUntil)
+            .HasColumnName("paused_until");
 
         builder.Property(r => r.PastPeriods)
             .HasConversion(periods => RoutinePeriodJson.Write(periods), json => RoutinePeriodJson.Read(json),

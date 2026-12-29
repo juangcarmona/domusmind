@@ -5,7 +5,6 @@ public sealed record RoutineListItem(
     Guid FamilyId,
     string Name,
     string Scope,
-    string Kind,
     string Color,
     string Frequency,
     IReadOnlyCollection<DayOfWeek> DaysOfWeek,
@@ -17,7 +16,8 @@ public sealed record RoutineListItem(
     string Status,
     Guid? AreaId,
     DateTime CreatedAtUtc,
-    bool LastDayOfMonth = false);
+    bool LastDayOfMonth = false,
+    DateOnly? PausedUntil = null);
     
 public sealed record RoutineListResponse(
     IReadOnlyCollection<RoutineListItem> Routines);

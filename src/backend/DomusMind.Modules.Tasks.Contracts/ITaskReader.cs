@@ -7,7 +7,7 @@ public interface ITaskReader
 
     /// <summary>Lists routines of a family ordered by identifier, with their target members.</summary>
     Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(
-        Guid familyId, bool activeOnly, int? limit, CancellationToken cancellationToken);
+        Guid familyId, CancellationToken cancellationToken);
 
     /// <summary>
     /// Lists the days of the window, both included, on which the routines of a family occur, ordered by day and routine.

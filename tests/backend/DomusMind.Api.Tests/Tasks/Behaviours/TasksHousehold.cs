@@ -34,8 +34,8 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     public Task<HttpResponseMessage> ReassignAsync(Guid task, Guid member) =>
         Client.PostAsJsonAsync($"/api/tasks/{task}/reassign", new ReassignTaskRequest(member));
 
-    public Task<HttpResponseMessage> RescheduleAsync(Guid task, DateOnly due, string? title = null, string? color = null) =>
-        Client.PostAsJsonAsync($"/api/tasks/{task}/reschedule", new RescheduleTaskRequest(Iso(due), null, title, color));
+    public Task<HttpResponseMessage> RescheduleAsync(Guid task, DateOnly due, string? title = null, string? color = null, TaskDetails? details = null) =>
+        Client.PostAsJsonAsync($"/api/tasks/{task}/reschedule", new RescheduleTaskRequest(Iso(due), null, title, color, details));
 
     public Task<HttpResponseMessage> UnassignAsync(Guid task) => Client.PostAsync($"/api/tasks/{task}/unassign", null);
 
@@ -54,7 +54,7 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     public async Task<EnrichedTimelineEntry> TaskAsync(Guid task) => (await TasksAsync()).Single(entry => entry.EntryId == task);
 
     public static CreateRoutineRequest Weekly(Guid household, params DayOfWeek[] days) =>
-        new("Take the bins out", household, "Household", "Scheduled", "#A9BCF5", "Weekly", days, [], null, null, null, [], null);
+        new("Take the bins out", household, "Household", "#A9BCF5", "Weekly", days, [], null, null, null, [], null);
 
     public Task<HttpResponseMessage> SendRoutineAsync(CreateRoutineRequest routine) => Client.PostAsJsonAsync("/api/routines", routine);
 
@@ -64,7 +64,9 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     public Task<HttpResponseMessage> UpdateRoutineAsync(Guid routine, UpdateRoutineRequest changes) =>
         Client.PutAsJsonAsync($"/api/routines/{routine}", changes);
 
-    public Task<HttpResponseMessage> PauseAsync(Guid routine) => Client.PostAsync($"/api/routines/{routine}/pause", null);
+    public Task<HttpResponseMessage> PauseAsync(Guid routine, DateOnly? until = null) =>
+        until is null ? Client.PostAsync($"/api/routines/{routine}/pause", null)
+            : Client.PostAsJsonAsync($"/api/routines/{routine}/pause", new PauseRoutineRequest(until));
 
     public Task<HttpResponseMessage> ResumeAsync(Guid routine) => Client.PostAsync($"/api/routines/{routine}/resume", null);
 
@@ -95,7 +97,7 @@ internal sealed class TasksHousehold(Household home, ComposedApp app)
     {
         using var scope = app.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<TasksDbContext>().Database.ExecuteSqlAsync($"""
-            UPDATE tasks.routines SET shown_from = shown_from - {days}, past_periods = (
+            UPDATE tasks.routines SET shown_from = shown_from - {days}, paused_until = paused_until - {days}, past_periods = (
                 SELECT coalesce(jsonb_agg(period || jsonb_build_object(
                     'From', (period->>'From')::date - {days}, 'Until', (period->>'Until')::date - {days}) ORDER BY position), '[]')
                 FROM jsonb_array_elements(past_periods) WITH ORDINALITY AS periods(period, position))

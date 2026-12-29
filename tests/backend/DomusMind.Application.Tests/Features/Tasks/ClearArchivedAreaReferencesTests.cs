@@ -31,7 +31,7 @@ public sealed class ClearArchivedAreaReferencesTests
         var otherTask = HouseholdTask.Create(TaskId.New(), familyId, TaskTitle.Create("Water plants"), null,
             TaskSchedule.NoSchedule(), HexColor.From("#3B82F6"), otherArea);
         var routine = Routine.Create(RoutineId.New(), familyId, RoutineName.Create("Weekly cleanup"),
-            RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#3B82F6"),
+            RoutineScope.Household, HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly([DayOfWeek.Monday]), area, Array.Empty<MemberId>());
         db.Set<HouseholdTask>().AddRange(task, otherTask);
         db.Set<Routine>().Add(routine);

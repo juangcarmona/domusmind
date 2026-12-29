@@ -148,7 +148,7 @@ for (const [device, size] of Object.entries({ desktop: { width: 1280, height: 80
     const home = await openHousehold(page);
     const name = unique("Feed the cat");
     await home.send("POST", "/api/routines", {
-      name, familyId: home.familyId, scope: "Household", kind: "Scheduled", color: "#A9BCF5", frequency: "Daily",
+      name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily",
       daysOfWeek: [], daysOfMonth: [], targetMemberIds: [],
     });
     await openDay(page);
@@ -195,7 +195,53 @@ test("a task shows its description and its colour when a person opens it", async
   await page.getByRole("button", { name: "Add", exact: true }).click();
 
   await entry(page, title).click();
-  await expect(page.getByText("Only the ones on the balcony")).toBeVisible();
+  await expect(page.locator("#task-form-description")).toHaveValue("Only the ones on the balcony");
   await expect(page.locator("#task-form-color")).toHaveValue(/^#2f855a$/i);
   expect((await tasksOf(home)).find((task) => task.title === title)).toMatchObject({ description: "Only the ones on the balcony" });
+});
+
+test("the description and the Area of a pending task can be changed", async ({ page }) => {
+  const home = await openHousehold(page);
+  const area = unique("Garden");
+  const { responsibilityDomainId } = await home.send<{ responsibilityDomainId: string }>("POST", "/api/responsibility-domains",
+    { familyId: home.familyId, name: area, color: "#2F855A" });
+  const title = unique("Water the plants");
+  await home.send("POST", "/api/tasks", { familyId: home.familyId, title, description: "All of them", dueDate: today() });
+  await openDay(page);
+
+  await entry(page, title).click();
+  await expect(page.locator("#task-form-description")).toHaveValue("All of them");
+  await page.locator("#task-form-description").fill("Only the balcony");
+  await page.locator("#task-form-area").selectOption({ label: area });
+  const saved = page.waitForResponse((response) => response.url().endsWith("/reschedule"));
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  expect((await saved).ok()).toBe(true);
+  expect((await tasksOf(home)).find((task) => task.title === title)).toMatchObject({ description: "Only the balcony", areaId: responsibilityDomainId });
+
+  await openDay(page);
+  await entry(page, title).click();
+  await expect(page.locator("#task-form-description")).toHaveValue("Only the balcony");
+  await expect(page.locator("#task-form-area")).toHaveValue(responsibilityDomainId);
+});
+
+test("a person pauses a routine until a date and sees when it comes back", async ({ page }) => {
+  const home = await openHousehold(page);
+  const name = unique("Walk the dog");
+  await home.send("POST", "/api/routines", {
+    name, familyId: home.familyId, scope: "Household", color: "#A9BCF5", frequency: "Daily", daysOfWeek: [], daysOfMonth: [], targetMemberIds: [],
+  });
+  await openDay(page);
+
+  await entry(page, name).click();
+  await page.locator("#routine-form-pause-until").fill(today(2));
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  await expect(entry(page, name)).toHaveCount(0);
+
+  await page.getByRole("button", { name: /Paused routines/ }).click();
+  await expect(page.locator(".agenda-paused__row").filter({ hasText: name })).toContainText("Paused until");
+  await page.goto(`/agenda?date=${today(1)}`);
+  await expect(page.getByRole("button", { name: /Paused routines/ })).toBeVisible();
+  await expect(entry(page, name)).toHaveCount(0);
+  await page.goto(`/agenda?date=${today(2)}`);
+  await expect(entry(page, name)).toBeVisible();
 });

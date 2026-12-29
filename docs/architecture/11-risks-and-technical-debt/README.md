@@ -50,7 +50,6 @@ bound provider identity. The current implementation is listed below as a deliver
 | Gap: the validation response shape is minimal (`code`, `errors`, `traceId`, contract `RequestValidationFailedResponse`); other contexts still return their own `{ error }` bodies, and the web client shows only `message` text, so for `validation_failed` it joins the error codes instead of a translated message | Clients see two validation formats until all slices migrate; the migrated `RenameList` 400 changed from `{ error }` to the new shape | [`RequestValidationResponse.cs`](../../../src/backend/DomusMind.Api/RequestValidationResponse.cs) | Low | Settle one error model and localized messages when the endpoint move of ADR-0026 lands |
 | Gap: telemetry coverage of the marker test is partial: no request tracing exists yet, so the trace half of the marker test sees no activities; third-party libraries can still log request text outside the chain | A future tracing change could leak text unnoticed | [`GlobalExceptionHandlingTests.cs`](../../../tests/backend/DomusMind.Api.Tests/GlobalExceptionHandlingTests.cs) | Low | Extend the marker test when request tracing is added |
 | Debt: only the `RenameList` slice uses a validator; every other handler still checks input shape inline and throws its context's `InvalidInput` code | Two validation styles coexist | `grep -rn "IValidator<" src/backend/DomusMind.Application/Features` | Medium | Each slice migrates with its module (ADR-0020) |
-| Debt: the Tasks domain still models a routine kind (`Cue`/`Scheduled`) that the product model removed | Dead concept in the domain and persistence | [`RoutineKind.cs`](../../../src/backend/DomusMind.Modules.Tasks/Domain/Enums/RoutineKind.cs), [`CreateRoutine.cs`](../../../src/backend/DomusMind.Modules.Tasks/CreateRoutine.cs) | Low | Remove through a Tasks slice change |
 
 ## Deployment and operations
 
@@ -112,10 +111,6 @@ Each gap below is a missing operation, invariant or client call. The product art
 The code stores whether a list is private ([`ListVisibility.cs`](../../../src/backend/DomusMind.Modules.Lists/Domain/Lists/ListVisibility.cs)), but members have no way to make one private.
 
 <!-- pdac:cite id="FR-LISTS-PRIVATE-LIST" digest="sha256:03d03de22918babcba38f48e98c1b8ca196ef22173de5499802dae21cb6b9790" -->
-
-The routine kind still required by the create and update routine handlers has no counterpart in the product's routine definition.
-
-<!-- pdac:cite id="FR-TASKS-CREATE-ROUTINE" digest="sha256:1ebffe290873a78fbe70b7609c700062a8de7924cc499cdeb698e235e44b4a80" -->
 
 Shopping-list derivation is delivered, but by a command that writes into the Lists module directly rather than through a Lists reaction.
 
