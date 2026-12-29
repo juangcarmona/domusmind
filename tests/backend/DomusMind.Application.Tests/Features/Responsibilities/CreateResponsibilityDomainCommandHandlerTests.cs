@@ -21,7 +21,7 @@ public sealed class CreateResponsibilityDomainCommandHandlerTests
         return new CreateResponsibilityDomain.Handler(
             context,
             new SavingEventLogWriter(context),
-            auth ?? new StubResponsibilitiesAuthorizationService());
+            auth ?? new StubResponsibilitiesAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
     }
 
     [Fact]

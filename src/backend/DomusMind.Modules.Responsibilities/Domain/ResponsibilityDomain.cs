@@ -46,8 +46,16 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
         return domain;
     }
 
+    /// <summary>Gives the Area its Owner. When it already has another one, this is a transfer, so that it can be traced.</summary>
     public void AssignPrimaryOwner(MemberId memberId)
     {
+        if (PrimaryOwnerId == memberId) return;
+        if (PrimaryOwnerId is not null)
+        {
+            TransferPrimaryOwner(memberId);
+            return;
+        }
+
         _secondaryOwnerIds.Remove(memberId);
         PrimaryOwnerId = memberId;
         RaiseDomainEvent(new PrimaryOwnerAssigned(
@@ -56,6 +64,9 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 
     public void AssignSecondaryOwner(MemberId memberId)
     {
+        if (PrimaryOwnerId == memberId)
+            throw new InvalidOperationException("The Owner of an Area is not also its Support.");
+
         if (_secondaryOwnerIds.Contains(memberId))
             throw new InvalidOperationException(
                 $"Member '{memberId.Value}' is already a secondary owner of this responsibility domain.");
@@ -72,6 +83,8 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 
     public void TransferPrimaryOwner(MemberId newOwnerId)
     {
+        if (PrimaryOwnerId == newOwnerId) return;
+
         _secondaryOwnerIds.Remove(newOwnerId);
         var previousOwnerId = PrimaryOwnerId;
         PrimaryOwnerId = newOwnerId;

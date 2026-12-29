@@ -47,4 +47,7 @@ export default {
   archivedNotice: "Esta área está archivada y es de solo lectura.",
   archiveAction: "Archivar área",
   archiveConfirm: "¿Archivar “{{name}}”? Las tareas y rutinas vinculadas dejarán de pertenecer a esta área. Las tareas existentes se conservarán.",
+  ownerOptionalLabel: "Responsable (opcional)",
+  searchPlaceholder: "Buscar por área o persona",
+  linkedLists: "Listas",
 } as const;

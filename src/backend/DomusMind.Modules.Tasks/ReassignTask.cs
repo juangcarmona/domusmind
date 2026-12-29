@@ -77,7 +77,7 @@ internal static class ReassignTask
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
-            await _household.RequireMembersAsync(task.FamilyId, [command.NewAssigneeId], cancellationToken);
+            await _household.RequireAssigneeAsync(task.FamilyId, command.NewAssigneeId, cancellationToken);
 
             var previousAssigneeId = task.AssigneeId?.Value;
             var newAssigneeId = MemberId.From(command.NewAssigneeId);

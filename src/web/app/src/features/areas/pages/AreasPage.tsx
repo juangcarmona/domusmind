@@ -15,6 +15,7 @@ import {
 } from "../../../store/areasSlice";
 import { fetchPlans } from "../../../store/plansSlice";
 import { fetchRoutines, pauseRoutine, resumeRoutine } from "../../../store/routinesSlice";
+import { fetchFamilySharedLists } from "../../../store/listsSlice";
 import { fetchTimeline } from "../../../store/timelineSlice";
 import { completeTask, cancelTask } from "../../../store/tasksSlice";
 import type { HouseholdAreaItem, FamilyMemberResponse } from "../../../api/domusmindApi";
@@ -136,6 +137,7 @@ function AreaInspectorContent({
   linkedTasks,
   linkedPlans,
   linkedRoutines,
+  linkedLists,
   memberMap,
   onOwnerChange,
   onStartEditOwner,
@@ -172,6 +174,7 @@ function AreaInspectorContent({
   linkedTasks: import("../../../api/domusmindApi").EnrichedTimelineEntry[];
   linkedPlans: import("../../../api/domusmindApi").FamilyTimelineEventItem[];
   linkedRoutines: import("../../../api/domusmindApi").RoutineListItem[];
+  linkedLists: { id: string; name: string; uncheckedCount: number }[];
   memberMap: Record<string, string>;
   onOwnerChange: (e: React.ChangeEvent<HTMLSelectElement>) => void;
   onStartEditOwner: () => void;
@@ -403,6 +406,17 @@ function AreaInspectorContent({
         onResumeRoutine={onResumeRoutine}
       />
 
+      {linkedLists.length > 0 && (
+        <div className="area-inspector-section">
+          <p className="area-inspector-section-label">{t("linkedLists")}</p>
+          <ul className="area-linked-lists">
+            {linkedLists.map((list) => (
+              <li key={list.id}><Link to={`/lists/${list.id}`}>{list.name}</Link>{list.uncheckedCount > 0 ? ` · ${list.uncheckedCount}` : ""}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {/* Explicit area-context creation actions */}
       <div className="area-inspector-actions">
         <p className="area-inspector-section-label" style={{ marginBottom: "0.5rem" }}>
@@ -435,6 +449,9 @@ export function AreasPage() {
   const dispatch = useAppDispatch();
   const location = useLocation();
   const { family, members } = useAppSelector((s) => s.household);
+  // A pet belongs to the household, but nobody can hold it accountable for an Area.
+  const people = useMemo(() => members.filter((m) => m.role !== "Pet"), [members]);
+  const sharedLists = useAppSelector((s) => s.lists.lists);
   const { items: areas, status, error } = useAppSelector((s) => s.areas);
   const { items: planItems, status: plansStatus } = useAppSelector((s) => s.plans);
   const { items: routineItems, status: routinesStatus } = useAppSelector((s) => s.routines);
@@ -447,6 +464,7 @@ export function AreasPage() {
   const [selectedAreaId, setSelectedAreaId] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | "unowned" | "mine">("all");
   const [showArchived, setShowArchived] = useState(false);
+  const [search, setSearch] = useState("");
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
 
@@ -489,7 +507,10 @@ export function AreasPage() {
   }, [familyId, plansStatus, routinesStatus, dispatch]);
 
   useEffect(() => {
-    if (familyId) dispatch(fetchTimeline({ familyId, types: "Task" }));
+    if (familyId) {
+      dispatch(fetchTimeline({ familyId, types: "Task" }));
+      dispatch(fetchFamilySharedLists(familyId));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [familyId]);
 
@@ -561,8 +582,8 @@ export function AreasPage() {
   }), [selectedAreaId, selectedArea?.primaryOwnerId]);
 
   const membersForModal = useMemo(
-    () => members.map((m) => ({ memberId: m.memberId, name: m.preferredName || m.name })),
-    [members],
+    () => people.map((m) => ({ memberId: m.memberId, name: m.preferredName || m.name })),
+    [people],
   );
 
   // Bail out only after every hook has run, so hook order stays identical on
@@ -576,8 +597,15 @@ export function AreasPage() {
     dispatch(fetchRoutines(familyId));
   }
 
+  function matchesSearch(area: HouseholdAreaItem) {
+    const text = search.trim().toLocaleLowerCase();
+    const names = [area.name, area.primaryOwnerName, ...area.secondaryOwnerIds.map((id) => memberMap[id])];
+    return !text || names.some((name) => name?.toLocaleLowerCase().includes(text));
+  }
+
   const filteredAreas = areas.filter((a) => {
     if (a.isArchived !== showArchived) return false;
+    if (!matchesSearch(a)) return false;
     if (filter === "unowned") return !a.primaryOwnerId;
     if (filter === "mine")
       return (
@@ -588,7 +616,9 @@ export function AreasPage() {
   });
 
   const unowned = filteredAreas.filter((a) => !a.primaryOwnerId);
-  const owned = filteredAreas.filter((a) => !!a.primaryOwnerId);
+  // An Area with an Owner and no Support is only partly covered, so it comes before the rest.
+  const owned = filteredAreas.filter((a) => !!a.primaryOwnerId)
+    .sort((a, b) => Math.min(a.secondaryOwnerIds.length, 1) - Math.min(b.secondaryOwnerIds.length, 1));
 
   function handleSelectArea(areaId: string) {
     setSelectedAreaId((prev) => (prev === areaId ? null : areaId));
@@ -701,7 +731,8 @@ export function AreasPage() {
 
   const inspectorProps = {
     area: selectedArea,
-    members,
+    members: people,
+    linkedLists: sharedLists.filter((list) => list.areaId === selectedAreaId),
     saving,
     ownerError,
     supporterError,
@@ -792,6 +823,16 @@ export function AreasPage() {
             }}
           >{t("showArchived")}</button>
         </div>
+        {(hasAreas || search) && (
+          <input
+            type="search"
+            className="form-control areas-search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchPlaceholder")}
+          />
+        )}
         {archiveError && <p className="error-msg">{archiveError}</p>}
       </div>
 

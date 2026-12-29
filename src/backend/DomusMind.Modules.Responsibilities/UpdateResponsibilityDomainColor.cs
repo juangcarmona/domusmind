@@ -46,7 +46,7 @@ internal static class UpdateResponsibilityDomainColor
             {
                 area.Repaint(HexColor.From(command.Color));
             }
-            catch (ArgumentException ex)
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
                 throw new ResponsibilitiesException(ResponsibilitiesErrorCode.InvalidInput, ex.Message);
             }

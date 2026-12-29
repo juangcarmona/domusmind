@@ -6,6 +6,7 @@ using DomusMind.Domain.Family;
 using DomusMind.Domain.Responsibilities;
 using DomusMind.Domain.Responsibilities.ValueObjects;
 using DomusMind.Domain.Shared;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Responsibilities.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -25,7 +26,8 @@ internal static class CreateResponsibilityDomain
             try
             {
                 var response = await commands.Dispatch(
-                    new Command(request.Name, request.FamilyId, currentUser.UserId.Value), ct);
+                    new Command(request.Name, request.FamilyId, currentUser.UserId.Value, request.Color,
+                        request.PrimaryOwnerId, request.SecondaryOwnerIds), ct);
                 return Results.Created($"{AreaAccess.Route}/{response.ResponsibilityDomainId}", response);
             }
             catch (ResponsibilitiesException ex) { return AreaAccess.Error(ex); }
@@ -34,11 +36,12 @@ internal static class CreateResponsibilityDomain
           .RequireAuthorization().WithTags(AreaAccess.Tag);
     }
 
-    internal sealed record Command(string Name, Guid FamilyId, Guid RequestedByUserId)
+    internal sealed record Command(string Name, Guid FamilyId, Guid RequestedByUserId, string? Color = null,
+        Guid? PrimaryOwnerId = null, IReadOnlyCollection<Guid>? SecondaryOwnerIds = null)
         : ICommand<CreateResponsibilityDomainResponse>;
 
     internal sealed class Handler(ResponsibilitiesDbContext db, IEventLogWriter events,
-        IFamilyAuthorizationService authorization) : ICommandHandler<Command, CreateResponsibilityDomainResponse>
+        IFamilyAuthorizationService authorization, IHouseholdReader household) : ICommandHandler<Command, CreateResponsibilityDomainResponse>
     {
         public async Task<CreateResponsibilityDomainResponse> Handle(Command command, CancellationToken cancellationToken)
         {
@@ -48,14 +51,27 @@ internal static class CreateResponsibilityDomain
 
             var id = ResponsibilityDomainId.New();
             var familyId = FamilyId.From(command.FamilyId);
-            var name = ResponsibilityAreaName.Create(command.Name);
-            var color = HexColor.From("#6A4C93");
             var now = DateTime.UtcNow;
-            var area = ResponsibilityDomain.Create(id, familyId, name, color, now);
+            Guid[] support = [.. command.SecondaryOwnerIds ?? []];
+            foreach (var person in command.PrimaryOwnerId is { } primary ? [primary, .. support] : support)
+                await AreaAccess.RequirePerson(household, command.FamilyId, person, cancellationToken);
+
+            ResponsibilityDomain area;
+            try
+            {
+                area = ResponsibilityDomain.Create(id, familyId, ResponsibilityAreaName.Create(command.Name), HexColor.From(command.Color ?? "#6A4C93"), now);
+                if (command.PrimaryOwnerId is { } owner) area.AssignPrimaryOwner(MemberId.From(owner));
+                foreach (var person in support) area.AssignSecondaryOwner(MemberId.From(person));
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+            {
+                throw new ResponsibilitiesException(ResponsibilitiesErrorCode.InvalidInput, ex.Message);
+            }
+
             db.Areas.Add(area);
             await events.WriteAsync([area], cancellationToken);
             area.ClearDomainEvents();
-            return new CreateResponsibilityDomainResponse(id.Value, familyId.Value, name.Value, color.Value, now);
+            return new CreateResponsibilityDomainResponse(id.Value, familyId.Value, area.Name.Value, area.Color.Value, now);
         }
     }
 }

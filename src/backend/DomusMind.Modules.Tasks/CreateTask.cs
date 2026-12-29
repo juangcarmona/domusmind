@@ -89,7 +89,7 @@ internal static class CreateTask
             await _areas.RequireActiveAsync(FamilyId.From(command.FamilyId), command.AreaId, cancellationToken);
 
             if (command.AssigneeId is { } person)
-                await _household.RequireMembersAsync(FamilyId.From(command.FamilyId), [person], cancellationToken);
+                await _household.RequireAssigneeAsync(FamilyId.From(command.FamilyId), person, cancellationToken);
 
             TaskSchedule schedule;
             try

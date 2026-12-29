@@ -348,4 +348,21 @@ public sealed class ResponsibilityDomainTests
         domain.SecondaryOwnerIds.Should().NotContain(promotedSupporter);
         domain.PrimaryOwnerId.Should().Be(promotedSupporter);
     }
+
+    [Fact]
+    public void AssignPrimaryOwner_WhenAnotherOwnerExists_IsATraceableTransfer()
+    {
+        var (first, second) = (MemberId.New(), MemberId.New());
+        var area = ResponsibilityDomain.Create(ResponsibilityDomainId.New(), FamilyId.New(),
+            ResponsibilityAreaName.Create("Food"), HexColor.From("#2F855A"), DateTime.UtcNow);
+        area.AssignPrimaryOwner(first);
+        area.ClearDomainEvents();
+
+        area.AssignPrimaryOwner(second);
+        area.AssignPrimaryOwner(second);
+
+        var transfer = area.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<ResponsibilityTransferred>().Subject;
+        transfer.PreviousPrimaryOwnerId.Should().Be(first.Value);
+        transfer.NewPrimaryOwnerId.Should().Be(second.Value);
+    }
 }

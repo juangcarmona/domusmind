@@ -11,17 +11,7 @@ uncited-rule | BR-AGENDA-PROJECTION-READ-ONLY | #574 | no test cites the rule
 uncited-rule | BR-AGENDA-SCOPE-SWITCH-KEEPS-CONTEXT | #574 | no test cites the rule
 uncited-rule | BR-AGENDA-WEEK-STARTS-ON-HOUSEHOLD-FIRST-DAY | #574 | no test cites the rule
 uncited-rule | BR-AGENT-INITIATIVE | #574 | no test cites the rule
-uncited-rule | BR-AREAS-ANY-MEMBER-MANAGES | #574 | no test cites the rule
-uncited-rule | BR-AREAS-EXPLICIT-OWNERSHIP-CHANGE | #574 | no test cites the rule
-uncited-rule | BR-AREAS-NAME-REQUIRED | #574 | no test cites the rule
 uncited-rule | BR-AREAS-NO-INACTIVE-ASSIGNEE | #574 | no test cites the rule
-uncited-rule | BR-AREAS-ONE-HOUSEHOLD | #574 | no test cites the rule
-uncited-rule | BR-AREAS-OWNER-NOT-SUPPORT | #574 | no test cites the rule
-uncited-rule | BR-AREAS-OWNERSHIP-EXCLUSIVE | #574 | no test cites the rule
-uncited-rule | BR-AREAS-OWNERSHIP-OPTIONAL | #574 | no test cites the rule
-uncited-rule | BR-AREAS-SAME-HOUSEHOLD-PEOPLE | #574 | no test cites the rule
-uncited-rule | BR-AREAS-SINGLE-OWNER | #574 | no test cites the rule
-uncited-rule | BR-AREAS-UNIQUE-SUPPORT | #574 | no test cites the rule
 uncited-rule | BR-ASSET-ARCHIVE-AND-RESTORE | #574 | no test cites the rule
 uncited-rule | BR-ASSET-HIERARCHY-MEANING | #574 | no test cites the rule
 uncited-rule | BR-ASSET-OBLIGATION-EXECUTION-BOUNDARY | #574 | no test cites the rule
