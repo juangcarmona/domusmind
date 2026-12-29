@@ -43,16 +43,14 @@ test('a character that looks like a space is found', () => {
 });
 
 test('legacy tracked C# line growth is reported, including comment and whitespace lines', () => {
-  assert.deepEqual(legacyLineGrowth('2\t0\tsrc/backend/DomusMind.Application/Features/Auth/A.cs\n'), [
-    { path: 'src/backend/DomusMind.Application/Features/Auth/A.cs', net: 2 },
-  ]);
+  assert.equal(legacyLineGrowth('2\t0\tAuth/A.cs\0'), 2);
 });
 
-test('legacy C# line reductions and unchanged files pass; binary and non-C# changes are ignored', () => {
-  assert.deepEqual(legacyLineGrowth([
-    '0\t3\tsrc/backend/DomusMind.Application/Features/Chats/Telegram/A.cs',
-    '2\t2\tsrc/backend/DomusMind.Application/Features/Auth/B.cs',
-    '-\t-\tsrc/backend/DomusMind.Application/Features/Auth/image.png',
-    '3\t0\tsrc/backend/DomusMind.Application/Features/Auth/readme.md',
-  ].join('\n')), []);
+test('moving lines between files in a slice does not grow the slice', () => {
+  assert.equal(legacyLineGrowth([
+    '0\t3\tAuth/A.cs',
+    '5\t2\tAuth/B.cs',
+    '-\t-\tAuth/image.png',
+    '3\t0\tAuth/readme.md',
+  ].join('\0')), 0);
 });

@@ -56,12 +56,12 @@ export function removedRefusals(base, now, endpoints) {
 // Legacy command code is allowed to remain in these directories, but cannot grow while it is being moved.
 // Count tracked C# line deltas (including comments and whitespace); the unmoved-source guard rejects new files.
 export function legacyLineGrowth(numstat) {
-  return numstat.split(/\r?\n/).filter(Boolean).flatMap((line) => {
-    const [added, deleted, path] = line.split('\t');
-    if (!path || !path.endsWith('.cs') || added === '-' || deleted === '-') return [];
-    const net = Number(added) - Number(deleted);
-    return net > 0 ? [{ path, net }] : [];
-  });
+  let net = 0;
+  for (const line of numstat.split('\0')) {
+    const change = /^(\d+)\t(\d+)\t[\s\S]+\.cs$/.exec(line);
+    if (change) net += Number(change[1]) - Number(change[2]);
+  }
+  return Math.max(0, net);
 }
 
 function main() {
@@ -77,11 +77,11 @@ function main() {
     && /^status:\s*"?active"?\s*$/m.test(readFileSync(ruleFile(id), 'utf8').split(/^---\s*$/m)[1] ?? '');
 
   const problems = LISTS.flatMap((name) => hiddenCharacters(now[name]).map((line) => `${name} has a character that is not plain text: ${line}`));
-  const legacyNumstat = git('diff', '--numstat', '--no-renames', base, '--',
-    'src/backend/DomusMind.Application/Features/Auth',
-    'src/backend/DomusMind.Application/Features/Chats/Telegram');
-  problems.push(...legacyLineGrowth(legacyNumstat).map(({ path, net }) =>
-    `legacy command source grew by ${net} tracked C# line(s): ${path}`));
+  for (const slice of ['Auth', 'Chats/Telegram']) {
+    const path = `src/backend/DomusMind.Application/Features/${slice}`;
+    const growth = legacyLineGrowth(git('diff', '--numstat', '-z', '--no-renames', base, '--', path));
+    if (growth > 0) problems.push(`legacy source grew by ${growth} tracked C# line(s): ${path}`);
+  }
   for (const name of LISTS) {
     if (!baseFiles.has(`architecture/${name}`)) {
       console.log(`architecture/${name} does not exist on ${base}; this change introduces it.`);
