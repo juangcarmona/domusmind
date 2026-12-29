@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ApiError } from "../../../api/request";
-import { HomeBatchClassification } from "./HomeBatchClassification";
+import { HomeEntityList } from "./HomeEntityList";
 import { HomeEntitySettings } from "./HomeEntitySettings";
 import { homesApi, type HomeConnection, type HomeDisclosure } from "./homesApi";
 import "./homes.css";
@@ -11,9 +11,10 @@ type HomeSettingsCardProps = {
   home: HomeConnection;
   disclosure: HomeDisclosure;
   refresh: () => void;
+  review?: { entityId: string; room?: string; kind?: string };
 };
 
-export function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSettingsCardProps) {
+export function HomeSettingsCard({ familyId, home, disclosure, refresh, review }: HomeSettingsCardProps) {
   const { t } = useTranslation("settings");
   const [confirm, setConfirm] = useState<"open" | "close">();
   const [acknowledged, setAcknowledged] = useState<string>();
@@ -40,18 +41,11 @@ export function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSe
     } finally { setBusy(false); }
   }
 
-  const rooms = home.entities.reduce((grouped, entity) => {
-    if (!entity.room) return grouped;
-    const room = grouped.get(entity.room) ?? [];
-    room.push(entity);
-    return grouped.set(entity.room, room);
-  }, new Map<string, HomeConnection["entities"]>());
-  const sortedRooms = [...rooms].sort(([first], [second]) => first.localeCompare(second));
-  const unassigned = home.entities.filter(entity => !entity.room && !entity.restricted);
-  const excluded = home.entities.filter(entity => !entity.room && entity.restricted);
-  const renderEntity = (entity: HomeSettingsCardProps["home"]["entities"][number]) => (
+  const target = review ? home.entities.find(entity => entity.entityId === review.entityId && !entity.restricted) : undefined;
+  const renderProposal = (entity: HomeConnection["entities"][number]) => (
     <HomeEntitySettings key={`${entity.entityId}:${home.revision}`} familyId={familyId} homeId={home.id}
-      entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change} />
+      entity={entity} revision={home.revision} opened={home.openedToFamily} busy={busy} change={change}
+      proposal={{ room: review?.room, kind: review?.kind }} />
   );
 
   return <article className="homes-card" aria-labelledby={`home-${home.id}`}>
@@ -84,22 +78,9 @@ export function HomeSettingsCard({ familyId, home, disclosure, refresh }: HomeSe
       </>}
     </div>
     {message && <p role={message === "saved" ? "status" : "alert"}>{t(`homes.${message}`)}</p>}
-    <section className="home-entities" aria-label={t("homes.entities")}>
-      <h4>{t("homes.entities")}</h4>
-      <HomeBatchClassification familyId={familyId} home={home} busy={busy} change={change} />
-      {sortedRooms.length > 0 ? sortedRooms.map(([room, entities]) => <section key={room} className="home-device-room">
-        <h5>{room}</h5>
-        {entities.map(renderEntity)}
-      </section>) : <p>{t("homes.noLocatedDevices")}</p>}
-      {unassigned.length > 0 && <details className="home-unassigned">
-        <summary>{t("homes.connectionInventory", { count: unassigned.length })}</summary>
-        <p>{t("homes.connectionInventoryDescription")}</p>
-        {unassigned.map(renderEntity)}
-      </details>}
-      {excluded.length > 0 && <details className="home-unassigned">
-        <summary>{t("homes.excludedConnectionInventory", { count: excluded.length })}</summary>
-        {excluded.map(renderEntity)}
-      </details>}
-    </section>
+    {review ? <section className="home-entities" aria-label={t("homes.setupReview")}>
+      <h4>{t("homes.setupReview")}</h4>
+      {target ? renderProposal(target) : <p>{t("homes.setupUnavailable")}</p>}
+    </section> : <HomeEntityList familyId={familyId} home={home} busy={busy} change={change} />}
   </article>;
 }

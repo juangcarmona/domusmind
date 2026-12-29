@@ -32,6 +32,7 @@ public static class CalendarModule
         services.AddScoped<IQueryHandler<GetFamilyPlans.Query, FamilyPlansResponse>, GetFamilyPlans.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyTimeline.Query, FamilyTimelineResponse>, GetFamilyTimeline.Handler>();
         services.AddScoped<IQueryHandler<GetMemberAgenda.Query, MemberAgendaResponse>, GetMemberAgenda.Handler>();
+        services.AddScoped<IQueryHandler<GetHouseholdCalendarConnectionStatuses.Query, IReadOnlyList<HouseholdCalendarConnectionStatusResponse>>, GetHouseholdCalendarConnectionStatuses.Handler>();
         services.AddScoped<IQueryHandler<GetMemberExternalCalendarConnections.Query, IReadOnlyCollection<ExternalCalendarConnectionSummaryResponse>>, GetMemberExternalCalendarConnections.Handler>();
         services.AddScoped<IQueryHandler<ListCalendarSubscriptions.Query, IReadOnlyCollection<CalendarSubscriptionSummary>>, ListCalendarSubscriptions.Handler>();
         services.AddScoped<IQueryHandler<ProposeAlternativeTimes.Query, ProposeAlternativeTimesResponse>, ProposeAlternativeTimes.Handler>();
@@ -40,6 +41,10 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<RemoveReminder.Command, RemoveReminderResponse>, RemoveReminder.Handler>();
         services.AddScoped<ICommandHandler<RescheduleEvent.Command, RescheduleEventResponse>, RescheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<RevokeCalendarSubscription.Command, bool>, RevokeCalendarSubscription.Handler>();
+        services.AddScoped<ICalendarSharing, CalendarSharing>();
+        services.AddScoped<IQueryHandler<GetCalendarEntrySharing.Query, CalendarEntrySharingResponse>, GetCalendarEntrySharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarFeedSharing.Command, bool>, SetCalendarFeedSharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarEntrySharing.Command, bool>, SetCalendarEntrySharing.Handler>();
         services.AddScoped<ICommandHandler<ScheduleEvent.Command, ScheduleEventResponse>, ScheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<StartOutlookAuthorization.Command, OutlookAuthorizationUrlResponse>, StartOutlookAuthorization.Handler>();
         services.AddScoped<IQueryHandler<SuggestEventParticipants.Query, SuggestEventParticipantsResponse>, SuggestEventParticipants.Handler>();
@@ -91,6 +96,7 @@ public static class CalendarModule
         GetFamilyTimeline.MapEndpoint(routes);
         GetMemberAgenda.MapEndpoint(routes);
         GetMemberExternalCalendarConnections.MapEndpoint(routes);
+        GetHouseholdCalendarConnectionStatuses.MapEndpoint(routes);
         ListCalendarSubscriptions.MapEndpoint(routes);
         ProposeAlternativeTimes.MapEndpoint(routes);
         ReadCalendarSubscriptionFeed.MapEndpoint(routes);

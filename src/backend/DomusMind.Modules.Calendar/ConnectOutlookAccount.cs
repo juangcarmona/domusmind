@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -51,6 +52,7 @@ internal static class ConnectOutlookAccount
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IExternalCalendarAuthService _authService;
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly ILogger<Handler> _logger;
@@ -59,6 +61,7 @@ internal static class ConnectOutlookAccount
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
             ILogger<Handler> logger)
@@ -66,6 +69,7 @@ internal static class ConnectOutlookAccount
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
             _authService = authService;
             _providerClient = providerClient;
             _logger = logger;
@@ -84,11 +88,8 @@ internal static class ConnectOutlookAccount
             if (string.IsNullOrWhiteSpace(command.RedirectUri))
                 throw new CalendarException(CalendarErrorCode.InvalidInput, "Redirect URI is required.");
 
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
 
             ExternalCalendarProviderAccount providerAccount;
             try
@@ -203,7 +204,7 @@ internal static class ConnectOutlookAccount
 
                 var feedResponses = connection.Feeds.Select(f => new ExternalCalendarFeedResponse(
                     f.ProviderCalendarId, f.CalendarName, f.IsSelected,
-                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc)).ToList();
+                    f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel)).ToList();
 
                 var availableResponses = availableCalendars.Select(c => new AvailableExternalCalendarResponse(
                     c.CalendarId, c.CalendarName, c.IsDefault, false)).ToList();

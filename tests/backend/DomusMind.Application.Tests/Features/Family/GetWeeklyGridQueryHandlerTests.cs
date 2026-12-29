@@ -227,6 +227,48 @@ public sealed class GetWeeklyGridQueryHandlerTests
     }
 
     [Fact]
+    public async Task SharedFamilyGridKeepsEntriesAndRedactsPrivateAndReducedDetailsForEveryViewer()
+    {
+        var db = CreateDb();
+        var familyId = FamilyId.New();
+        var owner = MemberId.New();
+        var other = MemberId.New();
+        db.Set<Domain.Family.Family>().Add(MakeFamily(familyId, (owner, "Owner"), (other, "Other")));
+        var now = DateTime.UtcNow;
+        var connectionId = ExternalCalendarConnectionId.New();
+        var connection = ExternalCalendarConnection.Connect(connectionId, familyId, owner, ExternalCalendarProvider.Microsoft,
+            "account", "owner@example.test", null, null, now);
+        var feed = ExternalCalendarFeed.Create(connectionId, "calendar", "Calendar", true, true, now);
+        feed.SetDefaultSharingLabel("Work", now);
+        var day = new DateOnly(2026, 3, 18);
+        var reduced = MakeExternalEntry(connectionId, feed.Id, day, now, "Sensitive work title");
+        reduced.Location = "Secret location";
+        reduced.OpenInProviderUrl = "https://example.test/secret";
+        var privateEntry = MakeExternalEntry(connectionId, feed.Id, day, now, "Private appointment");
+        privateEntry.ProviderSensitivity = "private";
+        var visible = MakeExternalEntry(connectionId, feed.Id, day, now, "Family appointment");
+        visible.SharingOverrideMode = "full";
+        TestCalendar.For(db).Set<ExternalCalendarConnection>().Add(connection);
+        TestCalendar.For(db).Set<ExternalCalendarFeed>().Add(feed);
+        TestCalendar.For(db).Set<ExternalCalendarEntry>().AddRange(reduced, privateEntry, visible);
+        await db.SaveAllAsync();
+
+        foreach (var viewer in new[] { owner.Value, other.Value })
+        {
+            var grid = await BuildHandler(db).Handle(new GetWeeklyGridQuery(familyId.Value,
+                new DateOnly(2026, 3, 16), viewer), CancellationToken.None);
+            var events = grid.Members.Single(m => m.MemberId == owner.Value).Cells
+                .Single(c => c.Date == day.ToString("yyyy-MM-dd")).Events;
+            events.Select(e => e.Title).Should().BeEquivalentTo("Work", "Busy", "Family appointment");
+            var work = events.Single(e => e.Title == "Work");
+            work.Time.Should().Be("10:00");
+            work.Location.Should().BeNull();
+            work.OpenInProviderUrl.Should().BeNull();
+            events.Single(e => e.Title == "Busy").Time.Should().Be("10:00");
+        }
+    }
+
+    [Fact]
     public async Task Handle_ImportedExternalEvent_AppearsInCorrectMemberCellAsReadOnly()
     {
         var db = CreateDb();
@@ -266,6 +308,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             ConnectionId = connectionId.Value,
             FeedId = feed.Id,
             Provider = "microsoft",
+            ProviderSensitivity = "normal",
             ExternalEventId = "evt-1",
             Title = "Math Class",
             StartsAtUtc = externalDate.ToDateTime(new TimeOnly(14, 0), DateTimeKind.Utc),
@@ -786,6 +829,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
             ConnectionId = connectionId.Value,
             FeedId = feedId,
             Provider = "microsoft",
+            ProviderSensitivity = "normal",
             ExternalEventId = Guid.NewGuid().ToString(),
             Title = title,
             StartsAtUtc = date.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc),

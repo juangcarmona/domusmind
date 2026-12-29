@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import { entityDomain, humanizeEntityId, suggestedKind } from "./homeEntityPresentation";
 import { homesApi, type HomeEntity } from "./homesApi";
 
 type Props = {
@@ -9,13 +10,18 @@ type Props = {
   revision: number;
   opened: boolean;
   busy: boolean;
+  proposal?: { room?: string; kind?: string };
+  roomListId?: string;
+  kindListId?: string;
   change: (operation: () => Promise<void>) => Promise<void>;
 };
 
-export function HomeEntitySettings({ familyId, homeId, entity, revision, opened, busy, change }: Props) {
+export function HomeEntitySettings({ familyId, homeId, entity, revision, opened, busy, change, proposal, roomListId, kindListId }: Props) {
   const { t } = useTranslation("settings");
-  const [room, setRoom] = useState(entity.room ?? "");
-  const [kind, setKind] = useState(entity.kind ?? "");
+  const [room, setRoom] = useState(entity.room || (!entity.classified ? proposal?.room : undefined) || "");
+  const [kind, setKind] = useState(entity.kind
+    || (!entity.classified ? proposal?.kind || suggestedKind(entity.entityId) : undefined) || "");
+  const domain = entityDomain(entity.entityId);
   const [securityDevice, setSecurityDevice] = useState(entity.securityDevice);
   const [confirmRestriction, setConfirmRestriction] = useState(false);
 
@@ -26,11 +32,14 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
       { room: room.trim(), kind: kind.trim(), securityDevice }, revision));
   }
 
-  return <details className="home-entity">
-    <summary>
-      <strong>{entity.entityId}</strong>
-      {!entity.classified && entity.room && <span>{entity.room}</span>}
-      <span>{t(entity.restricted ? "homes.restricted" : !entity.classified ? "homes.unclassified"
+  return <details className="home-entity" open={proposal ? true : undefined}>
+    <summary className="home-entity-summary">
+      <span className="home-entity-name">
+        <strong>{humanizeEntityId(entity.entityId)}</strong>
+        <small>{t(`homes.domains.${domain}`, { defaultValue: domain })}
+          {!entity.classified && entity.room && <> · <span>{entity.room}</span></>} · <code>{entity.entityId}</code></small>
+      </span>
+      <span className="home-entity-state">{t(entity.restricted ? "homes.restricted" : !entity.classified ? "homes.unclassified"
         : entity.snapshot ? "homes.snapshot" : entity.snapshotWhenOpened ? "homes.snapshotWhenOpened"
         : entity.readable && opened ? "homes.readable" : entity.readableWhenOpened ? "homes.readableWhenOpened" : "homes.unavailable")}</span>
     </summary>
@@ -43,8 +52,8 @@ export function HomeEntitySettings({ familyId, homeId, entity, revision, opened,
       </li>)}
     </ul>}
     <form className="home-entity-form" onSubmit={classify}>
-      <label>{t("homes.room")}<input value={room} maxLength={200} required onChange={event => setRoom(event.target.value)} /></label>
-      <label>{t("homes.kind")}<input value={kind} maxLength={100} required onChange={event => setKind(event.target.value)} /></label>
+      <label>{t("homes.room")}<input value={room} maxLength={200} required list={roomListId} onChange={event => setRoom(event.target.value)} /></label>
+      <label>{t("homes.kind")}<input value={kind} maxLength={100} required list={kindListId} onChange={event => setKind(event.target.value)} /></label>
       <label className="home-checkbox">
         <input type="checkbox" checked={securityDevice} onChange={event => setSecurityDevice(event.target.checked)} />
         {t("homes.securityDevice")}

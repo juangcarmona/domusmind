@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -41,6 +42,7 @@ internal static class GetExternalCalendarConnectionDetail
     {
         private readonly CalendarDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IExternalCalendarAuthService _authService;
         private readonly IExternalCalendarProviderClient _providerClient;
         private readonly ILogger<Handler> _logger;
@@ -48,12 +50,14 @@ internal static class GetExternalCalendarConnectionDetail
         public Handler(
             CalendarDbContext dbContext,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IExternalCalendarAuthService authService,
             IExternalCalendarProviderClient providerClient,
             ILogger<Handler> logger)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
             _authService = authService;
             _providerClient = providerClient;
             _logger = logger;
@@ -63,27 +67,25 @@ internal static class GetExternalCalendarConnectionDetail
             Query query,
             CancellationToken cancellationToken)
         {
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                query.RequestedByUserId, query.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                query.FamilyId, query.MemberId, query.RequestedByUserId, cancellationToken);
 
             var connectionId = ExternalCalendarConnectionId.From(query.ConnectionId);
             var memberId = MemberId.From(query.MemberId);
+            var familyId = FamilyId.From(query.FamilyId);
 
             var connection = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
                 .Include(c => c.Feeds)
-                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId, cancellationToken);
+                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId && c.FamilyId == familyId, cancellationToken);
 
             if (connection is null || connection.Status == ExternalCalendarConnectionStatus.Disconnected)
                 throw new CalendarException(CalendarErrorCode.ConnectionNotFound, "Connection not found.");
 
             var feedResponses = connection.Feeds.Select(f => new ExternalCalendarFeedResponse(
                 f.ProviderCalendarId, f.CalendarName, f.IsSelected,
-                f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc)).ToList();
+                f.LastSuccessfulSyncUtc, f.WindowStartUtc, f.WindowEndUtc, f.Id, f.DefaultSharingLabel)).ToList();
 
             var importedEntryCount = await _dbContext
                 .Set<ExternalCalendarEntry>()

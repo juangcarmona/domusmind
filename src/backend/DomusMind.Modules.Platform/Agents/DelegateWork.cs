@@ -76,6 +76,7 @@ internal static partial class DelegateWork
             {
                 AgentCatalogue.Elephant => "agenda",
                 AgentCatalogue.Squirrel => "shopping",
+                AgentCatalogue.Gecko => "home",
                 _ => command.Part,
             };
             var result = await queue.DelegateAsync(

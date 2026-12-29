@@ -20,7 +20,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show Month mode as a grid of weeks in which each day shows a count or compact titles of its entries (including projected list items in Household scope) and a marker for tasks or routines, today distinguished, and tapping a day opens Day mode for it. Month is for navigation and awareness, not primary editing (observed: agenda.md).
+The product MUST show Month mode as a grid of weeks in which each day shows a count or compact titles of its entries (including eligible imported calendar entries in both scopes and projected list items in Household scope) and a marker for tasks or routines, today distinguished, and tapping a day opens Day mode for it. Month is for navigation and awareness, not primary editing (observed: agenda.md).
 
 ## Rationale
 

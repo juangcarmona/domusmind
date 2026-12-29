@@ -22,6 +22,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     actions: [{ verb: "TurnOn", available: false, reason: "Action service unavailable" }],
   };
   const excluded = { ...device, entityId: "sensor.other_source", restricted: true };
+  const diagnostic = { ...device, entityId: "sensor.hall_motion_battery" };
   const group = ["sensor.west_one", "sensor.west_two", "sensor.east"].map(entityId =>
     ({ ...device, entityId, canBatchClassify: true }));
   const home = { id: homeId, homeId, name: "Main home", openedToFamily: false, disclosureCurrent: false, entities: [device], revision };
@@ -67,7 +68,7 @@ test("a household manager opens, classifies, restricts and closes one home", asy
     if (url === path + "/" && method === "GET") {
       await route.fulfill({ json: {
         disclosure: { revision: disclosureRevision, statements: ["Images and answers sent to Telegram stay there."] },
-        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light, ...group, excluded] }, otherHome],
+        homes: [{ ...home, revision, entities: [{ ...device, readable: home.openedToFamily && device.readableWhenOpened }, light, ...group, excluded, diagnostic] }, otherHome],
       } });
       return;
     }
@@ -123,6 +124,13 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   const main = page.getByRole("article", { name: "Main home" });
   await expect(page.getByRole("article", { name: "Second home" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Home Assistant connections" })).toHaveCount(0);
+  await page.goto(`/homes/${homeId}/manage?connection=${homeId}&entity=${deviceId}&room=Study&kind=temperature`);
+  const proposal = main.getByRole("region", { name: "Proposed classification" });
+  await expect(proposal.getByLabel("Room", { exact: true })).toHaveValue("Study");
+  await expect(proposal.getByLabel("Type", { exact: true })).toHaveValue("temperature");
+  await expect(proposal.getByRole("button", { name: "Save classification" })).toBeVisible();
+  expect(device.classified).toBe(false);
+  await page.goto(`/homes/${homeId}/manage`);
   await main.getByRole("button", { name: "Open to the household" }).click();
   await expect(main.getByText("Images and answers sent to Telegram stay there.")).toBeVisible();
   await expect(main.getByRole("button", { name: "Confirm opening" })).toBeDisabled();
@@ -148,8 +156,21 @@ test("a household manager opens, classifies, restricts and closes one home", asy
   await expect(restrictedInventory.getByText(excluded.entityId, { exact: true })).toBeHidden();
   await restrictedInventory.getByText("Restricted discoveries · 1", { exact: true }).click();
   await expect(restrictedInventory.getByText(excluded.entityId, { exact: true })).toBeVisible();
+  const technical = main.locator("details.home-unassigned").filter({ has: page.getByText("Technical entities · 1", { exact: true }) });
+  await expect(inventory.getByText(diagnostic.entityId, { exact: true })).toHaveCount(0);
+  await technical.getByText("Technical entities · 1", { exact: true }).click();
+  await expect(technical.getByText(diagnostic.entityId, { exact: true })).toBeVisible();
+  await expect(main.getByText("Study temperature", { exact: true })).toBeVisible();
+  await main.getByLabel("Search devices").fill("west");
+  const results = main.getByRole("region", { name: "Search results" });
+  await expect(results.getByText("sensor.west_one", { exact: true })).toBeVisible();
+  await expect(results.getByText(deviceId, { exact: true })).toHaveCount(0);
+  await main.getByLabel("Search devices").fill("");
+  await expect(results).toHaveCount(0);
+  await expect(technical.getByText(diagnostic.entityId, { exact: true })).toBeVisible();
   async function classify() {
     await sensor.getByText(deviceId, { exact: true }).click();
+    await expect(sensor.getByLabel("Type", { exact: true })).toHaveValue("sensor");
     await sensor.getByLabel("Room", { exact: true }).fill("Study");
     await sensor.getByLabel("Type", { exact: true }).fill("temperature");
     await sensor.getByRole("button", { name: "Save classification" }).click();

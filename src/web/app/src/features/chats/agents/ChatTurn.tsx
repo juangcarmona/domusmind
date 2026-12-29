@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { agentPortraits } from "../../agents/agentPortraits";
+import { HomeClassificationReview } from "../homes/HomeClassificationReview";
 import { AgentActivity } from "./AgentActivity";
+import { ChatAnswer } from "./ChatAnswer";
 import type { ConversationTurn } from "./agentConversationsApi";
 
 export function ChatTurn({ turn, latest, cancel, cancelling }: {
@@ -19,9 +21,11 @@ export function ChatTurn({ turn, latest, cancel, cancelling }: {
         <strong>{t(`catalog.${request.agent}.name`, { defaultValue: request.agent })}</strong>
         <time dateTime={createdAt}>{new Date(createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
       </div>
-      <p>{request.answer}</p>
+      <ChatAnswer text={request.answer} />
       {request.answeredBy && <small className="chats-provider-disclosure">{request.answeredBy.endpoint}</small>}
     </article> : <p className="chat-turn-status" role={latest ? "status" : undefined}>{t(`status.${request.status}`)}</p>}
+    {request.status === "completed" && (request.agent === "gecko" || request.contributions.some(part => part.agent === "gecko" && part.status === "completed")) &&
+      <HomeClassificationReview requestId={request.id} />}
     <AgentActivity request={request} />
     {cancel && <div>
       <button className="chats-secondary" type="button" disabled={cancelling} onClick={cancel}>{t("cancel")}</button>

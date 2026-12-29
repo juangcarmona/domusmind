@@ -122,6 +122,40 @@ public sealed class HomeEntityEndpointTests
     }
 
     [Fact]
+    public async Task A_manager_can_move_classified_devices_without_changing_types_or_security()
+    {
+        const string camera = "camera.study";
+        await using var host = await StartAsync(FakeMembers.ManagerUser);
+        var home = await PrepareAsync(host);
+        await using (var db = host.NewContext())
+        {
+            db.Attach(home);
+            home.ClassifyEntity(Entity, "Study", "temperature", securityDevice: false);
+            home.ObserveEntity(camera);
+            home.ClassifyEntity(camera, "Study", "camera", securityDevice: true);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = host.WorkClient();
+        var ids = new[] { Entity, camera };
+        var route = BatchRoute(home.Id);
+        var invalid = await client.PutAsJsonAsync(route, new { entityIds = ids, kind = "sensor", expectedRevision = home.Revision });
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var moved = await client.PutAsJsonAsync(route, new { entityIds = ids, room = "Living room", expectedRevision = home.Revision });
+        moved.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var listed = await client.GetFromJsonAsync<JsonElement>($"/api/families/{FakeMembers.FamilyId}/homes/");
+        var entities = listed.GetProperty("homes")[0].GetProperty("entities").EnumerateArray()
+            .ToDictionary(entity => entity.GetProperty("entityId").GetString()!);
+        entities[Entity].GetProperty("room").GetString().Should().Be("Living room");
+        entities[Entity].GetProperty("kind").GetString().Should().Be("temperature");
+        entities[camera].GetProperty("room").GetString().Should().Be("Living room");
+        entities[camera].GetProperty("kind").GetString().Should().Be("camera");
+        entities[camera].GetProperty("securityDevice").GetBoolean().Should().BeTrue();
+        entities["sensor.kitchen_temperature"].GetProperty("room").GetString().Should().Be("Kitchen");
+    }
+
+    [Fact]
     public async Task A_mixed_invalid_batch_applies_none_of_its_classifications()
     {
         await using var host = await StartAsync(FakeMembers.ManagerUser);

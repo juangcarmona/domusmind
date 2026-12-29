@@ -57,3 +57,22 @@ internal sealed class StubCalendarHouseholdReader : IHouseholdReader
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
+
+/// <summary>Permissive owner stub for existing connection mechanics tests; authorization is tested separately.</summary>
+internal sealed class ConnectionOwnerTestReader(CalendarDbContext db) : IHouseholdReader
+{
+    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken ct)
+    {
+        var connection = db.Set<DomusMind.Domain.Calendar.ExternalConnections.ExternalCalendarConnection>()
+            .AsEnumerable().FirstOrDefault(c => c.FamilyId.Value == familyId);
+        return Task.FromResult(connection is null ? null : new HouseholdMember(connection.MemberId.Value, "Test", "Test", userId, "adult", false));
+    }
+    public Task<IReadOnlyList<HouseholdMember>?> GetMembersAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberAsync(Guid memberId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken ct) => throw new NotSupportedException();
+    public Task<bool> HasMemberAsync(Guid familyId, Guid memberId, CancellationToken ct) => Task.FromResult(
+        db.Set<DomusMind.Domain.Calendar.ExternalConnections.ExternalCalendarConnection>().AsEnumerable()
+            .Any(c => c.FamilyId.Value == familyId && c.MemberId.Value == memberId));
+    public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken ct) => throw new NotSupportedException();
+}

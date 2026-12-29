@@ -80,6 +80,18 @@ internal sealed class ExternalCalendarEntryConfiguration
             .HasColumnName("raw_payload_hash")
             .HasMaxLength(64);
 
+        builder.Property(e => e.ProviderSensitivity)
+            .HasColumnName("provider_sensitivity")
+            .HasMaxLength(30);
+
+        builder.Property(e => e.SharingOverrideMode)
+            .HasColumnName("sharing_override_mode")
+            .HasMaxLength(10);
+
+        builder.Property(e => e.SharingOverrideLabel)
+            .HasColumnName("sharing_override_label")
+            .HasMaxLength(120);
+
         builder.Property(e => e.ProviderModifiedAtUtc)
             .HasColumnName("provider_modified_at_utc");
 

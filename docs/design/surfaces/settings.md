@@ -171,7 +171,7 @@ Connection states:
 Show the failure reason with Failed or Authorization expired. Keep a full reload
 within Syncing; Needs attention and Rehydrating are not independent product states.
 
-<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:49e6cb0c06c0278bef22fced1c67a24cc388fdbe533f10582bc25acd308bf39e" -->
+<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
 <!-- pdac:cite id="LC-EXTERNAL-CALENDAR-CONNECTION" digest="sha256:04f6d9502ca9d27cab5239ef3a179979ad42aa0a2b4cf67d11d87916f80ce7ec" -->
 
 The row should stay dense and readable.
@@ -185,7 +185,7 @@ The edit state contains:
 
 - account label
 - provider email
-- calendar checklist
+- calendar checklist and each calendar’s family visibility default
 - horizon selector: 30 / 90 / 180 / 365 days
 - scheduled refresh toggle
 - scheduled refresh interval
@@ -205,10 +205,11 @@ The edit state contains:
 Expected flow:
 
 1. user starts connect from Settings/Profile
-2. provider auth flow completes
-3. user returns to Settings
-4. new connection appears with default calendar selected or awaiting configuration
-5. user may edit included calendars and horizon immediately
+2. explain that eligible entries are shared with the household by default, how calendar defaults and event overrides work, and that Outlook-private entries show Busy and time
+3. provider auth flow completes
+4. user returns to Settings
+5. new connection appears with default calendar selected or awaiting configuration
+6. user may edit included calendars, family visibility and horizon immediately
 
 ### Sync now
 

@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -46,6 +47,7 @@ internal static class DisconnectExternalCalendarConnection
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IExternalCalendarAuthService _authService;
         private readonly ILogger<Handler> _logger;
 
@@ -53,12 +55,14 @@ internal static class DisconnectExternalCalendarConnection
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IExternalCalendarAuthService authService,
             ILogger<Handler> logger)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _household = household;
             _authService = authService;
             _logger = logger;
         }
@@ -67,19 +71,17 @@ internal static class DisconnectExternalCalendarConnection
             Command command,
             CancellationToken cancellationToken)
         {
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
 
             var connectionId = ExternalCalendarConnectionId.From(command.ConnectionId);
             var memberId = MemberId.From(command.MemberId);
+            var familyId = FamilyId.From(command.FamilyId);
 
             var connection = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .Include(c => c.Feeds)
-                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId, cancellationToken);
+                .FirstOrDefaultAsync(c => c.Id == connectionId && c.MemberId == memberId && c.FamilyId == familyId, cancellationToken);
 
             if (connection is null)
                 throw new CalendarException(CalendarErrorCode.ConnectionNotFound, "Connection not found.");

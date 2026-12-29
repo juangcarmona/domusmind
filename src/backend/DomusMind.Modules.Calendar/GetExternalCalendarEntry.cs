@@ -5,6 +5,7 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
+using DomusMind.Modules.Family.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -44,13 +45,16 @@ internal static class GetExternalCalendarEntry
     {
         private readonly CalendarDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
 
         public Handler(
             CalendarDbContext dbContext,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
         }
 
         public async Task<GetExternalCalendarEntryResponse> Handle(
@@ -63,7 +67,11 @@ internal static class GetExternalCalendarEntry
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
+            if (!await _household.HasMemberAsync(query.FamilyId, query.MemberId, cancellationToken))
+                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this member agenda is denied.");
+
             var memberId = MemberId.From(query.MemberId);
+            var familyId = FamilyId.From(query.FamilyId);
 
             // Load the entry, verifying it belongs to a connection owned by the requested member.
             var entry = await _dbContext
@@ -81,14 +89,18 @@ internal static class GetExternalCalendarEntry
                 .Include(c => c.Feeds)
                 .FirstOrDefaultAsync(c => c.Id == ExternalCalendarConnectionId.From(entry.ConnectionId)
                                        && c.MemberId == memberId
+                                       && c.FamilyId == familyId
                                        && c.Status != ExternalCalendarConnectionStatus.Disconnected,
                                        cancellationToken);
 
             if (connection is null)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Entry does not belong to the requested member.");
 
-            var feed = connection.Feeds.FirstOrDefault(f => f.Id == entry.FeedId);
-            var feedName = feed?.CalendarName;
+            var feed = connection.Feeds.FirstOrDefault(f => f.Id == entry.FeedId && f.IsSelected);
+            if (feed is null || !ExternalCalendarDisclosure.IsWithinRecordedWindow(entry, feed))
+                throw new CalendarException(CalendarErrorCode.EventNotFound, "External calendar entry not found.");
+
+            var feedName = feed.CalendarName;
             var providerLabel = ExternalCalendarProviderNames.ToProviderLabel(connection.Provider);
 
             var date = DateOnly.FromDateTime(entry.StartsAtUtc).ToString("yyyy-MM-dd");
@@ -100,19 +112,22 @@ internal static class GetExternalCalendarEntry
                 ? null
                 : entry.EndsAtUtc.Value.ToString("HH:mm");
 
+            var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
+            var busyOnly = reducedTitle is not null;
+
             return new GetExternalCalendarEntryResponse(
                 entry.Id,
-                entry.Title,
+                reducedTitle ?? entry.Title,
                 date,
                 time,
                 endDate,
                 endTime,
                 entry.IsAllDay,
-                entry.Status,
-                entry.Location,
-                feedName,
-                providerLabel,
-                entry.OpenInProviderUrl);
+                busyOnly ? "busy" : entry.Status,
+                busyOnly ? null : entry.Location,
+                busyOnly ? null : feedName,
+                busyOnly ? null : providerLabel,
+                busyOnly ? null : entry.OpenInProviderUrl);
         }
     }
 }

@@ -48,8 +48,9 @@ internal static class SelectedAgendaTimeProjection
             // Provider all-day boundaries are stored as instants. Recover their
             // calendar labels in the recorded source zone; never shift the date
             // through the server/connector zone or guess a missing source zone.
-            if (item.OriginalTimezone is null ||
-                !TimeZoneInfo.TryFindSystemTimeZoneById(item.OriginalTimezone, out var sourceZone))
+            var sourceTimezone = item.InternalOriginalTimezone ?? item.OriginalTimezone;
+            if (sourceTimezone is null ||
+                !TimeZoneInfo.TryFindSystemTimeZoneById(sourceTimezone, out var sourceZone))
                 throw new InvalidDataException("Imported all-day source timezone is unavailable.");
             DateTime CalendarLabel(DateTime instant) =>
                 DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(

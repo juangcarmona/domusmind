@@ -32,7 +32,7 @@ internal static class ReadHome
                 // A tool that is not granted is refused with an empty 403, whether or not the tool exists.
                 if (!principal.MayUse(ToolNames.ReadHome)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home), cancellationToken);
+                var reading = await dispatcher.Dispatch(new Query(principal, body.Room, body.Kind, body.Home, body.EntityId), cancellationToken);
                 return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
                     ? Results.Ok(reading)
                     : Results.Conflict();
@@ -46,13 +46,18 @@ internal static class ReadHome
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Query(AgentPrincipal Agent, string Room, string Kind, string? Home) : IQuery<HomeReadToolResponse>;
+    internal sealed record Query(AgentPrincipal Agent, string? Room, string? Kind, string? Home, string? EntityId = null) : IQuery<HomeReadToolResponse>;
+
+    internal static bool ValidTarget(string? room, string? kind, string? home, string? entityId) =>
+        (entityId is { Length: > 0 and <= 255 } && !string.IsNullOrWhiteSpace(entityId)
+            || entityId is null && !string.IsNullOrWhiteSpace(room) && !string.IsNullOrWhiteSpace(kind))
+        && room is not { Length: > MaxRoomAndHomeLength } && kind is not { Length: > MaxKindLength }
+        && home is not { Length: > MaxRoomAndHomeLength };
 
     internal sealed class Validator : IValidator<Query>
     {
         public Task<ValidationResult> Validate(Query instance, CancellationToken cancellationToken) =>
-            Task.FromResult(string.IsNullOrWhiteSpace(instance.Room) || string.IsNullOrWhiteSpace(instance.Kind)
-                    || instance.Room.Length > MaxRoomAndHomeLength || instance.Kind.Length > MaxKindLength || instance.Home?.Length > MaxRoomAndHomeLength
+            Task.FromResult(!ValidTarget(instance.Room, instance.Kind, instance.Home, instance.EntityId)
                 ? ValidationResult.Failure("home.question_invalid")
                 : ValidationResult.Success());
     }
@@ -65,7 +70,7 @@ internal static class ReadHome
             if (await households.GetFamilyIdForUserAsync(query.Agent.MemberId, cancellationToken) is not { } family)
                 return new("Unavailable", null, nameof(HomeUnavailableReason.NotAvailable), null);
 
-            var answer = await homes.ReadAsync(new HomeAsker(family, query.Agent.MemberId, HomeChannel.WebChats), new HomeReadQuestion(query.Room, query.Kind, query.Home), cancellationToken);
+            var answer = await homes.ReadAsync(new HomeAsker(family, query.Agent.MemberId, HomeChannel.WebChats), new HomeReadQuestion(query.Room, query.Kind, query.Home, query.EntityId), cancellationToken);
             return new(answer.Outcome.ToString(), answer.Reading is { } r
                     ? new HomeReadingDto(r.Home, r.Room, r.Kind, r.Value, r.Unit, r.Source, r.ObservedAt, (long)r.Age.TotalSeconds) : null,
                 answer.Reason?.ToString(), answer.Homes);

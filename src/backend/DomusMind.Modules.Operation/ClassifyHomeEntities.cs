@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Routing;
 
 namespace DomusMind.Modules.Operation;
 
-/// <summary>A manager classifies a selected group of newly discovered devices in one home revision.</summary>
+/// <summary>A manager classifies a selected group of discovered devices in one home revision.</summary>
 internal static class ClassifyHomeEntities
 {
     internal const int MaximumBatchSize = 256;
@@ -29,10 +29,10 @@ internal static class ClassifyHomeEntities
     {
         public async Task<Done> Handle(Command command, CancellationToken cancellationToken)
         {
-            var room = command.Room?.Trim();
-            var kind = command.Kind?.Trim();
-            if (string.IsNullOrEmpty(room) || room.Length > ReadHome.MaxRoomAndHomeLength ||
-                string.IsNullOrEmpty(kind) || kind.Length > ReadHome.MaxKindLength ||
+            var room = Clean(command.Room);
+            var kind = Clean(command.Kind);
+            if (room is null && kind is null ||
+                room?.Length > ReadHome.MaxRoomAndHomeLength || kind?.Length > ReadHome.MaxKindLength ||
                 command.ExpectedRevision is not >= 0 ||
                 command.EntityIds is not { Length: > 0 and <= MaximumBatchSize } ids ||
                 ids.Any(id => string.IsNullOrWhiteSpace(id) || id.Length > 255) ||
@@ -42,16 +42,19 @@ internal static class ClassifyHomeEntities
             var connection = await changes.LoadAsync(command.FamilyId, command.UserId, command.ConnectionId,
                 cancellationToken);
             HomeEntityChanges.EnsureRevision(connection, command.ExpectedRevision.Value);
-            var eligible = connection.Entities.Where(entity => entity.CanBatchClassify)
-                .Select(entity => entity.EntityId).ToHashSet(StringComparer.Ordinal);
-            if (!eligible.IsSupersetOf(ids))
+            var selected = ids.ToHashSet(StringComparer.Ordinal);
+            var devices = connection.Entities.Where(entity => selected.Contains(entity.EntityId)).ToArray();
+            if (devices.Length != ids.Length || devices.Any(entity => !entity.CanEditClassificationInBatch ||
+                (kind is not null && entity.IsSecurity) || (room ?? entity.Room) is null || (kind ?? entity.Kind) is null))
                 throw new OperationException(OperationCodes.HomeEntityChangeInvalid);
 
-            foreach (var id in ids)
-                connection.ClassifyEntity(id, room, kind, securityDevice: false);
+            foreach (var device in devices)
+                connection.ClassifyEntity(device.EntityId, (room ?? device.Room)!, (kind ?? device.Kind)!, device.SecurityDevice);
 
             await changes.SaveAsync(cancellationToken);
             return Done.Instance;
         }
+
+        private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }

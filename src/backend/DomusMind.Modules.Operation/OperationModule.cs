@@ -86,6 +86,8 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeAreas.Command, Done>, ReviewHomeAreas.Handler>();
         services.AddScoped<HomeAreaSuggestionsReader>();
+        services.AddScoped<HomeClassificationPlanner>();
+        services.AddScoped<HomeClassificationOffers>();
         services.AddScoped<ICommandHandler<SaveSuggestedHomeRooms.Command, Done>, SaveSuggestedHomeRooms.Handler>();
         services.AddScoped<IQueryHandler<PreviewHomeAreas.Query, PreviewHomeAreas.Response>, PreviewHomeAreas.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
@@ -101,6 +103,10 @@ public static class OperationModule
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
         services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
+        services.AddScoped<IQueryHandler<ListAgentHomeEntities.Query, HomeEntitiesToolResponse>, ListAgentHomeEntities.Handler>();
+        services.AddScoped<IValidator<ListAgentHomeEntities.Query>, ListAgentHomeEntities.Validator>();
+        services.AddScoped<IQueryHandler<InspectAgentHomeSetup.Query, HomeSetupToolResponse?>, InspectAgentHomeSetup.Handler>();
+        services.AddScoped<IValidator<InspectAgentHomeSetup.Query>, InspectAgentHomeSetup.Validator>();
         services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
         services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
         services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
@@ -121,6 +127,7 @@ public static class OperationModule
         services.AddSingleton<HomeAssistantReadTransport>();
         services.TryAddSingleton<IHomeAreaPreviewAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeDiscoveryAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
+        services.TryAddSingleton<IHomeDeviceClassReader>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.AddHomeConversations();
         if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
@@ -227,6 +234,10 @@ public static class OperationModule
         ClassifyHomeEntities.MapEndpoint(homes);
         RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
+        ListAgentHomeEntities.MapAgentEndpoint(routes);
+        InspectAgentHomeSetup.MapAgentEndpoint(routes);
+        ProposeAgentHomeClassification.MapEndpoint(routes);
+        ReviewHomeClassification.MapEndpoints(routes);
         OfferHomeAction.MapAgentEndpoint(routes);
         HomeActionOffers.MapEndpoints(routes);
 

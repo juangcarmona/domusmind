@@ -1,3 +1,4 @@
+import { CalendarEntrySharingControl } from "../../../components/agenda/CalendarEntrySharingControl";
 import { useState, useCallback, useEffect, useMemo } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -271,6 +272,7 @@ export function AgendaPage() {
         .then((res) => {
           const entry: CalendarEntry = {
             id: res.entryId,
+            isExternalCalendar: true,
             sourceType: "event",
             displayType: "event",
             title: res.title,
@@ -381,7 +383,23 @@ export function AgendaPage() {
       );
     }
 
-    return <AgendaReadOnlyEntryDetail entry={selectedEntry} />;
+    return (
+      <>
+        <AgendaReadOnlyEntryDetail entry={selectedEntry} />
+        {selectedEntry.isExternalCalendar && memberId && householdMember?.isCurrentUser && (
+          <CalendarEntrySharingControl
+            key={selectedEntry.id}
+            familyId={familyId}
+            memberId={memberId}
+            entryId={selectedEntry.id}
+            onSaved={async () => {
+              await fetchGrid(weekStartForSelected);
+              setSelectedEntry(null);
+            }}
+          />
+        )}
+      </>
+    );
   }
 
   function renderInspectorContent() {

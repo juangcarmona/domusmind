@@ -1,3 +1,4 @@
+using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Contracts;
@@ -18,9 +19,14 @@ internal sealed class GetFamilyAgents(ICurrentUser user, IUserFamilyAccessReader
 
         var agents = await queue.ReadFamilyAgentAvailabilityAsync(family, cancellationToken);
         var linked = await members.FindMemberByAccountAsync(family, userId, cancellationToken);
-        return linked is { Role: "Adult" } ? agents : agents
-            .Where(agent => !AgentCatalogue.RequiresAdultChat(agent.Id))
-            .Select(agent => agent with { Delegates = agent.Delegates.Where(id => !AgentCatalogue.RequiresAdultChat(id)).ToArray() })
-            .ToArray();
+        if (linked is { Role: "Adult", IsManager: true }) return agents;
+
+        var adult = linked is { Role: "Adult" };
+        return agents.Where(agent => adult || !AgentCatalogue.RequiresAdultChat(agent.Id))
+            .Select(agent => agent with
+            {
+                Tools = agent.Tools.Where(tool => tool is not (ToolNames.InspectHomeSetup or ToolNames.ProposeHomeClassification)).ToArray(),
+                Delegates = adult ? agent.Delegates : agent.Delegates.Where(id => !AgentCatalogue.RequiresAdultChat(id)).ToArray(),
+            }).ToArray();
     }
 }

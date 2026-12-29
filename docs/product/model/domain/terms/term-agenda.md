@@ -16,14 +16,14 @@ uses-terms:
   - "TERM-AGENDA-SCOPE"
   - "TERM-AGENDA-MODE"
 provenance:
-  source: "docs/_legacy/00_product/surfaces/agenda.md (Purpose, Role, Data); openspec/specs/calendar/spec.md (Purpose, Household Timeline Projection, Member Agenda Projection); docs/_legacy/03_domain/ubiquitous-language.md (Agenda); docs/_legacy/01_system/system-spec.md (Agenda)"
+  source: "docs/_legacy/00_product/surfaces/agenda.md (Purpose, Role, Data); openspec/specs/calendar/spec.md (Purpose, Household Timeline Projection, Member Agenda Projection); docs/_legacy/03_domain/ubiquitous-language.md (Agenda); docs/_legacy/01_system/system-spec.md (Agenda); owner clarification 28 December 2026 (shared external entries)"
   confidence: "high"
   recovered-from: "documentation"
 ---
 
 ## Definition
 
-The Agenda is DomusMind's unified read surface across Calendar, Tasks and Lists: the household's primary temporal surface. It gathers plans (Calendar), tasks and projected routine occurrences (Tasks), temporal list items (Lists) and, in a person's own scope only, imported external calendar entries, and shows them together for a date window (observed: agenda.md, Data; calendar spec, Purpose).
+The Agenda is DomusMind's unified read surface across Calendar, Tasks and Lists: the household's primary temporal surface. It gathers plans (Calendar), tasks and projected routine occurrences (Tasks), temporal list items (Lists) and eligible imported external calendar entries, and shows them together for a date window in shared family and individual views under BR-CALENDAR-SHARED-EXTERNAL-ENTRIES.
 
 It answers what is happening in the household, when, who is involved, what needs attention, where load is concentrated and what comes next, for the household as a whole or for one person, by day, week or month (observed: agenda.md, Purpose).
 
