@@ -22,7 +22,7 @@ An observed membership change always invalidates assurance; even a known person'
 
 Telegram has no complete roster endpoint and no atomic roster-check-plus-send transaction. The policy therefore combines manager attestation, numeric proofs, fresh checks and event continuity; it does not claim cryptographic completeness or eliminate a remote change between final verification and send. If evidence cannot establish the accepted bounded assurance, no household data is sent. The operator/manager must understand the remaining external-service race and inability to recall a disclosure; it is not permission to weaken failure closure.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 
 ## What an answer may use
 
@@ -68,9 +68,10 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 
 Render plain text (`parse_mode` omitted), disable link previews and do not accept model-supplied Telegram entities. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
-<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Work past due plus 30 minutes closes as skipped and is never retried; the model also tells the responsible manager that the job did not run and lets them retry it once (#442)" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Work past due plus 30 minutes closes as skipped and is never retried; the model also tells the responsible manager that the job did not run and lets them retry it once until the end of that day (#442)" -->
+<!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY" summary="A publication that falls in quiet hours, or whose retries reach them, closes as skipped; in the model it waits until they end and is prepared then (#462)" -->
 
 ## Credentials, retention and stale-work fences
 

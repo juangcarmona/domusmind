@@ -29,7 +29,7 @@ No product requirement changes. Implements the existing [Telegram specification]
 Chats technical control records, explicit contracts/controllers, timing/authorization policy, existing production/delivery and additive EF migration. No new Herd API, cross-repository scheduler, expanded MCP scope or domain write is introduced.
 
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
-<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
+<!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:bc757f6fdf8ffe5ba15a383e654c3740511dd4485b5640fffbf61c9d244fb1e1" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="QR-TELEGRAM-PRIVACY, FR-TELEGRAM-PUBLICATION, BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY" summary="This delivered change follows the earlier Telegram contract; CHG-PLATFORM-CONSOLIDATION and CHG-PLATFORM-AGENTS-AND-OPERATIONS changed it, and the drift markers in openspec/specs/telegram/spec.md list the differences" -->

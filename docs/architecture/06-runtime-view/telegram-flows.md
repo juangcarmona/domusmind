@@ -69,10 +69,11 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 `migrate_to_chat_id` in a message or Bot API error is control evidence only: pause the old pairing, invalidate its generation and unsent parts, and retain no content in terminal work. Never follow it as an automatic redirect. The manager must explicitly pair the new private supergroup, reconcile the full roster and grants, then explicitly re-enable jobs; old results are not retargeted. A new bot token is accepted only if `getMe` proves the same numeric bot; a different bot requires a new pairing.
 
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:e46cac42fd8d700ab1ab8c3981e5cddab3c02babf995978f71f66213768232e4" -->
-<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:cb8badd2dc86a2bd46c3ae3b7a51bf861f7cac7264fce8824f9edf5fa1934c9d" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
+<!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->
 
 ## Power and network recovery
 

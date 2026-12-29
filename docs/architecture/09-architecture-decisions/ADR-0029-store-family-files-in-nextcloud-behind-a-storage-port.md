@@ -62,7 +62,7 @@ The owner answered the product questions of the refinement. They are inputs to t
 - [ADR-0017](ADR-0017-platform-containers.md), [ADR-0018](ADR-0018-durable-work-in-postgresql.md), [ADR-0023](ADR-0023-own-assembly-and-schema-per-new-module.md), [ADR-0025](ADR-0025-run-commands-and-queries-through-a-fixed-decorator-chain.md), [ADR-0027](ADR-0027-keep-removals-in-a-core-wide-ledger.md)
 - [Proposed Nextcloud role](../03-context-and-scope/nextcloud-family-platform-proposal.md) and the [target context](../03-context-and-scope/platform-target-context.md)
 
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
 <!-- pdac:cite id="BR-DOCUMENT-FOLLOWS-ITS-FILE" digest="sha256:1243a42797df86f21f70cc0d6c5f968b629a6c646e6ae517996d14b4385c26f8" -->
 <!-- pdac:cite id="FR-DOCUMENTS-ONE-ACCOUNT" digest="sha256:41304b7cb3068a35d36de32ec2c5a91f01044e2fb2cedc5f94ad35fbf66e7a29" -->
 <!-- pdac:cite id="QR-DOCUMENTS-RECOVERY" digest="sha256:c9e016ec3d0d85339553e1a18a31b37f1abd9fd5dd445fcec0b41de225b6e622" -->

@@ -18,6 +18,9 @@ Its source content is generated from the repository on every relevant push to
   `node scripts/architecture-diagrams.mjs --check`. To regenerate previews, run
   `node scripts/architecture-diagrams.mjs` in a browser-capable environment.
 - `/model/` copies `.product/generated/explorer.html` to `model/index.html`.
+  It shows where each artifact is cited and the recorded results of the browser
+  journeys, whose evidence document is published beside it as `model/evidence.json`.
+  See [Product evidence](#product-evidence).
   It uses the root lockfile’s ProductShape CLI, shared with `product-snapshot.yml`,
   which copies the same entry point to `domusmind-product-snapshot.html` for download.
 - `/e2e/` contains the browser journey report index, a stable latest URL, and
@@ -32,6 +35,26 @@ single non-cancelling publisher concurrency group; it needs only GitHub's Pages
 deployment token and short-lived OIDC token, not a stored publishing secret.
 The restored generated `/architecture/` section is removed immediately before
 ArcShape rebuilds it, so a previous reader format cannot block regeneration.
+
+## Product evidence
+
+`tools/product-evidence/` connects the test runs with the product definition:
+
+- `evidence.mjs` turns the browser report into a PDaC evidence document. A sidecar
+  cites from a whole spec file, so the file passes only when all its journeys pass.
+  Only a citation of an example (`SB-…`), or of one scenario by its anchor, counts.
+  ProductShape applies a citation of a whole requirement to all its scenarios
+  without an id, and one journey would make them all look checked.
+- `compare.mjs` compares the definition and its citations with the base branch:
+  what the accepted model changes, what a live Product Change proposes, and how many
+  documents, code files and tests cite each artifact.
+- `comment.mjs` keeps one comment on the pull request. `product-snapshot.yml` writes
+  the comparison, and `engineering-site.yml` adds the results of the same commit.
+
+To record what a journey checks, cite the example from its sidecar:
+`npx prodshape cite --id SB-LISTS-CHECK-ITEM --to src/web/app/e2e/<name>.e2e.ts`.
+Cite it only when the journey checks every outcome that the example states. The
+backend tests do not supply evidence yet. None of this blocks a merge.
 
 ## One-time GitHub setup
 

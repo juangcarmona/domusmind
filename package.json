@@ -8,7 +8,7 @@
     "@juangcarmona/lighthouse": "0.13.12",
     "@juangcarmona/lighthouse-sdlc": "0.24.1",
     "@juangcarmona/lighthouse-ui": "0.2.1",
-    "@prodshape/cli": "0.26.0"
+    "@prodshape/cli": "0.30.0"
   },
   "overrides": {
     "@juangcarmona/lighthouse": {
@@ -17,14 +17,14 @@
     "katex": "^0.18.2"
   },
   "scripts": {
-    "product:build": "prodshape graph --format html --product-name DomusMind",
+    "product:build": "prodshape graph --format html --product-name DomusMind --citations",
     "verify:foundation": "lighthouse verify && node scripts/architecture-diagrams.test.mjs && node scripts/architecture-diagrams.mjs --check && arcshape validate --links --citations && node --test scripts/check-telegram-compose.test.mjs",
     "verify:architecture": "node scripts/architecture-diagrams.test.mjs && node scripts/architecture-diagrams.mjs --check && arcshape validate --links --citations && npx -y markdownlint-cli2@0.23.3 \"docs/architecture/**/*.md\" docs/devops.md docs/engineering-site.md docs/engineering-e2e.md && prodshape citations verify docs/architecture --format json",
     "verify:guardrails": "npm run verify:product && npm run verify:architecture && node --test scripts/discover-backend-test-projects.test.mjs scripts/check-guardrail-lists.test.mjs && node scripts/check-guardrail-lists.mjs && scripts/check-module-baseline-only-shrinks.sh && scripts/check-broken-architecture-fixture.sh && dotnet test tests/backend/DomusMind.ArchitectureTests -c Release && dotnet test tests/backend/DomusMind.ArchitectureAnalyzers.Tests -c Release && dotnet test tests/backend/DomusMind.Api.Tests -c Release --filter FullyQualifiedName~Guardrails",
     "verify:dotnet": "dotnet build DomusMind.slnx --configuration Release && DOMUSMIND_TEST_POSTGRES=\"${DOMUSMIND_TEST_POSTGRES:-${SOFA_TEST_DATABASE:-}}\" dotnet test DomusMind.slnx",
     "verify:web": "npm ci --ignore-scripts --prefix src/web/app && npm run build --prefix src/web/app && npm run lint --prefix src/web/app && npm test --prefix src/web/app",
     "verify:public": "npm ci --ignore-scripts --prefix src/web/public && npm run build --prefix src/web/public",
-    "verify:product": "openspec validate --all && prodshape validate && prodshape change validate && prodshape integration update --check && prodshape citations verify --provider openspec && prodshape citations verify openspec && prodshape citations verify docs/architecture && prodshape citations verify docs/design && node --test scripts/product-guardrails.test.mjs && node scripts/product-guardrails.mjs && npm run product:build",
+    "verify:product": "openspec validate --all && prodshape validate && prodshape change validate && prodshape integration update --check && prodshape citations verify --provider openspec && prodshape citations verify openspec && prodshape citations verify docs/architecture && prodshape citations verify docs/design && node --test scripts/product-guardrails.test.mjs && node scripts/product-guardrails.mjs && node --test tools/product-evidence/product-evidence.test.mjs && npm run product:build",
     "verify": "npm run verify:foundation && npm run verify:dotnet && npm run verify:web && npm run verify:public && npm run verify:product"
   }
 }

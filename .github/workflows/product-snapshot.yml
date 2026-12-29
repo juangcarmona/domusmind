@@ -13,6 +13,7 @@ on:
       - '.product/**'
       - 'package.json'
       - 'package-lock.json'
+      - 'tools/product-evidence/**'
       - '.github/workflows/product-snapshot.yml'
   # A pull request that changes the model gets its own snapshot, so a reviewer
   # can open the proposed product rather than read the diff. No path filter:
@@ -54,7 +55,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|\.github/workflows/product-snapshot\.yml$)' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|tools/product-evidence/|\.github/workflows/product-snapshot\.yml$)|\.citations\.yml$' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -65,9 +66,14 @@ jobs:
     needs: changes
     if: needs.changes.outputs.relevant == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      explorer_url: ${{ steps.upload.outputs.artifact-url }}
     steps:
+      # A pull request is checked out merged into its base, which is the first parent.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Setup Node
         uses: actions/setup-node@v6
@@ -104,3 +110,51 @@ jobs:
             echo
             echo "[domusmind-product-snapshot.html](${ARTIFACT_URL}) for \`${GITHUB_SHA}\`. Download it and open it in a browser; it needs no server."
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare the product with the base branch
+        if: github.event_name == 'pull_request'
+        run: |
+          node --test tools/product-evidence/product-evidence.test.mjs
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          node tools/product-evidence/compare.mjs "$RUNNER_TEMP/base" . product-comparison.md
+          cat product-comparison.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the comparison
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: product-comparison
+          path: product-comparison.md
+          retention-days: 30
+          if-no-files-found: error
+
+  # The only job here that may write to the pull request. Forks and Dependabot get a read-only
+  # token, so for them the comparison stays in the run summary.
+  comment:
+    name: product comparison comment
+    needs: build
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download the comparison
+        uses: actions/download-artifact@v8
+        with:
+          name: product-comparison
+
+      - name: Create or replace the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          EXPLORER_URL: ${{ needs.build.outputs.explorer_url }}
+        run: node tools/product-evidence/comment.mjs comparison "$PR_NUMBER" product-comparison.md "$EXPLORER_URL"

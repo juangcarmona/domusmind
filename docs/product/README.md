@@ -70,7 +70,7 @@ Artifact status describes product acceptance: `active` is current intent;
 `retired` is historical. Implementation and deployment are tracked separately.
 
 The local lifecycle template follows `prodshape schema domain-lifecycle`. The
-0.26.0 template command still lists the earlier artifact kinds, so use
+0.30.0 template command still lists the earlier artifact kinds, so use
 `.product/templates/domain-lifecycle.md` when authoring a lifecycle.
 
 ## Write for people

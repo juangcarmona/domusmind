@@ -86,6 +86,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | The direct Agenda path still answers its supported dates when Owl is stopped or unavailable. Named-person queries and personal-calendar detail remain incomplete | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
 | Reminders reach the family group; one quiet-hours setting for the household | Reminders are stored and never sent; quiet hours belong to each publication | #462 |
+| A publication that falls in quiet hours waits until they end; one that did not run can be retried until the end of its day | It is skipped, and there is no retry | #462, #442 |
 | DomusMind manages selected local files, finds papers by subject, and answers with page evidence | The configured filesystem stores managed PDFs. The native PDF index and document flows are available with explicit configuration. Arbitrary intake from known folders is pending | [#515](https://github.com/juangcarmona/domusmind/issues/515) and [#448](https://github.com/juangcarmona/domusmind/issues/448) |
 | Other private Telegram conversations; kept history; the last 100 messages available to an agent; notices | One family group, no stored conversation, no notices | To be refined |
 | The family group resumes by itself after an outage | Only when the operator turns that option on; it is off by default | To be refined |
@@ -93,11 +94,11 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 | Chats is each member's private conversation with the agents, open to managers when the member is a child; Inbox is retired | Chats supports linked adults and children with private conversations, resumable history and a bounded context of their own earlier questions. A child acknowledges the disclosure before writing, and current managers can read disclosed child threads without writing or cancelling on their behalf. Restore-safe deletion still needs Platform removal reconciliation and a link between a conversation and unconfirmed effects such as home offers. Chats shows the member’s Notices thread. Earlier shared threads and Inbox records remain in storage with their product read and write paths retired | #439 |
 
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
-<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:6537e18bd6d475fc4e7d33f18452678b78e332e1052a3d13137a2cd2f2cdf50d" -->
+<!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
 <!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:709bc5270f888ab20ef2f4a603f36c98a0b2d9cc19ba5439ad8479deaf6ede55" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->
-<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:1f04b76fb843860ae0446e570e75dfc5466dcd0ba10375364df63d9047dd36f0" -->
-<!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:d0aa17e3f518b521db1cbb6dd399f564b46c0aef59f6cebf9cccb9a083ca473a" -->
+<!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6" -->
+<!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:01595f897d99182914dc80547eb7e0e82a3c0670cf93bbf7fb4034cbe70bbcb2" -->
 <!-- pdac:cite id="BR-TELEGRAM-CONVERSATIONS" digest="sha256:29b4d3d46dae0782eab84ed86c3596649cc02e4994497e7602746c222141e6ec" -->
 <!-- pdac:cite id="BR-RECENT-MESSAGES" digest="sha256:f39f0ea656865a66efd543d6918947fb7c9cd7de22940ab781cdc20184688ef7" -->
 <!-- pdac:cite id="BR-CHAT-MEMBER-ACCESS" digest="sha256:df8c2e1717f2b8bfff34d56dd17fd6457390a5a94149635661183c6d2103cfae" -->
