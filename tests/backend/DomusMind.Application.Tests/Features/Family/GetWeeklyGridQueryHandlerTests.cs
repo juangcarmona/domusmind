@@ -91,7 +91,6 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineId.New(), familyId,
             RoutineName.Create(name),
             RoutineScope.Household,
-            RoutineKind.Cue,
             HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly(
                 new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday,
@@ -583,7 +582,6 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineId.New(), familyId,
             RoutineName.Create("Wednesday Task"),
             RoutineScope.Members,
-            RoutineKind.Scheduled,
             HexColor.From("#FF0000"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Wednesday }),
             new[] { memberId },
@@ -638,7 +636,6 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineId.New(), familyId,
             RoutineName.Create("Morning Walk"),
             RoutineScope.Household,
-            RoutineKind.Scheduled,
             HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday }),
             null,
@@ -657,7 +654,6 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var item = mondaySharedCell.Routines.Should().ContainSingle().Which;
 
         item.Name.Should().Be("Morning Walk");
-        item.Kind.Should().NotBeNullOrEmpty();    // e.g. "Scheduled"
         item.Color.Should().Be("#3B82F6");
         item.Frequency.Should().NotBeNullOrEmpty(); // e.g. "Weekly"
         item.Scope.Should().NotBeNullOrEmpty();     // e.g. "Household"
@@ -678,7 +674,6 @@ public sealed class GetWeeklyGridQueryHandlerTests
             RoutineId.New(), familyId,
             RoutineName.Create("Carmen"),
             RoutineScope.Household,
-            RoutineKind.Scheduled,
             HexColor.From("#FF8800"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday, DayOfWeek.Thursday },
                 new TimeOnly(8, 30)),

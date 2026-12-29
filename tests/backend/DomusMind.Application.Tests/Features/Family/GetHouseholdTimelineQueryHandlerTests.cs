@@ -55,7 +55,6 @@ public sealed class GetHouseholdTimelineQueryHandlerTests
             RoutineId.New(), familyId,
             RoutineName.Create(name),
             RoutineScope.Household,
-            RoutineKind.Cue,
             HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly(
                 new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday,

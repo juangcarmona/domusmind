@@ -75,7 +75,7 @@ internal static class GetHouseholdTimeline
             var calendarEvents = await _plans.GetPlansAsync(query.FamilyId, cancellationToken);
 
             var tasks = await _taskReader.ListAsync(query.FamilyId, new TaskListFilter(), cancellationToken);
-            var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, false, null, cancellationToken);
+            var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, cancellationToken);
 
             var calendarEntries = calendarEvents
                 .Select(e =>

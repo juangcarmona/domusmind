@@ -14,7 +14,7 @@ provenance:
 
 ## Rule
 
-A pause MAY name a date until which it lasts; a routine paused until a date MUST resume automatically on that date, without a person resuming it.
+A pause MAY name a date until which it lasts; a routine paused until a date MUST resume automatically on that date, without a person resuming it. The date MUST be later than the current day of the household. A person MAY resume the routine before that date.
 
 ## Rationale
 
@@ -23,7 +23,7 @@ Pause until a date is part of the baseline, and the routine resumes automaticall
 ## Examples
 
 - A routine "Weekly trash" paused until a date during a holiday appears again in the Agenda from that date on (inferred example).
-- The current model has no pause-until date yet (observed: src/backend/DomusMind.Domain/Tasks/Routine.cs).
+- On Monday, "Weekly trash" is paused until Thursday. The Agenda shows it from Thursday on, and does not show it from Monday to Wednesday.
 
 ## Exceptions
 

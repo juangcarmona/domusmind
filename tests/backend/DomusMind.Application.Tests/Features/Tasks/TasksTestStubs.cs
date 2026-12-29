@@ -6,6 +6,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.ValueObjects;
 using DomusMind.Modules.Family.Contracts;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 
 namespace DomusMind.Application.Tests.Features.Tasks;
@@ -30,6 +31,18 @@ internal sealed class StubHouseholdReader : IHouseholdReader
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid familyId, Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdMember?> FindMemberByAccountAsync(Guid userId, CancellationToken cancellationToken) => throw new NotSupportedException();
     public Task<HouseholdSettings?> GetSettingsAsync(Guid familyId, CancellationToken cancellationToken) => Task.FromResult<HouseholdSettings?>(null);
+}
+
+/// <summary>A household in which every Area is active. The API tests check the ones that are not.</summary>
+internal sealed class StubAreaReader : IResponsibilityAreaReader
+{
+    public Task<IReadOnlyList<ActiveArea>> GetActiveAsync(Guid familyId, IReadOnlyCollection<Guid>? areaIds, int limit, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ActiveArea>>([.. (areaIds ?? []).Select(id => new ActiveArea(id, "Area", null))]);
+
+    public Task<bool> ExistsAsync(Guid familyId, Guid areaId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyDictionary<Guid, string>> GetNamesAsync(Guid familyId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyList<MemberAreaAssignment>> GetAssignmentsAsync(Guid familyId, Guid memberId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    public Task<IReadOnlyCollection<Guid>> GetExistingIdsAsync(Guid familyId, IReadOnlyCollection<Guid> areaIds, CancellationToken cancellationToken) => throw new NotSupportedException();
 }
 
 internal sealed record TaskLogEntry(string EventType);

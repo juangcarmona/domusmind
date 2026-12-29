@@ -5,7 +5,6 @@ public sealed record CreateRoutineResponse(
     Guid FamilyId,
     string Name,
     string Scope,
-    string Kind,
     string Color,
     string Frequency,
     IReadOnlyCollection<DayOfWeek> DaysOfWeek,

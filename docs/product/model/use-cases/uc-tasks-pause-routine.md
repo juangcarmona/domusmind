@@ -37,11 +37,13 @@ The routine is active.
 
 ## Alternative Flows
 
-- Pause until a date: the pause names an end date, and the routine resumes automatically on that date (decided: Q-0007). The current model has no pause-until date yet (observed: src/backend/DomusMind.Domain/Tasks/Routine.cs).
+- Pause until a date: the pause names an end date, and the routine resumes automatically on that date (decided: Q-0007).
 
 ## Failure Conditions
 
 - The routine is already paused: the pause is rejected (observed: openspec/specs/tasks/spec.md, scenario Paused routine cannot be paused again).
+
+- The date is not later than today: the pause is rejected.
 
 ## Postconditions
 

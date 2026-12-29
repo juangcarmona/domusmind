@@ -49,7 +49,6 @@ function routineToItem(r: WeeklyGridRoutineItem, onClick?: () => void) {
       type="routine"
       title={r.name}
       time={r.time ?? undefined}
-      status={r.kind}
       color={r.color}
       onClick={onClick}
     />

@@ -21,7 +21,7 @@ public sealed class UpdateRoutineCommandHandlerTests
     private static UpdateRoutineCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubAreaReader(), new StubHouseholdReader());
 
     private static async Task<(TasksDbContext Db, Routine Routine, MemberId MemberId)> BuildWithRoutineAsync()
     {
@@ -34,7 +34,6 @@ public sealed class UpdateRoutineCommandHandlerTests
             familyId,
             RoutineName.Create("Daily Standup"),
             RoutineScope.Members,
-            RoutineKind.Scheduled,
             HexColor.From("#7C3AED"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }, new TimeOnly(9, 0)),
             new[] { memberId },
@@ -58,7 +57,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Weekly Retro",
                 "Members",
-                "Scheduled",
                 "#22C55E",
                 "Weekly",
                 new[] { DayOfWeek.Friday },
@@ -73,7 +71,6 @@ public sealed class UpdateRoutineCommandHandlerTests
         result.RoutineId.Should().Be(routine.Id.Value);
         result.Name.Should().Be("Weekly Retro");
         result.Scope.Should().Be("Members");
-        result.Kind.Should().Be("Scheduled");
         result.Color.Should().Be("#22C55E");
         result.Frequency.Should().Be("Weekly");
         result.DaysOfWeek.Should().BeEquivalentTo(new[] { DayOfWeek.Friday });
@@ -92,7 +89,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Review Expenses",
                 "Members",
-                "Cue",
                 "#F59E0B",
                 "Monthly",
                 Array.Empty<DayOfWeek>(),
@@ -110,7 +106,6 @@ public sealed class UpdateRoutineCommandHandlerTests
         saved.Should().NotBeNull();
         saved!.Name.Value.Should().Be("Review Expenses");
         saved.Scope.Should().Be(RoutineScope.Members);
-        saved.Kind.Should().Be(RoutineKind.Cue);
         saved.Color.Value.Should().Be("#F59E0B");
         saved.Schedule.Frequency.Should().Be(RoutineFrequency.Monthly);
         saved.Schedule.DaysOfMonth.Should().BeEquivalentTo(new[] { 1, 15 });
@@ -128,7 +123,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 Guid.NewGuid(),
                 "Name",
                 "Members",
-                "Cue",
                 "#3B82F6",
                 "Weekly",
                 new[] { DayOfWeek.Monday },
@@ -156,7 +150,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Name",
                 "Members",
-                "Cue",
                 "#3B82F6",
                 "Weekly",
                 new[] { DayOfWeek.Monday },
@@ -185,7 +178,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Valid Name",
                 "Members",
-                "Cue",
                 color,
                 "Weekly",
                 new[] { DayOfWeek.Monday },
@@ -212,7 +204,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Valid Name",
                 "Members",
-                "Cue",
                 "#3B82F6",
                 "Weekly",
                 new[] { DayOfWeek.Monday },
@@ -239,7 +230,6 @@ public sealed class UpdateRoutineCommandHandlerTests
                 routine.Id.Value,
                 "Daily Standup",
                 "Household",
-                "Scheduled",
                 "#7C3AED",
                 "Daily",
                 Array.Empty<DayOfWeek>(),

@@ -8,6 +8,7 @@ using DomusMind.Domain.Shared;
 using DomusMind.Domain.Tasks;
 using DomusMind.Domain.Tasks.Enums;
 using DomusMind.Domain.Tasks.ValueObjects;
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using DomusMind.Modules.Tasks.Persistence;
 using Microsoft.AspNetCore.Builder;
@@ -26,7 +27,7 @@ internal static class RescheduleTask
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new RescheduleTaskCommand(id, request.DueDate, request.DueTime, request.Title, request.Color, currentUser.UserId.Value), ct);
+                var result = await commands.Dispatch(new RescheduleTaskCommand(id, request.DueDate, request.DueTime, request.Title, request.Color, currentUser.UserId.Value, request.Details), ct);
                 return Results.Ok(result);
             }
             catch (TasksException ex)
@@ -42,7 +43,8 @@ internal static class RescheduleTask
         string? DueTime,
         string? Title,
         string? Color,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        TaskDetails? Details = null)
         : ICommand<RescheduleTaskResponse>;
 
     internal sealed class RescheduleTaskCommandHandler
@@ -51,15 +53,18 @@ internal static class RescheduleTask
         private readonly TasksDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IResponsibilityAreaReader _areas;
 
         public RescheduleTaskCommandHandler(
             TasksDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _areas = areas;
         }
 
         public async Task<RescheduleTaskResponse> Handle(
@@ -80,6 +85,8 @@ internal static class RescheduleTask
 
             if (!canAccess)
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
+
+            await _areas.RequireActiveAsync(task.FamilyId, command.Details?.AreaId, cancellationToken);
 
             TaskSchedule newSchedule;
             HexColor? newColor;
@@ -103,6 +110,11 @@ internal static class RescheduleTask
                 if (newColor is not null)
                 {
                     task.Repaint(newColor);
+                }
+                if (command.Details is { } details)
+                {
+                    task.Describe(string.IsNullOrWhiteSpace(details.Description) ? null : details.Description.Trim(),
+                        details.AreaId is { } area ? ResponsibilityDomainId.From(area) : null);
                 }
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("completed"))

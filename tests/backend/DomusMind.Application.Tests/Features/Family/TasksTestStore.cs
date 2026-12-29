@@ -13,7 +13,7 @@ internal static class TasksTestStore
     public static TasksDbContext Tasks(this DbContext db) => Stores.GetValue(db, _ => new TasksDbContext(
         new DbContextOptionsBuilder<TasksDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options));
 
-    public static ITaskReader TaskReader(this DbContext db) => new TaskReader(db.Tasks());
+    public static ITaskReader TaskReader(this DbContext db) => new TaskReader(db.Tasks(), new DomusMind.Application.Tests.Features.Tasks.StubHouseholdReader());
 
     public static async Task SaveAllAsync(this DbContext db)
     {

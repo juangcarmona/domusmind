@@ -7,7 +7,6 @@ public sealed record RoutineUpdated(
     Guid RoutineId,
     string Name,
     string Scope,
-    string Kind,
     string Color,
     DateTime OccurredAtUtc
 ) : IDomainEvent;

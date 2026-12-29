@@ -16,7 +16,7 @@ provenance:
 
 ## Rule
 
-A task or routine MAY reference one area for grouping; only the Tasks part of the product changes a task's state, and area ownership never modifies a task directly.
+A task or routine MAY reference one active Area of its household for grouping; only the Tasks part of the product changes a task's state, and area ownership never modifies a task directly.
 
 ## Rationale
 

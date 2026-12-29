@@ -103,7 +103,6 @@ export interface RoutineListItem {
   familyId: string;
   name: string;
   scope: string;
-  kind: string;
   color: string;
   frequency: string;
   daysOfWeek: number[];
@@ -114,6 +113,8 @@ export interface RoutineListItem {
   endTime: string | null;
   targetMemberIds: string[];
   status: string;
+  /** The day on which a paused routine is active again by itself. */
+  pausedUntil?: string | null;
   areaId: string | null;
   createdAtUtc: string;
 }
@@ -126,7 +127,6 @@ export interface CreateRoutineRequest {
   name: string;
   familyId: string;
   scope: string;
-  kind: string;
   color: string;
   frequency: string;
   daysOfWeek: number[];
@@ -142,7 +142,6 @@ export interface CreateRoutineRequest {
 export interface UpdateRoutineRequest {
   name: string;
   scope: string;
-  kind: string;
   color: string;
   frequency: string;
   daysOfWeek: number[];

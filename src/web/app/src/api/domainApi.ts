@@ -67,10 +67,11 @@ export const domainApi = {
   cancelTask: (taskId: string) =>
     request<unknown>(`/api/tasks/${taskId}/cancel`, { method: "POST" }),
 
-  rescheduleTask: (taskId: string, dueDate: string | null, dueTime?: string | null, title?: string | null, color?: string | null) =>
+  rescheduleTask: (taskId: string, dueDate: string | null, dueTime?: string | null, title?: string | null, color?: string | null,
+    details?: { description: string | null; areaId: string | null }) =>
     request<unknown>(`/api/tasks/${taskId}/reschedule`, {
       method: "POST",
-      body: JSON.stringify({ dueDate, dueTime: dueTime ?? null, title: title ?? null, color: color ?? null }),
+      body: JSON.stringify({ dueDate, dueTime: dueTime ?? null, title: title ?? null, color: color ?? null, details: details ?? null }),
     }),
 
   /* Routines */
@@ -86,8 +87,8 @@ export const domainApi = {
   deleteRoutine: (routineId: string) =>
     request<{ routineId: string }>(`/api/routines/${routineId}`, { method: "DELETE" }),
 
-  pauseRoutine: (routineId: string) =>
-    request<unknown>(`/api/routines/${routineId}/pause`, { method: "POST" }),
+  pauseRoutine: (routineId: string, until?: string | null) =>
+    request<unknown>(`/api/routines/${routineId}/pause`, { method: "POST", body: JSON.stringify({ until: until ?? null }) }),
 
   resumeRoutine: (routineId: string) =>
     request<unknown>(`/api/routines/${routineId}/resume`, { method: "POST" }),

@@ -14,7 +14,6 @@ public sealed class RoutineTests
     private static Routine BuildRoutine(
         string name = "Evening Cleanup",
         RoutineScope scope = RoutineScope.Household,
-        RoutineKind kind = RoutineKind.Cue,
         string color = "#7C3AED",
         RoutineSchedule? schedule = null,
         IEnumerable<MemberId>? targetMembers = null)
@@ -23,7 +22,6 @@ public sealed class RoutineTests
             FamilyId.New(),
             RoutineName.Create(name),
             scope,
-            kind,
             HexColor.From(color),
             schedule ?? RoutineSchedule.Weekly(new[] { DayOfWeek.Monday, DayOfWeek.Wednesday }),
             targetMembers,
@@ -112,7 +110,6 @@ public sealed class RoutineTests
         var routine = BuildRoutine(
             name: "Morning Stretch",
             scope: RoutineScope.Members,
-            kind: RoutineKind.Scheduled,
             color: "#22C55E",
             schedule: RoutineSchedule.Weekly(new[] { DayOfWeek.Friday }, new TimeOnly(7, 0)),
             targetMembers: new[] { MemberId.New() });
@@ -122,7 +119,6 @@ public sealed class RoutineTests
         evt.FamilyId.Should().Be(routine.FamilyId.Value);
         evt.Name.Should().Be("Morning Stretch");
         evt.Scope.Should().Be(nameof(RoutineScope.Members));
-        evt.Kind.Should().Be(nameof(RoutineKind.Scheduled));
         evt.Color.Should().Be("#22C55E");
     }
 
@@ -135,14 +131,12 @@ public sealed class RoutineTests
         var routine = BuildRoutine(
             name: "Review expenses",
             scope: RoutineScope.Members,
-            kind: RoutineKind.Scheduled,
             color: "#EF4444",
             schedule: schedule,
             targetMembers: new[] { memberId });
 
         routine.Name.Value.Should().Be("Review expenses");
         routine.Scope.Should().Be(RoutineScope.Members);
-        routine.Kind.Should().Be(RoutineKind.Scheduled);
         routine.Color.Value.Should().Be("#EF4444");
         routine.Schedule.Should().Be(schedule);
         routine.TargetMemberIds.Should().ContainSingle().Which.Should().Be(memberId);
@@ -154,7 +148,7 @@ public sealed class RoutineTests
         var areaId = ResponsibilityDomainId.New();
         var routine = Routine.Create(
             RoutineId.New(), FamilyId.New(), RoutineName.Create("Weekly cleanup"),
-            RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#3B82F6"),
+            RoutineScope.Household, HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly([DayOfWeek.Monday]), areaId, Array.Empty<MemberId>());
         routine.ClearDomainEvents();
 
@@ -192,14 +186,12 @@ public sealed class RoutineTests
         routine.Update(
             RoutineName.Create("Prepare ski trip"),
             RoutineScope.Members,
-            RoutineKind.Cue,
             HexColor.From("#0EA5E9"),
             newSchedule,
             new[] { memberId });
 
         routine.Name.Value.Should().Be("Prepare ski trip");
         routine.Scope.Should().Be(RoutineScope.Members);
-        routine.Kind.Should().Be(RoutineKind.Cue);
         routine.Color.Value.Should().Be("#0EA5E9");
         routine.Schedule.Should().Be(newSchedule);
         routine.TargetMemberIds.Should().ContainSingle().Which.Should().Be(memberId);
@@ -215,7 +207,6 @@ public sealed class RoutineTests
         routine.Update(
             RoutineName.Create("New Name"),
             RoutineScope.Members,
-            RoutineKind.Scheduled,
             HexColor.From("#F59E0B"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Friday }, new TimeOnly(20, 30)),
             new[] { memberId });
@@ -234,7 +225,6 @@ public sealed class RoutineTests
         routine.Update(
             RoutineName.Create("Combo"),
             RoutineScope.Members,
-            RoutineKind.Scheduled,
             HexColor.From("#F59E0B"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Friday }, new TimeOnly(20, 30)),
             new[] { memberId });
@@ -243,7 +233,6 @@ public sealed class RoutineTests
         evt.RoutineId.Should().Be(routine.Id.Value);
         evt.Name.Should().Be("Combo");
         evt.Scope.Should().Be(nameof(RoutineScope.Members));
-        evt.Kind.Should().Be(nameof(RoutineKind.Scheduled));
         evt.Color.Should().Be("#F59E0B");
     }
 
@@ -255,7 +244,6 @@ public sealed class RoutineTests
         var act = () => routine.Update(
             RoutineName.Create("Updated"),
             RoutineScope.Members,
-            RoutineKind.Cue,
             HexColor.From("#A855F7"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Monday }),
             Array.Empty<MemberId>());

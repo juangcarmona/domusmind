@@ -116,10 +116,8 @@ uncited-rule | BR-RECIPES-TOTAL-TIME | #574 | no test cites the rule
 uncited-rule | BR-REMEMBERED-FACTS | #574 | no test cites the rule
 uncited-rule | BR-REMINDER-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-STANDING-PERMISSION | #574 | no test cites the rule
-uncited-rule | BR-TASKS-AREA-CATEGORISES-ONLY | #574 | no test cites the rule
 uncited-rule | BR-TASKS-DISTINCT-EXECUTION-MODELS | #574 | no test cites the rule
 uncited-rule | BR-TASKS-EXPLICIT-ASSIGNMENT | #574 | no test cites the rule
-uncited-rule | BR-TASKS-PAUSE-UNTIL-RESUMES | #574 | no test cites the rule
 uncited-rule | BR-TASKS-ROUTINES-PROJECTED | #574 | no test cites the rule
 uncited-rule | BR-TASKS-TASKS-CREATED-EXPLICITLY | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-CLOSED-AUDIENCE | #574 | no test cites the rule

@@ -39,7 +39,7 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
 
         Routine MemberRoutine(string title, RoutineSchedule schedule, params MemberId[] targets) =>
             Routine.Create(RoutineId.New(), family, RoutineName.Create(title), RoutineScope.Members,
-                RoutineKind.Scheduled, HexColor.From("#AABBCC"), schedule, targets, now);
+                HexColor.From("#AABBCC"), schedule, targets, now);
         var paused = MemberRoutine("PAUSED-ROUTINE", RoutineSchedule.Daily(), child.Id);
         paused.Pause(DateOnly.FromDateTime(now));
         var routines = new[]
@@ -51,9 +51,9 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
             MemberRoutine("STALE-TARGETS-ROUTINE", RoutineSchedule.Daily(), foreignMember.Id, MemberId.New()),
             paused,
             Routine.Create(RoutineId.New(), family, RoutineName.Create("Reciclaje del hogar"),
-                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
+                RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
             Routine.Create(RoutineId.New(), otherHome.Id, RoutineName.Create("FOREIGN-ROUTINE"),
-                RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
+                RoutineScope.Household, HexColor.From("#AABBCC"), RoutineSchedule.Daily(), [], now),
         };
 
         var meals = MealPlan.Create(MealPlanId.New(), family, new DateOnly(2026, 12, 21),

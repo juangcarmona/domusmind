@@ -22,12 +22,12 @@ internal static class PauseRoutine
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes)
     {
-        routes.MapPost("/api/routines/{id:guid}/pause", async (Guid id, ICurrentUser currentUser, ICommandDispatcher commands, CancellationToken ct) =>
+        routes.MapPost("/api/routines/{id:guid}/pause", async (Guid id, PauseRoutineRequest? request, ICurrentUser currentUser, ICommandDispatcher commands, CancellationToken ct) =>
         {
             if (!currentUser.IsAuthenticated || currentUser.UserId is null) return Results.Unauthorized();
             try
             {
-                var result = await commands.Dispatch(new PauseRoutineCommand(id, currentUser.UserId.Value), ct);
+                var result = await commands.Dispatch(new PauseRoutineCommand(id, currentUser.UserId.Value, request?.Until), ct);
                 return Results.Ok(result);
             }
             catch (TasksException ex)
@@ -39,7 +39,8 @@ internal static class PauseRoutine
 
     internal sealed record PauseRoutineCommand(
         Guid RoutineId,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        DateOnly? Until = null)
         : ICommand<PauseRoutineResponse>;
 
     internal sealed class PauseRoutineCommandHandler
@@ -83,9 +84,12 @@ internal static class PauseRoutine
 
             var today = await _household.TodayAsync(routine.FamilyId, cancellationToken);
 
+            if (command.Until <= today)
+                throw new TasksException(TasksErrorCode.InvalidInput, "A pause lasts until a later day.");
+
             try
             {
-                routine.Pause(today);
+                routine.Pause(today, command.Until);
             }
             catch (InvalidOperationException ex)
             {

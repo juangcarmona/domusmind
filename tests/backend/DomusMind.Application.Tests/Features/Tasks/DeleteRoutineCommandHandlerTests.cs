@@ -22,7 +22,7 @@ public sealed class DeleteRoutineCommandHandlerTests
     private static Routine CreateRoutine(FamilyId familyId)
         => Routine.Create(
             RoutineId.New(), familyId, RoutineName.Create("Weekly cleanup"),
-            RoutineScope.Household, RoutineKind.Scheduled, HexColor.From("#3B82F6"),
+            RoutineScope.Household, HexColor.From("#3B82F6"),
             RoutineSchedule.Weekly([DayOfWeek.Monday]), Array.Empty<MemberId>());
 
     [Fact]

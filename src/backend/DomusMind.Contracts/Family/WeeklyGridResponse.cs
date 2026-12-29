@@ -60,7 +60,6 @@ public sealed record WeeklyGridMember(
 public sealed record WeeklyGridRoutineItem(
     Guid RoutineId,
     string Name,
-    string Kind,
     string Color,
     string Frequency,
     string? Time,

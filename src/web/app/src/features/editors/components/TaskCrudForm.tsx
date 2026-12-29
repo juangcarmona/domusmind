@@ -16,7 +16,6 @@ interface TaskCrudFormProps {
   initialDueTime?: string | null;
   initialColor?: string | null;
   initialDescription?: string | null;
-  /** Pre-selects the area picker (create mode only). */
   initialAreaId?: string;
   /** Pre-selects the assignee dropdown (create mode only). */
   initialAssigneeId?: string;
@@ -61,7 +60,7 @@ export function TaskCrudForm({
   );
   const [selectedAreaId, setSelectedAreaId] = useState(initialAreaId ?? "");
   const [assigneeId, setAssigneeId] = useState<string>(initialAssigneeId ?? "");
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(initialDescription ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,6 +115,7 @@ export function TaskCrudForm({
         dueTime || null,
         title.trim() || null,
         color,
+        { description: description.trim() || null, areaId: selectedAreaId || null },
       );
       if (assigneeId && assigneeId !== initialAssigneeId) {
         await domusmindApi.assignTask(taskId, { assigneeId });
@@ -183,7 +183,7 @@ export function TaskCrudForm({
             />
           </div>
         </div>
-        {mode === "create" && areas.length > 0 && (
+        {areas.length > 0 && (
           <div className="inline-form">
             <div className="form-group" style={{ flex: 1 }}>
               <label htmlFor="task-form-area">{tAreas("areaLabel")}</label>
@@ -217,7 +217,7 @@ export function TaskCrudForm({
             </div>
           </div>
         )}
-        {(mode === "edit" || areas.length === 0) && (
+        {areas.length === 0 && (
           <div className="form-group">
             <label htmlFor="task-form-color">{tTasks("colorLabel")}</label>
             <input
@@ -247,19 +247,16 @@ export function TaskCrudForm({
             </select>
           </div>
         )}
-        {mode === "create" && (
-          <div className="form-group">
-            <label htmlFor="task-form-description">{tTasks("descriptionLabel")}</label>
-            <textarea
-              id="task-form-description"
-              className="form-control"
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-        )}
-        {mode === "edit" && initialDescription && <p className="task-form-description">{initialDescription}</p>}
+        <div className="form-group">
+          <label htmlFor="task-form-description">{tTasks("descriptionLabel")}</label>
+          <textarea
+            id="task-form-description"
+            className="form-control"
+            rows={2}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+        </div>
         {mode === "edit" && (
           <div className="task-form-close">
             <button type="button" className="btn btn-sm" disabled={submitting} onClick={() => void closeTask(domusmindApi.completeTask)}>

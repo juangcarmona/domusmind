@@ -29,7 +29,6 @@ public sealed class PauseRoutineCommandHandlerTests
             familyId,
             RoutineName.Create("Grocery Shopping"),
             RoutineScope.Household,
-            RoutineKind.Cue,
             HexColor.From("#8B5CF6"),
             RoutineSchedule.Weekly(new[] { DayOfWeek.Sunday }, new TimeOnly(11, 0)),
             Array.Empty<MemberId>(),

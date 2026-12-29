@@ -306,18 +306,18 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
         Task.FromResult<IReadOnlyList<TaskItem>>(Seeded && filter.DueFrom is { } date
             ? [new(Guid.NewGuid(), familyId, "Pack fruit", date, new TimeOnly(8, 15), "Pending", "", null, null)] : []);
 
-    public Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, bool activeOnly, int? limit, CancellationToken ct) =>
+    public Task<IReadOnlyList<RoutineItem>> ListRoutinesAsync(Guid familyId, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<RoutineItem>>([]);
 
     public async Task<IReadOnlyList<RoutineOccurrence>> ListRoutineOccurrencesAsync(Guid familyId, DateOnly from, DateOnly to, CancellationToken ct)
     {
         if (!Seeded) return [];
         var person = (await roster.GetMembersAsync(familyId, ct))!.Single(member => member.AuthUserId == AgentApiHost.Brian);
-        List<RoutineOccurrence> routines = [new(from, Guid.NewGuid(), "Daily routine", "Members", "Routine", "", "Daily", null, null, [person.Id])];
+        List<RoutineOccurrence> routines = [new(from, Guid.NewGuid(), "Daily routine", "Members", "", "Daily", null, null, [person.Id])];
         if (from.DayOfWeek == DayOfWeek.Monday)
-            routines.Add(new(from, Guid.NewGuid(), "Swimming", "Members", "Routine", "", "Weekly", new TimeOnly(9, 0), null, [person.Id]));
+            routines.Add(new(from, Guid.NewGuid(), "Swimming", "Members", "", "Weekly", new TimeOnly(9, 0), null, [person.Id]));
         if (from.DayOfWeek == DayOfWeek.Tuesday)
-            routines.Add(new(from, Guid.NewGuid(), "Tuesday only", "Members", "Routine", "", "Weekly", null, null, [person.Id]));
+            routines.Add(new(from, Guid.NewGuid(), "Tuesday only", "Members", "", "Weekly", null, null, [person.Id]));
         return routines;
     }
 

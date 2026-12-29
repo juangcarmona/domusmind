@@ -5,6 +5,7 @@ import { fetchAreas } from "../../../store/areasSlice";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import type { RoutineListItem } from "../../../api/domusmindApi";
 import { toLocalTimeInput } from "../utils";
+import { useDateFormatter } from "../../../hooks/useDateFormatter";
 import { parseDaysOfMonth } from "../routineMonthDays";
 import { RoutineMonthDays, type MonthDays } from "./RoutineMonthDays";
 import { MemberAvatar } from "../../settings/components/avatar/MemberAvatar";
@@ -42,6 +43,7 @@ export function RoutineCrudForm({
   onSuccess,
 }: RoutineCrudFormProps) {
   const dispatch = useAppDispatch();
+  const { formatDate } = useDateFormatter();
   const { t: tRoutines } = useTranslation("routines");
   const { t: tCommon } = useTranslation("common");
   const { t: tAreas } = useTranslation("areas");
@@ -85,6 +87,7 @@ export function RoutineCrudForm({
   const [routineEndTime, setRoutineEndTime] = useState(toLocalTimeInput(initialRoutine?.endTime));
   const [routineTargetMemberIds, setRoutineTargetMemberIds] = useState<string[]>(initialRoutine?.targetMemberIds ?? []);
   const isPaused = initialRoutine?.status === "Paused";
+  const [pauseUntil, setPauseUntil] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,7 +109,6 @@ export function RoutineCrudForm({
     const payload = {
       name: routineName.trim(),
       scope: routineScope,
-      kind: "Scheduled",
       color: routineColor,
       frequency: routineFrequency,
       daysOfWeek: routineFrequency === "Weekly" ? routineDaysOfWeek : [],
@@ -170,7 +172,7 @@ export function RoutineCrudForm({
     setSubmitting(true);
     setError(null);
     const change = { routineId: initialRoutine.routineId, familyId };
-    const result = await dispatch(isPaused ? resumeRoutine(change) : pauseRoutine(change));
+    const result = await dispatch(isPaused ? resumeRoutine(change) : pauseRoutine({ ...change, until: pauseUntil || null }));
     setSubmitting(false);
     if (result.meta.requestStatus === "fulfilled") {
       await Promise.resolve(onSuccess());
@@ -374,16 +376,36 @@ export function RoutineCrudForm({
             onChange={(e) => setRoutineColor(e.target.value.toUpperCase())}
           />
         </div>
+        {mode === "edit" && (
+          <div className="routine-form-pause">
+            {isPaused ? (
+              <span>
+                {initialRoutine?.pausedUntil
+                  ? tRoutines("pausedUntil", { date: formatDate(initialRoutine.pausedUntil) })
+                  : tRoutines("paused")}
+              </span>
+            ) : (
+              <div className="form-group">
+                <label htmlFor="routine-form-pause-until">{tRoutines("pauseUntilLabel")}</label>
+                <input
+                  id="routine-form-pause-until"
+                  className="form-control"
+                  type="date"
+                  value={pauseUntil}
+                  onChange={(e) => setPauseUntil(e.target.value)}
+                />
+              </div>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={() => void handlePauseOrResume()} disabled={submitting}>
+              {tRoutines(isPaused ? "resume" : "pause")}
+            </button>
+          </div>
+        )}
         {error && <p className="error-msg">{error}</p>}
         <div className="modal-footer">
           {mode === "edit" && (
             <button type="button" className="btn btn-ghost" onClick={() => void handleDelete()} disabled={submitting}>
               {tRoutines("delete")}
-            </button>
-          )}
-          {mode === "edit" && (
-            <button type="button" className="btn btn-ghost" onClick={() => void handlePauseOrResume()} disabled={submitting}>
-              {tRoutines(isPaused ? "resume" : "pause")}
             </button>
           )}
           <button type="button" className="btn btn-ghost" onClick={onCancel}>

@@ -22,7 +22,7 @@ public sealed class CreateTaskCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateTaskCommandHandler(
             context, new TasksEventLogWriter(context),
-            auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
+            auth ?? new StubTasksAuthorizationService(), new StubAreaReader(), new StubHouseholdReader());
     }
 
     [Fact]

@@ -216,11 +216,10 @@ public sealed class McpReadOnlyProofTests
         AssertSchemaObjectProperties(routinesSchema, routinesSchema, "routines");
         AssertSchemaRequired(routinesSchema, routinesSchema, "routines");
         var routineSchema = SchemaProperty(routinesSchema, routinesSchema, "routines").GetProperty("items");
-        AssertSchemaRequired(routinesSchema, routineSchema, "routineId", "name", "scope", "kind", "frequency", "daysOfWeek", "daysOfMonth", "monthOfYear", "time", "endTime", "targetMemberIds", "status", "areaId");
+        AssertSchemaRequired(routinesSchema, routineSchema, "routineId", "name", "scope", "frequency", "daysOfWeek", "daysOfMonth", "lastDayOfMonth", "monthOfYear", "time", "endTime", "targetMemberIds", "status", "areaId");
         AssertSchemaFormat(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "routineId"), "uuid");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "name"), "string");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "scope"), "string");
-        AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "kind"), "string");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "frequency"), "string");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "daysOfWeek"), "array");
         AssertSchemaType(routinesSchema, SchemaProperty(routinesSchema, routineSchema, "daysOfWeek").GetProperty("items"), "string");
@@ -783,7 +782,7 @@ public sealed class McpReadOnlyProofTests
             builder.Services.AddSingleton<IAuthUserRepository>(users);
             builder.Services.AddSingleton<IQueryDispatcher>(dispatcher);
             builder.Services.AddSingleton<IFamilyQueries>(dispatcher);
-            builder.Services.AddSingleton<IRoutineQueries>(new TestRoutineQueries(tasksDatabase, authorization));
+            builder.Services.AddSingleton<IRoutineQueries>(new TestRoutineQueries(tasksDatabase, authorization, database));
             builder.Services.AddSingleton<IMealPlanQueries>(mealPlans);
             builder.Services.AddSingleton<IListQueries>(dispatcher);
             builder.Services.AddSingleton<DomusMind.Modules.Calendar.Contracts.ICalendarQueries>(dispatcher);
@@ -908,7 +907,6 @@ public sealed class McpReadOnlyProofTests
                 RoutineId.New(), familyA.Id,
                 RoutineName.Create("Synthetic morning routine"),
                 RoutineScope.Household,
-                RoutineKind.Scheduled,
                 HexColor.From("#3B82F6"),
                 RoutineSchedule.Daily(new TimeOnly(7, 0)),
                 area.Id,
@@ -1171,10 +1169,10 @@ public sealed class McpReadOnlyProofTests
         }
     }
 
-    private sealed class TestRoutineQueries(TasksDbContext tasks, IFamilyAuthorizationService authorization) : IRoutineQueries
+    private sealed class TestRoutineQueries(TasksDbContext tasks, IFamilyAuthorizationService authorization, FamilyDbContext families) : IRoutineQueries
     {
         public Task<RoutineListResponse> ListAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken)
-            => new GetRoutinesByFamily.GetRoutinesByFamilyQueryHandler(tasks, authorization)
+            => new GetRoutinesByFamily.GetRoutinesByFamilyQueryHandler(tasks, authorization, new DomusMind.Modules.Family.HouseholdReader(families))
                 .Handle(new GetRoutinesByFamily.GetRoutinesByFamilyQuery(familyId, requestedByUserId), cancellationToken);
     }
 }

@@ -90,7 +90,7 @@ internal static class GetEnrichedTimeline
             var calendarEvents = await _plans.GetPlansAsync(query.FamilyId, cancellationToken);
 
             var tasks = await _taskReader.ListAsync(query.FamilyId, new TaskListFilter(), cancellationToken);
-            var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, false, null, cancellationToken);
+            var routines = await _taskReader.ListRoutinesAsync(query.FamilyId, cancellationToken);
 
             // Resolve member names for participant projection
             var familyForNames = await _dbContext

@@ -152,7 +152,7 @@ public sealed class McpHouseholdReadToolsTests
     {
         public Task<RoutineListResponse> ListAsync(Guid familyId, Guid requestedByUserId, CancellationToken cancellationToken)
             => Task.FromResult(new RoutineListResponse([
-                new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "Maintenance", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]));
+                new RoutineListItem(Guid.NewGuid(), HouseholdId, "Morning", "Household", "blue", "Daily", [], [], null, null, null, [], "Active", null, DateTime.UtcNow)]));
     }
 
     private sealed class HouseholdAreasStub : IHouseholdResponsibilityReader

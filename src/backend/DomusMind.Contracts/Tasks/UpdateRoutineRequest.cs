@@ -3,7 +3,6 @@ namespace DomusMind.Contracts.Tasks;
 public sealed record UpdateRoutineRequest(
     string Name,
     string Scope,
-    string Kind,
     string Color,
     string Frequency,
     IReadOnlyCollection<DayOfWeek> DaysOfWeek,

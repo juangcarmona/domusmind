@@ -182,9 +182,9 @@ public sealed class DomusMindHouseholdReadTools
             using var culture = new InvariantCultureScope();
             var response = await routines.ListAsync(identity.HouseholdId, identity.UserId, cancellationToken);
             var output = new RoutinesOutput(response.Routines.Select(r => new RoutineOutput(
-                r.RoutineId, r.Name, r.Scope, r.Kind, r.Frequency,
+                r.RoutineId, r.Name, r.Scope, r.Frequency,
                 r.DaysOfWeek.Select(day => day.ToString()).ToArray(),
-                r.DaysOfMonth.ToArray(), r.MonthOfYear,
+                r.DaysOfMonth.ToArray(), r.LastDayOfMonth, r.MonthOfYear,
                 r.Time?.ToString("HH:mm", CultureInfo.InvariantCulture),
                 r.EndTime?.ToString("HH:mm", CultureInfo.InvariantCulture),
                 r.TargetMemberIds.ToArray(), r.Status, r.AreaId)).ToArray());
@@ -370,10 +370,10 @@ public sealed record RoutineOutput(
     Guid RoutineId,
     string Name,
     string Scope,
-    string Kind,
     string Frequency,
     IReadOnlyCollection<string> DaysOfWeek,
     IReadOnlyCollection<int> DaysOfMonth,
+    bool LastDayOfMonth,
     int? MonthOfYear,
     string? Time,
     string? EndTime,
