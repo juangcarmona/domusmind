@@ -10,6 +10,7 @@ using DomusMind.Modules.Platform.Requests;
 using DomusMind.Modules.Platform.Triggers;
 using DomusMind.Modules.Platform.Skills;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -22,6 +23,42 @@ namespace DomusMind.Modules.Platform;
 /// <summary>Composition entry point of the Platform module (ADR-0023): the only public entry point of the implementation assembly.</summary>
 public static class PlatformModule
 {
+    public static async Task<IResult> ListPersonalAgentDraftsAsync(IQueryDispatcher queries, CancellationToken ct) =>
+        (await queries.Dispatch(new PersonalAgentDrafts.List(), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> CreatePersonalAgentDraftAsync(ICommandDispatcher commands,
+        SavePersonalAgentDraft input, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Create(input), ct))
+            .ToHttp(value => Results.Json(value, statusCode: StatusCodes.Status201Created));
+
+    public static async Task<IResult> ChangePersonalAgentDraftAsync(ICommandDispatcher commands,
+        Guid id, SavePersonalAgentDraft input, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Change(id, input), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> RemovePersonalAgentDraftAsync(ICommandDispatcher commands,
+        Guid id, Guid revision, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentDrafts.Remove(id, revision), ct)).ToHttp(_ => Results.NoContent());
+
+    public static async Task<IResult> ListPersonalAgentChatOptionsAsync(IQueryDispatcher queries, CancellationToken ct) =>
+        (await queries.Dispatch(new PersonalAgentChats.ListOptions(), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> ReadPersonalAgentChatAsync(IQueryDispatcher queries, Guid id, CancellationToken ct) =>
+        (await queries.Dispatch(new PersonalAgentChats.Read(id), ct)).ToHttp(Results.Ok);
+
+    public static async Task<IResult> ConfirmPersonalAgentAsync(ICommandDispatcher commands, Guid id,
+        ConfirmPersonalAgent body, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentChats.Confirm(id, body), ct)).ToHttp(_ => Results.NoContent());
+
+    public static async Task<IResult> SendPersonalAgentMessageAsync(ICommandDispatcher commands, Guid id,
+        NewPersonalAgentMessage body, CancellationToken ct) =>
+        (await commands.Dispatch(new PersonalAgentChats.Send(id, body), ct))
+            .ToHttp(accepted => Results.Accepted($"/api/agents/personal/{id}/chat", accepted));
+
+    public static async Task<IResult> SetPersonalAgentAvailabilityAsync(ICommandDispatcher commands, Guid id,
+        PersonalAgentAvailability body, CancellationToken ct) =>
+        (await commands.Dispatch(new SetPersonalAgentAvailability.Command(id, body.Revision, body.Enabled), ct))
+            .ToHttp(_ => Results.NoContent());
+
     /// <summary>Registers the DbContext (schema "platform"), the queue, the LISTEN connection and the reaper.</summary>
     public static IServiceCollection AddPlatformModule(this IServiceCollection services, IConfiguration configuration)
     {
@@ -49,6 +86,15 @@ public static class PlatformModule
         services.AddTriggers(configuration);
         return services;
     }
+
+    /// <summary>Reads scoped shared Agenda evidence through the typed agent controller.</summary>
+    public static Task<ShoppingReadToolResponse?> ReadShoppingForAgentAsync(
+        IQueryDispatcher dispatcher, AgentPrincipal agent, CancellationToken ct) =>
+        dispatcher.Dispatch(new ReadAgentShopping.Query(agent), ct);
+
+    public static Task<AgendaReadToolResponse?> ReadAgendaForAgentAsync(
+        IQueryDispatcher dispatcher, AgentPrincipal agent, string day, CancellationToken ct) =>
+        dispatcher.Dispatch(new ReadAgentAgenda.Query(agent, day), ct);
 
     /// <summary>Maps the household request routes (signed-in members) and the agent API routes (agents host tokens only).</summary>
     public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder routes)
@@ -141,14 +187,23 @@ public static class PlatformModule
         services.AddAuthentication()
             .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, AgentHostAuthenticationHandler>(AgentHostAuth.Scheme, _ => { });
         services.Configure<AuthorizationOptions>(AgentHostAuth.ConfigurePolicies);
+        services.AddScoped<IQueryHandler<ReadAgentShopping.Query, ShoppingReadToolResponse?>, ReadAgentShopping.Handler>();
+        services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
+        PersonalAgentDrafts.AddHandlers(services);
+        PersonalAgentChats.AddHandlers(services);
+        services.AddScoped<PersonalAgentWorkAdmission>();
+        services.AddScoped<PersonalAgentRetirement>();
+        services.AddHostedService<PersonalAgentRetirementReconciliation>();
         services.AddScoped<ICommandHandler<SetHouseholdAgentAvailability.Command, CallResult<bool>>, SetHouseholdAgentAvailability.Handler>();
+        services.AddScoped<ICommandHandler<SetPersonalAgentAvailability.Command, CallResult<bool>>, SetPersonalAgentAvailability.Handler>();
         services.AddScoped<IWorkLeases, WorkLeases>();
         services.AddScoped<IWorkRequesters, WorkRequesters>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();
         services.AddScoped<IHouseholdProposalAdmission, HouseholdProposalAdmission>();
+        services.AddScoped<IHomeClassificationWork, HomeClassificationWork>();
         services.TryAddScoped<IModelAnswers, NoModelAnswers>();
         services.AddScoped<ICommandHandler<ExchangeAgentToken.Command, CallResult<AgentTokenResponse>>, ExchangeAgentToken.Handler>();
         services.AddScoped<ICommandHandler<ClaimWork.Command, CallResult<ClaimWorkResponse?>>, ClaimWork.Handler>();

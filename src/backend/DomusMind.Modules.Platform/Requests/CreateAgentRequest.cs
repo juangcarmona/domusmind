@@ -83,6 +83,8 @@ internal static class CreateAgentRequest
                 return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Invalid);
 
             var childConversation = false;
+            var homeSetupManager = false;
+            var agent = command.Agent ?? AgentRequestPayload.DefaultAgent;
             if (!command.SkillImprovement)
             {
                 var linked = await members.FindMemberByAccountAsync(household, member, cancellationToken);
@@ -90,6 +92,9 @@ internal static class CreateAgentRequest
                     return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
 
                 childConversation = linked.Role == "Child";
+                homeSetupManager = !childConversation && linked.IsManager && agent is AgentCatalogue.Owl or AgentCatalogue.Gecko;
+                if (childConversation && AgentCatalogue.RequiresAdultChat(command.Agent))
+                    return CallResult<AcceptedAgentRequest>.Failed(CallStatus.Forbidden);
                 if (childConversation)
                 {
                     var disclosure = ChildChatDisclosure.For((await members.GetSettingsAsync(household, cancellationToken))?.PrimaryLanguageCode);
@@ -104,12 +109,11 @@ internal static class CreateAgentRequest
             }
 
             var settings = options.Value;
-            var agent = command.Agent ?? AgentRequestPayload.DefaultAgent;
             var id = await queue.EnqueueFamilyRequestAsync(household,
                 new EnqueueRequest(
                     AgentRequestPayload.Kind,
                     agent,
-                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement, conversation, childConversation),
+                    AgentRequestPayload.Create(command.Text, member, household, command.SkillImprovement, conversation, childConversation, homeSetupManager),
                     IdempotencyKeyFor(member, command.IdempotencyKey),
                     clock.GetUtcNow() + settings.RequestDeadline,
                     settings.RequestMaxAttempts,

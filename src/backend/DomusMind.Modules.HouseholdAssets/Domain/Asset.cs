@@ -18,6 +18,9 @@ internal sealed class Asset : AggregateRoot<AssetId>
     public AssetLocationId? LocationId { get; private set; }
     public MemberId? ResponsibleMemberId { get; private set; }
     public ResponsibilityDomainId? ResponsibleAreaId { get; private set; }
+    public string? Placement { get; private set; }
+    public int? Quantity { get; private set; }
+    public int? Vintage { get; private set; }
     public long Version { get; private set; }
     public bool IsArchived { get; private set; }
 
@@ -43,7 +46,7 @@ internal sealed class Asset : AggregateRoot<AssetId>
 
     public void Update(string name, string category, string? make, string? model, string? serialNumber,
         string? managementBasis, AssetId? parentAssetId, AssetLocationId? locationId,
-        MemberId? responsibleMemberId, ResponsibilityDomainId? responsibleAreaId)
+        MemberId? responsibleMemberId, ResponsibilityDomainId? responsibleAreaId, AssetStorage? storage = null)
     {
         if (IsArchived)
             throw new InvalidOperationException("Archived assets are read-only.");
@@ -54,6 +57,19 @@ internal sealed class Asset : AggregateRoot<AssetId>
         if (parentAssetId?.Value == Guid.Empty || locationId?.Value == Guid.Empty
             || responsibleMemberId?.Value == Guid.Empty || responsibleAreaId?.Value == Guid.Empty)
             throw new ArgumentException("An optional relationship must have a non-empty identity.");
+        if (storage is { } recorded)
+        {
+            var placement = recorded.Placement?.Trim();
+            if (placement?.Length > 300)
+                throw new ArgumentException("Placement cannot exceed 300 characters.");
+            if (recorded.Quantity is < 0 or > 1_000_000)
+                throw new ArgumentException("Quantity must be between zero and one million.");
+            if (recorded.Vintage is < 1 or > 9999)
+                throw new ArgumentException("Vintage must be a year between 1 and 9999.");
+            Placement = string.IsNullOrEmpty(placement) ? null : placement;
+            Quantity = recorded.Quantity;
+            Vintage = recorded.Vintage;
+        }
         Name = validName;
         Category = validCategory;
         Make = make;
@@ -91,3 +107,5 @@ internal sealed class Asset : AggregateRoot<AssetId>
             ? throw new ArgumentException("Value is required.", parameter)
             : value.Trim();
 }
+
+internal sealed record AssetStorage(string? Placement, int? Quantity, int? Vintage);

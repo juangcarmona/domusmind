@@ -161,27 +161,34 @@ internal static class GetMemberAgenda
 
                 foreach (var entry in externalEntries)
                 {
-                    connectionLookup.TryGetValue(entry.ConnectionId, out var conn);
+                    if (!connectionLookup.TryGetValue(entry.ConnectionId, out var conn)) continue;
+                    var feed = conn.Feeds.FirstOrDefault(f => f.Id == entry.FeedId && f.IsSelected);
+                    if (feed is null || !ExternalCalendarDisclosure.IsWithinRecordedWindow(entry, feed)) continue;
+                    var reducedTitle = ExternalCalendarDisclosure.ReducedTitle(entry, feed);
+                    var busyOnly = reducedTitle is not null;
                     items.Add(new MemberAgendaItem(
                         "external-calendar-entry",
-                        entry.Title,
+                        reducedTitle ?? entry.Title,
                         entry.StartsAtUtc,
                         entry.EndsAtUtc,
                         entry.IsAllDay,
-                        entry.Status,
+                        busyOnly ? "busy" : entry.Status,
                         true,
                         null, null, null,
-                        entry.ConnectionId,
+                        busyOnly ? null : entry.ConnectionId,
                         null,
-                        entry.ExternalEventId,
-                        entry.Provider,
-                        conn is not null ? ExternalCalendarProviderNames.ToProviderLabel(conn.Provider) : null,
-                        entry.OpenInProviderUrl,
-                        entry.Location,
-                        entry.ParticipantSummaryJson,
-                        entry.ProviderModifiedAtUtc,
+                        busyOnly ? null : entry.ExternalEventId,
+                        busyOnly ? null : entry.Provider,
+                        !busyOnly && conn is not null ? ExternalCalendarProviderNames.ToProviderLabel(conn.Provider) : null,
+                        busyOnly ? null : entry.OpenInProviderUrl,
+                        busyOnly ? null : entry.Location,
+                        busyOnly ? null : entry.ParticipantSummaryJson,
+                        busyOnly ? null : entry.ProviderModifiedAtUtc,
                         null, null,
-                        null, null, null, null, entry.OriginalTimezone));
+                        null, null, null, null, busyOnly ? null : entry.OriginalTimezone)
+                    {
+                        InternalOriginalTimezone = entry.OriginalTimezone
+                    });
                 }
             }
 

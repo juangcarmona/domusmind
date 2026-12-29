@@ -1,12 +1,15 @@
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { assetsApi, type HouseholdAsset } from "../../api/assetsApi";
+import { assetsApi, type AssetLocation, type HouseholdAsset } from "../../api/assetsApi";
+import { StorageFields } from "./StorageFields";
+import { readStorage } from "./readStorage";
 import type { ApiError } from "../../api/request";
 
 interface AssetDetailProps {
   familyId: string;
   asset: HouseholdAsset;
+  locations?: readonly AssetLocation[];
   documentsAvailable: boolean;
   onChanged: (asset: HouseholdAsset) => void;
 }
@@ -14,7 +17,7 @@ interface AssetDetailProps {
 type Notice = "saved" | "archivedSuccess" | "restoredSuccess" | "changed" | "mutationUncertain" |
   "saveError" | "refreshError" | "refreshed";
 
-export function AssetDetail({ familyId, asset, documentsAvailable, onChanged }: AssetDetailProps) {
+export function AssetDetail({ familyId, asset, locations, documentsAvailable, onChanged }: AssetDetailProps) {
   const { t } = useTranslation("assets");
   const { t: tCommon } = useTranslation("common");
   const [draft, setDraft] = useState<HouseholdAsset | null>(null);
@@ -77,7 +80,13 @@ export function AssetDetail({ familyId, asset, documentsAvailable, onChanged }: 
       return;
     }
 
-    void run(() => mutate(() => assetsApi.update(familyId, draft, name, serialNumber), "saved"));
+    const updated = {
+      ...draft,
+      make: values.has("make") ? String(values.get("make")).trim() || null : draft.make,
+      locationId: values.has("locationId") ? String(values.get("locationId")) || null : draft.locationId,
+      storage: readStorage(values, draft.storage?.vintage),
+    };
+    void run(() => mutate(() => assetsApi.update(familyId, updated, name, serialNumber), "saved"));
   }
 
   if (needsReload) return (
@@ -88,6 +97,8 @@ export function AssetDetail({ familyId, asset, documentsAvailable, onChanged }: 
     </div>
   );
 
+  const location = locations?.find(value => value.id === asset.locationId);
+  const wine = asset.category === "Wine";
   const archived = asset.status === "Archived";
   const canEdit = Number.isSafeInteger(asset.revision) && asset.revision >= 0;
   const alert = notice === "changed" || notice === "mutationUncertain" || notice === "saveError";
@@ -98,9 +109,13 @@ export function AssetDetail({ familyId, asset, documentsAvailable, onChanged }: 
       <dl>
         <dt>{t("category")}</dt><dd>{t(`categories.${asset.category}`, { defaultValue: asset.category })}</dd>
         <dt>{t("status")}</dt><dd>{t(archived ? "archived" : "active")}</dd>
-        {asset.make && <><dt>{t("make")}</dt><dd>{asset.make}</dd></>}
+        {asset.make && <><dt>{t(wine ? "storage.producer" : "make")}</dt><dd>{asset.make}</dd></>}
         {asset.model && <><dt>{t("model")}</dt><dd>{asset.model}</dd></>}
         {asset.serialNumber && <><dt>{t("serialNumber")}</dt><dd>{asset.serialNumber}</dd></>}
+        {location && <><dt>{t("storage.location")}</dt><dd>{location.name}</dd></>}
+        {asset.storage?.placement && <><dt>{t("storage.placement")}</dt><dd>{asset.storage.placement}</dd></>}
+        {asset.storage?.quantity != null && <><dt>{t(wine ? "storage.bottles" : "storage.quantity")}</dt><dd>{asset.storage.quantity}</dd></>}
+        {asset.storage?.vintage != null && <><dt>{t("storage.vintage")}</dt><dd>{asset.storage.vintage}</dd></>}
         {asset.managementBasis && <><dt>{t("managementBasis")}</dt><dd>{asset.managementBasis}</dd></>}
       </dl>
       {notice && <p className={alert ? "error-msg" : undefined} role={alert ? "alert" : "status"}>{t(notice)}</p>}
@@ -116,6 +131,12 @@ export function AssetDetail({ familyId, asset, documentsAvailable, onChanged }: 
               <input id="edit-asset-serial" className="form-control" name="serialNumber"
                 defaultValue={draft.serialNumber ?? ""} />
             </div>
+            <StorageFields prefix="edit-asset" locations={locations} locationId={draft.locationId}
+              storage={draft.storage} wine={wine} />
+            {wine && <div className="form-group">
+              <label htmlFor="edit-asset-producer">{t("storage.producer")}</label>
+              <input id="edit-asset-producer" className="form-control" name="make" defaultValue={draft.make ?? ""} />
+            </div>}
             <div className="assets-actions">
               <button type="submit" className="btn">{t("saveEdit")}</button>
               <button type="button" className="btn btn-ghost" onClick={() => {

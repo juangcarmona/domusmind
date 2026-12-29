@@ -11,6 +11,7 @@ internal enum CallStatus
     Conflict,
     Invalid,
     Exhausted,
+    Unavailable,
 
     /// <summary>The call is live but names something that does not exist (an unknown delegation key). Not a lost lease.</summary>
     Unprocessable,
@@ -33,6 +34,7 @@ internal sealed record CallResult<T>(CallStatus Status, T? Value = default)
         CallStatus.Invalid => Results.BadRequest(),
         CallStatus.Unprocessable => Results.UnprocessableEntity(),
         CallStatus.Exhausted => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+        CallStatus.Unavailable => Results.StatusCode(StatusCodes.Status503ServiceUnavailable),
         _ => Results.Conflict(),
     };
 }

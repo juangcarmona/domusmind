@@ -15,13 +15,16 @@ test("an operator can submit a skill draft or ask the agent for an independently
     "/api/auth/me": { userId, email: "fixture@example.test" },
     "/api/families/mine": { familyId, name: "Synthetic household", primaryLanguageCode: "en" },
     [`/api/families/${familyId}/members`]: [{ memberId: userId, familyId, name: "Operator", isCurrentUser: true, isManager: true, role: "Adult" }],
-    "/api/agents": [{ id: "owl", tools: ["ask_specialist"], delegates: [] }],
+    "/api/agents": [
+      { id: "owl", tools: ["ask_specialist"], delegates: [] },
+      { id: "beaver", tools: ["search_knowledge"], delegates: [] },
+    ],
     "/api/platform/skill-proposals/decision": { id: "decision", status: "completed", outcome: "applied", failureCode: null },
     "/api/platform/skill-proposals/proposal": { id: "proposal", status: "completed", outcome: "waiting", failureCode: null },
     "/api/platform/skill-proposals/preview": { id: "preview", status: "completed", outcome: "rollback_preview", rollback: previous },
     "/api/platform/skill-proposals/rollback": { id: "rollback", status: "completed", outcome: "applied" },
     "/api/agent-requests/suggestion": {
-      id: "suggestion", status: "completed", agent: "owl", outcomeCode: null, documentsConsulted: false,
+      id: "suggestion", status: "completed", agent: "beaver", outcomeCode: null, documentsConsulted: false,
       answer: "Proposed shorter household answers for independent verification.", answeredBy: null, contributions: [],
     },
   };
@@ -33,6 +36,10 @@ test("an operator can submit a skill draft or ask the agent for an independently
         id: "unverified", kind: "skill_unverified", skill: "owl",
         versionId: "55555555-5555-4555-8555-555555555555", digest: "c".repeat(64), reach: "Wide",
         reasons: ["verification_unavailable"], at: "2026-12-26T22:00:00Z",
+      }, {
+        id: "post-check-unverified", kind: "skill_post_check_unverified", skill: "owl",
+        versionId: "66666666-6666-4666-8666-666666666666", digest: "d".repeat(64), reach: "Wide",
+        reasons: ["verification_unavailable"], at: "2026-12-27T22:00:00Z",
       }];
       if (waiting) notices.unshift({
         id: "notice", kind: "skill_waiting", skill: "owl", versionId, digest, reach: "Wide",
@@ -79,7 +86,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
     }
     if (path === "/api/agent-requests" && method === "POST") {
       expect(route.request().postDataJSON()).toEqual({
-        text: "Use shorter sentences for simple requests.", agent: "owl", skillImprovement: true,
+        text: "Summarize the supporting evidence first.", agent: "beaver", skillImprovement: true,
       });
       await route.fulfill({ status: 202, json: { id: "suggestion", status: "queued" } });
       return;
@@ -88,10 +95,13 @@ test("an operator can submit a skill draft or ask the agent for an independently
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
 
+  await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/agents/owl");
   await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toBeVisible();
+  await expect(page.getByText("Post-activation verification was unavailable. The active version was kept.")).toBeVisible();
   await expect(page.getByText("Review verified version", { exact: true })).toHaveCount(0);
-  await page.getByText("Propose an improvement", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ask Owl to improve" })).toBeVisible();
+  await page.getByRole("button", { name: "Write a skill version" }).click();
   await page.getByLabel("What changes and why").fill("Shorten routine answers");
   await page.getByLabel("Full instructions").fill("# Owl\n\nUse short sentences.");
   await page.getByRole("button", { name: "Send for independent verification" }).click();
@@ -107,8 +117,12 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await page.getByRole("button", { name: "Restore this version" }).click();
   await expect(page.getByText("The previous version is active.")).toBeVisible();
 
-  await page.getByLabel("Proposal mode").selectOption("ask");
-  await page.getByLabel("What should improve?").fill("Use shorter sentences for simple requests.");
+  await page.getByRole("link", { name: /Beaver/ }).click();
+  await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toHaveCount(0);
+  await page.getByRole("button", { name: "Ask Beaver to improve" }).click();
+  await expect(page.getByLabel("What should improve?")).toBeFocused();
+  await expect(page.locator("#agent-skill-proposal").getByLabel("Full instructions")).toHaveCount(0);
+  await page.getByLabel("What should improve?").fill("Summarize the supporting evidence first.");
   await page.getByRole("button", { name: "Ask for a proposal" }).click();
   await expect(page.getByText("Proposed shorter household answers for independent verification.")).toBeVisible();
 
@@ -116,6 +130,7 @@ test("an operator can submit a skill draft or ask the agent for an independently
   await page.reload();
   await expect(page.getByText("Skill proposals require operator access.")).toBeVisible();
   await expect(page.getByText("Verification unavailable. The proposal was left inactive.")).toHaveCount(0);
-  await expect(page.getByText("Propose an improvement", { exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Ask Beaver to improve" })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Write a skill version" })).toBeHidden();
   await expect(page.getByRole("button", { name: "Find previous version" })).toBeHidden();
 });

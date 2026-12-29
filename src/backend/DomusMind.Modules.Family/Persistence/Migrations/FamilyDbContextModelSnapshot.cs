@@ -43,6 +43,11 @@ namespace DomusMind.Modules.Family.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("first_day_of_week");
 
+                    b.Property<string>("IconPng")
+                        .HasMaxLength(131072)
+                        .HasColumnType("character varying(131072)")
+                        .HasColumnName("icon_png");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)

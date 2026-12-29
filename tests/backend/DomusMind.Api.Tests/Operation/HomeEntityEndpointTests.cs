@@ -97,6 +97,102 @@ public sealed class HomeEntityEndpointTests
         omitted.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    [Fact]
+    public async Task A_manager_can_classify_multiple_present_devices_in_one_revision()
+    {
+        await using var host = await StartAsync(FakeMembers.ManagerUser);
+        var home = await PrepareAsync(host);
+        using var client = host.WorkClient();
+
+        var response = await client.PutAsJsonAsync(BatchRoute(home.Id), new
+        {
+            entityIds = new[] { Entity, "sensor.study_window" },
+            room = " Study ",
+            kind = "temperature",
+            expectedRevision = home.Revision,
+        });
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var listed = await client.GetFromJsonAsync<JsonElement>($"/api/families/{FakeMembers.FamilyId}/homes/");
+        var entities = listed.GetProperty("homes")[0].GetProperty("entities").EnumerateArray().ToArray();
+        var selected = entities.Where(entity => entity.GetProperty("entityId").GetString()!.StartsWith("sensor.study_", StringComparison.Ordinal));
+        selected.Should().HaveCount(2).And.OnlyContain(entity => entity.GetProperty("classified").GetBoolean());
+        selected.Should().OnlyContain(entity => entity.GetProperty("room").GetString() == "Study");
+        entities.Single(entity => entity.GetProperty("entityId").GetString() == "sensor.kitchen_temperature")
+            .GetProperty("room").GetString().Should().Be("Kitchen");
+    }
+
+    [Fact]
+    public async Task A_manager_can_move_classified_devices_without_changing_types_or_security()
+    {
+        const string camera = "camera.study";
+        await using var host = await StartAsync(FakeMembers.ManagerUser);
+        var home = await PrepareAsync(host);
+        await using (var db = host.NewContext())
+        {
+            db.Attach(home);
+            home.ClassifyEntity(Entity, "Study", "temperature", securityDevice: false);
+            home.ObserveEntity(camera);
+            home.ClassifyEntity(camera, "Study", "camera", securityDevice: true);
+            await db.SaveChangesAsync();
+        }
+
+        using var client = host.WorkClient();
+        var ids = new[] { Entity, camera };
+        var route = BatchRoute(home.Id);
+        var invalid = await client.PutAsJsonAsync(route, new { entityIds = ids, kind = "sensor", expectedRevision = home.Revision });
+        invalid.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var moved = await client.PutAsJsonAsync(route, new { entityIds = ids, room = "Living room", expectedRevision = home.Revision });
+        moved.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var listed = await client.GetFromJsonAsync<JsonElement>($"/api/families/{FakeMembers.FamilyId}/homes/");
+        var entities = listed.GetProperty("homes")[0].GetProperty("entities").EnumerateArray()
+            .ToDictionary(entity => entity.GetProperty("entityId").GetString()!);
+        entities[Entity].GetProperty("room").GetString().Should().Be("Living room");
+        entities[Entity].GetProperty("kind").GetString().Should().Be("temperature");
+        entities[camera].GetProperty("room").GetString().Should().Be("Living room");
+        entities[camera].GetProperty("kind").GetString().Should().Be("camera");
+        entities[camera].GetProperty("securityDevice").GetBoolean().Should().BeTrue();
+        entities["sensor.kitchen_temperature"].GetProperty("room").GetString().Should().Be("Kitchen");
+    }
+
+    [Fact]
+    public async Task A_mixed_invalid_batch_applies_none_of_its_classifications()
+    {
+        await using var host = await StartAsync(FakeMembers.ManagerUser);
+        var home = await PrepareAsync(host);
+        using var client = host.WorkClient();
+
+        var request = new
+        {
+            entityIds = new[] { Entity, "sensor.unknown" },
+            room = "Study",
+            kind = "temperature",
+            expectedRevision = home.Revision,
+        };
+        (await client.PutAsJsonAsync(BatchRoute(home.Id), request)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await ReadAsync(host)).Outcome.Should().Be(HomeReadOutcome.Unavailable);
+        var stale = request with { entityIds = [Entity], expectedRevision = home.Revision + 1 };
+        (await client.PutAsJsonAsync(BatchRoute(home.Id), stale)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
+    [Fact]
+    public async Task A_member_cannot_batch_classify_devices()
+    {
+        await using var host = await StartAsync(FakeMembers.AdultUser);
+        var home = await PrepareAsync(host);
+        using var client = host.WorkClient();
+        var result = await client.PutAsJsonAsync(BatchRoute(home.Id), new
+        {
+            entityIds = new[] { Entity },
+            room = "Study",
+            kind = "temperature",
+            expectedRevision = home.Revision,
+        });
+        result.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    private static string BatchRoute(Guid homeId) => $"/api/families/{FakeMembers.FamilyId}/homes/{homeId}/entities/classification";
+
     private static Task<NodeEndpointHost> StartAsync(Guid userId) => NodeEndpointHost.StartAsync(configure: services =>
     {
         services.AddSingleton<ICurrentUser>(new SignedInUser(userId));
@@ -114,6 +210,7 @@ public sealed class HomeEntityEndpointTests
     {
         var connection = HomeSeed.Ready();
         connection.ObserveEntity(Entity);
+        connection.ObserveEntity("sensor.study_window");
         if (!grantRead) connection.RevokeOperation("read-state");
         await using var db = host.NewContext();
         db.HomeAssistantConnections.Add(connection);

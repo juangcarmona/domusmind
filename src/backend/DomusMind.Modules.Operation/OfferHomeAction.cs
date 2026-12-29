@@ -25,6 +25,8 @@ internal static class OfferHomeAction
         ["close"] = HomeActionVerb.Close, ["lock"] = HomeActionVerb.Lock, ["unlock"] = HomeActionVerb.Unlock,
     };
 
+    internal static bool TryVerb(string verb, out HomeActionVerb parsed) => Verbs.TryGetValue(verb, out parsed);
+
     public static void MapAgentEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost(AgentPath, async (
                 HomeActionToolRequest body, ClaimsPrincipal user, IAgentAuthority authority, IWorkLeases leases, ICommandDispatcher dispatcher, CancellationToken cancellationToken) =>
@@ -34,7 +36,7 @@ internal static class OfferHomeAction
 
                 if (!principal.MayUse(ToolNames.OfferHomeAction)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                var offer = await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb, body.Home), cancellationToken);
+                var offer = await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb, body.Home, body.EntityId), cancellationToken);
                 return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
                     ? Results.Ok(offer)
                     : Results.Conflict();
@@ -48,14 +50,12 @@ internal static class OfferHomeAction
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
 
-    internal sealed record Command(AgentPrincipal Agent, string Room, string Kind, string Verb, string? Home) : ICommand<HomeActionToolResponse>;
+    internal sealed record Command(AgentPrincipal Agent, string? Room, string? Kind, string Verb, string? Home, string? EntityId = null) : ICommand<HomeActionToolResponse>;
 
     internal sealed class Validator : IValidator<Command>
     {
         public Task<ValidationResult> Validate(Command instance, CancellationToken cancellationToken) =>
-            Task.FromResult(string.IsNullOrWhiteSpace(instance.Room) || string.IsNullOrWhiteSpace(instance.Kind)
-                    || instance.Room.Length > ReadHome.MaxRoomAndHomeLength || instance.Kind.Length > ReadHome.MaxKindLength
-                    || instance.Home?.Length > ReadHome.MaxRoomAndHomeLength
+            Task.FromResult(!ReadHome.ValidTarget(instance.Room, instance.Kind, instance.Home, instance.EntityId)
                     || instance.Verb is null || !Verbs.ContainsKey(instance.Verb)
                 ? ValidationResult.Failure("home.question_invalid")
                 : ValidationResult.Success());
@@ -69,7 +69,7 @@ internal static class OfferHomeAction
                 return new(nameof(HomeOfferStatus.NotAvailable), null, null, null);
 
             var answer = await actions.OfferAsync(new HomeAsker(family, command.Agent.MemberId, HomeChannel.WebChats),
-                new HomeActionRequest(command.Room, command.Kind, Verbs[command.Verb], command.Home), cancellationToken);
+                new HomeActionRequest(command.Room, command.Kind, Verbs[command.Verb], command.Home, command.EntityId), cancellationToken);
             return new(answer.Status.ToString(), answer.Offer?.Description, answer.Offer?.Code, answer.Offer?.ExpiresAt);
         }
     }

@@ -10,7 +10,7 @@ This change builds the smallest vertical thread that proves the topology: one ho
 
 The thread serves the private-conversation journey, including its failure condition that unavailable agents or models leave the message in place, change nothing and tell the member:
 
-<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:e66df42eb85e087fea2b76508e54a34508dd8ac39bbefc902e9d03a6a7faf19d" -->
+<!-- pdac:cite id="UC-CHAT-ASK-ASSISTANT" digest="sha256:5f53ac6b40fd33f19a6b63a1e27478e5b46756394a408bc00134639afaa6d151" -->
 
 <!-- pdac:cite id="BR-AGENT-WORK-IS-GRANTED" digest="sha256:b8a02fc348511bdf54d1358af7636458854d799f8a0d9dea7c51d858e058d698" -->
 

@@ -9,7 +9,7 @@ namespace DomusMind.Modules.Platform.Agents;
 /// This use case is internal while the household gate covers only a subset of the family agent entry points.</summary>
 internal static class SetHouseholdAgentAvailability
 {
-    internal sealed record Command(string Agent, bool Enabled) : ICommand<CallResult<bool>>;
+    internal sealed record Command(string? Agent, bool Enabled, bool All = false) : ICommand<CallResult<bool>>;
 
     internal sealed class Handler(
         ICurrentUser currentUser, IUserFamilyAccessReader access, IHouseholdReader households, WorkQueue queue)
@@ -22,11 +22,15 @@ internal static class SetHouseholdAgentAvailability
                 || await households.FindMemberByAccountAsync(family, user, cancellationToken) is not { Role: "Adult" } member
                 || (command.Enabled && !member.IsManager))
                 return CallResult<bool>.Failed(CallStatus.Forbidden);
-            if (AgentCatalogue.Find(command.Agent) is null)
+            if (command.All == (command.Agent is not null))
+                return CallResult<bool>.Failed(CallStatus.Invalid);
+            if (!command.All && AgentCatalogue.Find(command.Agent!) is null)
                 return CallResult<bool>.Failed(CallStatus.NotFound);
 
-            await queue.SetNativeFamilyAgentDisabledAsync(family, command.Agent, !command.Enabled, user, cancellationToken);
-            return CallResult<bool>.Ok(true);
+            var agents = command.All ? AgentCatalogue.Names : [command.Agent!];
+            var recorded = await queue.SetNativeFamilyAgentsDisabledAsync(family, agents, !command.Enabled, user, cancellationToken,
+                includePersonalAgents: command.All);
+            return recorded ? CallResult<bool>.Ok(true) : CallResult<bool>.Failed(CallStatus.Unavailable);
         }
     }
 }

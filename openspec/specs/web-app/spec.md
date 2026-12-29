@@ -16,7 +16,7 @@ All surfaces share the same shell, layout grammar, visual tone, and interaction 
 
 <!-- pdac:cite id="UC-WEB-MOVE-BETWEEN-SURFACES" digest="sha256:e7adb55bd3adfc47814fc7d124dd249e3284480ea0dcb269fc0e6d12ccf5b3bb" -->
 
-<!-- pdac:cite id="JRN-PRODUCT-WHAT-MATTERS-TODAY" digest="sha256:f362293fcb9ea9d94e0e798ad0d8bfbcc4fd315f5bb4e703996753fa297d53f1" -->
+<!-- pdac:cite id="JRN-PRODUCT-WHAT-MATTERS-TODAY" digest="sha256:0141c11a6de8436467e7c0007acec5cd3b70927d7eae149b31b82f7cb685ad7f" -->
 <!-- pdac-drift ids="FR-CHAT-MANAGE-THREADS, BC-CHATS" summary="Spec presents Chats as household conversations with explicit `@dm` questions; the model makes them private conversations between one member and the agents (#439)" -->
 
 ---
@@ -78,7 +78,7 @@ Tasks own a structured execution lifecycle. Areas own accountability. Lists own 
 
 <!-- pdac:cite id="CON-PRODUCT-SEPARATE-AXES" digest="sha256:f0adb53673dfbfd7051791182578f9ee2f44e0a37b7699c16258854579342a13" -->
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:a3c72a044c52c99808fa103720f30e8737d55fc1f7c9b6d7cc78e56c7539359c" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
 <!-- pdac:cite id="BR-WEB-SETTINGS-STAYS-CONFIGURATION" digest="sha256:359161ae6d2ae57e66e5f0e4d264593cac97a51760fdf377c0018076b62037f7" -->
 
@@ -117,7 +117,7 @@ Switching to Week mode preserves the current scope. Switching to a member scope 
 
 <!-- pdac:cite id="QR-PRODUCT-TODAY-AT-A-GLANCE" digest="sha256:5de2ebf4d1b4d156a4c05bd53d8bb4aa3145206cf6ad9669f9aeb2a0f85ecb37" -->
 
-<!-- pdac:cite id="JRN-PRODUCT-WHAT-MATTERS-TODAY" digest="sha256:f362293fcb9ea9d94e0e798ad0d8bfbcc4fd315f5bb4e703996753fa297d53f1" -->
+<!-- pdac:cite id="JRN-PRODUCT-WHAT-MATTERS-TODAY" digest="sha256:0141c11a6de8436467e7c0007acec5cd3b70927d7eae149b31b82f7cb685ad7f" -->
 
 #### Scenario: User opens the app on a weekday
 
@@ -132,30 +132,30 @@ Switching to Week mode preserves the current scope. Switching to a member scope 
 
 Agenda SHALL support two scopes: Household and Member.
 
-**Household scope** shows the coordinated household picture — all members together, shared plans, household routines, household-level list projections, and unassigned tasks.
+**Household scope** shows the coordinated household picture — all members together, shared plans, household routines, household-level list projections, unassigned tasks and eligible imported calendar entries under the sharing rules.
 
 **Member scope** shows one specific member's temporal reality — their tasks; Plans they participate in and household Plans without participants; their routines and household routines they are responsible for; and their imported external calendar entries when within the active date window.
 
 Switching to a member scope is triggered by clicking a member identity (avatar or name). The current date and mode are preserved when switching scope.
 
-<!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:7d64b169305cffdcfae55f7c66209f15ca27c3d00065ff7123253fc234d394e9" -->
+<!-- pdac:cite id="TERM-AGENDA-SCOPE" digest="sha256:ceeec597aea248359259463b13030ebd9226083ab75cbc8db1103b1d119e77b7" -->
 
 <!-- pdac:cite id="FR-AGENDA-SCOPE-AND-MODE-SWITCHING" digest="sha256:048418adbe18b051f9c7ba0573518322e4aaea8bb073ea0f61881f13ad7bed4f" -->
 
 <!-- pdac:cite id="UC-AGENDA-NAVIGATE" digest="sha256:27b7f4ebd25e3ca6b1236b8dc8caf2400a60011a10cdfe7873317a63228b970e" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-HOUSEHOLD-AGENDA" digest="sha256:06da1c10928a2e14a7b2ace4e421c5d68123aa381fe516d913f405bbf4a88893" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-HOUSEHOLD-AGENDA" digest="sha256:48ba472a1b3007a05e546fc9409b20a6f48bc4c9da1ef0b62c69ccb243751f82" -->
 
-<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:f78dde4ce1b2758c6d786113e7b59d2df971ad8fbf2d36afa7d57009987b2a9b" -->
+<!-- pdac:cite id="UC-AGENDA-VIEW-MEMBER-AGENDA" digest="sha256:05e717460ce487da57b73fa705883e3046a9fa84a8490f2e2a25a327e9c4403b" -->
 
 <!-- pdac:cite id="BR-AGENDA-SCOPE-SWITCH-KEEPS-CONTEXT" digest="sha256:f68c9943d8de6de62b06d780fbc59c1fae84a59edcf711676048ed6961acc740" -->
 
 <!-- pdac:cite id="BR-AGENDA-MEMBER-SCOPE-PLANS" digest="sha256:fb1cc45142f9871212ec0c144e92003d0cdeeb427ce92397612c38ca1f2a175a" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 
 <!-- pdac:cite id="SB-AGENDA-MEMBER-HOUSEHOLD-PLAN-WITHOUT-PARTICIPANTS" digest="sha256:d8d590d90b5ca72952ef0cb73e71e4fe022c50e4fe547cf21da0150a1eb8af53" -->
-<!-- pdac-drift ids="UC-AGENDA-VIEW-MEMBER-AGENDA, BR-CHILD-INFORMATION-OPEN-TO-MANAGERS" summary="Spec keeps external entries to their owner's scope; the model also shows a child's entries to household managers, read-only" -->
+
 
 #### Scenario: User switches from Household to a member scope
 
@@ -192,13 +192,13 @@ The mode toggle is accessible without scrolling, on both desktop and mobile.
 
 <!-- pdac:cite id="FR-AGENDA-SCOPE-AND-MODE-SWITCHING" digest="sha256:048418adbe18b051f9c7ba0573518322e4aaea8bb073ea0f61881f13ad7bed4f" -->
 
-<!-- pdac:cite id="FR-AGENDA-HOUSEHOLD-DAY-BOARD" digest="sha256:7dc7600fd06cbc97077be1acbf7443e02ebe635838a27b212f6c39cd1ca76dd9" -->
+<!-- pdac:cite id="FR-AGENDA-HOUSEHOLD-DAY-BOARD" digest="sha256:14bebb8dd2fe1fb4ccfe669b3a41d7413929e68382db505b994cb0fc6a2d82c5" -->
 
-<!-- pdac:cite id="FR-AGENDA-MEMBER-DAY-TIMELINE" digest="sha256:dba2518b34ec42da83ed0197b47cb2db345d57c2ba76b32d86e58ebc3724f564" -->
+<!-- pdac:cite id="FR-AGENDA-MEMBER-DAY-TIMELINE" digest="sha256:f7dc50f8cd0dd6d566eb2b8e10e6af85b9fc992a13c9e8b49c8e52e76f440a68" -->
 
-<!-- pdac:cite id="FR-AGENDA-WEEK-VIEW" digest="sha256:dfda5d1785c059561d2d320f299c6a2d9643d9c243aaad224f7daad10ba9533c" -->
+<!-- pdac:cite id="FR-AGENDA-WEEK-VIEW" digest="sha256:93137432e37e14ebbe982a9bc48d723e311862ae395149ca5892c5bd42205857" -->
 
-<!-- pdac:cite id="FR-AGENDA-MONTH-VIEW" digest="sha256:cde10b68fc76275f7d57907ea6c5cb9ca1ea590eea1ed8d7c55859232d262895" -->
+<!-- pdac:cite id="FR-AGENDA-MONTH-VIEW" digest="sha256:2442715b766a087b61d5b65cfacdfef32d5ebe31e2eb8d89927548fd75553b83" -->
 
 <!-- pdac:cite id="BR-AGENDA-WEEK-STARTS-ON-HOUSEHOLD-FIRST-DAY" digest="sha256:07bbb5ad779c66a8f0349ef52a91c6631c76d0496a8e55ee752c72f68cbed000" -->
 
@@ -219,14 +219,14 @@ Order within any day or cell:
 1. Overdue items
 2. Tasks due on this date
 3. Projected list items due on this date (unchecked, with importance)
-4. Plans (by start time ascending; untimed plans after timed)
+4. Plans and eligible active imported entries (by start time ascending; untimed plans after timed)
 5. Routines
 6. Projected list items due on this date (unchecked, without importance)
 7. Completed and checked items
 
 Completed and checked items remain visible but de-emphasized, not removed.
 
-<!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:4bb5b5f53d3f74ab929768074734785133a92a7ea30c940f17bb0e353e63f1ba" -->
+<!-- pdac:cite id="BR-AGENDA-ENTRY-PRIORITY-ORDER" digest="sha256:01ee179e2c1be8bd924a388eda85bc3ef705c8cad586dd06e93d1858a2e25090" -->
 
 <!-- pdac:cite id="FR-WEB-COUNTS-AND-COMPRESSED-COMPLETION" digest="sha256:a222ff4110e33f64b652398e78b61a103ec013957a8844561515563763bb1df8" -->
 
@@ -248,11 +248,11 @@ Selecting any item in Agenda SHALL open its detail without navigating away from 
 
 Deselecting closes the inspector or bottom sheet without any navigation.
 
-Agenda does not navigate to a separate page for item inspection or creation.
+Agenda does not navigate to a separate page for item inspection or creation. The calendar owner may set or clear a local sharing override for an imported entry without editing the provider event. The override control explains that Outlook may recreate or move an event under a new identity, that the destination calendar default then applies, and that a full-detail default can expose the original details. It recommends a reduced calendar default for sensitive events.
 
-<!-- pdac:cite id="FR-AGENDA-INSPECT-ENTRY" digest="sha256:88cfacfed507d3405a1a85b00cbfe2c0ec803dbfe319068a94d21d1131a946c7" -->
+<!-- pdac:cite id="FR-AGENDA-INSPECT-ENTRY" digest="sha256:76f1d832eb08954b47c519182328382ef205d3a765ed026103d93b68dfb0f7d4" -->
 
-<!-- pdac:cite id="UC-AGENDA-INSPECT-ENTRY" digest="sha256:abdaa6bbeb066db2f71154961df7e4f405a409fd37fe290987d679f710f4d1b6" -->
+<!-- pdac:cite id="UC-AGENDA-INSPECT-ENTRY" digest="sha256:ac92a3c8cfc37de00f124952aba4d839dfa0b8a4b1b3f39a9ffcd7e7344724e2" -->
 
 <!-- pdac:cite id="FR-AGENDA-CREATE-IN-CONTEXT" digest="sha256:b56239d0d179c502a7db9f9bb8de51df57c077abfaa1b724312f23700fe84dee" -->
 
@@ -289,7 +289,7 @@ Projected list items:
 - in Household + Day: appear in the shared household row, not in individual member rows
 - in Member scope: appear in the non-timed section alongside tasks and routines
 
-<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:a3c72a044c52c99808fa103720f30e8737d55fc1f7c9b6d7cc78e56c7539359c" -->
+<!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
 <!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:043eef067ee7db97dd23b7dc3dc2e7c9b7c52b4c9f5aefc6e3d2066abd179350" -->
 
@@ -324,42 +324,72 @@ Projected list items:
 
 ### Requirement: Agenda External Calendar Entries
 
-Imported external calendar entries SHALL appear in Agenda in Member scope only.
+Eligible imported external calendar entries SHALL appear in both Household and Member Agenda scopes, with the detail permitted by the owner’s sharing choices and provider privacy rules.
 
-External entries (Outlook) appear read-only. They carry a visible source cue (e.g., `Outlook`). Selecting an external entry opens read-only detail. The detail may offer an `Open in Outlook` action.
+External entries (Outlook) appear read-only. Full-detail entries carry a visible source cue (e.g., `Outlook`). Selecting an external entry opens read-only detail. A full-detail view may offer an `Open in Outlook` action; a reduced-detail representation does not reveal the original title, location, participants, notes or provider link.
 
 External entries are never converted to editable household plans.
 
 External entries are omitted from Agenda when they fall outside the selected date window, even if cached locally.
 
-<!-- pdac:cite id="FR-AGENDA-EXTERNAL-ENTRY-PRESENTATION" digest="sha256:ba4ab90479187bd041f38b0cd6513153f5eaea9d0560f49cf127e125696370b0" -->
+<!-- pdac:cite id="FR-AGENDA-EXTERNAL-ENTRY-PRESENTATION" digest="sha256:060d11ac798e94460644c913764285392da4c308d70038f7a72968c4b90b0cea" -->
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:a544452b97f1df5874ba287953f6e9ad857c23c3dd1902fc5f3d22bca412ca6b" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:0a46d8c63e8a5ca97a1757e7ed3e0528c2c10779a63621783793131b2bf55522" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-READ-ONLY" digest="sha256:d130b6af857c8505fbba73b93c59e9059fe9c40f96f0f4ec3c5cab572f654f20" -->
 
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:949e939555ba5883283a4fde1554e44e12a29571db306d54222f01114f3a782d" -->
+<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRY-VISIBILITY" digest="sha256:f5ff9e1bf15f609303b4f41707eb08eae2c98e859ccff3d7a30f470c7562f4ef" -->
 
 <!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-NEVER-BECOME-PLANS" digest="sha256:f538589cc3d3dd54bfc8539b59e38f13f87b49547cf25e651e8ce2906810583e" -->
 
-<!-- pdac:cite id="SB-AGENDA-MEMBER-INCLUDES-IMPORTED" digest="sha256:2e6e2071df4c87715883ec209e11c2f221c09046119a4bc5b393f3a1644c8370" -->
+<!-- pdac:cite id="SB-AGENDA-MEMBER-INCLUDES-IMPORTED" digest="sha256:d931b63fe9991cc51625409b252c881ba5eb6336922881ca915b8aaa642bcd02" -->
 
-<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-EXCLUDES-EXTERNAL" digest="sha256:7783dc44b8b6ab700b8fb8b48ee763fe3e9b904ff78b9b37b7169da7ebad11a5" -->
+<!-- pdac:cite id="SB-AGENDA-HOUSEHOLD-SHARED-EXTERNAL" digest="sha256:edf5cf022f776fe490d8569af6c94313a24bc2d0d71470de566addc232f369a6" -->
 
 #### Scenario: External entry appears in Member scope
 
-- GIVEN a member has an active Outlook connection with imported entries
+- GIVEN a member has an active Outlook connection with eligible full-detail imported entries
 - WHEN the user views that member's Day timeline
-- THEN imported Outlook entries appear with a visible source cue
+- THEN those imported Outlook entries appear with a visible source cue
 - AND they are not presented with edit affordances
 
-#### Scenario: External entry is absent from Household scope
+#### Scenario: Eligible external entries appear in Household scope
 
-- GIVEN a member has imported Outlook entries
-- WHEN the user views Agenda in Household scope
-- THEN no imported Outlook entries are shown
+- GIVEN a member has eligible imported Outlook entries
+- WHEN another household member views Agenda in Household scope
+- THEN the entries appear with their permitted sharing detail
+
+<!-- pdac:cite id="SB-AGENDA-REDUCED-WORK-ENTRY" digest="sha256:f8285714c683e8641cfb591a597be2d3127dd2beecc12b52ffc5a6ac32b1b0d5" -->
+
+#### Scenario: Reduced work event does not disclose its source details
+
+- GIVEN an event is configured to appear as Work to the household
+- WHEN a viewer subject to the reduced representation views or inspects it
+- THEN Work and the permitted time are shown
+- AND the original title, location, participants, notes and provider link are not disclosed in the API or interface
+
+#### Scenario: Unknown provider privacy remains Busy while metadata is recovered
+
+- GIVEN an existing imported event has no recorded provider privacy
+- WHEN a household member views it
+- THEN it appears as Busy with its time and without the original event details
+- AND after privacy is checked it uses the applicable sharing representation
+
+#### Scenario: A manager views a child's reduced-detail event
+
+- GIVEN a child's imported event has a reduced-detail representation
+- WHEN a household manager views the event
+- THEN the manager receives the same reduced representation as other household members
+
+<!-- pdac:cite id="SB-AGENDA-OUTLOOK-PRIVATE-BUSY" digest="sha256:f6dfcceb0fb72b340d8b88b2b188d4cac7e8a9da0ee03a031fd9b47eec4824a4" -->
+
+#### Scenario: Outlook-private event appears as Busy
+
+- GIVEN Outlook marks an eligible event private
+- WHEN a household member views the event in the shared Agenda
+- THEN it appears as Busy with its time and without restricted source details
 
 ---
 
@@ -661,7 +691,7 @@ Settings SHALL NOT handle: editing of native household plans, browsing of import
 
 <!-- pdac:cite id="BR-WEB-SETTINGS-STAYS-CONFIGURATION" digest="sha256:359161ae6d2ae57e66e5f0e4d264593cac97a51760fdf377c0018076b62037f7" -->
 
-<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5" -->
+<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc" -->
 
 <!-- pdac:cite id="SB-WEB-SETTINGS-OPENS-ON-PROFILE" digest="sha256:d1d2c1d3321d62776397d526c6fb7c76cdd39fd92371b07a34d4359ffef62aec" -->
 
@@ -677,7 +707,7 @@ Settings SHALL NOT handle: editing of native household plans, browsing of import
 
 A member SHALL be able to connect, configure, sync, and disconnect their Outlook calendar from Settings / Profile.
 
-**Connect:** launches a provider auth flow. On return, the new connection appears and is configurable immediately (calendar selection, sync horizon).
+**Connect:** explains the shared default, calendar and event controls, and Outlook-private Busy representation before launching provider authorization. On return, the connection is configurable immediately (calendar selection, calendar sharing detail and sync horizon).
 
 **Sync now:** triggers manual sync for a single connection. Progress is shown inline. Success or failure is surfaced inline without leaving Settings.
 
@@ -685,25 +715,25 @@ A member SHALL be able to connect, configure, sync, and disconnect their Outlook
 
 **Disconnect:** requires an explicit confirm step. Confirmation must make the outcome clear: imported Outlook entries will disappear from Agenda; native household plans are unaffected.
 
-Each connection row shows: provider label, account email, included calendar count, sync horizon, last sync time, and current status.
+Each connection row shows: provider label, account email, included calendar count, sync horizon, last sync time, and current status. The owner can set the default family sharing detail for each calendar.
 
-<!-- pdac:cite id="FR-WEB-CALENDAR-CONNECTIONS-SECTION" digest="sha256:d49c335c70915632294a3f75f2f048cfdd3626f6bff176d33a5dbd62c5a6f9bc" -->
+<!-- pdac:cite id="FR-WEB-CALENDAR-CONNECTIONS-SECTION" digest="sha256:c69cbd0258828d66f56a91eed04da82c525778bd26e6ee95f41a0efbe379d990" -->
 
 <!-- pdac:cite id="FR-WEB-CONFIRM-DISCONNECT" digest="sha256:1cbeb290a7623298a0504c813901a94e5f7e4d678de0dd33b13e9b659f85d640" -->
 
-<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:49e6cb0c06c0278bef22fced1c67a24cc388fdbe533f10582bc25acd308bf39e" -->
+<!-- pdac:cite id="FR-CALENDAR-SHOW-CONNECTION-STATUS" digest="sha256:fd1c7f73d3248c6b8f4aebb2c7298138d025fdd2c8d4b6bc01114b0dddbfcab5" -->
 
 <!-- pdac:cite id="FR-CALENDAR-SYNC-ALL-MY-CALENDARS" digest="sha256:00d6307f6e04781deae485202279fadb2c0840b08267d96f71e1d8c40f3fc62b" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:2b5979801bddd1324f3c23b0958b000afe550e98e17a11ce792c2ea54235c034" -->
+<!-- pdac:cite id="UC-CALENDAR-CONNECT-OUTLOOK" digest="sha256:f82e7624c6382d686e783e5ffb4f1e2a8c8931433974ed956ce2b2112df1d16f" -->
 
-<!-- pdac:cite id="UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:eaf278bf6b3a77c0dc9ff934b444ab82b5aa23dac9c882f3c16ed698f1f410ff" -->
+<!-- pdac:cite id="UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR" digest="sha256:a0babda5944e4b90fa9162e4aff282d0fe7e800540aa5ffcdc8094730680831d" -->
 
-<!-- pdac:cite id="UC-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:20397f50049cb36f540d4e65b7989c0f38be858535349e86daf4790319b37fe4" -->
+<!-- pdac:cite id="UC-CALENDAR-SYNC-EXTERNAL-CALENDAR" digest="sha256:f746aca62b90d3d0aae89897c14887090dc6c05b5e944f4c03de96d17fa0c2f1" -->
 
 <!-- pdac:cite id="UC-CALENDAR-DISCONNECT-EXTERNAL-CALENDAR" digest="sha256:3a3e5fa7533474185fbda7d556bb496ff71feb16302a5e219ff587eba5a386bc" -->
 
-<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:85dca005c7927cd1a1eda499866fd2b50a414c5012e12f336c79aaddbc228cd5" -->
+<!-- pdac:cite id="BR-CALENDAR-MEMBER-MANAGES-OWN-CONNECTIONS" digest="sha256:852e4e3aa073d3d0c1f941000663496a61aa13a88af4b840e03c44fe241bb1fc" -->
 
 <!-- pdac:cite id="SB-WEB-REQUEST-DISCONNECT" digest="sha256:e0850b11d01addfc8ff54d1986ecd5fba67f721608a5f0bd909c1b5ebe63a00b" -->
 <!-- pdac:cite id="SB-WEB-CONFIRM-DISCONNECT" digest="sha256:538194d0e6a28b3756af7560f8ed6ed72894fba8c75be6989ea7d0f38cfded60" -->

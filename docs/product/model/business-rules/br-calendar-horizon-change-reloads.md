@@ -15,7 +15,7 @@ provenance:
 
 ## Rule
 
-Changing the sync horizon discards the incremental sync state of affected calendars so the next sync performs a fresh load of the new window. The same fresh load happens when stored sync state is invalid or stale, after clearing that calendar's local entries (observed: calendar spec; legacy calendar.md, Recovery Rule).
+Changing the sync horizon discards the incremental sync state of affected calendars so the next sync performs a fresh load of the new window. The same fresh load happens when stored sync state is invalid or stale. A reload MUST retain the existing entries and the owner's sharing choices until the replacement data has been successfully reconciled; a failed reload MUST NOT erase them. The calendar remains read-only at the provider.
 
 ## Rationale
 

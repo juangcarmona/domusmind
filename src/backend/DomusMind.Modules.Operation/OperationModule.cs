@@ -23,6 +23,9 @@ namespace DomusMind.Modules.Operation;
 /// </summary>
 public static class OperationModule
 {
+    public static Task<HomeDirectoryModel?> ReadHomeDirectoryAsync(IQueryDispatcher queries, Guid familyId, Guid userId,
+        CancellationToken ct) => queries.Dispatch(new ListHomeDirectory.Query(familyId, userId), ct);
+
     /// <summary>Registers services, the persistence, and, when configured, the mutual TLS node listener. One call from Program.cs.</summary>
     public static WebApplicationBuilder AddOperationModule(this WebApplicationBuilder builder)
     {
@@ -70,6 +73,7 @@ public static class OperationModule
 
         // Homes: the disclosure and opening by a manager, and the read through the public port (BR-HOME-ACCESS).
         services.AddScoped<IQueryHandler<ListHomes.Query, ListHomes.Response>, ListHomes.Handler>();
+        services.AddScoped<IQueryHandler<ListHomeDirectory.Query, HomeDirectoryModel?>, ListHomeDirectory.Handler>();
         services.AddScoped<ICommandHandler<AssignHomeConnection.Command, Done>, AssignHomeConnection.Handler>();
         services.AddScoped<ICommandHandler<OpenHome.Command, Done>, OpenHome.Handler>();
         services.AddScoped<ICommandHandler<CloseHome.Command, Done>, CloseHome.Handler>();
@@ -77,8 +81,15 @@ public static class OperationModule
         services.AddScoped<HomeOperatorChanges>();
         services.AddScoped<ICommandHandler<RegisterHomeConnection.Command, Done>, RegisterHomeConnection.Handler>();
         services.AddScoped<IQueryHandler<ListOperatorHomeConnections.Query, IReadOnlyList<ListOperatorHomeConnections.HomeModel>>, ListOperatorHomeConnections.Handler>();
+        services.AddScoped<IQueryHandler<ListRegistrableHomeConnections.Query, IReadOnlyList<ListRegistrableHomeConnections.MappingModel>>, ListRegistrableHomeConnections.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeReadState.Command, Done>, ReviewHomeReadState.Handler>();
         services.AddScoped<ICommandHandler<VerifyHomeReadState.Command, VerifyHomeReadState.Response>, VerifyHomeReadState.Handler>();
+        services.AddScoped<ICommandHandler<ReviewHomeAreas.Command, Done>, ReviewHomeAreas.Handler>();
+        services.AddScoped<HomeAreaSuggestionsReader>();
+        services.AddScoped<HomeClassificationPlanner>();
+        services.AddScoped<HomeClassificationOffers>();
+        services.AddScoped<ICommandHandler<SaveSuggestedHomeRooms.Command, Done>, SaveSuggestedHomeRooms.Handler>();
+        services.AddScoped<IQueryHandler<PreviewHomeAreas.Query, PreviewHomeAreas.Response>, PreviewHomeAreas.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCatalogue.Command, Done>, ReviewHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<DiscoverHomeCatalogue.Command, DiscoverHomeCatalogue.Response>, DiscoverHomeCatalogue.Handler>();
         services.AddScoped<ICommandHandler<ReviewHomeCamera.Command, Done>, ReviewHomeCamera.Handler>();
@@ -87,10 +98,15 @@ public static class OperationModule
         services.AddScoped<IQueryHandler<ReadHomeCamera.List, IReadOnlyList<ReadHomeCamera.CameraModel>>, ReadHomeCamera.Handler>();
         services.AddScoped<IQueryHandler<ReadHomeCamera.Snapshot, HomeCameraImage>, ReadHomeCamera.Handler>();
         services.AddScoped<ICommandHandler<EnableHomeConnection.Command, Done>, EnableHomeConnection.Handler>();
+        services.AddScoped<ICommandHandler<ClassifyHomeEntities.Command, Done>, ClassifyHomeEntities.Handler>();
         services.AddScoped<ICommandHandler<ClassifyHomeEntity.Command, Done>, ClassifyHomeEntity.Handler>();
         services.AddScoped<ICommandHandler<RestrictHomeEntity.Command, Done>, RestrictHomeEntity.Handler>();
         services.AddScoped<IQueryHandler<ReadHome.Query, HomeReadToolResponse>, ReadHome.Handler>();
         services.AddScoped<IValidator<ReadHome.Query>, ReadHome.Validator>();
+        services.AddScoped<IQueryHandler<ListAgentHomeEntities.Query, HomeEntitiesToolResponse>, ListAgentHomeEntities.Handler>();
+        services.AddScoped<IValidator<ListAgentHomeEntities.Query>, ListAgentHomeEntities.Validator>();
+        services.AddScoped<IQueryHandler<InspectAgentHomeSetup.Query, HomeSetupToolResponse?>, InspectAgentHomeSetup.Handler>();
+        services.AddScoped<IValidator<InspectAgentHomeSetup.Query>, InspectAgentHomeSetup.Validator>();
         services.AddScoped<ICommandHandler<OfferHomeAction.Command, HomeActionToolResponse>, OfferHomeAction.Handler>();
         services.AddScoped<IValidator<OfferHomeAction.Command>, OfferHomeAction.Validator>();
         services.Configure<HomeActionOptions>(configuration.GetSection(HomeActionOptions.Section));
@@ -109,7 +125,9 @@ public static class OperationModule
             MeterFactory = provider.GetRequiredService<HomeAssistantPrivateMeterFactory>(),
         });
         services.AddSingleton<HomeAssistantReadTransport>();
+        services.TryAddSingleton<IHomeAreaPreviewAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeDiscoveryAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
+        services.TryAddSingleton<IHomeDeviceClassReader>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.TryAddSingleton<IHomeReadingAdapter>(sp => sp.GetRequiredService<HomeAssistantReadTransport>());
         services.AddHomeConversations();
         if (string.Equals(configuration["Operation:HomeAssistant:Adapter"], "simulated", StringComparison.OrdinalIgnoreCase))
@@ -137,6 +155,7 @@ public static class OperationModule
         });
         services.TryAddSingleton<IHomeActionAdapter>(sp => sp.GetRequiredService<IHomeReadingAdapter>() as IHomeActionAdapter ?? new UnreachableHomeAssistant());
         services.AddOptions<HomeActionOptions>();
+        services.TryAddScoped<IAssignedHomeReader, AssignedHomeReader>();
         services.TryAddScoped<IHomeConversations, HomeConversations>();
         services.TryAddScoped<IHomeActions, HomeActions>();
         return services;
@@ -173,8 +192,10 @@ public static class OperationModule
         AssignHomeConnection.MapEndpoint(homeOperatorGroup);
         RegisterHomeConnection.MapEndpoint(homeOperatorGroup);
         ListOperatorHomeConnections.MapEndpoint(homeOperatorGroup);
+        ListRegistrableHomeConnections.MapEndpoint(homeOperatorGroup);
         ReviewHomeReadState.MapEndpoint(homeOperatorGroup);
         VerifyHomeReadState.MapEndpoint(homeOperatorGroup);
+        ReviewHomeAreas.MapEndpoint(homeOperatorGroup);
         ReviewHomeCatalogue.MapEndpoint(homeOperatorGroup);
         DiscoverHomeCatalogue.MapEndpoint(homeOperatorGroup);
         ReviewHomeCamera.MapEndpoint(homeOperatorGroup);
@@ -204,12 +225,19 @@ public static class OperationModule
         // Household managers (web, signed in) open and close homes; the agent tool reads under the work token policy.
         var homes = routes.MapGroup("/api/families/{familyId:guid}/homes").RequireAuthorization().WithTags("Homes");
         ListHomes.MapEndpoint(homes);
+        PreviewHomeAreas.MapEndpoint(homes);
+        SaveSuggestedHomeRooms.MapEndpoint(homes);
         ReadHomeCamera.MapEndpoints(homes);
         OpenHome.MapEndpoint(homes);
         CloseHome.MapEndpoint(homes);
         ClassifyHomeEntity.MapEndpoint(homes);
+        ClassifyHomeEntities.MapEndpoint(homes);
         RestrictHomeEntity.MapEndpoint(homes);
         ReadHome.MapAgentEndpoint(routes);
+        ListAgentHomeEntities.MapAgentEndpoint(routes);
+        InspectAgentHomeSetup.MapAgentEndpoint(routes);
+        ProposeAgentHomeClassification.MapEndpoint(routes);
+        ReviewHomeClassification.MapEndpoints(routes);
         OfferHomeAction.MapAgentEndpoint(routes);
         HomeActionOffers.MapEndpoints(routes);
 

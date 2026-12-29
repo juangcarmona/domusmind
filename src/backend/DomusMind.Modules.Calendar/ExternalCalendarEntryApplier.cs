@@ -54,6 +54,7 @@ internal static class ExternalCalendarEntryApplier
                 Status = evt.Status,
                 OpenInProviderUrl = evt.OpenInProviderUrl,
                 ProviderModifiedAtUtc = evt.ProviderModifiedAtUtc,
+                ProviderSensitivity = evt.Sensitivity,
                 IsDeleted = false,
                 LastSeenAtUtc = now,
                 CreatedAtUtc = now,
@@ -74,6 +75,7 @@ internal static class ExternalCalendarEntryApplier
         existing.Status = evt.Status;
         existing.OpenInProviderUrl = evt.OpenInProviderUrl;
         existing.ProviderModifiedAtUtc = evt.ProviderModifiedAtUtc;
+        existing.ProviderSensitivity = evt.Sensitivity;
         existing.IsDeleted = false;
         existing.LastSeenAtUtc = now;
         existing.UpdatedAtUtc = now;

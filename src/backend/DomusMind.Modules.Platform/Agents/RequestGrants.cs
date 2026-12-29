@@ -1,6 +1,7 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Persistence;
 using DomusMind.Modules.Platform.Queue;
 using DomusMind.Modules.Platform.Requests;
@@ -12,12 +13,12 @@ namespace DomusMind.Modules.Platform.Agents;
 /// The grant is the requester's admitted request (BR-AGENT-WORK-IS-GRANTED): the member who made it, and the tools of the
 /// family agents. Named grants, when they exist, change this one class.
 /// </summary>
-internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operators, IUserFamilyAccessReader households) : IAgentGrants
+internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operators, IUserFamilyAccessReader households, IHouseholdReader? members = null) : IAgentGrants
 {
     private static readonly string[] ProposalTools = [ToolNames.ProposeSkillVersion];
 
     internal static IReadOnlyList<string> ToolsFor(AgentCatalogue.Entry agent, bool improvement) =>
-        improvement ? ProposalTools : agent.Tools;
+        improvement ? ProposalTools : AgentCatalogue.Capabilities(agent);
 
     public async Task<RequestGrant?> GrantForAsync(Guid rootId, Guid member, CancellationToken cancellationToken)
     {
@@ -35,6 +36,33 @@ internal sealed class RequestGrants(WorkQueue queue, IPlatformOperators operator
                 ? new RequestGrant(rootId, member, new HashSet<string>(ProposalTools, StringComparer.Ordinal))
                 : null;
 
-        return new RequestGrant(rootId, member, AgentCatalogue.AllTools());
+        var admittedAsAdult = AgentRequestPayload.IsAdultConversation(item.Payload);
+        var linked = admittedAsAdult && AgentRequestPayload.FamilyIdOf(item.Payload) is { } adultFamily && members is not null
+            ? await members.FindMemberByAccountAsync(adultFamily, member, cancellationToken)
+            : null;
+        var adultChat = linked is { Role: "Adult" };
+        var setupManager = AgentRequestPayload.IsHomeSetupManager(item.Payload);
+        if (setupManager && linked is not { Role: "Adult", IsManager: true }) return null;
+        // An admitted adult chat may have already read adult-only data directly through Owl.
+        if ((admittedAsAdult || AgentCatalogue.RequiresAdultChat(item.Agent)) && !adultChat)
+            return null;
+
+        // Once an adult-only part is admitted, the root cannot relay its answer after that authorization is lost.
+        if (item.Agent == AgentCatalogue.Owl)
+        {
+            var specialists = await queue.SpecialistContributionsAsync(item.Id, cancellationToken);
+            if (!adultChat && specialists.Any(part => AgentCatalogue.RequiresAdultChat(part.Agent)))
+                return null;
+            foreach (var specialist in specialists.Where(part => part.Completed))
+                if (AgentRequestPayload.FamilyIdOf(item.Payload) is not { } family ||
+                    !await queue.IsFamilyAgentAdmittedAsync(family, specialist.Agent, cancellationToken))
+                    return null;
+        }
+
+        var tools = AgentCatalogue.ToolsForRequest(adultChat);
+        if (setupManager)
+            tools = tools.Concat([ToolNames.InspectHomeSetup, ToolNames.ProposeHomeClassification]).ToHashSet(StringComparer.Ordinal);
+
+        return new RequestGrant(rootId, member, tools);
     }
 }

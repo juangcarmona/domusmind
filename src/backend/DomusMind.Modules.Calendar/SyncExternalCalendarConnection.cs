@@ -272,48 +272,89 @@ internal static class SyncExternalCalendarConnection
         {
             var windowStart = connection.Horizon.ComputeWindowStart(now);
             var windowEnd = connection.Horizon.ComputeWindowEnd(now);
-            feed.RecordSyncWindow(windowStart, windowEnd, now);
-
             int imported = 0, updated = 0, deleted = 0;
-            bool useInitialSync = feed.LastDeltaToken is null;
-            string syncMode = useInitialSync ? "initial" : "delta";
+            // A delta cursor does not include unchanged events imported before privacy
+            // metadata was stored. Re-read this bounded window without clearing entries.
+            string[] knownSensitivity = ["normal", "personal", "private", "confidential"];
+            var needsPrivacyRecovery = await _dbContext.Set<ExternalCalendarEntry>()
+                .AsNoTracking()
+                .AnyAsync(e => e.FeedId == feed.Id && !e.IsDeleted &&
+                    (e.ProviderSensitivity == null || !knownSensitivity.Contains(e.ProviderSensitivity.Trim().ToLower()))
+                    && e.StartsAtUtc < windowEnd &&
+                    ((e.EndsAtUtc == null || e.EndsAtUtc <= e.StartsAtUtc)
+                        ? e.StartsAtUtc >= windowStart : e.EndsAtUtc > windowStart),
+                    cancellationToken);
+            bool useInitialSync = feed.LastDeltaToken is null || needsPrivacyRecovery;
+            string syncMode = needsPrivacyRecovery ? "privacy-recovery" : useInitialSync ? "initial" : "delta";
 
             _logger.LogInformation(
                 "Feed sync mode resolved. SyncMode={SyncMode}",
                 syncMode);
 
-            IAsyncEnumerable<ExternalCalendarProviderDeltaPage> pages;
-            if (useInitialSync)
+            (List<ExternalCalendarProviderEvent> Events, string Cursor) result;
+            try
             {
-                pages = _providerClient.GetInitialEventsAsync(
-                    accessToken, feed.ProviderCalendarId, windowStart, windowEnd, cancellationToken);
+                var pages = useInitialSync
+                    ? _providerClient.GetInitialEventsAsync(accessToken, feed.ProviderCalendarId, windowStart, windowEnd, cancellationToken)
+                    : _providerClient.GetDeltaEventsAsync(accessToken, feed.ProviderCalendarId, feed.LastDeltaToken!, cancellationToken);
+                result = await ReadCompletePagesAsync(pages, cancellationToken);
             }
-            else
+            catch (HttpRequestException ex) when (!useInitialSync && ex.StatusCode == System.Net.HttpStatusCode.Gone)
             {
-                pages = _providerClient.GetDeltaEventsAsync(
-                    accessToken, feed.ProviderCalendarId, feed.LastDeltaToken!, cancellationToken);
+                // An expired Graph cursor requires a fresh bounded load. Do not clear the
+                // existing rows or change the old cursor until the provider finishes.
+                syncMode = "cursor-recovery";
+                result = await ReadCompletePagesAsync(_providerClient.GetInitialEventsAsync(
+                    accessToken, feed.ProviderCalendarId, windowStart, windowEnd, cancellationToken), cancellationToken);
             }
 
-            string? lastDeltaToken = null;
-            await foreach (var page in pages.WithCancellation(cancellationToken))
+            foreach (var evt in result.Events)
             {
-                foreach (var evt in page.Events)
+                var (i, u, d) = await ExternalCalendarEntryApplier.ApplyAsync(_dbContext, connection, feed, evt, now, cancellationToken);
+                imported += i;
+                updated += u;
+                deleted += d;
+            }
+            if (useInitialSync || syncMode == "cursor-recovery")
+            {
+                // A completed bounded snapshot is authoritative for this window. Keep
+                // missing rows and their sharing choices, but stop projecting them.
+                var observedIds = result.Events.Select(e => e.ExternalEventId).ToHashSet(StringComparer.Ordinal);
+                var retained = await _dbContext.Set<ExternalCalendarEntry>()
+                    .Where(e => e.FeedId == feed.Id && !e.IsDeleted && e.StartsAtUtc < windowEnd &&
+                        ((e.EndsAtUtc == null || e.EndsAtUtc <= e.StartsAtUtc)
+                            ? e.StartsAtUtc >= windowStart : e.EndsAtUtc > windowStart))
+                    .ToListAsync(cancellationToken);
+                foreach (var entry in retained.Where(e => !observedIds.Contains(e.ExternalEventId)))
                 {
-                    var (i, u, d) = await ExternalCalendarEntryApplier.ApplyAsync(_dbContext, connection, feed, evt, now, cancellationToken);
-                    imported += i;
-                    updated += u;
-                    deleted += d;
+                    entry.IsDeleted = true;
+                    entry.UpdatedAtUtc = now;
+                    deleted++;
                 }
-
-                if (page.NextDeltaToken is not null)
-                    lastDeltaToken = page.NextDeltaToken;
             }
 
-            if (lastDeltaToken is not null)
-                feed.RecordDeltaToken(lastDeltaToken, now);
+            feed.RecordSyncWindow(windowStart, windowEnd, now);
+            feed.RecordDeltaToken(result.Cursor, now);
 
             feed.RecordSuccessfulSync(now);
             return (imported, updated, deleted, syncMode);
+        }
+
+        private static async Task<(List<ExternalCalendarProviderEvent> Events, string Cursor)> ReadCompletePagesAsync(
+            IAsyncEnumerable<ExternalCalendarProviderDeltaPage> pages, CancellationToken cancellationToken)
+        {
+            var events = new List<ExternalCalendarProviderEvent>();
+            string? cursor = null;
+            var sawLastPage = false;
+            await foreach (var page in pages.WithCancellation(cancellationToken))
+            {
+                events.AddRange(page.Events);
+                if (page.NextDeltaToken is not null) cursor = page.NextDeltaToken;
+                sawLastPage |= page.IsLastPage;
+            }
+            if (!sawLastPage || string.IsNullOrWhiteSpace(cursor))
+                throw new InvalidOperationException("Calendar synchronization did not complete with a new cursor.");
+            return (events, cursor);
         }
     }
 }

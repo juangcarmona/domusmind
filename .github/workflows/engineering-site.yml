@@ -223,7 +223,7 @@ jobs:
           exit 1
 
       - name: Run the selected browser journeys
-        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts
+        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts
         working-directory: src/web/app
         env:
           CI: 'true'

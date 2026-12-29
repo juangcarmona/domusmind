@@ -4,18 +4,13 @@ import { useTranslation } from "react-i18next";
 import { listFamilyAgents, type FamilyAgent } from "./agentsApi";
 import { AgentOperationsSection } from "../settings/agents/AgentOperationsSection";
 import { AgentSkillProposals } from "./skills/AgentSkillProposals";
-import { agentPortraits } from "./agentPortraits";
+import { AgentPortrait } from "./AgentPortrait";
+import { PersonalAgentDraftsPanel } from "./personal/PersonalAgentDraftsPanel";
+import { personalAgentDraftMessages } from "./personal/personalAgentDraftMessages";
 import "./agents.css";
 
-function Portrait({ id }: { id: string }) {
-  const src = agentPortraits[id];
-  return <div className={`agent-portrait agent-portrait--${id}`} aria-hidden="true">
-    {src ? <img src={src} alt="" /> : <span>{id.slice(0, 1).toUpperCase()}</span>}
-  </div>;
-}
-
 export function AgentsPage() {
-  const { t } = useTranslation("agents");
+  const { t, i18n } = useTranslation("agents");
   const { agentId } = useParams();
   const [roster, setRoster] = useState<FamilyAgent[]>();
   const [failure, setFailure] = useState(false);
@@ -35,10 +30,13 @@ export function AgentsPage() {
   return <div className="agents-page page-wrap">
     <header className="agents-page-header">
       <h1 className="page-title">{t("directory")}</h1>
-      {agentId === "automations" ? <Link to="/agents">{t("backToAgents")}</Link>
-        : <Link to="/agents/automations">{t("automations")}</Link>}
+      {agentId === "automations" || agentId === "personal" ? <Link to="/agents">{t("backToAgents")}</Link>
+        : <nav className="agents-page-links">
+          <Link to="/agents/personal">{personalAgentDraftMessages(i18n.resolvedLanguage).title}</Link>
+          <Link to="/agents/automations">{t("automations")}</Link>
+        </nav>}
     </header>
-    {agentId === "automations" ? <AgentOperationsSection /> : <>
+    {agentId === "automations" ? <AgentOperationsSection /> : agentId === "personal" ? <PersonalAgentDraftsPanel /> : <>
       {failure ? <div role="alert">
         <p>{t("directoryFailed")}</p>
         <button type="button" onClick={() => { setFailure(false); setAttempt(value => value + 1); }}>{t("refresh")}</button>
@@ -48,13 +46,13 @@ export function AgentsPage() {
           <nav className="agents-roster" aria-label={t("familyAgents")}>
             {roster.map(agent => <Link className="agent-entry" key={agent.id} to={`/agents/${encodeURIComponent(agent.id)}`}
               aria-current={selected?.id === agent.id ? "page" : undefined}>
-              <Portrait id={agent.id} />
+              <AgentPortrait name={name(agent.id)} portrait={agent.id} />
               <span><strong>{name(agent.id)}</strong><small>{t(`catalog.${agent.id}.role`, { defaultValue: t("familyAgent") })}</small></span>
             </Link>)}
           </nav>
           {selected ? <article className="agent-detail">
             <header className="agent-detail-header">
-              <Portrait id={selected.id} />
+              <AgentPortrait name={name(selected.id)} portrait={selected.id} />
               <div>
                 <h2>{name(selected.id)}</h2>
                 <p>{t(`catalog.${selected.id}.description`, { defaultValue: t("familyAgent") })}</p>
@@ -65,6 +63,7 @@ export function AgentsPage() {
               </div>
             </header>
             <div className="agent-detail-body">
+              <AgentSkillProposals key={selected.id} skill={selected.id} agentName={name(selected.id)} />
               <section>
                 <h3>{t("capabilities")}</h3>
                 <ul>{selected.tools.map(tool => <li key={tool}>{t(`tools.${tool}`, { defaultValue: tool })}</li>)}</ul>
@@ -73,7 +72,6 @@ export function AgentsPage() {
                 <h3>{t("delegates")}</h3>
                 {selected.delegates.map(id => <Link key={id} to={`/agents/${encodeURIComponent(id)}`}>{name(id)}</Link>)}
               </section>}
-              <AgentSkillProposals key={selected.id} skill={selected.id} />
             </div>
           </article> : agentId ? <section className="agent-detail agent-directory-empty">
             <h2>{t("agentUnavailable")}</h2><Link to="/agents">{t("familyAgents")}</Link>

@@ -192,7 +192,8 @@ internal sealed class MicrosoftGraphCalendarClient : IExternalCalendarProviderCl
             evt.WebLink,
             evt.LastModifiedDateTime,
             isDeleted,
-            evt.Start?.TimeZone);
+            evt.Start?.TimeZone,
+            evt.Sensitivity);
     }
 
     // --- Graph response models ---
@@ -237,6 +238,9 @@ internal sealed class MicrosoftGraphCalendarClient : IExternalCalendarProviderCl
 
         [JsonPropertyName("seriesMasterId")]
         public string? SeriesMasterId { get; set; }
+
+        [JsonPropertyName("sensitivity")]
+        public string? Sensitivity { get; set; }
 
         [JsonPropertyName("subject")]
         public string? Subject { get; set; }

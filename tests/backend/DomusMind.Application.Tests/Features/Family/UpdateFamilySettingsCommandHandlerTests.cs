@@ -56,6 +56,31 @@ public sealed class UpdateFamilySettingsCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_PersistsIcon_PreservesItForOlderClients_AndCanResetIt()
+    {
+        const string icon = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGPwMOj5DwADzAIE00AHpgAAAABJRU5ErkJggg==";
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var command = new UpdateFamilySettingsCommand(family.Id.Value, ManagerUserId, "Family", null, null, null);
+
+        (await handler.Handle(command with { IconPng = icon }, CancellationToken.None)).IconPng.Should().Be(icon);
+        db.ChangeTracker.Clear();
+        (await handler.Handle(command, CancellationToken.None)).IconPng.Should().Be(icon);
+        (await handler.Handle(command with { IconPng = "" }, CancellationToken.None)).IconPng.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_RejectsAnInvalidIconWithoutRenamingTheFamily()
+    {
+        var (db, family) = await BuildWithFamilyAsync();
+        var handler = BuildHandler(db);
+        var update = () => handler.Handle(new UpdateFamilySettingsCommand(
+            family.Id.Value, ManagerUserId, "Replacement", null, null, null, IconPng: "PHN2Zz4="), CancellationToken.None);
+        await update.Should().ThrowAsync<FamilyException>().Where(e => e.Code == FamilyErrorCode.InvalidInput);
+        family.Name.Value.Should().Be("Test Family");
+    }
+
+    [Fact]
     public async Task Handle_UpdatesLanguageCode()
     {
         var (db, family) = await BuildWithFamilyAsync();

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
+import type { CalendarSharingChoice, ExternalCalendarConnectionDetail } from "../../../api/externalCalendarApi";
+import { CalendarSharingEditor } from "../../../components/agenda/CalendarSharingEditor";
 
 const HORIZON_OPTIONS = [30, 90, 180, 365] as const;
 
@@ -8,9 +9,10 @@ interface Props {
   detail: ExternalCalendarConnectionDetail;
   saving: boolean;
   onSave: (selectedIds: Set<string>, horizonDays: number) => void;
+  onSaveSharing: (feedId: string, choice: CalendarSharingChoice) => Promise<void>;
 }
 
-export function CalendarFeedSelector({ detail, saving, onSave }: Props) {
+export function CalendarFeedSelector({ detail, saving, onSave, onSaveSharing }: Props) {
   const { t } = useTranslation("settings");
 
   const [selected, setSelected] = useState<Set<string>>(
@@ -77,6 +79,13 @@ export function CalendarFeedSelector({ detail, saving, onSave }: Props) {
                   )}
                 </span>
               </label>
+              {detail.feeds.filter((feed) => feed.calendarId === cal.calendarId).map((feed) => (
+                <CalendarSharingEditor
+                  key={`${feed.feedId}:${feed.defaultSharingLabel ?? "full"}`}
+                  initial={{ mode: feed.defaultSharingLabel ? "label" : "full", label: feed.defaultSharingLabel ?? null }}
+                  onSave={(choice) => onSaveSharing(feed.feedId, choice)}
+                />
+              ))}
             </li>
           ))}
         </ul>

@@ -26,6 +26,7 @@ internal static class OperationCodes
     public const string IdempotencyKeyMismatch = "idempotency_key_mismatch";
     public const string HomeNotFound = "home_not_found";
     public const string HomeEntityNotFound = "home_entity_not_found";
+    public const string HomeAreaSuggestionsUnavailable = "home_area_suggestions_unavailable";
     public const string HomeRevisionChanged = "home_revision_changed";
     public const string HomeEntityChangeInvalid = "home_entity_change_invalid";
     public const string HomeConfigurationMissing = "home_configuration_missing";

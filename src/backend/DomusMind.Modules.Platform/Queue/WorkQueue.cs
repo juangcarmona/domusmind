@@ -1,4 +1,5 @@
 using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Agents;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Options;
@@ -13,7 +14,8 @@ namespace DomusMind.Modules.Platform.Queue;
 /// already open on the context, so a caller can enqueue in the same transaction as its own change. Payload and
 /// outcome text are parameters and are never logged.
 /// </summary>
-internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options, IOptions<AgentBudgetOptions> budget)
+internal sealed partial class WorkQueue(PlatformDbContext db, TimeProvider clock, IOptions<WorkQueueOptions> options,
+    IOptions<AgentBudgetOptions> budget, PersonalAgentRetirement? retirement = null)
 {
     private const string Notify = "pg_notify('platform_work', '')";
 

@@ -18,7 +18,7 @@ An authenticated household manager SHALL pair at most one private group per hous
 
 <!-- pdac:cite id="FR-TELEGRAM-PAIRING" digest="sha256:05f59ee070641d886da38399e14adb41e5b108ab5788f9725e63207b8e552a56" -->
 <!-- pdac:cite id="UC-TELEGRAM-PAIR-GROUP" digest="sha256:f29eb45573b5c0fd83c006284d482defe98ecb32a6ad6e1002155e441d7adced" -->
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
 <!-- pdac-drift ids="BR-TELEGRAM-CLOSED-AUDIENCE, FR-TELEGRAM-RESUME-AFTER-OUTAGE" summary="Spec resumes only after manager reconciliation; the model also resumes by itself after a restart or outage when fresh checks prove the same people and destination" -->
 
 #### Scenario: Explicit pairing does not enable schedules
@@ -44,7 +44,7 @@ An authenticated household manager SHALL pair at most one private group per hous
 
 Only an original text message from a currently authorized bound human in the paired group containing an actual mention of that bot SHALL invoke household assistance. Mention position SHALL NOT matter. Other-bot, anonymous, forwarded, unbound, wrong-destination and non-mention messages SHALL NOT invoke household capabilities. Ordinary text SHALL be discarded before persistence, household reads, inference or conversation history. Transport eligibility filtering SHALL NOT grant permission to retain ordinary content.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
 <!-- pdac:cite id="UC-TELEGRAM-ASK" digest="sha256:63949cc560c5382af851c2bef8426e0c0ade0fd26936e9d0e912f72444098e30" -->
 <!-- pdac:cite id="TERM-TELEGRAM-EXPLICIT-MENTION" digest="sha256:3dee848153d05168cafc33ad471688635e63a130ede989a6737d51893a4df688" -->
 <!-- pdac:cite id="QR-TELEGRAM-PRIVACY" digest="sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba" -->
@@ -75,13 +75,13 @@ Only an original text message from a currently authorized bound human in the pai
 
 ### Requirement: Restrict context and answers to group-shareable information
 
-Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and owner-only external calendar entries SHALL be excluded before provider context is built. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
+Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, intersecting sender access, explicit integration scope and disclosure permission for every current recipient. Private Lists, private Chat history and imported external calendar entries SHALL be excluded before provider context is built pending a separate group-audience decision. No historical Telegram conversation SHALL be supplied. Insufficient authorized information or an unavailable provider SHALL produce honest, non-sensitive feedback rather than invented household facts.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
-<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:5daf9ea101abd58d1321441d89296d1d05a7122f90a7158c7ce1e79a806c4f56" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
+<!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:c9e72642082bbad88916f74729a244a8980181b74d37f34f18af1b0ad3d989cb" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
-<!-- pdac:cite id="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY" digest="sha256:f45237508127685379abacc2303644e2f780e194195de9d2e83b3d7b4b509c67" -->
-<!-- pdac-drift ids="BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY, BR-AGENDA-ANSWER, FR-TELEGRAM-REPLY" summary="Spec always leaves personal calendar entries out; the model shows them complete when their owner asks about their own day and as busy time in every other answer (#458)" -->
+<!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
+<!-- pdac-drift ids="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, BR-AGENDA-ANSWER, FR-TELEGRAM-REPLY" summary="Spec always leaves personal calendar entries out; the model describes own-day detail and otherwise busy time; group disclosure remains an open decision (#458)" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY, BR-RECENT-MESSAGES, BR-CHAT-MEMBER-ACCESS" summary="Spec never supplies earlier Telegram conversation; the model lets an agent use the history and recent messages of that same conversation" -->
 
 #### Scenario: A direct shared read works without inference
@@ -108,7 +108,7 @@ Answers SHALL use existing authorized Agenda, Tasks, Lists and Areas reads, inte
 
 Telegram requests to change household records SHALL direct the person to authenticated Inbox capture and normal proposal review. Telegram message bodies SHALL NOT be copied automatically, proposals SHALL NOT be staged automatically, and neither a group acknowledgement nor a job grant SHALL approve or execute household changes. Existing web Chat proposal behavior remains unchanged.
 
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
 <!-- pdac:cite id="SB-TELEGRAM-ACTION-TO-INBOX" digest="sha256:0e597f4ff74f248446f30da58e00fedb23b5ee573c6b1ccf6e367b2464a148b8" -->
 <!-- pdac:cite id="BR-INBOX-REVIEW-AND-EXECUTION" digest="sha256:b0f9a8b3e92e4a4e3f60a358ddd8263bae3221eb878f29abbd027349d249c6ca" -->
 <!-- pdac-drift ids="FR-TELEGRAM-HOUSEHOLD-ACTIONS, BR-FAMILY-ACTION-CONFIRMATION, FR-TELEGRAM-REPLY, SB-TELEGRAM-ACTION-TO-INBOX" summary="Spec sends every change to Inbox, although the running bot already confirms shopping changes and a member's own Plans in the group; in the model the member finishes it in the same conversation, at once with Undo or with one confirmation (#459, #460, #461)" -->
@@ -213,7 +213,7 @@ Interactive answers SHALL identify requester and effective producer; publication
 
 <!-- pdac:cite id="TERM-TELEGRAM-ATTRIBUTION" digest="sha256:d61eacfaf677f5b607b89a0e95faf2d6dad502d467841cb8d85144da09456365" -->
 <!-- pdac:cite id="TERM-TELEGRAM-DELIVERY-OUTCOME" digest="sha256:57a7ebd83f1d9fdea0c545d6a65413e4b22f5f312163c4570329a55ac0f2267a" -->
-<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a294f22e55a20d7123ebccca3279342b8b4cf8c35bc3307a1389038b1a1b7304" -->
+<!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
 <!-- pdac:cite id="FR-TELEGRAM-PUBLICATION" digest="sha256:d89273880eade987c12a5f2c08bde042de09c5c1b6a08ab9bf89f199a79af353" -->
 <!-- pdac-drift ids="TERM-TELEGRAM-ATTRIBUTION, FR-TELEGRAM-REPLY" summary="Spec identifies the effective producer of every answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks, and a personal agent signs with its own name in private (#458, #442)" -->
 

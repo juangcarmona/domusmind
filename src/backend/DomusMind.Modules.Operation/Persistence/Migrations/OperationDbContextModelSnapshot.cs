@@ -335,6 +335,36 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.ToTable("home_assistant_operations", "operation");
                 });
 
+            modelBuilder.Entity("DomusMind.Modules.Operation.Domain.HomeClassificationProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("AppliedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FamilyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("home_classification_proposals", "operation");
+                });
+
             modelBuilder.Entity("DomusMind.Modules.Operation.Domain.NodeGrant", b =>
                 {
                     b.Property<Guid>("Id")

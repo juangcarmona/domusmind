@@ -13,6 +13,7 @@ internal sealed class Family : AggregateRoot<FamilyId>
     public string? FirstDayOfWeek { get; private set; }
     public string? DateFormatPreference { get; private set; }
     public string? TimeZoneId { get; private set; }
+    public string? IconPng { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
     public IReadOnlyCollection<FamilyMember> Members => _members.AsReadOnly();
 
@@ -31,10 +32,11 @@ internal sealed class Family : AggregateRoot<FamilyId>
         return family;
     }
 
-    public void UpdateSettings(FamilyName name, string? primaryLanguageCode, string? firstDayOfWeek, string? dateFormatPreference, DateTime updatedAtUtc, string? timeZoneId = null)
+    public void UpdateSettings(FamilyName name, string? primaryLanguageCode, string? firstDayOfWeek, string? dateFormatPreference, DateTime updatedAtUtc, string? timeZoneId = null, string? iconPng = null)
     {
         // Omitted values from older clients preserve the established household authority.
         if (timeZoneId is not null) TimeZoneId = timeZoneId;
+        if (iconPng is not null) IconPng = iconPng.Length == 0 ? null : iconPng;
         Name = name;
         PrimaryLanguageCode = primaryLanguageCode;
         FirstDayOfWeek = firstDayOfWeek;

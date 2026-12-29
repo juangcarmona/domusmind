@@ -1,4 +1,5 @@
 export default {
+  homes: "Case",
   assets: "Le mie cose",
   areas: "Aree",
   chats: "Chat",

@@ -10,9 +10,9 @@ namespace DomusMind.Modules.Platform.Requests;
 internal static class AgentRequestPayload
 {
     public const string Kind = "agent-request";
-    public const string DefaultAgent = "owl";
+    public const string DefaultAgent = Agents.AgentCatalogue.Owl;
 
-    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false, Guid? conversationId = null, bool disclosedChildConversation = false) =>
+    public static string Create(string text, Guid requestedBy, Guid familyId, bool skillImprovement = false, Guid? conversationId = null, bool disclosedChildConversation = false, bool homeSetupManager = false) =>
         new JsonObject
         {
             ["text"] = text,
@@ -21,10 +21,18 @@ internal static class AgentRequestPayload
             ["skillImprovement"] = skillImprovement,
             ["conversationId"] = conversationId?.ToString("D"),
             ["disclosedChildConversation"] = disclosedChildConversation,
+            ["homeSetupManager"] = homeSetupManager,
         }.ToJsonString();
 
     public static Guid? ConversationIdOf(string payloadJson) =>
         Guid.TryParse(JsonNode.Parse(payloadJson)?["conversationId"]?.GetValue<string>(), out var id) ? id : null;
+
+    public static bool IsAdultConversation(string payloadJson) =>
+        ConversationIdOf(payloadJson) is not null &&
+        JsonNode.Parse(payloadJson)?["disclosedChildConversation"]?.GetValue<bool>() == false;
+
+    public static bool IsHomeSetupManager(string payloadJson) =>
+        JsonNode.Parse(payloadJson)?["homeSetupManager"]?.GetValue<bool>() == true;
 
     public static string TextOf(string payloadJson) => JsonNode.Parse(payloadJson)?["text"]?.GetValue<string>() ?? string.Empty;
 

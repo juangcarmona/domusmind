@@ -15,7 +15,7 @@ public enum HomeChannel
 public sealed record HomeAsker(Guid FamilyId, Guid UserId, HomeChannel Channel, Guid? ConversationId = null);
 
 /// <summary>A question about one room and one kind of reading, such as the temperature of the kitchen. <paramref name="Home"/> narrows it to a home by name.</summary>
-public sealed record HomeReadQuestion(string Room, string Kind, string? Home = null);
+public sealed record HomeReadQuestion(string? Room, string? Kind, string? Home = null, string? EntityId = null);
 
 public enum HomeReadOutcome
 {

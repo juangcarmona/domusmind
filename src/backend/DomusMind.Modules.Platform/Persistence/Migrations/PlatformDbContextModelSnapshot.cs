@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("platform")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -86,12 +86,64 @@ namespace DomusMind.Modules.Platform.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_operator_notices_audience", "audience IN ('family','operator')");
 
-                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back','skill_unverified')");
+                            t.HasCheckConstraint("ck_operator_notices_kind", "kind IN ('skill_waiting','skill_auto_activated','skill_rolled_back','skill_unverified','skill_post_check_unverified')");
 
                             t.HasCheckConstraint("ck_operator_notices_reach", "reach IN ('Small','Wide')");
 
                             t.HasCheckConstraint("ck_operator_notices_sha256", "length(sha256) = 64");
                         });
+                });
+
+            modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.PersonalAgentDraft", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActiveRevision")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("DisclosedChildDraft")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ExecutionAuthorizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid>("OwnerAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Paused")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Portrait")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Purpose")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<Guid>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "OwnerAccountId");
+
+                    b.ToTable("personal_agent_drafts", "platform");
                 });
 
             modelBuilder.Entity("DomusMind.Modules.Platform.Persistence.PlatformSetting", b =>

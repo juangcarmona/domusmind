@@ -35,13 +35,49 @@ internal static class ClaimWork
 
     internal sealed record Command(AgentCaller Caller, string? HostId, TimeSpan Wait) : ICommand<CallResult<ClaimWorkResponse?>>;
 
-    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
+    internal sealed class Handler(WorkLongPoll longPoll, AgentTokens tokens, IAgentGrants grants, PlatformSettings settings, WorkQueue queue, IUserFamilyAccessReader households, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null) : ICommandHandler<Command, CallResult<ClaimWorkResponse?>>
     {
         public async Task<CallResult<ClaimWorkResponse?>> Handle(Command command, CancellationToken cancellationToken)
         {
             var claimedBy = string.IsNullOrWhiteSpace(command.HostId) ? command.Caller.ClientId : $"{command.Caller.ClientId}/{command.HostId}";
             var lease = await longPoll.ClaimAsync(claimedBy, command.Wait, cancellationToken);
             if (lease is null) return CallResult<ClaimWorkResponse?>.Ok(null);
+
+            if (lease.Kind == PersonalAgentWork.Kind)
+            {
+                var personalInput = personalAgents is null ? null : await personalAgents.InputAsync(lease, cancellationToken);
+                if (personalInput is null)
+                {
+                    await queue.FailAsync(lease.Id, lease.Generation, AgentOutcomeCodes.AgentsUnavailable, false, null, cancellationToken);
+                    return CallResult<ClaimWorkResponse?>.Ok(null);
+                }
+
+                var work = new WorkItemDto(lease.Id.Value, lease.Kind, lease.Agent, JsonSerializer.Serialize(personalInput),
+                    lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
+                return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(work,
+                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, []));
+            }
+
+            var agent = AgentCatalogue.Find(lease.Agent);
+            RequestGrant? grant = null;
+            if (lease.Kind == AgentRequestPayload.Kind)
+            {
+                if (agent is null || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member
+                    || await grants.GrantForAsync(lease.RootId, member, cancellationToken) is not { } currentGrant)
+                    return CallResult<ClaimWorkResponse?>.Ok(null);
+
+                if (!AgentRequestPayload.IsSkillImprovement(lease.PayloadJson) && AgentCatalogue.RequiresAdultChat(agent.Name)
+                    && !agent.Tools.All(currentGrant.Tools.Contains))
+                    return CallResult<ClaimWorkResponse?>.Ok(null);
+
+                grant = currentGrant;
+            }
+
+            var allowedTools = grant is null || agent is null ? [] : RequestGrants.ToolsFor(agent,
+                AgentRequestPayload.IsSkillImprovement(lease.PayloadJson)).Where(grant.Tools.Contains).ToArray();
+            var allowedDelegates = grant is not null && agent is not null && allowedTools.Contains(ToolNames.AskSpecialist)
+                ? agent.Delegates.Where(target => AgentCatalogue.MayDelegate(agent, target, grant)).ToArray()
+                : [];
 
             // Skill work carries the operator's switch as it is at this claim; native conversation history is scoped before sending any earlier questions to the host.
             var input = lease.Kind switch
@@ -57,12 +93,13 @@ internal static class ClaimWork
                 lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
             return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(
                 item, tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt,
-                await AllowedToolsAsync(lease, cancellationToken),
+                allowedTools,
                 (lease.Kind == SkillWorkKinds.Proposal ||
                     lease.Kind == SkillWorkKinds.Decision && SkillWorkPayload.Read(lease.PayloadJson).Action == SkillActions.Check) &&
                 AgentCatalogue.Find(lease.Agent) is { } evaluated
                     ? RequestGrants.ToolsFor(evaluated, improvement: false)
-                    : null));
+                    : null,
+                allowedDelegates));
         }
 
         private async Task<string> ConversationInputAsync(WorkLease lease, CancellationToken ct)
@@ -77,15 +114,6 @@ internal static class ClaimWork
             var earlierQuestions = await queue.ReadEarlierQuestionsAsync(household, owner, conversation, lease.Id, ct);
             if (earlierQuestions.Length == 0) return AgentRequestPayload.InputFor(lease.PayloadJson);
             return JsonSerializer.Serialize(new { text = AgentRequestPayload.TextOf(lease.PayloadJson), earlierQuestions });
-        }
-
-        /// <summary>The tool names this claim may use: the catalogue tools of the stored agent that the requester's grant allows.</summary>
-        private async Task<string[]> AllowedToolsAsync(WorkLease lease, CancellationToken cancellationToken)
-        {
-            if (lease.Kind == TelegramPlanningWork.Kind || AgentCatalogue.Find(lease.Agent) is not { } agent || AgentRequestPayload.RequestedBy(lease.PayloadJson) is not { } member) return [];
-            var grant = await grants.GrantForAsync(lease.RootId, member, cancellationToken);
-            var improvement = AgentRequestPayload.IsSkillImprovement(lease.PayloadJson);
-            return grant is null ? [] : [.. RequestGrants.ToolsFor(agent, improvement).Where(grant.Tools.Contains)];
         }
     }
 }

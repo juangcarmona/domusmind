@@ -10,6 +10,16 @@ internal sealed class HomeEntityChanges(OperationDbContext db, IHomeMembers memb
     internal async Task<HomeAssistantConnection> LoadAsync(
         Guid familyId, Guid userId, Guid connectionId, string entityId, long expectedRevision, CancellationToken cancellationToken)
     {
+        var connection = await LoadAsync(familyId, userId, connectionId, cancellationToken);
+        if (!connection.Entities.Any(x => x.EntityId == entityId))
+            throw new OperationException(OperationCodes.HomeEntityNotFound);
+        EnsureRevision(connection, expectedRevision);
+        return connection;
+    }
+
+    internal async Task<HomeAssistantConnection> LoadAsync(
+        Guid familyId, Guid userId, Guid connectionId, CancellationToken cancellationToken)
+    {
         if (await members.FindLinkedAsync(familyId, userId, cancellationToken) is not { IsManager: true })
             throw new OperationException(OperationCodes.NotAManager);
 
@@ -17,12 +27,13 @@ internal sealed class HomeEntityChanges(OperationDbContext db, IHomeMembers memb
             .SingleOrDefaultAsync(x => x.Id == connectionId && x.AssignedFamilyId == familyId, cancellationToken)
             ?? throw new OperationException(OperationCodes.HomeNotFound);
 
-        if (!connection.Entities.Any(x => x.EntityId == entityId))
-            throw new OperationException(OperationCodes.HomeEntityNotFound);
+        return connection;
+    }
+
+    internal static void EnsureRevision(HomeAssistantConnection connection, long expectedRevision)
+    {
         if (connection.Revision != expectedRevision)
             throw new OperationException(OperationCodes.HomeRevisionChanged);
-
-        return connection;
     }
 
     internal async Task SaveAsync(CancellationToken cancellationToken)

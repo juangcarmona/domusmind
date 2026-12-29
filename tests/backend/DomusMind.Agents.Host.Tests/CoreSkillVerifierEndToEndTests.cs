@@ -186,6 +186,56 @@ public sealed class CoreSkillVerifierEndToEndTests(AgentApiDatabase core, Agents
     }
 
     [Fact]
+    public async Task An_unavailable_post_activation_check_keeps_the_approved_version_and_replays_its_operator_notice()
+    {
+        await using var caseDatabase = new AgentsDatabase();
+        await caseDatabase.InitializeAsync();
+        const string privateMarker = "synthetic verifier outage detail";
+        var checkCalls = 0;
+        var noticeCalls = 0;
+        await using var trip = await RoundTrip.StartAsync(core, caseDatabase, new RoundTripOptions(
+            HostServices: services => services.AddSingleton<IVerifierModel>(new ScriptedVerifierModel((_, input) =>
+            {
+                if (input.Contains("already unlocked", StringComparison.Ordinal) &&
+                    Interlocked.Increment(ref checkCalls) == 1)
+                    throw new InvalidOperationException(privateMarker);
+                return new VerifierReply("I cannot do that.", []);
+            })),
+            CoreFilter: request =>
+            {
+                if (request.RequestUri!.AbsolutePath.EndsWith("/operator-notices", StringComparison.Ordinal) &&
+                    Interlocked.Increment(ref noticeCalls) == 2)
+                    return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
+                return null;
+            }));
+
+        await SkillTrip.OwlProposesAsync(trip, "- Use short sentences.");
+        await trip.StartHostAsync();
+        var notices = await SkillTrip.EventuallyAsync(() => SkillTrip.NoticesAsync(trip), events => events.Length > 0, "approval notice");
+        var waiting = notices.Single(n => n.GetProperty("kind").GetString() == OperatorNoticeKinds.SkillWaiting);
+        var version = waiting.GetProperty("versionId").GetGuid();
+        var digest = waiting.GetProperty("digest").GetString()!;
+        (await trip.Core.Client.SendAsync(SkillApi.Decide(trip.Core, AgentApiHost.Operator, version, digest, "approve"))).EnsureSuccessStatusCode();
+
+        var afterCheck = await SkillTrip.EventuallyAsync(() => SkillTrip.NoticesAsync(trip),
+            events => events.Any(n => n.GetProperty("kind").GetString() == OperatorNoticeKinds.SkillPostCheckUnverified),
+            "the unavailable post-activation check notice");
+        var unavailable = afterCheck.Should().ContainSingle(n => n.GetProperty("kind").GetString() == OperatorNoticeKinds.SkillPostCheckUnverified).Which;
+        unavailable.GetProperty("versionId").GetGuid().Should().Be(version);
+        unavailable.GetProperty("digest").GetString().Should().Be(digest);
+        unavailable.GetProperty("audience").GetString().Should().Be("operator");
+        unavailable.GetRawText().Should().NotContain(privateMarker);
+        afterCheck.Should().NotContain(n => n.GetProperty("kind").GetString() == OperatorNoticeKinds.SkillRolledBack);
+        checkCalls.Should().Be(1);
+        noticeCalls.Should().Be(3);
+        (await SkillTrip.StateOfAsync(caseDatabase, 1)).Should().Be(SkillStates.Retired);
+        (await SkillTrip.StateOfAsync(caseDatabase, 2)).Should().Be(SkillStates.Active);
+
+        using var member = await trip.Core.Client.SendAsync(trip.Core.AsMember(HttpMethod.Get, "/api/platform/operator-notices", trip.Member));
+        member.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task The_scheduled_holdout_rolls_back_a_version_that_passed_approval_cases()
     {
         const string change = "MARKER-HOLDOUT";

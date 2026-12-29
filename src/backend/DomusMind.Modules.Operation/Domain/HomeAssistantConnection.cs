@@ -101,6 +101,17 @@ internal sealed class HomeAssistantConnection
         entity.Classify(room, kind, securityDevice);
         Revision++;
     }
+    public void SaveSuggestedRooms(IReadOnlyDictionary<string, string> rooms)
+    {
+        var selected = entities.Where(entity => rooms.ContainsKey(entity.EntityId)).ToArray();
+        if (selected.Length != rooms.Count || selected.Any(entity => !entity.CanSaveSuggestedRoom)
+            || rooms.Values.Any(string.IsNullOrWhiteSpace))
+            throw new InvalidOperationException("Every suggested room must belong to an eligible entity.");
+
+        foreach (var entity in selected)
+            entity.SetSuggestedRoom(rooms[entity.EntityId]);
+        Revision++;
+    }
     public void RestrictEntity(string entityId, bool restricted)
     {
         var entity = entities.SingleOrDefault(x => x.EntityId == entityId) ?? throw new InvalidOperationException("Entity has not been discovered.");
@@ -172,6 +183,10 @@ internal sealed class HomeAssistantEntity
     private static readonly string[] SecurityDomains = ["lock.", "alarm_control_panel.", "camera.", "siren.", "scene.", "script.", "automation.", "group."];
     public bool IsSecurity => SecurityDevice || Kind is not null && SecurityKinds.Contains(Kind, StringComparer.OrdinalIgnoreCase)
         || SecurityDomains.Any(d => EntityId.StartsWith(d, StringComparison.OrdinalIgnoreCase));
+    internal bool CanEditClassificationInBatch => Present && !Restricted && (Classified || !IsSecurity);
+    internal bool CanBatchClassify => CanEditClassificationInBatch && !Classified;
+    internal bool CanSaveSuggestedRoom => CanBatchClassify && Room is null;
+    internal void SetSuggestedRoom(string room) => Room = room;
     internal void SetPresent(bool value) => Present = value;
     internal void SetRestricted(bool value) => Restricted = value;
     internal void Classify(string room, string kind, bool securityDevice)

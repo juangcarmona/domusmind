@@ -6,7 +6,7 @@ type Camera = { connectionId: string; home: string; entityId: string; room: stri
 type Snapshot = { url: string; label: string };
 const cameraKey = (camera: Camera) => `${camera.connectionId}/${camera.entityId}`;
 
-export function HomeCameras({ familyId }: { familyId: string }) {
+export function HomeCameras({ familyId, connectionIds }: { familyId: string; connectionIds?: readonly string[] }) {
   const { t } = useTranslation("agents");
   const [cameras, setCameras] = useState<Camera[]>();
   const [selected, setSelected] = useState("");
@@ -23,12 +23,12 @@ export function HomeCameras({ familyId }: { familyId: string }) {
     const controller = new AbortController();
     void request<Camera[]>(root + "/cameras", { signal: controller.signal }).then(result => {
       if (!controller.signal.aborted) {
-        setCameras(result);
+        setCameras(connectionIds ? result.filter(camera => connectionIds.includes(camera.connectionId)) : result);
         setListFailed(false);
       }
     }).catch(() => { if (!controller.signal.aborted) setListFailed(true); });
     return () => controller.abort();
-  }, [root, attempt]);
+  }, [root, attempt, connectionIds]);
 
   useEffect(() => () => snapshot.current?.abort(), []);
   useEffect(() => () => { if (image) URL.revokeObjectURL(image.url); }, [image]);
@@ -54,7 +54,7 @@ export function HomeCameras({ familyId }: { familyId: string }) {
   return <section className="chat-camera-panel" aria-labelledby="chat-camera-title">
     <h2 id="chat-camera-title">{t("camera.title")}</h2>
     {listFailed ? <p role="alert">{t("camera.listFailed")}{" "}
-      <button type="button" className="chats-secondary" onClick={() => setAttempt(value => value + 1)}>{t("conversation.retry")}</button>
+      <button type="button" className="c-button c-button--ghost chats-secondary" onClick={() => setAttempt(value => value + 1)}>{t("conversation.retry")}</button>
     </p> : !cameras ? <p role="status">{t("camera.loading")}</p> : !cameras.length ? <p>{t("camera.empty")}</p> : <>
       <div className="chat-camera-controls">
         <div className="chat-camera-selection">
@@ -70,8 +70,8 @@ export function HomeCameras({ familyId }: { familyId: string }) {
             </option>)}
           </select>
         </div>
-        <button type="button" disabled={!camera || loading} onClick={() => { void capture(); }}>{t("camera.capture")}</button>
-        {image && <button className="chats-secondary" type="button" onClick={() => setImage(undefined)}>{t("camera.hide")}</button>}
+        <button className="c-button" type="button" disabled={!camera || loading} onClick={() => { void capture(); }}>{t("camera.capture")}</button>
+        {image && <button className="c-button c-button--ghost chats-secondary" type="button" onClick={() => setImage(undefined)}>{t("camera.hide")}</button>}
       </div>
       {loading && <p role="status">{t("camera.waiting")}</p>}
       {captureFailed && <p role="alert">{t("camera.unavailable")}</p>}

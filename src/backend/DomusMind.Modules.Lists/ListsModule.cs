@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -45,11 +46,17 @@ public static class ListsModule
         services.AddScoped<IListProposalReader, ListProposalReader>();
         services.AddScoped<ISharedListCatalogReader, SharedListCatalogReader>();
         services.AddScoped<ITemporalListReader, TemporalListReader>();
-        services.AddScoped<IHouseholdListReader, HouseholdListReader>();
+        services.AddHouseholdListReads();
         services.AddScoped<IListWriter, ListWriter>();
         services.AddScoped<IListQueries, ListQueries>();
         services.AddScoped<IShoppingLists, ShoppingLists>();
         return services;
+    }
+
+    public static IServiceCollection AddHouseholdListReads(this IServiceCollection services)
+    {
+        services.TryAddScoped<ISharedTemporalListReader, TemporalListReader>();
+        return services.AddScoped<IHouseholdListReader, HouseholdListReader>();
     }
 
     public static IEndpointRouteBuilder MapListsEndpoints(this IEndpointRouteBuilder routes)

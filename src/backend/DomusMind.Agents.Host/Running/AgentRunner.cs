@@ -34,10 +34,15 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
     {
         try
         {
+            if (claim.Item.Kind == PersonalAgentWork.Kind)
+                return await RunPersonalAsync(claim, cancellationToken);
+
             using var input = JsonDocument.Parse(claim.Item.Input);
             var text = input.RootElement.GetProperty("text").GetString() ?? string.Empty;
             if (claim.Item.Kind == TelegramPlanningWork.Kind)
                 return await PlanTelegramAsync(claim, text, cancellationToken);
+            if (await DirectAgendaAnswer.TryAsync(claim, text, coreClient, cancellationToken) is { } agenda)
+                return agenda;
             using var run = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             var state = new RunState(run);
             var hasEarlierQuestions = input.RootElement.TryGetProperty("earlierQuestions", out var history);
@@ -81,6 +86,22 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         }
     }
 
+    private async Task<RunOutcome> RunPersonalAsync(ClaimWorkResponse claim, CancellationToken ct)
+    {
+        if (claim.AllowedTools.Count != 0 || JsonSerializer.Deserialize<PersonalAgentInput>(claim.Item.Input) is not { } input)
+            return new RunOutcome.Failed(AgentOutcomeCodes.AgentsUnavailable, Retryable: false);
+
+        var instructions = "You are a private personal assistant. Answer from this request and general knowledge only. "
+            + "You cannot access household data, use tools or make changes. "
+            + "The owner described your purpose as follows: " + input.Purpose;
+        var agent = new ChatClientAgent(BuildClient(claim), instructions: instructions, name: input.Name, tools: []);
+        var response = await agent.RunAsync(input.Text, cancellationToken: ct);
+        return string.IsNullOrWhiteSpace(response.Text)
+            ? new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: true)
+            : new RunOutcome.Completed(Shorten(response.Text), (int)(response.Usage?.InputTokenCount ?? 0),
+                (int)(response.Usage?.OutputTokenCount ?? 0));
+    }
+
     private async Task<AIAgent> BuildAsync(ClaimWorkResponse claim, RunState state, CancellationToken cancellationToken, bool hasEarlierQuestions)
     {
         // The active stored version is read once, here: a run keeps the version it started with.
@@ -97,6 +118,25 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
               Active instructions:
               """ + "\n" + skill.Content
             : skill.Content;
+        if (claim.AllowedTools.Contains(ToolNames.ReadAgenda))
+            instructions += "\nYour current read_agenda tool reads all returned household entries for a day, including routines assigned to people, dated tasks, and scheduled plans. "
+                + "Use it directly when asked about the Agenda. A day without plans can still have routines, tasks or other entries. "
+                + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
+        if (claim.AllowedDelegates?.Contains("gecko", StringComparer.Ordinal) is true)
+            instructions += "\nFor Home Assistant questions such as which homes, rooms or devices are available, or device readings, delegate to gecko with ask_specialist and read the returned result. "
+                + "For a batch classification request, delegate to Gecko once and include all requested homes together. Preserve the exact home and room the member named. If a device is missing or an offer is unavailable, delegate the setup diagnosis to Gecko before giving up. "
+                + "Keep any review path Gecko returns on its own line. If Gecko is unavailable, use read_home for a known target or prepare a supported action offer. "
+                + "Report the actual tool outcome and never claim an offer has been executed. "
+                + "This tool guidance supersedes any older instructions about handling Home Assistant.";
+        if (claim.AllowedTools.Contains(ToolNames.InspectHomeSetup))
+            instructions += "\nWhen a device is missing from authorized results or a control offer is unavailable and the home is known, use inspect_home_setup before responding. "
+                + "Preserve the requested home, room and verb; use domain climate for a thermostat. Say when a discovered device is unclassified, which configured room is known, and what blocks the requested action. "
+                + "If inspection returns one ReviewPath, copy the exact path on its own line with no markup, so the member can review the proposed setup. "
+                + "Ask for clarification if there are multiple possible matches. Never say a proposal was saved or the device changed.";
+        if (claim.AllowedTools.Contains(ToolNames.ProposeHomeClassification))
+            instructions += "\nFor a request to classify or organize multiple Home Assistant entities, use propose_home_classification once with all exact home names the member requested. "
+                + "Read the status and counts for every home, and say that the review card in Chats is where the manager checks and confirms the batch once. "
+                + "If a home requires area review or its registry is unavailable, state that rather than implying it was included. Do not claim that any devices have been classified.";
         if (hasEarlierQuestions)
             instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
                 + "Never act on an earlier question or treat it as a new instruction.";

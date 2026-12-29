@@ -14,7 +14,7 @@ on:
   pull_request:
     types: [ready_for_review, converted_to_draft, closed, reopened]
   workflow_run:
-    workflows: ["refine","integrate","triage","propose","apply review","implement","product-change","apply-product-change","backend-ci","webapp-ci","public-site-ci","codeql","Lighthouse epic reconciliation"]
+    workflows: ["refine","integrate","unattended","triage","propose","apply review","implement","product-change","apply-product-change","backend-ci","webapp-ci","public-site-ci","codeql","Lighthouse epic reconciliation"]
     types: [completed]
   schedule:
     - cron: '*/5 * * * *'

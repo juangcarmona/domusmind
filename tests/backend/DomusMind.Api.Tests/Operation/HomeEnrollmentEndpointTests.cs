@@ -19,6 +19,60 @@ public sealed class HomeEnrollmentEndpointTests
     private const string Token = "synthetic-token";
 
     [Fact]
+    public async Task Only_operators_see_unregistered_ready_mappings_and_their_public_labels()
+    {
+        var ready = Guid.NewGuid();
+        var missing = Guid.NewGuid();
+        var invalidOrigin = Guid.NewGuid();
+        var fallback = Guid.NewGuid();
+        var tokenFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(tokenFile, Token);
+
+            void ConfigureMappings(IServiceCollection services) => services.Configure<HomeAssistantReadOptions>(options =>
+            {
+                options.Connections[ready.ToString("D")] = new() { Endpoint = Origin, TokenFile = tokenFile, Label = "Staged home" };
+                options.Connections[missing.ToString("D")] = new() { Endpoint = Origin, TokenFile = tokenFile + ".missing" };
+                options.Connections[invalidOrigin.ToString("D")] = new() { Endpoint = "http://insecure.example.test", TokenFile = tokenFile };
+                options.Connections[fallback.ToString("D")] = new() { Endpoint = Origin, TokenFile = tokenFile, Label = Origin };
+                options.Connections["invalid-id"] = new() { Endpoint = Origin, TokenFile = tokenFile };
+            });
+
+            await using var restricted = await NodeEndpointHost.StartAsync(configure: ConfigureMappings);
+            using var householdClient = restricted.WorkClient();
+            (await householdClient.GetAsync(Route + "/registrable")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            await using var host = await NodeEndpointHost.StartAsync(configure: services =>
+            {
+                ConfigureMappings(services);
+                services.AddSingleton<IClaimsTransformation, TestOperator>();
+            });
+            using var client = host.WorkClient();
+            var response = await client.GetAsync(Route + "/registrable");
+            response.StatusCode.Should().Be(HttpStatusCode.OK);
+            response.Headers.CacheControl!.NoStore.Should().BeTrue();
+            var mappings = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToArray();
+            mappings.Should().HaveCount(2);
+            var mapping = mappings.Single(item => item.GetProperty("id").GetGuid() == ready);
+            mapping.GetProperty("id").GetGuid().Should().Be(ready);
+            mapping.GetProperty("label").GetString().Should().Be("Staged home");
+            mapping.EnumerateObject().Select(field => field.Name).Should().BeEquivalentTo(new[] { "id", "label" });
+
+            var registration = await client.PostAsJsonAsync(Route, new { connectionId = ready, homeId = Guid.NewGuid(), name = "Study" });
+            registration.StatusCode.Should().Be(HttpStatusCode.Created);
+            var remaining = await client.GetFromJsonAsync<JsonElement>(Route + "/registrable");
+            var other = remaining.EnumerateArray().ToArray().Should().ContainSingle().Which;
+            other.GetProperty("id").GetGuid().Should().Be(fallback);
+            other.GetProperty("label").ValueKind.Should().Be(JsonValueKind.Null);
+        }
+        finally
+        {
+            File.Delete(tokenFile);
+        }
+    }
+
+    [Fact]
     public async Task Private_mapping_review_enable_and_real_verification_are_independent()
     {
         var connectionId = Guid.NewGuid();

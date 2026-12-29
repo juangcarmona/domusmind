@@ -40,12 +40,16 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<RemoveReminder.Command, RemoveReminderResponse>, RemoveReminder.Handler>();
         services.AddScoped<ICommandHandler<RescheduleEvent.Command, RescheduleEventResponse>, RescheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<RevokeCalendarSubscription.Command, bool>, RevokeCalendarSubscription.Handler>();
+        services.AddScoped<ICalendarSharing, CalendarSharing>();
+        services.AddScoped<IQueryHandler<GetCalendarEntrySharing.Query, CalendarEntrySharingResponse>, GetCalendarEntrySharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarFeedSharing.Command, bool>, SetCalendarFeedSharing.Handler>();
+        services.AddScoped<ICommandHandler<SetCalendarEntrySharing.Command, bool>, SetCalendarEntrySharing.Handler>();
         services.AddScoped<ICommandHandler<ScheduleEvent.Command, ScheduleEventResponse>, ScheduleEvent.Handler>();
         services.AddScoped<ICommandHandler<StartOutlookAuthorization.Command, OutlookAuthorizationUrlResponse>, StartOutlookAuthorization.Handler>();
         services.AddScoped<IQueryHandler<SuggestEventParticipants.Query, SuggestEventParticipantsResponse>, SuggestEventParticipants.Handler>();
         services.AddScoped<ICommandHandler<SyncExternalCalendarConnection.Command, SyncExternalCalendarConnectionResponse>, SyncExternalCalendarConnection.Handler>();
         services.AddScoped<ICommandHandler<SyncMemberExternalCalendarConnections.Command, SyncMemberExternalCalendarConnectionsResponse>, SyncMemberExternalCalendarConnections.Handler>();
-        services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
+        services.AddCalendarPlanReader();
         services.AddScoped<ICalendarExternalEntryReader, CalendarExternalEntryReader>();
         services.AddScoped<ICalendarWriter, CalendarWriter>();
         services.AddScoped<ICalendarQueries, CalendarQueries>();
@@ -105,6 +109,10 @@ public static class CalendarModule
         SyncMemberExternalCalendarConnections.MapEndpoint(routes);
         return routes;
     }
+
+    /// <summary>Registers the projection reader without Calendar handlers or background jobs.</summary>
+    public static IServiceCollection AddCalendarPlanReader(this IServiceCollection services) =>
+        services.AddScoped<ICalendarPlanReader, CalendarPlanReader>();
 
     public static IServiceCollection AddCalendarPersistence(this IServiceCollection services, IConfiguration configuration)
     {

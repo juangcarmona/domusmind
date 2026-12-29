@@ -116,14 +116,12 @@ export default {
     cancelDecision: "Cancelar",
     decisionQueued: "Decisión en cola.",
     decisionFailed: "No se pudo encolar la decisión.",
-    mode: "Forma de proponer",
-    write: "Escribir las instrucciones",
-    ask: "Pedir al agente",
+    write: "Escribir una versión",
+    ask: "Pedir a {{agent}} que mejore",
     requestedChange: "¿Qué debería mejorar?",
     request: "Pedir una propuesta",
     refreshNotices: "Actualizar avisos de habilidades",
     "title": "Habilidades",
-    "newProposal": "Proponer una mejora",
     "summary": "Qué cambia y por qué",
     "format": "Formato",
     "instructions": "Instrucciones completas",
@@ -150,6 +148,7 @@ export default {
       "skill_waiting": "Pendiente de revisión",
       "skill_auto_activated": "Activada automáticamente",
       "skill_rolled_back": "Versión revertida",
+      "skill_post_check_unverified": "El verificador no estaba disponible tras la activación. Se conservó la versión activa.",
       "skill_unverified": "No se pudo verificar. La propuesta quedó inactiva."
     },
     "reach": {
@@ -157,6 +156,39 @@ export default {
       "Wide": "Alcance amplio"
     }
   },
+  homeClassification: {
+    title: "Propuesta de clasificación",
+    batchCount_one: "{{count}} entidad en el lote",
+    batchCount_other: "{{count}} entidades en el lote",
+    expiresAt: "Caduca el {{date}}",
+    appliedAt: "Guardado el {{date}}",
+    expired: "La propuesta ha caducado. Pídele a Gecko que prepare un lote nuevo.",
+    openConnections: "Abrir conexiones",
+    details: "Ver estancia y tipo de cada entidad",
+    needsReview_one: "{{count}} entidad queda para revisión",
+    needsReview_other: "{{count}} entidades quedan para revisión",
+    confirm_one: "Confirmar 1 clasificación",
+    confirm_other: "Confirmar {{count}} clasificaciones",
+    applied_one: "Se ha clasificado 1 entidad.",
+    applied_other: "Se han clasificado {{count}} entidades.",
+    saving: "Guardando…",
+    stale: "La propuesta caducó o cambió el inventario. Pide a Gecko una propuesta actualizada.",
+    failed: "No se pudo confirmar. Vuelve a intentarlo.",
+    status: {
+      Ready_one: "{{count}} entidad propuesta",
+      Ready_other: "{{count}} entidades propuestas",
+      AreaReviewRequired: "El operador debe autorizar la consulta de habitaciones en Conexiones de Home Assistant.",
+      ConnectionUnavailable: "La conexión de Home Assistant está desactivada o no disponible.",
+      CatalogueUnavailable: "No se pudo consultar el catálogo de tipos de Home Assistant.",
+      RegistryUnavailable: "No se pudo consultar el registro de Home Assistant.",
+      HomeNotFound: "No se encontró esa casa en tu familia.",
+      AmbiguousHome: "Hay varias conexiones con ese nombre. Revisa la conexión de esa casa.",
+    },
+    kind: { temperature: "temperatura", humidity: "humedad", thermostat: "termostato", light: "luz", fan: "ventilador",
+      motion: "movimiento", occupancy: "ocupación", presence: "presencia", power: "potencia", energy: "energía",
+      pressure: "presión", battery: "batería", illuminance: "iluminancia", moisture: "humedad del suelo" },
+  },
+  reviewHomeSetup: "Revisar la clasificación",
   chatWith: "Habla con {{agent}}",
   messageAgent: "Escribe a {{agent}}",
   selectAgentLabel: "Agente",
@@ -195,6 +227,21 @@ export default {
       "role": "Asistente de la casa",
       "description": "Responde preguntas de la casa y pide ayuda a otros agentes cuando hace falta."
     },
+    "gecko": {
+      "name": "Gecko",
+      "role": "Especialista en Home Assistant",
+      "description": "Consulta dispositivos y sensores de cada casa y prepara acciones para que las confirmes."
+    },
+    "squirrel": {
+      "name": "Squirrel",
+      "role": "Especialista en compras",
+      "description": "Consulta los productos pendientes en las listas de compra compartidas."
+    },
+    "elephant": {
+      "name": "Elephant",
+      "role": "Especialista en Agenda compartida",
+      "description": "Consulta los planes, tareas y rutinas de la familia para un día."
+    },
     "beaver": {
       "name": "Beaver",
       "role": "Especialista en documentos",
@@ -202,9 +249,14 @@ export default {
     }
   },
   "tools": {
+    "read_shopping": "Consultar las listas de compra compartidas",
+    "read_agenda": "Consultar la Agenda del hogar, incluidas las rutinas",
     "search_knowledge": "Buscar en documentos autorizados",
     "ask_specialist": "Pedir ayuda a un especialista",
     "read_specialist_result": "Leer la respuesta del especialista",
+    "propose_home_classification": "Preparar una clasificación por lotes",
+    "inspect_home_setup": "Revisar qué falta para configurar un dispositivo",
+    "list_home_entities": "Listar dispositivos y sensores autorizados por casa",
     "read_home": "Consultar información disponible de la casa",
     "offer_home_action": "Proponer una acción sobre un dispositivo para que la confirmes"
   },

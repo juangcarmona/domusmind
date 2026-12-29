@@ -341,6 +341,11 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("provider_modified_at_utc");
 
+                    b.Property<string>("ProviderSensitivity")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("provider_sensitivity");
+
                     b.Property<string>("RawPayloadHash")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
@@ -350,6 +355,16 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")
                         .HasColumnName("series_master_id");
+
+                    b.Property<string>("SharingOverrideLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("sharing_override_label");
+
+                    b.Property<string>("SharingOverrideMode")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("sharing_override_mode");
 
                     b.Property<DateTime>("StartsAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -414,6 +429,11 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DefaultSharingLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("default_sharing_label");
 
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean")

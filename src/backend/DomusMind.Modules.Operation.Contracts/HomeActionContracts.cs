@@ -11,7 +11,7 @@ public enum HomeActionVerb
     Unlock,
 }
 
-public sealed record HomeActionRequest(string Room, string Kind, HomeActionVerb Verb, string? Home = null);
+public sealed record HomeActionRequest(string? Room, string? Kind, HomeActionVerb Verb, string? Home = null, string? EntityId = null);
 
 public enum HomeOfferStatus
 {

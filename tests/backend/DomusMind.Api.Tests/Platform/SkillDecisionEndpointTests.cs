@@ -98,6 +98,28 @@ public sealed class SkillDecisionEndpointTests(AgentApiDatabase database) : ICla
     }
 
     [Fact]
+    public async Task A_post_check_unavailable_notice_requires_the_live_product_check_and_its_exact_version()
+    {
+        await using var host = await AgentApiHost.StartAsync(database);
+        var (version, digest) = await SkillApi.WaitingAsync(host);
+        var notice = new OperatorNoticeRequest(OperatorNoticeKinds.SkillPostCheckUnverified, version, digest,
+            "Wide", [OperatorNoticeKinds.VerificationUnavailable]);
+        (await host.Client.SendAsync(SkillApi.Decide(host, AgentApiHost.Operator, version, digest, "approve"))).EnsureSuccessStatusCode();
+        var approval = (await host.ClaimAsync())!;
+        (await host.Client.SendAsync(SkillApi.WriteNotice(host, approval, notice))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, $"/api/agent/work/{approval.Item.Id}/complete", approval.WorkToken,
+            new CompleteWorkRequest(SkillWorkOutcomes.Applied)))).EnsureSuccessStatusCode();
+
+        var check = (await host.ClaimAsync())!;
+        SkillApi.InputOf(check).GetProperty("action").GetString().Should().Be(SkillActions.Check);
+        (await host.Client.SendAsync(SkillApi.WriteNotice(host, check, notice with { VersionId = Guid.NewGuid() })))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.Client.SendAsync(SkillApi.WriteNotice(host, check, notice with { Digest = SkillApi.Hex('d') })))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await host.Client.SendAsync(SkillApi.WriteNotice(host, check, notice))).StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task An_unknown_version_is_404_for_the_operator_and_403_for_anyone_else_and_another_digest_is_409()
     {
         await using var host = await AgentApiHost.StartAsync(database);

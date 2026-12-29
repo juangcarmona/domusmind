@@ -1,11 +1,15 @@
 using System.Text.Json;
 using DomusMind.Agents.Host;
+using DomusMind.Api.Controllers;
+using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Calendar;
 using DomusMind.Api.Tests.ModelGateway;
 using DomusMind.Api.Tests.Platform;
 using DomusMind.Dev.ModelStub;
 using DomusMind.Tests.Shared;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -88,7 +92,9 @@ internal sealed record RoundTripOptions(
     Func<HttpRequestMessage, HttpResponseMessage?>? CoreFilter = null,
     string? SkillsRoot = null,
     Action<IServiceCollection>? HostServices = null,
-    bool ReviewedSkillOptIn = false);
+    bool ReviewedSkillOptIn = false,
+    bool IncludeCalendar = false,
+    bool SeedAgenda = false);
 
 /// <summary>
 /// The whole round trip in one process: the core composed as in the Api tests (real queue, real gateway, real chain,
@@ -130,6 +136,11 @@ internal sealed class RoundTrip : IAsyncDisposable
 
         var endpoint = options.Endpoint ?? new EndpointSetting("dev-stub", "http://stub.test/v1", ["dev-stub-1"], IsStub: true, ApiKey: StubApiKey);
         var settings = EndpointSetting.Section([endpoint]);
+        if (options.SeedAgenda)
+        {
+            settings["Tests:HouseholdTimeZone"] = "Europe/Madrid";
+            settings["Tests:AgendaFixture"] = "true";
+        }
         if (options.ReviewedSkillOptIn)
             foreach (var (key, value) in SkillApi.ReviewedVerifierSettings()) settings[key] = value;
         if (options.RequestDeadline is { } deadline) settings["Platform:Queue:RequestDeadline"] = deadline.ToString("c");
@@ -138,7 +149,20 @@ internal sealed class RoundTrip : IAsyncDisposable
 
         var core = await AgentApiHost.StartAsync(
             coreDatabase, settings: settings, gateway: true, environment: "Development",
-            configureServices: services => services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => upstream)));
+            configureServices: services =>
+            {
+                services.ConfigureHttpClientDefaults(b => b.ConfigurePrimaryHttpMessageHandler(() => upstream));
+                if (options.IncludeCalendar)
+                    services.AddControllers().AddApplicationPart(typeof(AgentAgendaController).Assembly);
+            },
+            configureApp: options.IncludeCalendar ? async app =>
+            {
+                app.MapControllers();
+                await using var coreStore = new DomusMindDbContext(
+                    new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(coreDatabase.ConnectionString).Options);
+                await coreStore.Database.MigrateAsync();
+                await CalendarModule.MigrateCalendarAsync(app.Services, CancellationToken.None);
+            } : null);
         return new RoundTrip(core, stub, agentsDatabase, options);
     }
 

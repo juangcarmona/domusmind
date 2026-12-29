@@ -116,14 +116,12 @@ export default {
     cancelDecision: "Cancel",
     decisionQueued: "Decision queued.",
     decisionFailed: "Could not queue the decision.",
-    mode: "Proposal mode",
-    write: "Write the replacement",
-    ask: "Ask the agent",
+    write: "Write a skill version",
+    ask: "Ask {{agent}} to improve",
     requestedChange: "What should improve?",
     request: "Ask for a proposal",
     refreshNotices: "Refresh skill notices",
     "title": "Skills",
-    "newProposal": "Propose an improvement",
     "summary": "What changes and why",
     "format": "Format",
     "instructions": "Full instructions",
@@ -150,6 +148,7 @@ export default {
       "skill_waiting": "Waiting for review",
       "skill_auto_activated": "Activated automatically",
       "skill_rolled_back": "Rolled back",
+      "skill_post_check_unverified": "Post-activation verification was unavailable. The active version was kept.",
       "skill_unverified": "Verification unavailable. The proposal was left inactive."
     },
     "reach": {
@@ -157,6 +156,37 @@ export default {
       "Wide": "Wide reach"
     }
   },
+  homeClassification: {
+    title: "Classification proposal",
+    batchCount_one: "{{count}} entity in the batch",
+    batchCount_other: "{{count}} entities in the batch",
+    expiresAt: "Expires {{date}}",
+    appliedAt: "Saved {{date}}",
+    expired: "The proposal has expired. Ask Gecko for a new batch.",
+    openConnections: "Open connections",
+    details: "See each entity’s room and type",
+    needsReview_one: "{{count}} entity still needs review",
+    needsReview_other: "{{count}} entities still need review",
+    confirm_one: "Confirm 1 classification",
+    confirm_other: "Confirm {{count}} classifications",
+    applied_one: "1 entity was classified.",
+    applied_other: "{{count}} entities were classified.",
+    saving: "Saving…",
+    stale: "The proposal expired or the inventory changed. Ask Gecko for an updated proposal.",
+    failed: "Could not confirm. Try again.",
+    status: {
+      Ready_one: "{{count}} entity proposed",
+      Ready_other: "{{count}} entities proposed",
+      AreaReviewRequired: "An operator must authorize room lookup in Home Assistant connections.",
+      ConnectionUnavailable: "The Home Assistant connection is disabled or unavailable.",
+      CatalogueUnavailable: "The Home Assistant device-type catalogue could not be read.",
+      RegistryUnavailable: "The Home Assistant registry could not be read.",
+      HomeNotFound: "That home was not found in your household.",
+      AmbiguousHome: "Several connections use that name. Review the connection for this home.",
+    },
+    kind: {},
+  },
+  reviewHomeSetup: "Review device setup",
   chatWith: "Chat with {{agent}}",
   messageAgent: "Message {{agent}}",
   selectAgentLabel: "Agent",
@@ -195,6 +225,21 @@ export default {
       "role": "Household assistant",
       "description": "Handles household questions and asks specialists for help."
     },
+    "gecko": {
+      "name": "Gecko",
+      "role": "Home Assistant specialist",
+      "description": "Check devices and sensors in each home and prepare actions for your confirmation."
+    },
+    "squirrel": {
+      "name": "Squirrel",
+      "role": "Shopping specialist",
+      "description": "Reads pending products in the household’s shared shopping lists."
+    },
+    "elephant": {
+      "name": "Elephant",
+      "role": "Shared Agenda specialist",
+      "description": "Reads household plans, tasks and routines for one day."
+    },
     "beaver": {
       "name": "Beaver",
       "role": "Document specialist",
@@ -202,9 +247,14 @@ export default {
     }
   },
   "tools": {
+    "read_shopping": "Read shared shopping lists",
+    "read_agenda": "Read the household Agenda, including routines",
     "search_knowledge": "Search permitted documents",
     "ask_specialist": "Ask a specialist for help",
     "read_specialist_result": "Read the specialist’s answer",
+    "propose_home_classification": "Prepare a batch classification",
+    "inspect_home_setup": "Diagnose what a device needs to be set up",
+    "list_home_entities": "List authorized devices and sensors by home",
     "read_home": "Read available home information",
     "offer_home_action": "Propose a device action for your confirmation"
   },

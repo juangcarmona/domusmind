@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DomusMind.Agents.Contracts;
 
 // Shared wire records between the core's agent API and the agents host (ADR-0022). They carry no household types:
@@ -23,12 +25,15 @@ public sealed record WorkItemDto(
     DateTimeOffset DeadlineAt);
 
 /// <summary>The claim result. <paramref name="WorkToken"/> names the item and the lease generation and lives five minutes.</summary>
-public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools, IReadOnlyList<string>? EvaluationTools = null);
+public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateTimeOffset LeaseExpiresAt, IReadOnlyList<string> AllowedTools, IReadOnlyList<string>? EvaluationTools = null,
+    IReadOnlyList<string>? AllowedDelegates = null);
 
 /// <summary>Names of the typed tools an agent may be given (ADR-0028). The core decides which of them a claim may use.</summary>
 public static class ToolNames
 {
     public const string SearchKnowledge = "search_knowledge";
+    public const string ReadAgenda = "read_agenda";
+    public const string ReadShopping = "read_shopping";
     public const string AskSpecialist = "ask_specialist";
     public const string ProposeSkillVersion = "propose_skill_version";
     public const string ReadSpecialistResult = "read_specialist_result";
@@ -38,13 +43,29 @@ public static class ToolNames
 
     /// <summary>Reads a sensor, device state or presence of a home opened to the requester's household (BR-HOME-ACCESS). The core derives the member and household.</summary>
     public const string ReadHome = "read_home";
+    public const string ListHomeEntities = "list_home_entities";
+    public const string InspectHomeSetup = "inspect_home_setup";
+    public const string ProposeHomeClassification = "propose_home_classification";
 
     /// <summary>Prepares one device action for the requester to confirm in Chats. It never acts: only the signed-in member confirms.</summary>
     public const string OfferHomeAction = "offer_home_action";
 }
 
 /// <summary>Request body of <c>read_home</c>: one room and one kind of reading. It names no member, household or home identity; the core derives them.</summary>
-public sealed record HomeReadToolRequest(string Room, string Kind, string? Home);
+public sealed record HomeReadToolRequest(string? Room, string? Kind, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
+
+public sealed record HomeEntitiesToolRequest(string? Home, string? Room, string? Kind, int Offset = 0);
+public sealed record HomeEntityToolItem(string Home, string Room, string Kind, string EntityId);
+public sealed record HomeEntitiesToolResponse(IReadOnlyList<string> Homes, IReadOnlyList<HomeEntityToolItem> Entities, int? NextOffset);
+
+public sealed record HomeClassificationToolRequest(string[] Homes);
+public sealed record HomeClassificationToolHome(string Home, string Status, int Suggested, int NeedsReview);
+public sealed record HomeClassificationToolResponse(IReadOnlyList<HomeClassificationToolHome> Homes);
+
+public sealed record HomeSetupToolRequest(string Home, string Domain, string? Room = null, string? EntityId = null, string? Verb = null);
+public sealed record HomeSetupEntityToolItem(string EntityId, string? Room, string? Kind, string ReadingStatus, string? ActionStatus, string? ReviewPath);
+public sealed record HomeSetupToolResponse(string Status, string Home, IReadOnlyList<HomeSetupEntityToolItem> Entities, bool Truncated);
 
 /// <summary>A home reading with its exact source and age. <paramref name="AgeSeconds"/> is the age when it was read; no age makes it stale.</summary>
 public sealed record HomeReadingDto(string Home, string Room, string Kind, string Value, string? Unit, string Source, DateTimeOffset ObservedAt, long AgeSeconds);
@@ -53,7 +74,8 @@ public sealed record HomeReadingDto(string Home, string Room, string Kind, strin
 public sealed record HomeReadToolResponse(string Outcome, HomeReadingDto? Reading, string? Reason, IReadOnlyList<string>? Homes);
 
 /// <summary>Request body of <c>offer_home_action</c>. <paramref name="Verb"/> is one of turn_on, turn_off, open, close, lock, unlock.</summary>
-public sealed record HomeActionToolRequest(string Room, string Kind, string Verb, string? Home);
+public sealed record HomeActionToolRequest(string? Room, string? Kind, string Verb, string? Home,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? EntityId = null);
 
 /// <summary><paramref name="Status"/> is Offered, Ambiguous, NotAvailable, SecurityOnlyInWebChats or SecurityOnlyForAdults. An offer carries the code and text the member sees.</summary>
 public sealed record HomeActionToolResponse(string Status, string? Description, string? Code, DateTimeOffset? ExpiresAt);
@@ -66,6 +88,23 @@ public sealed record KnowledgePassage(string OwningModule, string SourceId, stri
 
 /// <summary>The answer of the Knowledge agent search. <paramref name="MeaningAvailable"/> is false when the meaning search could not run.</summary>
 public sealed record KnowledgeSearchToolResponse(bool MeaningAvailable, IReadOnlyList<KnowledgePassage> Passages);
+
+/// <summary>A scheduled shared Calendar Plan from the requester's household.</summary>
+public sealed record ShoppingPendingToolItem(string List, string Name, string? Quantity);
+public sealed record ShoppingReadToolResponse(IReadOnlyList<string> Lists, IReadOnlyList<ShoppingPendingToolItem> Pending, bool Truncated);
+
+public sealed record AgendaPlanToolItem(Guid PlanId, string Title, DateOnly Date, TimeOnly? Time, DateOnly? EndDate, TimeOnly? EndTime)
+{
+    public IReadOnlyList<string> People { get; init; } = [];
+}
+
+public sealed record AgendaEntryToolItem(string Kind, string Title, TimeOnly? Time, TimeOnly? EndTime, IReadOnlyList<string> People);
+
+/// <summary>A null day means the household time zone could not resolve a relative day. An empty list for a day is a valid read.</summary>
+public sealed record AgendaReadToolResponse(DateOnly? Day, IReadOnlyList<AgendaPlanToolItem> Plans, bool Truncated)
+{
+    public IReadOnlyList<AgendaEntryToolItem> Entries { get; init; } = [];
+}
 
 public sealed record HeartbeatResponse(DateTimeOffset LeaseExpiresAt);
 

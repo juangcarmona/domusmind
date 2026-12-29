@@ -68,14 +68,21 @@ internal static partial class DelegateWork
             // Depth is one: only the request itself delegates, and only to an agent its catalogue entry names. An unknown
             // agent and a forbidden one answer alike.
             if (parent.ParentId is not null || parent.Depth != 0
-                || AgentCatalogue.Find(principal.Agent) is not { } self || !self.Delegates.Contains(command.Agent, StringComparer.Ordinal)
+                || AgentCatalogue.Find(principal.Agent) is not { } self || !AgentCatalogue.MayDelegate(self, command.Agent, principal.Grant)
                 || AgentRequestPayload.FamilyIdOf(parent.Payload) is not { } household)
                 return CallResult<DelegatedWorkResponse>.Failed(CallStatus.Forbidden);
 
+            var partLabel = command.Agent switch
+            {
+                AgentCatalogue.Elephant => "agenda",
+                AgentCatalogue.Squirrel => "shopping",
+                AgentCatalogue.Gecko => "home",
+                _ => command.Part,
+            };
             var result = await queue.DelegateAsync(
                 new DelegationRequest(
                     principal.RootId, principal.ItemId, command.Agent,
-                    AgentRequestPayload.Create(command.Question, principal.MemberId, household), command.Key, command.Part),
+                    AgentRequestPayload.Create(command.Question, principal.MemberId, household), command.Key, partLabel),
                 cancellationToken);
             switch (result.Outcome)
             {

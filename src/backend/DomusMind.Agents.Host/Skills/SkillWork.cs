@@ -34,8 +34,8 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         IVerifierModel? evaluationModel, Action<SkillReviewEvidence>? recordReview,
         Func<CancellationToken, Task<bool>>? canAutoActivate, CancellationToken cancellationToken)
     {
-        if (await store.GetUnverifiedProposalAsync(itemId, cancellationToken) is { } unverified)
-            return await NotifyUnverifiedAsync(unverified, workToken, itemId, cancellationToken);
+        if (await store.GetUnverifiedAttemptAsync(itemId, SkillStates.Proposed, cancellationToken) is { } unverified)
+            return await NotifyUnverifiedAsync(unverified, OperatorNoticeKinds.SkillUnverified, workToken, itemId, cancellationToken);
 
         var content = input.Content ?? string.Empty;
         // A replay of the same work (the notice could not be written the first time) resumes the version it stored instead of storing another.
@@ -63,8 +63,8 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         }
         if (evaluation is null)
         {
-            await store.RecordUnverifiedProposalAsync(version, itemId, VerifierActor, cancellationToken);
-            return await NotifyUnverifiedAsync(version, workToken, itemId, cancellationToken);
+            await store.RecordUnverifiedAttemptAsync(version, itemId, VerifierActor, cancellationToken);
+            return await NotifyUnverifiedAsync(version, OperatorNoticeKinds.SkillUnverified, workToken, itemId, cancellationToken);
         }
 
         try
@@ -96,10 +96,10 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         }
     }
 
-    private async Task<string> NotifyUnverifiedAsync(SkillVersionView version, string workToken, Guid itemId, CancellationToken cancellationToken)
+    private async Task<string> NotifyUnverifiedAsync(SkillVersionView version, string noticeKind, string workToken, Guid itemId, CancellationToken cancellationToken)
     {
         await notices.WriteAsync(workToken, itemId,
-            new OperatorNoticeRequest(OperatorNoticeKinds.SkillUnverified, version.Id, version.Sha256,
+            new OperatorNoticeRequest(noticeKind, version.Id, version.Sha256,
                 ReachLevel.Wide.ToString(), [OperatorNoticeKinds.VerificationUnavailable]), cancellationToken);
         return SkillWorkOutcomes.Unverified;
     }
@@ -199,6 +199,8 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         IVerifierModel? evaluationModel, CancellationToken cancellationToken)
     {
         if (input.ActorKind != SkillActorKinds.Product) return Refused("actor_not_allowed");
+        if (await store.GetUnverifiedAttemptAsync(itemId, SkillStates.Active, cancellationToken) is { } unverified)
+            return await NotifyUnverifiedAsync(unverified, OperatorNoticeKinds.SkillPostCheckUnverified, workToken, itemId, cancellationToken);
         var read = await ReadVersionAsync(input, cancellationToken);
         if (read.Refusal is not null) return read.Refusal;
         var current = read.Version!;
@@ -218,9 +220,10 @@ internal sealed class SkillWork(SkillStore store, SkillVerifier verifier, ISkill
         {
             results = await verifier.CompareAsync(previous, current, cancellationToken, evaluationModel);
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
-            return SkillWorkOutcomes.Unverified;
+            await store.RecordUnverifiedAttemptAsync(current, itemId, VerifierActor, cancellationToken);
+            return await NotifyUnverifiedAsync(current, OperatorNoticeKinds.SkillPostCheckUnverified, workToken, itemId, cancellationToken);
         }
 
         if (results.Count == 0) return Refused(EvaluationRefusals.NoCases);

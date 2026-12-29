@@ -11,6 +11,7 @@ internal sealed class PlatformDbContext(DbContextOptions<PlatformDbContext> opti
     public const string Schema = "platform";
 
     public DbSet<WorkItem> WorkItems => Set<WorkItem>();
+    public DbSet<PersonalAgentDraft> PersonalAgentDrafts => Set<PersonalAgentDraft>();
 
     public DbSet<WorkBudget> WorkBudgets => Set<WorkBudget>();
 

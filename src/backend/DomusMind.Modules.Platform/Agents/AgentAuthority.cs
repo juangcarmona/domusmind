@@ -12,7 +12,7 @@ namespace DomusMind.Modules.Platform.Agents;
 /// agent, the member is the requester recorded on the request, the grant is the requester's admitted request and the tools
 /// are the catalogue tools of the agent that the grant allows. Nothing comes from what the agents host sends.
 /// </summary>
-internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgentGrants grants, TelegramPlanning? telegram = null) : IAgentAuthority
+internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgentGrants grants, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null) : IAgentAuthority
 {
     internal static async Task<bool> IsLiveClaimAsync(
         WorkQueue queue, TimeProvider clock, Guid itemId, int generation, CancellationToken cancellationToken) =>
@@ -33,6 +33,9 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (check.Refusal is { } refusal) return AgentDerivation.Refused(refusal);
 
         var item = check.Item!;
+        if (item.Kind == PersonalAgentWork.Kind)
+            return personalAgents is null ? AgentDerivation.Refused(AgentRefusal.Forbidden)
+                : await personalAgents.AuthorizeAsync(item, subject.Generation, cancellationToken);
         if (item.Kind == TelegramPlanningWork.Kind)
             return telegram is null ? AgentDerivation.Refused(AgentRefusal.Forbidden)
                 : await telegram.AuthorizeAsync(item, subject.Generation, cancellationToken);
@@ -50,6 +53,8 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
 
         var improvement = AgentRequestPayload.IsSkillImprovement(item.Payload);
         var tools = RequestGrants.ToolsFor(agent, improvement).Where(grant.Tools.Contains).ToHashSet(StringComparer.Ordinal);
+        if (!improvement && AgentCatalogue.RequiresAdultChat(agent.Name) && !agent.Tools.All(tools.Contains))
+            return AgentDerivation.Refused(AgentRefusal.Forbidden);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, subject.Generation, rootId, agent.Name, member, grant, tools));
     }
 

@@ -18,11 +18,12 @@ internal sealed class HomeAssistantReadConnection
 {
     public string? Endpoint { get; set; }
     public string? TokenFile { get; set; }
+    public string? Label { get; set; }
 }
 
 /// <summary>Reads one state from the deployment's connection. The Operation module checks the household grant before and after the read.</summary>
 internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clients, IOptions<HomeAssistantReadOptions> options)
-    : IHomeReadingAdapter, IHomeActionAdapter, IHomeDiscoveryAdapter
+    : IHomeReadingAdapter, IHomeActionAdapter, IHomeDiscoveryAdapter, IHomeDeviceClassReader
 {
     internal const string ClientName = "DomusMind.Operation.HomeAssistantRead";
     internal static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
@@ -67,11 +68,8 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
         if (!TryConnection(connectionId, out var endpoint, out var tokenFile))
             return null;
 
-        var file = new FileInfo(tokenFile);
-        if (!file.Exists || file.Length is < 1 or > 4096)
-            return null;
-        var token = (await File.ReadAllTextAsync(file.FullName, cancellationToken)).Trim();
-        if (!BearerToken().IsMatch(token))
+        var token = await ReadTokenAsync(tokenFile, cancellationToken);
+        if (token is null)
             return null;
 
         var request = new HttpRequestMessage(method, new Uri(endpoint, path));
@@ -80,8 +78,34 @@ internal sealed partial class HomeAssistantReadTransport(IHttpClientFactory clie
         return request;
     }
 
+    private static async Task<string?> ReadTokenAsync(string tokenFile, CancellationToken cancellationToken)
+    {
+        var file = new FileInfo(tokenFile);
+        if (!file.Exists || file.Length is < 1 or > 4096)
+            return null;
+
+        var token = (await File.ReadAllTextAsync(file.FullName, cancellationToken)).Trim();
+        return token.Length <= 4096 && BearerToken().IsMatch(token) ? token : null;
+    }
+
+    internal bool HasMapping(Guid connectionId) => TryConnection(connectionId, out _, out _);
+
     public bool IsConfigured(Guid connectionId) =>
         TryConnection(connectionId, out _, out var tokenFile) && File.Exists(tokenFile);
+
+    internal IEnumerable<(Guid Id, string? Label)> RegistrableMappings()
+    {
+        foreach (var (key, mapping) in options.Value.Connections)
+        {
+            if (Guid.TryParseExact(key, "D", out var id) && id != Guid.Empty && IsConfigured(id))
+            {
+                var label = mapping.Label?.Trim();
+                var displayable = label is { Length: > 0 and <= 100 } &&
+                    label.All(character => char.IsLetterOrDigit(character) || character is ' ' or '-' or '_');
+                yield return (id, displayable ? label : null);
+            }
+        }
+    }
 
     public bool SupportsEntity(string entityId) => IsReadableEntity(entityId);
 

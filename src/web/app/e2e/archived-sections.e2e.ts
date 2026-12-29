@@ -21,6 +21,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   };
   const turns: { text: string; createdAt: string; request: (typeof responses)[keyof typeof responses] }[] = [];
   await page.addInitScript(() => localStorage.setItem("dm_access_token", "synthetic-browser-test"));
+  let noticeLoads = 0;
   let retried = false;
   let confirmed = false;
   let automationState = "enabled";
@@ -32,6 +33,8 @@ test("Agents, automations and private requests are reachable on desktop and mobi
     "/api/agents": [
       { id: "owl", tools: ["ask_specialist"], delegates: ["beaver"] },
       { id: "beaver", tools: ["search_knowledge"], delegates: [] },
+      { id: "elephant", tools: ["read_agenda"], delegates: [] },
+      { id: "squirrel", tools: ["read_shopping"], delegates: [] },
     ],
     "/api/session/mode": { mode: "local-jwt" },
     "/api/setup/status": { isInitialized: true },
@@ -61,7 +64,12 @@ test("Agents, automations and private requests are reachable on desktop and mobi
       return;
     }
     if (path === "/api/agent-conversations") {
-      await route.fulfill({ json: turns.length ? [{ id: conversationId, title: turns[0].text, updatedAt: createdAtUtc }] : [] });
+      await route.fulfill({ json: turns.length ? [
+        { id: conversationId, title: turns[0].text, updatedAt: createdAtUtc },
+        ...Array.from({ length: 30 }, (_, index) => ({
+          id: `older-${index}`, title: `Earlier conversation ${index + 1}`, updatedAt: createdAtUtc,
+        })),
+      ] : [] });
       return;
     }
     if (path === `/api/agent-conversations/${conversationId}`) {
@@ -150,6 +158,7 @@ test("Agents, automations and private requests are reachable on desktop and mobi
       return;
     }
     expect(route.request().method()).toBe("GET");
+    if (path === "/api/chats") noticeLoads++;
     const body = replies[path];
     await route.fulfill(body === undefined ? { status: 404 } : { json: body });
   });
@@ -168,6 +177,59 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByText("Agent activity", { exact: true }).click();
   await expect(page.getByText("Delegated to Beaver")).toBeVisible();
   await expect(page.getByText("Searched authorized documents and retrieved passages")).toBeVisible();
+  const history = page.getByRole("navigation", { name: "History" });
+  const conversation = page.locator(".chat-conversation-pane");
+  const composer = page.locator(".chats-agent-request .chats-compose");
+  for (const width of [1440, 2439]) {
+    await page.setViewportSize({ width, height: 960 });
+    const current = history.getByRole("button", { name: "What is on the agenda?" });
+    await expect(current).toBeVisible();
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await expect(history.getByRole("button", { name: "New chat" })).toBeVisible();
+    await expect(page.getByText("Delegated to Beaver")).toBeInViewport();
+    await expect(page.getByRole("button", { name: "Send", exact: true })).toBeInViewport();
+    await expect(composer).toHaveCSS("border-top-left-radius", "0px");
+    const recipient = composer.getByRole("combobox", { name: "Agent", exact: true });
+    const [currentPortrait, recipientControl] = await Promise.all([
+      composer.locator(".chat-agent-select .agent-portrait").boundingBox(), recipient.boundingBox(),
+    ]);
+    expect(recipientControl!.x - (currentPortrait!.x + currentPortrait!.width)).toBeLessThanOrEqual(12);
+    const send = page.getByRole("button", { name: "Send", exact: true });
+    const notices = page.getByRole("button", { name: "Notices", exact: true });
+    for (const control of [send, notices]) {
+      await expect(control).toHaveCSS("border-top-left-radius", "2px");
+      const size = await control.boundingBox();
+      expect(size!.height).toBeGreaterThanOrEqual(32);
+      expect(size!.height).toBeLessThanOrEqual(40);
+    }
+    const [rail, pane, entry, main, panel] = await Promise.all([
+      history.boundingBox(), conversation.boundingBox(), composer.boundingBox(),
+      page.locator("main").boundingBox(), page.locator(".chats-agent-request").boundingBox(),
+    ]);
+    expect(await history.locator(".chat-history-menu").evaluate(menu => menu.scrollHeight > menu.clientHeight)).toBe(true);
+    expect(rail!.width).toBeGreaterThanOrEqual(224);
+    expect(rail!.x + rail!.width).toBeLessThanOrEqual(pane!.x + 1);
+    expect(Math.abs(panel!.x - main!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(panel!.width - main!.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(entry!.x - pane!.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(entry!.width - pane!.width)).toBeLessThanOrEqual(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await testInfo.attach(`private-chats-${width}.png`, { body: await page.screenshot(), contentType: "image/png" });
+    if (width === 1440) {
+      const originalTheme = await page.locator("html").getAttribute("data-theme");
+      for (const theme of ["light", "dark"]) {
+        await page.locator("html").evaluate((root, mode) => root.setAttribute("data-theme", mode), theme);
+        const desktopAxe = await new AxeBuilder({ page }).include(".chats-agent-request")
+          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        expect(desktopAxe.violations, theme).toEqual([]);
+      }
+      await page.locator("html").evaluate((root, theme) => {
+        if (theme) root.setAttribute("data-theme", theme);
+        else root.removeAttribute("data-theme");
+      }, originalTheme);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
 
   await expect(page.getByText("Turn off the study light")).toBeVisible();
   expect(confirmed).toBe(false);
@@ -182,12 +244,20 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Beaver/ }).click();
   await expect(page).toHaveURL(/\/agents\/beaver$/);
   await expect(page.getByText("Search permitted documents")).toBeVisible();
+  await page.getByRole("navigation", { name: "Household agents" }).getByRole("link", { name: /Squirrel/ }).click();
+  await expect(page.getByRole("heading", { name: "Squirrel", exact: true })).toBeVisible();
+  await expect(page.getByText("Read shared shopping lists", { exact: true })).toBeVisible();
 
   await page.setViewportSize({ width: 393, height: 852 });
   await page.goto("/chats");
   const prompt = page.getByRole("textbox", { name: "Your question" });
   await expect(prompt).toBeVisible();
+  await expect(composer).toHaveCSS("border-top-left-radius", "0px");
+  const mobileSend = page.getByRole("button", { name: "Send", exact: true });
+  await expect(mobileSend).toHaveCSS("border-top-left-radius", "2px");
+  expect((await mobileSend.boundingBox())!.height).toBe(44);
   await expect(page.getByRole("heading", { name: "Notices" })).toBeHidden();
+  expect(noticeLoads).toBe(0);
   await prompt.focus();
   await page.setViewportSize({ width: 320, height: 500 });
   await expect(page.getByRole("button", { name: "Send", exact: true })).toBeInViewport();
@@ -196,13 +266,19 @@ test("Agents, automations and private requests are reachable on desktop and mobi
   await page.getByRole("button", { name: "Notices", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Notices" })).toBeVisible();
   await expect(page.getByText("Private scheduled result")).toBeVisible();
+  expect(noticeLoads).toBeGreaterThan(0);
   await expect(page.getByText("Retained thread")).toHaveCount(0);
   await page.getByRole("button", { name: "Back to chat" }).click();
   await expect(prompt).toBeVisible();
-  await page.getByText("History", { exact: true }).click();
+  await expect(history.getByRole("button", { name: "What is on the agenda?" })).toBeHidden();
+  await expect(prompt).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(393);
+  await history.getByText("History", { exact: true }).click();
   await page.getByRole("button", { name: "What is on the agenda?", exact: true }).click();
   await expect(page.getByText("A synthetic agenda answer")).toBeVisible();
-  await page.getByRole("combobox", { name: "Agent", exact: true }).selectOption("beaver");
+  const agentSelector = page.getByRole("combobox", { name: "Agent", exact: true });
+  await expect(agentSelector.getByRole("option", { name: "Elephant", exact: true })).toHaveAttribute("value", "elephant");
+  await agentSelector.selectOption("beaver");
   await prompt.fill("Find the warranty");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Synthetic answer from Beaver")).toBeVisible();

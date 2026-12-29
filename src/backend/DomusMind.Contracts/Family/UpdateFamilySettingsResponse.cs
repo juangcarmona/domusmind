@@ -6,4 +6,5 @@ public sealed record UpdateFamilySettingsResponse(
     string? PrimaryLanguageCode,
     string? FirstDayOfWeek,
     string? DateFormatPreference,
-    string? TimeZoneId = null);
+    string? TimeZoneId = null,
+    string? IconPng = null);

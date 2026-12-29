@@ -26,11 +26,11 @@ internal static class ListHomes
 
     internal sealed record DisclosureModel(string Revision, IReadOnlyList<string> Statements);
 
-    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason, bool Snapshot, bool SnapshotWhenOpened, IReadOnlyList<ActionModel> Actions);
+    internal sealed record EntityModel(string EntityId, string? Room, string? Kind, bool Classified, bool Restricted, bool SecurityDevice, bool Readable, bool ReadableWhenOpened, string? Reason, bool Snapshot, bool SnapshotWhenOpened, IReadOnlyList<ActionModel> Actions, bool CanBatchClassify, bool CanEditClassificationInBatch);
 
     internal sealed record ActionModel(string Verb, bool Available, string? Reason);
 
-    internal sealed record HomeModel(Guid Id, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities, bool DisclosureCurrent);
+    internal sealed record HomeModel(Guid Id, Guid HomeId, string Name, bool OpenedToFamily, long Revision, IReadOnlyList<EntityModel> Entities, bool DisclosureCurrent);
 
     internal sealed record Response(DisclosureModel Disclosure, IReadOnlyList<HomeModel> Homes);
 
@@ -54,7 +54,7 @@ internal static class ListHomes
                 var cameraReady = connection.CanUse(HomeCameraAccess.Operation, HomeCameraAccess.Definition);
                 var entities = connection.Entities.Select(entity =>
                     Coverage(entity, connection, opened, configured, reviewed, cameraReady, cameraConsent, proposalsOpen));
-                return new HomeModel(connection.Id, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
+                return new HomeModel(connection.Id, connection.HomeId, connection.Name, opened, connection.Revision, [.. entities], cameraConsent);
             }).ToArray();
             return new Response(new DisclosureModel(HomeDisclosure.Revision, HomeDisclosure.Statements), homes);
         }
@@ -68,7 +68,7 @@ internal static class ListHomes
                 var ready = reason is null && cameraReady;
                 return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
                     entity.IsSecurity, false, false, reason ?? (!cameraReady ? "Camera operation unavailable" : !cameraConsent ? "Camera opening consent required" : null),
-                    ready && cameraConsent, ready, []);
+                    ready && cameraConsent, ready, [], entity.CanBatchClassify, entity.CanEditClassificationInBatch);
             }
 
             if (reason is null && !reading.SupportsEntity(entity.EntityId))
@@ -79,7 +79,7 @@ internal static class ListHomes
             var readableWhenOpened = reason is null;
             return new EntityModel(entity.EntityId, entity.Room, entity.Kind, entity.Classified, entity.Restricted,
                 entity.IsSecurity, opened && readableWhenOpened, readableWhenOpened, reason, false, false,
-                ActionCoverage(connection, entity, reason, opened, proposalsOpen));
+                ActionCoverage(connection, entity, reason, opened, proposalsOpen), entity.CanBatchClassify, entity.CanEditClassificationInBatch);
         }
 
         private ActionModel[] ActionCoverage(HomeAssistantConnection connection, HomeAssistantEntity entity,

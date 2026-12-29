@@ -32,11 +32,11 @@ This glossary defines architecture terms only. Household and business terms (hou
 
 The Agenda is a set of read models and projections, not a module; its meaning belongs to the product model.
 
-<!-- pdac:cite id="TERM-AGENDA" digest="sha256:a83d53e6c8e54bf187b9038ee34722a44ddd5c98211e1c69089db40b96b26014" -->
+<!-- pdac:cite id="TERM-AGENDA" digest="sha256:33774c64622b00c9f63f756eb629bc119e67acc557bbc446555a6111cf790976" -->
 
 The household timeline is likewise a projection over several modules' aggregates.
 
-<!-- pdac:cite id="TERM-HOUSEHOLD-TIMELINE" digest="sha256:410a4fc4b9ef563f593931082c0a49dd92d6d3a90f41a31c56ec86dcb9d358a3" -->
+<!-- pdac:cite id="TERM-HOUSEHOLD-TIMELINE" digest="sha256:36a5f8f4457d08ce2acd207c69aaba66f247b8fa7b1084d8330850d8af3b0331" -->
 
 A list item shown in the Agenda is a temporal projection of a Lists aggregate, not a Calendar or Tasks entity.
 
@@ -52,7 +52,7 @@ The `Family` aggregate and the family identifier that scopes every module's data
 
 Imported external calendar entries are stored as read-only `ExternalCalendarEntry` records outside the `CalendarEvent` aggregate.
 
-<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:a544452b97f1df5874ba287953f6e9ad857c23c3dd1902fc5f3d22bca412ca6b" -->
+<!-- pdac:cite id="TERM-EXTERNAL-CALENDAR-ENTRY" digest="sha256:1591f204cb6607d62de4a20fcd43b8d8ed490627b564bd7c571e356299fd85fa" -->
 
 ## Integrated platform proposal — issue #442
 
