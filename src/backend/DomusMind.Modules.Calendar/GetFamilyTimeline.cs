@@ -117,45 +117,18 @@ internal static class GetFamilyTimeline
                 })
                 .ToList();
 
-            // Temporal list items: items with dueDate, reminder, or repeat-only in the requested window.
-            // Repeat-only items are filtered in memory using RepeatExpansion.
-            var listItemsQuery = (await _lists.ReadAsync(query.FamilyId, cancellationToken)).AsEnumerable();
-
-            if (query.From.HasValue)
-            {
-                var fromDate = query.From.Value;
-                var fromUtc = new DateTimeOffset(fromDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-                listItemsQuery = listItemsQuery.Where(i =>
-                    (i.DueDate.HasValue && i.DueDate >= fromDate) ||
-                    (i.Reminder.HasValue && !i.DueDate.HasValue && i.Reminder >= fromUtc) ||
-                    (!i.DueDate.HasValue && !i.Reminder.HasValue && i.Repeat != null));
-            }
-
-            if (query.To.HasValue)
-            {
-                var toDate = query.To.Value;
-                var toUtc = new DateTimeOffset(toDate.ToDateTime(TimeOnly.MaxValue), TimeSpan.Zero);
-                listItemsQuery = listItemsQuery.Where(i =>
-                    (i.DueDate.HasValue && i.DueDate <= toDate) ||
-                    (i.Reminder.HasValue && !i.DueDate.HasValue && i.Reminder <= toUtc) ||
-                    (!i.DueDate.HasValue && !i.Reminder.HasValue && i.Repeat != null));
-            }
-
-            var allListItems = listItemsQuery
-                .OrderBy(i => i.DueDate)
-                .ThenBy(i => i.Reminder)
-                .ToList();
-
+            // An item is in the window through its due date, its reminder or its repeat; each one is enough.
             var windowFrom = query.From ?? DateOnly.FromDateTime(DateTime.UtcNow);
             var windowTo = query.To ?? windowFrom;
+            bool InWindow(DateOnly? day) => day.HasValue
+                && (query.From is null || day >= query.From) && (query.To is null || day <= query.To);
 
-            var timelineListItems = allListItems
-                .Where(i =>
-                {
-                    if (i.DueDate.HasValue || i.Reminder.HasValue) return true;
-                    // Repeat-only: filter in memory
-                    return RepeatExpansion.FiresInWindow(i.Repeat, windowFrom, windowTo);
-                })
+            var timelineListItems = (await _lists.ReadAsync(query.FamilyId, cancellationToken))
+                .Where(i => InWindow(i.DueDate)
+                    || InWindow(i.Reminder.HasValue ? DateOnly.FromDateTime(i.Reminder.Value.UtcDateTime) : null)
+                    || RepeatExpansion.FiresInWindow(i.Repeat, i.RepeatStartsOn, windowFrom, windowTo))
+                .OrderBy(i => i.DueDate)
+                .ThenBy(i => i.Reminder)
                 .Select(i => new FamilyTimelineListItem(
                     i.ListId,
                     i.ListName,

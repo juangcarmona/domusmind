@@ -24,6 +24,9 @@ internal sealed class ListItem : Entity<ListItemId>
     public DateTimeOffset? Reminder { get; private set; }
     public string? Repeat { get; private set; }
 
+    /// <summary>The day on which the current repeat was set. The repeat starts on it when there is no due date.</summary>
+    public DateOnly? RepeatSetOn { get; private set; }
+
     /// <summary>Optional area this item is associated with (lightweight item-level context, not list ownership).</summary>
     public Guid? ItemAreaId { get; private set; }
     /// <summary>Optional target member for this item (who it's for — lightweight metadata, not task ownership).</summary>
@@ -100,6 +103,7 @@ internal sealed class ListItem : Entity<ListItemId>
         DateTimeOffset? reminder,
         string? repeat,
         DateTime updatedAtUtc,
+        DateOnly today,
         bool clearDueDate,
         bool clearReminder,
         bool clearRepeat)
@@ -110,8 +114,8 @@ internal sealed class ListItem : Entity<ListItemId>
         else if (dueDate.HasValue) DueDate = dueDate;
         if (clearReminder) Reminder = null;
         else if (reminder.HasValue) Reminder = reminder;
-        if (clearRepeat) Repeat = null;
-        else if (repeat is not null) Repeat = repeat;
+        if (clearRepeat) (Repeat, RepeatSetOn) = (null, null);
+        else if (repeat is not null && repeat != Repeat) (Repeat, RepeatSetOn) = (repeat, today);
 
         UpdatedAtUtc = updatedAtUtc;
 
@@ -128,6 +132,7 @@ internal sealed class ListItem : Entity<ListItemId>
         DueDate = null;
         Reminder = null;
         Repeat = null;
+        RepeatSetOn = null;
         UpdatedAtUtc = updatedAtUtc;
         return hadTemporalData;
     }

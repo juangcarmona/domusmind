@@ -22,6 +22,6 @@ internal sealed class TemporalListReader(ListsDbContext db) : ITemporalListReade
         .Select(x => new TemporalListItem(
             x.l.Id.Value, x.l.Name.Value, x.l.Color, x.i.Id.Value, x.i.Name.Value, x.i.Note,
             x.i.Checked, x.i.Importance, x.i.DueDate, x.i.Reminder, x.i.Repeat,
-            x.i.ItemAreaId, x.i.TargetMemberId))
+            x.i.ItemAreaId, x.i.TargetMemberId, x.i.RepeatSetOn))
         .ToListAsync(cancellationToken);
 }

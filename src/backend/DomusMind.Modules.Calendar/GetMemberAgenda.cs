@@ -192,57 +192,34 @@ internal static class GetMemberAgenda
                 }
             }
 
-            // Temporal list items (due date or reminder falls within the window)
+            // An item appears on every day that its due date, its reminder or its repeat gives inside the window.
             var windowStartDate = DateOnly.FromDateTime(windowStart);
             var windowEndDate = DateOnly.FromDateTime(windowEnd);
             var windowStartOffset = new DateTimeOffset(windowStart, TimeSpan.Zero);
             var windowEndOffset = new DateTimeOffset(windowEnd, TimeSpan.Zero);
 
-            var temporalListData = (await _lists.ReadAsync(query.FamilyId, cancellationToken))
-                .Where(i =>
-                    (i.DueDate.HasValue && i.DueDate >= windowStartDate && i.DueDate <= windowEndDate) ||
-                    (i.Reminder.HasValue && i.Reminder >= windowStartOffset && i.Reminder <= windowEndOffset) ||
-                    (!i.DueDate.HasValue && !i.Reminder.HasValue && i.Repeat != null))
-                .ToList();
-
-            foreach (var td in temporalListData)
+            foreach (var td in await _lists.ReadAsync(query.FamilyId, cancellationToken))
             {
-                DateTime startsAt;
-                bool allDay;
+                DateTime? reminder = td.Reminder >= windowStartOffset && td.Reminder <= windowEndOffset ? td.Reminder.Value.UtcDateTime : null;
+                DateOnly? reminderDay = reminder.HasValue ? DateOnly.FromDateTime(reminder.Value) : null;
+                var moments = RepeatExpansion
+                    .GetUntimedDays(td.DueDate, reminderDay, td.Repeat, td.RepeatStartsOn, windowStartDate, windowEndDate)
+                    .Select(day => (StartsAt: day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), AllDay: true))
+                    .Concat(reminder.HasValue ? [(StartsAt: reminder.Value, AllDay: false)] : []);
 
-                if (td.Reminder.HasValue)
-                {
-                    startsAt = td.Reminder.Value.UtcDateTime;
-                    allDay = false;
-                }
-                else if (td.DueDate.HasValue)
-                {
-                    startsAt = td.DueDate.Value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-                    allDay = true;
-                }
-                else
-                {
-                    // Repeat-only item: find the first fire date in the window; skip if pattern doesn't fire.
-                    var firstFireDate = RepeatExpansion.GetFireDates(td.Repeat, windowStartDate, windowEndDate).FirstOrDefault();
-                    if (firstFireDate == default) continue;
-                    startsAt = firstFireDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-                    allDay = true;
-                }
-
-                var status = td.Checked ? "done" : "pending";
-                items.Add(new MemberAgendaItem(
+                items.AddRange(moments.Select(moment => new MemberAgendaItem(
                     "list-item",
                     td.Title,
-                    startsAt,
+                    moment.StartsAt,
                     null,
-                    allDay,
-                    status,
+                    moment.AllDay,
+                    td.Checked ? "done" : "pending",
                     // list-items are read-only from Agenda — edits go through the Lists surface
                     true,
                     null, null, null, null, null, null, null, null,
                     null, null, null, null,
                     td.ListId, td.ItemId,
-                    td.ListName, td.Importance, td.DueDate, td.Reminder));
+                    td.ListName, td.Importance, td.DueDate, td.Reminder)));
             }
 
             var sortedItems = items

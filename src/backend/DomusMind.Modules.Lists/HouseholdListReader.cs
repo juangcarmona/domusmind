@@ -40,13 +40,13 @@ internal sealed class HouseholdListReader(ListsDbContext db) : IHouseholdListRea
     {
         var rows = await Scope(familyId, allowedIds, false).SelectMany(l => l.Items, (l, i) => new { List = l, Item = i })
             .Where(x => !x.Item.Checked && (x.Item.DueDate >= from && x.Item.DueDate <= to
-                || x.Item.DueDate == null && x.Item.Reminder >= fromUtc && x.Item.Reminder < untilUtc
-                || x.Item.DueDate == null && x.Item.Reminder == null && x.Item.Repeat != null))
+                || x.Item.Reminder >= fromUtc && x.Item.Reminder < untilUtc
+                || x.Item.Repeat != null))
             .OrderBy(x => x.List.Id).ThenBy(x => x.Item.Order).ThenBy(x => x.Item.Id).Take(take)
             .Select(x => new { ListId = x.List.Id, ListName = x.List.Name.Value, Name = x.Item.Name.Value,
-                x.Item.DueDate, x.Item.Reminder, x.Item.Repeat }).ToListAsync(cancellationToken);
+                x.Item.DueDate, x.Item.Reminder, x.Item.Repeat, x.Item.RepeatSetOn }).ToListAsync(cancellationToken);
         return rows.Select(x => new HouseholdDatedItem(x.ListId.Value, x.ListName, x.Name, x.DueDate,
-            x.Reminder, x.Repeat)).ToArray();
+            x.Reminder, x.Repeat, x.DueDate ?? x.RepeatSetOn ?? default)).ToArray();
     }
 
     private IQueryable<SharedList> Scope(Guid familyId, IReadOnlyCollection<Guid>? allowedIds, bool shoppingOnly)

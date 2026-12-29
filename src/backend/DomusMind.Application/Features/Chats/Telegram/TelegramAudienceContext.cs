@@ -106,13 +106,11 @@ public sealed class TelegramAudienceContext(IHouseholdReader household, IRespons
             limit + 1, ct);
         foreach (var item in items)
         {
-            if (item.DueDate is { } due) rows.Add(new(item.ListId, "Elemento", item.Name, due, Parent: item.ListName));
-            else if (item.Reminder is { } reminder)
-            {
-                var local = TimeZoneInfo.ConvertTime(reminder, scope.TimeZone);
-                rows.Add(new(item.ListId, "Elemento", item.Name, DateOnly.FromDateTime(local.DateTime), TimeOnly.FromDateTime(local.DateTime), Parent: item.ListName));
-            }
-            else foreach (var date in RepeatExpansion.GetFireDates(item.Repeat, q.From, q.To).Distinct())
+            DateTime? local = item.Reminder is { } reminder && reminder >= fromUtc && reminder < untilUtc
+                ? TimeZoneInfo.ConvertTime(reminder, scope.TimeZone).DateTime : null;
+            DateOnly? reminderDay = local is { } moment ? DateOnly.FromDateTime(moment) : null;
+            if (local is { } at) rows.Add(new(item.ListId, "Elemento", item.Name, reminderDay, TimeOnly.FromDateTime(at), Parent: item.ListName));
+            foreach (var date in RepeatExpansion.GetUntimedDays(item.DueDate, reminderDay, item.Repeat, item.RepeatStartsOn, q.From, q.To))
                 rows.Add(new(item.ListId, "Elemento", item.Name, date, Parent: item.ListName));
         }
         // A bounded source scan can omit non-firing repeats; preserve a visible truncation signal.

@@ -57,7 +57,7 @@ internal static class ReadAgentAgenda
 
             var temporalItems = await lists.ReadSharedAsync(family, ct);
             foreach (var item in temporalItems.Where(item => !item.Checked &&
-                (item.DueDate == day || OnDay(item.Reminder, day) || RepeatExpansion.FiresInWindow(item.Repeat, day, day))))
+                (item.DueDate == day || OnDay(item.Reminder, day) || RepeatExpansion.FiresOn(item.Repeat, item.RepeatStartsOn, day))))
                 entries.Add(new AgendaEntryToolItem("list", item.Title, OnDay(item.Reminder, day) ? TimeOnly.FromDateTime(item.Reminder!.Value.UtcDateTime) : null,
                     null, Assigned(item.TargetMemberId)));
 

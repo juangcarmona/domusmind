@@ -465,7 +465,7 @@ At least one temporal field must be provided per operation. Fields not included 
 
 When an item transitions from having no temporal fields to having at least one, this is treated as a distinct scheduling event. Subsequent updates to already-set temporal fields are treated as updates.
 
-<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:1f086ba35a338aa4830470c2b725e882bfde307d3ceffa91d64979a099c5270f" -->
+<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:65acec042e298a9f8226241bd99754bac4078596e5d4025a52e1aea3a349d4d9" -->
 
 <!-- pdac:cite id="SB-LISTS-SET-DUE-DATE" digest="sha256:9004b57d0b5c5577d6a1378a626ab2ae38e81e5e89c5c42fda4e65e2b52e404e" -->
 
@@ -473,7 +473,7 @@ When an item transitions from having no temporal fields to having at least one, 
 
 <!-- pdac:cite id="SB-LISTS-SET-REPEAT-ONLY" digest="sha256:8d1cb8d55715a6d35a4d46352756355e8b5382ed26bcdb4e4b1c9ddde9d9fd74" -->
 
-<!-- pdac:cite id="UC-LISTS-SCHEDULE-ITEM" digest="sha256:675600256096facb5293fcbf96e179ba667cd76c400e91d3d7ddf8f1ac5dcff7" -->
+<!-- pdac:cite id="UC-LISTS-SCHEDULE-ITEM" digest="sha256:5b2e3601d86578a482750ded8406f3b40f0df108251b785d75972f89a27028a9" -->
 
 <!-- pdac:cite id="BR-LISTS-TEMPORAL-FIELDS-INDEPENDENT" digest="sha256:88fa4dda19ba3d6cd4e9e92b1d43d08fb0d96717d76e1428747adf70df3e55bb" -->
 

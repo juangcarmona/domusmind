@@ -45,6 +45,18 @@ public sealed class ArchivedListBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task A_list_that_is_not_archived_cannot_be_restored()
+    {
+        var (lists, id, _) = await ListWithItemsAsync();
+        var before = await lists.OpenAsync(id);
+
+        await IsRefusedAsync(lists.RestoreAsync(id), HttpStatusCode.BadRequest);
+
+        (await lists.ActiveListsAsync()).Should().Contain(list => list.Id == id);
+        (await lists.OpenAsync(id)).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
+    }
+
+    [Fact]
     public async Task An_archived_list_refuses_a_new_item()
     {
         var (lists, id, _) = await ListWithItemsAsync();
