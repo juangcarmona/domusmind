@@ -1,7 +1,7 @@
 # Build context: repository root (e.g., /path/to/repo-root)
 # docker build -f src/backend/DomusMind.Api/Dockerfile -t domusmind .
 
-FROM node:24-alpine AS web-build
+FROM node:26-alpine AS web-build
 WORKDIR /src/web/app
 COPY src/web/app/package.json src/web/app/package-lock.json ./
 RUN npm ci
