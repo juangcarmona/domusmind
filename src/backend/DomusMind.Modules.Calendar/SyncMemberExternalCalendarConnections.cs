@@ -1,3 +1,4 @@
+using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Calendar.Integrations;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
@@ -40,6 +41,7 @@ internal static class SyncMemberExternalCalendarConnections
     {
         private readonly CalendarDbContext _dbContext;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IHouseholdReader _household;
         private readonly IExternalCalendarSyncLeaseService _leaseService;
         private readonly ICommandDispatcher _commandDispatcher;
         private readonly ILogger<Handler> _logger;
@@ -47,12 +49,14 @@ internal static class SyncMemberExternalCalendarConnections
         public Handler(
             CalendarDbContext dbContext,
             IFamilyAuthorizationService authorizationService,
+            IHouseholdReader household,
             IExternalCalendarSyncLeaseService leaseService,
             ICommandDispatcher commandDispatcher,
             ILogger<Handler> logger)
         {
             _dbContext = dbContext;
             _authorizationService = authorizationService;
+            _household = household;
             _leaseService = leaseService;
             _commandDispatcher = commandDispatcher;
             _logger = logger;
@@ -62,18 +66,16 @@ internal static class SyncMemberExternalCalendarConnections
             Command command,
             CancellationToken cancellationToken)
         {
-            var canAccess = await _authorizationService.CanAccessFamilyAsync(
-                command.RequestedByUserId, command.FamilyId, cancellationToken);
-
-            if (!canAccess)
-                throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+            await CalendarSharingOwnership.EnsureOwnerAsync(_authorizationService, _household,
+                command.FamilyId, command.MemberId, command.RequestedByUserId, cancellationToken);
 
             var memberId = MemberId.From(command.MemberId);
+            var familyId = FamilyId.From(command.FamilyId);
 
             var connections = await _dbContext
                 .Set<ExternalCalendarConnection>()
                 .AsNoTracking()
-                .Where(c => c.MemberId == memberId &&
+                .Where(c => c.MemberId == memberId && c.FamilyId == familyId &&
                             c.Status != ExternalCalendarConnectionStatus.Disconnected)
                 .Select(c => c.Id.Value)
                 .ToListAsync(cancellationToken);

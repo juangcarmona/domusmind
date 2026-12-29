@@ -44,6 +44,7 @@ public sealed class CalendarOpenApiContractTests(AgentApiDatabase database) : IC
             ("/api/events/{id}/suggest-participants", OperationType.Get),
             ("/api/events/{id}/alternative-times", OperationType.Get),
             ("/api/families/{familyId}/members/{memberId}/agenda", OperationType.Get),
+            ("/api/families/{familyId}/external-calendar-statuses", OperationType.Get),
             (Connections + "/outlook/auth-url", OperationType.Get),
             (Connections, OperationType.Get),
             (Connections + "/{connectionId}", OperationType.Get),

@@ -64,6 +64,7 @@ public sealed class ExternalCalendarSyncAgendaIntegrationTests
             db,
             new StubCalendarEventLogWriter(),
             new StubCalendarAuthorizationService(),
+            new ConnectionOwnerTestReader(db),
             new TestAuthService("access-token"),
             new TestProviderClient(now.AddHours(2)),
             new TestLeaseService(),

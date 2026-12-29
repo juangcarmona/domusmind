@@ -67,6 +67,30 @@ Fiscal preparation needs original evidence, dates, amounts, distinctions between
 - Documents owns original evidence and source-linked extraction. The proposed Household Finances scope must be reconciled with rental income and per-dwelling expenses before this change is accepted. See [#256](https://github.com/juangcarmona/domusmind/issues/256).
 - Agents discover capabilities through DomusMind. Agenda can show authorized dated records from their owning modules.
 
+## First review stage — Dwelling records
+
+This stage proposes the first delivery of #526 for separate review. The later use cases reference the same dwelling terms, so the artifacts stay together in this draft while those terms are pending. Once the scope and rules below are approved, extract the dwelling-record artifacts into a Product Change for that stage, apply it through the normal approval process, then rebase this broader draft on the accepted dwelling records.
+
+### Scope
+
+- Keep a household-scoped dwelling record with a stable identity, name, Location and dated use periods. It can represent a habitual or secondary residence, including a relative's home, before any device integration or ownership record exists.
+- Reuse the household's Locations and allow an optional link to a Property Asset in Inventory. Show the dwelling and its use history together in DomusMind.
+- Defer dwelling interests and ownership shares, contacts, obligations, documents, rental evidence, Home Assistant connection links and device operations to later stages.
+
+### Proposed rules for approval
+
+- Linked members may read the shared dwelling records of their household. A household manager may create a dwelling, change its name or links and maintain its use periods. Access remains household-scoped. A family relationship, ownership interest or existing Asset association confers no additional permissions.
+- A dwelling uses one Location from its own household. Several dwellings can share a Location. Its optional Property Asset must also belong to the same household, and each eligible Property Asset can be linked to one dwelling in this stage. A property with several residential units can register those dwellings without an Asset link. Creating a dwelling does not duplicate its Location or Property Asset. Unlinking the Asset preserves the dwelling's identity and history.
+- Record use as habitual residence, secondary residence, rented out or vacant. These describe how the dwelling is used. Recording a rented-out use period creates no financial record or ownership interest. Periods use calendar dates with an inclusive start and an optional exclusive end. The end must be later than the start, periods for one dwelling cannot overlap, and at most one can have an open end. Gaps indicate that no use was recorded.
+- Recording a succeeding use can end the current open period on the new period's start date. Earlier periods remain visible. A manager can explicitly correct an earlier interval when the resulting periods still pass the same date checks. Reject edits based on an outdated record so that concurrent edits cannot overwrite use history.
+
+### Stage acceptance
+
+- A manager registers a secondary residence belonging to relatives using an existing household Location. The dwelling has its own identity without ownership details, a Property Asset or an integration. A linked member can see the record.
+- A manager links and unlinks an eligible Property Asset. The existing Inventory and Location records retain their identities. An Asset or Location in another household and an Asset already linked to a different dwelling are refused. Two dwellings can share a Location.
+- An ordinary linked member cannot change a record. A member of another household cannot read or change it.
+- Changing a dwelling from habitual use to vacant leaves both periods visible under the same identity. A same-boundary transition is accepted. An overlap, invalid end date or stale edit is refused without modifying either period. A valid explicit correction preserves the rest of the history.
+
 ## Open Questions
 
 - Which routine operation types are eligible for advance authorization in the first version, with what expiry defaults? Which members may grant approvals and arm or disarm recording and alarm workflows?

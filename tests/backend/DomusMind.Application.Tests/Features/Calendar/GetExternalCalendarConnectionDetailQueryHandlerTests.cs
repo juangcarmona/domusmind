@@ -27,6 +27,7 @@ public sealed class GetExternalCalendarConnectionDetailQueryHandlerTests
         IExternalCalendarProviderClient? providerClient = null) =>
         new(db,
             new StubCalendarAuthorizationService(),
+            new ConnectionOwnerTestReader(db),
             authService ?? new StubExternalCalendarAuthService(accessToken: null),
             providerClient ?? new StubExternalCalendarProviderClient(),
             NullLogger<GetExternalCalendarConnectionDetail.Handler>.Instance);

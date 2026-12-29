@@ -122,6 +122,9 @@ const baseUrl = (familyId: string, memberId: string) =>
   `/api/families/${familyId}/members/${memberId}/external-calendar-connections`;
 
 export const externalCalendarApi = {
+  listHouseholdStatuses: (familyId: string) =>
+    request<{ memberId: string; connectionStatus: string }[]>(`/api/families/${familyId}/external-calendar-statuses`),
+
   getOutlookAuthUrl: (familyId: string, memberId: string, redirectUri: string) =>
     request<{ authUrl: string }>(
       `${baseUrl(familyId, memberId)}/outlook/auth-url?redirectUri=${encodeURIComponent(redirectUri)}`,

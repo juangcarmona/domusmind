@@ -30,6 +30,7 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
         new(db,
             new StubCalendarEventLogWriter(),
             authz ?? new StubCalendarAuthorizationService(),
+            new ConnectionOwnerTestReader(db),
             authService ?? new StubSyncAuthService("access-token"),
             providerClient ?? new StubSyncProviderClient(),
             leaseService ?? new StubSyncLeaseService(),
@@ -77,6 +78,26 @@ public sealed class SyncExternalCalendarConnectionCommandHandlerTests
     private static SyncExternalCalendarConnection.Command BuildCommand(
         Guid familyId, Guid memberId, Guid connectionId) =>
         new(familyId, memberId, connectionId, "manual", Guid.NewGuid());
+
+    [Fact]
+    public async Task InternalScheduledSyncRunsWithoutAnInteractiveOwnerButRequestReasonDoesNotGrantAuthority()
+    {
+        var (db, connection, family, member) = await SeedConnectionWithFeedsAsync();
+        var authz = new StubCalendarAuthorizationService { CanAccess = false };
+        var handler = BuildHandler(db, authz: authz);
+        var manual = new SyncExternalCalendarConnection.Command(family, member, connection.Id.Value, "scheduled", Guid.NewGuid());
+        Func<Task> denied = async () => await handler.Handle(manual, default);
+        await denied.Should().ThrowAsync<CalendarException>();
+        var forged = manual with { IsScheduled = true };
+        Func<Task> forgedCall = async () => await handler.Handle(forged, default);
+        await forgedCall.Should().ThrowAsync<CalendarException>();
+        var scheduled = manual with { RequestedByUserId = Guid.Empty, IsScheduled = true };
+        var wrongHousehold = scheduled with { FamilyId = Guid.NewGuid() };
+        Func<Task> wrongHouseholdCall = async () => await handler.Handle(wrongHousehold, default);
+        await wrongHouseholdCall.Should().ThrowAsync<CalendarException>();
+        var result = await handler.Handle(scheduled, default);
+        result.Should().NotBeNull();
+    }
 
     // -----------------------------------------------------------------------
     // Tests
