@@ -95,7 +95,7 @@ jobs:
           npx --no-install prodshape citations verify docs/architecture
           npx --no-install prodshape citations verify docs/design
 
-      - name: Every business rule has a test or a listed gap, and drift does not grow
+      - name: Report business rule coverage and product drift
         run: |
           node --test scripts/product-guardrails.test.mjs
           node scripts/product-guardrails.mjs

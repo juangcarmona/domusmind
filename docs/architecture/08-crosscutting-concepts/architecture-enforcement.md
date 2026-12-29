@@ -58,7 +58,7 @@ A middleware branch that answers requests, a skipped guardrail and an endpoint t
 
 **A new endpoint** therefore needs its line in the access list, its responses, and the updated contract (`GUARDRAILS_UPDATE_CONTRACT=1`). When the generated request is not valid for it, add a value to `SampleRequests`.
 
-**Product.** `scripts/product-guardrails.mjs` requires a citation next to a running test for every business rule and refuses new drift markers. Its list is [`architecture/known-product-gaps.txt`](../../../architecture/known-product-gaps.txt). It runs in `product model`, which is not a required check on `main` today.
+**Product.** `scripts/product-guardrails.mjs` reports stale test citations, rules without current evidence and recorded drift. It compares current evidence with [the list of known gaps](../../../architecture/known-product-gaps.txt) and reports new and resolved gaps. The report is advisory so product decisions and their implementation can land in separate pull requests.
 
 **Known violations.** What exists today is listed in [`architecture/known-violations.txt`](../../../architecture/known-violations.txt) with an issue and a reason. A new violation fails and so does an entry that no longer applies. In a pull request, `scripts/check-guardrail-lists.mjs` also refuses a new entry, a wider audience whose rule does not change, a new public endpoint without an accepted ADR, and the loss of a tested refusal. `GuardrailsCanFailTests` gives each guardrail a deliberate violation.
 

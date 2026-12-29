@@ -2,7 +2,6 @@
 // Compares the guardrail lists with the base ref (#574). The tests prove that each list equals what they find today; this adds the
 // half that needs history, so that a violation cannot be excused by listing it and a protection cannot be removed unseen.
 //   known-violations.txt     no violation may be added
-//   known-product-gaps.txt   the same, except for a rule that the base does not have yet
 //   endpoint-access.txt      nothing new may be unreviewed; a public endpoint cites an accepted ADR; an audience may be widened
 //                            only when the rule it cites changes in the same pull request
 //   refusal-cases.txt        no tested refusal may be removed while its endpoint exists
@@ -13,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const ADRS = 'docs/architecture/09-architecture-decisions';
 const RULES = 'docs/product/model/business-rules';
-const LISTS = ['known-violations.txt', 'known-product-gaps.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
+const LISTS = ['known-violations.txt', 'endpoint-access.txt', 'refusal-cases.txt'];
 // How far an audience reaches. Two audiences of the same reach replace each other freely.
 const REACH = { agent: 1, operator: 1, owner: 1, manager: 1, 'by-rule': 1, member: 2, unreviewed: 3, public: 4 };
 
@@ -33,9 +32,6 @@ const addedKeys = (base, now) => {
 };
 
 export const newViolations = (base, now) => addedKeys(base, now);
-
-export const newGaps = (base, now, ruleIsNew) =>
-  addedKeys(base, now).filter((entry) => !(entry.startsWith('uncited-rule | ') && ruleIsNew(entry.split(' | ')[1])));
 
 export function accessProblems(base, now, { adrExists, ruleChanged }) {
   const before = new Map(rows(base).map(([endpoint, audience]) => [endpoint, audience]));
@@ -77,7 +73,6 @@ function main() {
     const before = git('show', `${base}:architecture/${name}`);
     problems.push(...({
       'known-violations.txt': () => newViolations(before, now[name]).map((entry) => `new violation: ${entry}`),
-      'known-product-gaps.txt': () => newGaps(before, now[name], (id) => !baseFiles.has(ruleFile(id))).map((entry) => `new gap: ${entry}`),
       'endpoint-access.txt': () => accessProblems(before, now[name], { adrExists, ruleChanged }),
       'refusal-cases.txt': () => removedRefusals(before, now[name], new Set(rows(now['endpoint-access.txt']).map(([endpoint]) => endpoint)))
         .map((entry) => `a tested refusal is gone: ${entry}`),

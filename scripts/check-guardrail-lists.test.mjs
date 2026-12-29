@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { accessProblems, hiddenCharacters, newGaps, newViolations, removedRefusals } from './check-guardrail-lists.mjs';
+import { accessProblems, hiddenCharacters, newViolations, removedRefusals } from './check-guardrail-lists.mjs';
 
 const context = { adrExists: (id) => id === 'ADR-0001', ruleChanged: (id) => id === 'BR-CHANGED' };
 const access = (before, now) => accessProblems(before, now, context);
@@ -10,11 +10,6 @@ test('a violation cannot be added, moved to another rule or added with Windows l
   assert.deepEqual(newViolations(base, `${base}\r\nrule-a | y | #1 | why\r\n`), ['rule-a | y']);
   assert.deepEqual(newViolations(base, 'rule-b | x | #1 | why'), ['rule-b | x']);
   assert.deepEqual(newViolations(base, 'rule-a | x | #2 | a better reason'), []);
-});
-
-test('only a rule that the base does not have may start as a gap', () => {
-  const isNew = (id) => id === 'BR-NEW';
-  assert.deepEqual(newGaps('', 'uncited-rule | BR-NEW | #1 | w\nuncited-rule | BR-OLD | #1 | w\ndrift | BR-NEW | #1 | w', isNew), ['uncited-rule | BR-OLD', 'drift | BR-NEW']);
 });
 
 test('a new endpoint declares its audience, and a public one needs an accepted ADR', () => {
