@@ -22,9 +22,9 @@ export default defineConfig({
   outputDir: process.env.PLAYWRIGHT_OUTPUT_DIR ?? "test-results/artifacts",
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:61546",
-    trace: "on",
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "on",
+    video: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 960 } } }],
 });
