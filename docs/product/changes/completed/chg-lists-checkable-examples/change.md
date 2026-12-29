@@ -2,7 +2,7 @@
 id: CHG-LISTS-CHECKABLE-EXAMPLES
 type: product-change
 title: Turn nine plain scenarios of Lists into examples that a test can check
-status: draft
+status: applied
 base-revision: '5992217c'
 operations:
   add:

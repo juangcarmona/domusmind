@@ -7,7 +7,7 @@ derived-from:
   - UC-LISTS-SEE-ITEMS-IN-AGENDA
   - BR-AGENDA-PROJECTION-READ-ONLY
 verification:
-  - scenario: "Selecting a projected list item in the Agenda shows its title, due date, checked state and list name with a single Open in Lists action and no edit affordance; choosing Open in Lists shows the item in its list."
+  - scenario-ref: SB-LISTS-OPEN-FROM-AGENDA
 uses-terms:
   - TERM-PROJECTED-LIST-ITEM
   - TERM-AGENDA

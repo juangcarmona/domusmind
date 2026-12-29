@@ -8,7 +8,7 @@ derived-from:
   - BR-LISTS-ARCHIVE-STATE
 verification:
   - scenario-ref: "SB-LISTS-RESTORE"
-  - scenario: "Restoring a list that is not archived is rejected."
+  - scenario-ref: SB-LISTS-RESTORE-ACTIVE-REJECTED
 uses-terms:
   - TERM-ARCHIVED-LIST
 provenance:

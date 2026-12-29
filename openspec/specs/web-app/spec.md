@@ -295,7 +295,7 @@ Projected list items:
 
 <!-- pdac:cite id="BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW" digest="sha256:a1346bfc71bcc50424d839ee9a9779cedf52284197c98dc35ea8edf265b2a16a" -->
 
-<!-- pdac:cite id="FR-LISTS-OPEN-IN-LISTS-FROM-AGENDA" digest="sha256:e00b832b3463117967eef9ea29223bba3e49587a1243aeaa56140b49577a0d6f" -->
+<!-- pdac:cite id="FR-LISTS-OPEN-IN-LISTS-FROM-AGENDA" digest="sha256:00be8afe37f9e04582406454abf5e6bb4f394de32de4fa37962be492af0e6d72" -->
 
 <!-- pdac:cite id="FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE" digest="sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757" -->
 
@@ -401,7 +401,7 @@ The cue shows the list name and the current unchecked item count. Selecting the 
 
 Agenda does not expand list items inline as plan content. Agenda does not convert list items to tasks. The cue and the temporal projection of list items are two independent mechanisms.
 
-<!-- pdac:cite id="FR-LISTS-PLAN-LIST-CUE" digest="sha256:81912e77e4934b36cf350a287e610201ff95a73d7e1f8ae8ccb3e773e748e352" -->
+<!-- pdac:cite id="FR-LISTS-PLAN-LIST-CUE" digest="sha256:3415ad5311095a4c35eb38776d2b615f6782d2736d9776840da0cc6553474e5f" -->
 
 <!-- pdac:cite id="BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT" digest="sha256:2bdc7fe6d5bc3727361258ac8d5fd7e22f16d3056002e48b7eaa663a2ff1c150" -->
 
@@ -432,7 +432,7 @@ Inspector sections for capabilities not set on an item are collapsed by default.
 On desktop: switcher pane + active list pane + optional inspector (three-column).
 On mobile: active list fills the screen; list switcher is accessible via drawer or sheet.
 
-<!-- pdac:cite id="FR-LISTS-SURFACE-LAYOUT" digest="sha256:d7b14e7e9cb7fef6eacf885efb2916a5d26d67d61d790653afac224b49548034" -->
+<!-- pdac:cite id="FR-LISTS-SURFACE-LAYOUT" digest="sha256:5ea44f937a0afd55c0bbbc9991718505e4f9bc8210b4ed845dc8c266dae22850" -->
 
 <!-- pdac:cite id="FR-LISTS-BROWSE-LISTS" digest="sha256:5b9e3226a32138d68f98657ee01c2530bcbf39f097e41b55e7a18c8b6f8efc26" -->
 
@@ -484,7 +484,7 @@ Items do not carry an assignee, a status system beyond checked/unchecked, commen
 
 <!-- pdac:cite id="FR-LISTS-ITEM-IMPORTANCE" digest="sha256:ce302425272a44f0fe0719f0589804bcc94e294a07d4e4b486ad7b19f90ad394" -->
 
-<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:b3cbffce65b3e20f553f712ea2729544a94c6e4a9bc888619b60e7a58eb41c14" -->
+<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:1f086ba35a338aa4830470c2b725e882bfde307d3ceffa91d64979a099c5270f" -->
 
 <!-- pdac:cite id="BR-LISTS-IMPORTANCE-BINARY" digest="sha256:b779b624287684ff2c848bbf1152cd268f2d4d8e0849e3fe391010817143c4d2" -->
 

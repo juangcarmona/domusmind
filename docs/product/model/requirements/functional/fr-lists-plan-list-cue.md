@@ -9,8 +9,7 @@ derived-from:
   - UC-AGENDA-VIEW-MEMBER-AGENDA
   - BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT
 verification:
-  - scenario: "A plan linked to a list with five unchecked items shows in the Agenda with the list name and the count 5; selecting the cue opens the list; the list's undated items do not appear in the Agenda."
-  - scenario: "The \"Beach trip\" plan has a related packing list with 4 unchecked items; the plan shows \"Packing - 4\" and selecting the cue opens that list in Lists (observed: agenda.md, Lists in Agenda)."
+  - scenario-ref: SB-LISTS-PLAN-SHOWS-LIST-CUE
 uses-terms:
   - TERM-PLAN
   - TERM-LIST

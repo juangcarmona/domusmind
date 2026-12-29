@@ -6,8 +6,8 @@ status: active
 derived-from:
   - UC-LISTS-OPEN-LIST
 verification:
-  - scenario: "An overdue starred item with a reminder shows a filled star, a warning-coloured date cue and a bell, in a row of the same compact height as a name-only item."
-  - scenario: "A checked item's title is struck through and the row de-emphasised."
+  - scenario-ref: SB-LISTS-ROW-SHOWS-STATE
+  - scenario-ref: SB-LISTS-CHECKED-ROW
 uses-terms:
   - TERM-ITEM-IMPORTANCE
   - TERM-ITEM-TEMPORAL-FIELDS

@@ -192,7 +192,7 @@ A list that is already archived cannot be archived again.
 
 <!-- pdac:cite id="BR-LISTS-ARCHIVE-STATE" digest="sha256:eec8e50fbefbbf5d6ae56d3650200f956e319ff65ae7201b86526807a8e1c93e" -->
 
-<!-- pdac:cite id="BR-LISTS-ARCHIVED-READ-ONLY" digest="sha256:2efea969d9cadd61803b9e2fcf708cb7ace6bf72d3daa5a2873f860ded04193b" -->
+<!-- pdac:cite id="BR-LISTS-ARCHIVED-READ-ONLY" digest="sha256:7f2193826b14d14cfb08c526c4c9699c74c896e88a0f88efee4c5441a4cf3761" -->
 
 <!-- pdac:cite id="TERM-ARCHIVED-LIST" digest="sha256:3283e585a3a3a503e6af9b70f17f75c99dcc79f5e3a0b7ad58cbaa29bf5ed860" -->
 
@@ -217,7 +217,7 @@ A household SHALL be able to restore an archived list to active use.
 
 Restore is the symmetric inverse of archive. No item data is modified. The restored list behaves identically to any other active list. A list that is not archived cannot be restored.
 
-<!-- pdac:cite id="FR-LISTS-RESTORE-LIST" digest="sha256:0deba81893a356379ca3ba12744d9856c42b1a53fc7371cae53853b665bb00b3" -->
+<!-- pdac:cite id="FR-LISTS-RESTORE-LIST" digest="sha256:e53b63e82d1f22e985cc4cbd1a77daf707e3059f0e20c6b78d3ed55084d23fb4" -->
 
 <!-- pdac:cite id="SB-LISTS-RESTORE" digest="sha256:aeecdcaa3868472dad35760476ef751faf801c90db5841359f38e26ef4b57e0b" -->
 
@@ -257,7 +257,7 @@ A new item is always created in an unchecked state. Optional fields at creation:
 
 <!-- pdac:cite id="BR-LISTS-ITEM-NAME-REQUIRED" digest="sha256:5293bba721343a22f68c8e4c51ca3aeffe8c22bbb7bc27b7362d67738cc0ac77" -->
 
-<!-- pdac:cite id="BR-LISTS-ARCHIVED-READ-ONLY" digest="sha256:2efea969d9cadd61803b9e2fcf708cb7ace6bf72d3daa5a2873f860ded04193b" -->
+<!-- pdac:cite id="BR-LISTS-ARCHIVED-READ-ONLY" digest="sha256:7f2193826b14d14cfb08c526c4c9699c74c896e88a0f88efee4c5441a4cf3761" -->
 
 <!-- pdac:cite id="QR-LISTS-FRICTIONLESS-CAPTURE" digest="sha256:c49275adaa16e46f1d1613af96372c572b5562e38912ce8db7693be665d6e4ec" -->
 
@@ -465,7 +465,7 @@ At least one temporal field must be provided per operation. Fields not included 
 
 When an item transitions from having no temporal fields to having at least one, this is treated as a distinct scheduling event. Subsequent updates to already-set temporal fields are treated as updates.
 
-<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:b3cbffce65b3e20f553f712ea2729544a94c6e4a9bc888619b60e7a58eb41c14" -->
+<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:1f086ba35a338aa4830470c2b725e882bfde307d3ceffa91d64979a099c5270f" -->
 
 <!-- pdac:cite id="SB-LISTS-SET-DUE-DATE" digest="sha256:9004b57d0b5c5577d6a1378a626ab2ae38e81e5e89c5c42fda4e65e2b52e404e" -->
 
