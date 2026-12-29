@@ -2,6 +2,9 @@ import { defineConfig, devices } from "@playwright/test";
 
 const reportDirectory = process.env.PLAYWRIGHT_REPORT_DIR ?? "playwright-report";
 
+const firstRun = "**/household-onboarding.e2e.ts";
+const browser = { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 960 } };
+
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
@@ -26,5 +29,10 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 960 } } }],
+  // The first-run journey needs an empty database, so its project comes first. With one worker, projects run in this order.
+  // Within a project, files run by name, which would put this journey after the ones that create the household.
+  projects: [
+    { name: "first-run", testMatch: firstRun, use: browser },
+    { name: "chromium", testIgnore: firstRun, use: browser },
+  ],
 });
