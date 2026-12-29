@@ -9,7 +9,7 @@ function escapeHtml(value) {
 // `depth` is how many folders separate the page from the site root, which holds site.css.
 function page(title, depth, body) {
   const home = '../'.repeat(depth);
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="${home}site.css"><style>body{font-family:system-ui,sans-serif}main{padding:2rem 0 4rem}h1{font-size:clamp(2rem,5vw,3rem)}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bottom:1px solid #ddd4e7}td.nowrap{white-space:nowrap}code,pre{overflow-wrap:anywhere}pre{white-space:pre-wrap}.failed,[role=alert]{color:#a1223b}.shots{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1rem}figure{margin:0;width:min(100%,260px)}img{max-width:100%;border:1px solid #ddd4e7}@media(max-width:640px){.runs thead{display:none}.runs tr{display:flex;flex-wrap:wrap;column-gap:.75rem;padding:.6rem 0;border-bottom:1px solid #ddd4e7}.runs td{border:0;padding:0}.runs td.subject{order:1;width:100%}}</style><main><p><a href="${home}">DomusMind Engineering</a></p>${body}</main></html>\n`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><link rel="stylesheet" href="${home}site.css"><style>body{font-family:system-ui,sans-serif}main{padding:2rem 0 4rem}h1{font-size:clamp(2rem,5vw,3rem)}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:.6rem .8rem .6rem 0;border-bottom:1px solid #ddd4e7}td.nowrap{white-space:nowrap}code,pre{overflow-wrap:anywhere}pre{white-space:pre-wrap}.failed,[role=alert]{color:#a1223b}.shots{display:flex;flex-wrap:wrap;align-items:flex-start;gap:1rem}figure{margin:0;width:min(100%,260px)}img{max-width:100%;border:1px solid #ddd4e7}.unit{display:none}@media(max-width:640px){.unit{display:inline}.runs thead{display:none}.runs tr{display:flex;flex-wrap:wrap;column-gap:.75rem;padding:.6rem 0;border-bottom:1px solid #ddd4e7}.runs td{border:0;padding:0}.runs td.subject{order:1;width:100%}}</style><main><p><a href="${home}">DomusMind Engineering</a></p>${body}</main></html>\n`;
 }
 
 function formatDuration(milliseconds) {
@@ -136,7 +136,7 @@ function indexRow(report) {
   if (repository) subject = subject.replace(/\(#(\d+)\)$/, (_, number) => `(<a href="${escapeHtml(repository)}/pull/${number}">#${number}</a>)`);
   const run = report.runUrl ? `<a href="${escapeHtml(report.runUrl)}">run</a>` : '—';
   const created = escapeHtml(String(report.createdAt).slice(0, 16).replace('T', ' '));
-  return `<tr><td><a class="${escapeHtml(report.outcome)}" href="runs/${encodeURIComponent(report.key)}/">${escapeHtml(report.outcome)}</a></td><td class="nowrap">${created}</td><td>${commit}</td><td class="subject">${subject}</td><td>${escapeHtml(report.journeyCount ?? '—')} journeys</td><td class="nowrap">${formatDuration(report.durationMs)}</td><td>${run}</td></tr>`;
+  return `<tr><td><a class="${escapeHtml(report.outcome)}" href="runs/${encodeURIComponent(report.key)}/">${escapeHtml(report.outcome)}</a></td><td class="nowrap">${created}</td><td>${commit}</td><td class="subject">${subject}</td><td class="nowrap">${escapeHtml(report.journeyCount ?? '—')}<span class="unit"> journeys</span></td><td class="nowrap">${formatDuration(report.durationMs)}</td><td>${run}</td></tr>`;
 }
 
 const RECENT_REPORTS = 5;
