@@ -62,36 +62,40 @@ export function ListMetaInspectorContent({
         </div>
       </div>
 
-      <div className="li-list-inspector__section">
-        <ListKindField kind={detail.kind} saving={saving} onChange={onKindChange} />
-      </div>
+      {!detail.isArchived && (
+        <>
+          <div className="li-list-inspector__section">
+            <ListKindField kind={detail.kind} saving={saving} onChange={onKindChange} />
+          </div>
 
-      <div className="li-list-inspector__section">
-        <div className="li-list-inspector__section-label">{t("listColorLabel")}</div>
-        <div className="li-inspector__scope-row">
-          <label className="li-inspector__scope-label" htmlFor="list-color-picker">
-            {t("listColorLabel")}
-          </label>
-          <input
-            id="list-color-picker"
-            type="color"
-            value={detail.color ?? "#000000"}
-            disabled={saving}
-            onChange={(e) => onColorChange(e.target.value)}
-            className="li-list-inspector__color-picker"
-          />
-          {detail.color && (
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled={saving}
-              onClick={onClearColor}
-            >
-              {t("clearColor")}
-            </button>
-          )}
-        </div>
-      </div>
+          <div className="li-list-inspector__section">
+            <div className="li-list-inspector__section-label">{t("listColorLabel")}</div>
+            <div className="li-inspector__scope-row">
+              <label className="li-inspector__scope-label" htmlFor="list-color-picker">
+                {t("listColorLabel")}
+              </label>
+              <input
+                id="list-color-picker"
+                type="color"
+                value={detail.color ?? "#000000"}
+                disabled={saving}
+                onChange={(e) => onColorChange(e.target.value)}
+                className="li-list-inspector__color-picker"
+              />
+              {detail.color && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  disabled={saving}
+                  onClick={onClearColor}
+                >
+                  {t("clearColor")}
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="li-list-inspector__section">
         <div className="li-list-inspector__section-label">{t("contextSection")}</div>
@@ -103,9 +107,11 @@ export function ListMetaInspectorContent({
           <div className="li-inspector__scope-row">
             <span className="li-inspector__scope-label">{t("planLabel")}</span>
             {linkedSourceLabel && <ContextChip label={linkedSourceLabel} onClick={onLinkedEventClick} />}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onUnlinkPlan}>
-              {t("unlinkPlan")}
-            </button>
+            {!detail.isArchived && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onUnlinkPlan}>
+                {t("unlinkPlan")}
+              </button>
+            )}
           </div>
         )}
       </div>

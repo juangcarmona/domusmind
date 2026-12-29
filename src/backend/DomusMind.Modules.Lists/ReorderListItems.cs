@@ -30,7 +30,8 @@ internal static class ReorderListItems
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .Produces(StatusCodes.Status403Forbidden);
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -78,6 +79,8 @@ internal static class ReorderListItems
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            list.RequireActive();
 
             var orderedIds = command.ItemIds.Select(ListItemId.From).ToList();
 

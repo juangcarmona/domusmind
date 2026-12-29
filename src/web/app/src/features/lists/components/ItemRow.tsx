@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
 import { itemWriteKey, setItemImportance } from "../../../store/listsSlice";
 import type { SharedListItemDetail } from "../../../api/types/listTypes";
+import { IconBell } from "./ListsIcons";
 
 interface ItemRowProps {
   item: SharedListItemDetail;
@@ -9,6 +10,7 @@ interface ItemRowProps {
   dragHandleProps?: Record<string, unknown>;
   selectedItemId?: string | null;
   gridMode?: boolean;
+  readOnly?: boolean;
   onSelect?: (item: SharedListItemDetail, listId: string) => void;
   onToggle?: (item: SharedListItemDetail) => void;
 }
@@ -45,6 +47,7 @@ export function ItemRow({
   dragHandleProps,
   selectedItemId,
   gridMode = false,
+  readOnly = false,
   onSelect,
   onToggle,
 }: ItemRowProps) {
@@ -114,7 +117,7 @@ export function ItemRow({
           aria-label={item.checked ? t("uncheckItem") : t("checkItem")}
           onClick={handleCheckboxClick}
           aria-pressed={item.checked}
-          disabled={toggling}
+          disabled={toggling || readOnly}
         >
           <span className={`li-row__check-circle${item.checked ? " li-row__check-circle--done" : ""}`} aria-hidden="true" />
         </button>
@@ -132,8 +135,11 @@ export function ItemRow({
                   {formatDueDate(item.dueDate, dueDateLabels)}
                 </span>
               )}
-              {item.reminder && !item.dueDate && (
-                <span className="li-row__reminder">⏰ {formatReminder(item.reminder)}</span>
+              {item.reminder && (
+                <span className="li-row__reminder" role="img" aria-label={`${t("reminderLabel")} ${formatReminder(item.reminder)}`}>
+                  <IconBell />
+                  {!item.dueDate && formatReminder(item.reminder)}
+                </span>
               )}
               {item.repeat && (
                 <span className="li-row__repeat" title={item.repeat}>↻</span>
@@ -159,7 +165,7 @@ export function ItemRow({
           aria-label={item.importance ? t("removeImportance") : t("setImportance")}
           onClick={handleStarClick}
           aria-pressed={item.importance}
-          disabled={settingImportance}
+          disabled={settingImportance || readOnly}
         >
           {item.importance ? "★" : "☆"}
         </button>

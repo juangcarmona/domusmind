@@ -27,7 +27,7 @@ public sealed class SetItemTemporalCommandHandlerTests
         await db.SaveChangesAsync();
 
         var handler = new SetItemTemporal.Handler(
-            db, new StubListEventLogWriter(), new StubListAuthorizationService());
+            db, new StubListEventLogWriter(), new StubListAuthorizationService(), new StubListTimeZoneReader());
         var result = await handler.Handle(
             new SetItemTemporal.Command(
                 list.Id.Value, itemId.Value, null, null, null, Guid.NewGuid(), ClearDueDate: true),

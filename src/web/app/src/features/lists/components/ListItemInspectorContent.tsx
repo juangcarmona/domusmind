@@ -28,6 +28,7 @@ interface ListItemInspectorContentProps {
   itemAreaDraft: string;
   targetMemberDraft: string;
   saving: boolean;
+  readOnly: boolean;
   hasTemporalDraft: boolean;
   itemHasTemporal: boolean;
   onClose: () => void;
@@ -66,6 +67,7 @@ export function ListItemInspectorContent({
   itemAreaDraft,
   targetMemberDraft,
   saving,
+  readOnly,
   hasTemporalDraft,
   itemHasTemporal,
   onClose,
@@ -99,6 +101,7 @@ export function ListItemInspectorContent({
   return (
     <div className="li-inspector">
       <div className="li-inspector__scroll">
+      <fieldset className="li-inspector__fields" disabled={readOnly}>
 
         {/* Status toggle */}
         <button
@@ -323,6 +326,7 @@ export function ListItemInspectorContent({
 
         {saving && <span className="li-inspector__saving">…</span>}
 
+      </fieldset>
       </div>{/* /li-inspector__scroll */}
 
       {/* Bottom bar — sticky, outside the scroll area */}
@@ -337,16 +341,18 @@ export function ListItemInspectorContent({
           <IconChevronDown />
         </button>
         {updatedOn && <span className="li-inspector__bottom-meta">{updatedOn}</span>}
-        <button
-          type="button"
-          className="li-inspector__bottom-delete"
-          onClick={onRemove}
-          disabled={removing}
-          aria-label={t("removeItem")}
-          title={t("removeItem")}
-        >
-          <IconTrash />
-        </button>
+        {!readOnly && (
+          <button
+            type="button"
+            className="li-inspector__bottom-delete"
+            onClick={onRemove}
+            disabled={removing}
+            aria-label={t("removeItem")}
+            title={t("removeItem")}
+          >
+            <IconTrash />
+          </button>
+        )}
       </div>
     </div>
   );

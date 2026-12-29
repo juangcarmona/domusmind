@@ -175,6 +175,25 @@
   max-width: 72px;
 }
 
+/* The list linked to a Plan: name and what is left. It opens the list. */
+.wg-item-list-cue {
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: pointer;
+}
+.wg-item-list-cue:hover,
+.wg-item-list-cue:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
+
 /* Completed items */
 .wg-item--completed .wg-item-title {
   text-decoration: line-through;

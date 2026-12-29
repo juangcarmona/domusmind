@@ -459,7 +459,7 @@ public sealed class GetWeeklyGridQueryHandlerTests
         var repeatOnlyList = MakeList(familyId, "Chores");
         var repeatItemId = ListItemId.New();
         repeatOnlyList.AddItem(repeatItemId, ListItemName.Create("Water plants"), null, null, DateTime.UtcNow);
-        repeatOnlyList.SetItemTemporal(repeatItemId, null, null, "Weekly:4", DateTime.UtcNow);
+        repeatOnlyList.SetItemTemporal(repeatItemId, null, null, "Weekly:4", weekStart.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
 
         TestLists.Add(db, reminderList, repeatOnlyList);
         await db.SaveAllAsync();

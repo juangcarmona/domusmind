@@ -29,8 +29,8 @@ import type {
 } from "./types/listTypes";
 
 export const listsApi = {
-  getFamilyLists: (familyId: string) =>
-    request<GetFamilySharedListsResponse>(`/api/shared-lists/family/${familyId}`),
+  getFamilyLists: (familyId: string, archivedOnly = false) =>
+    request<GetFamilySharedListsResponse>(`/api/shared-lists/family/${familyId}?archivedOnly=${archivedOnly}`),
 
   getSharedListDetail: (listId: string) =>
     request<GetSharedListDetailResponse>(`/api/shared-lists/${listId}`),
@@ -94,6 +94,12 @@ export const listsApi = {
 
   deleteSharedList: (listId: string) =>
     request<void>(`/api/shared-lists/${listId}`, { method: "DELETE" }),
+
+  archiveSharedList: (listId: string) =>
+    request<void>(`/api/shared-lists/${listId}/archive`, { method: "POST" }),
+
+  restoreSharedList: (listId: string) =>
+    request<void>(`/api/shared-lists/${listId}/restore`, { method: "POST" }),
 
   updateSharedList: (listId: string, body: UpdateSharedListRequest) =>
     request<UpdateSharedListResponse>(`/api/shared-lists/${listId}`, {

@@ -6,6 +6,7 @@ public enum ListErrorCode
     AccessDenied,
     ListNotFound,
     ItemNotFound,
+    ListArchived,
 }
 
 public sealed class ListException : Exception

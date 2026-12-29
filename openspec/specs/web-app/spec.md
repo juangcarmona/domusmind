@@ -291,17 +291,17 @@ Projected list items:
 
 <!-- pdac:cite id="BR-AGENDA-PROJECTION-READ-ONLY" digest="sha256:e403182084fc59ca02c67a684a1619adf896f816aea4d7ab9c40bf589c0fc874" -->
 
-<!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:043eef067ee7db97dd23b7dc3dc2e7c9b7c52b4c9f5aefc6e3d2066abd179350" -->
+<!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:c60ba31adcbc7f86578a7252565b861dfa4ee7947ba018a1f9b9a40f82306967" -->
 
 <!-- pdac:cite id="BR-AGENDA-LIST-ITEMS-HOUSEHOLD-ROW" digest="sha256:a1346bfc71bcc50424d839ee9a9779cedf52284197c98dc35ea8edf265b2a16a" -->
 
-<!-- pdac:cite id="FR-LISTS-OPEN-IN-LISTS-FROM-AGENDA" digest="sha256:e00b832b3463117967eef9ea29223bba3e49587a1243aeaa56140b49577a0d6f" -->
+<!-- pdac:cite id="FR-LISTS-OPEN-IN-LISTS-FROM-AGENDA" digest="sha256:00be8afe37f9e04582406454abf5e6bb4f394de32de4fa37962be492af0e6d72" -->
 
 <!-- pdac:cite id="FR-AGENDA-ENTRY-TYPES-DISTINGUISHABLE" digest="sha256:153e467b9bce79cc6090ee57380de4fb8ddeb255069088d495aff8cb73080757" -->
 
 <!-- pdac:cite id="TERM-PROJECTED-LIST-ITEM" digest="sha256:1d7dee71c8e9ef330968975a9a7b48e15b547f1b823286d462ab6b5ed059078f" -->
 
-<!-- pdac:cite id="UC-LISTS-SEE-ITEMS-IN-AGENDA" digest="sha256:19f437a80c20b0934963cfd836845c4f7d45d3caa9e31b73984860dfd63cc900" -->
+<!-- pdac:cite id="UC-LISTS-SEE-ITEMS-IN-AGENDA" digest="sha256:4a2b8670dfefa2357828395c285d15f925eb46b6d539b601c2ed2788fc8bac85" -->
 
 <!-- pdac:cite id="SB-AGENDA-MEMBER-LIST-ITEMS-READ-ONLY" digest="sha256:8231ad3d04776f037c212779854491d81a971d0eca1fd320e617a373d65c93df" -->
 
@@ -401,7 +401,7 @@ The cue shows the list name and the current unchecked item count. Selecting the 
 
 Agenda does not expand list items inline as plan content. Agenda does not convert list items to tasks. The cue and the temporal projection of list items are two independent mechanisms.
 
-<!-- pdac:cite id="FR-LISTS-PLAN-LIST-CUE" digest="sha256:81912e77e4934b36cf350a287e610201ff95a73d7e1f8ae8ccb3e773e748e352" -->
+<!-- pdac:cite id="FR-LISTS-PLAN-LIST-CUE" digest="sha256:206adffe5c4190a441fd78734262ee179c6b67e9590700bc5e126845f63d3341" -->
 
 <!-- pdac:cite id="BR-LISTS-PLAN-LINK-DOES-NOT-PROJECT" digest="sha256:2bdc7fe6d5bc3727361258ac8d5fd7e22f16d3056002e48b7eaa663a2ff1c150" -->
 
@@ -432,13 +432,13 @@ Inspector sections for capabilities not set on an item are collapsed by default.
 On desktop: switcher pane + active list pane + optional inspector (three-column).
 On mobile: active list fills the screen; list switcher is accessible via drawer or sheet.
 
-<!-- pdac:cite id="FR-LISTS-SURFACE-LAYOUT" digest="sha256:d7b14e7e9cb7fef6eacf885efb2916a5d26d67d61d790653afac224b49548034" -->
+<!-- pdac:cite id="FR-LISTS-SURFACE-LAYOUT" digest="sha256:5ea44f937a0afd55c0bbbc9991718505e4f9bc8210b4ed845dc8c266dae22850" -->
 
-<!-- pdac:cite id="FR-LISTS-BROWSE-LISTS" digest="sha256:5b9e3226a32138d68f98657ee01c2530bcbf39f097e41b55e7a18c8b6f8efc26" -->
+<!-- pdac:cite id="FR-LISTS-BROWSE-LISTS" digest="sha256:e587304010d32cb1a387654c7ca0c2c9c2f0a7aa9f7daff36a4bdacaef291dd6" -->
 
 <!-- pdac:cite id="FR-LISTS-OPEN-LIST" digest="sha256:7b22d78453a3e7e8c72f95e9391ab646c664da7e5c9afe7b39a3948efa9e6bfd" -->
 
-<!-- pdac:cite id="UC-LISTS-BROWSE-LISTS" digest="sha256:3edc8eb98802d84347ef8ae624a29dc866c5dcf0939db22a0067288b42f87f7b" -->
+<!-- pdac:cite id="UC-LISTS-BROWSE-LISTS" digest="sha256:a7fa4ea6d5c3f9883d8ac107767c30b803c6125916e499c3a53ec11556436e41" -->
 
 <!-- pdac:cite id="UC-LISTS-OPEN-LIST" digest="sha256:8e1a65110f288baa5f7fb827197590037cb9e7255c9cb1d61ac0c85d656cfa10" -->
 
@@ -484,7 +484,7 @@ Items do not carry an assignee, a status system beyond checked/unchecked, commen
 
 <!-- pdac:cite id="FR-LISTS-ITEM-IMPORTANCE" digest="sha256:ce302425272a44f0fe0719f0589804bcc94e294a07d4e4b486ad7b19f90ad394" -->
 
-<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:b3cbffce65b3e20f553f712ea2729544a94c6e4a9bc888619b60e7a58eb41c14" -->
+<!-- pdac:cite id="FR-LISTS-SET-ITEM-TIMING" digest="sha256:65acec042e298a9f8226241bd99754bac4078596e5d4025a52e1aea3a349d4d9" -->
 
 <!-- pdac:cite id="BR-LISTS-IMPORTANCE-BINARY" digest="sha256:b779b624287684ff2c848bbf1152cd268f2d4d8e0849e3fe391010817143c4d2" -->
 
@@ -515,9 +515,9 @@ Clearing all temporal fields from an item removes it from Agenda projection imme
 
 When a repeat rule is set alongside a due date, the due date acts as the anchor for the current recurrence.
 
-<!-- pdac:cite id="FR-LISTS-AGENDA-PROJECTION" digest="sha256:b94162c9eb42af755596bd3448c69f727b83d6dd2a707631568d90ea10453d50" -->
+<!-- pdac:cite id="FR-LISTS-AGENDA-PROJECTION" digest="sha256:4c95e0e60cde03eab0f903bb319831787675fa025f70b2d0a1a1c13db2648b54" -->
 
-<!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:043eef067ee7db97dd23b7dc3dc2e7c9b7c52b4c9f5aefc6e3d2066abd179350" -->
+<!-- pdac:cite id="BR-LISTS-AGENDA-PROJECTION" digest="sha256:c60ba31adcbc7f86578a7252565b861dfa4ee7947ba018a1f9b9a40f82306967" -->
 
 <!-- pdac:cite id="BR-LISTS-TEMPORAL-FIELDS-INDEPENDENT" digest="sha256:88fa4dda19ba3d6cd4e9e92b1d43d08fb0d96717d76e1428747adf70df3e55bb" -->
 
@@ -590,7 +590,7 @@ Archived lists are no longer in active use but are retained.
 
 <!-- pdac:cite id="TERM-CHECKED-ITEM" digest="sha256:92b2028e2e875bd9b994751aa25de16c9928b4204734ca2cfe7a77e1ff1bd94b" -->
 
-<!-- pdac:cite id="FR-LISTS-ARCHIVE-LIST" digest="sha256:52744392c19330310abdbc3cd54c83decc4e430df0985fe8ee93218cd25c3dd7" -->
+<!-- pdac:cite id="FR-LISTS-ARCHIVE-LIST" digest="sha256:3d7f7ca8f37a8ec045f8bc057ec2f45b6dd252b922bffadad7ee09d70612f2c6" -->
 
 <!-- pdac:cite id="UC-LISTS-ARCHIVE-LIST" digest="sha256:1b1904e7a6583bce2e708950e1b87060cdf5c7ac0ae7432036226211825a0cde" -->
 

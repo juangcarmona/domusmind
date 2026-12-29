@@ -197,7 +197,7 @@ internal static class GetWeeklyGrid
                             || (i.Reminder.HasValue
                                 && i.Reminder.Value.UtcDateTime >= dayStartUtc
                                 && i.Reminder.Value.UtcDateTime < dayEndUtcExclusive)
-                            || RepeatExpansion.FiresInWindow(i.Repeat, day, day))
+                            || RepeatExpansion.FiresOn(i.Repeat, i.RepeatStartsOn, day))
                         .OrderBy(i => i.Checked)
                         .ThenByDescending(i => i.Importance)
                         .ThenBy(i => i.Title)

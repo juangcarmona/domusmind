@@ -19,6 +19,11 @@ interface SharedListsState {
   listsError: string | null;
   listsRequestId: string | null;
 
+  // Archive: the archived lists of the family, read when a person asks for them
+  archivedLists: SharedListSummary[];
+  archivedListsStatus: "idle" | "loading" | "success" | "error";
+  archivedListsRequestId: string | null;
+
   // Detail: currently open list
   detail: GetSharedListDetailResponse | null;
   detailStatus: "idle" | "loading" | "success" | "error";
@@ -38,6 +43,10 @@ const initialState: SharedListsState = {
   listsStatus: "idle",
   listsError: null,
   listsRequestId: null,
+
+  archivedLists: [],
+  archivedListsStatus: "idle",
+  archivedListsRequestId: null,
 
   detail: null,
   detailStatus: "idle",
@@ -65,6 +74,11 @@ export const fetchFamilySharedLists = createAsyncThunk(
       );
     }
   },
+);
+
+export const fetchArchivedSharedLists = createAsyncThunk(
+  "sharedLists/fetchArchived",
+  async (familyId: string) => (await listsApi.getFamilyLists(familyId, true)).lists,
 );
 
 export const fetchSharedListDetail = createAsyncThunk(
@@ -192,6 +206,27 @@ export const deleteSharedList = createAsyncThunk(
     }
   },
 );
+
+function moveList(type: "archive" | "restore", send: (listId: string) => Promise<void>) {
+  return createAsyncThunk<string, string, { state: RootState; dispatch: AppDispatch }>(
+    `sharedLists/${type}List`,
+    async (listId, { dispatch, getState }) => {
+      try {
+        await send(listId);
+        return listId;
+      } finally {
+        // Read again after a refusal too: another person may have moved the list first.
+        void dispatch(refreshSharedListDetail(listId));
+        const familyId = getState().household.family?.familyId;
+        if (familyId) void dispatch(fetchFamilySharedLists(familyId));
+      }
+    },
+  );
+}
+
+export const archiveSharedList = moveList("archive", (listId) => listsApi.archiveSharedList(listId));
+
+export const restoreSharedList = moveList("restore", (listId) => listsApi.restoreSharedList(listId));
 
 export const updateSharedListMetadata = createAsyncThunk(
   "sharedLists/updateMetadata",
@@ -363,6 +398,35 @@ const listsSlice = createSlice({
         state.listsError = action.payload as string;
       });
 
+    // fetchArchivedSharedLists
+    builder
+      .addCase(fetchArchivedSharedLists.pending, (state, action) => {
+        state.archivedListsRequestId = action.meta.requestId;
+        state.archivedListsStatus = "loading";
+      })
+      .addCase(fetchArchivedSharedLists.fulfilled, (state, action) => {
+        if (state.archivedListsRequestId !== action.meta.requestId) return;
+        state.archivedListsRequestId = null;
+        state.archivedListsStatus = "success";
+        state.archivedLists = action.payload;
+      })
+      .addCase(fetchArchivedSharedLists.rejected, (state, action) => {
+        if (state.archivedListsRequestId !== action.meta.requestId) return;
+        state.archivedListsRequestId = null;
+        state.archivedListsStatus = "error";
+      });
+
+    // archive and restore - the list leaves its collection at once
+    builder
+      .addCase(archiveSharedList.fulfilled, (state, action) => {
+        state.lists = state.lists.filter((l) => l.id !== action.payload);
+        if (state.detail?.listId === action.payload) state.detail.isArchived = true;
+      })
+      .addCase(restoreSharedList.fulfilled, (state, action) => {
+        state.archivedLists = state.archivedLists.filter((l) => l.id !== action.payload);
+        if (state.detail?.listId === action.payload) state.detail.isArchived = false;
+      });
+
     // fetchSharedListDetail
     builder
       .addCase(fetchSharedListDetail.pending, (state, action) => {
@@ -490,6 +554,7 @@ const listsSlice = createSlice({
     // deleteSharedList - remove from index, clear detail if open
     builder.addCase(deleteSharedList.fulfilled, (state, action) => {
       state.lists = state.lists.filter((l) => l.id !== action.payload);
+      state.archivedLists = state.archivedLists.filter((l) => l.id !== action.payload);
       if (state.detail?.listId === action.payload) {
         state.detail = null;
         state.detailStatus = "idle";

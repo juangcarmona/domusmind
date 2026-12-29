@@ -36,6 +36,7 @@ The person belongs to a household.
 ## Alternative Flows
 
 - The household has no lists yet: the switcher is empty and creating a list is offered (inferred).
+- The person asks for the archived lists: the product shows them apart from the active ones. The person can open one to read it or restore it (UC-LISTS-RESTORE-LIST).
 
 ## Failure Conditions
 

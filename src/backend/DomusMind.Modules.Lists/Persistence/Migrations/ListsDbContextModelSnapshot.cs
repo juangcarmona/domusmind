@@ -18,7 +18,7 @@ namespace DomusMind.Modules.Lists.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("lists")
-                .HasAnnotation("ProductVersion", "10.0.11")
+                .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -81,6 +81,10 @@ namespace DomusMind.Modules.Lists.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("repeat");
+
+                    b.Property<DateOnly?>("RepeatSetOn")
+                        .HasColumnType("date")
+                        .HasColumnName("repeat_set_on");
 
                     b.Property<Guid?>("TargetMemberId")
                         .HasColumnType("uuid")

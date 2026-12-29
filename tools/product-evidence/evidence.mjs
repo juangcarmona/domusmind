@@ -14,6 +14,9 @@ const BROWSER = 'src/web/app/e2e';
 const BACKEND = 'tests/backend';
 const LEVELS = { 'DomusMind.Domain.Tests': 'domain', 'DomusMind.Application.Tests': 'component' };
 
+/** A Behaviours folder holds tests that use only the API of the composed application, on PostgreSQL. */
+export const levelOf = (file) => file.includes('/Behaviours/') ? 'end-to-end' : LEVELS[file.split('/')[2]] ?? 'integration';
+
 export function parseSidecar(text) {
   return text.split(/^\s*- id:/m).slice(1).map((entry) => {
     const field = (name) => new RegExp(`^\\s*${name}:\\s*"?([^\\s"]+)`, 'm').exec(entry)?.[1];
@@ -90,7 +93,7 @@ function backendRows(folder) {
   const trx = readdirSync(folder, { recursive: true }).filter((name) => name.endsWith('.trx'));
   const results = trx.flatMap((name) => parseTrx(readFileSync(join(folder, name), 'utf8')));
   const files = sidecarsIn(BACKEND, (stem) => [`${stem}.cs`, stem].filter((file) => file.endsWith('.cs')),
-    (file) => ({ level: LEVELS[file.split('/')[2]] ?? 'integration' }));
+    (file) => ({ level: levelOf(file) }));
   return citedTests(files, ({ file }) => {
     const { classes, methods } = declaredTests(readFileSync(file, 'utf8'));
     return results.filter((result) => classes.has(result.class) && methods.has(result.method));
