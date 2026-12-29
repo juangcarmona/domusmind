@@ -1,7 +1,7 @@
 # Browser end-to-end reports
 
-The `engineering-site` workflow runs the selected browser journey on pull
-requests, manual dispatch, and nightly. The nightly gate skips when the current
+The `engineering-site` workflow runs the selected browser journey on manual
+dispatch, nightly, and on the pull requests that [can affect it](devops.md#superseded-runs-and-browser-journeys). The nightly gate skips when the current
 `main` commit already has a published report. Manual dispatch always reruns it.
 The workflow starts an ephemeral PostgreSQL service, runs the API and Vite app,
 picks free loopback ports right before starting them, and uses only generated household names and credentials in that disposable

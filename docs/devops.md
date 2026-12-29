@@ -102,7 +102,7 @@ Warnings are treated as defects: a warning that reaches CI fails the build.
 
 ## Dependency updates
 
-[`dependabot.yml`](../.github/dependabot.yml) opens one weekly pull request per area with its minor and patch updates, and separate ones for major updates. Packages that must move together, such as `i18next` and `react-i18next`, share a group. Security updates are grouped per area too. Dependabot skips the `lighthouse*` workflows: Lighthouse generates them, so their actions change with a Lighthouse upgrade.
+[`dependabot.yml`](../.github/dependabot.yml) opens one weekly pull request per area with its minor and patch updates, and separate ones for major updates. Packages that must move together, such as `i18next` and `react-i18next`, share a group. Security updates are grouped per area too. Dependabot skips the `lighthouse*` workflows: Lighthouse generates them, so their actions change with a Lighthouse upgrade. It also skips `@juangcarmona/lighthouse-ui`, which is pinned with the other Lighthouse packages.
 
 ## CI Workflows
 
@@ -154,6 +154,12 @@ The product and architecture jobs skip validation after a successful relevance c
 `required_approving_review_count` is `0`. Pull requests are still required, but GitHub forbids approving your own, so on a solo-maintained repository any non-zero count makes every pull request unmergeable without an admin bypass.
 
 The release workflow repeats the backend and web app validation steps inline rather than calling a reusable workflow.
+
+### Superseded runs and browser journeys
+
+A new push to a pull request cancels the runs of the previous commit in every workflow of the table above. Runs on `main`, scheduled runs and manual runs are never cancelled this way: each has a concurrency group of its own, and the publisher of the Engineering site keeps its queue. In `engineering-site.yml` the jobs that follow the journeys use `!cancelled()`, not `always()`, because an `always()` job survives the cancellation and keeps the newer run waiting. `backend build` keeps `always()`: it is a required check, and a skipped required check would pass.
+
+`Browser journeys` runs on a pull request only when it touches the backend, the web app, the end-to-end tools, the build configuration at the root or the workflows that name the specs. In any other pull request the coverage report uses the published browser results and names their commit. The nightly run and manual runs do not apply this filter.
 
 ### Issue closure evidence
 
