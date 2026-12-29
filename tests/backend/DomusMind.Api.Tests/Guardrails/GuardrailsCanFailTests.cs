@@ -220,6 +220,19 @@ public sealed class GuardrailsCanFailTests
     }
 
     [Fact]
+    public void The_versioned_contract_catches_an_unreviewed_response_change()
+    {
+        const string expected = "POST /api/items -> 201: Item\n";
+        const string changed = "POST /api/items -> 204:\n";
+
+        ApiContractGuardrail.VerifyReference(expected, expected);
+        FluentActions.Invoking(() => ApiContractGuardrail.VerifyReference(changed, expected))
+            .Should().Throw<Exception>().WithMessage("*contract gained these lines*");
+        FluentActions.Invoking(() => ApiContractGuardrail.VerifyReference(string.Empty, expected))
+            .Should().Throw<Exception>().WithMessage("*contract lost these lines*");
+    }
+
+    [Fact]
     public void A_route_is_filled_with_the_household_and_fresh_values()
     {
         var household = Guid.NewGuid();

@@ -34,7 +34,11 @@ public sealed partial class ApiContractGuardrail(ComposedApp app)
         contract.Split('\n').Length.Should().BeGreaterThan(500, "an empty document would prove nothing");
         if (Environment.GetEnvironmentVariable("GUARDRAILS_UPDATE_CONTRACT") == "1") File.WriteAllText(ContractPath, contract);
 
-        var expected = File.ReadAllText(ContractPath).ReplaceLineEndings("\n");
+        VerifyReference(contract, File.ReadAllText(ContractPath).ReplaceLineEndings("\n"));
+    }
+
+    internal static void VerifyReference(string contract, string expected)
+    {
         var before = expected.Split('\n');
         var now = contract.Split('\n');
         now.Except(before).Should().BeEmpty("the API contract gained these lines; if intended, update architecture/api-contract.txt");
