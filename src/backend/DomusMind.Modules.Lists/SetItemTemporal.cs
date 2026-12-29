@@ -30,7 +30,8 @@ internal static class SetItemTemporal
         .Produces<SetItemTemporalResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .Produces(StatusCodes.Status403Forbidden);
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -49,15 +50,18 @@ internal static class SetItemTemporal
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IListTimeZoneReader _timeZones;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IListTimeZoneReader timeZones)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _timeZones = timeZones;
         }
 
         public async Task<SetItemTemporalResponse> Handle(
@@ -84,15 +88,18 @@ internal static class SetItemTemporal
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
+            list.RequireActive();
+
             var itemId = ListItemId.From(command.ItemId);
             var now = DateTime.UtcNow;
+            var today = await TodayAsync(list.FamilyId.Value, now, cancellationToken);
 
             ListItem item;
             try
             {
                 item = list.SetItemTemporal(
                     itemId, command.DueDate, command.Reminder, command.Repeat, now,
-                    command.ClearDueDate, command.ClearReminder, command.ClearRepeat);
+                    command.ClearDueDate, command.ClearReminder, command.ClearRepeat, today);
             }
             catch (InvalidOperationException)
             {
@@ -113,6 +120,14 @@ internal static class SetItemTemporal
                 item.Reminder,
                 item.Repeat,
                 item.UpdatedAtUtc);
+        }
+
+        private async Task<DateOnly> TodayAsync(Guid familyId, DateTime now, CancellationToken cancellationToken)
+        {
+            var id = await _timeZones.GetTimeZoneIdAsync(familyId, cancellationToken);
+            return DateOnly.FromDateTime(id is not null && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone)
+                ? TimeZoneInfo.ConvertTimeFromUtc(now, zone)
+                : now);
         }
     }
 }

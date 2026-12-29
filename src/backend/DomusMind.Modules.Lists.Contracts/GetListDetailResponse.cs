@@ -26,4 +26,5 @@ public sealed record GetListDetailResponse(
     IReadOnlyList<ListItemDetail> Items,
     string? LinkedEntityType = null,
     Guid? LinkedEntityId = null,
-    DateOnly? LinkedMealPlanWeekStart = null);
+    DateOnly? LinkedMealPlanWeekStart = null,
+    bool IsArchived = false);

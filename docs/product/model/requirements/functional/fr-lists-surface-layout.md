@@ -8,8 +8,9 @@ derived-from:
   - UC-LISTS-OPEN-LIST
   - UC-LISTS-ADD-ITEM
 verification:
-  - scenario: "On desktop a person sees the list switcher, the active list and, after selecting an item, an inline inspector with status, title, importance, time, quantity, note and remove; on mobile the switcher opens as a drawer and item detail as a bottom sheet."
-  - scenario: "Checked items of the active list are collapsed under Completed (N) and can be expanded."
+  - scenario-ref: SB-LISTS-INSPECTOR-DESKTOP
+  - scenario-ref: SB-LISTS-INSPECTOR-MOBILE
+  - scenario-ref: SB-LISTS-COMPLETED-COLLAPSED
 uses-terms:
   - TERM-LIST
   - TERM-LIST-ITEM

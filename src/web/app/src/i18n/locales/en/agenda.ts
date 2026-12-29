@@ -45,6 +45,7 @@ export default {
   loading: "Loading…",
   error: "Failed to load agenda.",
   item: {
+    openLinkedList: "Open {{name}}, {{count}} left",
     edit: "Edit",
     openInLists: "Open in Lists",
     openInProvider: "Open in Outlook",

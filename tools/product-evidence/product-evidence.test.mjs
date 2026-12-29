@@ -3,7 +3,7 @@ import test from 'node:test';
 import { comparisonBody, resultsText, withResults } from './comment.mjs';
 import { compareMaps, render, summarize } from './compare.mjs';
 import { changedArtifacts, relations, render as renderCoverage, useCaseRow, useCasesOf } from './coverage.mjs';
-import { citedTests, declaredTests, evidenceDocument, outcomeOf, parseSidecar, parseTrx } from './evidence.mjs';
+import { citedTests, declaredTests, evidenceDocument, levelOf, outcomeOf, parseSidecar, parseTrx } from './evidence.mjs';
 
 const digest = `sha256:${'a'.repeat(64)}`;
 const run = { provider: 'p', runId: '1', revision: 'b'.repeat(40) };
@@ -45,6 +45,12 @@ test('a partial class owns only the methods of its own file', () => {
   const { classes, methods } = declaredTests('namespace N.Tests;\npublic sealed partial class ListTests\n{\n    [Fact]\n    public async Task Works() { }\n    [Fact]\n    public void Also() { }\n}');
   assert.deepEqual([...classes], ['N.Tests.ListTests']);
   assert.deepEqual([...methods], ['Works', 'Also']);
+});
+
+test('the level comes from the project, except for the behaviours checked through the API', () => {
+  assert.equal(levelOf('tests/backend/DomusMind.Domain.Tests/Lists/ListTests.cs'), 'domain');
+  assert.equal(levelOf('tests/backend/DomusMind.Api.Tests/Platform/HomeTests.cs'), 'integration');
+  assert.equal(levelOf('tests/backend/DomusMind.Api.Tests/Lists/Behaviours/ListItemBehaviours.cs'), 'end-to-end');
 });
 
 const edges = [

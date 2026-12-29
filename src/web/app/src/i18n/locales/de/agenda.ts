@@ -53,6 +53,7 @@ export default {
     today: "Heute",
   },
   item: {
+    openLinkedList: "{{name}} öffnen, {{count}} übrig",
     edit: "Bearbeiten",
     openInProvider: "In Outlook öffnen",
     externalCalendar: "Externer Kalender",

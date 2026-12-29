@@ -2,7 +2,7 @@
 
 ## Contribution checks
 
-Keep product intent in [`docs/product/model/`](product/README.md), behavior in `openspec/specs/`, architecture in [`docs/architecture/`](architecture/README.md), and significant decisions in [section 09](architecture/09-architecture-decisions/README.md). Change accepted product semantics through a validated and owner-approved Product Change; keep deployment and credentials under operator control.
+Keep product intent in [`docs/product/model/`](product/README.md), its behaviour included, architecture in [`docs/architecture/`](architecture/README.md), and significant decisions in [section 09](architecture/09-architecture-decisions/README.md). Change accepted product semantics through a validated and owner-approved Product Change; keep deployment and credentials under operator control.
 
 Before a change is integrated, run the applicable checks below and inspect the PR checks for its current commit. Describe scope, verification and known limitations in the PR, and obtain the repository owner's review. Preserve household isolation, existing authentication boundaries and the product design.
 

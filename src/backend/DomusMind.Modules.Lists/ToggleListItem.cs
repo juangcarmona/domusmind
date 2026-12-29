@@ -28,7 +28,8 @@ internal static class ToggleListItem
         .RequireAuthorization()
         .WithTags(ListEndpoints.Tag)
         .Produces<ToggleListItemResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound);
+        .Produces(StatusCodes.Status404NotFound)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -71,6 +72,8 @@ internal static class ToggleListItem
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            list.RequireActive();
 
             var itemId = ListItemId.From(command.ItemId);
             var item = list.Items.SingleOrDefault(value => value.Id == itemId)

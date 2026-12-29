@@ -11,6 +11,7 @@ verification:
   - scenario-ref: "SB-LISTS-DUE-TODAY-IN-AGENDA"
   - scenario-ref: "SB-LISTS-CHECKED-ITEM-STAYS-IN-AGENDA"
   - scenario-ref: "SB-LISTS-CLEARED-ITEM-LEAVES-AGENDA"
+  - scenario-ref: "SB-LISTS-ARCHIVED-LEAVES-AGENDA"
 uses-terms:
   - TERM-PROJECTED-LIST-ITEM
   - TERM-AGENDA
@@ -23,7 +24,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show a list item in the Agenda for a period when its due date or reminder falls in the period, or its repeat rule produces an occurrence in it; each condition alone MUST suffice. Projected items MUST be read-only in the Agenda, carry a visible list-origin cue, and be distinct from tasks and plans. Checked items meeting a condition MUST still appear, de-emphasised, until their timing is cleared.
+The product MUST show a list item in the Agenda for a period when its due date or reminder falls in the period, or its repeat rule produces an occurrence in it; each condition alone MUST suffice. Projected items MUST be read-only in the Agenda, carry a visible list-origin cue, and be distinct from tasks and plans. Checked items meeting a condition MUST still appear, de-emphasised, until their timing is cleared. The items of an archived list MUST NOT appear until the list is restored.
 
 ## Rationale
 

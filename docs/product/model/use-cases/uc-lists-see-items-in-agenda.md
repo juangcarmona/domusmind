@@ -45,6 +45,7 @@ At least one list item has a due date, reminder or repeat occurrence in the peri
 
 - The item is checked: it is still shown, de-emphasised.
 - A plan in the Agenda has a linked list: the plan shows the list name and unchecked count; selecting that cue opens the list.
+- The list is archived: the Agenda shows neither its items nor its cue on a plan until the list is restored.
 
 ## Failure Conditions
 

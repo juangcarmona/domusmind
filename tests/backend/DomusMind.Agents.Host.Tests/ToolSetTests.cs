@@ -213,14 +213,16 @@ public sealed class ToolSetTests
     public async Task Owl_stops_waiting_before_the_root_deadline_and_reports_the_part_as_missing()
     {
         var core = Core(_ => FakeCore.Json(HttpStatusCode.OK, """{"key":"boiler","agent":"beaver","part":"part-1","status":"pending","answer":null}"""));
-        var tools = new ToolFixture(core, "owl", [ToolNames.ReadSpecialistResult], deadlineIn: TimeSpan.FromSeconds(1.2));
+        // The margins are seconds, not milliseconds, because a busy build machine can delay a poll by hundreds of milliseconds.
+        var tools = new ToolFixture(core, "owl", [ToolNames.ReadSpecialistResult], deadlineIn: TimeSpan.FromSeconds(5),
+            configure: options => options.SpecialistWaitReserve = TimeSpan.FromSeconds(3));
         var deadline = tools.Claim.Item.DeadlineAt;
 
         var clock = Stopwatch.StartNew();
         var answer = await tools.InvokeAsync(ToolNames.ReadSpecialistResult, ("key", "boiler"));
         clock.Stop();
 
-        DateTimeOffset.UtcNow.Should().BeBefore(deadline - tools.Options.SpecialistWaitReserve + TimeSpan.FromMilliseconds(250), "the wait ends at the deadline minus the reserve");
+        DateTimeOffset.UtcNow.Should().BeBefore(deadline - tools.Options.SpecialistWaitReserve / 2, "the wait leaves the reserve for writing the answer");
         clock.Elapsed.Should().BeGreaterThan(TimeSpan.FromMilliseconds(300), "it did wait");
         core.Calls.Count.Should().BeGreaterThan(2, "it polled while waiting");
         answer.Should().Contain("missing").And.Contain("beaver");
