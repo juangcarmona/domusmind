@@ -7,6 +7,28 @@ test('a rule without a current test citation is a gap', () => {
   assert.deepEqual(uncitedRules(['BR-A', 'BR-B', 'BR-C'], citations), ['uncited-rule | BR-B', 'uncited-rule | BR-C']);
 });
 
+test('only current citations with an eligible running test count as coverage', () => {
+  const citations = [
+    { id: 'BR-MISSING', status: 'current', source: 'missing.citations.yml' },
+    { id: 'BR-SKIPPED', status: 'current', source: 'skipped.citations.yml' },
+    { id: 'BR-RUNNING', status: 'current', source: 'running.citations.yml' },
+  ];
+  const testFiles = new Map([
+    ['skipped.cs', '[Fact(Skip = "not run")]'],
+    ['running.cs', '[Fact]\npublic void CoversRule() {}'],
+  ]);
+  const exists = (file) => testFiles.has(file);
+  const eligible = ({ source }) => {
+    const file = testFileOf(source, exists);
+    return Boolean(file && holdsTest(testFiles.get(file)));
+  };
+
+  assert.deepEqual(
+    uncitedRules(citations.map(({ id }) => id), citations, eligible),
+    ['uncited-rule | BR-MISSING', 'uncited-rule | BR-SKIPPED'],
+  );
+});
+
 test('a new gap and a resolved one are both reported', () => {
   assert.deepEqual(compare(['new', 'old'], ['old', 'gone']), { added: ['new'], resolved: ['gone'] });
 });
