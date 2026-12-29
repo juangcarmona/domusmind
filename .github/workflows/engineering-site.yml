@@ -246,7 +246,8 @@ jobs:
           mkdir -p e2e-report playwright-results/html playwright-results/evidence
           echo "available=true" >> "$GITHUB_OUTPUT"
           created_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          jq -n --arg commitSha "$COMMIT_SHA" --arg runId "$RUN_ID" --arg runUrl "$RUN_URL" --arg createdAt "$created_at" '{commitSha:$commitSha,runId:$runId,runUrl:$runUrl,createdAt:$createdAt}' > /tmp/domusmind-e2e-metadata.json
+          commit_subject=$(git log -1 --format=%s)
+          jq -n --arg commitSubject "$commit_subject" --arg commitSha "$COMMIT_SHA" --arg runId "$RUN_ID" --arg runUrl "$RUN_URL" --arg createdAt "$created_at" '{commitSubject:$commitSubject,commitSha:$commitSha,runId:$runId,runUrl:$runUrl,createdAt:$createdAt}' > /tmp/domusmind-e2e-metadata.json
           node tools/e2e-report/report.mjs prepare playwright-results/results.json playwright-results/html e2e-report /tmp/domusmind-e2e-metadata.json
 
       - name: Save the report and raw evidence for recovery
@@ -317,9 +318,9 @@ jobs:
           name: e2e-report-${{ github.run_id }}
           path: e2e-report
 
-      - name: Add the report and prune to the retention window
+      - name: Add the report and prune old reports
         if: needs.e2e.outputs.report_available == 'true'
-        run: node tools/e2e-report/report.mjs publish _site e2e-report "${{ github.run_id }}-${{ github.sha }}" 14
+        run: node tools/e2e-report/report.mjs publish _site e2e-report "${{ github.run_id }}-${{ github.sha }}"
 
       - name: Build Engineering landing page
         run: node tools/static-site/static-site.mjs build _site "${{ steps.pages.outputs.base_url }}"
