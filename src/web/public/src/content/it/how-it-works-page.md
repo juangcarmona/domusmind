@@ -1,9 +1,9 @@
 ---
 title: "Come funziona DomusMind"
-description: "DomusMind riunisce piani, routine, attività, liste e aree in uno spazio condiviso. In pochi minuti tutta la famiglia può iniziare a organizzarsi insieme."
+description: "DomusMind funziona sul tuo server. Una volta installato, tutti condividono gli stessi piani, routine, attività e liste e vedono chi si occupa di cosa."
 hero:
-  headline: "Una casa più organizzata in pochi minuti."
-  supportLine: "DomusMind riunisce piani, routine, attività, liste e aree in uno spazio condiviso, così tutti possono vedere cosa conta, cosa c’è da fare e chi se ne occupa. Si può iniziare subito, dalla prima sessione."
+  headline: "Lo installa una persona. Lo usa tutta la famiglia."
+  supportLine: "DomusMind funziona sul tuo server. Una volta installato, tutti condividono gli stessi piani, routine, attività e liste e vedono chi si occupa di cosa."
 steps:
   - title: "Crea lo spazio della famiglia."
     body: "Dagli un nome. È qui che inizia l’organizzazione condivisa."
@@ -21,8 +21,7 @@ visible:
     - "Piani — chi deve essere dove e quando"
     - "Liste condivise — la spesa e le altre liste di casa"
     - "Aree — chi si occupa di ogni parte della casa"
-    - "Chat — conversazioni di casa e assistente @dm facoltativo"
-    - "Inbox — annota le idee e rivedi le modifiche proposte"
+    - "Chat — conversazioni private con DomusMind e i suoi agenti"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "Vista di oggi"
@@ -61,10 +60,10 @@ screenshots:
     alt: "Membri della famiglia raggruppati per tipo"
     caption: "Ognuno ha il proprio posto nell’organizzazione condivisa."
 cta:
-  title: "Provalo con la tua famiglia."
-  body: "Crea lo spazio della famiglia, aggiungi le persone e guarda cosa c’è da fare oggi in pochi minuti."
+  title: "Portalo a casa tua."
+  body: "Controlla cosa ti serve, installalo sul tuo server e aggiungi la tua famiglia."
   primaryCta:
-    label: "Inizia con la tua famiglia"
+    label: "Installalo a casa"
     href: "/early-access"
   secondaryCta:
     label: "Segui il progetto"

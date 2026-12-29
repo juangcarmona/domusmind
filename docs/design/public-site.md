@@ -17,6 +17,21 @@ It must not redefine the product.
 
 ---
 
+# Positioning
+
+DomusMind is **the operating system for the family**: one shared system for plans, tasks, lists, meals, documents and the smart home, with AI built in, on a server the family owns.
+
+It is not for everyone. One person at home can run a server; the rest of the family only uses it. The site speaks to both and says so plainly:
+
+- The person who installs it wants honest requirements, privacy and control.
+- The family wants less to remember and less to chase.
+
+Family conversation happens in the family's Telegram group. Do not call Telegram private or end-to-end encrypted: messages to a bot pass through Telegram's servers.
+
+Agents, Telegram and the smart home are shown as a preview until a release supports them. Do not promise setup in minutes, open registration or a hosted service.
+
+---
+
 # Homepage Structure
 
 The homepage should follow a fixed narrative order:
@@ -28,7 +43,7 @@ The homepage should follow a fixed narrative order:
 5. What You See
 6. How It Works
 7. What Exists Today
-8. Early Access / Support the Project
+8. Run DomusMind
 
 Each section must reinforce one invariant:
 
@@ -36,14 +51,14 @@ Each section must reinforce one invariant:
 
 Section intent:
 
-- Hero: immediate recognition of the problem and the system shift.
+- Hero: the positioning and what it brings together.
 - Reality: make the visitor feel this is exactly their household.
 - Breakdown: explain why fragmented tools fail.
 - The Shift: introduce DomusMind as the shared household system.
 - What You See: make the product visible through Agenda in its day and week states.
 - How It Works: explain the operating flow without technical language.
-- What Exists Today: stay inside real V1 scope.
-- Early Access / Support the Project: support testers, followers, and early supporters without breaking the main household conversion path.
+- What Exists Today: what the current build does, with previews labelled as previews.
+- Run DomusMind: send the person who installs it to the requirements and the install guide.
 
 ---
 
@@ -51,7 +66,7 @@ Section intent:
 
 The homepage should be composable from a small set of concrete blocks:
 
-- Headline: pain-first and household-specific.
+- Headline: the positioning, in one line.
 - Support line: describe the shared-system shift in plain language.
 - 3 proof bullets: show what the household gets immediately.
 - CTA pair: one primary action and one secondary action.
@@ -59,13 +74,13 @@ The homepage should be composable from a small set of concrete blocks:
 
 Recommended proof bullets:
 
-- See what matters today in one shared view.
-- Make responsibility visible without repeated reminders.
-- Understand busy days before they become friction.
+- One shared picture of what matters and who takes care of it.
+- AI agents that work for the whole family, not for one person.
+- Your server, your data, your rules.
 
 Recommended CTA pair:
 
-- Primary: Start your household
+- Primary: Run it at home
 - Secondary: See how it works
 
 Screenshot caption rules:
@@ -81,26 +96,26 @@ Screenshot caption rules:
 
 The hero must use three lines of meaning:
 
-- reality
-- system shift
-- outcome
+- what it is
+- what it brings together
+- why it is yours
 
 Recommended default hero:
 
 Headline:
 
-**Stop carrying your household in your head.**
+**The operating system for your family.**
 
 Support line:
 
-DomusMind brings plans, routines, tasks, lists, and areas into one shared place, so everyone can see what matters, what needs doing, and who owns what.
+Plans, tasks, lists, meals, documents and the smart home in one shared system. With AI built in, in the Telegram group your family already uses, on a server you own.
 
 Hero rules:
 
-- lead with the lived problem before the solution label
+- lead with the ambition; the Reality section that follows makes the lived problem visible
 - keep language concrete and household-facing
 - make the shared-system shift explicit
-- avoid abstract framing or software language
+- "operating system" is the one software term allowed; explain it at once with household things
 - show the outcome in practical terms, not aspiration alone
 
 ---
@@ -109,15 +124,12 @@ Hero rules:
 
 Primary CTAs:
 
-- Start your household
-- Try DomusMind
-- Get early access
+- Run it at home
+- Open the install guide
 
 Secondary CTAs:
 
 - See how it works
-- Explore the timeline
-- Join as a tester
 - Follow the project
 
 Avoid weak CTA language:
@@ -129,12 +141,10 @@ Avoid weak CTA language:
 
 Primary conversion:
 
-- start using DomusMind
+- install DomusMind
 
 Secondary conversions:
 
-- join early access
-- become a tester
 - follow the project
 - share with a partner or family member
 - support the product direction
@@ -150,7 +160,6 @@ Preferred proof types:
 - concrete household examples
 - annotated screenshots
 - before and after scenarios
-- first-run simplicity
 - clear explanation of what the product replaces
 
 Recommended screenshot narrative:
@@ -246,7 +255,7 @@ Public copy must:
 
 - use concrete household situations
 - use short, human language
-- lead with pain and outcome
+- lead with the positioning, then pain and outcome
 - make the reader feel seen quickly
 - show the product through daily examples
 - stay understandable within seconds
@@ -254,7 +263,7 @@ Public copy must:
 
 Public copy must not:
 
-- explain the architecture
+- explain the architecture outside the install page
 - sound like documentation
 - sound like B2B SaaS software
 - promise AI magic the product cannot deliver
@@ -278,7 +287,7 @@ Approved public-language anchors include:
 
 Avoid architecture-facing wording in public copy.
 
-Every public sentence should pass this test:
+Outside the install page, every public sentence should pass this test:
 
 1. Would a tired parent or overloaded partner understand it immediately?
 2. Does it sound like home life rather than software design?

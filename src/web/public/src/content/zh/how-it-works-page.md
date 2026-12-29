@@ -1,9 +1,9 @@
 ---
 title: "DomusMind 如何运作"
-description: "DomusMind 将家庭计划、日常安排、任务、清单和分工区域放在一个共享空间里。几分钟内，全家就能开始一起安排生活。"
+description: "DomusMind 运行在你自己的服务器上。搭建完成后，全家共享同样的计划、日常安排、任务和清单，并清楚每件事由谁负责。"
 hero:
-  headline: "几分钟，让家庭安排一目了然。"
-  supportLine: "DomusMind 将计划、日常安排、任务、清单和区域集中在一个共享空间，让每个人都知道什么最重要、需要做什么，以及由谁负责。打开后就能马上开始使用。"
+  headline: "一个人搭建，全家人使用。"
+  supportLine: "DomusMind 运行在你自己的服务器上。搭建完成后，全家共享同样的计划、日常安排、任务和清单，并清楚每件事由谁负责。"
 steps:
   - title: "创建家庭空间。"
     body: "给家庭空间起个名字，从这里开始共同安排生活。"
@@ -21,8 +21,7 @@ visible:
     - "计划 — 谁在什么时间需要去哪里"
     - "共享清单 — 购物清单和其他家庭清单"
     - "区域 — 谁负责家里的哪些部分"
-    - "聊天 — 家庭对话，以及可选的 @dm 助手"
-    - "收件箱 — 记录想法，并审核待确认的变更建议"
+    - "聊天 — 与 DomusMind 及其智能体的私人对话"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "今日视图"
@@ -61,10 +60,10 @@ screenshots:
     alt: "按成员类型分组显示的家庭成员"
     caption: "每位成员都能在家庭共同安排中找到自己的位置。"
 cta:
-  title: "和家人一起试试。"
-  body: "创建家庭空间，添加成员，几分钟内就能看到今天的安排。"
+  title: "把它带回家。"
+  body: "确认所需条件，安装到你的服务器，然后添加家人。"
   primaryCta:
-    label: "开始创建家庭空间"
+    label: "在家部署"
     href: "/early-access"
   secondaryCta:
     label: "关注项目"

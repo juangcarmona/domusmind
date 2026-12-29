@@ -1,15 +1,15 @@
 ---
-title: "DomusMind"
-description: "面向家庭的共享系统 — 让一个人不再独自承担所有。"
+title: "DomusMind：家庭操作系统"
+description: "开源的家庭操作系统：共享日程、清单、文档和智能家居，内置 AI，运行在你自己的服务器上。"
 hero:
-  headline: "如果你不再思考家里的事，一切就会出问题。"
-  supportLine: "DomusMind 将计划、例行事项、任务、清单和家庭分工汇集到一个共享空间，让每个人都知道什么最重要、需要做什么，以及由谁负责。"
+  headline: "你的家庭操作系统。"
+  supportLine: "计划、任务、清单、餐食、文档和智能家居，集中在一个共享系统中。内置 AI，在家人已经在用的 Telegram 群组里，运行在你自己的服务器上。"
   proofBullets:
-    - "一个人停止独自承担所有。"
-    - "其他人看到发生了什么。"
-    - "家庭不再依赖一个大脑。"
+    - "每个人都能看到什么重要、由谁负责。"
+    - "为全家服务的 AI 智能体，而不只为一个人。"
+    - "你的服务器，你的数据，你的规则。"
   primaryCta:
-    label: "加入抢先体验"
+    label: "在家部署"
     href: "/early-access"
   secondaryCta:
     label: "看看如何使用"
@@ -86,25 +86,27 @@ currentState:
         - "任务 — 需要做什么、由谁来做"
         - "例行事项 — 定期重复的家务"
         - "清单 — 购物、检查事项和重复任务"
-        - "聊天 — 家庭对话与可选的 @dm 助手"
-        - "收件箱 — 记录想法并审核建议的更改"
+        - "餐食 — 每周菜单、食谱和购物清单"
+        - "文档与物品 — 家庭文件、物品及其维护"
+        - "聊天 — 与 DomusMind 及其智能体的私人对话"
     - title: "家庭安排视图"
       items:
         - "日程 — 今天需要关注的事情"
         - "周视图 — 在一个共享视图中查看未来几天"
         - "月视图 — 更长远地规划"
         - "家庭与成员视图 — 同时查看共同任务和个人安排"
-    - title: "抢先体验"
+    - title: "AI 与智能家居（预览）"
       items:
-        - "在真实家庭中测试"
-        - "根据反馈快速改进"
-        - "持续提升清晰度并简化首次设置"
+        - "Telegram — 在家庭群组中向 DomusMind 提问"
+        - "智能体 — 回答有关日程、购物、文件和家中状况的问题"
+        - "Home Assistant — 查看设备状态，操作前先由你确认"
+        - "自选 AI 模型 — 本地或远程"
 earlyAccess:
-  title: "抢先体验 / 支持项目"
-  body: "关注项目、体验早期版本，帮助我们与真实家庭共同塑造 DomusMind。"
+  title: "部署 DomusMind"
+  body: "开源，自行托管。家里需要有一个人会管理服务器，其他人只管使用。"
   primaryCta:
-    label: "关注项目"
-    href: "https://github.com/juangcarmona/domusmind"
+    label: "在家部署"
+    href: "/early-access"
   secondaryCta:
     label: "了解使用方式"
     href: "/how-it-works"
