@@ -1,15 +1,15 @@
 ---
-title: "DomusMind"
-description: "Un système partagé pour le foyer — pour qu'une personne arrête de tout porter seule."
+title: "DomusMind : le système d'exploitation de la famille"
+description: "Le système d'exploitation open source de la famille : agenda partagé, listes, documents et maison connectée, avec l'IA intégrée, sur votre propre serveur."
 hero:
-  headline: "Si tu arrêtes de penser à la maison, tout s'arrête."
-  supportLine: "DomusMind rassemble les plans, les routines, les tâches, les listes et les espaces dans un lieu partagé, pour que chacun voie ce qui compte, ce qu'il faut faire et qui s'en occupe."
+  headline: "Le système d'exploitation de votre famille."
+  supportLine: "Plans, tâches, listes, repas, documents et maison connectée dans un seul système partagé. Avec l'IA intégrée, dans le groupe Telegram que votre famille utilise déjà, sur un serveur qui vous appartient."
   proofBullets:
-    - "Une personne arrête de tout porter."
-    - "Les autres voient ce qui se passe."
-    - "La maison cesse de dépendre d'un seul cerveau."
+    - "Chacun voit ce qui compte et qui s'en occupe."
+    - "Des agents IA pour toute la famille, pas pour une seule personne."
+    - "Votre serveur, vos données, vos règles."
   primaryCta:
-    label: "Rejoins l'accès anticipé"
+    label: "Installer chez soi"
     href: "/early-access"
   secondaryCta:
     label: "Voir comment ça marche"
@@ -86,25 +86,27 @@ currentState:
         - "Tâches — ce qui doit être fait et par qui"
         - "Routines — tâches du foyer qui se répètent"
         - "Listes — courses, listes de contrôle et tâches récurrentes"
-        - "Chats — conversations du foyer et assistant @dm en option"
-        - "Inbox — un espace pour noter tes idées et vérifier les changements proposés"
+        - "Repas — menus de la semaine, recettes et listes de courses"
+        - "Documents et objets — papiers, biens du foyer et leur entretien"
+        - "Chats — conversations privées avec DomusMind et ses agents"
     - title: "Vues pour organiser le foyer"
       items:
         - "Agenda — ce qui compte aujourd'hui"
         - "Semaine — les prochains jours dans une vue partagée"
         - "Mois — une vue d'ensemble pour planifier"
         - "Vues du foyer et des personnes — le travail partagé et les engagements de chacun"
-    - title: "Accès anticipé"
+    - title: "IA et maison connectée (aperçu)"
       items:
-        - "Essais dans de vrais foyers"
-        - "Améliorations rapides grâce aux retours"
-        - "Améliorations continues de la clarté et de la première prise en main"
+        - "Telegram — interrogez DomusMind depuis le groupe familial"
+        - "Agents — réponses sur l'agenda, les courses, les papiers et la maison"
+        - "Home Assistant — état des appareils et actions à confirmer d'abord"
+        - "Le modèle d'IA de votre choix — local ou distant"
 earlyAccess:
-  title: "Accès anticipé / Soutenir le projet"
-  body: "Suivez le projet, testez les premières versions et aidez à façonner DomusMind pour de vraies maisons."
+  title: "Installer DomusMind"
+  body: "Open source et auto-hébergé. Il faut à la maison une personne capable de gérer un serveur. Les autres n'ont qu'à l'utiliser."
   primaryCta:
-    label: "Suivre le projet"
-    href: "https://github.com/juangcarmona/domusmind"
+    label: "Installer chez soi"
+    href: "/early-access"
   secondaryCta:
     label: "Comment ça marche"
     href: "/how-it-works"

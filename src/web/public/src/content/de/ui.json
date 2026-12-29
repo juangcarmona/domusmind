@@ -1,1 +1,23 @@
-{"siteName":"DomusMind","tagline":"Gemeinsame Klarheit im Haushalt","nav":{"home":"Start","manifesto":"Manifest","concept":"Konzept","architecture":"Architektur","community":"Community","docs":"Docs"},"themeLabel":"Theme wechseln","languageLabel":"Sprache","footer":{"faq":"FAQ","domain":"Domäne","openSource":"Open Source","github":"GitHub-Repository"},"fallbackNotice":"Diese Seite ist noch nicht auf Deutsch verfügbar. Englischer Inhalt wird angezeigt. Möchten Sie bei der Übersetzung helfen?"}
+{
+  "siteName": "DomusMind",
+  "tagline": "Das Betriebssystem für deine Familie",
+  "nav": {
+    "home": "Start",
+    "manifesto": "Manifest",
+    "concept": "Konzept",
+    "architecture": "Architektur",
+    "community": "Community",
+    "docs": "Docs",
+    "howItWorks": "So funktioniert es",
+    "install": "Installieren"
+  },
+  "themeLabel": "Theme wechseln",
+  "languageLabel": "Sprache",
+  "footer": {
+    "faq": "FAQ",
+    "domain": "Domäne",
+    "openSource": "Open Source",
+    "github": "GitHub-Repository"
+  },
+  "fallbackNotice": "Diese Seite ist noch nicht auf Deutsch verfügbar. Englischer Inhalt wird angezeigt. Möchten Sie bei der Übersetzung helfen?"
+}

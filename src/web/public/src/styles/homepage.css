@@ -304,6 +304,7 @@
 
 .current-state-group {
   display: grid;
+  align-content: start;
   gap: 1rem;
 }
 

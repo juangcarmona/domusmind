@@ -1,0 +1,10 @@
+---
+import '@/styles/pages.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PageHero from '@/components/PageHero.astro';
+import { defaultLocale } from '@/lib/i18n';
+---
+<BaseLayout locale={defaultLocale} title="Page not found" description="This page does not exist." mainClass="page-main">
+  <PageHero headline="Page not found." supportLine="This page does not exist, or it has moved." />
+  <p><a class="button" href="/">Go to the home page</a></p>
+</BaseLayout>

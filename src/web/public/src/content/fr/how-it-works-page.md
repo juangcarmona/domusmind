@@ -1,9 +1,9 @@
 ---
 title: "Comment fonctionne DomusMind"
-description: "DomusMind rassemble les projets, les routines, les tâches, les listes et les domaines du foyer dans un espace partagé. En quelques minutes, chacun peut commencer à s’organiser ensemble."
+description: "DomusMind fonctionne sur votre propre serveur. Une fois installé, chacun partage les mêmes projets, routines, tâches et listes, et voit qui s'occupe de quoi."
 hero:
-  headline: "Un foyer mieux organisé en quelques minutes."
-  supportLine: "DomusMind rassemble projets, routines, tâches, listes et domaines dans un espace commun. Chacun sait ainsi ce qui compte, ce qu’il faut faire et qui s’en charge. Le foyer peut s’organiser dès la première session."
+  headline: "Une personne l'installe. Toute la famille l'utilise."
+  supportLine: "DomusMind fonctionne sur votre propre serveur. Une fois installé, chacun partage les mêmes projets, routines, tâches et listes, et voit qui s'occupe de quoi."
 steps:
   - title: "Créez votre foyer."
     body: "Donnez-lui un nom. C’est le début d’une organisation partagée."
@@ -21,8 +21,7 @@ visible:
     - "Projets — qui doit être où, et à quel moment"
     - "Listes partagées — courses et autres listes du foyer"
     - "Domaines — qui s’occupe de chaque partie de la maison"
-    - "Chats — conversations du foyer et assistant @dm en option"
-    - "Boîte de réception — gardez vos idées et examinez les changements proposés"
+    - "Chats — conversations privées avec DomusMind et ses agents"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "Vue du jour"
@@ -61,10 +60,10 @@ screenshots:
     alt: "Membres du foyer regroupés par type"
     caption: "Chacun trouve sa place dans l’organisation commune du foyer."
 cta:
-  title: "Essayez-le avec votre foyer."
-  body: "Créez votre foyer, ajoutez ses membres et consultez la journée en quelques minutes."
+  title: "Installez-le chez vous."
+  body: "Vérifiez ce qu'il vous faut, installez-le sur votre serveur et ajoutez votre famille."
   primaryCta:
-    label: "Créer votre foyer"
+    label: "Installer chez soi"
     href: "/early-access"
   secondaryCta:
     label: "Suivre le projet"
