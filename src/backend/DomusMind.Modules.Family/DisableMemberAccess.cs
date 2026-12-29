@@ -90,6 +90,9 @@ internal static class DisableMemberAccess
             if (targetMember is null)
                 throw new FamilyException(FamilyErrorCode.MemberNotFound, "Member was not found.");
 
+            if (targetMember.Id == requestingMember.Id)
+                throw new FamilyException(FamilyErrorCode.InvalidInput, "A manager cannot disable their own access.");
+
             if (!targetMember.AuthUserId.HasValue)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "This member does not have a linked account.");
 

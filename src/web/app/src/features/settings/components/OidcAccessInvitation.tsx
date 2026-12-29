@@ -27,7 +27,7 @@ export function OidcAccessInvitation({ familyId, memberId, initialEmail }: {
   }
   async function revoke() {
     setSaving(true); setMessage("");
-    try { await request(path, { method: "DELETE" }); setLink(""); setMessage(t("invitationRevoked")); }
+    try { await request(path, { method: "DELETE" }); setLink(""); setMessage(t("invitationRevoked")); await dispatch(fetchMembers(familyId)); }
     catch { setMessage(t("invitationRejected")); }
     finally { setSaving(false); }
   }

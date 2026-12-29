@@ -69,11 +69,17 @@ internal sealed class Household
         return new Person(user, member, SignIn(user));
     }
 
-    private HttpClient SignIn(Guid user)
+    /// <summary>How the API writes enumerations.</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
+
+    private HttpClient SignIn(Guid user) => SignIn(_app, user);
+
+    /// <summary>A session of an account that may not belong to any household yet.</summary>
+    public static HttpClient SignIn(ComposedApp app, Guid user)
     {
-        using var scope = _app.Services.CreateScope();
+        using var scope = app.Services.CreateScope();
         var token = scope.ServiceProvider.GetRequiredService<IAccessTokenGenerator>().Generate(user, $"{user:N}@example.test");
-        var client = _app.CreateClient();
+        var client = app.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return client;
     }

@@ -26,14 +26,10 @@ household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memb
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/homes/{connectionId:guid}/cameras/{entityId}/snapshot | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/invite | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | POST /api/families/{familyId:guid}/members/{memberId:guid}/link-account | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/documents/{documentId:guid}/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/homes/{connectionId:guid}/suggested-rooms | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | PUT /api/families/{familyId:guid}/settings | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 
 undeclared-response | DELETE /api/calendar/subscriptions/{subscriptionId} | #474 | the endpoint does not declare what a success answers
 undeclared-response | DELETE /api/families/{familyId}/members/{memberId}/access-invitation | #474 | the endpoint does not declare what a success answers

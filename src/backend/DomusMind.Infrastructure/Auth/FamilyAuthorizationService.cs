@@ -21,7 +21,8 @@ public sealed class FamilyAuthorizationService : IFamilyAuthorizationService
     {
         return _dbContext.Set<UserFamilyAccess>()
             .AsNoTracking()
-            .AnyAsync(x => x.UserId == userId && x.FamilyId == familyId, cancellationToken);
+            .AnyAsync(x => x.UserId == userId && x.FamilyId == familyId
+                && !_dbContext.Set<AuthUser>().Any(user => user.UserId == userId && user.IsDisabled), cancellationToken);
     }
 }
 

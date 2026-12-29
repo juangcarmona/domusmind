@@ -83,20 +83,10 @@ internal static class GetFamilyMembers
             return family.Members
                 .OrderBy(m => m.Role.Value switch { "Adult" => 0, "Child" => 1, "Pet" => 2, _ => 3 })
                 .ThenByDescending(m => m.IsManager)
-                .ThenBy(m => AccessSortOrder(m, authStatus))
                 .ThenBy(m => m.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .Select(m => BuildDirectoryItem(m, family.Id.Value, query.RequestedByUserId, isRequestingManager, authStatus))
                 .ToList()
                 .AsReadOnly();
-        }
-
-        // Active before inactive: managers first ensured above, then sort non-active last
-        private static int AccessSortOrder(FamilyMember m, IReadOnlyDictionary<Guid, AuthUserStatusProjection> authStatus)
-        {
-            if (!m.AuthUserId.HasValue) return 2;
-            if (!authStatus.TryGetValue(m.AuthUserId.Value, out var p)) return 2;
-            if (p.IsDisabled) return 3;
-            return 1; // has account and enabled
         }
 
         internal static MemberDirectoryItemResponse BuildDirectoryItem(
@@ -118,6 +108,8 @@ internal static class GetFamilyMembers
                 linkedEmail = projection.Email;
                 if (projection.IsDisabled)
                     status = MemberAccessStatus.Disabled;
+                else if (projection.IsUninvited)
+                    status = MemberAccessStatus.NoAccess;
                 else if (projection.MustChangePassword && projection.LastLoginAtUtc is null)
                     status = MemberAccessStatus.InvitedOrProvisioned;
                 else if (projection.MustChangePassword)

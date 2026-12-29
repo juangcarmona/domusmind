@@ -33,6 +33,7 @@ internal static class ManageAccessInvitation
                 if (member.AuthUserId.HasValue) await access.RevokeAsync(member.AuthUserId.Value, cancellationToken);
                 return null;
             }
+            PersonDetails.RequireCanHaveAccess(member);
             var email = command.Email?.Trim().ToLowerInvariant();
             if (string.IsNullOrEmpty(email) || email.Length > 256 || !System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email)
                 throw new FamilyException(FamilyErrorCode.InvalidInput, "A valid email address is required.");
