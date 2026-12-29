@@ -318,9 +318,9 @@ jobs:
           name: e2e-report-${{ github.run_id }}
           path: e2e-report
 
-      - name: Add the report and prune to the retention window
+      - name: Add the report and prune old reports
         if: needs.e2e.outputs.report_available == 'true'
-        run: node tools/e2e-report/report.mjs publish _site e2e-report "${{ github.run_id }}-${{ github.sha }}" 14
+        run: node tools/e2e-report/report.mjs publish _site e2e-report "${{ github.run_id }}-${{ github.sha }}"
 
       - name: Build Engineering landing page
         run: node tools/static-site/static-site.mjs build _site "${{ steps.pages.outputs.base_url }}"
