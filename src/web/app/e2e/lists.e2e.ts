@@ -24,7 +24,8 @@ async function newList(home: HouseholdSession, name: string, linkedPlanId?: stri
     return itemId;
   };
   const check = (itemId: string) => home.send("POST", `/api/shared-lists/${listId}/items/${itemId}/toggle`, {});
-  return { listId, name, add, check };
+  const open = () => home.send<{ isArchived: boolean; items: unknown[] }>("GET", `/api/shared-lists/${listId}`);
+  return { listId, name, add, check, open };
 }
 
 test("several items can be captured in a row without interruption", async ({ page }) => {
@@ -230,4 +231,190 @@ test("a Plan shows the name of its list and how much is left, and opens it", asy
   for (const name of ["Towels", "Sunscreen", "Water", "Umbrella", "Tickets"]) await expect(page.getByText(name, { exact: true })).toHaveCount(0);
   await cue.click();
   await expect(page).toHaveURL(new RegExp(`/lists/${list.listId}`));
+});
+
+const switcher = (page: Page) => page.locator(".list-switcher-pane");
+const activeLists = (page: Page) => switcher(page).getByRole("listbox", { name: "Lists" });
+const archive = (page: Page) => switcher(page).locator(".lists-archived");
+
+async function chooseOption(page: Page, name: string) {
+  await page.getByRole("button", { name: "List options" }).click();
+  await page.locator(".lists-options-dropdown").getByRole("button", { name }).click();
+}
+
+test("a list that a person archives leaves the active lists with its items intact", async ({ page }) => {
+  const list = await newList(await openHousehold(page), unique("Camping"));
+  await list.check(await list.add("Tent"));
+  await list.add("Torch");
+  const before = await list.open();
+  await page.goto(`/lists/${list.listId}`);
+  await expect(activeLists(page).getByText(list.name)).toBeVisible();
+
+  await chooseOption(page, "Archive list");
+
+  await expect(page.getByText("This list is archived. Restore it to change its items.")).toBeVisible();
+  await expect(activeLists(page).getByText(list.name)).toHaveCount(0);
+  expect(await list.open()).toEqual({ ...before, isArchived: true });
+  await page.reload();
+  await expect(row(page, "Torch")).toBeVisible();
+  await expect(activeLists(page).getByText(list.name)).toHaveCount(0);
+});
+
+test("an archived list is found in the archive and comes back unchanged when it is restored", async ({ page }) => {
+  const home = await openHousehold(page);
+  const other = await newList(home, unique("Shopping"));
+  const list = await newList(home, unique("Camping"));
+  await list.check(await list.add("Tent"));
+  await list.add("Torch", { dueDate: localDate(3) });
+  const before = await list.open();
+  await home.send("POST", `/api/shared-lists/${list.listId}/archive`);
+  await page.goto(`/lists/${other.listId}`);
+  await expect(activeLists(page).getByText(other.name)).toBeVisible();
+  await expect(switcher(page).getByText(list.name)).toHaveCount(0);
+
+  await archive(page).getByRole("button", { name: "Archived" }).click();
+  await expect(archive(page).getByText(other.name)).toHaveCount(0);
+  await archive(page).getByRole("button", { name: list.name }).click();
+  await expect(row(page, "Torch")).toBeVisible();
+  await page.getByRole("button", { name: "Restore list" }).click();
+
+  await expect(activeLists(page).getByText(list.name)).toBeVisible();
+  await expect(archive(page).getByText(list.name)).toHaveCount(0);
+  await expect(page.getByText("This list is archived.")).toHaveCount(0);
+  expect(await list.open()).toEqual(before);
+  await page.getByRole("textbox", { name: "Add item" }).fill("Map");
+  await page.keyboard.press("Enter");
+  await expect(row(page, "Map")).toBeVisible();
+});
+
+test("an archived list offers no way to change its items", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Camping"));
+  await list.check(await list.add("Tent"));
+  await list.add("Torch");
+  await home.send("POST", `/api/shared-lists/${list.listId}/archive`);
+  await page.goto(`/lists/${list.listId}`);
+  await expect(page.getByText("This list is archived. Restore it to change its items.")).toBeVisible();
+
+  await expect(page.getByRole("textbox", { name: "Add item" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Drag to reorder" })).toHaveCount(0);
+  await page.getByRole("button", { name: /completed \(1\)/i }).click();
+  for (const view of ["list", "grid"]) {
+    if (view === "grid") await page.getByTitle("View as grid").click();
+    for (const name of ["Tent", "Torch"])
+      for (const button of await row(page, name).getByRole("button").all()) await expect(button).toBeDisabled();
+  }
+
+  await row(page, "Torch").locator(".li-row__name").click();
+  const inspector = page.locator(".li-inspector");
+  await expect(inspector.getByRole("textbox", { name: "Item name" })).toHaveValue("Torch");
+  await expect(inspector.getByRole("textbox", { name: "Item name" })).toBeDisabled();
+  for (const name of ["Mark complete", "Mark as important"]) await expect(inspector.getByRole("button", { name })).toBeDisabled();
+  for (const field of FIELDS) await expect(inspector.locator(field)).toBeDisabled();
+  await expect(inspector.getByRole("button", { name: "Delete item" })).toHaveCount(0);
+});
+
+test("the Agenda shows nothing of an archived list until it is restored", async ({ page }) => {
+  const home = await openHousehold(page);
+  const trip = unique("Beach trip");
+  const { calendarEventId } = await home.send<{ calendarEventId: string }>("POST", "/api/events",
+    { familyId: home.familyId, title: trip, date: localDate(0), time: "10:00", participantMemberIds: [] });
+  const list = await newList(home, unique("Packing"), calendarEventId);
+  const passport = unique("Passport");
+  await list.add(passport, { dueDate: localDate(0) });
+  const cue = page.getByRole("button", { name: `Open ${list.name}, 1 left`, exact: true });
+  const item = page.locator(".wg-item").filter({ hasText: passport });
+  const openAgenda = async () => {
+    await page.goto(`/agenda?date=${localDate(0)}`);
+    await expect(page.getByText(trip).first()).toBeVisible();
+    await page.waitForLoadState("networkidle");
+  };
+  await openAgenda();
+  await expect(cue).toBeVisible();
+  await expect(item).toBeVisible();
+
+  await home.send("POST", `/api/shared-lists/${list.listId}/archive`);
+  await openAgenda();
+  await expect(item).toHaveCount(0);
+  await expect(cue).toHaveCount(0);
+  expect(await list.open()).toMatchObject({ linkedEntityId: calendarEventId });
+
+  await home.send("POST", `/api/shared-lists/${list.listId}/restore`);
+  await openAgenda();
+  await expect(cue).toBeVisible();
+  await expect(item).toBeVisible();
+});
+
+test("a list that another person archives becomes read-only while it is open", async ({ page }) => {
+  const home = await openHousehold(page);
+  const list = await newList(home, unique("Camping"));
+  await list.add("Torch");
+  const stream = page.waitForResponse((response) => response.url().endsWith(`/${list.listId}/events`));
+  await page.goto(`/lists/${list.listId}`);
+  await stream;
+  await expect(page.getByRole("textbox", { name: "Add item" })).toBeVisible();
+
+  await home.send("POST", `/api/shared-lists/${list.listId}/archive`);
+
+  await expect(page.getByText("This list is archived. Restore it to change its items.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Add item" })).toHaveCount(0);
+  await expect(activeLists(page).getByText(list.name)).toHaveCount(0);
+});
+
+test("deleting a list is apart from archiving it, says that it is permanent and also works from the archive", async ({ page }) => {
+  const home = await openHousehold(page);
+  const other = await newList(home, unique("Shopping"));
+  const list = await newList(home, unique("Camping"));
+  await list.add("Torch");
+  await page.goto(`/lists/${list.listId}`);
+  const messages: string[] = [];
+
+  page.once("dialog", (dialog) => { messages.push(dialog.message()); void dialog.dismiss(); });
+  await page.getByRole("button", { name: "List options" }).click();
+  await expect(page.locator(".lists-options-dropdown").getByRole("button")).toHaveText(["Rename list", "Archive list", "Delete list"]);
+  await page.locator(".lists-options-dropdown").getByRole("button", { name: "Delete list" }).click();
+  expect(messages).toEqual([`Delete “${list.name}”? This cannot be undone.`]);
+  await expect(row(page, "Torch")).toBeVisible();
+  await expect(activeLists(page).getByText(list.name)).toBeVisible();
+
+  await chooseOption(page, "Archive list");
+  await archive(page).getByRole("button", { name: "Archived" }).click();
+  await expect(archive(page).getByText(list.name)).toBeVisible();
+  page.once("dialog", (dialog) => void dialog.accept());
+  await chooseOption(page, "Delete list");
+  await expect(archive(page).getByText(list.name)).toHaveCount(0);
+  await expect(activeLists(page).getByText(list.name)).toHaveCount(0);
+  await expect(activeLists(page).getByText(other.name)).toBeVisible();
+  const gone = await page.request.get(`/api/shared-lists/${list.listId}`, {
+    headers: { Authorization: `Bearer ${await page.evaluate(() => localStorage.getItem("dm_access_token"))}` },
+  });
+  expect(gone.status()).toBe(404);
+});
+
+test("on a phone a list is archived, found and restored", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  const home = await openHousehold(page);
+  const other = await newList(home, unique("Shopping"));
+  const list = await newList(home, unique("Camping"));
+  await list.add("Torch");
+  await page.goto(`/lists/${list.listId}`);
+
+  await chooseOption(page, "Archive list");
+  await expect(page.getByText("This list is archived. Restore it to change its items.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add item" })).toHaveCount(0);
+  await page.locator(".lists-mobile-header__trigger").click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByRole("button", { name: new RegExp(other.name) }).click();
+  await expect(page.locator(".lists-mobile-header__name")).toHaveText(other.name);
+
+  await page.locator(".lists-mobile-header__trigger").click();
+  await expect(drawer.getByText(list.name)).toHaveCount(0);
+  await drawer.getByRole("button", { name: "Archived" }).click();
+  await drawer.getByRole("button", { name: list.name }).click();
+  await expect(page.locator(".lists-mobile-header__name")).toHaveText(list.name);
+  await page.getByRole("button", { name: "Restore list" }).click();
+
+  await expect(page.getByRole("button", { name: "Add item" })).toBeVisible();
+  await page.locator(".lists-mobile-header__trigger").click();
+  await expect(drawer.getByRole("button", { name: list.name })).toBeVisible();
 });

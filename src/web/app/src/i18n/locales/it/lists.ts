@@ -68,4 +68,13 @@ export default {
   listLabel: "Lista",
   scopeLabel: "Ambito",
   scopeHousehold: "Casa",
+  archiveList: "Archivia",
+  restoreList: "Ripristina",
+  archivedLists: "Archiviate",
+  noArchivedLists: "Nessuna lista archiviata",
+  archivedListsError: "Impossibile caricare le liste archiviate",
+  archivedNotice: "Questa lista è archiviata. Ripristinala per modificarne gli elementi.",
+  archivedNoItems: "Questa lista non ha elementi.",
+  archiveListError: "Impossibile archiviare la lista",
+  restoreListError: "Impossibile ripristinare la lista",
 } as const;

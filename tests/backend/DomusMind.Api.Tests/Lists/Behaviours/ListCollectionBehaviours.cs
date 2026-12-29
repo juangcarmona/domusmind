@@ -86,6 +86,19 @@ public sealed class ListCollectionBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task Deleting_an_archived_list_removes_it_from_the_archive()
+    {
+        var lists = await CreateAsync(app);
+        var id = await lists.CreateListAsync();
+        await SucceedsAsync(lists.ArchiveAsync(id));
+
+        await SucceedsAsync(lists.Client.DeleteAsync($"/api/shared-lists/{id}"));
+
+        (await lists.ArchivedListsAsync()).Should().BeEmpty();
+        await IsRefusedAsync(lists.Client.GetAsync($"/api/shared-lists/{id}"), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Deleting_a_list_removes_it_and_its_items()
     {
         var lists = await CreateAsync(app);

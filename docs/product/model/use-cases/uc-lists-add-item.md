@@ -44,7 +44,7 @@ The list exists and is active.
 ## Failure Conditions
 
 - The name is empty: no item is added.
-- The list is archived: no item is added; archived lists are read-only until restored (decided: Q-0031). The code does not enforce this yet (observed: src/backend/DomusMind.Domain/Lists/SharedList.cs).
+- The list is archived: no item is added; archived lists are read-only until restored (decided: Q-0031).
 
 ## Postconditions
 

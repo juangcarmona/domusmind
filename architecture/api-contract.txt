@@ -1172,6 +1172,7 @@ GET /api/shared-lists/by-entity/{entityType}/{entityId} path entityType: string
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 200: GetListByLinkedEntityResponse
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 403:
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 404:
+GET /api/shared-lists/family/{familyId} query archivedOnly?: boolean
 GET /api/shared-lists/family/{familyId} path familyId: string(uuid)
 GET /api/shared-lists/family/{familyId} -> 200: GetFamilyListsResponse
 GET /api/shared-lists/family/{familyId} -> 403:
@@ -1194,6 +1195,7 @@ PATCH /api/shared-lists/{listId} -> 200: UpdateListResponse
 PATCH /api/shared-lists/{listId} -> 400:
 PATCH /api/shared-lists/{listId} -> 403:
 PATCH /api/shared-lists/{listId} -> 404:
+PATCH /api/shared-lists/{listId} -> 409:
 POST /api/shared-lists/{listId}/archive path listId: string(uuid)
 POST /api/shared-lists/{listId}/archive -> 204:
 POST /api/shared-lists/{listId}/archive -> 400:
@@ -1268,18 +1270,21 @@ DELETE /api/shared-lists/{listId}/link path listId: string(uuid)
 DELETE /api/shared-lists/{listId}/link -> 204:
 DELETE /api/shared-lists/{listId}/link -> 403:
 DELETE /api/shared-lists/{listId}/link -> 404:
+DELETE /api/shared-lists/{listId}/link -> 409:
 PATCH /api/shared-lists/{listId}/link path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/link body application/json: LinkListRequest
 PATCH /api/shared-lists/{listId}/link -> 200: LinkListResponse
 PATCH /api/shared-lists/{listId}/link -> 400:
 PATCH /api/shared-lists/{listId}/link -> 403:
 PATCH /api/shared-lists/{listId}/link -> 404:
+PATCH /api/shared-lists/{listId}/link -> 409:
 PATCH /api/shared-lists/{listId}/name path listId: string(uuid)
 PATCH /api/shared-lists/{listId}/name body application/json: RenameListRequest
 PATCH /api/shared-lists/{listId}/name -> 200: RenameListResponse
 PATCH /api/shared-lists/{listId}/name -> 400: RequestValidationFailedResponse
 PATCH /api/shared-lists/{listId}/name -> 403:
 PATCH /api/shared-lists/{listId}/name -> 404:
+PATCH /api/shared-lists/{listId}/name -> 409:
 POST /api/shared-lists/{listId}/restore path listId: string(uuid)
 POST /api/shared-lists/{listId}/restore -> 204:
 POST /api/shared-lists/{listId}/restore -> 400:
@@ -1939,6 +1944,7 @@ GetListByLinkedEntityResponse.name?: string
 GetListByLinkedEntityResponse.uncheckedCount: integer(int32)
 GetListDetailResponse.areaId?: string(uuid)
 GetListDetailResponse.color?: string
+GetListDetailResponse.isArchived: boolean
 GetListDetailResponse.items?: ListItemDetail[]
 GetListDetailResponse.kind?: string
 GetListDetailResponse.linkedEntityId?: string(uuid)

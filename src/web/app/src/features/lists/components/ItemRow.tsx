@@ -10,6 +10,7 @@ interface ItemRowProps {
   dragHandleProps?: Record<string, unknown>;
   selectedItemId?: string | null;
   gridMode?: boolean;
+  readOnly?: boolean;
   onSelect?: (item: SharedListItemDetail, listId: string) => void;
   onToggle?: (item: SharedListItemDetail) => void;
 }
@@ -46,6 +47,7 @@ export function ItemRow({
   dragHandleProps,
   selectedItemId,
   gridMode = false,
+  readOnly = false,
   onSelect,
   onToggle,
 }: ItemRowProps) {
@@ -115,7 +117,7 @@ export function ItemRow({
           aria-label={item.checked ? t("uncheckItem") : t("checkItem")}
           onClick={handleCheckboxClick}
           aria-pressed={item.checked}
-          disabled={toggling}
+          disabled={toggling || readOnly}
         >
           <span className={`li-row__check-circle${item.checked ? " li-row__check-circle--done" : ""}`} aria-hidden="true" />
         </button>
@@ -163,7 +165,7 @@ export function ItemRow({
           aria-label={item.importance ? t("removeImportance") : t("setImportance")}
           onClick={handleStarClick}
           aria-pressed={item.importance}
-          disabled={settingImportance}
+          disabled={settingImportance || readOnly}
         >
           {item.importance ? "★" : "☆"}
         </button>

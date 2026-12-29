@@ -156,6 +156,10 @@
   text-align: center;
 }
 
+/* ── Archive of the household ───────────────────────────────────── */
+.lists-archived { flex-shrink: 0; }
+.lists-switcher-sheet .lists-section-toggle { padding: 0.65rem 1rem; }
+
 /* ── Main content pane ──────────────────────────────────────────── */
 .lists-content-pane {
   flex: 1;
@@ -294,6 +298,13 @@
 }
 
 .lists-list-header__name-btn:hover { color: var(--primary); }
+
+.lists-list-header__name {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+}
 
 .lists-list-header__rename {
   font-size: 0.95rem;
@@ -586,6 +597,22 @@
   background: color-mix(in srgb, var(--border) 40%, var(--surface));
 }
 
+.lists-archived-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.lists-archived-notice .btn { flex-shrink: 0; white-space: nowrap; }
+
+.lists-move-error { padding: 0.25rem 1rem; }
+
 /* ── Grid view — tabular, aligned columns (checkbox | name | date | star) ── */
 .lists-items-body--grid {
   display: flex;
@@ -691,7 +718,7 @@
   flex-shrink: 0;
 }
 
-.li-row__check:hover .li-row__check-circle { border-color: var(--primary); }
+.li-row__check:enabled:hover .li-row__check-circle { border-color: var(--primary); }
 
 .li-row__check-circle--done {
   background: var(--primary);
@@ -794,7 +821,10 @@
 .li-row--selected .li-row__star { opacity: 0.55; }
 
 .li-row__star--on { color: var(--warning, #e6a817); opacity: 1 !important; }
-.li-row__star:hover { color: var(--warning, #e6a817); opacity: 1; }
+.li-row__star:enabled:hover { color: var(--warning, #e6a817); opacity: 1; }
+
+.li-row__check:disabled,
+.li-row__star:disabled { cursor: default; }
 
 /* Repeat indicator */
 .li-row__repeat {
@@ -928,6 +958,9 @@
   padding: 0.75rem 1rem 0.5rem;
   min-height: 0;
 }
+
+/* Turns off every field of an item at once, without a box of its own. */
+.li-inspector__fields { display: contents; }
 
 /* Context chips row at top */
 .li-inspector__context {

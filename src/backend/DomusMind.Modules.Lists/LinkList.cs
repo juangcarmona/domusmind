@@ -30,7 +30,8 @@ internal static class LinkList
         .Produces<LinkListResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status400BadRequest)
         .Produces(StatusCodes.Status404NotFound)
-        .Produces(StatusCodes.Status403Forbidden);
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status409Conflict);
 
     internal sealed record Command(
         Guid ListId,
@@ -79,6 +80,8 @@ internal static class LinkList
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            list.RequireActive();
 
             list.LinkToEntity(command.LinkedEntityType, command.LinkedEntityId, DateTime.UtcNow);
 

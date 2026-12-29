@@ -34,7 +34,8 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 test, against the composed system. It signs in with the account that the onboarding
 journey leaves behind, and creates its own lists. Alone, on an empty database, it
 sets up the household itself. The rules and refusals of Lists are checked through the
-API, in `tests/backend/DomusMind.Api.Tests/Lists/Behaviours`.
+API, in `tests/backend/DomusMind.Api.Tests/Lists/Behaviours`. It also archives, finds,
+restores and deletes a list, on a desktop and on a phone.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda

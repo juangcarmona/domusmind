@@ -71,6 +71,9 @@ internal sealed class ListsHousehold(Household home)
     public async Task<IReadOnlyList<ListSummary>> ActiveListsAsync() =>
         (await Client.GetFromJsonAsync<GetFamilyListsResponse>($"/api/shared-lists/family/{Home.Id}"))!.Lists;
 
+    public async Task<IReadOnlyList<ListSummary>> ArchivedListsAsync() =>
+        (await Client.GetFromJsonAsync<GetFamilyListsResponse>($"/api/shared-lists/family/{Home.Id}?archivedOnly=true"))!.Lists;
+
     /// <summary>What the Agenda shows for the whole household on one day.</summary>
     public async Task<WeeklyGridCell> AgendaAsync(DateOnly day)
     {

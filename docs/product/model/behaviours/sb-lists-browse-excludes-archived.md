@@ -25,4 +25,4 @@ Archiving removes a list from the default view.
 
 ## Boundaries
 
-Does not say whether archived lists can be listed on request; the sources only say they are excluded by default.
+The archived lists are shown on request (SB-LISTS-BROWSE-ARCHIVED).

@@ -70,4 +70,13 @@ export default {
   listLabel: "リスト",
   scopeLabel: "範囲",
   scopeHousehold: "世帯",
+  archiveList: "アーカイブ",
+  restoreList: "復元",
+  archivedLists: "アーカイブ済み",
+  noArchivedLists: "アーカイブ済みのリストはありません",
+  archivedListsError: "アーカイブ済みのリストを読み込めませんでした",
+  archivedNotice: "このリストはアーカイブされています。項目を変更するには復元してください。",
+  archivedNoItems: "このリストには項目がありません。",
+  archiveListError: "リストのアーカイブに失敗しました",
+  restoreListError: "リストの復元に失敗しました",
 } as const;

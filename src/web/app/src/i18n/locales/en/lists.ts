@@ -119,4 +119,13 @@ export default {
   targetMemberLabel: "For member",
   listColorLabel: "Color",
   clearColor: "Clear",
+  archiveList: "Archive list",
+  restoreList: "Restore list",
+  archivedLists: "Archived",
+  noArchivedLists: "No archived lists",
+  archivedListsError: "Could not load the archived lists",
+  archivedNotice: "This list is archived. Restore it to change its items.",
+  archivedNoItems: "This list has no items.",
+  archiveListError: "Could not archive the list",
+  restoreListError: "Could not restore the list",
 } as const;
