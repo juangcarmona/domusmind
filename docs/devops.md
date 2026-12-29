@@ -100,6 +100,10 @@ Warnings are treated as defects: a warning that reaches CI fails the build.
 - A suppression is allowed only when a fix is impossible. It must be as narrow as possible (one line or one rule, never a blanket `NoWarn` or file-wide disable) and state the reason, the owner and a review date next to it, for example `// eslint-disable-next-line <rule> -- <reason>; owner: <login>; review: <date>`. Review the dated suppressions when the date is reached and remove them once fixed.
 - The `react-hooks/set-state-in-effect`, `immutability` and `preserve-manual-memoization` suppressions in the web app are existing code awaiting a refactor; each carries a review date.
 
+## Dependency updates
+
+[`dependabot.yml`](../.github/dependabot.yml) opens one weekly pull request per area with its minor and patch updates, and separate ones for major updates. Packages that must move together, such as `i18next` and `react-i18next`, share a group. Security updates are grouped per area too. Dependabot skips the `lighthouse*` workflows: Lighthouse generates them, so their actions change with a Lighthouse upgrade.
+
 ## CI Workflows
 
 | Workflow | Job (check context) | What it validates |
