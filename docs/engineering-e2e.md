@@ -71,8 +71,9 @@ Playwright HTML report. Video and trace are recorded only for failed journeys;
 failed runs keep them and remain failed in Actions. A missing or empty test result is
 published as `missing-evidence` and cannot make a run green.
 
-Pages retains up to 14 dated reports, fewer when the site would exceed 800 MB
-(GitHub Pages rejects sites above 1 GB). The Actions artifact named
+Pages retains the 5 newest reports, the last report of each day for 14 days and
+the 5 newest reports that did not pass. When the site would exceed 800 MB
+(GitHub Pages rejects sites above 1 GB), the oldest passing reports go first. The Actions artifact named
 `e2e-report-<run-id>` is the recovery copy and `e2e-evidence-<run-id>` holds the
 raw videos and traces; both are kept for 14 days.
 The workflow has read-only repository access for browser execution; only the

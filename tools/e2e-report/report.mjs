@@ -139,7 +139,25 @@ function indexRow(report) {
   return `<tr><td><a class="${escapeHtml(report.outcome)}" href="runs/${encodeURIComponent(report.key)}/">${escapeHtml(report.outcome)}</a></td><td class="nowrap">${created}</td><td>${commit}</td><td class="subject">${subject}</td><td>${escapeHtml(report.journeyCount ?? '—')} journeys</td><td class="nowrap">${formatDuration(report.durationMs)}</td><td>${run}</td></tr>`;
 }
 
-export async function addReportToSite(siteDirectory, reportDirectory, { runKey, retention = 14, maxBytes = SITE_BUDGET_BYTES }) {
+const RECENT_REPORTS = 5;
+const DAILY_HISTORY_DAYS = 14;
+const UNSUCCESSFUL_REPORTS = 5;
+
+// `reports` is sorted newest first. Days are UTC and counted back from the newest report.
+function selectRetained(reports) {
+  const day = (report) => String(report.createdAt).slice(0, 10);
+  const oldestDay = reports.length === 0 ? '' : new Date(Date.parse(day(reports[0])) - (DAILY_HISTORY_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
+  const days = new Set();
+  let unsuccessful = 0;
+  return reports.filter((report, index) => {
+    const lastOfDay = !days.has(day(report)) && day(report) >= oldestDay;
+    days.add(day(report));
+    const recentFailure = report.outcome !== 'passed' && unsuccessful++ < UNSUCCESSFUL_REPORTS;
+    return index < RECENT_REPORTS || lastOfDay || recentFailure;
+  });
+}
+
+export async function addReportToSite(siteDirectory, reportDirectory, { runKey, maxBytes = SITE_BUDGET_BYTES }) {
   const root = resolve(siteDirectory);
   const runs = join(root, 'e2e', 'runs');
   const current = join(runs, runKey);
@@ -156,12 +174,18 @@ export async function addReportToSite(siteDirectory, reportDirectory, { runKey, 
     } catch { /* Unrecognized old directories are left untouched and excluded from the index. */ }
   }
   reports.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  const retained = reports.slice(0, retention);
+  const retained = selectRetained(reports);
   // Earlier publications copied raw evidence that the Playwright report already holds.
   for (const report of reports) await rm(join(runs, report.key, 'evidence'), { recursive: true, force: true });
   let siteBytes = await directorySize(root);
-  for (const report of reports.slice(retention)) siteBytes -= await directorySize(join(runs, report.key));
-  while (siteBytes > maxBytes && retained.length > 1) siteBytes -= await directorySize(join(runs, retained.pop().key));
+  for (const report of reports) if (!retained.includes(report)) siteBytes -= await directorySize(join(runs, report.key));
+  // Over budget, the oldest passing report goes first; the newest report always stays.
+  while (siteBytes > maxBytes && retained.length > 1) {
+    let index = retained.findLastIndex((report, position) => position > 0 && report.outcome === 'passed');
+    if (index < 0) index = retained.length - 1;
+    const [dropped] = retained.splice(index, 1);
+    siteBytes -= await directorySize(join(runs, dropped.key));
+  }
   if (siteBytes > maxBytes) throw new Error(`The site is ${siteBytes} bytes with one report, above the ${maxBytes} byte budget.`);
   const keep = new Set(retained.map((report) => report.key));
   for (const report of reports) if (!keep.has(report.key)) await rm(join(runs, report.key), { recursive: true, force: true });
@@ -169,7 +193,7 @@ export async function addReportToSite(siteDirectory, reportDirectory, { runKey, 
   const e2eDirectory = join(root, 'e2e');
   await mkdir(e2eDirectory, { recursive: true });
   const rows = retained.map(indexRow).join('\n');
-  await writeFile(join(e2eDirectory, 'index.html'), page('DomusMind E2E reports', 1, `<h1>Browser journey reports</h1><p>Latest report: <a href="latest/">open latest</a>. Retention: ${retained.length} of ${retention} runs.</p><div class="scroll"><table class="runs"><thead><tr><th>Outcome</th><th>Created (UTC)</th><th>Commit</th><th>Change</th><th>Journeys</th><th>Duration</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></div>`));
+  await writeFile(join(e2eDirectory, 'index.html'), page('DomusMind E2E reports', 1, `<h1>Browser journey reports</h1><p>Latest report: <a href="latest/">open latest</a>. ${retained.length} reports kept: the ${RECENT_REPORTS} newest, the last of each day for ${DAILY_HISTORY_DAYS} days and the ${UNSUCCESSFUL_REPORTS} newest that did not pass.</p><div class="scroll"><table class="runs"><thead><tr><th>Outcome</th><th>Created (UTC)</th><th>Commit</th><th>Change</th><th>Journeys</th><th>Duration</th><th>Workflow</th></tr></thead><tbody>${rows}</tbody></table></div>`));
   await writeFile(join(e2eDirectory, 'latest.json'), `${JSON.stringify(retained[0] ?? {}, null, 2)}\n`);
   await rm(join(e2eDirectory, 'latest'), { recursive: true, force: true });
   await mkdir(join(e2eDirectory, 'latest'), { recursive: true });
@@ -185,12 +209,12 @@ if (process.argv[1] && resolve(process.argv[1]) === new URL(import.meta.url).pat
     const result = await prepareReport({ resultsPath, htmlReportDirectory: htmlDirectory, outputDirectory, metadata });
     process.stdout.write(`${JSON.stringify(result)}\n`);
     if (result.outcome !== 'passed') process.exitCode = 1;
-  } else if (command === 'publish' && args.length >= 3) {
-    const [siteDirectory, reportDirectory, runKey, retention] = args;
-    const result = await addReportToSite(siteDirectory, reportDirectory, { runKey, retention: Number(retention ?? 14) });
+  } else if (command === 'publish' && args.length === 3) {
+    const [siteDirectory, reportDirectory, runKey] = args;
+    const result = await addReportToSite(siteDirectory, reportDirectory, { runKey });
     process.stdout.write(`${JSON.stringify(result)}\n`);
   } else {
-    process.stderr.write('Usage: report.mjs prepare <results.json> <html-dir> <output-dir> <metadata.json> | publish <site-dir> <report-dir> <run-key> [retention]\n');
+    process.stderr.write('Usage: report.mjs prepare <results.json> <html-dir> <output-dir> <metadata.json> | publish <site-dir> <report-dir> <run-key>\n');
     process.exitCode = 2;
   }
 }
