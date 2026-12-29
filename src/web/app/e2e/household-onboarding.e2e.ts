@@ -2,6 +2,7 @@ import { exerciseFamilyDocumentAdministration } from "./family-documents.fixture
 import { exerciseDocumentQuestions } from "./document-questions.fixture";
 import { exerciseHouseholdAssetLifecycle, exerciseHouseholdAssets } from "./assets.fixture";
 import { exerciseTelegramSettings } from "./telegram-settings.fixture";
+import { saveAccount } from "./household-session.fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
@@ -96,6 +97,7 @@ test("onboard a generated household and cover primary workflows at desktop and p
     await expect(page.getByRole("tab", { name: "Day" })).toHaveAttribute("aria-selected", "true");
     await expect(page.getByText(/^today$/i)).toBeVisible();
     await testInfo.attach("agenda-desktop.png", { body: await page.screenshot(), contentType: "image/png" });
+    saveAccount({ email, password });
   });
 
   await test.step("navigate from Agenda to Lists on desktop", async () => {
@@ -321,6 +323,20 @@ test("onboard a generated household and cover primary workflows at desktop and p
       await addItem.fill("Apples");
       await addItem.press("Enter");
       await expect(memberPage.getByText("Apples", { exact: true })).toBeVisible();
+      await addItem.fill("Pears");
+      await addItem.press("Enter");
+      await expect(memberPage.getByText("Pears", { exact: true })).toBeVisible();
+
+      const stored = await page.request.get(`/api/shared-lists/${list.listId}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      expect(stored.ok()).toBeTruthy();
+      const { items } = await stored.json() as { items: Array<{ name: string; checked: boolean; order: number }> };
+      const inOrder = [...items].sort((left, right) => left.order - right.order);
+      expect(inOrder.map(({ name, checked }) => ({ name, checked }))).toEqual([
+        { name: "Apples", checked: false },
+        { name: "Pears", checked: false },
+      ]);
     });
 
     await test.step("propagate an item update to the other open browser", async () => {

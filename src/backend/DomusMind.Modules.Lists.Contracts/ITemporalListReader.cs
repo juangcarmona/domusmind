@@ -23,4 +23,9 @@ public sealed record TemporalListItem(
     DateTimeOffset? Reminder,
     string? Repeat,
     Guid? ItemAreaId,
-    Guid? TargetMemberId);
+    Guid? TargetMemberId,
+    DateOnly? RepeatSetOn)
+{
+    /// <summary>The first day of the repeat: the due date, or the day on which the repeat was set.</summary>
+    public DateOnly RepeatStartsOn => DueDate ?? RepeatSetOn ?? default;
+}

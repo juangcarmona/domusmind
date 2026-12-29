@@ -105,10 +105,11 @@ internal static class GetWeeklyGrid
             // Load any plan whose date range overlaps the requested week; cancelled plans are left out.
             var events = await _plans.GetActivePlansOverlappingAsync(query.FamilyId, weekStart, weekEnd, cancellationToken);
 
-            var tasks = await _taskReader.ListAsync(
+            // A completed task stays on its day, with less emphasis. A cancelled one is not work any more.
+            var tasks = (await _taskReader.ListAsync(
                 query.FamilyId,
-                new TaskListFilter(PendingOnly: true, DueFrom: weekStart, DueTo: weekEnd.AddDays(-1)),
-                cancellationToken);
+                new TaskListFilter(DueFrom: weekStart, DueTo: weekEnd.AddDays(-1)),
+                cancellationToken)).Where(t => t.Status != "Cancelled").ToList();
 
             var temporalListItems = await _lists.ReadAsync(query.FamilyId, cancellationToken);
 
@@ -197,7 +198,7 @@ internal static class GetWeeklyGrid
                             || (i.Reminder.HasValue
                                 && i.Reminder.Value.UtcDateTime >= dayStartUtc
                                 && i.Reminder.Value.UtcDateTime < dayEndUtcExclusive)
-                            || RepeatExpansion.FiresInWindow(i.Repeat, day, day))
+                            || RepeatExpansion.FiresOn(i.Repeat, i.RepeatStartsOn, day))
                         .OrderBy(i => i.Checked)
                         .ThenByDescending(i => i.Importance)
                         .ThenBy(i => i.Title)

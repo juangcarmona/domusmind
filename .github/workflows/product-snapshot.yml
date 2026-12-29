@@ -55,7 +55,7 @@ jobs:
           files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" \
             --paginate --jq '.[].filename')
           echo "$files"
-          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|tools/product-evidence/|\.github/workflows/product-snapshot\.yml$)|\.citations\.yml$' <<< "$files"; then
+          if grep -qE '^(package(-lock)?\.json$|docs/product/|\.product/|src/backend/|src/web/app/|tests/|tools/product-evidence/|\.github/workflows/product-snapshot\.yml$)|\.citations\.yml$' <<< "$files"; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
@@ -76,7 +76,7 @@ jobs:
           fetch-depth: 2
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
 

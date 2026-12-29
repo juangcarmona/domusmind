@@ -20,7 +20,7 @@ public sealed class ReassignTaskCommandHandlerTests
     private static ReassignTaskCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static HouseholdTask BuildAssignedTask(FamilyId familyId, MemberId? assignee = null)
     {

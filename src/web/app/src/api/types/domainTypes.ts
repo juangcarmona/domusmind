@@ -68,6 +68,7 @@ export interface CreateTaskRequest {
   dueTime?: string | null;
   color?: string;
   areaId?: string | null;
+  assigneeId?: string | null;
 }
 
 export interface CreateTaskResponse {

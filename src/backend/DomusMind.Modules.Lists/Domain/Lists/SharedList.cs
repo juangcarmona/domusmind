@@ -83,7 +83,9 @@ internal sealed class SharedList : AggregateRoot<ListId>
         string? note,
         DateTime now)
     {
-        var order = _items.Count + 1;
+        EnsureActive();
+
+        var order = _items.Count == 0 ? 1 : _items.Max(i => i.Order) + 1;
         var item = ListItem.Create(itemId, name, quantity, note, order, now);
         _items.Add(item);
         Touch();
@@ -99,6 +101,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         MemberId? updatedByMemberId,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -118,6 +122,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         string? note,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -132,6 +138,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void RemoveItem(ListItemId itemId, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -144,6 +152,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void LinkToEntity(string entityType, Guid entityId, DateTime now)
     {
+        EnsureActive();
+
         LinkedEntityType = entityType;
         LinkedEntityId = entityId;
         Touch();
@@ -152,6 +162,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void Unlink(DateTime now)
     {
+        EnsureActive();
+
         LinkedEntityType = null;
         LinkedEntityId = null;
         Touch();
@@ -160,6 +172,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void Rename(ListName newName, DateTime now)
     {
+        EnsureActive();
+
         Name = newName;
         Touch();
         RaiseDomainEvent(new ListRenamed(Guid.NewGuid(), Id.Value, newName.Value, now));
@@ -180,6 +194,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         ListKind? newKind,
         DateTime now)
     {
+        EnsureActive();
+
         Touch();
         if (newName is not null)
         {
@@ -211,6 +227,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public void SetColor(string? color, DateTime now)
     {
+        EnsureActive();
+
         Color = color;
         Touch();
     }
@@ -227,6 +245,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
         Guid? targetMemberId,
         DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -262,6 +282,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
     /// </summary>
     public void ReorderItems(IReadOnlyList<ListItemId> orderedItemIds, DateTime now)
     {
+        EnsureActive();
+
         if (orderedItemIds.Count != _items.Count)
             throw new ArgumentException(
                 $"Reorder payload must include exactly all {_items.Count} items.");
@@ -295,6 +317,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
     public ListItem SetItemImportance(ListItemId itemId, bool importance, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -320,8 +344,11 @@ internal sealed class SharedList : AggregateRoot<ListId>
         DateTime now,
         bool clearDueDate = false,
         bool clearReminder = false,
-        bool clearRepeat = false)
+        bool clearRepeat = false,
+        DateOnly? today = null)
     {
+        EnsureActive();
+
         if ((clearDueDate && dueDate.HasValue)
             || (clearReminder && reminder.HasValue)
             || (clearRepeat && repeat is not null))
@@ -337,7 +364,7 @@ internal sealed class SharedList : AggregateRoot<ListId>
 
         var hadTemporalData = item.HasTemporalData;
         var isFirstTemporalSet = item.SetTemporal(
-            dueDate, reminder, repeat, now, clearDueDate, clearReminder, clearRepeat);
+            dueDate, reminder, repeat, now, today ?? DateOnly.FromDateTime(now), clearDueDate, clearReminder, clearRepeat);
         Touch();
 
         if (hadTemporalData && !item.HasTemporalData)
@@ -367,6 +394,8 @@ internal sealed class SharedList : AggregateRoot<ListId>
     /// </summary>
     public ListItem ClearItemTemporal(ListItemId itemId, DateTime now)
     {
+        EnsureActive();
+
         var item = _items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new InvalidOperationException($"Item '{itemId.Value}' does not exist in this list.");
 
@@ -382,6 +411,13 @@ internal sealed class SharedList : AggregateRoot<ListId>
         }
 
         return item;
+    }
+
+    /// <summary>An archived list and its items stay as they were until it is restored.</summary>
+    private void EnsureActive()
+    {
+        if (IsArchived)
+            throw new InvalidOperationException("An archived list cannot change.");
     }
 
     private void Touch() => Version++;

@@ -1,3 +1,7 @@
+# One weekly pull request per area for minor and patch updates.
+# Major updates stay apart, so one that needs work does not hold back the rest;
+# packages that must move together share a group. Those groups need `update-types`:
+# without it Dependabot also puts their minor updates in a pull request of their own.
 version: 2
 updates:
   # Backend - .NET NuGet packages
@@ -9,21 +13,30 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "backend"
     commit-message:
       prefix: "deps(backend)"
     groups:
+      backend:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
       microsoft-aspnetcore:
         patterns:
           - "Microsoft.AspNetCore.*"
           - "Microsoft.EntityFrameworkCore.*"
+        update-types:
+          - "major"
       microsoft-extensions:
         patterns:
           - "Microsoft.Extensions.*"
-      xunit:
+        update-types:
+          - "major"
+      backend-security:
+        applies-to: security-updates
         patterns:
-          - "xunit*"
-          - "coverlet*"
+          - "*"
 
   # Backend tests - .NET NuGet packages
   - package-ecosystem: "nuget"
@@ -34,10 +47,25 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "backend"
-      - "tests"
     commit-message:
       prefix: "deps(tests)"
+    groups:
+      backend-tests:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      xunit:
+        patterns:
+          - "xunit*"
+          - "coverlet*"
+        update-types:
+          - "major"
+      backend-tests-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Web app - npm packages
   - package-ecosystem: "npm"
@@ -48,29 +76,51 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "frontend"
     commit-message:
       prefix: "deps(web-app)"
+    # Pinned with the other Lighthouse packages, see docs/devops.md.
+    ignore:
+      - dependency-name: "@juangcarmona/lighthouse-ui"
     groups:
+      web-app:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      # react-i18next declares the i18next major it needs as a peer dependency.
+      internationalization:
+        patterns:
+          - "i18next*"
+          - "react-i18next"
+        update-types:
+          - "major"
       react:
         patterns:
           - "react"
           - "react-dom"
-          - "react-router-dom"
-          - "react-redux"
-          - "react-i18next"
-      redux:
-        patterns:
-          - "@reduxjs/*"
+          - "@types/react"
+          - "@types/react-dom"
+        update-types:
+          - "major"
       vite:
         patterns:
           - "vite"
+          - "vitest"
           - "@vitejs/*"
+        update-types:
+          - "major"
       eslint:
         patterns:
           - "eslint*"
           - "typescript-eslint"
           - "@eslint/*"
+        update-types:
+          - "major"
+      web-app-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # Public site - npm packages
   - package-ecosystem: "npm"
@@ -81,10 +131,43 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "frontend"
-      - "public-site"
     commit-message:
       prefix: "deps(public-site)"
+    groups:
+      public-site:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      astro:
+        patterns:
+          - "astro"
+          - "@astrojs/*"
+        update-types:
+          - "major"
+      public-site-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  # arc42 snapshot tool - npm packages. Security updates only: a limit of 0 turns
+  # version updates off and keeps the security group.
+  - package-ecosystem: "npm"
+    directory: "/tools/arc42-snapshot"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 0
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "deps(arc42-snapshot)"
+    groups:
+      arc-snapshot-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -95,6 +178,13 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - "dependencies"
-      - "ci"
     commit-message:
       prefix: "deps(ci)"
+    # Lighthouse generates these workflows and `lighthouse verify` rejects manual
+    # edits: their actions change when Lighthouse is upgraded.
+    exclude-paths:
+      - ".github/workflows/lighthouse*"
+    groups:
+      actions:
+        patterns:
+          - "*"

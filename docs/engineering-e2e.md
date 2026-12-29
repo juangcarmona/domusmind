@@ -1,7 +1,7 @@
 # Browser end-to-end reports
 
-The `engineering-site` workflow runs the selected browser journey on pull
-requests, manual dispatch, and nightly. The nightly gate skips when the current
+The `engineering-site` workflow runs the selected browser journey on manual
+dispatch, nightly, and on the pull requests that [can affect it](devops.md#superseded-runs-and-browser-journeys). The nightly gate skips when the current
 `main` commit already has a published report. Manual dispatch always reruns it.
 The workflow starts an ephemeral PostgreSQL service, runs the API and Vite app,
 picks free loopback ports right before starting them, and uses only generated household names and credentials in that disposable
@@ -29,6 +29,16 @@ The [complete Structured Behaviour assessment](engineering-e2e-assessment.md) re
 | Retire the Inbox entry point, refuse legacy Inbox reads and writes, and save a dated Agenda note that persists after a reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Calendar](product/model/domain/bounded-contexts/bc-calendar.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Reopen a private agent conversation and see the original request after reload | [Conversation access](product/model/business-rules/br-chat-member-access.md); [Ask an agent](product/model/use-cases/uc-chat-ask-assistant.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
 | Capture a reusable list item, check and uncheck it, and observe a live item update across two browser sessions | [Reuse a list](product/model/journeys/jrn-lists-reuse-a-list.md) | [`household-onboarding.e2e.ts`](../src/web/app/e2e/household-onboarding.e2e.ts) |
+
+`lists.e2e.ts` checks what a person sees of Lists, one Structured Behaviour in each
+test, against the composed system. It signs in with the account that the onboarding
+journey leaves behind, and creates its own lists. Alone, on an empty database, it
+sets up the household itself. The rules and refusals of Lists are checked through the
+API, in `tests/backend/DomusMind.Api.Tests/Lists/Behaviours`. It also archives, finds,
+restores and deletes a list, on a desktop and on a phone.
+
+`tasks.e2e.ts` does the same for tasks and routines. Their rules and refusals are checked
+in `tests/backend/DomusMind.Api.Tests/Tasks/Behaviours`.
 
 The browser scenario completes onboarding and desktop navigation, exercises
 Plan creation and editing at 390px phone width, then covers dated Agenda

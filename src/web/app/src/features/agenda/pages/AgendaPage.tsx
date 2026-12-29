@@ -10,6 +10,7 @@ import type { ApiError } from "../../../api/domusmindApi";
 import { externalCalendarApi } from "../../../api/externalCalendarApi";
 import { mealPlanningApi } from "../../../api/mealPlanningApi";
 import { fetchPlans } from "../../../store/plansSlice";
+import { fetchFamilySharedLists } from "../../../store/listsSlice";
 import { fetchRoutines } from "../../../store/routinesSlice";
 import { fetchTimeline } from "../../../store/timelineSlice";
 import { PlanningAddModal } from "../../agenda-planning/components/modals/PlanningAddModal";
@@ -71,6 +72,11 @@ export function AgendaPage() {
   const view: AgendaView = VALID_MODES.includes(modeParam as AgendaView)
     ? (modeParam as AgendaView)
     : isHousehold ? "day" : "week";
+
+  // A Plan shows the list that is linked to it.
+  useEffect(() => {
+    if (familyId) void dispatch(fetchFamilySharedLists(familyId));
+  }, [dispatch, familyId]);
 
   const [grid, setGrid] = useState<WeeklyGridResponse | null>(null);
   const [gridLoading, setGridLoading] = useState(false);
@@ -371,7 +377,9 @@ export function AgendaPage() {
       );
     }
 
-    if (!selectedEntry.isReadOnly) {
+    // A closed task is history: it is shown and not edited.
+    const isClosedTask = selectedEntry.sourceType === "task" && selectedEntry.isCompleted;
+    if (!selectedEntry.isReadOnly && !isClosedTask) {
       return (
         <AgendaInlineEntityEditor
           entry={selectedEntry}

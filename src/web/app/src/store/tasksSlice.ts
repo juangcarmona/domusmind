@@ -25,6 +25,7 @@ export const createTask = createAsyncThunk(
         dueTime,
         color,
         areaId,
+        assigneeId,
       }: {
         familyId: string;
         title: string;
@@ -33,6 +34,7 @@ export const createTask = createAsyncThunk(
         dueTime?: string | null;
         color?: string;
         areaId?: string | null;
+        assigneeId?: string | null;
       },
       { rejectWithValue },
     ) => {
@@ -45,6 +47,7 @@ export const createTask = createAsyncThunk(
           dueTime,
           color,
           areaId,
+          assigneeId,
         });
     } catch (err: unknown) {
       return rejectWithValue(

@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { listsApi } from "../api/listsApi";
 import type { GetSharedListDetailResponse, SharedListItemDetail } from "../api/types/listTypes";
 import lists, {
+  archiveSharedList,
+  restoreSharedList,
   fetchSharedListDetail,
   fetchFamilySharedLists,
   addItemToSharedList,
@@ -17,6 +19,8 @@ vi.mock("../api/listsApi", () => ({
   listsApi: {
     getSharedListDetail: vi.fn(),
     getFamilyLists: vi.fn(),
+    archiveSharedList: vi.fn(),
+    restoreSharedList: vi.fn(),
     setItemImportance: vi.fn(),
     toggleSharedListItem: vi.fn(),
     updateSharedListItem: vi.fn(),
@@ -40,7 +44,7 @@ function detail(listId: string, items = [milk]): GetSharedListDetailResponse {
   return {
     listId, name: "Compra", kind: "shopping", color: null, areaId: null, linkedPlanId: "plan",
     linkedPlanDisplayName: "Excursión", linkedEntityType: "CalendarEvent", linkedEntityId: "plan",
-    linkedMealPlanWeekStart: null, uncheckedCount: items.filter((item) => !item.checked).length, items,
+    linkedMealPlanWeekStart: null, uncheckedCount: items.filter((item) => !item.checked).length, isArchived: false, items,
   };
 }
 
@@ -143,5 +147,36 @@ describe("shared shopping lists", () => {
     await subject.dispatch(setItemTemporal({ listId: "A", itemId: "milk", dueDate: "2026-12-22" }));
     expect(subject.getState().lists.detail?.items[0].dueDate).toBe(null);
     expect(subject.getState().lists.itemWriteError).toEqual({ listId: "A", operation: "edit" });
+  });
+
+  it("moves the open list to the archive and back, and keeps it open", async () => {
+    const subject = testStore();
+    await subject.dispatch(fetchSharedListDetail("A"));
+    subject.dispatch(fetchFamilySharedLists.pending("load", "family"));
+    subject.dispatch(fetchFamilySharedLists.fulfilled([{
+      id: "A", name: "Shopping", kind: "shopping", areaId: null, linkedPlanId: null,
+      itemCount: 1, uncheckedCount: 1, linkedEntityType: null, linkedEntityId: null,
+    }], "load", "family"));
+
+    vi.mocked(listsApi.getSharedListDetail).mockResolvedValue({ ...detail("A"), isArchived: true });
+    await subject.dispatch(archiveSharedList("A"));
+    expect(subject.getState().lists.lists).toEqual([]);
+    expect(subject.getState().lists.detail).toMatchObject({ listId: "A", isArchived: true });
+
+    vi.mocked(listsApi.getSharedListDetail).mockResolvedValue(detail("A"));
+    await subject.dispatch(restoreSharedList("A"));
+    expect(subject.getState().lists.detail).toMatchObject({ listId: "A", isArchived: false });
+  });
+
+  it("reads the list again when the archive is refused, because another person was first", async () => {
+    const subject = testStore();
+    await subject.dispatch(fetchSharedListDetail("A"));
+    vi.mocked(listsApi.archiveSharedList).mockRejectedValue({ status: 400, message: "List is already archived." });
+    vi.mocked(listsApi.getSharedListDetail).mockResolvedValue({ ...detail("A"), isArchived: true });
+
+    const result = await subject.dispatch(archiveSharedList("A"));
+
+    expect(archiveSharedList.rejected.match(result)).toBe(true);
+    await vi.waitFor(() => expect(subject.getState().lists.detail?.isArchived).toBe(true));
   });
 });

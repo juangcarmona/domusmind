@@ -12,6 +12,8 @@ verification:
   - scenario-ref: SB-LISTS-ARCHIVE-TWICE-REJECTED
   - scenario-ref: SB-LISTS-ARCHIVED-ITEM-ADD-REFUSED
   - scenario-ref: SB-LISTS-ARCHIVED-ITEM-CHECK-REFUSED
+  - scenario-ref: SB-LISTS-ARCHIVED-CHANGE-REFUSED
+  - scenario-ref: SB-LISTS-ARCHIVED-PLAN-CUE
 uses-terms:
   - TERM-ARCHIVED-LIST
 provenance:
@@ -22,7 +24,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let a household archive an active list, removing it from the active collection while preserving every item's name, quantity, note and checked state, and without effect on linked Areas or Plans. Archiving an already archived list MUST be rejected. While archived, the list MUST be read-only: adding, checking or editing its items MUST be rejected until it is restored (decided: Q-0031).
+The product MUST let a household archive an active list, removing it from the active collection while preserving every item's name, quantity, note and checked state, and without changing a linked Area or Plan. Archiving an already archived list MUST be rejected. While archived, the list MUST be read-only: any change to its items, or to its name, kind, colour, Area or linked Plan, MUST be rejected until it is restored (decided: Q-0031, and by the owner on 2026-12-29). Its Plan MUST NOT show the cue of the list while it is archived.
 
 ## Rationale
 

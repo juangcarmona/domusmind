@@ -16,11 +16,11 @@ namespace DomusMind.Modules.Lists;
 internal static class GetFamilyLists
 {
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
-        routes.MapGet("/api/shared-lists/family/{familyId:guid}", async (Guid familyId, ICurrentUser user, IQueryDispatcher queries, CancellationToken ct) =>
+        routes.MapGet("/api/shared-lists/family/{familyId:guid}", async (Guid familyId, bool? archivedOnly, ICurrentUser user, IQueryDispatcher queries, CancellationToken ct) =>
         {
             try
             {
-                return Results.Ok(await queries.Dispatch(new Query(familyId, user.UserId!.Value), ct));
+                return Results.Ok(await queries.Dispatch(new Query(familyId, user.UserId!.Value, archivedOnly ?? false), ct));
             }
             catch (ListException ex) { return ListEndpoints.Error(ex); }
         })
@@ -31,7 +31,8 @@ internal static class GetFamilyLists
 
     internal sealed record Query(
         Guid FamilyId,
-        Guid RequestedByUserId) : IQuery<GetFamilyListsResponse>;
+        Guid RequestedByUserId,
+        bool ArchivedOnly = false) : IQuery<GetFamilyListsResponse>;
 
     internal sealed class Handler
         : IQueryHandler<Query, GetFamilyListsResponse>
@@ -61,7 +62,7 @@ internal static class GetFamilyLists
 
             var summaries = await _dbContext.Set<SharedList>()
                 .AsNoTracking()
-                .Where(l => l.FamilyId == familyId && !l.IsArchived)
+                .Where(l => l.FamilyId == familyId && l.IsArchived == query.ArchivedOnly)
                 .OrderBy(l => l.CreatedAtUtc)
                 .Select(l => new ListSummary(
                     l.Id.Value,

@@ -1,6 +1,7 @@
 import React from "react";
 import type { CalendarEntry } from "../../agenda-today/utils/calendarEntry";
 import { ENTRY_GLYPH } from "../../agenda-today/utils/calendarEntry";
+import { PlanListCue } from "../../agenda-today/components/shared/PlanListCue";
 
 // ----------------------------------------------------------------
 // 24-hour, 30-minute slot grid
@@ -230,6 +231,7 @@ function TimelineItem({ entry, onItemClick }: TimelineItemProps) {
         {timeStr && <span className="ht-item-time"> {timeStr}</span>}
       </span>
       <span className="wg-item-title">{entry.title}</span>
+      {entry.sourceType === "event" && <PlanListCue planId={entry.id} />}
     </div>
   );
 }
@@ -293,6 +295,7 @@ function DurationBlock({ entry, onItemClick }: DurationBlockProps) {
         <span className="ht-item-time"> {entry.time}–{endStr}</span>
       </span>
       <span className="wg-item-title">{entry.title}</span>
+      {entry.sourceType === "event" && <PlanListCue planId={entry.id} />}
     </div>
   );
 }

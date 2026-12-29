@@ -67,6 +67,9 @@ internal sealed class ListItemConfiguration : IEntityTypeConfiguration<ListItem>
             .HasColumnName("repeat")
             .HasMaxLength(100);
 
+        builder.Property(i => i.RepeatSetOn)
+            .HasColumnName("repeat_set_on");
+
         builder.Property(i => i.ItemAreaId)
             .HasColumnName("item_area_id");
 

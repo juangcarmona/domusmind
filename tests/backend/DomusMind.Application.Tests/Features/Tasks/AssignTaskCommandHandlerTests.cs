@@ -19,7 +19,7 @@ public sealed class AssignTaskCommandHandlerTests
     private static AssignTaskCommandHandler BuildHandler(
         TasksDbContext db,
         StubTasksAuthorizationService? auth = null)
-        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService());
+        => new(db, new TasksEventLogWriter(db), auth ?? new StubTasksAuthorizationService(), new StubHouseholdReader());
 
     private static async Task<(TasksDbContext Db, HouseholdTask Task)> BuildWithTaskAsync()
     {

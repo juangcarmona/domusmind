@@ -82,11 +82,13 @@ internal static class RescheduleTask
                 throw new TasksException(TasksErrorCode.AccessDenied, "Access to this family is denied.");
 
             TaskSchedule newSchedule;
+            HexColor? newColor;
             try
             {
                 newSchedule = TaskTemporal.ParseTaskSchedule(command.DueDate, command.DueTime);
+                newColor = command.Color is null ? null : HexColor.From(command.Color);
             }
-            catch (Exception ex) when (ex is FormatException or ArgumentException)
+            catch (Exception ex) when (ex is FormatException or ArgumentException or InvalidOperationException)
             {
                 throw new TasksException(TasksErrorCode.InvalidInput, ex.Message);
             }
@@ -98,9 +100,9 @@ internal static class RescheduleTask
                     task.Rename(TaskTitle.Create(command.Title));
                 }
                 task.Reschedule(newSchedule);
-                if (command.Color is not null)
+                if (newColor is not null)
                 {
-                    task.Repaint(HexColor.From(command.Color));
+                    task.Repaint(newColor);
                 }
             }
             catch (InvalidOperationException ex) when (ex.Message.Contains("completed"))

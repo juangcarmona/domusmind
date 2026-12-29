@@ -1,0 +1,184 @@
+using System.Net;
+using DomusMind.Api.Tests.Guardrails;
+using FluentAssertions;
+using static DomusMind.Api.Tests.Tasks.Behaviours.TasksHousehold;
+
+namespace DomusMind.Api.Tests.Tasks.Behaviours;
+
+[Collection(ComposedAppCollection.Name)]
+public sealed class TaskBehaviours(ComposedApp app)
+{
+    private static readonly DateOnly Wednesday = Household.Day;
+    private static readonly DateOnly Friday = Wednesday.AddDays(2);
+
+    [Fact]
+    public async Task A_title_is_enough_to_create_a_task()
+    {
+        var tasks = await CreateAsync(app);
+
+        var id = await tasks.CreateTaskAsync("Buy a bulb");
+
+        var task = await tasks.TaskAsync(id);
+        task.Title.Should().Be("Buy a bulb");
+        task.Status.Should().Be("Pending");
+        task.AssigneeId.Should().BeNull();
+        task.EffectiveDate.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task A_task_without_a_title_is_not_created()
+    {
+        var tasks = await CreateAsync(app);
+
+        await IsRefusedAsync(tasks.SendTaskAsync("  "), HttpStatusCode.BadRequest);
+        await IsRefusedAsync(tasks.SendTaskAsync(new string('a', 201)), HttpStatusCode.BadRequest);
+
+        (await tasks.TasksAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_task_is_created_with_its_assignee_and_due_date()
+    {
+        var tasks = await CreateAsync(app);
+
+        var id = await tasks.CreateTaskAsync(due: Friday, assignee: tasks.Home.Adult.MemberId);
+
+        var task = await tasks.TaskAsync(id);
+        task.Status.Should().Be("Pending");
+        task.AssigneeId.Should().Be(tasks.Home.Adult.MemberId);
+        task.EffectiveDate.Should().Be("2027-03-12");
+    }
+
+    [Fact]
+    public async Task A_task_for_someone_outside_the_household_is_not_created()
+    {
+        var tasks = await CreateAsync(app);
+        var outsider = (await CreateAsync(app)).Home.Adult.MemberId;
+
+        await IsRefusedAsync(tasks.SendTaskAsync(assignee: outsider), HttpStatusCode.BadRequest);
+
+        (await tasks.TasksAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task A_change_that_is_not_valid_leaves_the_task_as_it_was()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+        var before = await tasks.TaskAsync(id);
+
+        await IsRefusedAsync(tasks.RescheduleAsync(id, Friday, color: "red"), HttpStatusCode.BadRequest);
+        await IsRefusedAsync(tasks.RescheduleAsync(id, Friday, title: new string('a', 201)), HttpStatusCode.BadRequest);
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before);
+    }
+
+    [Fact]
+    public async Task A_task_is_assigned_to_a_person_of_the_household_and_can_change_hands()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync();
+
+        await SucceedsAsync(tasks.AssignAsync(id, tasks.Home.Adult.MemberId));
+        (await tasks.TaskAsync(id)).AssigneeId.Should().Be(tasks.Home.Adult.MemberId);
+
+        await SucceedsAsync(tasks.ReassignAsync(id, tasks.Home.Child.MemberId));
+        (await tasks.TaskAsync(id)).AssigneeId.Should().Be(tasks.Home.Child.MemberId);
+    }
+
+    [Fact]
+    public async Task A_task_is_not_assigned_to_someone_outside_the_household()
+    {
+        var tasks = await CreateAsync(app);
+        var outsider = (await CreateAsync(app)).Home.Adult.MemberId;
+        var id = await tasks.CreateTaskAsync();
+        await SucceedsAsync(tasks.AssignAsync(id, tasks.Home.Adult.MemberId));
+
+        foreach (var person in new[] { outsider, Guid.NewGuid() })
+        {
+            await IsRefusedAsync(tasks.AssignAsync(id, person), HttpStatusCode.BadRequest);
+            await IsRefusedAsync(tasks.ReassignAsync(id, person), HttpStatusCode.BadRequest);
+        }
+
+        (await tasks.TaskAsync(id)).AssigneeId.Should().Be(tasks.Home.Adult.MemberId);
+    }
+
+    [Fact]
+    public async Task A_pending_task_moves_to_another_day_and_keeps_the_rest()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+        await SucceedsAsync(tasks.AssignAsync(id, tasks.Home.Adult.MemberId));
+        var before = await tasks.TaskAsync(id);
+
+        await SucceedsAsync(tasks.RescheduleAsync(id, Friday));
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(before with { EffectiveDate = "2027-03-12" });
+        (await tasks.AgendaDaysAsync(id, Wednesday)).Should().Equal(Friday);
+    }
+
+    [Fact]
+    public async Task Completing_a_task_closes_it()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync();
+
+        await SucceedsAsync(tasks.CompleteAsync(id));
+
+        (await tasks.TaskAsync(id)).Status.Should().Be("Completed");
+    }
+
+    [Fact]
+    public async Task A_cancelled_task_stays_in_history_and_is_not_active_work()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+
+        await SucceedsAsync(tasks.CancelAsync(id));
+
+        (await tasks.TaskAsync(id)).Status.Should().Be("Cancelled");
+        (await tasks.AgendaDaysAsync(id, Wednesday)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_closed_task_does_not_change(bool completed)
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+        await SucceedsAsync(tasks.AssignAsync(id, tasks.Home.Adult.MemberId));
+        await SucceedsAsync(completed ? tasks.CompleteAsync(id) : tasks.CancelAsync(id));
+        var closed = await tasks.TaskAsync(id);
+
+        await IsRefusedAsync(tasks.CompleteAsync(id), HttpStatusCode.Conflict);
+        await IsRefusedAsync(tasks.CancelAsync(id), HttpStatusCode.Conflict);
+        await IsRefusedAsync(tasks.RescheduleAsync(id, Friday), HttpStatusCode.Conflict);
+        await IsRefusedAsync(tasks.AssignAsync(id, tasks.Home.Child.MemberId), HttpStatusCode.Conflict);
+
+        (await tasks.TaskAsync(id)).Should().BeEquivalentTo(closed);
+    }
+
+    [Fact]
+    public async Task A_task_appears_in_the_Agenda_on_its_due_date()
+    {
+        var tasks = await CreateAsync(app);
+        var shared = await tasks.CreateTaskAsync("Water the plants", Wednesday);
+        var assigned = await tasks.CreateTaskAsync("Book the dentist", Wednesday);
+        await SucceedsAsync(tasks.AssignAsync(assigned, tasks.Home.Adult.MemberId));
+
+        foreach (var id in new[] { shared, assigned })
+            (await tasks.AgendaDaysAsync(id, Wednesday.AddDays(-2))).Should().Equal(Wednesday);
+    }
+
+    [Fact]
+    public async Task A_completed_task_stays_on_its_day_in_the_Agenda()
+    {
+        var tasks = await CreateAsync(app);
+        var id = await tasks.CreateTaskAsync(due: Wednesday);
+
+        await SucceedsAsync(tasks.CompleteAsync(id));
+
+        (await tasks.AgendaDaysAsync(id, Wednesday)).Should().Equal(Wednesday);
+    }
+}

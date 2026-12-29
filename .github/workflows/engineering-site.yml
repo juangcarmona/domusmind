@@ -35,10 +35,11 @@ permissions:
 
 # Every published update restores the current site before replacing its own
 # sections. Keep a single publisher active so two runs cannot overwrite one
-# another's manifest and generated pages.
+# another's manifest and generated pages. A pull request publishes nothing, so
+# there a newer push cancels the run it replaces.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('engineering-site-pr-{0}', github.event.pull_request.number) || 'domusmind-engineering-site' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
@@ -49,6 +50,7 @@ jobs:
       pull-requests: read
     outputs:
       relevant: ${{ steps.filter.outputs.relevant }}
+      journeys: ${{ steps.filter.outputs.journeys }}
     steps:
       - name: Detect relevant changes
         id: filter
@@ -61,14 +63,21 @@ jobs:
           set -euo pipefail
           if [ "$EVENT_NAME" != "pull_request" ]; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
+            echo "journeys=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[].filename')
+          files=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)')
           echo "$files"
-          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/web/app/(e2e/|playwright\.config\.ts$|package(-lock)?\.json$)|docs/(architecture|product/model)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
+          if printf '%s\n' "$files" | grep -E '^(package(-lock)?\.json$|\.github/workflows/engineering-site\.yml$|tools/(engineering-site|static-site|arc42-snapshot|e2e-report|product-evidence)/|scripts/((build|check)-architecture-site|architecture-diagrams(\.test)?)\.mjs$|src/backend/|src/web/app/|tests/|docs/(architecture|product/model|product/changes/active)/|\.product/config\.yaml$|docs/engineering-(site|e2e)\.md$)' > /dev/null; then
             echo "relevant=true" >> "$GITHUB_OUTPUT"
           else
             echo "relevant=false" >> "$GITHUB_OUTPUT"
+          fi
+          # What the browser journeys build, run or read. Without them the coverage report uses the published results.
+          if printf '%s\n' "$files" | grep -E '^(src/backend/|src/web/app/|tools/(e2e|e2e-report)/|docs/product/changes/active/chg-household-documents/drafts/design/surfaces/|\.github/workflows/(engineering-site|development-bff-e2e)\.yml$|Directory\.(Build|Packages)\.(props|targets)$|global\.json$|(.*/)?\.editorconfig$|\.globalconfig$)' > /dev/null; then
+            echo "journeys=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "journeys=false" >> "$GITHUB_OUTPUT"
           fi
 
   e2e-gate:
@@ -101,8 +110,8 @@ jobs:
 
   e2e:
     name: Browser journeys
-    needs: e2e-gate
-    if: needs.e2e-gate.outputs.run == 'true'
+    needs: [changes, e2e-gate]
+    if: needs.changes.outputs.journeys == 'true' && needs.e2e-gate.outputs.run == 'true'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -128,7 +137,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -226,7 +235,7 @@ jobs:
           exit 1
 
       - name: Run the selected browser journeys
-        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts e2e/calendar-sharing.e2e.ts e2e/document-synopsis.e2e.ts e2e/family-storage-settings.e2e.ts e2e/home-classification.e2e.ts e2e/home-inventory.e2e.ts e2e/home-room-batch.e2e.ts
+        run: npm run test:e2e -- e2e/household-onboarding.e2e.ts e2e/lists.e2e.ts e2e/tasks.e2e.ts e2e/archived-sections.e2e.ts e2e/homes-management.e2e.ts e2e/agent-skills.e2e.ts e2e/personal-agent-drafts.e2e.ts e2e/calendar-sharing.e2e.ts e2e/document-synopsis.e2e.ts e2e/family-storage-settings.e2e.ts e2e/home-classification.e2e.ts e2e/home-inventory.e2e.ts e2e/home-room-batch.e2e.ts
         working-directory: src/web/app
         env:
           CI: 'true'
@@ -273,26 +282,31 @@ jobs:
   build:
     name: Build Engineering site
     needs: [changes, e2e]
-    if: always() && needs.changes.outputs.relevant == 'true' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure' || needs.e2e.result == 'skipped')
+    # Not always(): a cancelled run would go on and keep the newer one waiting.
+    if: ${{ !cancelled() && needs.changes.outputs.relevant == 'true' && (needs.e2e.result == 'success' || needs.e2e.result == 'failure' || needs.e2e.result == 'skipped') }}
     # Raccord's working static-site publisher uses this runner image for
     # Puppeteer/Chromium Mermaid rendering; ubuntu-latest blocks its sandbox.
     runs-on: ubuntu-26.04
     outputs:
       explorer_url: ${{ steps.explorer.outputs.artifact-url }}
     permissions:
+      actions: read
       contents: read
       pages: read
       pull-requests: read
     steps:
+      # The first parent is the base of the pull request, or the previous commit of main.
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
         id: pages
 
       - name: Setup Node
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
@@ -338,21 +352,27 @@ jobs:
           node scripts/build-architecture-site.mjs "$GITHUB_WORKSPACE/_site/architecture/index.html" "${{ github.sha }}"
           node scripts/check-architecture-site.mjs "$GITHUB_WORKSPACE/_site/architecture/index.html"
 
-      - name: Generate ProductShape snapshot
+      # backend-ci tests the same commit in its own workflow.
+      - name: Collect the backend test results
+        timeout-minutes: 17
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: tools/product-evidence/collect-backend.sh "$HEAD_SHA"
+
+      - name: Generate the Product Explorer and the coverage report
+        env:
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: |
-          mkdir -p _site/model
-          # A scheduled run that skips the journeys keeps the evidence already published for this commit.
-          if [ -f e2e-report/results.json ]; then
-            rm -f _site/model/evidence.json
-            node tools/product-evidence/evidence.mjs e2e-report/results.json _site/model/evidence.json
-          fi
-          evidence=()
-          if [ -f _site/model/evidence.json ]; then
-            evidence=(--evidence _site/model/evidence.json)
-            npx --no-install prodshape --spec-version 0.5.0 evidence coverage "${evidence[@]}" --status active,draft --format json --output product-results.json
-            evidence+=(--evidence-status active,draft)
-          fi
-          npx --no-install prodshape --spec-version 0.5.0 graph --format html --product-name DomusMind --citations "${evidence[@]}"
+          git diff --name-only HEAD^1 HEAD > changed-files.txt
+          tools/product-evidence/build.sh "$SITE_URL" changed-files.txt
+          cat product-evidence/coverage.md >> "$GITHUB_STEP_SUMMARY"
+          # Replace this generated section restored from the previous publication.
+          rm -rf _site/model
+          mkdir -p _site/model/evidence
+          find product-evidence -name 'tests-*.json' -exec cp {} _site/model/evidence/ \;
+          find product-evidence -name 'evidence-*.json' -exec cp {} _site/model/evidence/ \;
           cp .product/generated/explorer.html _site/model/index.html
           cp .product/generated/explorer.html domusmind-product-explorer.html
 
@@ -371,7 +391,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: product-results
-          path: product-results.json
+          path: product-evidence/coverage.md
           retention-days: 30
           if-no-files-found: ignore
 
@@ -390,7 +410,7 @@ jobs:
     needs: build
     # Also when a journey failed: that is when the results matter most.
     if: >-
-      always() && needs.build.result == 'success' &&
+      !cancelled() && needs.build.result == 'success' &&
       github.event_name == 'pull_request' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
@@ -417,7 +437,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           EXPLORER_URL: ${{ needs.build.outputs.explorer_url }}
-        run: node tools/product-evidence/comment.mjs results "$PR_NUMBER" product-results.json "$EXPLORER_URL"
+        run: node tools/product-evidence/comment.mjs results "$PR_NUMBER" coverage.md "$EXPLORER_URL"
 
   deploy:
     name: Publish Engineering site
