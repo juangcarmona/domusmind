@@ -42,7 +42,7 @@ test('the comparison separates accepted changes from proposed ones', () => {
   assert.match(text, /\| `BR-B` \| BR-B \| Removed \| 0 \| 0 \| 0 \|/);
   assert.match(text, /New \\\| @\u200bsomeone/);
   assert.match(text, /\| `BR-A` \| Proposed title \| Modifies \| 1 \| 0 \| 1 \|/);
-  assert.match(text, /\| Outdated citations \| 1 \| 1 \| = \|/);
+  assert.match(text, /\| Stale citations \| 1 \| 1 \| = \|/);
 });
 
 test('results fill in the comment of the same commit only', () => {
