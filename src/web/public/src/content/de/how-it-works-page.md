@@ -1,9 +1,9 @@
 ---
 title: "So funktioniert DomusMind"
-description: "DomusMind vereint Pläne, Routinen, Aufgaben, Listen und Bereiche des Haushalts an einem gemeinsamen Ort. In wenigen Minuten kann der Haushalt gemeinsam loslegen."
+description: "DomusMind läuft auf deinem eigenen Server. Sobald es eingerichtet ist, teilen alle dieselben Pläne, Routinen, Aufgaben und Listen und sehen, wer sich um was kümmert."
 hero:
-  headline: "Den Haushalt in wenigen Minuten gemeinsam organisieren."
-  supportLine: "DomusMind bündelt Pläne, Routinen, Aufgaben, Listen und Bereiche an einem gemeinsamen Ort. So sehen alle, was wichtig ist, was ansteht und wer sich darum kümmert. Der Haushalt kann sofort loslegen."
+  headline: "Eine Person richtet es ein. Die ganze Familie nutzt es."
+  supportLine: "DomusMind läuft auf deinem eigenen Server. Sobald es eingerichtet ist, teilen alle dieselben Pläne, Routinen, Aufgaben und Listen und sehen, wer sich um was kümmert."
 steps:
   - title: "Richte deinen Haushalt ein."
     body: "Gib ihm einen Namen. Damit beginnt die gemeinsame Organisation."
@@ -21,8 +21,7 @@ visible:
     - "Pläne — wer wann wo sein muss"
     - "Gemeinsame Listen — Einkäufe und andere Haushaltslisten"
     - "Bereiche — wer sich um welchen Teil des Zuhauses kümmert"
-    - "Chats — Gespräche im Haushalt und ein optionaler @dm-Assistent"
-    - "Inbox — Ideen festhalten und vorgeschlagene Änderungen prüfen"
+    - "Chats — private Gespräche mit DomusMind und seinen Agenten"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "Tagesansicht"
@@ -61,10 +60,10 @@ screenshots:
     alt: "Mitglieder des Haushalts, nach Art gruppiert"
     caption: "Jede Person hat ihren Platz in der gemeinsamen Organisation."
 cta:
-  title: "Probiere es mit deinem Haushalt aus."
-  body: "Richte deinen Haushalt ein, füge die Menschen hinzu und sieh in wenigen Minuten, was heute ansteht."
+  title: "Hol es zu dir nach Hause."
+  body: "Prüfe die Voraussetzungen, installiere es auf deinem Server und füge deine Familie hinzu."
   primaryCta:
-    label: "Haushalt starten"
+    label: "Zu Hause betreiben"
     href: "/early-access"
   secondaryCta:
     label: "Projekt folgen"

@@ -1,9 +1,9 @@
 ---
 title: "Cómo funciona DomusMind"
-description: "DomusMind reúne los planes, las rutinas, las tareas, las listas y las áreas del hogar en un espacio compartido. En unos minutos, todos pueden empezar a organizarse juntos."
+description: "DomusMind funciona en tu propio servidor. Una vez montado, todos compartís los mismos planes, rutinas, tareas y listas, y sabéis quién se ocupa de cada cosa."
 hero:
-  headline: "Un hogar mejor organizado en minutos."
-  supportLine: "DomusMind reúne los planes, las rutinas, las tareas, las listas y las áreas en un espacio compartido para que todos sepan qué importa, qué hay que hacer y quién se ocupa de cada cosa. Empieza a usarlo desde la primera sesión."
+  headline: "Lo monta una persona. Lo usa toda la familia."
+  supportLine: "DomusMind funciona en tu propio servidor. Una vez montado, todos compartís los mismos planes, rutinas, tareas y listas, y sabéis quién se ocupa de cada cosa."
 steps:
   - title: "Empieza con tu hogar."
     body: "Ponle un nombre. Aquí comienza la organización compartida."
@@ -21,8 +21,7 @@ visible:
     - "Planes — quién tiene que estar dónde y cuándo"
     - "Listas compartidas — compras y otras listas del hogar"
     - "Áreas — quién se ocupa de cada parte de la casa"
-    - "Chats — conversaciones del hogar y un asistente @dm opcional"
-    - "Bandeja de entrada — guarda ideas y revisa los cambios propuestos"
+    - "Chats — conversaciones privadas con DomusMind y sus agentes"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "Vista del día"
@@ -61,10 +60,10 @@ screenshots:
     alt: "Personas del hogar, organizadas por tipo de miembro"
     caption: "Cada persona tiene su lugar en la organización compartida del hogar."
 cta:
-  title: "Pruébalo con tu hogar."
-  body: "Crea tu hogar, añade a las personas y consulta el día en unos minutos."
+  title: "Llévalo a tu casa."
+  body: "Mira qué necesitas, instálalo en tu servidor y añade a tu familia."
   primaryCta:
-    label: "Empieza tu hogar"
+    label: "Móntalo en casa"
     href: "/early-access"
   secondaryCta:
     label: "Sigue el proyecto"

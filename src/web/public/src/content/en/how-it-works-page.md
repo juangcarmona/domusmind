@@ -1,9 +1,9 @@
 ---
 title: "How It Works"
-description: "DomusMind gives your household one shared place for plans, routines, tasks, lists, and areas. A household should reach useful operation in minutes."
+description: "DomusMind runs on your own server. Once it is up, everyone shares the same plans, routines, tasks and lists, and sees who takes care of what."
 hero:
-  headline: "A clear household in minutes."
-  supportLine: "DomusMind gives your household one shared place to see plans, routines, tasks, lists, and who owns what. No configuration barrier - useful from the first session."
+  headline: "One person sets it up. The whole family uses it."
+  supportLine: "DomusMind runs on your own server. Once it is up, everyone shares the same plans, routines, tasks and lists, and sees who takes care of what."
 steps:
   - title: "Start the household."
     body: "Name it. This is where coordination begins."
@@ -21,8 +21,7 @@ visible:
     - "Plans - who needs to be where, and when"
     - "Shared Lists - reusable shopping and household lists"
     - "Areas - who owns each part of the home"
-    - "Chats - household conversations with an optional @dm assistant"
-    - "Inbox - capture ideas and review proposed changes"
+    - "Chats - private conversations with DomusMind and its agents"
 screenshots:
   - imageSrc: "/screenshots/today_page.png"
     placeholder: "today-view"
@@ -61,10 +60,10 @@ screenshots:
     alt: "Members page showing people in the household"
     caption: "People and their place in the shared household."
 cta:
-  title: "Try it with your household."
-  body: "Start your household, add your people, and see today in minutes."
+  title: "Bring it home."
+  body: "Check what you need, install it on your server and add your family."
   primaryCta:
-    label: "Start your household"
+    label: "Run it at home"
     href: "/early-access"
   secondaryCta:
     label: "Follow the project"

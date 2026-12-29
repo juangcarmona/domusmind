@@ -3,7 +3,7 @@ import { defaultLocale, type Locale } from './i18n';
 const baseUrl = 'https://domusmind.org';
 
 export function pageTitle(title: string): string {
-  return `${title} · DomusMind`;
+  return title.includes('DomusMind') ? title : `${title} · DomusMind`;
 }
 
 function normalizePath(pathname: string): string {

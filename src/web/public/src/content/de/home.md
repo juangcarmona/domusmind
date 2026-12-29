@@ -1,15 +1,15 @@
 ---
-title: "DomusMind"
-description: "Ein gemeinsames System für den Haushalt — damit eine Person aufhört, alles alleine zu tragen."
+title: "DomusMind: das Betriebssystem für die Familie"
+description: "Das quelloffene Betriebssystem für die Familie: gemeinsame Agenda, Listen, Dokumente und Smart Home, mit integrierter KI, auf dem eigenen Server."
 hero:
-  headline: "Wenn du aufhörst, ans Haus zu denken, geht es schief."
-  supportLine: "DomusMind bündelt Pläne, Routinen, Aufgaben, Listen und Bereiche an einem gemeinsamen Ort. So sehen alle, was wichtig ist, was zu tun ist und wer sich darum kümmert."
+  headline: "Das Betriebssystem für deine Familie."
+  supportLine: "Pläne, Aufgaben, Listen, Mahlzeiten, Dokumente und das Smart Home in einem gemeinsamen System. Mit integrierter KI, in der Telegram-Gruppe, die deine Familie schon nutzt, auf deinem eigenen Server."
   proofBullets:
-    - "Eine Person hört auf, alles zu tragen."
-    - "Die anderen sehen, was passiert."
-    - "Der Haushalt hört auf, von einem einzigen Gehirn abzuhängen."
+    - "Alle sehen, was wichtig ist und wer sich kümmert."
+    - "KI-Agenten für die ganze Familie, nicht nur für eine Person."
+    - "Dein Server, deine Daten, deine Regeln."
   primaryCta:
-    label: "Frühen Zugang erhalten"
+    label: "Zu Hause betreiben"
     href: "/early-access"
   secondaryCta:
     label: "So funktioniert es"
@@ -86,25 +86,27 @@ currentState:
         - "Aufgaben — was erledigt werden muss und von wem"
         - "Routinen — wiederkehrende Aufgaben im Haushalt"
         - "Listen — Einkäufe, Checklisten und wiederkehrende Aufgaben"
-        - "Chats — Haushaltsgespräche mit optionalem @dm-Assistenten"
-        - "Inbox — Gedanken festhalten und vorgeschlagene Änderungen prüfen"
+        - "Mahlzeiten — Wochenpläne, Rezepte und Einkaufslisten"
+        - "Dokumente und Dinge — Unterlagen, Besitz und dessen Pflege"
+        - "Chats — private Gespräche mit DomusMind und seinen Agenten"
     - title: "Ansichten für den Haushalt"
       items:
         - "Agenda — was heute wichtig ist"
         - "Woche — die nächsten Tage in einer gemeinsamen Ansicht"
         - "Monat — der weitere Planungshorizont"
         - "Haushalts- und Personenansichten — gemeinsame Aufgaben und persönliche Termine"
-    - title: "Früher Zugang"
+    - title: "KI und Smart Home (Vorschau)"
       items:
-        - "Tests mit echten Haushalten"
-        - "Schnelle Verbesserungen durch Feedback"
-        - "Laufende Verbesserungen für mehr Übersicht und einen leichteren Einstieg"
+        - "Telegram — frag DomusMind aus der Familiengruppe"
+        - "Agenten — Antworten zu Agenda, Einkauf, Unterlagen und Zuhause"
+        - "Home Assistant — Gerätestatus und Aktionen, die du vorher bestätigst"
+        - "KI-Modell nach Wahl — lokal oder extern"
 earlyAccess:
-  title: "Früher Zugang / Unterstütze das Projekt"
-  body: "Folge dem Projekt, teste frühe Versionen und hilf dabei, DomusMind für echte Haushalte zu gestalten."
+  title: "DomusMind betreiben"
+  body: "Quelloffen und selbst gehostet. Zu Hause braucht es eine Person, die einen Server betreiben kann. Alle anderen nutzen es einfach."
   primaryCta:
-    label: "Projekt folgen"
-    href: "https://github.com/juangcarmona/domusmind"
+    label: "Zu Hause betreiben"
+    href: "/early-access"
   secondaryCta:
     label: "Wie es funktioniert"
     href: "/how-it-works"

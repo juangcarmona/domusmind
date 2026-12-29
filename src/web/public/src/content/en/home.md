@@ -1,15 +1,15 @@
 ---
-title: "DomusMind"
-description: "A shared system for the household — so one person stops carrying it alone."
+title: "DomusMind: the family operating system"
+description: "The open-source operating system for the family: one shared Agenda, lists, documents and smart home, with AI built in, on your own server."
 hero:
-  headline: "Stop carrying your household in your head."
-  supportLine: "DomusMind brings plans, routines, tasks, lists, and areas into one shared place, so everyone can see what matters, what needs doing, and who owns what."
+  headline: "The operating system for your family."
+  supportLine: "Plans, tasks, lists, meals, documents and the smart home in one shared system. With AI built in, in the Telegram group your family already uses, on a server you own."
   proofBullets:
-    - "See what matters today in one shared view."
-    - "Make ownership visible without repeated reminders."
-    - "Understand busy days before they become friction."
+    - "One shared picture of what matters and who takes care of it."
+    - "AI agents that work for the whole family, not for one person."
+    - "Your server, your data, your rules."
   primaryCta:
-    label: "Get early access"
+    label: "Run it at home"
     href: "/early-access"
   secondaryCta:
     label: "See how it works"
@@ -88,25 +88,27 @@ currentState:
         - "Tasks — what needs doing and by whom"
         - "Routines — recurring household work"
         - "Lists — groceries, checklists, and recurring household items"
-        - "Chats — household conversations with an optional @dm assistant"
-        - "Inbox — capture ideas and review proposed changes"
+        - "Meals — weekly plans, recipes and shopping lists"
+        - "Documents and things — household papers, belongings and their upkeep"
+        - "Chats — private conversations with DomusMind and its agents"
     - title: "Everyday views"
       items:
         - "Agenda — what matters now"
         - "Week — the upcoming week in one shared view"
         - "Month — wider planning at a glance"
         - "Household and people views — shared work alongside individual plans"
-    - title: "Early access"
+    - title: "AI and smart home (preview)"
       items:
-        - "Real household testing"
-        - "Fast iteration from feedback"
-        - "Ongoing refinements to clarity and first-run flow"
+        - "Telegram — ask DomusMind from the family group"
+        - "Agents — answers about the Agenda, shopping, papers and the home"
+        - "Home Assistant — device states, and actions you confirm first"
+        - "Your choice of AI model — local or remote"
 earlyAccess:
-  title: "Early Access / Support the Project"
-  body: "Follow the project, try early builds, and help shape how DomusMind works in real households."
+  title: "Run DomusMind"
+  body: "Open source and self-hosted. It takes someone at home who can run a server. Everyone else just uses it."
   primaryCta:
-    label: "Follow the project"
-    href: "https://github.com/juangcarmona/domusmind"
+    label: "Run it at home"
+    href: "/early-access"
   secondaryCta:
     label: "See how it works"
     href: "/how-it-works"
