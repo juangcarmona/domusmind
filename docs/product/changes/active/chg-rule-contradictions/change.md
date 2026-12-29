@@ -60,13 +60,13 @@ unaffected:
     cause: BR-TELEGRAM-DELIVERY
     relationship: applies-to
     digest: sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "The context leaves delivery to this rule and states no time limits."
   - id: BC-CHATS
     cause: BR-TELEGRAM-JOB-POLICY
     relationship: applies-to
     digest: sha256:56a79a7a76080762e20f98d9c47790bc67f39b07f176df4bcdadb89f287b0f19
-    cause-digest: sha256:48958a1e12b2fb81d570d7730d2476a90c1e8b5b07af95827026b359e82adfab
+    cause-digest: sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820
     reason: "Chats still owns publications, which still change no household record. The context does not state their timing."
   - id: BC-AGENTS
     cause: BR-TRIGGER-IS-NOT-PUBLICATION
@@ -90,7 +90,7 @@ unaffected:
     cause: UC-TELEGRAM-PUBLISH
     relationship: applies-to
     digest: sha256:a75b2ee0864b6cf41458e839aa4792ab3934ef986311effa85c3120727ba2dba
-    cause-digest: sha256:e5de880cfcdad6834839b6fe765f6683b46401763efaa6923ff9aa920654130d
+    cause-digest: sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936
     reason: "A publication that waits is prepared when it is sent, so no text is kept overnight. A retry keeps no earlier message body."
   - id: FR-DOCUMENTS-ANSWER-WITH-EVIDENCE
     cause: BR-DOCUMENT-WHO-MAY-ASK
@@ -138,7 +138,7 @@ unaffected:
     cause: BR-TELEGRAM-DELIVERY
     relationship: derived-from
     digest: sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "The 30-minute window for a request and the treatment of uncertain sends do not change."
   - id: FR-WORK-TRIGGERS
     cause: BR-TRIGGER-IS-NOT-PUBLICATION
@@ -156,7 +156,7 @@ unaffected:
     cause: UC-TELEGRAM-PUBLISH
     relationship: derived-from
     digest: sha256:76628546d6bd284cc189ec2edb5462f762b4852c3c973ec10d19b2fefc7096f6
-    cause-digest: sha256:e5de880cfcdad6834839b6fe765f6683b46401763efaa6923ff9aa920654130d
+    cause-digest: sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936
     reason: "Publications still resume by themselves after the audience checks. An occurrence missed in the outage still needs a person to retry it."
   - id: UC-DOCUMENTS-ASK-QUESTION
     cause: BR-DOCUMENT-WHO-MAY-ASK
@@ -252,31 +252,31 @@ unaffected:
     cause: BR-TELEGRAM-DELIVERY
     relationship: governed-by
     digest: sha256:63949cc560c5382af851c2bef8426e0c0ade0fd26936e9d0e912f72444098e30
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "Sending an answer again keeps its 30-minute window, and an uncertain one is still not sent again."
   - id: UC-TELEGRAM-IMPORT-DOCUMENT
     cause: BR-TELEGRAM-DELIVERY
     relationship: governed-by
     digest: sha256:1b87a67550acb7156dca62908a38b7af727437eddcde1a0d85876ad986c4f4e0
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "A repeated message still saves one file. The new time limits are only for jobs and reminders."
   - id: UC-TELEGRAM-REMIND
     cause: BR-TELEGRAM-DELIVERY
     relationship: governed-by
     digest: sha256:25f1dd0876dd8332bce86fec71d1e41292b3f0b403d81afc57b1d5ce267dcd78
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "A late reminder is still sent once, only before its Plan starts, and never again after an uncertain result."
   - id: UC-TELEGRAM-REQUEST-HOUSEHOLD-ACTION
     cause: BR-TELEGRAM-DELIVERY
     relationship: governed-by
     digest: sha256:630e6e9418eba9eec0e854b75a4c2c9921a6f3c6bdd01833ae2a2fc99ee427b2
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "A repeated delivery still never repeats a change."
   - id: UC-TELEGRAM-CONFIGURE-JOB
     cause: BR-TELEGRAM-JOB-POLICY
     relationship: governed-by
     digest: sha256:ae7a7a6a0a869c234d6271513061d652bb01584304e5f3867727f864a6a36ef5
-    cause-digest: sha256:48958a1e12b2fb81d570d7730d2476a90c1e8b5b07af95827026b359e82adfab
+    cause-digest: sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820
     reason: "The manager still sees the next occurrence and the quiet-hours rules that apply before activating the job. The use case does not say what those rules are."
   - id: UC-MANAGE-WORK-TRIGGER
     cause: BR-TRIGGER-IS-NOT-PUBLICATION
@@ -336,13 +336,13 @@ unaffected:
     cause: BR-TELEGRAM-DELIVERY
     relationship: illustrates
     digest: sha256:84c3ca12b313cfc67e23dd63e33d522081ed978912eddd554545bfa2fd8fb183
-    cause-digest: sha256:9be5301ef8fb6691e310cd330a05576cd3eecb52738c0e7143a9dc2d120eb32a
+    cause-digest: sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507
     reason: "An uncertain send is still not repeated. The retry is only for an occurrence that did not run."
   - id: SB-TELEGRAM-DAILY-AGENDA
     cause: BR-TELEGRAM-JOB-POLICY
     relationship: illustrates
     digest: sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c
-    cause-digest: sha256:48958a1e12b2fb81d570d7730d2476a90c1e8b5b07af95827026b359e82adfab
+    cause-digest: sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820
     reason: "The example runs at 09:00, outside quiet hours and on time."
   - id: SB-NOTICE-PROPOSES
     cause: UC-TELEGRAM-GIVE-NOTICE
@@ -354,13 +354,13 @@ unaffected:
     cause: UC-TELEGRAM-PUBLISH
     relationship: illustrates
     digest: sha256:f985f8adff463c6801b5881dfc527552f58ee4bbd300d0ee74762576608ff96c
-    cause-digest: sha256:e5de880cfcdad6834839b6fe765f6683b46401763efaa6923ff9aa920654130d
+    cause-digest: sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936
     reason: "The example is an occurrence on time, whose steps do not change."
   - id: SB-TELEGRAM-UNCERTAIN-DELIVERY
     cause: UC-TELEGRAM-PUBLISH
     relationship: illustrates
     digest: sha256:84c3ca12b313cfc67e23dd63e33d522081ed978912eddd554545bfa2fd8fb183
-    cause-digest: sha256:e5de880cfcdad6834839b6fe765f6683b46401763efaa6923ff9aa920654130d
+    cause-digest: sha256:aa360614e29c6b9dea2fda727e7c1e84fbe0d1266fa115cd0c40e51d85929936
     reason: "The occurrence in the example ran, so the manager's retry does not apply to it."
   - id: LC-FAMILY-ACTION-OFFER
     cause: BR-TELEGRAM-CLOSED-AUDIENCE
@@ -389,7 +389,7 @@ A review of the 153 business rules in force on 29 December 2026 found five place
 ## Intended Product Outcome
 
 1. The notice about a paper's date is a named exception in the rules on documents and on the Telegram audience. It gives the subject and the date only. Any question about the paper still finds nothing for whoever cannot open it.
-2. A publication that falls in quiet hours waits until they end. It is prepared then, so that it does not arrive with old information.
+2. A publication that falls in quiet hours waits until they end. It is prepared then, so that it does not arrive with old information. If quiet hours start before a publication could be sent, it waits in the same way. When another occurrence of the same job is due by then, only the newer one is sent.
 3. A reminder that falls in quiet hours also waits until they end. If its Plan starts before that, or within the hour after, the reminder is sent just before quiet hours start. An adult can still choose its own time. BR-QUIET-HOURS states what happens to every kind of message.
 4. A person can retry an occurrence that did not run, also after 30 minutes. The attempts of that retry have 30 minutes from the request. A family publication can be retried until the end of its day.
 5. Telegram still does not deliver operator-only results. The rule says that this limit is only for them, and no longer describes what is built.
@@ -401,7 +401,7 @@ Three of these questions already had an answer from the owner, and the rest of t
 | Contradiction | Where the answer comes from |
 | --- | --- |
 | 1 | Owner decision D47 in CHG-HOUSEHOLD-DOCUMENTS-AND-ANSWERS: dates in papers that only some can open "are announced in the family group anyway" |
-| 2 | Owner, 29 December 2026: it waits. This replaces "skipped rather than delayed" in BR-TELEGRAM-JOB-POLICY |
+| 2 | Owner, 29 December 2026: it waits, also when quiet hours cut short the attempts to send it, and only the newer of two occurrences of one job is sent. This replaces "skipped rather than delayed" in BR-TELEGRAM-JOB-POLICY |
 | 3 | Owner, 29 December 2026: it waits, except when the Plan starts before quiet hours end or within the hour after. This replaces sending every one before quiet hours start |
 | 4 | Owner decisions D14 and D87 in CHG-PLATFORM-AGENTS-AND-OPERATIONS: the person responsible is told and offered a retry. On 29 December 2026 the owner accepted the 30 minutes from the request and the end of the day |
 | 5 | Owner decision of 25 December 2026 in CHG-NOTICES-THREAD-AND-OPERATOR-RESULTS: nothing in Telegram for operator-only results for now. That change left personal-agent publications as they were |
@@ -418,13 +418,12 @@ The end-of-day limit is only for family publications. BR-TRIGGER-IS-NOT-PUBLICAT
 
 ## Open Questions
 
-- **Two occurrences of one job:** when one waits for quiet hours to end and another of the same job is due by then, the draft sends only the newer one. The owner has not confirmed this detail.
-- **A send cut short by quiet hours:** a publication due at 21:50 fails and quiet hours start before a retry succeeds. The draft keeps the accepted rule: the attempts stop. Should it wait until the morning instead?
+None.
 
 ## Product Acceptance
 
 - The car insurance is in a family folder that only two adults can open. The family group learns that it expires on 3 March. A child who asks there how much it costs learns nothing.
-- A summary scheduled for 23:00 arrives at 08:00 with the information of that moment.
+- A summary scheduled for 23:00 arrives at 08:00 with the information of that moment. So does one due at 21:50 that could not be sent before 22:00. If the same job is also due at 08:00, only one summary arrives.
 - A reminder that falls at 07:00 arrives at 08:00 when the dentist is at 10:00, and just before 22:00 the evening before when the train leaves at 07:30. News of a Plan changed at 23:00 arrives after they end.
 - The 09:00 summary did not run. The manager retries it at 11:00 and it is sent once. The next day it can no longer be retried.
 - An operator-only result does not reach Telegram. A personal agent's result can reach its owner's private Telegram conversation.

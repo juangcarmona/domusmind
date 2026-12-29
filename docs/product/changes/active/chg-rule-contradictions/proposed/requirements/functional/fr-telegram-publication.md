@@ -14,6 +14,7 @@ verification:
   - scenario: A job without an explicitly selected IANA timezone stays disabled even when the server has a local timezone.
   - scenario: An occurrence at 22:00 with default quiet hours waits until 08:00 and runs once then with current information, while an occurrence at 08:00 is eligible at its own time, subject to all other checks.
   - scenario: One occurrence of a job waits for quiet hours to end and another of the same job is due by then; only the newer one runs.
+  - scenario: Telegram definitely rejects a 21:50 publication until quiet hours start at 22:00; it is prepared again and sent once at 08:00. If a send was uncertain, it is not sent again.
   - scenario: A due time more than 30 minutes in the past is skipped after restart, with no backlog flood.
   - scenario: The manager retries at 11:00 a 09:00 occurrence that did not run; it runs once after every current check, and pressing Retry again does not run it a second time.
   - scenario: The day after a 09:00 occurrence did not run, it can no longer be retried.
