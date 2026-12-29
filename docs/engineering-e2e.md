@@ -64,13 +64,16 @@ For a local run, start the AppHost in one terminal with `ASPNETCORE_ENVIRONMENT=
 - Current run metadata: [`/e2e/latest.json`](https://juangcarmona.github.io/domusmind/e2e/latest.json)
 - Dated reports: `/e2e/runs/<run-id>-<commit-sha>/`
 
-Each report records commit, workflow run, UTC creation time, and every recorded
-journey outcome. Passing runs include desktop and phone screenshots, trace
-evidence, and the Playwright HTML report; failed runs retain their produced
-evidence and remain failed in Actions. A missing or empty test result is
+Each report records commit and its subject, workflow run, UTC creation time,
+duration, and every recorded journey outcome. The run page shows the errors of
+failed journeys and a gallery of the screenshots. Passing runs include desktop and phone screenshots inside the
+Playwright HTML report. Video and trace are recorded only for failed journeys;
+failed runs keep them and remain failed in Actions. A missing or empty test result is
 published as `missing-evidence` and cannot make a run green.
 
-Pages retains the newest 14 dated reports. The Actions artifact named
-`e2e-report-<run-id>` is the recovery copy and has a 14-day artifact retention.
+Pages retains up to 14 dated reports, fewer when the site would exceed 800 MB
+(GitHub Pages rejects sites above 1 GB). The Actions artifact named
+`e2e-report-<run-id>` is the recovery copy and `e2e-evidence-<run-id>` holds the
+raw videos and traces; both are kept for 14 days.
 The workflow has read-only repository access for browser execution; only the
 separate Pages deploy job receives deployment permissions.

@@ -7,6 +7,8 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 
 const SAFE_PATH = /^[A-Za-z0-9._/-]+$/;
+const RESTORE_CONCURRENCY = 16;
+const RESTORE_ATTEMPTS = 3;
 
 export function safeRelativePath(path) {
   if (typeof path !== 'string' || !SAFE_PATH.test(path) || path.startsWith('/') || path.split('/').includes('..')) {
@@ -34,16 +36,35 @@ export async function restoreSite(baseUrl, siteDirectory) {
   const manifest = await response.json();
   if (!Array.isArray(manifest.files)) throw new Error('Invalid site manifest: files must be an array.');
 
-  for (const rawPath of new Set(manifest.files)) {
+  // Every path is checked before the first download starts.
+  const downloads = [...new Set(manifest.files)].map((rawPath) => {
     const path = safeRelativePath(rawPath);
     const destination = resolve(root, path);
     if (!destination.startsWith(`${root}${sep}`)) throw new Error(`Site path escapes output: ${path}`);
-    const fileResponse = await fetch(new URL(path, `${base}/`));
-    if (!fileResponse.ok) throw new Error(`Could not restore ${path}: HTTP ${fileResponse.status}`);
-    await mkdir(dirname(destination), { recursive: true });
-    await pipeline(Readable.fromWeb(fileResponse.body), createWriteStream(destination));
-  }
+    return { path, destination };
+  });
+  const workers = Array.from({ length: RESTORE_CONCURRENCY }, async () => {
+    for (let next = downloads.pop(); next; next = downloads.pop()) {
+      await restoreFile(new URL(next.path, `${base}/`), next.destination, next.path);
+    }
+  });
+  await Promise.all(workers);
   return true;
+}
+
+async function restoreFile(url, destination, path) {
+  await mkdir(dirname(destination), { recursive: true });
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(destination));
+      return;
+    } catch (error) {
+      if (attempt === RESTORE_ATTEMPTS) throw new Error(`Could not restore ${path}: ${error.message}`);
+      await new Promise((wait) => setTimeout(wait, attempt * 500));
+    }
+  }
 }
 
 export async function buildLanding(siteDirectory, baseUrl, sourceDirectory = new URL('../engineering-site/', import.meta.url)) {
