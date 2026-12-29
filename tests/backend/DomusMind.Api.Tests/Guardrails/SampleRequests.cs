@@ -35,6 +35,8 @@ internal static class SampleRequests
     private static JsonNode? Value(OpenApiDocument document, string name, OpenApiSchema reference, Guid household, int depth)
     {
         var schema = Resolve(document, reference);
+        if (reference.Reference?.Id == nameof(DomusMind.Modules.Calendar.Contracts.CalendarSharingRequest))
+            return new JsonObject { ["mode"] = "full" };
         if (IsHousehold(name)) return household.ToString();
         if (Fields.TryGetValue(name, out var known) && schema.Type == "string") return known;
         if (schema.Enum.FirstOrDefault() is { } first) return first is OpenApiString text ? text.Value : first is OpenApiInteger number ? number.Value : null;

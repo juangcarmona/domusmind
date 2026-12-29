@@ -70,6 +70,20 @@ POST /api/agent/handoffs/{id}/acknowledge -> 403:
 POST /api/agent/handoffs/{id}/acknowledge -> 404:
 POST /api/agent/handoffs/{id}/acknowledge -> 409:
 POST /api/agent/handoffs/{id}/acknowledge -> 503:
+POST /api/agent/home/classification body application/json: HomeClassificationToolRequest
+POST /api/agent/home/classification -> 200: HomeClassificationToolResponse
+POST /api/agent/home/classification -> 400:
+POST /api/agent/home/classification -> 401:
+POST /api/agent/home/classification -> 403:
+POST /api/agent/home/classification -> 404:
+POST /api/agent/home/classification -> 409:
+POST /api/agent/home/entities body application/json: HomeEntitiesToolRequest
+POST /api/agent/home/entities -> 200: HomeEntitiesToolResponse
+POST /api/agent/home/entities -> 400:
+POST /api/agent/home/entities -> 401:
+POST /api/agent/home/entities -> 403:
+POST /api/agent/home/entities -> 404:
+POST /api/agent/home/entities -> 409:
 POST /api/agent/home/offer body application/json: HomeActionToolRequest
 POST /api/agent/home/offer -> 200: HomeActionToolResponse
 POST /api/agent/home/offer -> 400:
@@ -84,6 +98,13 @@ POST /api/agent/home/read -> 401:
 POST /api/agent/home/read -> 403:
 POST /api/agent/home/read -> 404:
 POST /api/agent/home/read -> 409:
+POST /api/agent/home/setup body application/json: HomeSetupToolRequest
+POST /api/agent/home/setup -> 200: HomeSetupToolResponse
+POST /api/agent/home/setup -> 400:
+POST /api/agent/home/setup -> 401:
+POST /api/agent/home/setup -> 403:
+POST /api/agent/home/setup -> 404:
+POST /api/agent/home/setup -> 409:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
 POST /api/agent/knowledge/search -> 400:
@@ -492,6 +513,9 @@ PUT /api/families/{familyId}/documents/{documentId}/synopsis -> 200: DocumentSyn
 DELETE /api/families/{familyId}/documents/{documentId}/telegram-search path documentId: string(uuid)
 DELETE /api/families/{familyId}/documents/{documentId}/telegram-search path familyId: string(uuid)
 DELETE /api/families/{familyId}/documents/{documentId}/telegram-search -> 200: DocumentModel
+GET /api/families/{familyId}/external-calendar-statuses path familyId: string(uuid)
+GET /api/families/{familyId}/external-calendar-statuses -> 200: HouseholdCalendarConnectionStatusResponse[]
+GET /api/families/{familyId}/external-calendar-statuses -> 403:
 GET /api/families/{familyId}/homes path familyId: string(uuid)
 GET /api/families/{familyId}/homes -> 200:
 GET /api/families/{familyId}/homes/cameras path familyId: string(uuid)
@@ -620,6 +644,28 @@ DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections
 DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 401:
 DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 403:
 DELETE /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId} -> 404:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path connectionId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path entryId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body application/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body text/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing body application/*+json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 204:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 400: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 403: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/entries/{entryId}/sharing -> 404: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path connectionId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path familyId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path feedId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing path memberId: string(uuid)
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body application/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body text/json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing body application/*+json: CalendarSharingRequest
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 204:
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 400: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 403: ProblemDetails
+PUT /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/feeds/{feedId}/sharing -> 404: ProblemDetails
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path connectionId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/external-calendar-connections/{connectionId}/sync path memberId: string(uuid)
@@ -636,6 +682,12 @@ GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entry
 GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 401:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 403:
 GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId} -> 404:
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path entryId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path familyId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing path memberId: string(uuid)
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 200: CalendarEntrySharingResponse
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 403: ProblemDetails
+GET /api/families/{familyId}/members/{memberId}/external-calendar-entries/{entryId}/sharing -> 404: ProblemDetails
 POST /api/families/{familyId}/members/{memberId}/link-account path familyId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/link-account path memberId: string(uuid)
 POST /api/families/{familyId}/members/{memberId}/link-account body application/json: LinkMemberAccountRequest
@@ -768,6 +820,13 @@ POST /api/home/action-offers/{code}/cancel path code: string
 POST /api/home/action-offers/{code}/cancel -> 200:
 POST /api/home/action-offers/{code}/confirm path code: string
 POST /api/home/action-offers/{code}/confirm -> 200:
+GET /api/home/classification-offers/{id} path id: string(uuid)
+GET /api/home/classification-offers/{id} -> 200: HomeClassificationOffersReview
+GET /api/home/classification-offers/{id} -> 404:
+POST /api/home/classification-offers/{id}/confirm path id: string(uuid)
+POST /api/home/classification-offers/{id}/confirm -> 200: HomeClassificationOffersReview
+POST /api/home/classification-offers/{id}/confirm -> 404:
+POST /api/home/classification-offers/{id}/confirm -> 409:
 GET /api/knowledge/memory query type?: string
 GET /api/knowledge/memory -> 200: MemoryView[]
 GET /api/knowledge/memory -> 400:
@@ -1440,6 +1499,11 @@ CalendarConflict.eventBTime?: string
 CalendarConflict.eventBTitle?: string
 CalendarConflict.sharedParticipantIds?: string(uuid)[]
 CalendarConflictsResponse.conflicts?: CalendarConflict[]
+CalendarEntrySharingResponse.connectionId: string(uuid)
+CalendarEntrySharingResponse.label?: string
+CalendarEntrySharingResponse.mode?: string
+CalendarSharingRequest.label?: string
+CalendarSharingRequest.mode?: string
 CalendarSubscriptionSummary.accessCount: integer(int32)
 CalendarSubscriptionSummary.createdAtUtc: string(date-time)
 CalendarSubscriptionSummary.expiresAtUtc: string(date-time)
@@ -1775,6 +1839,8 @@ ExternalCalendarConnectionSummaryResponse.selectedCalendarCount: integer(int32)
 ExternalCalendarConnectionSummaryResponse.status?: string
 ExternalCalendarFeedResponse.calendarId?: string
 ExternalCalendarFeedResponse.calendarName?: string
+ExternalCalendarFeedResponse.defaultSharingLabel?: string
+ExternalCalendarFeedResponse.feedId: string(uuid)
 ExternalCalendarFeedResponse.isSelected: boolean
 ExternalCalendarFeedResponse.lastSuccessfulSyncUtc?: string(date-time)
 ExternalCalendarFeedResponse.windowEndUtc?: string(date-time)
@@ -1906,6 +1972,7 @@ HandoffOpening.version: integer(int32)
 HandoffSealed.id: string(uuid)
 HandoffSealed.version: integer(int32)
 HeartbeatResponse.leaseExpiresAt: string(date-time)
+HomeActionToolRequest.entityId?: string
 HomeActionToolRequest.home?: string
 HomeActionToolRequest.kind?: string
 HomeActionToolRequest.room?: string
@@ -1914,6 +1981,26 @@ HomeActionToolResponse.code?: string
 HomeActionToolResponse.description?: string
 HomeActionToolResponse.expiresAt?: string(date-time)
 HomeActionToolResponse.status?: string
+HomeClassificationOffersReview.appliedAt?: string(date-time)
+HomeClassificationOffersReview.canConfirm: boolean
+HomeClassificationOffersReview.expiresAt: string(date-time)
+HomeClassificationOffersReview.homes?: HomeClassificationOffersReviewGroup[]
+HomeClassificationOffersReviewGroup.home?: string
+HomeClassificationOffersReviewGroup.needsReview: integer(int32)
+HomeClassificationOffersReviewGroup.rows?: HomeClassificationRow[]
+HomeClassificationOffersReviewGroup.status?: string
+HomeClassificationRow.entityId?: string
+HomeClassificationRow.kind?: string
+HomeClassificationRow.room?: string
+HomeClassificationToolHome.home?: string
+HomeClassificationToolHome.needsReview: integer(int32)
+HomeClassificationToolHome.status?: string
+HomeClassificationToolHome.suggested: integer(int32)
+HomeClassificationToolRequest.homes?: string[]
+HomeClassificationToolResponse.homes?: HomeClassificationToolHome[]
+HomeDirectoryDeviceModel.connectionId: string(uuid)
+HomeDirectoryDeviceModel.entityId?: string
+HomeDirectoryDeviceModel.kind?: string
 HomeDirectoryEntryModel.connectionIds?: string(uuid)[]
 HomeDirectoryEntryModel.hasCameras: boolean
 HomeDirectoryEntryModel.id: string(uuid)
@@ -1923,7 +2010,20 @@ HomeDirectoryEntryModel.status?: string
 HomeDirectoryModel.canManage: boolean
 HomeDirectoryModel.homes?: HomeDirectoryEntryModel[]
 HomeDirectoryRoomModel.deviceCount: integer(int32)
+HomeDirectoryRoomModel.devices?: HomeDirectoryDeviceModel[]
 HomeDirectoryRoomModel.name?: string
+HomeEntitiesToolRequest.home?: string
+HomeEntitiesToolRequest.kind?: string
+HomeEntitiesToolRequest.offset: integer(int32)
+HomeEntitiesToolRequest.room?: string
+HomeEntitiesToolResponse.entities?: HomeEntityToolItem[]
+HomeEntitiesToolResponse.homes?: string[]
+HomeEntitiesToolResponse.nextOffset?: integer(int32)
+HomeEntityToolItem.entityId?: string
+HomeEntityToolItem.home?: string
+HomeEntityToolItem.kind?: string
+HomeEntityToolItem.room?: string
+HomeReadToolRequest.entityId?: string
 HomeReadToolRequest.home?: string
 HomeReadToolRequest.kind?: string
 HomeReadToolRequest.room?: string
@@ -1939,6 +2039,21 @@ HomeReadingDto.room?: string
 HomeReadingDto.source?: string
 HomeReadingDto.unit?: string
 HomeReadingDto.value?: string
+HomeSetupEntityToolItem.actionStatus?: string
+HomeSetupEntityToolItem.entityId?: string
+HomeSetupEntityToolItem.kind?: string
+HomeSetupEntityToolItem.readingStatus?: string
+HomeSetupEntityToolItem.reviewPath?: string
+HomeSetupEntityToolItem.room?: string
+HomeSetupToolRequest.domain?: string
+HomeSetupToolRequest.entityId?: string
+HomeSetupToolRequest.home?: string
+HomeSetupToolRequest.room?: string
+HomeSetupToolRequest.verb?: string
+HomeSetupToolResponse.entities?: HomeSetupEntityToolItem[]
+HomeSetupToolResponse.home?: string
+HomeSetupToolResponse.status?: string
+HomeSetupToolResponse.truncated: boolean
 HouseholdAreaItem.areaId: string(uuid)
 HouseholdAreaItem.color?: string
 HouseholdAreaItem.isArchived: boolean
@@ -1947,6 +2062,8 @@ HouseholdAreaItem.primaryOwnerId?: string(uuid)
 HouseholdAreaItem.primaryOwnerName?: string
 HouseholdAreaItem.secondaryOwnerIds?: string(uuid)[]
 HouseholdAreasResponse.areas?: HouseholdAreaItem[]
+HouseholdCalendarConnectionStatusResponse.connectionStatus?: string
+HouseholdCalendarConnectionStatusResponse.memberId: string(uuid)
 IngredientDetail.name?: string
 IngredientDetail.quantity?: number(double)
 IngredientDetail.unit?: string

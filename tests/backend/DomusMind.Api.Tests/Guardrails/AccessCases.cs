@@ -20,11 +20,16 @@ internal sealed class AccessCases(Household home, Household neighbours)
     private const string Members = "/api/families/{familyId:guid}/members/{memberId:guid}";
     private const string Connections = Members + "/external-calendar-connections";
     private const string Connection = Connections + "/{connectionId:guid}";
+    private const string EntrySharing = Members + "/external-calendar-entries/{entryId:guid}/sharing";
+    private const string FeedSharing = Connection + "/feeds/{feedId:guid}/sharing";
+    private const string ConnectionEntrySharing = Connection + "/entries/{entryId:guid}/sharing";
+    private const string CalendarStatuses = "/api/families/{familyId:guid}/external-calendar-statuses";
+    private const string HomeClassification = "/api/home/classification-offers/{id:guid}";
     private const string Event = "/api/events/{id:guid}";
 
     public IReadOnlyList<AccessCase> All =>
     [
-        // BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY
+        // BR-CALENDAR-SHARED-EXTERNAL-ENTRIES
         .. ImportedEntryReads("another adult", home.Adult, home.Manager),
         .. ImportedEntryReads("a child", home.Adult, home.Child),
         .. ImportedEntryReads("an adult who is no manager, on a child's account", home.Child, home.Adult),
@@ -33,6 +38,14 @@ internal sealed class AccessCases(Household home, Household neighbours)
         .. ConnectionCalls("a child", home, home.Adult, home.Child),
         .. ConnectionCalls("a parent, on the child's account", home, home.Child, home.Manager),
         .. ConnectionCalls("another household", neighbours, home.Adult, neighbours.Manager),
+        .. SharingCalls("another adult", home.Manager),
+        .. SharingCalls("another household", neighbours.Manager),
+        new($"GET {CalendarStatuses}", "another adult", async () =>
+            Unrefused(await home.Adult.Client.GetAsync($"/api/families/{home.Id}/external-calendar-statuses"))),
+        new($"GET {CalendarStatuses}", "another household", async () =>
+            Unrefused(await neighbours.Manager.Client.GetAsync($"/api/families/{home.Id}/external-calendar-statuses"))),
+        .. HomeClassificationCalls("another adult", home.Adult),
+        .. HomeClassificationCalls("another household", neighbours.Manager),
         // BR-CALENDAR-WHO-PLANS-FOR-WHOM
         .. PlanChanges("a child, on a parent's Plan", home.Child),
         .. PlanChanges("another household", neighbours.Manager),
@@ -63,17 +76,17 @@ internal sealed class AccessCases(Household home, Household neighbours)
         var member = $"/api/families/{home.Id}/members/{owner.MemberId}";
         yield return new("GET /api/families/{familyId:guid}/weekly-grid", caller, async () =>
         {
-            var entry = await home.ImportAsync(owner);
+            var entry = await home.ImportAsync(owner, sensitivity: "private");
             return await DisclosedAsync(reader, $"/api/families/{home.Id}/weekly-grid?weekStart={day}", entry.Title);
         });
         yield return new($"GET {Members}/agenda", caller, async () =>
         {
-            var entry = await home.ImportAsync(owner);
+            var entry = await home.ImportAsync(owner, sensitivity: "private");
             return await DisclosedAsync(reader, $"{member}/agenda?from={day}&to={day}", entry.Title);
         });
         yield return new($"GET {Members}/external-calendar-entries/{{entryId:guid}}", caller, async () =>
         {
-            var entry = await home.ImportAsync(owner);
+            var entry = await home.ImportAsync(owner, sensitivity: "private");
             return await DisclosedAsync(reader, $"{member}/external-calendar-entries/{entry.EntryId}", entry.Title);
         });
     }
@@ -111,6 +124,18 @@ internal sealed class AccessCases(Household home, Household neighbours)
                 Reads($"GET {Members}/external-calendar-entries/{{entryId:guid}}", "a manager, on a child's account",
                     entry => $"{child}/external-calendar-entries/{entry.EntryId}", entry => entry.Title, home.Child, home.Manager),
                 Reads($"GET {Connections}", "the owner", _ => $"{member}/external-calendar-connections", entry => entry.AccountEmail),
+                new($"GET {CalendarStatuses}", "a household manager", async () =>
+                {
+                    var entry = await home.ImportAsync(home.Adult);
+                    using var response = await home.Manager.Client.GetAsync($"/api/families/{home.Id}/external-calendar-statuses");
+                    if (!response.IsSuccessStatusCode) return $"is answered {(int)response.StatusCode}";
+                    var statuses = await response.Content.ReadFromJsonAsync<HouseholdCalendarConnectionStatusResponse[]>();
+                    return statuses?.Any(status => status.MemberId == home.Adult.MemberId) == true
+                        && !(await response.Content.ReadAsStringAsync()).Contains(entry.AccountEmail, StringComparison.OrdinalIgnoreCase)
+                        ? null : "does not see a status-only summary";
+                }),
+                .. SharingCalls("the owner", home.Adult, permitted: true),
+                .. HomeClassificationCalls("the requesting manager", home.Manager, permitted: true),
                 Changes($"DELETE {Connection}", "the owner", async () =>
                     await home.Adult.Client.DeleteAsync($"{member}/external-calendar-connections/{(await home.ImportAsync(home.Adult)).ConnectionId}")),
                 Changes("POST /api/events", "an adult, for the family", () =>
@@ -121,6 +146,45 @@ internal sealed class AccessCases(Household home, Household neighbours)
             ];
         }
     }
+
+    private IEnumerable<AccessCase> SharingCalls(string caller, Person actor, bool permitted = false)
+    {
+        var member = $"/api/families/{home.Id}/members/{home.Adult.MemberId}";
+        AccessCase Call(string endpoint, Func<ImportedEntry, Task<HttpResponseMessage>> send) =>
+            new(endpoint, caller, async () =>
+            {
+                using var response = await send(await home.ImportAsync(home.Adult));
+                return Answer(response, permitted);
+            });
+
+        yield return Call($"GET {EntrySharing}", entry =>
+            actor.Client.GetAsync($"{member}/external-calendar-entries/{entry.EntryId}/sharing"));
+        yield return Call($"PUT {FeedSharing}", entry =>
+            actor.Client.PutAsJsonAsync($"{member}/external-calendar-connections/{entry.ConnectionId}/feeds/{entry.FeedId}/sharing",
+                new CalendarSharingRequest("full", null)));
+        yield return Call($"PUT {ConnectionEntrySharing}", entry =>
+            actor.Client.PutAsJsonAsync($"{member}/external-calendar-connections/{entry.ConnectionId}/entries/{entry.EntryId}/sharing",
+                new CalendarSharingRequest("full", null)));
+    }
+
+    private IEnumerable<AccessCase> HomeClassificationCalls(string caller, Person actor, bool permitted = false)
+    {
+        yield return new($"GET {HomeClassification}", caller, async () =>
+        {
+            var id = await home.AppliedHomeClassificationAsync();
+            using var response = await actor.Client.GetAsync($"/api/home/classification-offers/{id}");
+            return Answer(response, permitted);
+        });
+        yield return new($"POST {HomeClassification}/confirm", caller, async () =>
+        {
+            var id = await home.AppliedHomeClassificationAsync();
+            using var response = await actor.Client.PostAsync($"/api/home/classification-offers/{id}/confirm", null);
+            return Answer(response, permitted);
+        });
+    }
+
+    private static string? Answer(HttpResponseMessage response, bool permitted) =>
+        permitted ? response.IsSuccessStatusCode ? null : $"is answered {(int)response.StatusCode}" : Unrefused(response);
 
     private IEnumerable<AccessCase> ConnectionCalls(string caller, Household route, Person owner, Person actor)
     {

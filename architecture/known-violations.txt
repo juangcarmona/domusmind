@@ -9,23 +9,9 @@ anonymous-refusal | POST /api/access/accept | #574 | the test host does not regi
 
 access-refusal | DELETE /api/events/{id:guid}/participants/{memberId:guid}: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | DELETE /api/events/{id:guid}/reminders/{minutesBefore:int}: a child, on a parent's Plan | #460 | the role of the caller is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
-access-refusal | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
 access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child | #563 | the query fails on PostgreSQL before the owner could be checked
 access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account | #563 | the query fails on PostgreSQL before the owner could be checked
 access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult | #563 | the query fails on PostgreSQL before the owner could be checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: an adult who is no manager, on a child's account | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: another adult | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: a child | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a child's account | #563 | the owner of the entry is not checked
-access-refusal | GET /api/families/{familyId:guid}/weekly-grid: another adult | #563 | the owner of the entry is not checked
 access-refusal | POST /api/events/{id:guid}/cancel: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events/{id:guid}/participants: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events/{id:guid}/participants: a participant from another household | #567 | the household of a participant is not checked
@@ -33,23 +19,10 @@ access-refusal | POST /api/events/{id:guid}/reminders: a child, on a parent's Pl
 access-refusal | POST /api/events/{id:guid}/reschedule: a child, on a parent's Plan | #460 | the role of the caller is not checked
 access-refusal | POST /api/events: a child, for a parent | #459 | the role of the caller is not checked
 access-refusal | POST /api/events: a participant from another household | #567 | the household of a participant is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a child | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: a parent, on the child's account | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another adult | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/sync: another household | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a child | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult | #564 | the owner of the connection is not checked
-access-refusal | POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult | #564 | the owner of the connection is not checked
-access-refusal | PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household | #564 | the owner of the connection is not checked
 
 access-admission | GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: the owner | #563 | the query for imported entries cannot run on PostgreSQL
 
 household-boundary-unproven | DELETE /api/families/{familyId:guid}/members/{memberId:guid}/access-invitation | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
-household-boundary-unproven | GET /api/families/{familyId:guid}/homes/cameras | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | GET /api/recipes/family/{familyId:guid} | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/pdf | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
 household-boundary-unproven | POST /api/families/{familyId:guid}/documents/{documentId:guid}/index/refresh | #574 | the test request fails for its own manager too, or fails with an error, so the refusal is not proven
@@ -344,3 +317,6 @@ unmoved-source | Features/Chats/Telegram/TelegramShoppingConsent.cs | #474 | mov
 unmoved-source | Features/Chats/Telegram/TelegramShoppingRequest.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Temporal/RepeatExpansion.cs | #474 | moves out of DomusMind.Application (ADR-0023)
 unmoved-source | Temporal/TemporalParser.cs | #474 | moves out of DomusMind.Application (ADR-0023)
+controller-action | CalendarSharing.GetEntry | #574 | Agenda sharing controller already shipped in #584 before this guardrail was introduced
+controller-action | CalendarSharing.SetEntry | #574 | Agenda sharing controller already shipped in #584 before this guardrail was introduced
+controller-action | CalendarSharing.SetFeed | #574 | Agenda sharing controller already shipped in #584 before this guardrail was introduced

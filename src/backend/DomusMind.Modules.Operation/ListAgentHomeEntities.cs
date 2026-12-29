@@ -15,6 +15,8 @@ namespace DomusMind.Modules.Operation;
 
 internal static class ListAgentHomeEntities
 {
+    private static readonly AgentToolRequirement RequiredTool = new(ToolNames.ListHomeEntities);
+
     internal const string Path = "/api/agent/home/entities";
     private const int PageSize = 25;
 
@@ -25,7 +27,7 @@ internal static class ListAgentHomeEntities
             {
                 var derived = await authority.DeriveAsync(AgentWorkAccess.SubjectOf(user), ct);
                 if (derived.Principal is not { } principal) return AgentRefusals.Of(derived.Refusal);
-                if (!principal.MayUse(ToolNames.ListHomeEntities)) return Results.StatusCode(StatusCodes.Status403Forbidden);
+                if (!RequiredTool.Allows(principal)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, ct)) return Results.Conflict();
 
                 var page = await dispatcher.Dispatch(new Query(principal, body), ct);
@@ -34,6 +36,7 @@ internal static class ListAgentHomeEntities
                     : Results.Conflict();
             })
             .RequireAuthorization(AgentWorkAccess.Policy)
+            .WithMetadata(RequiredTool)
             .WithTags("Agent host")
             .Produces<HomeEntitiesToolResponse>()
             .Produces(StatusCodes.Status400BadRequest)

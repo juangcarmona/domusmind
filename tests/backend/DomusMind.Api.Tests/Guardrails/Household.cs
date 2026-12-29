@@ -7,6 +7,14 @@ using DomusMind.Domain.Calendar.ExternalConnections;
 using DomusMind.Domain.Family;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.Calendar.Persistence;
+using DomusMind.Modules.Operation.Contracts;
+using DomusMind.Modules.Operation.Domain;
+using DomusMind.Modules.Operation.Persistence;
+using DomusMind.Modules.Platform.Agents;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using DomusMind.Modules.Platform.Queue;
+using DomusMind.Modules.Platform.Requests;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,7 +22,7 @@ namespace DomusMind.Api.Tests.Guardrails;
 
 internal sealed record Person(Guid UserId, Guid MemberId, HttpClient Client);
 
-internal sealed record ImportedEntry(Guid ConnectionId, Guid EntryId, string Title, string AccountEmail);
+internal sealed record ImportedEntry(Guid ConnectionId, Guid FeedId, Guid EntryId, string Title, string AccountEmail);
 
 /// <summary>A household created through the API: two adults, one of them the manager, and a child, each with their own session.</summary>
 internal sealed class Household
@@ -39,6 +47,14 @@ internal sealed class Household
         await PostAsync(client, $"/api/families/{household.Id}/onboarding", new CompleteOnboardingRequest("Juan Padre", null, null));
         var members = await client.GetFromJsonAsync<JsonElement>($"/api/families/{household.Id}/members");
         household.Manager = new Person(managerUser, members.EnumerateArray().Single().GetProperty("memberId").GetGuid(), client);
+        using (var scope = app.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<IAuthUserRepository>();
+            await users.AddAsync(new AuthUserRecord(managerUser, $"{managerUser:N}@example.test",
+                "synthetic-password-hash", MemberId: household.Manager.MemberId), default);
+            await users.SaveChangesAsync(default);
+        }
+
         household.Adult = await household.AddAsync("Marta", "Adult");
         household.Child = await household.AddAsync("Juanito", "Child");
         return household;
@@ -72,7 +88,7 @@ internal sealed class Household
         new("Dentist", Id, Day.ToString("yyyy-MM-dd"), "17:00", null, null, null, null, participants, null);
 
     /// <summary>An imported entry with a title no other test data holds, so that finding it in a response proves a disclosure.</summary>
-    public async Task<ImportedEntry> ImportAsync(Person owner)
+    public async Task<ImportedEntry> ImportAsync(Person owner, string sensitivity = "normal")
     {
         using var scope = _app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CalendarDbContext>();
@@ -85,14 +101,45 @@ internal sealed class Household
         var entry = new ExternalCalendarEntry
         {
             Id = Guid.NewGuid(), ConnectionId = connection.Id.Value, FeedId = connection.Feeds.Single().Id, Provider = "microsoft",
-            ExternalEventId = Guid.NewGuid().ToString("N"), Title = $"private-{Guid.NewGuid():N}", Status = "confirmed",
+            ExternalEventId = Guid.NewGuid().ToString("N"), ProviderSensitivity = sensitivity, Title = $"private-{Guid.NewGuid():N}", Status = "confirmed",
             StartsAtUtc = Day.ToDateTime(new TimeOnly(9, 0), DateTimeKind.Utc), EndsAtUtc = Day.ToDateTime(new TimeOnly(10, 0), DateTimeKind.Utc),
             LastSeenAtUtc = now, CreatedAtUtc = now, UpdatedAtUtc = now,
         };
         db.Add(connection);
         db.Add(entry);
         await db.SaveChangesAsync();
-        return new ImportedEntry(connection.Id.Value, entry.Id, entry.Title, email);
+        return new ImportedEntry(connection.Id.Value, entry.FeedId, entry.Id, entry.Title, email);
+    }
+
+    public async Task<Guid> AppliedHomeClassificationAsync()
+    {
+        using var scope = _app.Services.CreateScope();
+        var platform = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+        var operation = scope.ServiceProvider.GetRequiredService<OperationDbContext>();
+        var id = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        platform.WorkItems.Add(new WorkItem
+        {
+            Id = new WorkItemId(id), RootId = id, Requester = Manager.UserId,
+            Kind = AgentRequestPayload.Kind, Agent = AgentCatalogue.Gecko,
+            Payload = AgentRequestPayload.Create("Review devices", Manager.UserId, Id,
+                conversationId: Guid.NewGuid(), homeSetupManager: true),
+            Status = WorkStatus.Completed, MaxAttempts = 1, DeadlineAt = now.AddMinutes(10),
+            CreatedAt = now, UpdatedAt = now, CompletedAt = now, IdempotencyKey = id.ToString(),
+        });
+        await platform.SaveChangesAsync();
+        var proposal = new HomeClassificationProposal(id, Id, Manager.UserId,
+            """{"requestedHomes":[],"groups":[]}""", now.AddMinutes(10));
+        proposal.Apply(now);
+        operation.HomeClassificationProposals.Add(proposal);
+        await operation.SaveChangesAsync();
+        (await scope.ServiceProvider.GetRequiredService<IUserFamilyAccessReader>().GetFamilyIdForUserAsync(Manager.UserId))
+            .Should().Be(Id, "the requesting manager must have a linked account");
+        (await scope.ServiceProvider.GetRequiredService<IHomeMembers>().FindLinkedAsync(Id, Manager.UserId, default))
+            .Should().Be(new HomeMember(Manager.MemberId, IsAdult: true, IsManager: true));
+        (await scope.ServiceProvider.GetRequiredService<IHomeClassificationWork>().IsReviewableAsync(id, Id, Manager.UserId, default))
+            .Should().BeTrue("the classification fixture must admit the original work item");
+        return id;
     }
 
     private static async Task<JsonElement> PostAsync(HttpClient client, string path, object body)

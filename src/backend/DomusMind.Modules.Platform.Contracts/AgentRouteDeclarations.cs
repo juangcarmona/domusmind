@@ -1,14 +1,15 @@
 namespace DomusMind.Modules.Platform.Contracts;
 
 /// <summary>
-/// Endpoint metadata: the tool a work item must hold to call an agent route. Only the Platform module can create it, together with the
-/// filter that enforces it, so a route cannot claim a tool that nothing checks.
+/// Endpoint metadata: the tool a work item must hold to call an agent route. Use the same requirement to check access and declare the tool.
 /// </summary>
 public sealed class AgentToolRequirement
 {
     internal AgentToolRequirement(string tool) => Tool = tool;
 
     public string Tool { get; }
+
+    internal bool Allows(AgentPrincipal principal) => principal.MayUse(Tool);
 }
 
 /// <summary>Endpoint metadata: why an agent route needs no tool, for the routes that run the work item itself.</summary>

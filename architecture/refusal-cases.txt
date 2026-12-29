@@ -9,6 +9,8 @@ DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-c
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
 DELETE /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+GET /api/families/{familyId:guid}/external-calendar-statuses: another adult
+GET /api/families/{familyId:guid}/external-calendar-statuses: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: an adult who is no manager, on a child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/agenda: another adult
@@ -16,12 +18,16 @@ GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-conn
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another household
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing: another adult
+GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}/sharing: another household
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: a child
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: an adult who is no manager, on a child's account
 GET /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-entries/{entryId:guid}: another adult
 GET /api/families/{familyId:guid}/weekly-grid: a child
 GET /api/families/{familyId:guid}/weekly-grid: an adult who is no manager, on a child's account
 GET /api/families/{familyId:guid}/weekly-grid: another adult
+GET /api/home/classification-offers/{id:guid}: another adult
+GET /api/home/classification-offers/{id:guid}: another household
 POST /api/events/{id:guid}/cancel: a child, on a parent's Plan
 POST /api/events/{id:guid}/cancel: another household
 POST /api/events/{id:guid}/participants: a child, on a parent's Plan
@@ -41,6 +47,12 @@ POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-con
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: a parent, on the child's account
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another adult
 POST /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/sync: another household
+POST /api/home/classification-offers/{id:guid}/confirm: another adult
+POST /api/home/classification-offers/{id:guid}/confirm: another household
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/entries/{entryId:guid}/sharing: another adult
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/entries/{entryId:guid}/sharing: another household
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/feeds/{feedId:guid}/sharing: another adult
+PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}/feeds/{feedId:guid}/sharing: another household
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a child
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: a parent, on the child's account
 PUT /api/families/{familyId:guid}/members/{memberId:guid}/external-calendar-connections/{connectionId:guid}: another adult
