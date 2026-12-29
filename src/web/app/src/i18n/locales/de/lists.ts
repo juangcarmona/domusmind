@@ -86,4 +86,13 @@ export default {
   listColorLabel: "Farbe",
   clearColor: "Zurücksetzen",
   updatedOn: "Aktualisiert {{date}}",
+  archiveList: "Archivieren",
+  restoreList: "Wiederherstellen",
+  archivedLists: "Archiviert",
+  noArchivedLists: "Keine archivierten Listen",
+  archivedListsError: "Archivierte Listen konnten nicht geladen werden",
+  archivedNotice: "Diese Liste ist archiviert. Stelle sie wieder her, um ihre Einträge zu ändern.",
+  archivedNoItems: "Diese Liste hat keine Einträge.",
+  archiveListError: "Liste konnte nicht archiviert werden",
+  restoreListError: "Liste konnte nicht wiederhergestellt werden",
 } as const;

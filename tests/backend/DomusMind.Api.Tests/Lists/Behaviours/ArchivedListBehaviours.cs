@@ -22,6 +22,32 @@ public sealed class ArchivedListBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task The_archived_lists_of_the_household_can_be_found_and_opened()
+    {
+        var (lists, id, _) = await ListWithItemsAsync();
+        var active = await lists.CreateListAsync("Camping");
+        (await lists.ArchivedListsAsync()).Should().BeEmpty();
+        await SucceedsAsync(lists.ArchiveAsync(id));
+
+        (await lists.ArchivedListsAsync()).Should().ContainSingle()
+            .Which.Should().Match<ListSummary>(list => list.Id == id && list.Name == "Weekly shopping" && list.UncheckedCount == 1);
+        (await lists.OpenAsync(id)).IsArchived.Should().BeTrue();
+        (await lists.OpenAsync(active)).IsArchived.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task The_archived_lists_of_another_household_are_refused()
+    {
+        var (lists, id, _) = await ListWithItemsAsync();
+        await SucceedsAsync(lists.ArchiveAsync(id));
+        var others = await CreateAsync(app);
+
+        await IsRefusedAsync(others.Client.GetAsync($"/api/shared-lists/family/{lists.Home.Id}?archivedOnly=true"), HttpStatusCode.Forbidden);
+
+        (await others.ArchivedListsAsync()).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Archiving_an_archived_list_is_rejected()
     {
         var (lists, id, _) = await ListWithItemsAsync();
@@ -40,6 +66,7 @@ public sealed class ArchivedListBehaviours(ComposedApp app)
         await SucceedsAsync(lists.RestoreAsync(id));
 
         (await lists.ActiveListsAsync()).Should().Contain(list => list.Id == id);
+        (await lists.ArchivedListsAsync()).Should().BeEmpty();
         (await lists.OpenAsync(id)).Should().BeEquivalentTo(before, options => options.WithStrictOrdering());
         await SucceedsAsync(lists.SendAddAsync(id, "Bread"));
     }

@@ -43,6 +43,7 @@ export interface GetSharedListDetailResponse {
   linkedPlanDisplayName: string | null;
   linkedMealPlanWeekStart: string | null; // YYYY-MM-DD
   uncheckedCount: number;
+  isArchived: boolean;
   items: SharedListItemDetail[];
 }
 

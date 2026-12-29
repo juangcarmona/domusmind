@@ -1172,6 +1172,7 @@ GET /api/shared-lists/by-entity/{entityType}/{entityId} path entityType: string
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 200: GetListByLinkedEntityResponse
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 403:
 GET /api/shared-lists/by-entity/{entityType}/{entityId} -> 404:
+GET /api/shared-lists/family/{familyId} query archivedOnly?: boolean
 GET /api/shared-lists/family/{familyId} path familyId: string(uuid)
 GET /api/shared-lists/family/{familyId} -> 200: GetFamilyListsResponse
 GET /api/shared-lists/family/{familyId} -> 403:
@@ -1939,6 +1940,7 @@ GetListByLinkedEntityResponse.name?: string
 GetListByLinkedEntityResponse.uncheckedCount: integer(int32)
 GetListDetailResponse.areaId?: string(uuid)
 GetListDetailResponse.color?: string
+GetListDetailResponse.isArchived: boolean
 GetListDetailResponse.items?: ListItemDetail[]
 GetListDetailResponse.kind?: string
 GetListDetailResponse.linkedEntityId?: string(uuid)

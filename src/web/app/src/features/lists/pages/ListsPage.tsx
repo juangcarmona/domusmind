@@ -15,6 +15,8 @@ import {
   clearDetail,
   renameSharedList,
   deleteSharedList,
+  archiveSharedList,
+  restoreSharedList,
   unlinkSharedList,
   updateSharedListMetadata,
   toggleSharedListItem,
@@ -35,11 +37,13 @@ import { CreateListModal } from "../components/CreateListModal";
 import { SortableItemRow } from "../components/SortableItemRow";
 import { ItemRow } from "../components/ItemRow";
 import { EditEntityModal } from "../../editors/components/EditEntityModal";
+import { ArchivedLists } from "../components/ArchivedLists";
+import { ListOptionsMenu } from "../components/ListOptionsMenu";
 import { ListsAddTemporalPanel } from "../components/ListsAddTemporalPanel";
 import { ListItemInspectorContent } from "../components/ListItemInspectorContent";
 import { ListMetaInspectorContent } from "../components/ListMetaInspectorContent";
 import { ListKindField, type SelectableListKind } from "../components/ListKindField";
-import { IconGrid, IconList, IconOptions, IconCalendar, IconBell, IconRepeat, IconTrash, IconChevronDown } from "../components/ListsIcons";
+import { IconGrid, IconList, IconCalendar, IconBell, IconRepeat, IconTrash, IconChevronDown } from "../components/ListsIcons";
 import { toLocalInput, fromLocalInput, formatListItemUpdatedDate, parseRepeat, serializeRepeat, WEEK_DAYS } from "../utils";
 import { useListChangeStream } from "../useListChangeStream";
 import type { SharedListItemDetail } from "../../../api/types/listTypes";
@@ -93,6 +97,8 @@ export function ListsPage() {
   const [renameDraft, setRenameDraft] = useState<string | null>(null);
   const [renameError, setRenameError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const [listMetaSaving, setListMetaSaving] = useState(false);
   const [listMetaError, setListMetaError] = useState<string | null>(null);
   const [showLinkedEvent, setShowLinkedEvent] = useState(false);
@@ -100,10 +106,6 @@ export function ListsPage() {
   const [showMobileAdd, setShowMobileAdd] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>("list");
-
-  // Options menu
-  const [showOptions, setShowOptions] = useState(false);
-  const optionsMenuRef = useRef<HTMLDivElement>(null);
 
   // Add-row expansion + quick temporal capture
   const [addExpanded, setAddExpanded] = useState(false);
@@ -166,6 +168,7 @@ export function ListsPage() {
       setRenameError(null);
       setSelectedItem(null);
       setListMetaError(null);
+      setMoveError(null);
     }
     return () => { dispatch(clearDetail()); };
   }, [activeListId, dispatch]);
@@ -197,18 +200,6 @@ export function ListsPage() {
       setITargetMemberDraft(it.targetMemberId ?? "");
     }
   }, [selectedItem?.item.itemId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Click-outside to close options ───────────────────────────────
-  useEffect(() => {
-    if (!showOptions) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (optionsMenuRef.current && !optionsMenuRef.current.contains(e.target as Node)) {
-        setShowOptions(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showOptions]);
 
   // ── Switcher ─────────────────────────────────────────────────────
   function handleSelectList(listId: string) {
@@ -365,6 +356,19 @@ export function ListsPage() {
     else setDeleting(false);
   }
 
+  // ── Archive and restore ──────────────────────────────────────────
+  // The list stays open after either one, so a person can go back at once.
+  async function handleMove(move: typeof archiveSharedList | typeof restoreSharedList, error: string) {
+    if (!activeListId || moving) return;
+    setMoving(true);
+    setMoveError(null);
+    const result = await dispatch(move(activeListId));
+    if (result.meta.requestStatus === "rejected") setMoveError(error);
+    setMoving(false);
+  }
+  const handleArchive = () => { void handleMove(archiveSharedList, t("archiveListError")); };
+  const handleRestore = () => { void handleMove(restoreSharedList, t("restoreListError")); };
+
   async function handleUnlinkPlan() {
     if (!activeListId || !detail?.linkedEntityId) return;
     setListMetaSaving(true);
@@ -501,6 +505,8 @@ export function ListsPage() {
   const unchecked = sorted.filter((i) => !i.checked);
   const checked = sorted.filter((i) => i.checked);
   const activeListSummary = lists.find((l) => l.id === activeListId) ?? null;
+  const openDetail = detail?.listId === activeListId ? detail : null;
+  const isArchived = Boolean(openDetail?.isArchived);
   const selectedInStore = selectedItem
     ? detail?.items.find((i) => i.itemId === selectedItem.item.itemId) ?? selectedItem.item
     : null;
@@ -562,6 +568,7 @@ export function ListsPage() {
       itemAreaDraft={iItemAreaDraft}
       targetMemberDraft={iTargetMemberDraft}
       saving={iSaving}
+      readOnly={isArchived}
       hasTemporalDraft={hasTemporalDraft}
       itemHasTemporal={itemHasTemporal}
       onClose={() => setSelectedItem(null)}
@@ -993,7 +1000,7 @@ export function ListsPage() {
               onClick={(e) => { e.stopPropagation(); setShowSwitcherSheet(true); }}
             >
               <span className="lists-mobile-header__name">
-                {activeListSummary ? activeListSummary.name : t("title")}
+                {activeListSummary?.name ?? openDetail?.name ?? t("title")}
               </span>
               {activeListSummary && activeListSummary.uncheckedCount > 0 && (
                 <span className="li-count">{activeListSummary.uncheckedCount}</span>
@@ -1012,6 +1019,7 @@ export function ListsPage() {
                 {viewMode === "grid" ? <IconList /> : <IconGrid />}
               </button>
             )}
+            {openDetail && !isArchived && <ListOptionsMenu onArchive={handleArchive} />}
           </header>
           {(linkedArea || linkedEntityLabel) && (
             <div className="lists-mobile-header__context">
@@ -1047,7 +1055,7 @@ export function ListsPage() {
             <div className="loading-wrap">{t("loading")}</div>
           )}
 
-          {listsStatus !== "loading" && lists.length === 0 && (
+          {listsStatus !== "loading" && lists.length === 0 && !openDetail && (
             <div className="lists-empty-state">
               <p className="lists-empty-state__headline">{t("emptyHeadline")}</p>
               <p className="lists-empty-state__hint">{t("emptyHint")}</p>
@@ -1069,7 +1077,9 @@ export function ListsPage() {
                   {!isMobile && (
                     <div className="lists-list-header">
                       <div className="lists-list-header__main">
-                        {renameDraft !== null ? (
+                        {isArchived ? (
+                          <h2 className="lists-list-header__name">{detail.name}</h2>
+                        ) : renameDraft !== null ? (
                           <input
                             className="lists-list-header__rename"
                             value={renameDraft}
@@ -1131,44 +1141,28 @@ export function ListsPage() {
                           {viewMode === "grid" ? <IconList /> : <IconGrid />}
                         </button>
 
-                        {/* Options menu */}
-                        <div className="lists-options-menu" ref={optionsMenuRef}>
-                          <button
-                            type="button"
-                            className={`lists-icon-btn${showOptions ? " is-active" : ""}`}
-                            onClick={() => setShowOptions((o) => !o)}
-                            aria-label={t("listOptions")}
-                            title={t("listOptions")}
-                          >
-                            <IconOptions />
-                          </button>
-                          {showOptions && (
-                            <div className="lists-options-dropdown">
-                              <button
-                                type="button"
-                                className="lists-options-item"
-                                onClick={() => { setRenameDraft(detail.name); setShowOptions(false); }}
-                              >
-                                {t("renameList")}
-                              </button>
-                              <div className="lists-options-divider" />
-                              <button
-                                type="button"
-                                className="lists-options-item lists-options-item--danger"
-                                onClick={() => { setShowOptions(false); handleDelete(); }}
-                                disabled={deleting}
-                              >
-                                {deleting ? t("deletingList") : t("deleteList")}
-                              </button>
-                            </div>
-                          )}
-                        </div>
+                        <ListOptionsMenu
+                          deleting={deleting}
+                          onRename={isArchived ? undefined : () => setRenameDraft(detail.name)}
+                          onArchive={isArchived ? undefined : handleArchive}
+                          onDelete={() => { void handleDelete(); }}
+                        />
                       </div>
                     </div>
                   )}
 
+                  {isArchived && (
+                    <div className="lists-archived-notice" role="status">
+                      <span>{t("archivedNotice")}</span>
+                      <button type="button" className="btn btn-sm" onClick={handleRestore} disabled={moving}>
+                        {t("restoreList")}
+                      </button>
+                    </div>
+                  )}
+                  {moveError && <p className="error-msg lists-move-error" role="alert">{moveError}</p>}
+
                   {/* Quick add — TOP of list, expands on focus */}
-                  <div
+                  {!isArchived && <div
                     className={`lists-quick-add${addExpanded ? " lists-quick-add--expanded" : ""}`}
                     onFocusCapture={() => setAddExpanded(true)}
                     onBlur={handleAddFocusLeave}
@@ -1242,7 +1236,7 @@ export function ListsPage() {
                         </>
                       )}
                     </div>
-                  </div>
+                  </div>}
 
                   {addError && (
                     <p className="error-msg" style={{ padding: "0.25rem 1rem" }}>
@@ -1259,7 +1253,18 @@ export function ListsPage() {
                       viewMode === "grid" ? "lists-items-body--grid" : "",
                     ].filter(Boolean).join(" ")}
                   >
-                    {viewMode === "list" ? (
+                    {viewMode === "list" && isArchived ? (
+                      unchecked.map((item) => (
+                        <ItemRow
+                          key={item.itemId}
+                          item={item}
+                          listId={detail.listId}
+                          selectedItemId={selectedItem?.item.itemId ?? null}
+                          onSelect={handleSelectItem}
+                          readOnly
+                        />
+                      ))
+                    ) : viewMode === "list" ? (
                       <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                         <SortableContext
                           items={unchecked.map((i) => i.itemId)}
@@ -1295,13 +1300,14 @@ export function ListsPage() {
                             onSelect={handleSelectItem}
                             onToggle={handleItemToggle}
                             gridMode
+                            readOnly={isArchived}
                           />
                         ))}
                       </>
                     )}
 
                     {sorted.length === 0 && (
-                      <p className="lists-items-empty">{t("noItems")}</p>
+                      <p className="lists-items-empty">{t(isArchived ? "archivedNoItems" : "noItems")}</p>
                     )}
 
                     {checked.length > 0 && (
@@ -1324,6 +1330,7 @@ export function ListsPage() {
                             onSelect={handleSelectItem}
                             onToggle={handleItemToggle}
                             gridMode={viewMode === "grid"}
+                            readOnly={isArchived}
                           />
                         ))}
                       </>
@@ -1345,7 +1352,7 @@ export function ListsPage() {
       </div>
 
       {/* Mobile: FAB */}
-      {isMobile && activeListId && !showMobileAdd && (
+      {isMobile && activeListId && !isArchived && !showMobileAdd && (
         <button
           type="button"
           className="lists-fab"
@@ -1357,7 +1364,7 @@ export function ListsPage() {
       )}
 
       {/* Mobile: add composer */}
-      {isMobile && showMobileAdd && (
+      {isMobile && showMobileAdd && !isArchived && (
         <div className="lists-add-composer">
           <input
             ref={addInputRef}
@@ -1480,6 +1487,7 @@ export function ListsPage() {
                 </button>
               ))
             )}
+            <ArchivedLists variant="sheet" activeListId={activeListId} onSelect={handleSelectList} />
             <button
               type="button"
               className="btn btn-ghost btn-sm"
@@ -1488,7 +1496,7 @@ export function ListsPage() {
             >
               + {t("newList")}
             </button>
-            {detail?.listId === activeListId && detail && (
+            {detail?.listId === activeListId && detail && !isArchived && (
               <ListKindField kind={detail.kind} saving={listMetaSaving}
                 onChange={(kind) => { void handleListKindChange(kind); }} />
             )}

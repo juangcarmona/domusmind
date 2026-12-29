@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { ArchivedLists } from "./ArchivedLists";
 import type { SharedListSummary } from "../../../api/types/listTypes";
 
 interface ListSwitcherPaneProps {
@@ -10,7 +11,7 @@ interface ListSwitcherPaneProps {
 }
 
 /**
- * ListSwitcherPane — compact left pane showing all household lists.
+ * ListSwitcherPane — compact left pane showing the active lists of the household, and its archive below.
  *
  * Each row shows: list name, unchecked count, and optional area/plan cues.
  * Active list is visually indicated.
@@ -80,6 +81,8 @@ export function ListSwitcherPane({
           })}
         </ul>
       )}
+
+      <ArchivedLists variant="pane" activeListId={activeListId} onSelect={onSelect} />
     </aside>
   );
 }

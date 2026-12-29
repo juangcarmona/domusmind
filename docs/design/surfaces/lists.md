@@ -187,6 +187,8 @@ Each row should show:
 
 The switcher must be compact and scannable.
 
+Below the active lists, a closed `Archived` section holds the archived lists of the household. A person opens it when they need a list again.
+
 ### 2. Active List Header
 
 Shows:
@@ -200,6 +202,10 @@ Shows:
 
 The header must stay compact.
 No oversized banner.
+
+The overflow actions put `Archive list` with the ordinary actions and keep `Delete list` apart, after a divider. Archiving asks for no confirmation because it can be undone. Deleting says that it cannot be undone and asks first. On a phone the overflow offers archiving only.
+
+An archived list replaces the quick add bar with a notice that says it is archived and offers `Restore list`. Its rows and its inspector show the state of each item with every control turned off. The list stays open after it is archived or restored.
 
 ### 3. Active List Body
 

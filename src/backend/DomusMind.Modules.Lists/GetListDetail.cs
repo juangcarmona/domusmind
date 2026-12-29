@@ -123,7 +123,8 @@ internal static class GetListDetail
                 items,
                 list.LinkedEntityType,
                 list.LinkedEntityId,
-                linkedMealPlanWeekStart);
+                linkedMealPlanWeekStart,
+                list.IsArchived);
         }
     }
 }

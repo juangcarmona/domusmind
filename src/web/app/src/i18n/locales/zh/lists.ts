@@ -70,4 +70,13 @@ export default {
   listLabel: "清单",
   scopeLabel: "范围",
   scopeHousehold: "家庭",
+  archiveList: "归档",
+  restoreList: "恢复",
+  archivedLists: "已归档",
+  noArchivedLists: "没有已归档的清单",
+  archivedListsError: "无法加载已归档的清单",
+  archivedNotice: "此清单已归档。恢复后才能更改其项目。",
+  archivedNoItems: "此清单没有项目。",
+  archiveListError: "归档清单失败",
+  restoreListError: "恢复清单失败",
 } as const;
