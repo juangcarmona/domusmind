@@ -80,7 +80,7 @@ internal static class GetListDetail
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
 
             var items = list.Items
-                .OrderBy(i => i.Order)
+                .OrderBy(i => i.Order).ThenBy(i => i.Id.Value)
                 .Select(i => new ListItemDetail(
                     i.Id.Value,
                     i.Name.Value,
