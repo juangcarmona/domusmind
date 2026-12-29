@@ -1,6 +1,7 @@
 # One weekly pull request per area for minor and patch updates.
 # Major updates stay apart, so one that needs work does not hold back the rest;
-# packages that must move together share a group.
+# packages that must move together share a group. Those groups need `update-types`:
+# without it Dependabot also puts their minor updates in a pull request of their own.
 version: 2
 updates:
   # Backend - .NET NuGet packages
@@ -25,9 +26,13 @@ updates:
         patterns:
           - "Microsoft.AspNetCore.*"
           - "Microsoft.EntityFrameworkCore.*"
+        update-types:
+          - "major"
       microsoft-extensions:
         patterns:
           - "Microsoft.Extensions.*"
+        update-types:
+          - "major"
       backend-security:
         applies-to: security-updates
         patterns:
@@ -55,6 +60,8 @@ updates:
         patterns:
           - "xunit*"
           - "coverlet*"
+        update-types:
+          - "major"
       backend-tests-security:
         applies-to: security-updates
         patterns:
@@ -71,6 +78,9 @@ updates:
       - "dependencies"
     commit-message:
       prefix: "deps(web-app)"
+    # Pinned with the other Lighthouse packages, see docs/devops.md.
+    ignore:
+      - dependency-name: "@juangcarmona/lighthouse-ui"
     groups:
       web-app:
         patterns:
@@ -83,22 +93,30 @@ updates:
         patterns:
           - "i18next*"
           - "react-i18next"
+        update-types:
+          - "major"
       react:
         patterns:
           - "react"
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+        update-types:
+          - "major"
       vite:
         patterns:
           - "vite"
           - "vitest"
           - "@vitejs/*"
+        update-types:
+          - "major"
       eslint:
         patterns:
           - "eslint*"
           - "typescript-eslint"
           - "@eslint/*"
+        update-types:
+          - "major"
       web-app-security:
         applies-to: security-updates
         patterns:
@@ -126,6 +144,8 @@ updates:
         patterns:
           - "astro"
           - "@astrojs/*"
+        update-types:
+          - "major"
       public-site-security:
         applies-to: security-updates
         patterns:
