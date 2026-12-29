@@ -29,7 +29,7 @@ internal static class RemoveSecondaryOwner
             }
             catch (ResponsibilitiesException ex) { return AreaAccess.Error(ex); }
         }).Produces<RemoveSecondaryOwnerResponse>(StatusCodes.Status200OK).Produces(StatusCodes.Status404NotFound)
-          .Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
+          .Produces(StatusCodes.Status409Conflict).Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
     }
 
     internal sealed record Command(Guid ResponsibilityDomainId, Guid MemberId, Guid RequestedByUserId) : ICommand<RemoveSecondaryOwnerResponse>;
@@ -38,7 +38,7 @@ internal static class RemoveSecondaryOwner
     {
         public async Task<RemoveSecondaryOwnerResponse> Handle(Command command, CancellationToken cancellationToken)
         {
-            var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
+            var area = await AreaAccess.LoadActive(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
             area.RemoveSecondaryOwner(MemberId.From(command.MemberId));
             await db.SaveChangesAsync(cancellationToken);

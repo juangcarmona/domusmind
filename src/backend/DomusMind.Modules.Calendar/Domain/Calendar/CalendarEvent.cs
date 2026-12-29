@@ -174,6 +174,14 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
                 $"Cannot {operation} a cancelled event.");
     }
 
+    /// <summary>Forgets an Area that was archived.</summary>
+    public void ForgetArea()
+    {
+        if (AreaId is not { } area) return;
+        AreaId = null;
+        RaiseDomainEvent(new EventAreaCleared(Guid.NewGuid(), Id.Value, FamilyId.Value, area.Value, DateTime.UtcNow));
+    }
+
 #pragma warning disable CS8618
     // EF Core parameterless constructor
     private CalendarEvent() : base(default) { }

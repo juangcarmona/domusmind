@@ -1,3 +1,4 @@
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
 using DomusMind.Application.Abstractions.Persistence;
@@ -47,15 +48,18 @@ internal static class CreateList
         private readonly ListsDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IResponsibilityAreaReader _areas;
 
         public Handler(
             ListsDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _areas = areas;
         }
 
         public async Task<CreateListResponse> Handle(
@@ -70,6 +74,9 @@ internal static class CreateList
 
             if (!canAccess)
                 throw new ListException(ListErrorCode.AccessDenied, "Access to this family is denied.");
+
+            if (command.AreaId is { } area && !await _areas.IsActiveAsync(command.FamilyId, area, cancellationToken))
+                throw new ListException(ListErrorCode.InvalidInput, "The Area is not an active one of this household.");
 
             ListName name;
             ListKind kind;

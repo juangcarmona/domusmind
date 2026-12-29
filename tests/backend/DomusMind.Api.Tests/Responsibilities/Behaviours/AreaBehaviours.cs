@@ -5,6 +5,8 @@ using DomusMind.Api.Tests.Guardrails;
 using DomusMind.Contracts.Family;
 using DomusMind.Contracts.Responsibilities;
 using DomusMind.Contracts.Tasks;
+using DomusMind.Modules.Calendar.Contracts;
+using DomusMind.Modules.Lists.Contracts;
 using FluentAssertions;
 
 namespace DomusMind.Api.Tests.Responsibilities.Behaviours;
@@ -167,6 +169,92 @@ public sealed class AreaBehaviours(ComposedApp app)
     }
 
     [Fact]
+    public async Task A_restored_Area_comes_back_as_it_was_and_only_an_archived_one_is_restored()
+    {
+        var home = await Household.CreateAsync(app);
+        var id = await CreateAsync(home, "Garden", new("Garden", home.Id, "#2F855A", home.Adult.MemberId, [home.Child.MemberId]));
+        var before = (await AreasAsync(home)).Single();
+        await IsRefusedAsync(RestoreAsync(home, id), HttpStatusCode.Conflict);
+        await SucceedsAsync(ArchiveAsync(home, id));
+        await IsRefusedAsync(ArchiveAsync(home, id), HttpStatusCode.Conflict);
+
+        await SucceedsAsync(RestoreAsync(home, id));
+
+        (await AreasAsync(home)).Single().Should().BeEquivalentTo(before);
+        (await AreasAsync(home, archived: true)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task An_archived_Area_refuses_every_change()
+    {
+        var home = await Household.CreateAsync(app);
+        var id = await CreateAsync(home, "Garden", new("Garden", home.Id, null, home.Adult.MemberId, [home.Child.MemberId]));
+        await SucceedsAsync(ArchiveAsync(home, id));
+        var archived = (await AreasAsync(home, archived: true)).Single();
+        var client = home.Manager.Client;
+
+        Task<HttpResponseMessage>[] changes =
+        [
+            OwnerAsync(home, id, home.Manager.MemberId),
+            TransferAsync(home, id, home.Manager.MemberId),
+            SupportAsync(home, id, home.Manager.MemberId),
+            client.DeleteAsync($"{Route}/{id}/secondary-owners/{home.Child.MemberId}"),
+            client.PatchAsJsonAsync($"{Route}/{id}/rename", new RenameResponsibilityDomainRequest("Yard")),
+            client.PatchAsJsonAsync($"{Route}/{id}/color", new UpdateResponsibilityDomainColorRequest("#2F855A")),
+        ];
+        foreach (var change in changes) await IsRefusedAsync(change, HttpStatusCode.Conflict);
+
+        (await AreasAsync(home, archived: true)).Single().Should().BeEquivalentTo(archived);
+    }
+
+    [Fact]
+    public async Task Plans_and_lists_lose_an_archived_Area_and_do_not_get_it_back()
+    {
+        var home = await Household.CreateAsync(app);
+        var (id, kept) = (await CreateAsync(home, "Garden"), await CreateAsync(home, "Kitchen"));
+        var plan = home.PlanFor() with { AreaId = id };
+        await SucceedsAsync(home.Manager.Client.PostAsJsonAsync("/api/events", plan));
+        var list = await ListAsync(home, "Seeds", id);
+        var other = await ListAsync(home, "Spices", kept);
+        var archivedList = await ListAsync(home, "Old seeds", id);
+        var item = await ItemAsync(home, other, "Basil", id);
+        await SucceedsAsync(home.Manager.Client.PostAsync($"/api/shared-lists/{archivedList}/archive", null));
+
+        await SucceedsAsync(ArchiveAsync(home, id));
+        await SucceedsAsync(RestoreAsync(home, id));
+
+        (await PlansAsync(home)).Should().ContainSingle().Which.AreaId.Should().BeNull();
+        (await OpenListAsync(home, list)).AreaId.Should().BeNull();
+        (await OpenListAsync(home, archivedList)).Should().Match<GetListDetailResponse>(l => l.AreaId == null && l.IsArchived);
+        var untouched = await OpenListAsync(home, other);
+        untouched.AreaId.Should().Be(kept);
+        untouched.Items.Single(i => i.ItemId == item).ItemAreaId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Plans_and_lists_do_not_take_an_Area_that_the_household_does_not_use()
+    {
+        var home = await Household.CreateAsync(app);
+        var foreign = await CreateAsync(await Household.CreateAsync(app), "Garden");
+        var archived = await CreateAsync(home, "Attic");
+        await SucceedsAsync(ArchiveAsync(home, archived));
+        var list = await ListAsync(home, "Seeds", null);
+        var item = await ItemAsync(home, list, "Basil", null);
+        var client = home.Manager.Client;
+
+        foreach (var area in new[] { foreign, archived })
+        {
+            await IsRefusedAsync(client.PostAsJsonAsync("/api/events", home.PlanFor() with { AreaId = area }));
+            await IsRefusedAsync(client.PostAsJsonAsync("/api/shared-lists", new CreateListRequest(home.Id, "Tools", null, area, null)));
+            await IsRefusedAsync(client.PatchAsJsonAsync($"/api/shared-lists/{list}", new UpdateListRequest(null, area, false, null, false, null, null, false)));
+            await IsRefusedAsync(client.PatchAsJsonAsync($"/api/shared-lists/{list}/items/{item}/context", new SetItemContextRequest(area, null)));
+        }
+
+        (await PlansAsync(home)).Should().BeEmpty();
+        (await OpenListAsync(home, list)).AreaId.Should().BeNull();
+    }
+
+    [Fact]
     public async Task A_task_in_an_Area_does_not_change_who_owns_it()
     {
         var home = await Household.CreateAsync(app);
@@ -211,6 +299,32 @@ public sealed class AreaBehaviours(ComposedApp app)
 
     private static Task<HttpResponseMessage> SupportAsync(Household home, Guid area, Guid person) =>
         home.Manager.Client.PostAsJsonAsync($"{Route}/{area}/secondary-owners", new AssignSecondaryOwnerRequest(person));
+
+    private static Task<HttpResponseMessage> ArchiveAsync(Household home, Guid area) => home.Manager.Client.PostAsync($"{Route}/{area}/archive", null);
+
+    private static Task<HttpResponseMessage> RestoreAsync(Household home, Guid area) => home.Manager.Client.PostAsync($"{Route}/{area}/restore", null);
+
+    private static async Task<IReadOnlyCollection<FamilyPlanItem>> PlansAsync(Household home) =>
+        (await home.Manager.Client.GetFromJsonAsync<FamilyPlansResponse>($"/api/events/plans?familyId={home.Id}"))!.Plans;
+
+    private static async Task<Guid> ListAsync(Household home, string name, Guid? area)
+    {
+        using var response = await home.Manager.Client.PostAsJsonAsync("/api/shared-lists", new CreateListRequest(home.Id, name, null, area, null));
+        response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<CreateListResponse>())!.ListId;
+    }
+
+    private static async Task<Guid> ItemAsync(Household home, Guid list, string name, Guid? area)
+    {
+        using var response = await home.Manager.Client.PostAsJsonAsync($"/api/shared-lists/{list}/items", new AddItemToListRequest(name, null, null));
+        var item = (await response.Content.ReadFromJsonAsync<AddItemToListResponse>())!.ItemId;
+        if (area is not null)
+            await SucceedsAsync(home.Manager.Client.PatchAsJsonAsync($"/api/shared-lists/{list}/items/{item}/context", new SetItemContextRequest(area, null)));
+        return item;
+    }
+
+    private static async Task<GetListDetailResponse> OpenListAsync(Household home, Guid list) =>
+        (await home.Manager.Client.GetFromJsonAsync<GetListDetailResponse>($"/api/shared-lists/{list}"))!;
 
     private static async Task<Guid> PetAsync(Household home)
     {

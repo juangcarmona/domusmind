@@ -22,6 +22,7 @@ public static class ResponsibilitiesModule
         services.AddScoped<ICommandHandler<RenameResponsibilityDomain.Command, RenameResponsibilityDomainResponse>, RenameResponsibilityDomain.Handler>();
         services.AddScoped<ICommandHandler<UpdateResponsibilityDomainColor.Command, UpdateResponsibilityDomainColorResponse>, UpdateResponsibilityDomainColor.Handler>();
         services.AddScoped<ICommandHandler<ArchiveResponsibilityDomain.Command, ArchiveResponsibilityDomainResponse>, ArchiveResponsibilityDomain.Handler>();
+        services.AddScoped<ICommandHandler<RestoreResponsibilityDomain.Command, RestoreResponsibilityDomainResponse>, RestoreResponsibilityDomain.Handler>();
         services.AddScoped<IQueryHandler<GetHouseholdAreas.Query, HouseholdAreasResponse>, GetHouseholdAreas.Handler>();
         services.AddScoped<IQueryHandler<GetResponsibilityBalance.Query, ResponsibilityBalanceResponse>, GetResponsibilityBalance.Handler>();
         services.AddScoped<IQueryHandler<DetectResponsibilityOverload.Query, ResponsibilityOverloadResponse>, DetectResponsibilityOverload.Handler>();
@@ -42,6 +43,7 @@ public static class ResponsibilitiesModule
         RenameResponsibilityDomain.MapEndpoint(routes);
         UpdateResponsibilityDomainColor.MapEndpoint(routes);
         ArchiveResponsibilityDomain.MapEndpoint(routes);
+        RestoreResponsibilityDomain.MapEndpoint(routes);
         GetHouseholdAreas.MapEndpoint(routes);
         GetResponsibilityBalance.MapEndpoint(routes);
         DetectResponsibilityOverload.MapEndpoint(routes);

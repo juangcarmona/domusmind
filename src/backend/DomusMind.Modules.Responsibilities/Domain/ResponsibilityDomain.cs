@@ -49,6 +49,8 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
     /// <summary>Gives the Area its Owner. When it already has another one, this is a transfer, so that it can be traced.</summary>
     public void AssignPrimaryOwner(MemberId memberId)
     {
+        EnsureActive();
+
         if (PrimaryOwnerId == memberId) return;
         if (PrimaryOwnerId is not null)
         {
@@ -64,6 +66,8 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 
     public void AssignSecondaryOwner(MemberId memberId)
     {
+        EnsureActive();
+
         if (PrimaryOwnerId == memberId)
             throw new InvalidOperationException("The Owner of an Area is not also its Support.");
 
@@ -78,11 +82,15 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 
     public void RemoveSecondaryOwner(MemberId memberId)
     {
+        EnsureActive();
+
         _secondaryOwnerIds.Remove(memberId);
     }
 
     public void TransferPrimaryOwner(MemberId newOwnerId)
     {
+        EnsureActive();
+
         if (PrimaryOwnerId == newOwnerId) return;
 
         _secondaryOwnerIds.Remove(newOwnerId);
@@ -94,11 +102,15 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
 
     public void Rename(ResponsibilityAreaName newName)
     {
+        EnsureActive();
+
         Name = newName;
     }
 
     public void Repaint(HexColor newColor)
     {
+        EnsureActive();
+
         Color = newColor;
     }
 
@@ -110,6 +122,23 @@ internal sealed class ResponsibilityDomain : AggregateRoot<ResponsibilityDomainI
         IsArchived = true;
         RaiseDomainEvent(new ResponsibilityDomainArchived(
             Guid.NewGuid(), Id.Value, FamilyId.Value, DateTime.UtcNow));
+    }
+
+    public void Restore()
+    {
+        if (!IsArchived)
+            throw new InvalidOperationException("Responsibility area is not archived.");
+
+        IsArchived = false;
+        RaiseDomainEvent(new ResponsibilityDomainRestored(
+            Guid.NewGuid(), Id.Value, FamilyId.Value, DateTime.UtcNow));
+    }
+
+    /// <summary>An archived Area stays as it was until it is restored.</summary>
+    private void EnsureActive()
+    {
+        if (IsArchived)
+            throw new InvalidOperationException("An archived Area cannot change.");
     }
 
 #pragma warning disable CS8618

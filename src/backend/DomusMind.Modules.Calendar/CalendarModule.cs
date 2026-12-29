@@ -1,3 +1,4 @@
+using DomusMind.Domain.Responsibilities.Events;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Modules.Calendar.Contracts;
@@ -18,6 +19,7 @@ public static class CalendarModule
 {
     public static IServiceCollection AddCalendarHandlers(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ForgetArchivedArea>();
         services.AddScoped<ICommandHandler<AddEventParticipant.Command, AddEventParticipantResponse>, AddEventParticipant.Handler>();
         services.AddScoped<ICommandHandler<AddReminder.Command, AddReminderResponse>, AddReminder.Handler>();
         services.AddScoped<ICommandHandler<AddTimelineNote.Command, TimelineNoteItem>, AddTimelineNote.Handler>();

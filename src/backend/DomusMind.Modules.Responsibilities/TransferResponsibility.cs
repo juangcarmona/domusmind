@@ -30,7 +30,7 @@ internal static class TransferResponsibility
             }
             catch (ResponsibilitiesException ex) { return AreaAccess.Error(ex); }
         }).Produces<TransferResponsibilityResponse>(StatusCodes.Status200OK).Produces(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
-          .Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
+          .Produces(StatusCodes.Status409Conflict).Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
     }
 
     internal sealed record Command(Guid ResponsibilityDomainId, Guid NewPrimaryOwnerId, Guid RequestedByUserId) : ICommand<TransferResponsibilityResponse>;
@@ -40,7 +40,7 @@ internal static class TransferResponsibility
     {
         public async Task<TransferResponsibilityResponse> Handle(Command command, CancellationToken cancellationToken)
         {
-            var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
+            var area = await AreaAccess.LoadActive(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
             await AreaAccess.RequirePerson(household, area.FamilyId.Value, command.NewPrimaryOwnerId, cancellationToken);
             area.TransferPrimaryOwner(MemberId.From(command.NewPrimaryOwnerId));

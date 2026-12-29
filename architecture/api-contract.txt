@@ -1103,18 +1103,26 @@ PATCH /api/responsibility-domains/{id}/color -> 200: UpdateResponsibilityDomainC
 PATCH /api/responsibility-domains/{id}/color -> 400:
 PATCH /api/responsibility-domains/{id}/color -> 403:
 PATCH /api/responsibility-domains/{id}/color -> 404:
+PATCH /api/responsibility-domains/{id}/color -> 409:
 POST /api/responsibility-domains/{id}/primary-owner path id: string(uuid)
 POST /api/responsibility-domains/{id}/primary-owner body application/json: AssignPrimaryOwnerRequest
 POST /api/responsibility-domains/{id}/primary-owner -> 200: AssignPrimaryOwnerResponse
 POST /api/responsibility-domains/{id}/primary-owner -> 400:
 POST /api/responsibility-domains/{id}/primary-owner -> 403:
 POST /api/responsibility-domains/{id}/primary-owner -> 404:
+POST /api/responsibility-domains/{id}/primary-owner -> 409:
 PATCH /api/responsibility-domains/{id}/rename path id: string(uuid)
 PATCH /api/responsibility-domains/{id}/rename body application/json: RenameResponsibilityDomainRequest
 PATCH /api/responsibility-domains/{id}/rename -> 200: RenameResponsibilityDomainResponse
 PATCH /api/responsibility-domains/{id}/rename -> 400:
 PATCH /api/responsibility-domains/{id}/rename -> 403:
 PATCH /api/responsibility-domains/{id}/rename -> 404:
+PATCH /api/responsibility-domains/{id}/rename -> 409:
+POST /api/responsibility-domains/{id}/restore path id: string(uuid)
+POST /api/responsibility-domains/{id}/restore -> 200: RestoreResponsibilityDomainResponse
+POST /api/responsibility-domains/{id}/restore -> 403:
+POST /api/responsibility-domains/{id}/restore -> 404:
+POST /api/responsibility-domains/{id}/restore -> 409:
 POST /api/responsibility-domains/{id}/secondary-owners path id: string(uuid)
 POST /api/responsibility-domains/{id}/secondary-owners body application/json: AssignSecondaryOwnerRequest
 POST /api/responsibility-domains/{id}/secondary-owners -> 200: AssignSecondaryOwnerResponse
@@ -1127,6 +1135,7 @@ DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} path memberI
 DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 200: RemoveSecondaryOwnerResponse
 DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 403:
 DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 404:
+DELETE /api/responsibility-domains/{id}/secondary-owners/{memberId} -> 409:
 GET /api/responsibility-domains/{id}/suggest-owner query familyId?: string(uuid)
 GET /api/responsibility-domains/{id}/suggest-owner path id: string(uuid)
 GET /api/responsibility-domains/{id}/suggest-owner -> 200: SuggestResponsibilityOwnerResponse
@@ -1138,6 +1147,7 @@ POST /api/responsibility-domains/{id}/transfer -> 200: TransferResponsibilityRes
 POST /api/responsibility-domains/{id}/transfer -> 400:
 POST /api/responsibility-domains/{id}/transfer -> 403:
 POST /api/responsibility-domains/{id}/transfer -> 404:
+POST /api/responsibility-domains/{id}/transfer -> 409:
 GET /api/routines query familyId: string(uuid)
 GET /api/routines -> 200: RoutineListResponse
 POST /api/routines body application/json: CreateRoutineRequest
@@ -2450,6 +2460,7 @@ ResponsibilityConnection.role?: string
 ResponsibilityOverloadResponse.overloaded?: OverloadedMember[]
 ResponsibilityOverloadResponse.threshold: integer(int32)
 ResponsibilityVisibilityResponse.views?: MemberResponsibilityView[]
+RestoreResponsibilityDomainResponse.responsibilityDomainId: string(uuid)
 RestrictHomeEntityBody.expectedRevision?: integer(int64)
 RestrictHomeEntityBody.restricted?: boolean
 ResumeRoutineResponse.routineId: string(uuid)

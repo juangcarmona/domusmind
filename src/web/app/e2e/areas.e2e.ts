@@ -112,3 +112,27 @@ test("an Area changes its colour from its detail", async ({ page }) => {
   await swatch.click();
   await expect(row(page, name).locator(".area-row-dot")).toHaveCSS("background-color", color);
 });
+
+for (const [device, size] of Object.entries({ desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } })) {
+  test(`on a ${device} an archived Area is read-only and comes back when it is restored`, async ({ page }) => {
+    await page.setViewportSize(size);
+    const home = await openHousehold(page);
+    const marta = unique("Marta");
+    const name = unique("Garden");
+    await area(home, name, await person(home, marta));
+    await page.goto("/areas");
+    await row(page, name).click();
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("button", { name: "Archive area" }).filter({ visible: true }).click();
+    await expect(row(page, name)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Archived", exact: true }).click();
+    await row(page, name).click();
+    await expect(panel(page)).toContainText("This area is archived and read-only.");
+    await expect(panel(page).getByRole("button")).toHaveText(["Restore area"]);
+    await panel(page).getByRole("button", { name: "Restore area" }).click();
+
+    await expect(row(page, name)).toContainText(marta);
+    await expect(panel(page).getByRole("button", { name: "Change owner" })).toBeVisible();
+  });
+}

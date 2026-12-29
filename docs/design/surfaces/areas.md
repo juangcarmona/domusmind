@@ -207,6 +207,7 @@ Supported interactions:
 - add or remove support (inline in inspector)
 - open linked items (click to edit in modal)
 - archive area
+- restore area, the only action of an archived one
 - create from area context:
   - explicit “New task” entry point (pre-filled with area + owner)
   - explicit “New routine” entry point (pre-filled with area)

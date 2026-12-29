@@ -1,3 +1,4 @@
+using DomusMind.Domain.Responsibilities.Events;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Notifications;
@@ -40,6 +41,7 @@ public static class ListsModule
         services.AddScoped<ICommandHandler<ClearItemTemporal.Command, ClearItemTemporalResponse>, ClearItemTemporal.Handler>();
         services.AddScoped<ICommandHandler<SetItemContext.Command, SetItemContextResponse>, SetItemContext.Handler>();
         services.AddScoped<IDomainEventHandler<ShoppingListRequested>, CreateShoppingListFromMealPlan>();
+        services.AddScoped<IDomainEventHandler<ResponsibilityDomainArchived>, ForgetArchivedArea>();
         services.AddScoped<IAssistantListReader, AssistantListReader>();
         services.AddScoped<IListItemCountReader, ListItemCountReader>();
         services.AddScoped<IListPresenceReader, ListPresenceReader>();

@@ -31,12 +31,13 @@ public sealed class ResponsibilitiesApiContractTests
         "POST:/api/responsibility-domains",
         "POST:/api/responsibility-domains/{id:guid}/archive",
         "POST:/api/responsibility-domains/{id:guid}/primary-owner",
+        "POST:/api/responsibility-domains/{id:guid}/restore",
         "POST:/api/responsibility-domains/{id:guid}/secondary-owners",
         "POST:/api/responsibility-domains/{id:guid}/transfer",
     ];
 
     [Fact]
-    public async Task The_thirteen_operations_keep_their_verbs_paths_and_authorization()
+    public async Task The_operations_keep_their_verbs_paths_and_authorization()
     {
         using var host = await CreateHost();
         var routes = host.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()

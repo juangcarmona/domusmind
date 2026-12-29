@@ -1,3 +1,4 @@
+using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Abstractions.Security;
@@ -56,15 +57,18 @@ internal static class ScheduleEvent
         private readonly CalendarDbContext _dbContext;
         private readonly IEventLogWriter _eventLogWriter;
         private readonly IFamilyAuthorizationService _authorizationService;
+        private readonly IResponsibilityAreaReader _areas;
 
         public Handler(
             CalendarDbContext dbContext,
             IEventLogWriter eventLogWriter,
-            IFamilyAuthorizationService authorizationService)
+            IFamilyAuthorizationService authorizationService,
+            IResponsibilityAreaReader areas)
         {
             _dbContext = dbContext;
             _eventLogWriter = eventLogWriter;
             _authorizationService = authorizationService;
+            _areas = areas;
         }
 
         public async Task<ScheduleEventResponse> Handle(
@@ -83,6 +87,9 @@ internal static class ScheduleEvent
 
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
+
+            if (command.AreaId is { } area && !await _areas.IsActiveAsync(command.FamilyId, area, cancellationToken))
+                throw new CalendarException(CalendarErrorCode.InvalidInput, "The Area is not an active one of this household.");
 
             EventTime eventTime;
             try

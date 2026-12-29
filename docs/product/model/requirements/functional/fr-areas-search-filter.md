@@ -6,8 +6,8 @@ status: active
 derived-from:
   - UC-AREAS-REVIEW-OWNERSHIP
 verification:
-  - scenario: Searching for a Support person's name lists the Areas that person supports
-  - scenario: Applying the unowned filter shows only Areas without an Owner
+  - scenario-ref: SB-AREAS-SEARCH
+  - scenario-ref: SB-AREAS-FILTER-UNOWNED
 uses-terms:
   - TERM-AREA
   - TERM-OWNERSHIP-GAP

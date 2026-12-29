@@ -6,8 +6,7 @@ status: active
 derived-from:
   - UC-AREAS-REVIEW-OWNERSHIP
 verification:
-  - scenario: An Area with two open tasks linked shows an open-task count of two on its row and lists both tasks in its detail
-  - scenario: An Area with a linked shopping list shows no list count on its row and shows the list in its detail
+  - scenario-ref: SB-AREAS-LINKED-WORK
 uses-terms:
   - TERM-AREA
   - TERM-TASK

@@ -21,7 +21,7 @@ public sealed class CreateListCommandHandlerTests
         var context = db ?? CreateDb();
         return new CreateList.Handler(
             context, new StubListEventLogWriter(),
-            auth ?? new StubListAuthorizationService());
+            auth ?? new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubAreaReader());
     }
 
     [Fact]
@@ -133,7 +133,7 @@ public sealed class CreateListCommandHandlerTests
     {
         var eventLog = new StubListEventLogWriter();
         var db = CreateDb();
-        var handler = new CreateList.Handler(db, eventLog, new StubListAuthorizationService());
+        var handler = new CreateList.Handler(db, eventLog, new StubListAuthorizationService(), new DomusMind.Application.Tests.Features.Tasks.StubAreaReader());
 
         await handler.Handle(
             new CreateList.Command(Guid.NewGuid(), "Testing Events", "General", null, null, Guid.NewGuid()),

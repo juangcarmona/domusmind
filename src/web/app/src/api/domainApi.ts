@@ -27,6 +27,9 @@ export const domainApi = {
   getAreas: (familyId: string, archivedOnly = false) =>
     request<HouseholdAreasResponse>(`/api/responsibility-domains?familyId=${familyId}&archivedOnly=${archivedOnly}`),
 
+  restoreArea: (areaId: string) =>
+    request<{ responsibilityDomainId: string }>(`/api/responsibility-domains/${areaId}/restore`, { method: "POST" }),
+
   archiveArea: (areaId: string) =>
     request<{ responsibilityDomainId: string }>(`/api/responsibility-domains/${areaId}/archive`, { method: "POST" }),
 

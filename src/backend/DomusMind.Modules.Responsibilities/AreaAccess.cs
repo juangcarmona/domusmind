@@ -33,6 +33,17 @@ internal static class AreaAccess
         return area;
     }
 
+    /// <summary>Loads an Area to change it. An archived one is refused with a reason that the caller can show.</summary>
+    internal static async Task<ResponsibilityDomain> LoadActive(ResponsibilitiesDbContext db,
+        IFamilyAuthorizationService authorization, Guid areaId, Guid userId, string notFoundMessage,
+        CancellationToken cancellationToken)
+    {
+        var area = await Load(db, authorization, areaId, userId, notFoundMessage, cancellationToken);
+        return area.IsArchived
+            ? throw new ResponsibilitiesException(ResponsibilitiesErrorCode.AlreadyArchived, "This Area is archived. Restore it to change it.")
+            : area;
+    }
+
     internal static async Task<IReadOnlyList<HouseholdMember>> Members(IHouseholdReader reader,
         Guid familyId, CancellationToken cancellationToken)
         => await reader.GetMembersAsync(familyId, cancellationToken)
@@ -53,6 +64,7 @@ internal static class AreaAccess
             ResponsibilitiesErrorCode.AccessDenied => 403,
             ResponsibilitiesErrorCode.DuplicateSecondaryOwner => 409,
             ResponsibilitiesErrorCode.AlreadyArchived => 409,
+            ResponsibilitiesErrorCode.NotArchived => 409,
             ResponsibilitiesErrorCode.InvalidInput => 400,
             _ => 500,
         });

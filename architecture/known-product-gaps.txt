@@ -132,11 +132,6 @@ drift | openspec/changes/issue-397-telegram-answers/design.md BR-LISTS-PRIVATE-L
 drift | openspec/changes/issue-397-telegram-answers/proposal.md BR-LISTS-PRIVATE-LIST BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/design.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/proposal.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
-drift | openspec/specs/areas/spec.md BC-RESPONSIBILITIES | #574 | the document has a drift marker
-drift | openspec/specs/areas/spec.md BC-RESPONSIBILITIES BR-AREAS-OWNERSHIP-EXCLUSIVE TERM-AREA | #574 | the document has a drift marker
-drift | openspec/specs/areas/spec.md BR-AREAS-EXPLICIT-OWNERSHIP-CHANGE FR-AREAS-ASSIGN-OWNER FR-AREAS-TRANSFER-OWNERSHIP TERM-RESPONSIBILITY-TRANSFER | #574 | the document has a drift marker
-drift | openspec/specs/areas/spec.md BR-AREAS-OWNER-NOT-SUPPORT FR-AREAS-ADD-SUPPORT SB-AREAS-REJECT-OWNER-AS-SUPPORT | #574 | the document has a drift marker
-drift | openspec/specs/areas/spec.md FR-AREAS-AREA-COLOR TERM-AREA UC-AREAS-CHANGE-AREA-COLOR | #574 | the document has a drift marker
 drift | openspec/specs/calendar/spec.md BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker
 drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM BR-REMINDER-DELIVERY FR-TELEGRAM-REMINDERS TERM-REMINDER | #574 | the document has a drift marker
 drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-CANCEL-PLAN | #574 | the document has a drift marker

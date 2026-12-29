@@ -30,7 +30,7 @@ citations:
   - id: SB-LISTS-RESTORE
     digest: sha256:aeecdcaa3868472dad35760476ef751faf801c90db5841359f38e26ef4b57e0b
   - id: BR-LISTS-ARCHIVED-READ-ONLY
-    digest: sha256:4bba21525b2eeddd0b6804ef2b75bd8bc50b5129f112f49ed0f6e7bf72040df9
+    digest: sha256:3970062a976f720d47bfc0ec7eaad80272cec3e24f00255806cb4c81dce5ae3e
   - id: SB-LISTS-DELETE
     digest: sha256:15324945d2c611f22a2e399e76175a9cb63f89315d8e3e54eb5b680cee358e2b
   - id: BR-LISTS-DELETE-PERMANENT

@@ -19,7 +19,7 @@ provenance:
 
 ## Rule
 
-Any Household Member MAY create, rename and archive Areas and change their ownership (Owner and Support); these actions are not reserved to the Household Manager.
+Any Household Member MAY create, rename, archive and restore Areas and change their ownership (Owner and Support); these actions are not reserved to the Household Manager.
 
 ## Rationale
 

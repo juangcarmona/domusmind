@@ -29,7 +29,7 @@ internal static class UpdateResponsibilityDomainColor
             }
             catch (ResponsibilitiesException ex) { return AreaAccess.Error(ex); }
         }).Produces<UpdateResponsibilityDomainColorResponse>(StatusCodes.Status200OK).Produces(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
-          .Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
+          .Produces(StatusCodes.Status409Conflict).Produces(StatusCodes.Status403Forbidden).RequireAuthorization().WithTags(AreaAccess.Tag);
     }
 
     internal sealed record Command(Guid ResponsibilityDomainId, string Color, Guid RequestedByUserId)
@@ -40,7 +40,7 @@ internal static class UpdateResponsibilityDomainColor
     {
         public async Task<UpdateResponsibilityDomainColorResponse> Handle(Command command, CancellationToken cancellationToken)
         {
-            var area = await AreaAccess.Load(db, authorization, command.ResponsibilityDomainId,
+            var area = await AreaAccess.LoadActive(db, authorization, command.ResponsibilityDomainId,
                 command.RequestedByUserId, "Responsibility domain was not found.", cancellationToken);
             try
             {
