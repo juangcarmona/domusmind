@@ -208,6 +208,8 @@ On 30 December 2026, an isolated qualification on Bastion joined the production 
 
 `tests/backend/DomusMind.Api.Tests/Operation/SuricataRuntimeTests.cs` covers the joined transport with a scripted provider. `SuricataLocalModelSmoke.cs` opts into the real local provider with `DOMUSMIND_SURICATA_LIVE=1`, an explicit loopback endpoint and model. It checks mechanical completion and receipts; conversational acceptance remains owner-run. Optional raw evidence is written outside the repository to a new owner-readable file only.
 
+Manual inspection of the first real-provider reply found an incorrect conversion of the correctly quoted uptime seconds into days and hours. Suricata's skill now requires original numeric units and forbids unverified conversions, percentages and calculated durations. Owner acceptance must compare the reply against actual readings, including original values, sources and timestamps; a passing transport smoke does not establish numeric or conversational fidelity.
+
 These runs use isolated databases, a synthetic authenticated operator session and the node entry point in the test process. They establish live local readings, transport and model integration. They do not establish deployment as a resident node, OS confinement, production certificate continuity, or acceptance through the owner's real login. Existing observers and production settings remain in place. Phase 2 and later profiles require their own product changes and qualification; the final combined PR remains tracked by #656.
 
 <!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
