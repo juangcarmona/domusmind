@@ -14,6 +14,11 @@ internal static class StartGmailConsent
             async (string? redirectUri, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
                 (await commands.Dispatch(new Command(user.UserId!.Value, redirectUri), ct)).ToHttp(Results.Ok))
             .RequireAuthorization().WithTags("Personal Gmail")
+            .AddEndpointFilter(async (call, next) =>
+            {
+                call.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(call);
+            })
             .Produces<GmailAuthorizationResponse>().Produces(400).Produces(401).Produces(403).Produces(503);
 
     internal sealed record Command(Guid Account, string? RedirectUri) : ICommand<CallResult<GmailAuthorizationResponse>>;

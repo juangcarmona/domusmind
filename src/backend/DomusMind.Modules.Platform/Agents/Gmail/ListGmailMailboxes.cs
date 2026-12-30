@@ -15,6 +15,11 @@ internal static class ListGmailMailboxes
             async (ICurrentUser user, IQueryDispatcher queries, CancellationToken ct) =>
                 (await queries.Dispatch(new Query(user.UserId!.Value), ct)).ToHttp(Results.Ok))
             .RequireAuthorization().WithTags("Personal Gmail")
+            .AddEndpointFilter(async (call, next) =>
+            {
+                call.HttpContext.Response.Headers.CacheControl = "no-store";
+                return await next(call);
+            })
             .Produces<GmailMailboxResponse[]>().Produces(401).Produces(403);
 
     internal sealed record Query(Guid Account) : IQuery<CallResult<GmailMailboxResponse[]>>;
