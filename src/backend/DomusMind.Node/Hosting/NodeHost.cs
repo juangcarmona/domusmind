@@ -85,8 +85,9 @@ public static class NodeHost
         var metrics = new NodeMetrics();
         var reporter = new ResultReporter(config.NodeName, clock, metrics, logger);
         var units = new SystemctlUnitControl();
+        var readings = new ReadingRunner(new ProcHostProbe(), units, reporter);
         var executor = new RequestExecutor(
-            new ReadingRunner(new ProcHostProbe(), units, reporter),
+            readings,
             new ActionRunner(units, new FileIdempotencyStore(config.StateDirectory), reporter));
         using var http = Client(config, identity);
         var poller = new RequestPoller(
@@ -100,7 +101,16 @@ public static class NodeHost
             () => identity.ExpiryDays(clock),
             () => Publish(metrics, config.MetricsDirectory),
             logger);
-        await poller.RunAsync(cancellationToken);
+        if (config.Execution is not null && OperatingSystem.IsLinux())
+        {
+            using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var ordinary = poller.RunAsync(stopping.Token);
+            var isolated = new ExecutionPoller(config, new ExecutionCoreClient(http), readings, clock, logger).RunAsync(stopping.Token);
+            await Task.WhenAny(ordinary, isolated);
+            stopping.Cancel();
+            await Task.WhenAll(ordinary, isolated);
+        }
+        else await poller.RunAsync(cancellationToken);
         return 0;
     }
 
