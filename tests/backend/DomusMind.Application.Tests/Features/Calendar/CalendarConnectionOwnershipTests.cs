@@ -31,7 +31,7 @@ public sealed class CalendarConnectionOwnershipTests
         var calls = new Func<Task>[]
         {
             async () => await new StartOutlookAuthorization.Handler(db, household, authorization, auth).Handle(new(family, owner, "https://example.test", caller), default),
-            async () => await new ConnectOutlookAccount.Handler(db, writer, authorization, household, auth, provider, NullLogger<ConnectOutlookAccount.Handler>.Instance).Handle(new(family, owner, "code", "state", "https://example.test", null, caller), default),
+            async () => await new ConnectExternalCalendarAccount.Handler(db, writer, authorization, household, auth, provider, NullLogger<ConnectExternalCalendarAccount.Handler>.Instance).Handle(new(family, owner, "code", "state", "https://example.test", null, caller), default),
             async () => await new ConfigureExternalCalendarConnection.Handler(db, writer, authorization, household, NullLogger<ConfigureExternalCalendarConnection.Handler>.Instance).Handle(new(family, owner, connection, [], 90, true, 60, caller), default),
             async () => await new DisconnectExternalCalendarConnection.Handler(db, writer, authorization, household, auth, NullLogger<DisconnectExternalCalendarConnection.Handler>.Instance).Handle(new(family, owner, connection, caller), default),
             async () => await new SyncExternalCalendarConnection.Handler(db, writer, authorization, household, auth, provider, lease, NullLogger<SyncExternalCalendarConnection.Handler>.Instance).Handle(new(family, owner, connection, "manual", caller), default),

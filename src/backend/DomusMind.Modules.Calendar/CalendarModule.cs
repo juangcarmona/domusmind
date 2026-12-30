@@ -26,7 +26,7 @@ public static class CalendarModule
         services.AddScoped<ICommandHandler<AddTimelineNote.Command, TimelineNoteItem>, AddTimelineNote.Handler>();
         services.AddScoped<ICommandHandler<CancelEvent.Command, CancelEventResponse>, CancelEvent.Handler>();
         services.AddScoped<ICommandHandler<ConfigureExternalCalendarConnection.Command, ConfigureExternalCalendarConnectionResponse>, ConfigureExternalCalendarConnection.Handler>();
-        services.AddScoped<ICommandHandler<ConnectOutlookAccount.Command, ExternalCalendarConnectionDetailResponse>, ConnectOutlookAccount.Handler>();
+        services.AddScoped<ICommandHandler<ConnectExternalCalendarAccount.Command, ExternalCalendarConnectionDetailResponse>, ConnectExternalCalendarAccount.Handler>();
         services.AddScoped<ICommandHandler<CreateCalendarSubscription.Command, CreateCalendarSubscription.CreatedCalendarSubscription>, CreateCalendarSubscription.Handler>();
         services.AddScoped<IQueryHandler<DetectCalendarConflicts.Query, CalendarConflictsResponse>, DetectCalendarConflicts.Handler>();
         services.AddScoped<ICommandHandler<DisconnectExternalCalendarConnection.Command, bool>, DisconnectExternalCalendarConnection.Handler>();
@@ -100,7 +100,7 @@ public static class CalendarModule
         AddTimelineNote.MapEndpoint(routes);
         CancelEvent.MapEndpoint(routes);
         ConfigureExternalCalendarConnection.MapEndpoint(routes);
-        ConnectOutlookAccount.MapEndpoint(routes);
+        ConnectExternalCalendarAccount.MapEndpoint(routes);
         CreateCalendarSubscription.MapEndpoint(routes);
         DetectCalendarConflicts.MapEndpoint(routes);
         DisconnectExternalCalendarConnection.MapEndpoint(routes);
