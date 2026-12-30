@@ -25,7 +25,8 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
                 return new([language == "es" ? "Esta consulta no está autorizada para el grupo." :
                     "This read is outside the group's permitted scope."], "DomusMind");
             var day = DateOnly.FromDateTime(local.DateTime).AddDays(command == TelegramDirectCommand.Tomorrow ? 1 : 0);
-            var question = new TelegramQuestion(TelegramDirectCommands.Capability(command), day, day, false, false, null);
+            var question = new TelegramQuestion(TelegramDirectCommands.Capability(command), day, day, false, false, null,
+                PersonalCalendars: TelegramPersonalCalendars.BusyTime);
             try
             {
                 var projection = await context.ReadAsync(access, question, ct);

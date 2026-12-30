@@ -42,6 +42,13 @@ export interface SharedAgendaSettings {
   existingPublicationName: string | null;
   legacyPublication?: LegacyAgendaPublication | null;
   legacyTransitionBlock?: string | null;
+  assistantAllowed: boolean;
+}
+export interface AllowAssistantRequest {
+  grantId: string;
+  expectedGrantRevision: number;
+  disclosureRevision: string;
+  allow: boolean;
 }
 export interface SharedAgendaRequest {
   pairingId: string;

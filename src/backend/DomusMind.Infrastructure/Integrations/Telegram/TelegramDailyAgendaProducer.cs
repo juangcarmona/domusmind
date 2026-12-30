@@ -1,6 +1,7 @@
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramDailyAgendaProducer(TelegramAudienceContext context, ITelegramPublicLinks links)
 {

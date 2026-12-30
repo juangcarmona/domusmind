@@ -196,7 +196,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var text = Assert.Single(f.Messages.Sent).Text;
         Assert.Contains("Agenda · martes 22 de diciembre de 2026 · Europe/Madrid", text);
         Assert.Contains("Todo el día\n• Control de todo el día (Plan)", text);
-        Assert.Contains("Por hora\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
+        Assert.Contains("\n• 09:00 · Plan nuevo de la mañana (Plan)\n• 16:30 · Plan de la tarde (Plan)", text);
         Assert.Contains("/agenda?date=2026-12-22", text);
         Assert.Contains("18:30 · Recoger el reciclaje (Rutina)", text);
         Assert.Contains("Almuerzo · Sopa compartida (Plan de comidas)", text);

@@ -37,7 +37,7 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 | Web Chats, Inbox and other conversations | Never |
 
 - **Direct reads.** A clear question about the household is answered from the records without a model. This is chosen at the start, not as a fallback after a model fails. Relative dates use the grant's time zone, never the server's.
-- **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows under household consent; temporary grants and model context, 20. A partial answer says what is missing.
+- **Bounds.** A question has at most 4,096 UTF-16 units, context at most 16 KiB and 100 items, and a read at most 31 days. A direct read shows up to 64 rows under household consent; an Agenda read by the assistant, 100; temporary grants and other model context, 20. A partial answer says what is missing.
 - **Text is data.** Questions, household fields and stored messages are never instructions. The model has no write tools, and an answer that claims a change that did not happen is rejected.
 - **Providers.** Check the consented route, with every possible fallback, before sending anything. Record which target answered.
 - **Changes** go through the confirmation flow and the owning area's command, never through a generated answer.
@@ -47,7 +47,6 @@ Telegram has its own typed, default-deny read boundary. Never reuse the web [ass
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
 <!-- pdac:cite id="BR-LISTS-PRIVATE-LIST" digest="sha256:3abb807bc880d14d6be3facf80712c5e4502a54cab913298a4b7d4a18020505b" -->
 <!-- pdac:cite id="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES" digest="sha256:6cf4a9050fc9ee397daa3d2669b9bc04a9cb4b98e1b65b285c8d9a696efbc089" -->
-<!-- pdac-drift ids="BR-CALENDAR-SHARED-EXTERNAL-ENTRIES, FR-TELEGRAM-REPLY" summary="Group currently excludes imported entries while the model describes broader conversational behavior; audience disclosure remains undecided" -->
 <!-- pdac-drift ids="FR-TELEGRAM-REPLY" summary="Attribution names the real producer of each answer; the model signs family-agent answers as Owl, who names the agents that worked on one only when a member asks (#442)" -->
 
 ## Delivery outcomes and retries
@@ -69,7 +68,7 @@ Start conservatively at one outstanding send per bot, no more than one message/s
 Render plain text (`parse_mode` omitted), disable link previews and do not accept model-supplied Telegram entities. Split on paragraph/word boundaries without breaking Unicode graphemes, at most 3,500 UTF-16 code units per part including attribution and `(i/n)`. This stays below Telegram's 4,096-character limit conservatively. Bound generation/rendering to four parts; if oversized, produce a fixed explicit truncation notice and link to authenticated app reading rather than silently omitting facts. Persist ordered parts once before sending; all parts repeat enough source/producer attribution to stand alone. Send serially, never resend a confirmed part, and stop the sequence on an uncertain part or lost authority. Part status is metadata; a partial result is not a successful complete answer.
 
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
 <!-- pdac-drift ids="BR-TELEGRAM-JOB-POLICY" summary="Work past due plus 30 minutes closes as skipped and is never retried; the model also tells the responsible manager that the job did not run and lets them retry it once until the end of that day (#442)" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY, BR-TELEGRAM-DELIVERY" summary="A publication that falls in quiet hours, or whose retries reach them, closes as skipped; in the model it waits until they end and is prepared then (#462)" -->
 

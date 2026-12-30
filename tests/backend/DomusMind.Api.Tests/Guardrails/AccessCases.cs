@@ -1,3 +1,4 @@
+using DomusMind.Contracts.Chats.Telegram;
 using System.Net;
 using System.Net.Http.Json;
 using DomusMind.Contracts.Family;
@@ -232,6 +233,9 @@ internal sealed class AccessCases(Household home, Household neighbours)
             client.PostAsJsonAsync($"{person}/link-account", new LinkMemberAccountRequest("other", "Synthetic-1")));
         foreach (var action in new[] { "disable-access", "enable-access", "regenerate-password" })
             yield return Call($"POST {Members}/{action}", client => client.PostAsync($"{person}/{action}", null));
+        yield return Call("PUT /api/families/{familyId:guid}/telegram/shared-agenda/assistant", client =>
+            client.PutAsJsonAsync($"/api/families/{home.Id}/telegram/shared-agenda/assistant",
+                new AllowTelegramAssistantRequest(Guid.NewGuid(), 1, "synthetic", true)));
         yield return Call("PUT /api/families/{familyId:guid}/settings", client =>
             client.PutAsJsonAsync($"/api/families/{home.Id}/settings", new UpdateFamilySettingsRequest("Other", "en", null, null)));
     }

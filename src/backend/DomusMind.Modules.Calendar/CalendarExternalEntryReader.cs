@@ -49,4 +49,15 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             })
             .ToArray();
     }
+
+    public async Task<IReadOnlyList<Guid>> GetMembersWithStoppedCalendarsAsync(IReadOnlyCollection<Guid> memberIds, CancellationToken cancellationToken)
+    {
+        var members = memberIds.Select(MemberId.From).ToList();
+        ExternalCalendarConnectionStatus[] stopped = [ExternalCalendarConnectionStatus.NeedsAttention, ExternalCalendarConnectionStatus.PartialFailure,
+            ExternalCalendarConnectionStatus.Failed, ExternalCalendarConnectionStatus.AuthExpired];
+        return (await db.Set<ExternalCalendarConnection>().AsNoTracking()
+                .Where(connection => members.Contains(connection.MemberId) && stopped.Contains(connection.Status))
+                .Select(connection => connection.MemberId).Distinct().ToListAsync(cancellationToken))
+            .Select(member => member.Value).ToArray();
+    }
 }

@@ -1,5 +1,5 @@
 import { request } from "../../../api/request";
-import type { GrantRequest, Integration, IssuedChallenge, JobRequest, Mutation, Publications, ReadSettings, ReplaceAgendaPublicationRequest, Setup, SharedAgendaRequest, SharedAgendaSettings } from "./types";
+import type { GrantRequest, Integration, IssuedChallenge, JobRequest, Mutation, Publications, ReadSettings, AllowAssistantRequest, ReplaceAgendaPublicationRequest, Setup, SharedAgendaRequest, SharedAgendaSettings } from "./types";
 const root = (family: string) => `/api/families/${encodeURIComponent(family)}/telegram`;
 const send = <T>(path: string, method: string, body?: unknown) => request<T>(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 export const telegramApi = {
@@ -12,6 +12,7 @@ export const telegramApi = {
   previewSharedAgenda: (f: string, at: string, signal: AbortSignal) =>
     request<SharedAgendaSettings>(`${root(f)}/shared-agenda?${new URLSearchParams({ previewAtLocal: at })}`, { signal }),
   saveSharedAgenda: (f: string, body: SharedAgendaRequest) => send<Mutation>(`${root(f)}/shared-agenda`, "PUT", body),
+  allowAssistant: (f: string, body: AllowAssistantRequest) => send<Mutation>(`${root(f)}/shared-agenda/assistant`, "PUT", body),
   replaceAgendaPublication: (f: string, body: ReplaceAgendaPublicationRequest) =>
     send<Mutation>(`${root(f)}/shared-agenda/replace`, "POST", body),
   setShoppingAction: (f: string, body: { pairingId: string; pairingGeneration: number; expectedRevision: number; enabled: boolean }) =>

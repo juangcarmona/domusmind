@@ -836,6 +836,13 @@ PUT /api/families/{familyId}/telegram/shared-agenda body application/json: SaveT
 PUT /api/families/{familyId}/telegram/shared-agenda body text/json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda body application/*+json: SaveTelegramSharedAgendaRequest
 PUT /api/families/{familyId}/telegram/shared-agenda -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant path familyId: string(uuid)
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant body application/json: AllowTelegramAssistantRequest
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 200: TelegramMutationResult
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 401:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 403:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 409:
+PUT /api/families/{familyId}/telegram/shared-agenda/assistant -> 503:
 POST /api/families/{familyId}/telegram/shared-agenda/replace path familyId: string(uuid)
 POST /api/families/{familyId}/telegram/shared-agenda/replace body application/json: ReplaceTelegramAgendaPublicationRequest
 POST /api/families/{familyId}/telegram/shared-agenda/replace body text/json: ReplaceTelegramAgendaPublicationRequest
@@ -1493,6 +1500,10 @@ AgentTokenRequest.clientId?: string
 AgentTokenRequest.clientSecret?: string
 AgentTokenResponse.accessToken?: string
 AgentTokenResponse.expiresInSeconds: integer(int32)
+AllowTelegramAssistantRequest.allow: boolean
+AllowTelegramAssistantRequest.disclosureRevision?: string
+AllowTelegramAssistantRequest.expectedGrantRevision: integer(int64)
+AllowTelegramAssistantRequest.grantId: string(uuid)
 AlternativeTimeSlot.date?: string
 AlternativeTimeSlot.endDate?: string
 AlternativeTimeSlot.endTime?: string
@@ -2853,6 +2864,7 @@ TelegramSetupInfo.receiverConnected: boolean
 TelegramSetupInfo.resources?: TelegramResourceOption[]
 TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean
 TelegramSharedAgendaSettings.consentReason?: string

@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Modules.Calendar.Contracts;
 using DomusMind.Modules.MealPlanning.Contracts;
 using DomusMind.Domain.Family;
@@ -5,10 +6,10 @@ using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 // The household Agenda includes routines for current members and the household meal plan.
-// Personal calendar feeds stay outside this projection.
+// Connected calendars appear as BR-CALENDAR-SHARED-EXTERNAL-ENTRIES says for a conversation.
 internal static class SharedHouseholdAgendaProjection
 {
     internal static async Task<bool> AddDayAsync(IHouseholdReader household, ICalendarPlanReader plans, ITaskReader taskReader,
@@ -50,6 +51,61 @@ internal static class SharedHouseholdAgendaProjection
         }
         return routinesTruncated || notes.Count > limit;
     }
+
+    /// <summary>Adds the connected calendars and returns who has one that has stopped updating.</summary>
+    internal static async Task<IReadOnlyList<string>> AddCalendarsAsync(IHouseholdReader household, ICalendarExternalEntryReader calendars,
+        AuthorizedTelegramRead access, TelegramQuestion question, List<TelegramReadRow> rows, CancellationToken ct)
+    {
+        if (question.PersonalCalendars == TelegramPersonalCalendars.None) return [];
+
+        var details = question.PersonalCalendars == TelegramPersonalCalendars.Requester;
+        var members = await household.GetMembersAsync(access.Pairing.FamilyId, ct) ?? [];
+        if (details)
+        {
+            var requester = access.RequesterUserId is { } account
+                ? await household.FindMemberByAccountAsync(access.Pairing.FamilyId, account, ct) : null;
+            members = members.Where(member => member.Id == requester?.Id).ToArray();
+        }
+
+        var names = members.ToDictionary(member => member.Id, member => member.DisplayName);
+        // One more day on each side, because an instant can fall on another local day.
+        var entries = await calendars.GetEntriesAsync(names.Keys, question.From.AddDays(-1), question.To.AddDays(2), ct);
+        rows.AddRange(entries.Select(entry => CalendarRow(entry, names[entry.MemberId], details, access.Scope.TimeZone))
+            .Where(row => row.Date <= question.To && (row.EndDate ?? row.Date) >= question.From));
+
+        var stopped = await calendars.GetMembersWithStoppedCalendarsAsync(names.Keys, ct);
+        return stopped.Select(id => names[id]).Order(StringComparer.Ordinal).ToArray();
+    }
+
+    private static TelegramReadRow CalendarRow(ExternalCalendarEntryRecord entry, string owner, bool details, TimeZoneInfo zone)
+    {
+        var title = details && entry.Title != ExternalCalendarEntryRecord.BusyTitle ? entry.Title : "Ocupado";
+        if (entry.IsAllDay)
+        {
+            var first = DateOnly.FromDateTime(entry.StartsAtUtc);
+            // The end of an all-day entry is the midnight after its last day.
+            var last = entry.EndsAtUtc is { } until ? DateOnly.FromDateTime(until.AddTicks(-1)) : first;
+            return new(entry.Id, TelegramReadRow.CalendarKind, title, first, EndDate: last > first ? last : null, PersonName: owner);
+        }
+
+        var start = Local(entry.StartsAtUtc);
+        var end = entry.EndsAtUtc is { } ends ? Local(ends) : (DateTime?)null;
+        // An entry that ends at midnight does not take part of the next day.
+        if (end is { } midnight && midnight > start && midnight.TimeOfDay == TimeSpan.Zero) end = midnight.AddMinutes(-1);
+        return new(entry.Id, TelegramReadRow.CalendarKind, title, DateOnly.FromDateTime(start), TimeOnly.FromDateTime(start),
+            end is { } day && day.Date > start.Date ? DateOnly.FromDateTime(day) : null,
+            end is { } time ? TimeOnly.FromDateTime(time) : null, PersonName: owner);
+
+        DateTime Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone);
+    }
+
+    internal static string Coverage(TelegramPersonalCalendars calendars, IReadOnlyList<string> outdated) =>
+        "Agenda compartida del hogar. " + calendars switch
+        {
+            TelegramPersonalCalendars.BusyTime => "Los calendarios personales aparecen sólo como tiempo ocupado.",
+            TelegramPersonalCalendars.Requester => "Incluye los calendarios conectados de quien pregunta, no los de los demás.",
+            _ => "Los calendarios personales quedan fuera de este alcance.",
+        } + (outdated.Count == 0 ? "" : $" Hay calendarios sin actualizar: {string.Join(", ", outdated)}.");
 
     private static async Task<bool> AddRoutinesAsync(IHouseholdReader household, ITaskReader taskReader, FamilyId family, DateOnly day,
         ICollection<TelegramReadRow> rows, int limit, CancellationToken ct)

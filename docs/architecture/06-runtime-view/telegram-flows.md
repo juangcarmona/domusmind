@@ -41,7 +41,9 @@ Telegram may reset update numbering after a long idle period; do not infer missi
 6. The explicit direct reads are `/today`, `/tomorrow` and `/lists`. They use the same permissions without a model. If the group has no inference consent or the agent or model is unavailable, the bot explains the limitation and offers the permitted direct-read buttons.
 7. The result uses the existing outbox. The receiver rechecks the grant, audience and captured evidence immediately before sending. It discards transient inputs and results under the delivery policy.
 
-The proposed Product Change `CHG-TELEGRAM-EXPLICIT-DIRECT-READS` records the replacement for the outage example and the proposed private-calendar clarification.
+Inference consent is part of the household read consent. A manager allows or withdraws it on its own, after seeing the providers. It has no expiry and ends when the consent has to be renewed. The change moves the grant revision, and the daily job follows it because the job never uses a model. Temporary grants of earlier versions keep their own terms.
+
+Under the household consent, `read_agenda` gives the assistant the same rows as the direct day, for up to 31 days: plans, tasks, routines, list items, notes, meals and connected calendars. Connected calendars are busy time with the name of the person. When the requester asks about their own day, the tool returns only their calendars, with the details that they share with the household. The scheduled publication leaves connected calendars out.
 
 <!-- pdac:cite id="BR-DIRECT-READS-WITHOUT-AGENTS" digest="sha256:916f9dbf2e903d77dec5ef2886272f04166bde59cd82ceb8c716b65e622fb3d7" -->
 
@@ -65,7 +67,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:95e93fa6941b7360e9d9d7232f54cddd44476d10f0768067aaed58b5a406de73" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:86bf4f204f82c5a986378c3cd9bb712e85273978619ca7a2434a951e6d72f820" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:690014c78686b72d837eb4bdb6f8d971ce44e0f4af64bc2e367d8a715b6ac6c3" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->
 
