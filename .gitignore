@@ -40,3 +40,6 @@ coverage/
 # Operator-tool bytecode
 __pycache__/
 *.pyc
+
+# Stryker's temporary copy when a web mutation run is interrupted.
+/src/web/app/.stryker-tmp/
