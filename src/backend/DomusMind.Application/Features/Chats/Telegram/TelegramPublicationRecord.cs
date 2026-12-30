@@ -6,12 +6,10 @@ public sealed class TelegramPublicationJobRecord
     public Guid FamilyId { get; set; }
     public Guid PairingId { get; set; }
     public Guid GrantId { get; set; }
-    public bool IsSharedAgendaSchedule { get; set; }
     public Guid CreatedByUserId { get; set; }
     public Guid? AuthorizedByUserId { get; set; }
     public string Name { get; set; } = "";
     public string Producer { get; set; } = "DailyAgenda";
-    public string ResourceIdsJson { get; set; } = "[]";
     public string TimeZoneId { get; set; } = "";
     public TimeOnly AtLocal { get; set; }
     public TimeOnly QuietStart { get; set; } = new(22, 0);

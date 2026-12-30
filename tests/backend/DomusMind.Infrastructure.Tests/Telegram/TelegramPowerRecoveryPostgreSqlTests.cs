@@ -15,8 +15,6 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
         await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
-        await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(s =>
-            s.SetProperty(x => x.ExpiresAtUtc, f.Clock.Now.UtcDateTime.AddDays(1)));
         var before = await db.Set<TelegramPairingRecord>().AsNoTracking().SingleAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f, f.Process.Id);
@@ -39,7 +37,6 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
         var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
-        grant.ExpiresAtUtc = null;
         var job = Job(f, pair, grant, "Enabled", null);
         db.Add(job); await db.SaveChangesAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
@@ -105,19 +102,14 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
         var old = pair.Generation;
         var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
-        grant.ExpiresAtUtc = null;
         var auto = Job(f, pair, grant, "Paused", "audience_unverified");
-        var manual = Job(f, pair, grant, "Paused", "manager_paused"); manual.IsSharedAgendaSchedule = false;
         var revoked = new TelegramReadGrantRecord { Id = Guid.NewGuid(), PairingId = pair.Id,
             FamilyId = f.FamilyId, PairingGeneration = old, AuthorizerUserId = f.ManagerId,
-            ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddDays(1), RevokedAtUtc = f.Clock.Now.UtcDateTime };
-        var expired = new TelegramReadGrantRecord { Id = Guid.NewGuid(), PairingId = pair.Id,
-            FamilyId = f.FamilyId, PairingGeneration = old, AuthorizerUserId = f.ManagerId,
-            ExpiresAtUtc = f.Clock.Now.UtcDateTime.AddSeconds(-1) };
+            RevokedAtUtc = f.Clock.Now.UtcDateTime };
         pair.State = "Paused"; pair.Reason = "receiver_restarted"; pair.Generation++;
         pair.FamilyActionAuthorizerUserId = f.ManagerId; pair.FamilyActionConsentGeneration = old;
         pair.DocumentAnswerAuthorizerUserId = f.ManagerId; pair.DocumentAnswerConsentGeneration = old;
-        db.AddRange(auto, manual, revoked, expired); await db.SaveChangesAsync();
+        db.AddRange(auto, revoked); await db.SaveChangesAsync();
         f.Clock.Now = f.Clock.Now.AddHours(6);
         var lease = await Acquire(f); await Recover(f, lease);
         db.ChangeTracker.Clear();
@@ -127,16 +119,31 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         Assert.Equal(old + 1, recovered.DocumentAnswerConsentGeneration);
         Assert.Equal(old + 1, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == grant.Id)).PairingGeneration);
         Assert.Equal(old, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == revoked.Id)).PairingGeneration);
-        Assert.Equal(old, (await db.Set<TelegramReadGrantRecord>().SingleAsync(x => x.Id == expired.Id)).PairingGeneration);
         var resumed = await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == auto.Id);
         Assert.Equal("Enabled", resumed.State); Assert.Equal(resumed.Revision, resumed.EnabledRevision);
         Assert.Equal(auto.LocalDateFence, resumed.LocalDateFence);
-        Assert.Equal("Paused", (await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == manual.Id)).State);
-        Assert.Equal("manager_paused", (await db.Set<TelegramPublicationJobRecord>().SingleAsync(x => x.Id == manual.Id)).Reason);
         var revision = recovered.Revision;
         await Recover(f, lease);
         db.ChangeTracker.Clear();
         Assert.Equal(revision, (await db.Set<TelegramPairingRecord>().SingleAsync()).Revision);
+    }
+
+    [TelegramPostgreSqlFact]
+    public async Task AlreadyPausedLegacyInstallationKeepsTheSummaryThatAManagerStopped()
+    {
+        await using var f = await TelegramDatabaseFixture.CreateAsync(new FakeTelegramUpdates(), recoverAfterRestart: true);
+        await TelegramAnswerHarness.CreateAsync(f);
+        await using var db = f.Open();
+        var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
+        db.Add(Job(f, pair, await db.Set<TelegramReadGrantRecord>().SingleAsync(), "Paused", "manager_paused"));
+        pair.State = "Paused"; pair.Reason = "receiver_restarted"; pair.Generation++;
+        await db.SaveChangesAsync();
+        f.Clock.Now = f.Clock.Now.AddHours(6);
+        await Recover(f, await Acquire(f));
+        db.ChangeTracker.Clear();
+        Assert.Equal("Verified", (await db.Set<TelegramPairingRecord>().SingleAsync()).State);
+        var stopped = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
+        Assert.Equal("Paused", stopped.State); Assert.Equal("manager_paused", stopped.Reason);
     }
 
     [TelegramPostgreSqlFact]
@@ -146,7 +153,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         var h = await TelegramAnswerHarness.CreateAsync(f);
         await using var db = f.Open();
         var pair = await db.Set<TelegramPairingRecord>().SingleAsync();
-        var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync(); grant.ExpiresAtUtc = null;
+        var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync();
         var job = Job(f, pair, grant, "Enabled", null);
         job.AtLocal = TimeOnly.FromDateTime(f.Clock.Now.UtcDateTime.AddHours(1));
         job.QuietStart = new(0, 0); job.QuietEnd = new(0, 0);
@@ -200,7 +207,7 @@ public sealed class TelegramPowerRecoveryPostgreSqlTests
         TelegramReadGrantRecord grant, string state, string? reason) => new()
         {
             Id = Guid.NewGuid(), PairingId = pair.Id, FamilyId = f.FamilyId, GrantId = grant.Id,
-            IsSharedAgendaSchedule = true, State = state, Reason = reason, Revision = 3,
+            State = state, Reason = reason, Revision = 3,
             EnabledRevision = state == "Enabled" ? 3 : null, PairingGeneration = grant.PairingGeneration,
             GrantRevision = grant.Revision, AuthorizedByUserId = f.ManagerId,
             DisclosedRouteRevision = grant.DisclosedRouteRevision, TimeZoneId = "Europe/Madrid",

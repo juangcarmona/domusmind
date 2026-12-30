@@ -76,15 +76,7 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         var herd = new GroupAnswerHerd(_ => throw new InvalidOperationException()) { PersonalQuestionsEnabled = false };
         await using var import = await CreateAnswerHarness(index, herd, model);
         var f = import.Fixture;
-        await using (var db = f.Open())
-        {
-            var family = await db.Families.SingleAsync();
-            family.UpdateSettings(family.Name, family.PrimaryLanguageCode, family.FirstDayOfWeek,
-                family.DateFormatPreference, f.Clock.Now.UtcDateTime, "America/Los_Angeles");
-            await db.SaveFamiliesAsync();
-            await db.SaveChangesAsync();
-        }
-        await EnableDocumentToolAsync(import, model, query: "2026-12-13 to 2026-12-14");
+        await EnableDocumentToolAsync(import, model, query: "2026-12-13 to 2026-12-14", zone: "America/Los_Angeles");
         var document = await ImportIndexedDocument(import, 175, "Synthetic schedule", shared: true);
         var script = model.Script!;
         model.Script = (input, ct) =>
@@ -320,16 +312,11 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         });
     }
 
-    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true, Func<IServiceProvider>? provider = null)
+    private static async Task EnableDocumentToolAsync(ImportHarness import, TelegramFixtureConversation model, Func<Task>? afterRead = null, string query = "Synthetic indexed schedule", bool issueReadGrant = true, Func<IServiceProvider>? provider = null, string zone = "Europe/Madrid")
     {
         var f = import.Fixture;
         await SetCurrentDocumentAnswerConsent(f, true);
-        if (issueReadGrant)
-        {
-            var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-            await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-                new(["Agenda"], true, [], "Europe/Madrid", 1, true, read.Disclosures.Revision, true)));
-        }
+        if (issueReadGrant) await f.AllowReadingAsync(inference: true, zone: zone);
         model.Script = async (input, ct) =>
         {
             await using var scope = (provider?.Invoke() ?? f.Services).CreateAsyncScope();

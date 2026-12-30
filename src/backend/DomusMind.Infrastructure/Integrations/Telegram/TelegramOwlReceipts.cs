@@ -142,12 +142,11 @@ public sealed class TelegramOwlReceipts(DomusMindDbContext db, TimeProvider cloc
         {
             var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking().Where(grant =>
                 grant.PairingId == source.PairingId && grant.FamilyId == source.FamilyId && grant.PairingGeneration == source.PairingGeneration
-                && grant.RevokedAtUtc == null && (grant.ExpiresAtUtc == null || grant.ExpiresAtUtc > now)).ToListAsync(ct);
+                && grant.RevokedAtUtc == null).ToListAsync(ct);
             var allowed = false;
             foreach (var grant in grants)
             {
-                if (TelegramReadScope.Parse(grant) is not { } scope || !scope.Allows("Lists")
-                    || !scope.AllSharedResources && !scope.ResourceIds.Contains(id)) continue;
+                if (TelegramReadScope.Parse(grant) is not { } scope || !scope.Allows("Lists")) continue;
                 if (await reads.AuthorizeAsync(grant.Id, source.BindingId, ct) is not { } current
                     || current.Pairing.EvidenceEpoch != source.StreamEpoch || current.Grant.Revision != grant.Revision) continue;
                 allowed = true;

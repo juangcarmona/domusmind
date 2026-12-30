@@ -265,9 +265,9 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
             db.Set<TelegramReadGrantRecord>().Add(new()
             {
                 Id = Guid.NewGuid(), PairingId = pairing, FamilyId = family, AuthorizerUserId = user,
-                PairingGeneration = 1, CapabilitiesJson = scheduled ? TelegramSharedAgenda.Capabilities : """["Agenda", "Lists", "Tasks", "Areas"]""", ResourceIdsJson = """["*"]""",
+                PairingGeneration = 1, CapabilitiesJson = scheduled ? TelegramSharedAgenda.Capabilities : """["Agenda", "Lists", "Tasks", "Areas"]""",
                 ReadTimeZone = "Europe/Madrid", AllowInference = true, DisclosedRouteRevision = disclosure.Revision,
-                CreatedAtUtc = UtcNow().AddMinutes(-1), ExpiresAtUtc = scheduled ? null : UtcNow().AddDays(3),
+                CreatedAtUtc = UtcNow().AddMinutes(-1),
             });
             await db.SaveChangesAsync(ct);
         }

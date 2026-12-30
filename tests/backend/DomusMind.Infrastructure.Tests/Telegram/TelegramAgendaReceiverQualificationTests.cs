@@ -31,7 +31,7 @@ public sealed class TelegramAgendaReceiverQualificationTests
     public Task RevokedGrantStopsAnAlreadyProducedAgenda() =>
         QualifyAsync(async (fixture, _) =>
         {
-            await fixture.Send(new RevokeTelegramReadGrantCommand(fixture.FamilyId, fixture.ManagerId));
+            await fixture.WithdrawReadingAsync();
         }, "Cancelled", 0);
 
     [TelegramPostgreSqlFact]
@@ -46,10 +46,7 @@ public sealed class TelegramAgendaReceiverQualificationTests
     public Task OperatorPauseThenReceiverRestartKeepsTheOccurrenceFenced() =>
         QualifyAsync(async (fixture, _) =>
         {
-            await using var db = fixture.Open();
-            var job = await db.Set<TelegramPublicationJobRecord>().SingleAsync();
-            var paused = await fixture.Send(new PauseTelegramPublicationCommand(
-                fixture.FamilyId, fixture.ManagerId, job.Id, job.Revision));
+            var paused = await fixture.SummaryAsync(publish: false);
             Assert.Equal("Paused", paused.State);
         }, "Cancelled", 0, verifyRestart: true);
 
@@ -81,13 +78,8 @@ public sealed class TelegramAgendaReceiverQualificationTests
             var agenda = new TelegramAnswerHarness(fixture, stream);
             await agenda.SeedSources();
 
-            var settings = await fixture.Query(new GetTelegramReadSettingsQuery(fixture.FamilyId, fixture.ManagerId));
-            var grant = await fixture.Send(new CreateTelegramReadGrantCommand(fixture.FamilyId, fixture.ManagerId,
-                new(["Agenda"], true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
-            var job = await fixture.Send(new CreateTelegramPublicationCommand(fixture.FamilyId, fixture.ManagerId,
-                new("Agenda familiar", grant.Id, true, [], "Europe/Madrid", "09:00", "22:00", "08:00")));
-            await fixture.Send(new EnableTelegramPublicationCommand(fixture.FamilyId, fixture.ManagerId, job.Id,
-                new(1, settings.Disclosures.Revision, true)));
+            await fixture.AllowReadingAsync();
+            var job = await fixture.SummaryAsync();
 
             fixture.Clock.Now = fixture.Clock.Now.AddSeconds(10);
             var candidates = await Task.WhenAll(ScheduleAsync(fixture, job.Id), ScheduleAsync(fixture, job.Id));

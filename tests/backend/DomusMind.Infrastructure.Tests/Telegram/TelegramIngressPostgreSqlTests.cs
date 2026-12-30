@@ -113,11 +113,11 @@ public sealed class TelegramIngressPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task NoGrantRevokedSenderExpiredGrantWrongDestinationAndStaleMessagesCannotBeAdmitted()
+    public async Task NoGrantRevokedSenderWithdrawnGrantWrongDestinationAndStaleMessagesCannotBeAdmitted()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var lease = await PrepareAuthorized(f);
         await using var db = f.Open();
-        await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(s => s.SetProperty(x => x.ExpiresAtUtc, f.Clock.Now.UtcDateTime), default);
+        await db.Set<TelegramReadGrantRecord>().ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAtUtc, f.Clock.Now.UtcDateTime), default);
         await Process(f, lease, [Mention(f, 100)]);
         await db.Set<TelegramReadGrantRecord>().ExecuteDeleteAsync();
         await Process(f, lease, [Mention(f, 101)]);
@@ -171,9 +171,7 @@ public sealed class TelegramIngressPostgreSqlTests
         await f.Send(new AttestTelegramAudienceCommand(f.FamilyId, f.ManagerId, [binding]));
         await using var db = f.Open(); var p = await db.Set<TelegramPairingRecord>().SingleAsync();
         Assert.Equal("Verified", p.State);
-        var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,
-            new(["Agenda"], true, [], "Europe/Madrid", 1, false, settings.Disclosures.Revision, true)));
+        await f.AllowReadingAsync();
         return lease;
     }
 }

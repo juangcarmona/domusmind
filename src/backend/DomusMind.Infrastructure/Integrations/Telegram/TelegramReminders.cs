@@ -80,7 +80,7 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
         if (!reminder!.AtItsOwnTime && settings.QuietHours.Contains(TimeOnly.FromDateTime(now))) return;
 
         // Fresh evidence of who is in the group, right before the claim.
-        if (await GrantAsync(pairing, ct) is not { } grant || !MayRead(grant, row.PlanId)) return;
+        if (await GrantAsync(pairing, ct) is not { } grant || !grant.Scope.Allows("Agenda")) return;
         var stream = await db.Set<TelegramStreamRecord>().AsNoTracking().SingleOrDefaultAsync(x => x.BotId == pairing.BotId, ct);
         if (stream is null || !streams.Owns(stream, process.Id, pairing.EvidenceEpoch) || !stream.IsContinuous) return;
         var claimed = await db.Set<TelegramReminderRecord>().Where(x => x.Id == id && x.State == "Pending" && x.RetryCount == row.RetryCount)
@@ -121,16 +121,12 @@ public sealed class TelegramReminders(DomusMindDbContext db, IPlanReminderReader
     /// <summary>The permission that a manager gave to show the Agenda in this group, checked again with Telegram.</summary>
     private async Task<AuthorizedTelegramRead?> GrantAsync(TelegramPairingRecord pairing, CancellationToken ct)
     {
-        var now = UtcNow;
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
-            .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now))
-            .OrderByDescending(x => x.ExpiresAtUtc == null).ThenByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
+            .Where(x => x.PairingId == pairing.Id && x.RevokedAtUtc == null)
+            .OrderByDescending(x => x.CreatedAtUtc).ToListAsync(ct);
         return grants.FirstOrDefault(grant => TelegramReadScope.Parse(grant)?.Allows("Agenda") == true) is { } agenda
             ? await authority.AuthorizeAsync(agenda.Id, null, ct) : null;
     }
-
-    private static bool MayRead(AuthorizedTelegramRead read, Guid plan) =>
-        read.Scope.Allows("Agenda") && (read.Scope.AllSharedResources || read.Scope.ResourceIds.Contains(plan));
 
     private static DateTime Local(DateTime utc, TimeZoneInfo zone) =>
         DateTime.SpecifyKind(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone), DateTimeKind.Unspecified);

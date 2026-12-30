@@ -3,14 +3,12 @@ using DomusMind.Application.Abstractions.Integrations.Telegram;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
 
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStreamStore streams,
     TelegramProcessIdentity process, TelegramReadAuthority authority, TelegramInvocationAdmission admission,
     TelegramConversationAnswer producer, TelegramPublicationPolicy publications, TelegramDailyAgendaProducer daily, ITelegramTransientBodies bodies, TelegramExecutionFinalizer finalizer, TimeProvider clock,
-    ILogger<TelegramAnswerExecution>? logger = null,
     ITelegramShoppingActions? shopping = null, TelegramHelp? help = null, TelegramOwlReceipts? owlReceipts = null)
 {
     public async Task<bool> ProduceAsync(Guid id, CancellationToken ct)
@@ -51,9 +49,6 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
             { await finalizer.CloseAsync(id, "Cancelled", "authorization_revoked", ct); return false; }
             if (!await CommitAsync(row, claim, answer, ct))
             { await finalizer.CloseAsync(id, "Cancelled", "authority_or_claim_changed", ct); return false; }
-            if (answer.Specialist is { } provenance)
-                logger?.LogInformation("Telegram specialist result persisted from {EvidenceSource}, model {SpecialistModel}, execution {SpecialistExecutionId}",
-                    provenance.Source, provenance.Model, provenance.ExecutionId);
             bodies.Forget(id, "input");
             return true;
         }
@@ -90,15 +85,6 @@ public sealed class TelegramAnswerExecution(DomusMindDbContext db, TelegramStrea
         var row = await db.Set<TelegramExecutionRecord>().SingleOrDefaultAsync(x => x.Id == expected.Id && x.State == "Producing"
             && x.ProcessOwnerId == process.Id && x.ClaimId == claim && x.ClaimExpiresAtUtc > now && x.BodyExpiresAtUtc > now, ct);
         if (row is null || row.SourceSentAtUtc.AddMinutes(30) < now || !await admission.IsCurrentAsync(row, ct)) return false;
-        if (answer.Specialist is { } provenance)
-        {
-            if (answer.Producer != TelegramHerdSpecialist.Producer
-                || !Guid.TryParseExact(provenance.ExecutionId, "N", out var remoteId) || remoteId == Guid.Empty)
-                return false;
-            row.SpecialistSource = provenance.Source;
-            row.SpecialistExecutionId = remoteId;
-            row.SpecialistModel = provenance.Model;
-        }
         if (answer.FamilyActionRevision is { } revision)
         {
             row.IsShoppingAction = true;

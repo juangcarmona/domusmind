@@ -14,17 +14,15 @@ namespace DomusMind.Infrastructure.Tests.Integrations.Herd;
 public sealed class HerdDocumentAnswersClientTests
 {
     [Fact]
-    public void DocumentFlagIsIndependentOfTheFamilySpecialist()
+    public void DocumentAnswersAreOffUntilTheirOwnFlagIsSet()
     {
         using var baseline = Services([]);
         Assert.Null(baseline.GetService<IHerdDocumentAnswersClient>());
 
         using var documents = Services(new Dictionary<string, string?> { ["HerdDocumentAnswers:Enabled"] = "true" });
         Assert.NotNull(documents.GetService<IHerdDocumentAnswersClient>());
-        Assert.Null(documents.GetService<IHerdFamilySynthesisClient>());
 
         using var family = Services(new Dictionary<string, string?> { ["HerdFamily:Enabled"] = "true" });
-        Assert.NotNull(family.GetService<IHerdFamilySynthesisClient>());
         Assert.Null(family.GetService<IHerdDocumentAnswersClient>());
     }
 
@@ -115,7 +113,6 @@ public sealed class HerdDocumentAnswersClientTests
     private static ServiceProvider Services(IEnumerable<KeyValuePair<string, string?>> settings) =>
         new ServiceCollection().AddLogging()
             .AddHerdDocumentAnswers(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddHerdFamilySynthesis(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .BuildServiceProvider();
 
     private static HttpResponseMessage Json(HttpStatusCode status, string body) => new(status)

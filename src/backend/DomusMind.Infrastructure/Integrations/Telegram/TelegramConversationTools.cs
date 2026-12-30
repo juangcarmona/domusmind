@@ -131,7 +131,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (conversation.Scope.Allows("Assets")) return conversation;
         var grants = await db.Set<TelegramReadGrantRecord>().AsNoTracking()
             .Where(item => item.PairingId == conversation.Pairing.Id && item.PairingGeneration == conversation.Pairing.Generation
-                && item.ExpiresAtUtc == null && item.RevokedAtUtc == null).ToListAsync(ct);
+                && item.RevokedAtUtc == null).ToListAsync(ct);
         foreach (var grant in grants)
         {
             if (TelegramReadScope.Parse(grant)?.Allows("Assets") == true

@@ -1,7 +1,6 @@
 using DomusMind.Agents.Contracts;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Contracts.Chats.Telegram;
-using DomusMind.Domain.Family;
 using DomusMind.Infrastructure.Integrations.Telegram;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,11 +11,12 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed class TelegramGroupAssistancePostgreSqlTests
 {
     [TelegramPostgreSqlFact]
-    public async Task One_decision_replaces_the_temporary_permission_and_lets_the_assistant_read_what_the_household_shares()
+    public async Task One_decision_lets_the_assistant_read_what_the_household_shares()
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
+        var h = await TelegramAnswerHarness.CreateAsync(f);
+        await f.WithdrawReadingAsync();
         IReadOnlyList<string> tools = [];
         model.Script = async (input, ct) =>
         {
@@ -35,7 +35,8 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
         }, tools.ToHashSet());
         await using var db = f.Open();
         var grant = Assert.Single(await db.Set<TelegramReadGrantRecord>().Where(item => item.RevokedAtUtc == null).ToListAsync());
-        Assert.Null(grant.ExpiresAtUtc);
+        Assert.Equal(f.ManagerId, grant.AuthorizerUserId);
+        Assert.True(grant.AllowInference);
     }
 
     [TelegramPostgreSqlFact]
@@ -43,9 +44,9 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
     {
         var model = new TelegramFixtureConversation();
         await using var f = await TelegramDatabaseFixture.CreateAsync(configure: model.Register);
-        var h = await StartAsync(f);
+        var h = await TelegramAnswerHarness.CreateAsync(f);
         await SetAsync(f, true);
-        await PublishDailyAsync(f);
+        await f.SummaryAsync();
 
         await SetAsync(f, false);
 
@@ -62,9 +63,9 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
     public async Task A_change_of_model_asks_for_a_new_decision_and_the_daily_summary_follows_it()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
-        await StartAsync(f);
+        await TelegramAnswerHarness.CreateAsync(f);
         await SetAsync(f, true);
-        await PublishDailyAsync(f);
+        await f.SummaryAsync();
 
         f.Models.Models = [f.Models.Models[0] with { Model = "another-model" }];
         var state = await StateAsync(f);
@@ -81,7 +82,7 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
     public async Task Only_a_manager_decides_and_only_for_what_they_saw()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync();
-        await StartAsync(f);
+        await TelegramAnswerHarness.CreateAsync(f);
         var request = await RequestAsync(f, true);
 
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => f.Send(new TelegramGroupAssistance.Command(f.FamilyId, f.MemberId, request)));
@@ -92,17 +93,6 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
 
         async Task RefusedAsync(SetTelegramAssistanceRequest refused, string code) => Assert.Equal(code,
             (await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(new TelegramGroupAssistance.Command(f.FamilyId, f.ManagerId, refused)))).Code);
-    }
-
-    private static async Task<TelegramAnswerHarness> StartAsync(TelegramDatabaseFixture f)
-    {
-        var harness = await TelegramAnswerHarness.CreateAsync(f);
-        await using var db = f.Open();
-        var household = await db.Families.SingleAsync(item => item.Id == FamilyId.From(f.FamilyId));
-        household.UpdateSettings(household.Name, "es", null, null, f.Clock.Now.UtcDateTime, "Europe/Madrid");
-        await db.SaveFamiliesAsync();
-        await db.SaveChangesAsync();
-        return harness;
     }
 
     private static Task<TelegramAssistance> StateAsync(TelegramDatabaseFixture f) =>
@@ -116,14 +106,6 @@ public sealed class TelegramGroupAssistancePostgreSqlTests
 
     private static async Task SetAsync(TelegramDatabaseFixture f, bool allow) =>
         await f.Send(new TelegramGroupAssistance.Command(f.FamilyId, f.ManagerId, await RequestAsync(f, allow)));
-
-    private static async Task PublishDailyAsync(TelegramDatabaseFixture f)
-    {
-        var current = await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId));
-        var request = await RequestAsync(f, true);
-        await f.Send(new SaveTelegramSharedAgendaCommand(f.FamilyId, f.ManagerId, new(request.PairingId, request.PairingGeneration,
-            current.GrantRevision, current.JobRevision, request.DisclosureRevision, false, true, "09:00")));
-    }
 
     private static async Task<string> AskAsync(TelegramAnswerHarness h, string text, long update)
     {
