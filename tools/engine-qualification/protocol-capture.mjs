@@ -3,14 +3,17 @@ import { createServer } from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdir, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { forwardToCore } from './chat-core-bridge.mjs';
 
 const engine = process.argv[2];
 const scenario = process.argv[3] ?? 'refuse';
 if (!['codex', 'claude', 'opencode'].includes(engine)) throw new Error('Unknown qualification engine');
-if (!['refuse', 'cancel'].includes(scenario)) throw new Error('Unknown qualification scenario');
+if (!['refuse', 'cancel', 'core'].includes(scenario) || (scenario === 'core' && engine !== 'opencode')) throw new Error('Unknown qualification scenario');
 const home = '/home/engine';
 const requests = [];
-const nonce = 'protocol-probe-not-a-provider-credential';
+const nonce = process.env.DOMUSMIND_MODEL_BRIDGE_KEY ?? 'protocol-probe-not-a-provider-credential';
+const selectedModel = process.env.DOMUSMIND_QUALIFICATION_MODEL ?? 'qualification-model';
 const endpoint = 'http://127.0.0.1:8080';
 let child, cancelTimer, cancelledAfterRequest = false;
 const server = createServer(async (req, res) => {
@@ -26,6 +29,11 @@ const server = createServer(async (req, res) => {
   const path = new URL(req.url, endpoint).pathname;
   requests.push({ method: req.method, path, model: body.model ?? null, stream: body.stream ?? null,
     bodyBytes: bytes, hasCredential: !!(req.headers.authorization || req.headers['x-api-key']) });
+  if (scenario === 'core') {
+    try { await forwardToCore(req, res, body, selectedModel, nonce); }
+    catch { if (!res.headersSent) res.writeHead(502); res.end(); }
+    return;
+  }
   if (scenario === 'cancel' && req.method === 'POST' && ['/v1/responses', '/v1/messages', '/v1/chat/completions'].includes(path)) {
     res.writeHead(200, { 'content-type': 'text/event-stream' });
     if (path === '/v1/responses')
@@ -59,7 +67,9 @@ const binaryVersion = version.stdout.trim().slice(0, 120);
 await mkdir(home + '/config/opencode', { recursive: true });
 await mkdir(home + '/.codex', { recursive: true });
 let args;
-const prompt = 'Return the literal word OK. Do not call tools.';
+const prompt = scenario === 'core'
+  ? 'Read /evidence/observation.json with the read tool. Return only its qualificationCode, exactly. Do not perform other operations.'
+  : 'Return the literal word OK. Do not call tools.';
 if (engine === 'codex') {
   await writeFile(home + '/.codex/config.toml', `model = "qualification-model"
 model_provider = "domusmind-probe"
@@ -82,15 +92,18 @@ stream_max_retries = 0
 } else {
   env.DOMUSMIND_QUALIFICATION_KEY = nonce;
   await writeFile(home + '/config/opencode/opencode.json', JSON.stringify({
-    model: 'domusmind/qualification-model',
+    model: 'domusmind/' + selectedModel,
     providers: { domusmind: { env: ['DOMUSMIND_QUALIFICATION_KEY'],
-      package: '@opencode/ai/providers/openai-compatible', settings: { baseURL: endpoint + '/v1', timeout: 10000 },
-      models: { 'qualification-model': { name: 'Synthetic protocol capture', limit: { context: 32768, output: 256 } } }
+      package: '@opencode/ai/providers/openai-compatible', settings: { baseURL: endpoint + '/v1', timeout: scenario === 'core' ? 65000 : 10000 },
+      models: { [selectedModel]: { name: 'Bounded qualification', capabilities: { tools: true, input: ['text'], output: ['text'], freeform: [] },
+        limit: { context: 32768, output: 1024 } } }
     } },
-    permissions: [{ action: '*', resource: '*', effect: 'deny' }],
+    permissions: [{ action: '*', resource: '*', effect: 'deny' },
+      ...(scenario === 'core' ? [{ action: 'read', resource: '/evidence/observation.json', effect: 'allow' },
+        { action: 'read', resource: 'observation.json', effect: 'allow' }] : [])],
     mcp: {}, plugins: []
   }));
-  args = ['run', '--standalone', '--format', 'json', '--title', 'Protocol qualification', '--model', 'domusmind/qualification-model', prompt];
+  args = ['run', '--standalone', '--format', 'json', '--title', 'Protocol qualification', '--model', 'domusmind/' + selectedModel, prompt];
 }
 child = spawn('/engine', args, { cwd: '/evidence', env, stdio: ['ignore', 'pipe', 'pipe'] });
 let output = '', errors = '', overflow = false, timedOut = false;
@@ -100,7 +113,7 @@ const collect = (target, chunk) => {
 };
 child.stdout.on('data', chunk => collect('output', chunk));
 child.stderr.on('data', chunk => collect('errors', chunk));
-const deadline = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, 25000);
+const deadline = setTimeout(() => { timedOut = true; child.kill('SIGKILL'); }, scenario === 'core' ? 90000 : 25000);
 const outcome = await new Promise(resolve => {
   child.once('error', error => resolve({ startError: error.code }));
   child.once('exit', (code, signal) => resolve({ code, signal }));
@@ -109,20 +122,26 @@ clearTimeout(deadline);
 clearTimeout(cancelTimer);
 const eventTypes = {};
 let malformedLines = 0;
+let finalText = '';
 for (const line of output.split('\n').filter(Boolean)) {
   try {
     const item = JSON.parse(line);
     const type = typeof item.type === 'string' && /^[a-zA-Z0-9_.-]{1,60}$/.test(item.type) ? item.type : 'other';
     eventTypes[type] = (eventTypes[type] ?? 0) + 1;
+    if (item.type === 'text' && item.part?.type === 'text' && typeof item.part.text === 'string') finalText += item.part.text;
   } catch { malformedLines++; }
 }
 // Raw protocol output, prompts and credentials are deliberately excluded from the persisted result.
 console.log(JSON.stringify({ engine, scenario, binaryVersion, outcome, timedOut, cancelledAfterRequest, overflow, requests, eventTypes, malformedLines,
+  finalTextSha256: createHash('sha256').update(finalText.trim()).digest('hex'),
+  returnedIdentifiersSha256: [...new Set(finalText.match(/\b[a-f0-9]{32}\b/g) ?? [])].map(value => createHash('sha256').update(value).digest('hex')),
+  parsedFinalAnswer: scenario === 'core' ? finalText.slice(0, 16000) : undefined,
   outputBytes: Buffer.byteLength(output), stderrBytes: Buffer.byteLength(errors),
   // No model ran, so these diagnostics cannot contain model reasoning. This bounded fixture has only a nonce key.
   startupDiagnostic: requests.some(r => r.method === 'POST') ? null : errors.replaceAll(nonce, '[redacted]').slice(-1800),
   interfaces: await readdir('/sys/class/net'), ownerHomePresent: existsSync('/home/juan'),
-  boundary: 'Synthetic refusing gateway; no core/provider compatibility or CLI tool success is claimed.' }));
+  boundary: scenario === 'core' ? 'Opt-in synthetic file-reading exercise through a buffered shim and the actual core; not a remote executor admission.'
+    : 'Synthetic refusing gateway; no core/provider compatibility or CLI tool success is claimed.' }));
 server.closeAllConnections();
 await new Promise(resolve => server.close(resolve));
 process.exit(outcome.startError || overflow ? 1 : 0);
