@@ -272,6 +272,12 @@ POST /api/agent/work/{id}/telegram-tools -> 409:
 POST /api/agent/work/{id}/telegram-tools -> 429:
 GET /api/agents -> 200: FamilyAgentModel[]
 GET /api/agents -> 403: ProblemDetails
+POST /api/agents/assignments/preview body application/json: RecurringAssignmentPreviewRequest
+POST /api/agents/assignments/preview -> 200: RecurringAssignmentPreview
+POST /api/agents/assignments/preview -> 400:
+POST /api/agents/assignments/preview -> 403:
+POST /api/agents/assignments/preview -> 404:
+POST /api/agents/assignments/preview -> 409:
 GET /api/agents/personal-drafts -> 200: PersonalAgentDraftList
 GET /api/agents/personal-drafts -> 503:
 POST /api/agents/personal-drafts body application/json: SavePersonalAgentDraft
@@ -2618,6 +2624,27 @@ RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
 RecordMemoryRequest.source: MemorySourceRef
 RecordMemoryRequest.type?: string
+RecurringAssignmentPreview.agent?: string
+RecurringAssignmentPreview.agentName?: string
+RecurringAssignmentPreview.conversation?: string
+RecurringAssignmentPreview.destination?: string
+RecurringAssignmentPreview.next?: RecurringAssignmentSlot[]
+RecurringAssignmentPreview.prompt?: string
+RecurringAssignmentPreview.recipients?: string[]
+RecurringAssignmentPreview.schedule?: RecurringScheduleRule[]
+RecurringAssignmentPreview.sources?: string[]
+RecurringAssignmentPreview.timeZoneId?: string
+RecurringAssignmentPreviewRequest.agent?: string
+RecurringAssignmentPreviewRequest.destination?: string
+RecurringAssignmentPreviewRequest.prompt?: string
+RecurringAssignmentPreviewRequest.schedule?: RecurringScheduleRule[]
+RecurringAssignmentPreviewRequest.sources?: string[]
+RecurringAssignmentPreviewRequest.timeZoneId?: string
+RecurringAssignmentSlot.dueAt?: string(date-time)
+RecurringAssignmentSlot.localDate: string(date)
+RecurringAssignmentSlot.skipped?: string
+RecurringScheduleRule.atLocal?: string
+RecurringScheduleRule.days?: DayOfWeek[]
 RefreshDocumentIndexRequest.fileRevision: integer(int32)
 RefreshTokenRequest.refreshToken?: string
 RefreshTokenResponse.accessToken?: string

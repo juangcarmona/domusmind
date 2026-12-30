@@ -120,6 +120,7 @@ public static class PlatformModule
         GetAgentRequest.MapEndpoint(routes);
         ReadAgentConversations.MapEndpoints(routes);
         FamilyAgentNames.MapEndpoint(routes);
+        PreviewRecurringAssignment.MapEndpoint(routes);
         ExchangeAgentToken.MapEndpoint(routes);
         ClaimWork.MapEndpoint(routes);
         HeartbeatWork.MapEndpoint(routes);
@@ -208,6 +209,7 @@ public static class PlatformModule
         services.AddScoped<IQueryHandler<ReadAgentShopping.Query, ShoppingReadToolResponse?>, ReadAgentShopping.Handler>();
         services.AddScoped<IQueryHandler<ReadAgentAgenda.Query, AgendaReadToolResponse?>, ReadAgentAgenda.Handler>();
         services.AddScoped<IQueryHandler<GetFamilyAgentsQuery, IReadOnlyList<FamilyAgentModel>?>, GetFamilyAgents>();
+        services.AddScoped<IQueryHandler<PreviewRecurringAssignment.Query, CallResult<RecurringAssignmentPreview>>, PreviewRecurringAssignment.Handler>();
         services.AddScoped<FamilyAgentNames>();
         services.AddScoped<IFamilyAgentNames>(sp => sp.GetRequiredService<FamilyAgentNames>());
         services.AddScoped<ICommandHandler<FamilyAgentNames.Rename, CallResult<bool>>, FamilyAgentNames.Handler>();

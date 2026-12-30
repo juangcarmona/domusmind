@@ -53,6 +53,7 @@ POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574
+POST /api/agents/assignments/preview | manager | BR-RECURRING-AGENT-ASSIGNMENT
 GET /api/agents/personal-drafts | unreviewed | #574
 POST /api/agents/personal-drafts | unreviewed | #574
 DELETE /api/agents/personal-drafts/{id:guid} | unreviewed | #574

@@ -56,6 +56,12 @@ internal sealed class AccessCases(Household home, Household neighbours)
         // BR-CALENDAR-SUBSCRIPTION-ACCESS
         RevokesSubscription("another adult", home.Manager),
         RevokesSubscription("another household", neighbours.Manager),
+        // BR-RECURRING-AGENT-ASSIGNMENT
+        new("POST /api/agents/assignments/preview", "another adult", async () =>
+            Unrefused(await home.Adult.Client.PostAsJsonAsync("/api/agents/assignments/preview",
+                new { agent = "owl", prompt = "Read the Agenda", timeZoneId = "Europe/Madrid",
+                    schedule = new[] { new { days = new[] { 1 }, atLocal = "08:00" } },
+                    sources = new[] { "agenda" }, destination = "telegram-family-group" }))),
         // BR-NAMED-AGENT-INSTANCES
         new("PUT /api/agents/{id}/name", "a child", async () =>
             Unrefused(await home.Child.Client.PutAsJsonAsync("/api/agents/owl/name", new { displayName = "Unpermitted" }))),
