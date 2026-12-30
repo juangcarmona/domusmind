@@ -426,7 +426,15 @@ export default {
     "prerelease": "Pre-release",
     "stable": "Stable"
   },
-    "connectedCalendars": {
+    "gmail": {
+    "title": "Gmail accounts",
+    "description": "Connect your accounts to look up email in a private chat with your Mail agent. Access is read-only and excludes attachment contents.",
+    "connect": "Connect an account",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Disconnect {{address}}?",
+    "error": "The Gmail operation could not be completed."
+  },
+  "connectedCalendars": {
       "connectGoogle": "Connect Google Calendar",
       "connectGoogleDescription": "Connect a Google account to import selected calendars.",
       "googleSharingExplanation": "Calendars appear only in your personal Agenda unless you share them with the household.",

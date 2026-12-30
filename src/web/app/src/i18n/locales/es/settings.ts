@@ -426,7 +426,15 @@ export default {
     "prerelease": "Prelanzamiento",
     "stable": "Estable"
   },
-    "connectedCalendars": {
+    "gmail": {
+    "title": "Cuentas de Gmail",
+    "description": "Conecta tus cuentas para consultar correos desde el chat privado de tu agente de correo. El acceso es de solo lectura y excluye el contenido de los adjuntos.",
+    "connect": "Conectar una cuenta",
+    "disconnect": "Desconectar",
+    "disconnectConfirm": "¿Desconectar {{address}}?",
+    "error": "No se pudo completar la operación de Gmail."
+  },
+  "connectedCalendars": {
       "connectGoogle": "Conectar Google Calendar",
       "connectGoogleDescription": "Conecta una cuenta de Google para importar los calendarios que elijas.",
       "googleSharingExplanation": "Los calendarios aparecen solo en tu Agenda personal hasta que los compartas con la familia.",
