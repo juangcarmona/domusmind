@@ -45,7 +45,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.Empty(await db.Set<TelegramDocumentImportRecord>().ToListAsync());
         Assert.Empty(Directory.GetFiles(harness.Root, "*", SearchOption.AllDirectories));
         Assert.Equal(0, harness.Files.Calls);
-        Assert.Equal(0, harness.Fixture.Assistant.Calls);
         Assert.Equal(6, harness.Fixture.Messages.Sent.Count);
         Assert.All(harness.Fixture.Messages.Sent, message =>
         {
@@ -92,7 +91,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
         Assert.InRange(sent.Text.Length, 1, 1000);
         Assert.Contains("requiere habilitar la búsqueda", sent.Text);
         Assert.Contains("requiere activación", sent.Text);
-        Assert.Equal(0, harness.Fixture.Assistant.Calls);
 
         await harness.ReceiveAsync("@fixture_bot guarda este menú", 21);
         await harness.ReceiveAsync("@fixture_bot /save_family Menú", 22);

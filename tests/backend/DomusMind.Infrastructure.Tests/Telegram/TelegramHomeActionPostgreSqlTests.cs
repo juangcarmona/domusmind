@@ -62,7 +62,6 @@ public sealed class TelegramHomeActionPostgreSqlTests
         Assert.Contains("off", done);
         Assert.Contains("reports", done);
         Assert.Single(f.Home.Sent);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]

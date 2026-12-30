@@ -248,7 +248,6 @@ public sealed class TelegramShoppingPostgreSqlTests
         Assert.Empty(await db.Set<TelegramShoppingProposal>().ToListAsync());
         Assert.Empty(await scenario.Items(list));
         Assert.Equal(1, await db.Set<TelegramExecutionRecord>().CountAsync());
-        Assert.Equal(0, h.Fixture.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]

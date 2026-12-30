@@ -20,7 +20,7 @@ public sealed class TelegramSetupPostgreSqlTests
         Assert.Contains(setup.Resources, x => x.Label == "Compra compartida");
         Assert.Contains(setup.Resources, x => x.Label == "Área compartida");
         Assert.DoesNotContain(setup.Resources, x => x.Label.Contains("SENTINEL")); Assert.True(setup.ReceiverConnected);
-        Assert.Equal(0, f.Assistant.Calls); Assert.Empty(f.Messages.Sent);
+        Assert.Empty(f.Messages.Sent);
     }
     [TelegramPostgreSqlFact]
     public async Task IndividualCannotReadManagerResourcePickerOrCandidateAndAdminReadinessHasNoAudiencePrerequisite()

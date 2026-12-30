@@ -14,31 +14,14 @@ public static class ChatsModule
 {
     public static IServiceCollection AddChatsHandlers(this IServiceCollection services)
     {
-        services.AddScoped<ICommandHandler<CreateChatThread.Command, ChatThreadModel>, CreateChatThread.Handler>();
         services.AddScoped<IQueryHandler<GetChatThreads.Query, IReadOnlyList<ChatThreadModel>>, GetChatThreads.Handler>();
         services.AddScoped<IQueryHandler<GetChatMessages.Query, IReadOnlyList<ChatMessageModel>>, GetChatMessages.Handler>();
-        services.AddScoped<ICommandHandler<PostChatMessage.Command, PostChatMessage.Result>, PostChatMessage.Handler>();
-        services.AddScoped<ICommandHandler<AnswerAssistantQuestion.Command, ChatMessageModel>, AnswerAssistantQuestion.Handler>();
-        services.AddScoped<IQueryHandler<GetAssistantProviderRoute.Query, AssistantProviderRouteResponse>, GetAssistantProviderRoute.Handler>();
-        services.AddScoped<ICommandHandler<ReplaceAssistantProviderRoute.Command, AssistantProviderRouteResponse>, ReplaceAssistantProviderRoute.Handler>();
-        services.AddHttpClient(nameof(OllamaChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddHttpClient(nameof(OpenAiCompatibleChatAssistant)).RemoveAllLoggers().ConfigureHttpClient(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
-        services.AddScoped<IChatAssistant, AssistantProviderRouter>();
-        services.AddScoped<IAssistantIntentClassifier, AssistantIntentClassifier>();
-        services.AddScoped<IAssistantToolRouter, AssistantToolRouter>();
-        services.AddScoped<IAssistantProviderRouteStore, AssistantProviderRouteStore>();
-        services.AddScoped<IChatAssistantProvider, OllamaChatAssistant>();
-        services.AddScoped<IChatAssistantProvider, OpenAiCompatibleChatAssistant>();
         services.AddScoped<IChatPublications, ChatPublications>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapChatsEndpoints(this IEndpointRouteBuilder routes)
     {
-        GetAssistantProviderRoute.MapEndpoint(routes);
-        ReplaceAssistantProviderRoute.MapEndpoint(routes);
         GetChatThreads.MapEndpoint(routes);
         GetChatMessages.MapEndpoint(routes);
         return routes;

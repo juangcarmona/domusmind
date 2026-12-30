@@ -34,21 +34,19 @@ public sealed class TelegramReadGrantPostgreSqlTests
     }
 
     [TelegramPostgreSqlFact]
-    public async Task DisclosuresExposeNoCredentialOrEndpointAndRouteChangeRejectsAdmissionUntilNewConsent()
+    public async Task A_change_of_the_model_in_use_rejects_admission_until_new_consent()
     {
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f);
-        f.Routes.Targets = [f.Routes.Targets[0] with { ApiKey = "SYNTHETIC-CREDENTIAL-MUST-NOT-LEAK" }];
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
-        var wire = JsonSerializer.Serialize(settings);
-        Assert.DoesNotContain("SYNTHETIC-CREDENTIAL", wire); Assert.DoesNotContain("provider.fixture", wire);
+        Assert.Equal(("synthetic-model", "Local"), (settings.Disclosures.Providers.Single().Model, settings.Disclosures.Providers.Single().Hosting));
         Assert.Contains("Telegram", settings.Disclosures.Explanation); Assert.Contains("24 horas", settings.Disclosures.Explanation);
-        f.Routes.Targets = [f.Routes.Targets[0] with { Endpoint = "https://different.fixture.invalid/v1/chat/completions" }];
+        f.Models.Models = [f.Models.Models[0] with { Model = "another-model" }];
         settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         Assert.False(settings.Grant!.IsCurrent); Assert.Equal("disclosures_changed", settings.Grant.Reason);
         await h.Process([TelegramIngressPrivacyTests.Update("@fixture_bot agenda de hoy",
             new[] { new { type = "mention", offset = 0, length = 12 } }, sent: f.Clock.Now.UtcDateTime)]);
         await using var db = f.Open(); Assert.Empty(await db.Set<TelegramExecutionRecord>().ToListAsync());
-        Assert.Equal(0, f.Assistant.Calls); Assert.Empty(f.Messages.Sent);
+        Assert.Empty(f.Messages.Sent);
     }
 
     [TelegramPostgreSqlFact]

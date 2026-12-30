@@ -29,8 +29,8 @@ public sealed class TelegramPublicationPolicy(IDomusMindDbContext db, TelegramRe
         if (!await db.Set<TelegramPairingRecord>().AnyAsync(x => x.Id == job.PairingId && (x.State == "Verified" || x.State == "RecoveryPending"
                 && (x.Reason == "receiver_revalidating" || x.Reason == "receiver_revalidating_legacy"))
             && x.Generation == job.PairingGeneration, ct)) return "audience_unverified";
-        var disclosure = await disclosures.ReadAsync(job.FamilyId, ct);
-        return disclosure.Model.Revision != job.DisclosedRouteRevision || disclosure.Model.InboxCaptureUrl is null
+        var disclosure = await disclosures.ReadAsync(ct);
+        return disclosure.Revision != job.DisclosedRouteRevision || disclosure.InboxCaptureUrl is null
             ? "disclosures_changed" : null;
     }
     public async Task<AuthorizedTelegramRead?> AuthorizeAsync(TelegramPublicationJobRecord job, CancellationToken ct)

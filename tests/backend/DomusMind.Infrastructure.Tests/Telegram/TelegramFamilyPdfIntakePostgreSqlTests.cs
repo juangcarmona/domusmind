@@ -38,7 +38,6 @@ public sealed partial class TelegramDocumentImportPostgreSqlTests
             Assert.Equal(approval.Revision, x.FamilyKnowledgeConsentRevision);
             Assert.Equal("ready", x.IndexState);
         });
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]

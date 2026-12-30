@@ -82,7 +82,6 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         Assert.Contains("Vista parcial", partial);
         Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", partial);
         Assert.DoesNotContain("Abrir Agenda", partial);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -131,7 +130,6 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         Assert.InRange(ProductLines(reply), 16, 20);
         Assert.Contains("Vista parcial", reply);
         Assert.Contains("Abrir Listas: http://node-home.fixture.invalid/lists", reply);
-        Assert.Equal(0, f.Assistant.Calls);
 
         model.UseTool(f, ToolNames.ReadShopping, new { }, "Synthetic shopping summary", ObserveBoundedProjection);
         Assert.Contains("Synthetic shopping summary", await AskAsync(harness, "@fixture_bot Synthetic shopping request", 101));

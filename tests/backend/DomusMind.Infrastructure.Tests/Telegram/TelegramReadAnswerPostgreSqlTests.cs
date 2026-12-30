@@ -51,7 +51,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
             Assert.All(await db.Set<TelegramDeliveryPartRecord>().Where(x => x.ExecutionId == id).ToListAsync(), x => Assert.Equal("Confirmed", x.State));
             Assert.Equal(0, await db.Database.SqlQueryRaw<int>("SELECT count(*)::integer AS \"Value\" FROM chats.chat_messages").SingleAsync()); Assert.Empty(await db.EventLog.ToListAsync());
         }
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.All(f.Messages.Sent, x => { Assert.Equal(TelegramDatabaseFixture.ChatId, x.ChatId); Assert.Equal(20, x.Reply); });
     }
 
@@ -114,7 +113,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.DoesNotContain("ROUTINE-OUTSIDE-SELECTED-GRANT", reply.Text);
         Assert.DoesNotContain("OTHER-CIVIL-DAY", reply.Text);
         Assert.DoesNotContain("OWNER-ONLY-", reply.Text);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -217,7 +215,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("Coche familiar · Vehículo", inventory);
         Assert.DoesNotContain("SYNTHETIC-SERIAL-NOT-DISCLOSED", inventory);
         Assert.DoesNotContain("ARCHIVED-SYNTHETIC-ASSET", inventory);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -261,7 +258,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.DoesNotContain("COMPRA-PRIVADA", reply);
         Assert.DoesNotContain("PRODUCTO-PRIVADO", reply);
         Assert.DoesNotContain("Pan compartido", reply);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -287,7 +283,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         Assert.Contains("La Agenda no está disponible en este momento.", text);
         Assert.DoesNotContain("No hay entradas compartidas", text);
         Assert.DoesNotContain("SYNTHETIC_PROJECTION_FAILURE", text);
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -323,7 +318,6 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         await using var f = await TelegramDatabaseFixture.CreateAsync(); var h = await TelegramAnswerHarness.CreateAsync(f, true);
         var id = await h.Mention("@fixture_bot añade SECRET-REQUEST-CONTENT a la lista");
         Assert.True(await h.Produce(id)); await h.Deliver(id);
-        Assert.Equal(0, f.Assistant.Calls);
         var text = Assert.Single(f.Messages.Sent).Text;
         Assert.Contains("no puedo interpretar", text);
         Assert.DoesNotContain("/inbox", text); Assert.DoesNotContain("SECRET-REQUEST-CONTENT", text);
@@ -355,7 +349,7 @@ public sealed class TelegramReadAnswerPostgreSqlTests
         var id = await h.Mention("/lists@fixture_bot");
         Assert.True(await h.Produce(id)); await h.Deliver(id);
         Assert.Contains("no está autorizada", Assert.Single(f.Messages.Sent).Text);
-        Assert.DoesNotContain("Pan compartido", f.Messages.Sent[0].Text); Assert.Equal(0, f.Assistant.Calls);
+        Assert.DoesNotContain("Pan compartido", f.Messages.Sent[0].Text);
         await f.Send(new RevokeTelegramReadGrantCommand(f.FamilyId, f.ManagerId));
         var settings = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
         await Assert.ThrowsAsync<TelegramOperationException>(() => f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId,

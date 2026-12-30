@@ -23,7 +23,7 @@ export async function exerciseTelegramSettings(page: Page, info: TestInfo) {
   let documentAnswerWrites = 0;
   const setup: Setup = { botUsername: "fixture_bot", suggestedChatId: groupId, receiverConnected: true, botAdministrator: true, problem: null,
     resources: [{ id: planId, label: "Synthetic shared Plan", capabilities: ["Agenda"] }], resourcesTruncated: false };
-  const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [{ id: "synthetic-provider", name: "Home model", hosting: "Local", model: "synthetic-model" }], inboxCaptureUrl: "http://fixture.invalid/inbox" };
+  const disclosures = { revision: "synthetic-current-disclosure", explanation: "Synthetic UI contract disclosure, not a live Telegram receipt.", providers: [{ name: "Home model", hosting: "Local", model: "synthetic-model" }], inboxCaptureUrl: "http://fixture.invalid/inbox" };
   let grant: null | Record<string, unknown> = null;
   let jobs: Record<string, unknown>[] = [];
   let sharedWrites = 0;

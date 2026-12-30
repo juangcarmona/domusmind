@@ -27,7 +27,7 @@ export function TelegramAssistantConsent({ data, run }: { data: Snapshot; run: R
       {providers.length > 0 ? (
         <ul>
           {providers.map(provider => (
-            <li key={provider.id}>
+            <li key={`${provider.name}-${provider.model}`}>
               {provider.name} · {provider.model} · {t(provider.hosting === "Local" ? "localProvider" : "hostedProvider")}
             </li>
           ))}

@@ -150,7 +150,11 @@ internal sealed class AgentApiHost : IAsyncDisposable
         builder.Services.AddCalendarPersistence(builder.Configuration);
         builder.Services.AddCalendarPlanReader();
         builder.Services.AddPlatformModule(builder.Configuration);
-        if (gateway) builder.Services.AddModelGatewayModule(builder.Configuration);
+        if (gateway)
+        {
+            builder.Services.AddModelGatewayModule(builder.Configuration);
+            builder.Services.AddScoped<DomusMind.Application.Abstractions.Security.IFamilyAuthorizationService, HouseholdAccess>();
+        }
         configureServices?.Invoke(builder.Services);
         builder.Services.AddDomusMindOpenApi();
 
@@ -329,4 +333,10 @@ internal sealed class FixtureAgendaSources(IConfiguration configuration, IHouseh
 
     public Task<MealPlansForAgendaResponse> ReadAsync(Guid familyId, DateOnly weekStart, CancellationToken ct) =>
         Task.FromResult(new MealPlansForAgendaResponse([]));
+
+    private sealed class HouseholdAccess : DomusMind.Application.Abstractions.Security.IFamilyAuthorizationService
+    {
+        public Task<bool> CanAccessFamilyAsync(Guid userId, Guid familyId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(familyId == Household);
+    }
 }

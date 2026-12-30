@@ -111,7 +111,6 @@ public sealed class TelegramAgendaReceiverQualificationTests
             Assert.Equal(expectedState, recorded.State);
             Assert.Null(recorded.ResultCiphertext);
             Assert.Equal(new DateOnly(2026, 12, 14), (await db.Set<TelegramPublicationJobRecord>().SingleAsync()).LocalDateFence);
-            Assert.Equal(0, fixture.Assistant.Calls);
             if (verifyRestart)
                 await VerifyRestartAsync(fixture, receiver, updates, stream, job.Id, execution);
         }

@@ -104,7 +104,6 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
                          "FOREIGN-ROUTINE", "FOREIGN-MEMBER", "NEXT-DAY-MEAL", "OWNER-ONLY-EXTERNAL-SENTINEL" })
                 Assert.DoesNotContain(excluded, message.Text);
         });
-        Assert.Equal(0, f.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -237,13 +236,11 @@ public sealed partial class TelegramSharedAgendaPostgreSqlTests
         await f.Send(await Request(f, publish: false));
         var day = f.Clock.Now.AddDays(40);
         await Tick(f, day.ToString("O"));
-        f.Assistant.Unavailable = true;
 
         var id = await h.Mention("/today@fixture_bot");
         Assert.True(await h.Produce(id));
         await h.Deliver(id);
         Assert.Single(f.Messages.Sent);
-        Assert.Equal(0, f.Assistant.Calls);
         Assert.True((await f.Query(new GetTelegramSharedAgendaQuery(f.FamilyId, f.ManagerId))).ConsentCurrent);
     }
 

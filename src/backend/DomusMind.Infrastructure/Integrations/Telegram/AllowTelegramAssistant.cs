@@ -67,12 +67,12 @@ internal static class AllowTelegramAssistant
         private async Task RequireCurrentConsentAsync(Command command, TelegramPairingRecord pairing,
             TelegramReadGrantRecord grant, CancellationToken ct)
         {
-            var disclosure = await disclosures.ReadAsync(command.FamilyId, ct);
-            if (disclosure.Model.Revision != command.Request.DisclosureRevision || disclosure.Route.Targets.Count == 0)
+            var disclosure = await disclosures.ReadAsync(ct);
+            if (disclosure.Revision != command.Request.DisclosureRevision || disclosure.Providers.Count == 0)
                 throw new TelegramOperationException("disclosures_changed");
 
             var zone = await agenda.TimeZoneAsync(command.FamilyId, ct);
-            if (!TelegramSharedAgenda.ConsentMatches(grant, pairing, zone, disclosure.Model.Revision))
+            if (!TelegramSharedAgenda.ConsentMatches(grant, pairing, zone, disclosure.Revision))
                 throw new TelegramOperationException("consent_review_required");
             if (!await audience.IsSafeAsync(pairing.Id, ct)) throw new TelegramOperationException("audience_unverified");
         }
