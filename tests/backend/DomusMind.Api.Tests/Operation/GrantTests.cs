@@ -15,7 +15,8 @@ public sealed class GrantTests
 
         var capabilities = await fixture.Fresh().Capabilities.OrderBy(c => c.Id).ToListAsync();
 
-        capabilities.Select(c => c.Id).Should().BeEquivalentTo(NodeCatalogue.Readings.Concat(NodeCatalogue.Actions));
+        capabilities.Select(c => c.Id).Should().BeEquivalentTo(NodeCatalogue.Readings.Concat(NodeCatalogue.Actions).Append(NodeExecutionProtocol.Profile));
+        capabilities.Where(c => c.Kind == CapabilityKind.Execution).Should().ContainSingle().Which.Id.Should().Be(NodeExecutionProtocol.Profile);
         capabilities.Where(c => c.Kind == CapabilityKind.Action).Select(c => c.Id).Should().Equal(NodeCatalogue.RestartService);
         capabilities.Should().OnlyContain(c => c.DefinitionHash.Length == 64 && c.Version == 1);
         capabilities.Select(c => c.DefinitionHash).Distinct().Should().HaveCount(capabilities.Count);

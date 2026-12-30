@@ -10,4 +10,10 @@ internal sealed class OperationNode
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? EnrolledAt { get; set; }
     public DateTimeOffset? LastSeenAt { get; set; }
+    public string? ExecutionProfile { get; set; }
+    public string? ExecutionEngineVersion { get; set; }
+    public string? ExecutionEngineSha256 { get; set; }
+    public string? ExecutionPolicyHash { get; set; }
+    public DateTimeOffset? ExecutionSeenAt { get; set; }
+    public bool ExecutionReady { get; set; }
 }

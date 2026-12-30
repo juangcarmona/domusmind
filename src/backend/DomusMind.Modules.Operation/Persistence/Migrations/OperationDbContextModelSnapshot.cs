@@ -460,6 +460,10 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("state");
 
+                    b.Property<DateTimeOffset?>("StopConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("stop_confirmed_at");
+
                     b.Property<bool>("StopRequested")
                         .IsConcurrencyToken()
                         .HasColumnType("boolean")
@@ -746,6 +750,34 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                     b.Property<DateTimeOffset?>("EnrolledAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("enrolled_at");
+
+                    b.Property<string>("ExecutionEngineSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("execution_engine_sha256");
+
+                    b.Property<string>("ExecutionEngineVersion")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("execution_engine_version");
+
+                    b.Property<string>("ExecutionPolicyHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("execution_policy_hash");
+
+                    b.Property<string>("ExecutionProfile")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("execution_profile");
+
+                    b.Property<bool>("ExecutionReady")
+                        .HasColumnType("boolean")
+                        .HasColumnName("execution_ready");
+
+                    b.Property<DateTimeOffset?>("ExecutionSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("execution_seen_at");
 
                     b.Property<DateTimeOffset?>("LastSeenAt")
                         .HasColumnType("timestamp with time zone")

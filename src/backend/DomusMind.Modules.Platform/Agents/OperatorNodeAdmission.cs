@@ -47,6 +47,7 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
         var isolated = item.Kind == IsolatedNodeWork.Kind;
         if (item.Kind is not (OperatorNodeWork.Kind or IsolatedNodeWork.Kind) || item.Agent != OperatorNodeWork.Agent || item.Id.Value != item.RootId
             || item.Requester != payload?.Owner || payload is null || string.IsNullOrWhiteSpace(payload.Text)
+            || isolated && payload.Text.Length > 4096
             || item.CancelledAt is not null || item.LeaseGeneration != generation
             || item.Status is not (WorkStatus.Claimed or WorkStatus.Completed)
             || item.Status == WorkStatus.Claimed && (item.DeadlineAt <= clock.GetUtcNow() || (item.LeaseExpiresAt is not { } lease || lease <= clock.GetUtcNow()))
@@ -55,7 +56,7 @@ internal sealed class OperatorNodeAdmission(IPlatformOperators operators, IOptio
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
         IReadOnlySet<string> tools = new HashSet<string>([isolated ? IsolatedNodeWork.Tool : OperatorNodeWork.ReadTool], StringComparer.Ordinal);
         return AgentDerivation.Allowed(new(item.Id.Value, generation, item.RootId, item.Agent, payload.Owner,
-            new(item.RootId, payload.Owner, tools), tools, item.Kind, payload.Node, item.DeadlineAt));
+            new(item.RootId, payload.Owner, tools), tools, item.Kind, payload.Node, item.DeadlineAt, payload.Text));
     }
 
     public async Task<bool> AuthorizedAsync(Guid id, int generation, CancellationToken ct) =>

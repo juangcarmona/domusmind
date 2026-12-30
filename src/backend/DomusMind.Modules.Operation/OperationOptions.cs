@@ -19,6 +19,7 @@ internal sealed class OperationOptions
     public TimeSpan EnrolmentTokenLifetime { get; set; } = TimeSpan.FromHours(1);
 
     public NodeEndpointOptions NodeEndpoint { get; set; } = new();
+    public bool IsolatedDiagnosisEnabled { get; set; }
 
     public static OperationOptions From(IConfiguration configuration) =>
         configuration.GetSection(Section).Get<OperationOptions>() ?? new OperationOptions();

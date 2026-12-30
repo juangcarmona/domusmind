@@ -29,6 +29,7 @@ internal sealed class NodeExecutionConfiguration : IEntityTypeConfiguration<Node
         b.Property(e => e.LastSequence).HasColumnName("last_sequence").IsConcurrencyToken();
         b.Property(e => e.CompletedAt).HasColumnName("completed_at");
         b.Property(e => e.ProcessStopped).HasColumnName("process_stopped");
+        b.Property(e => e.StopConfirmedAt).HasColumnName("stop_confirmed_at");
         // Preserve the immutable artifact bytes for exact replay comparison; it is not queried as JSON.
         b.Property(e => e.EvidenceJson).HasColumnName("evidence").HasMaxLength(32768);
         b.Property(e => e.Interpretation).HasColumnName("interpretation").HasMaxLength(16384);

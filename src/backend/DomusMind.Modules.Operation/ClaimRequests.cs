@@ -62,6 +62,7 @@ internal static class ClaimRequests
             {
                 if (await OperatorReadOrigin.IsCurrentAsync(request.RequestedBy, node.Id, authority, cancellationToken)
                     && capabilities.TryGetValue(request.CapabilityId, out var capability)
+                    && capability.Kind is CapabilityKind.Reading or CapabilityKind.Action
                     && grants.TryGetValue(request.CapabilityId, out var grant)
                     && grant.IsUsableFor(capability))
                 {

@@ -9,7 +9,8 @@ public interface IOperatorNodeExecutionAccess
 
 public sealed record OperatorNodeExecutionState(Guid Id, string State, bool StopRequested, bool ProcessStopped,
     DateTimeOffset? LeaseUntil, Guid TargetNodeId, Guid ExecutorNodeId, string EngineVersion,
-    string? EvidenceJson, string? Interpretation, IReadOnlyList<OperatorNodeExecutionProgress> Progress);
+    string? EvidenceJson, string? Interpretation, IReadOnlyList<OperatorNodeExecutionProgress> Progress,
+    DateTimeOffset? StopConfirmedAt = null);
 
 public sealed record OperatorNodeExecutionProgress(long Sequence, string State, DateTimeOffset ObservedAt, DateTimeOffset ReceivedAt);
 

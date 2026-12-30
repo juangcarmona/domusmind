@@ -35,12 +35,16 @@ internal sealed class NodeExecution
     public long LastSequence { get; private set; }
     public DateTimeOffset? CompletedAt { get; private set; }
     public bool ProcessStopped { get; private set; }
+    public DateTimeOffset? StopConfirmedAt { get; private set; }
     public string? EvidenceJson { get; private set; }
     public string? Interpretation { get; private set; }
     public List<NodeExecutionProgress> Progress { get; private set; } = [];
 
     public bool IsTerminal => State is ExecutionState.Succeeded or ExecutionState.Failed or ExecutionState.Refused
         or ExecutionState.Cancelled or ExecutionState.Unknown;
+
+    public ExecutionState EffectiveState(DateTimeOffset now) => IsTerminal || now < NotAfter && (LeaseUntil is null || now < LeaseUntil)
+        ? State : State == ExecutionState.Queued ? ExecutionState.Refused : ExecutionState.Unknown;
 
     public bool Claim(DateTimeOffset now, TimeSpan lease)
     {
@@ -76,25 +80,56 @@ internal sealed class NodeExecution
         {
             State = ExecutionState.Cancelled;
             ProcessStopped = true;
+            StopConfirmedAt = now;
             CompletedAt = now;
         }
     }
 
     public void Expire(DateTimeOffset now)
     {
-        if (IsTerminal || now < NotAfter && (LeaseUntil is null || now < LeaseUntil)) return;
+        if (EffectiveState(now) == State) return;
         ProcessStopped = State == ExecutionState.Queued;
+        if (ProcessStopped) StopConfirmedAt = now;
         State = State == ExecutionState.Queued ? ExecutionState.Refused : ExecutionState.Unknown;
         CompletedAt = now;
         StopRequested = true;
     }
 
     /// <summary>A later witnessed stop resolves process cleanup, never turns an uncertain run into successful work.</summary>
-    public bool ReconcileStopped(long generation)
+    public bool ReconcileStopped(long generation, DateTimeOffset receivedAt)
     {
         if (State != ExecutionState.Unknown || generation != Generation) return false;
+        StopConfirmedAt ??= receivedAt;
         ProcessStopped = true;
         return true;
+    }
+
+    public bool Refuse(DateTimeOffset now)
+    {
+        if (State != ExecutionState.Queued) return false;
+        State = ExecutionState.Refused;
+        ProcessStopped = true;
+        StopConfirmedAt = now;
+        CompletedAt = now;
+        return true;
+    }
+
+    public bool RefuseUndeliveredClaim(DateTimeOffset now)
+    {
+        if (State != ExecutionState.Claimed) return false;
+        State = ExecutionState.Refused;
+        ProcessStopped = true;
+        StopConfirmedAt = now;
+        CompletedAt = now;
+        return true;
+    }
+
+    public void MarkUnknown(DateTimeOffset now)
+    {
+        if (IsTerminal) return;
+        State = ExecutionState.Unknown;
+        StopRequested = true;
+        CompletedAt = now;
     }
 
     public bool AttachArtifact(long generation, string evidenceJson, string interpretation, DateTimeOffset now)
@@ -137,6 +172,7 @@ internal sealed class NodeExecution
         LastSequence = sequence;
         State = state;
         ProcessStopped = processStopped;
+        if (processStopped) StopConfirmedAt = receivedAt;
         if (IsTerminal) CompletedAt = receivedAt;
         return true;
     }

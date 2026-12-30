@@ -6,3 +6,5 @@ public static class IsolatedNodeWork
     public const string Kind = "operator-isolated-diagnosis";
     public const string Tool = "diagnose_node";
 }
+
+public sealed record IsolatedNodeDiagnosisResponse(string Status, Guid? ExecutionId);

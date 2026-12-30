@@ -33,8 +33,9 @@ public sealed class NodeExecutionTests
         execution.ProcessStopped.Should().BeFalse();
         execution.Claim(Now.Add(Lease), Lease).Should().BeFalse();
         execution.Record(2, 1, ExecutionState.Succeeded, true, Now, Now.Add(Lease)).Should().BeFalse();
-        execution.ReconcileStopped(2).Should().BeFalse();
-        execution.ReconcileStopped(1).Should().BeTrue();
+        execution.ReconcileStopped(2, Now.AddSeconds(16)).Should().BeFalse();
+        execution.ReconcileStopped(1, Now.AddSeconds(16)).Should().BeTrue();
+        execution.StopConfirmedAt.Should().Be(Now.AddSeconds(16));
         execution.State.Should().Be(ExecutionState.Unknown);
     }
 
