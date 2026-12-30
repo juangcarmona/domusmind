@@ -1432,6 +1432,10 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("sender_id");
 
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at_utc");
+
                     b.HasKey("PairingId", "MessageId");
 
                     b.ToTable("telegram_recent_messages", (string)null);

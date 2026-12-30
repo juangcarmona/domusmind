@@ -32,8 +32,8 @@ public sealed class TelegramConversationMemoryPostgreSqlTests
                 Turn(pairingId, otherBinding, "plan de Ana"),
                 Turn(otherPairingId, requester, "plan del otro grupo"));
             seed.AddRange(
-                new TelegramRecentMessage { PairingId = pairingId, Generation = 1, MessageId = 5, Body = "grupo uno" },
-                new TelegramRecentMessage { PairingId = otherPairingId, Generation = 1, MessageId = 5, Body = "grupo dos" });
+                new TelegramRecentMessage { PairingId = pairingId, Generation = 1, MessageId = 5, SentAtUtc = now, Body = "grupo uno" },
+                new TelegramRecentMessage { PairingId = otherPairingId, Generation = 1, MessageId = 5, SentAtUtc = now, Body = "grupo dos" });
             await seed.SaveChangesAsync();
         }
 

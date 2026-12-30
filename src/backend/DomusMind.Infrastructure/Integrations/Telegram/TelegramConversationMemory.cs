@@ -53,7 +53,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
                 SentAtUtc = message.SentAtUtc, Request = message.Text, RepliedToBotMessageId = message.ReplyToBotMessageId,
             });
         if (message.MessageId > notice.MessageId)
-            await AddRecentAsync(pairing.Id, pairing.Generation, message.MessageId, message.SenderId, message.Text, ct);
+            await AddRecentAsync(pairing.Id, pairing.Generation, message.MessageId, message.SenderId, message.SentAtUtc, message.Text, ct);
     }
 
     internal async Task RecordAnswerAsync(TelegramExecutionRecord execution, long messageId, string text, bool proposal, CancellationToken ct)
@@ -71,14 +71,14 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         if (current is null) return;
         turn.Answer = turn.Answer is null ? text : turn.Answer + "\n" + text;
         if (execution.FamilyPromptId is null) turn.Proposal = proposal;
-        await AddRecentAsync(turn.PairingId, turn.Generation, messageId, null, text, ct);
+        await AddRecentAsync(turn.PairingId, turn.Generation, messageId, null, clock.GetUtcNow().UtcDateTime, text, ct);
     }
 
-    private async Task AddRecentAsync(Guid pairing, long generation, long message, long? sender, string text, CancellationToken ct)
+    private async Task AddRecentAsync(Guid pairing, long generation, long message, long? sender, DateTime sentAtUtc, string text, CancellationToken ct)
     {
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO telegram_recent_messages (pairing_id, generation, message_id, sender_id, body)
-            VALUES ({pairing}, {generation}, {message}, {sender}, {text})
+            INSERT INTO telegram_recent_messages (pairing_id, generation, message_id, sender_id, sent_at_utc, body)
+            VALUES ({pairing}, {generation}, {message}, {sender}, {sentAtUtc}, {text})
             ON CONFLICT (pairing_id, message_id) DO NOTHING
             """, ct);
         var overflow = db.Set<TelegramRecentMessage>().Where(x => x.PairingId == pairing)
@@ -158,7 +158,7 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
                     speaker = $"member {author}";
                 }
             }
-            result.Add(new(speaker, Clip(message.Body, perMessage)));
+            result.Add(new(speaker, message.SentAtUtc, Clip(message.Body, perMessage)));
         }
         return result;
     }
@@ -167,4 +167,4 @@ public sealed class TelegramConversationMemory(DomusMindDbContext db, TimeProvid
         : text[..(length > 0 && char.IsHighSurrogate(text[length - 1]) ? length - 1 : length)];
 }
 
-internal sealed record TelegramRecentLine(string Speaker, string Text);
+internal sealed record TelegramRecentLine(string Speaker, DateTime SentAtUtc, string Text);
