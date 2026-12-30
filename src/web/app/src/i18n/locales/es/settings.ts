@@ -427,6 +427,8 @@ export default {
     "stable": "Estable"
   },
     "gmail": {
+    "permissionNotice": "Desconectar elimina la conexión de Gmail en DomusMind. Para retirar el permiso en Google, usa la cuenta que lo concedió.",
+    "googleAccountAccess": "Gestionar el acceso en tu cuenta de Google",
     "title": "Gmail",
     "description": "Conecta tus cuentas para consultar correos desde el chat privado de tu agente de correo. El acceso es de solo lectura y excluye el contenido de los adjuntos.",
     "connect": "Conectar una cuenta",

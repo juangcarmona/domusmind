@@ -164,6 +164,9 @@ test("Gmail connects a second mailbox through consent and disconnects it indepen
   page.once("dialog", dialog => dialog.accept());
   await page.getByText(secondary.address, { exact: true }).locator("..").getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByText(secondary.address, { exact: true })).toHaveCount(0);
+  await expect(page.getByText("To remove the permission from Google", { exact: false })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Manage access in your Google Account" }))
+    .toHaveAttribute("href", "https://myaccount.google.com/connections");
   await expect(page.getByText(primary.address, { exact: true })).toBeVisible();
 });
 

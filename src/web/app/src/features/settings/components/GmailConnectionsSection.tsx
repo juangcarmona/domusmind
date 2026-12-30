@@ -87,6 +87,12 @@ export function GmailConnectionsSection() {
     <section className="settings-section" aria-busy={pending}>
       <h2 className="settings-section-title">{t("gmail.title")}</h2>
       <p className="settings-description">{t("gmail.description")}</p>
+      <p className="settings-description">
+        {t("gmail.permissionNotice")}{" "}
+        <a href="https://myaccount.google.com/connections" target="_blank" rel="noopener noreferrer">
+          {t("gmail.googleAccountAccess")}
+        </a>
+      </p>
       {failed && <p className="form-error" role="alert">{t("gmail.error")}</p>}
       <div className="calendar-connections-list">
         {mailboxes.map(mailbox => (

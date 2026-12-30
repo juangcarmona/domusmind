@@ -427,6 +427,8 @@ export default {
     "stable": "Stable"
   },
     "gmail": {
+    "permissionNotice": "Disconnecting removes the mailbox connection from DomusMind. To remove the permission from Google, use the account that granted it.",
+    "googleAccountAccess": "Manage access in your Google Account",
     "title": "Gmail",
     "description": "Connect your accounts to look up email in a private chat with your Mail agent. Access is read-only and excludes attachment contents.",
     "connect": "Connect an account",
