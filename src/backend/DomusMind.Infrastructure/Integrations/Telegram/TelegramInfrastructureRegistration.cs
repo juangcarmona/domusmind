@@ -22,6 +22,8 @@ public static class TelegramInfrastructureRegistration
         services.Configure<TelegramOptions>(config.GetSection("Telegram"));
         services.AddHttpClient<TelegramBotApi>(client => { client.Timeout = TimeSpan.FromSeconds(35); client.MaxResponseContentBufferSize = 2 * 1024 * 1024; })
             .RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddScoped<TelegramAudienceContext>();
+        services.AddScoped<TelegramDailyAgendaProducer>();
         services.AddScoped<ICommandHandler<AllowTelegramAssistant.Command, TelegramMutationResult>, AllowTelegramAssistant.Handler>();
         services.AddScoped<ITelegramPairingInvalidator, TelegramPairingInvalidator>();
         services.AddScoped<ITelegramBotApi>(p => p.GetRequiredService<TelegramBotApi>());

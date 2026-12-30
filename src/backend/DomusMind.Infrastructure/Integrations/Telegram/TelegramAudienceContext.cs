@@ -1,3 +1,4 @@
+using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Application.Abstractions.Persistence;
 using DomusMind.Application.Temporal;
 using DomusMind.Modules.Calendar.Contracts;
@@ -10,7 +11,7 @@ using DomusMind.Modules.Responsibilities.Contracts;
 using DomusMind.Modules.Tasks.Contracts;
 using Microsoft.EntityFrameworkCore;
 
-namespace DomusMind.Application.Features.Chats.Telegram;
+namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 // Typed projection before materialization. Chat history and Inbox have no entry here.
 public sealed class TelegramAudienceContext(IHouseholdReader household, IResponsibilityAreaReader areas, IAssetReader assets, IHouseholdListReader listsReader, ITaskReader taskReader,

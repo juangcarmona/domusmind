@@ -100,7 +100,7 @@ public static class TelegramAnswerText
             result.AppendLine("Vista parcial: abre la Agenda de DomusMind para consultar el día completo.");
         return result.Append(projection.Coverage).ToString();
 
-        static bool AllDay(TelegramReadRow row) => row.Kind is "Plan" or SharedHouseholdAgendaProjection.CalendarKind;
+        static bool AllDay(TelegramReadRow row) => row.Kind is "Plan" or TelegramReadRow.CalendarKind;
 
         void Append(string heading, IEnumerable<TelegramReadRow> rows, Func<TelegramReadRow, string> when)
         {
