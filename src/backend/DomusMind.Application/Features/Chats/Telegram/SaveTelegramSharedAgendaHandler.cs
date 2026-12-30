@@ -174,6 +174,8 @@ public sealed class SaveTelegramSharedAgendaHandler(IDomusMindDbContext db, Tele
         if (!consentCurrent)
         {
             grant.CapabilitiesJson = TelegramSharedAgenda.Capabilities;
+            // The assistant was allowed for the earlier terms. A manager allows it again for these.
+            grant.AllowInference = false;
             grant.CreatedAtUtc = now;
             grant.AuthorizerUserId = userId;
             grant.PairingGeneration = pairing.Generation;
