@@ -69,6 +69,7 @@ public sealed partial class PersonalAgentDraftTests
         var claim = await host.ClaimAsync();
         Assert.NotNull(claim);
         Assert.Equal(new[] { GmailTools.Read, GmailTools.Search }, claim.AllowedTools.Order());
+        Assert.Equal("UTC", JsonSerializer.Deserialize<PersonalAgentInput>(claim.Item.Input)!.CivilTime!.TimeZone);
         var route = $"/api/agent/work/{claim.Item.Id}/gmail";
         async Task<HttpResponseMessage> Tool(string name, object input) => await host.Client.SendAsync(
             host.WithBearer(HttpMethod.Post, $"{route}/{name}", claim.WorkToken, input));
@@ -114,6 +115,19 @@ public sealed partial class PersonalAgentDraftTests
         Assert.Equal(claim.Item.Agent, next.Item.Agent);
         Assert.NotEqual(claim.Item.Id, next.Item.Id);
         Assert.Contains(GmailTools.Read, next.AllowedTools);
+
+        using var followUpComplete = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{next.Item.Id}/complete", next.WorkToken, new CompleteWorkRequest("The reply was today.")));
+        followUpComplete.EnsureSuccessStatusCode();
+
+        var sharedId = await host.PostRequestAsync(AgentApiHost.Alice, "Review the other member's Gmail.");
+        var shared = await host.ClaimAsync();
+        Assert.NotNull(shared);
+        Assert.Equal(sharedId, shared.Item.Id);
+        using var blocked = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{sharedId}/gmail/search", shared.WorkToken, new GmailSearchRequest("insurance", null, null)));
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.StatusCode);
+        Assert.DoesNotContain(accounts[1].Address, await blocked.Content.ReadAsStringAsync());
     }
 
     private sealed class AgentMailWire : HttpMessageHandler
