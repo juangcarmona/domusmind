@@ -1,4 +1,7 @@
 using DomusMind.Modules.Knowledge.Infrastructure;
+using DomusMind.Modules.Knowledge.RememberedFacts;
+using Microsoft.EntityFrameworkCore.Migrations;
+using Npgsql;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
@@ -9,7 +12,9 @@ namespace DomusMind.Knowledge.Tests;
 public sealed class KnowledgeMigrationTests(TestServer server)
 {
     private static readonly string[] Tables =
-        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "sources"];
+        ["handoff_entries", "handoff_receipts", "handoffs", "index_embedding_profile", "memory_entries", "passages", "reconciliation_state", "remembered_facts", "remembered_home_references", "sources"];
+
+    private const string AcceptedFactsMigration = "20261230083925_StoreAcceptedRememberedFacts";
 
     private async Task<(string Connection, KnowledgeDbContext Db)> MigratedAsync()
     {
@@ -94,6 +99,71 @@ public sealed class KnowledgeMigrationTests(TestServer server)
         await db.Database.MigrateAsync();
         (await Sql.ColumnAsync(connection, "SELECT table_name FROM information_schema.tables WHERE table_schema = 'knowledge' AND table_name <> '__EFMigrationsHistory' ORDER BY table_name"))
             .Should().Equal(Tables);
+    }
+
+    [Fact]
+    public async Task Upgrading_from_accepted_facts_and_reverting_an_empty_references_table_preserves_the_facts()
+    {
+        var connection = await server.CreateDatabaseAsync("knowledge");
+        await using var db = new KnowledgeDbContext(KnowledgePersistence.Options(connection));
+        var migrations = db.Database.GetService<IMigrator>();
+        await migrations.MigrateAsync(AcceptedFactsMigration);
+        (await Sql.ScalarAsync<string>(connection, "SELECT to_regclass('knowledge.remembered_home_references')::text"))
+            .Should().BeNull();
+        var fact = new RememberedFact
+        {
+            Id = Guid.NewGuid(), FamilyId = Guid.NewGuid(), SpeakerAccountId = Guid.NewGuid(),
+            Audience = "family", Topic = "comida", Statement = "Synthetic preference", ConfirmedAt = DateTimeOffset.UtcNow,
+        };
+        db.Set<RememberedFact>().Add(fact);
+        await db.SaveChangesAsync();
+
+        await db.Database.MigrateAsync();
+        (await Sql.ScalarAsync<string>(connection, "SELECT to_regclass('knowledge.remembered_home_references')::text"))
+            .Should().Be("knowledge.remembered_home_references");
+        (await db.Set<RememberedFact>().AsNoTracking().SingleAsync()).Statement.Should().Be(fact.Statement);
+
+        await migrations.MigrateAsync(AcceptedFactsMigration);
+        (await Sql.ScalarAsync<string>(connection, "SELECT to_regclass('knowledge.remembered_home_references')::text"))
+            .Should().BeNull();
+        (await db.Set<RememberedFact>().AsNoTracking().SingleAsync()).Statement.Should().Be(fact.Statement);
+    }
+
+    [Fact]
+    public async Task Downgrade_refuses_to_discard_a_remembered_reference()
+    {
+        var (_, db) = await MigratedAsync();
+        await using var _ = db;
+        var id = Guid.NewGuid();
+        db.Set<RememberedHomeReference>().Add(new()
+        {
+            Id = id, FamilyId = Guid.NewGuid(), AccountId = Guid.NewGuid(), Kind = "boiler",
+            ConnectionId = Guid.NewGuid(), EntityId = "sensor.fixture_boiler", ConfirmedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        Func<Task> downgrade = () => db.Database.GetService<IMigrator>().MigrateAsync(AcceptedFactsMigration);
+        await downgrade.Should().ThrowAsync<PostgresException>().WithMessage("*remembered home references exist*");
+        (await db.Set<RememberedHomeReference>().AsNoTracking().SingleAsync()).Id.Should().Be(id);
+    }
+
+    [Fact]
+    public async Task A_fact_that_requires_consent_cannot_be_stored_without_its_approval()
+    {
+        var (_, db) = await MigratedAsync();
+        await using var _ = db;
+        db.Set<RememberedFact>().Add(new()
+        {
+            Id = Guid.NewGuid(), FamilyId = Guid.NewGuid(), SpeakerAccountId = Guid.NewGuid(),
+            SubjectMemberId = Guid.NewGuid(), Audience = "family", Topic = "comida",
+            Statement = "Synthetic precaution", ConfirmedAt = DateTimeOffset.UtcNow, RequiresConsent = true,
+        });
+
+        Func<Task> store = () => db.SaveChangesAsync();
+        var error = await store.Should().ThrowAsync<DbUpdateException>();
+        error.Which.InnerException.Should().BeOfType<PostgresException>().Which.ConstraintName
+            .Should().Be("ck_remembered_fact_consent");
+        (await db.Set<RememberedFact>().AsNoTracking().ToListAsync()).Should().BeEmpty();
     }
 
     [Fact]

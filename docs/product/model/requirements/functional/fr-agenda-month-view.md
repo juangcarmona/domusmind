@@ -7,7 +7,7 @@ derived-from:
   - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
   - "UC-AGENDA-NAVIGATE"
 verification:
-  - scenario: "In Month mode each day cell shows its plan count or compact titles and a marker when it has tasks or routines; today is distinguished; tapping a day opens it in Day mode (observed: agenda.md, Month)."
+  - scenario-ref: SB-AGENDA-MONTH-SHOWS-A-DAY
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -20,7 +20,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show Month mode as a grid of weeks in which each day shows a count or compact titles of its entries (including eligible imported calendar entries in both scopes and projected list items in Household scope) and a marker for tasks or routines, today distinguished, and tapping a day opens Day mode for it. Month is for navigation and awareness, not primary editing (observed: agenda.md).
+The product MUST show Month mode as a grid of weeks, with each day under its day of the week and today distinguished. Each day shows a count or a compact title of its entries, including eligible imported calendar entries and list items. Choosing a day MUST show its entries below the month and keep Month mode. Month is for navigation and awareness.
 
 ## Rationale
 

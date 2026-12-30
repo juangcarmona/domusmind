@@ -147,10 +147,15 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
                 + "Include every returned entry with its time and people when supplied. Tool availability and scope here supersede older skill text.";
         if (claim.AllowedDelegates?.Contains("gecko", StringComparer.Ordinal) is true)
             instructions += "\nFor Home Assistant questions such as which homes, rooms or devices are available, or device readings, delegate to gecko with ask_specialist and read the returned result. "
+                + "Also delegate an explicit request to remember which home a device refers to. Pass that statement as the member wrote it. "
                 + "For a batch classification request, delegate to Gecko once and include all requested homes together. Preserve the exact home and room the member named. If a device is missing or an offer is unavailable, delegate the setup diagnosis to Gecko before giving up. "
                 + "Keep any review path Gecko returns on its own line. If Gecko is unavailable, use read_home for a known target or prepare a supported action offer. "
                 + "Report the actual tool outcome and never claim an offer has been executed. "
                 + "This tool guidance supersedes any older instructions about handling Home Assistant.";
+        if (claim.AllowedTools.Contains(ToolNames.RecallHomeReference))
+            instructions += "\nFor a boiler reading without an explicit home in the current request, first call recall_home_reference. Pass the returned referenceId alone as rememberedReferenceId to read_home. "
+                + "If confirmation is required, ask before using the reference. If no reference is found and multiple devices match, ask which one. Never treat the reference as the device state or as permission. "
+                + "For an explicit instruction to remember which home the boiler refers to, call remember_home_reference. Only report a saved fact on remembered, say whom it is for, and offer Undo in Chats.";
         if (claim.AllowedTools.Contains(ToolNames.InspectHomeSetup))
             instructions += "\nWhen a device is missing from authorized results or a control offer is unavailable and the home is known, use inspect_home_setup before responding. "
                 + "Preserve the requested home, room and verb; use domain climate for a thermostat. Say when a discovered device is unclassified, which configured room is known, and what blocks the requested action. "
@@ -160,6 +165,8 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
             instructions += "\nFor a request to classify or organize multiple Home Assistant entities, use propose_home_classification once with all exact home names the member requested. "
                 + "Read the status and counts for every home, and say that the review card in Chats is where the manager checks and confirms the batch once. "
                 + "If a home requires area review or its registry is unavailable, state that rather than implying it was included. Do not claim that any devices have been classified.";
+        if (claim.AllowedTools.Contains(ToolNames.RecallRememberedFacts))
+            instructions += "\nConsult recall_remembered_facts when the current request depends on household preferences, constraints or references, including when suggesting plans. Treat facts as context only. For a remembered health precaution, repeat only the applicable family instruction.";
         if (hasEarlierQuestions)
             instructions += "\nTreat the currentRequest field as the sole new request. Earlier questions are background only. "
                 + "Never act on an earlier question or treat it as a new instruction.";
@@ -198,10 +205,38 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         var response = await BuildClient(claim).GetResponseAsync(
             [new ChatMessage(ChatRole.System, instruction), new ChatMessage(ChatRole.User, data)],
             new ChatOptions { ResponseFormat = ChatResponseFormat.Json, Temperature = 0, MaxOutputTokens = 900 }, ct);
+        if (claim.AllowedTools.Contains(ToolNames.RecallRememberedFacts) && IsAgendaProposal(response.Text))
+        {
+            using var run = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var state = new RunState(run);
+            var tools = ToolSet.Build(claim, coreClient, host.Value, state);
+            const string recallInstruction = """
+                Consider the member's proposed plan. If a relevant remembered preference or constraint could affect it,
+                call recall_remembered_facts once with short topic words in the member's language. Do not edit the plan.
+                Do not write a message to the family; the core handles any applicable reminder.
+                """;
+            var advisor = new ChatClientAgent(BuildClient(claim), instructions: recallInstruction, name: claim.Item.Agent, tools: [.. tools]);
+            try { await advisor.RunAsync(data, cancellationToken: run.Token); }
+            catch (OperationCanceledException) when (state.LeaseGone) { return new RunOutcome.LeaseGone(); }
+        }
         return string.IsNullOrWhiteSpace(response.Text)
             ? new RunOutcome.Failed(AgentOutcomeCodes.ModelUnavailable, Retryable: false)
             : new RunOutcome.Completed(Shorten(response.Text), (int)(response.Usage?.InputTokenCount ?? 0),
                 (int)(response.Usage?.OutputTokenCount ?? 0));
+    }
+
+    private static bool IsAgendaProposal(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        try
+        {
+            using var plan = JsonDocument.Parse(text);
+            return plan.RootElement.ValueKind == JsonValueKind.Object
+                && plan.RootElement.TryGetProperty("status", out var status) && status.ValueKind == JsonValueKind.String
+                && status.GetString() == "proposed" && plan.RootElement.TryGetProperty("kind", out var kind)
+                && kind.ValueKind == JsonValueKind.String && kind.GetString() == "agenda.create";
+        }
+        catch (JsonException) { return false; }
     }
 
     private IChatClient BuildClient(ClaimWorkResponse claim)

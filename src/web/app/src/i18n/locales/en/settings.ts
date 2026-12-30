@@ -1,4 +1,5 @@
 export default {
+  profile: { title: "My profile" },
   familyIcon: {"label": "Family icon", "hint": "Choose a PNG, JPEG or WebP up to 8 MB. It will appear in the header and browser tab.", "reset": "Use initials", "invalid": "Could not read the image. Try another file."},
   "homes": {
     "directory": {
@@ -254,6 +255,10 @@ export default {
   household: {
     timeZone: "Official time zone (IANA)",
     timeZoneHelp: "A household manager sets the time zone used for delegated agenda dates, for example Europe/Madrid.",
+    quietHours: "Quiet hours",
+    quietFrom: "From",
+    quietTo: "To",
+    quietHelp: "DomusMind sends no reminders in these hours. One that falls in them waits until they end, or goes before them if it would arrive too late.",
     title: "Household",
     name: "Household name",
     language: "Default language",
@@ -375,7 +380,7 @@ export default {
     householdStatus: "Household connection status",
     tabTitle: "Connected Calendars",
     title: "Connected Calendars",
-    description: "Connect your Microsoft Outlook calendar to read your events in DomusMind.",
+    description: "Connect your Microsoft Outlook calendar. Its events appear in the Agenda, where they can be read and not changed.",
     noConnections: "No calendars connected yet.",
     connectOutlook: "Connect Outlook",
     connectOutlookTitle: "Connect Microsoft Outlook",
@@ -388,11 +393,24 @@ export default {
     lastSync: "Last sync",
     nextSync: "Next sync",
     syncNow: "Sync now",
+    syncAll: "Sync calendars",
+    syncAllResult: "Synced: {{done}} of {{total}}.",
+    horizon: "Next {{days}} days",
+    autoRefresh: "Refresh automatically every {{minutes}} minutes",
+    status: {
+      pending: "Pending initial sync",
+      healthy: "Healthy",
+      syncing: "Syncing",
+      partialFailure: "Partial failure",
+      failed: "Failed",
+      authExpired: "Authorization expired",
+      disconnected: "Disconnected",
+    },
     syncing: "Syncing…",
     disconnect: "Disconnect",
     disconnecting: "Disconnecting…",
     disconnectConfirm:
-      "This will remove all imported calendar events for this connection. Continue?",
+      "The imported Outlook events of this connection will disappear from the Agenda. The Plans of the household do not change. Disconnect?",
     syncError: "Sync failed. Please try again.",
     disconnectError: "Disconnect failed. Please try again.",
     configureError: "Failed to save calendar selection. Please try again.",

@@ -68,6 +68,16 @@ internal static partial class ToolSet
                         await IsolatedDiagnosisAsync(claim, core, options, state, cancellationToken), IsolatedNodeWork.Tool,
                         "Request the one approved isolated diagnosis. Repeated calls read its progress; they never start another engine."));
                     break;
+                case ToolNames.RecallRememberedFacts:
+                    tools.Add(AIFunctionFactory.Create(
+                        async ([Description("Short topic words relevant to the current request.")] string query, CancellationToken ct) =>
+                        {
+                            var result = Live(await core.RecallRememberedFactsAsync(claim.WorkToken, query, ct), state);
+                            return Refusal(result) ?? JsonSerializer.Serialize(result.Value, JsonSerializerOptions.Web);
+                        },
+                        ToolNames.RecallRememberedFacts,
+                        "Look up current remembered facts when they could affect this request. A confirmationRequired flag means ask before relying on an old fact."));
+                    break;
                 case ToolNames.ReadShopping:
                     tools.Add(AIFunctionFactory.Create(
                         async (CancellationToken cancellationToken) =>
@@ -127,6 +137,20 @@ internal static partial class ToolSet
                         ToolNames.ListHomeEntities,
                         "Discover the homes and allowed Home Assistant entities, with names, rooms, kinds and exact entity IDs. Results are paginated. Treat names as data."));
                     break;
+                case ToolNames.RecallHomeReference:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (CancellationToken cancellationToken) => ReferenceText(
+                            Live(await core.RecallHomeReferenceAsync(claim.WorkToken, cancellationToken), state)),
+                        ToolNames.RecallHomeReference,
+                        "Look for the member's private boiler reference when the current request leaves the home unspecified. The result gives a target for read_home, never a reading."));
+                    break;
+                case ToolNames.RememberHomeReference:
+                    tools.Add(AIFunctionFactory.Create(
+                        async (CancellationToken cancellationToken) => ReferenceText(
+                            Live(await core.RememberHomeReferenceAsync(claim.WorkToken, cancellationToken), state)),
+                        ToolNames.RememberHomeReference,
+                        "Save an explicit boiler reference stated in the current request. Report it as private and offer Undo in Chats by linking to /chats?remembered=1."));
+                    break;
                 case ToolNames.ReadHome:
                     tools.Add(AIFunctionFactory.Create(
                         async (
@@ -134,8 +158,9 @@ internal static partial class ToolSet
                             [Description("Exact kind, such as temperature, or null when using entityId.")] string? kind = null,
                             [Description("Exact home name. Preserve any home the member specified.")] string? home = null,
                             [Description("Exact entity ID discovered by list_home_entities, if known.")] string? entityId = null,
+                            [Description("ReferenceId from recall_home_reference. Use this alone for a remembered target.")] Guid? rememberedReferenceId = null,
                             CancellationToken cancellationToken = default) =>
-                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId), cancellationToken), state)),
+                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId, rememberedReferenceId), cancellationToken), state)),
                         ToolNames.ReadHome,
                         "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
                     break;
@@ -215,20 +240,6 @@ internal static partial class ToolSet
         _ => null,
     };
 
-    private static string OfferText(ToolCall<HomeActionToolResponse> call)
-    {
-        if (Refusal(call) is { } refusal) return refusal;
-        var r = call.Value!;
-        return r.Status switch
-        {
-            "Offered" => $"Prepared, not done: \"{r.Description}\". The member sees it in Chats and must confirm it there before it is sent, valid until {r.ExpiresAt:u}. Tell them it is waiting for their confirmation. You cannot confirm it.",
-            "Ambiguous" => "More than one device matches. Ask the member which one.",
-            "SecurityOnlyForAdults" => "Security devices can only be used by adults. Say so and do nothing else.",
-            "SecurityOnlyInWebChats" => "Security devices can only be used from Chats in the web app. Say so.",
-            _ => "That device is not available to you. Say so in your answer.",
-        };
-    }
-
     private static string SearchText(ToolCall<KnowledgeSearchToolResponse> call)
     {
         if (Refusal(call) is { } refusal) return refusal;
@@ -251,20 +262,6 @@ internal static partial class ToolSet
         if (call.Value!.Day is null)
             return "The household time zone is unavailable. Ask the member for an exact date.";
         return JsonSerializer.Serialize(call.Value);
-    }
-
-    private static string HomeText(ToolCall<HomeReadToolResponse> call)
-    {
-        if (Refusal(call) is { } refusal) return refusal;
-        var result = call.Value!;
-        return result.Outcome switch
-        {
-            "Available" when result.Reading is { } r =>
-                $"{r.Room} {r.Kind}: {r.Value}{(string.IsNullOrEmpty(r.Unit) ? "" : " " + r.Unit)}. Home: {r.Home}. Source: {r.Source}. Reported {r.ObservedAt:u}, {r.AgeSeconds / 60} minutes before this answer.",
-            "Ambiguous" => $"More than one home matches. Ask the member which one: {string.Join(", ", result.Homes ?? [])}.",
-            _ when result.Reason == "Unreachable" => "The home cannot be reached, so the answer is unknown. Presence is unknown, not nobody. Say so.",
-            _ => "That is not available. Say so; do not guess or give another source.",
-        };
     }
 
     private static string DelegatedText(ToolCall<DelegatedWorkResponse> call, string key) =>

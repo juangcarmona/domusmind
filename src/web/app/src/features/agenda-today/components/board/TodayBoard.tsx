@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { WeeklyGridResponse } from "../../types";
 import {
@@ -54,23 +54,6 @@ export function TodayBoard({
     setExpandedMemberId((prev) => (prev === memberId ? null : memberId));
   }
 
-  // Swipe gesture: left = next day, right = prev day.
-  const touchStartX = useRef<number | null>(null);
-
-  function handleTouchStart(e: React.TouchEvent) {
-    touchStartX.current = e.touches[0].clientX;
-  }
-
-  function handleTouchEnd(e: React.TouchEvent) {
-    if (touchStartX.current === null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX.current;
-    if (Math.abs(dx) > 50) {
-      if (dx < 0) onNextDay();
-      else onPrevDay();
-    }
-    touchStartX.current = null;
-  }
-
   const dateLabel = new Date(selectedDate + "T00:00:00").toLocaleDateString(
     i18n.language,
     { weekday: "long", day: "numeric", month: "long" },
@@ -107,11 +90,7 @@ export function TodayBoard({
   const sharedDisplayState = splitForDisplay(sharedEntries);
 
   return (
-    <div
-      className="today-board"
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
-    >
+    <div className="today-board">
       {/* ---- Header with day navigation ---- */}
       <div className="today-board-header">
         {!isMobile ? (
@@ -158,29 +137,6 @@ export function TodayBoard({
         </div>
       </div>
 
-      {/* ---- No members yet ---- */}
-      {members.length === 0 && (
-        <p className="today-board-empty">{t("day.noMembers")}</p>
-      )}
-
-      {/* ---- Compact member snapshot grid (one cell per person) ---- */}
-      {actorMembers.length > 0 && (
-        <div className="tp-member-grid">
-          {memberEntries.map(({ member, entries }) => (
-            <TodayMemberCell
-              key={member.memberId}
-              memberId={member.memberId}
-              name={member.name}
-              entries={entries}
-              isExpanded={expandedMemberId === member.memberId}
-              onToggle={() => handleMemberToggle(member.memberId)}
-              onMemberClick={onMemberClick}
-              onItemClick={onItemClick}
-            />
-          ))}
-        </div>
-      )}
-
       {/* ---- Household section divider ---- */}
       <div className="tp-section-divider" aria-hidden="true">
         <span className="tp-section-label">{t("day.household")}</span>
@@ -225,6 +181,29 @@ export function TodayBoard({
           )}
         </div>
       </div>
+
+      {/* ---- No members yet ---- */}
+      {members.length === 0 && (
+        <p className="today-board-empty">{t("day.noMembers")}</p>
+      )}
+
+      {/* ---- Compact member snapshot grid (one cell per person) ---- */}
+      {actorMembers.length > 0 && (
+        <div className="tp-member-grid">
+          {memberEntries.map(({ member, entries }) => (
+            <TodayMemberCell
+              key={member.memberId}
+              memberId={member.memberId}
+              name={member.name}
+              entries={entries}
+              isExpanded={expandedMemberId === member.memberId}
+              onToggle={() => handleMemberToggle(member.memberId)}
+              onMemberClick={onMemberClick}
+              onItemClick={onItemClick}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

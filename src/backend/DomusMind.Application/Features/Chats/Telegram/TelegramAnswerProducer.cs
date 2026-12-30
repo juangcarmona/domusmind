@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using System.Data.Common;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Integrations.Telegram;
@@ -15,7 +16,7 @@ public sealed record TelegramProducedAnswer(IReadOnlyList<string> Parts, string 
     TelegramSpecialistProvenance? Specialist = null,
     IReadOnlyList<TelegramShoppingEvidence>? ShoppingEvidence = null, DateTime? OfferExpiresAtUtc = null,
     bool IsFamilyTimePrompt = false, TelegramAgendaActionEvidence? AgendaActionEvidence = null, IReadOnlyList<TelegramInlineButton>? Buttons = null, TelegramOwlCompletion? Owl = null,
-    IReadOnlyList<HomeReadRevision>? HomeDisclosure = null);
+    IReadOnlyList<HomeReadRevision>? HomeDisclosure = null, IReadOnlyList<RememberedFactVersion>? FactEvidence = null);
 
 public sealed class TelegramAnswerProducer(TelegramAudienceContext context, IChatAssistant assistant,
     ITelegramPublicLinks links, TimeProvider clock, TelegramHerdSpecialist? herd = null, IHomeConversations? homes = null, IHomeActions? homeActions = null,

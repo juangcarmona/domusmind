@@ -1,3 +1,4 @@
+using DomusMind.Modules.Platform.Contracts;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using DomusMind.Application.Abstractions.Persistence;
@@ -15,6 +16,8 @@ public sealed record TelegramShoppingProduct(string Name, string? Quantity = nul
 
 public abstract record TelegramFamilyIntent(string Kind)
 {
+    public IReadOnlyList<RememberedFactVersion>? FactEvidence { get; init; }
+
     public sealed record CreateShoppingList(string Name) : TelegramFamilyIntent("shopping.create");
     public sealed record AddShoppingProducts(string? ListName, TelegramShoppingProduct[] Items) : TelegramFamilyIntent("shopping.add");
     public sealed record PurchaseShoppingProducts(string? ListName, string[] Items) : TelegramFamilyIntent("shopping.purchase");

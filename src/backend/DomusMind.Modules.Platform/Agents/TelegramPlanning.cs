@@ -13,7 +13,10 @@ namespace DomusMind.Modules.Platform.Agents;
 internal sealed class TelegramPlanningTurns
 {
     internal sealed record Turn(TelegramPlanningScope Scope, Guid UserId, string Data,
-        TaskCompletionSource<string> Completion);
+        TaskCompletionSource<string> Completion, bool CanRecall)
+    {
+        internal ConcurrentDictionary<RememberedFactVersion, byte> Facts { get; } = new();
+    }
 
     internal ConcurrentDictionary<Guid, Turn> Pending { get; } = new();
     internal Turn? Find(string payload)
@@ -25,7 +28,7 @@ internal sealed class TelegramPlanningTurns
 }
 
 internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns turns, ITelegramPlanningAuthority authority,
-    TimeProvider clock) : ITelegramPlanningWork
+    TimeProvider clock, IRememberedFactEvidence? facts = null) : ITelegramPlanningWork
 {
     internal async Task<AgentDerivation> AuthorizeAsync(WorkItem item, int generation, CancellationToken ct)
     {
@@ -35,12 +38,17 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
             || await authority.ResolveAsync(turn.Scope, ct) != turn.UserId)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);
 
-        IReadOnlySet<string> tools = new HashSet<string>(StringComparer.Ordinal);
+        IReadOnlySet<string> tools = turn.CanRecall
+            ? new HashSet<string>([ToolNames.RecallRememberedFacts], StringComparer.Ordinal)
+            : new HashSet<string>(StringComparer.Ordinal);
         return AgentDerivation.Allowed(new AgentPrincipal(item.Id.Value, generation, item.RootId, item.Agent, turn.UserId,
             new RequestGrant(item.RootId, turn.UserId, tools), tools, item.Kind));
     }
 
-    public async Task<string?> InterpretAsync(TelegramPlanningInput input, CancellationToken ct)
+    public async Task<string?> InterpretAsync(TelegramPlanningInput input, CancellationToken ct) =>
+        (await InterpretWithFactsAsync(input, ct))?.Plan;
+
+    public async Task<TelegramPlanningReply?> InterpretWithFactsAsync(TelegramPlanningInput input, CancellationToken ct)
     {
         if (await authority.ResolveAsync(input.Scope, ct) is not { } userId) return null;
 
@@ -55,7 +63,9 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
             purpose = input.Scope.Purpose == TelegramPlanningPurpose.HomeRead ? "home_read" : "family_action",
             language = input.LanguageCode,
         });
-        var turn = new TelegramPlanningTurns.Turn(input.Scope, userId, data, completion);
+        var canRecall = facts is not null && await authority.ResolveFactAudienceAsync(input.Scope, ct) == userId
+            && await facts.HasFamilyFactsAsync(input.Scope.HouseholdId, ct);
+        var turn = new TelegramPlanningTurns.Turn(input.Scope, userId, data, completion, canRecall);
         if (!turns.Pending.TryAdd(reference, turn)) return null;
         var timeout = TimeSpan.FromSeconds(25);
         try
@@ -68,9 +78,12 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
                 return null;
 
             var reply = await completion.Task.WaitAsync(timeout, ct);
+            var recalled = turn.Facts.Keys.ToArray();
             return await authority.ResolveAsync(input.Scope, ct) == userId
                    && await queue.IsFamilyAgentAdmittedAsync(familyId, agent, ct)
-                ? reply
+                   && (recalled.Length == 0 || await FactAudienceAsync(turn, userId, ct) is { } audience
+                       && await facts!.IsCurrentAsync(audience, recalled, ct))
+                ? new(reply, recalled)
                 : null;
         }
         catch (TimeoutException)
@@ -81,6 +94,24 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         {
             turns.Pending.TryRemove(reference, out _);
         }
+    }
+
+    internal async Task<string[]> FactToolsAsync(string payload, CancellationToken ct) =>
+        turns.Find(payload) is { CanRecall: true } turn && await FactAudienceAsync(turn, turn.UserId, ct) is not null
+            ? [ToolNames.RecallRememberedFacts] : [];
+
+    internal async Task<RememberedFactAudience?> FactAudienceAsync(string payload, Guid account, CancellationToken ct) =>
+        turns.Find(payload) is { } turn ? await FactAudienceAsync(turn, account, ct) : null;
+
+    private async Task<RememberedFactAudience?> FactAudienceAsync(TelegramPlanningTurns.Turn turn, Guid account, CancellationToken ct) =>
+        turn.CanRecall && account == turn.UserId && await authority.ResolveFactAudienceAsync(turn.Scope, ct) == account
+            ? new(turn.Scope.HouseholdId, null) : null;
+
+    internal bool TrackFacts(string payload, IReadOnlyList<RememberedFactVersion> evidence)
+    {
+        if (turns.Find(payload) is not { CanRecall: true } turn) return false;
+        foreach (var fact in evidence) turn.Facts.TryAdd(fact, 0);
+        return true;
     }
 
     internal async Task<string> InputForAsync(string payload, CancellationToken ct) =>

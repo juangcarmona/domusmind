@@ -9,4 +9,6 @@ public sealed record FamilyResponse(
     string? FirstDayOfWeek,
     string? DateFormatPreference,
     string? TimeZoneId = null,
-    string? IconPng = null);
+    string? IconPng = null,
+    string? QuietHoursStart = null,
+    string? QuietHoursEnd = null);

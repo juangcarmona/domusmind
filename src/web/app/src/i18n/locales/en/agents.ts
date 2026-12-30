@@ -1,4 +1,17 @@
 export default {
+  homeReferences: {
+    title: "Remembered references",
+    scope: "Only for you",
+    loading: "Loading references…",
+    empty: "No private home references yet.",
+    loadFailed: "References could not be loaded.",
+    boiler: "Boiler in {{home}}",
+    unavailable: "The remembered boiler is unavailable",
+    confirmed: "Confirmed {{date}}",
+    forget: "Forget reference",
+    removeFailed: "Could not forget the reference. Try again.",
+    undo: "Undo remembered reference",
+  },
   camera: {
     "title": "Cameras",
     "listFailed": "Could not load available cameras.",
@@ -254,6 +267,8 @@ export default {
     "read_specialist_result": "Read the specialist’s answer",
     "propose_home_classification": "Prepare a batch classification",
     "inspect_home_setup": "Diagnose what a device needs to be set up",
+    "recall_home_reference": "Recall the private boiler reference",
+    "remember_home_reference": "Remember which boiler the member means",
     "list_home_entities": "List authorized devices and sensors by home",
     "read_home": "Read available home information",
     "offer_home_action": "Propose a device action for your confirmation"

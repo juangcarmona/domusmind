@@ -1,4 +1,7 @@
 export default {
+  outlookExpired: "Outlook muss neu verbunden werden. Bis dahin werden die Termine nicht aktualisiert.",
+  outlookReconnect: "Neu verbinden",
+  addFor: "Hinzufügen für {{name}}, {{date}}",
   pausedRoutines: "Pausierte Routinen ({{count}})",
   timelineNotes: {
     title: "Notizen zur Agenda",

@@ -1,3 +1,5 @@
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Knowledge.RememberedFacts;
 using DomusMind.Application.Abstractions.Messaging;
 using DomusMind.Application.Abstractions.Validation;
 using DomusMind.Modules.Knowledge.Contracts;
@@ -10,6 +12,8 @@ using DomusMind.Modules.Knowledge.Memory;
 using DomusMind.Modules.Knowledge.Removal;
 using DomusMind.Modules.Knowledge.Search;
 using DomusMind.Modules.ModelGateway.Contracts;
+using DomusMind.Modules.Operation.Contracts;
+using DomusMind.Modules.Platform.Contracts;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -59,6 +63,16 @@ public static class KnowledgeModule
         services.AddScoped<IQueryHandler<SearchKnowledge.Query, SearchResult?>, SearchKnowledge.Handler>();
         services.AddScoped<IValidator<SearchKnowledge.Query>, SearchKnowledge.Validator>();
         AddMemory(services);
+        services.AddScoped<HomeReferenceFacts>();
+        services.AddScoped<IRememberedHomeReadTarget>(sp => sp.GetRequiredService<HomeReferenceFacts>());
+        services.AddSingleton<IPrivateRequestContextFilter, HomeReferenceStatements>();
+        services.AddScoped<IQueryHandler<RecallHomeReference.Query, HomeReferenceToolResponse>, RecallHomeReference.Handler>();
+        services.AddScoped<ICommandHandler<RememberHomeReference.Command, HomeReferenceToolResponse>, RememberHomeReference.Handler>();
+        services.AddScoped<IQueryHandler<ListHomeReferences.Query, IReadOnlyList<RememberedHomeReferenceView>?>, ListHomeReferences.Handler>();
+        services.AddScoped<ICommandHandler<ForgetHomeReference.Command, bool>, ForgetHomeReference.Handler>();
+        services.AddScoped<RememberedFactReader>();
+        services.AddScoped<IRememberedFactEvidence>(sp => sp.GetRequiredService<RememberedFactReader>());
+        services.AddScoped<IQueryHandler<RecallRememberedFacts.Query, FactLookup?>, RecallRememberedFacts.Handler>();
         return services;
     }
 
@@ -97,6 +111,11 @@ public static class KnowledgeModule
     public static IEndpointRouteBuilder MapKnowledgeEndpoints(this IEndpointRouteBuilder routes)
     {
         SearchKnowledge.MapEndpoint(routes);
+        RecallHomeReference.MapEndpoint(routes);
+        RememberHomeReference.MapEndpoint(routes);
+        ListHomeReferences.MapEndpoint(routes);
+        ForgetHomeReference.MapEndpoint(routes);
+        RecallRememberedFacts.MapEndpoint(routes);
         RecordMemory.MapEndpoint(routes);
         ListMemory.MapEndpoint(routes);
         ReadMemory.MapEndpoint(routes);

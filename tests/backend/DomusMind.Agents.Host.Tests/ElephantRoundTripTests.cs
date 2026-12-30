@@ -111,7 +111,7 @@ public sealed class ElephantRoundTripTests(AgentApiDatabase coreDatabase, Agents
         if (result.ValueKind == JsonValueKind.Undefined)
         {
             turn.RootElement.GetProperty("tools").EnumerateArray().Select(tool =>
-                tool.GetProperty("function").GetProperty("name").GetString()).Should().Equal(ToolNames.ReadAgenda);
+                tool.GetProperty("function").GetProperty("name").GetString()).Should().BeEquivalentTo(ToolNames.ReadAgenda, ToolNames.RecallRememberedFacts);
             return FakeUpstream.Json(HttpStatusCode.OK, """
                 {"id":"chatcmpl-agenda","object":"chat.completion","created":1,"model":"dev-stub-1",
                  "choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[

@@ -15,7 +15,8 @@ public sealed record FamilyTimelineEventItem(
     IReadOnlyCollection<Guid> ParticipantMemberIds,
     IReadOnlyCollection<ParticipantProjection> Participants,
     string? Description,
-    bool CanChange);
+    bool CanChange,
+    IReadOnlyCollection<PlanReminder> Reminders);
 
 public sealed record FamilyTimelineListItem(
     Guid ListId,

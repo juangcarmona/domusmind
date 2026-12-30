@@ -489,3 +489,16 @@
   .chats-agent-request .chat-empty .agent-portrait { width: var(--row-height-compact); }
   .chats-agent-request .chat-disclosure { flex: none; }
 }
+
+.chats-page--remembered .chats-agent-request { display: none; }
+.remembered-home-references { border: 1px solid var(--lh-border); background: var(--lh-surface); }
+.remembered-home-reference-items { padding: var(--space-3); }
+.remembered-home-reference-items ul { list-style: none; padding: 0; margin: 0; }
+.remembered-home-reference-items li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.remembered-home-reference-items time { display: block; color: var(--lh-text-muted); margin-top: var(--space-1); }

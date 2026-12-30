@@ -8,7 +8,10 @@ derived-from:
   - "UC-LISTS-OPEN-LIST"
   - "UC-AREAS-REVIEW-OWNERSHIP"
 verification:
-  - scenario: "On desktop, selecting a list item opens its detail in the side panel with the list still visible; deleting it asks for confirmation in a modal; on mobile the same detail opens as a bottom sheet (inferred from web-app spec, Inspector and Modal Usage)."
+  - scenario-ref: SB-AGENDA-ENTRY-OPENS-IN-PLACE
+  - scenario-ref: SB-LISTS-INSPECTOR-DESKTOP
+  - scenario-ref: SB-LISTS-INSPECTOR-MOBILE
+  - scenario-ref: SB-LISTS-DELETE
 uses-terms:
   - "TERM-LIST-ITEM"
   - "TERM-AREA"

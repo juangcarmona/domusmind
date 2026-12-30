@@ -6,8 +6,8 @@ status: active
 derived-from:
   - "UC-AGENDA-CREATE-FROM-AGENDA"
 verification:
-  - scenario: "In Ana's Day timeline, clicking the empty 15:00 slot opens the add dialog prefilled with Ana, today and 15:00, all of which can be changed (observed: agenda.md, Creating From Canvas)."
-  - scenario: "Pressing Add in Household scope on Friday opens the creation chooser with the household and Friday as defaults (observed: agenda.md, Creating)."
+  - scenario-ref: SB-AGENDA-ADD-IN-CONTEXT
+  - scenario-ref: SB-AGENDA-ADD-FROM-WEEK
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -20,7 +20,7 @@ provenance:
 
 ## Requirement
 
-The product MUST offer an Add action in the Agenda (a floating button on mobile) that opens a creation chooser defaulting to the current scope and date, and clicking an empty time slot in a person's day timeline or the Week grid MUST open it prefilled with that date and time; the person MUST be able to override all defaults (observed: agenda.md). Creation MUST NOT navigate to a separate page (observed: agenda.md, Anti-Patterns).
+The product MUST offer an Add action in the Agenda that opens a creation chooser with the current scope and date. A free hour in the timeline of a person MUST open it with that person, that day and that time. The free space of a day in the week of the household MUST open it with that day and that person, or with the household. The person MUST be able to change all of them. Creation MUST NOT navigate to a separate page.
 
 ## Rationale
 

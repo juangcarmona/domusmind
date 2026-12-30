@@ -78,6 +78,7 @@ GET /api/chats/{threadId:guid}/messages | unreviewed | #574
 GET /api/events | unreviewed | #574
 POST /api/events | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 GET /api/events/conflicts | unreviewed | #574
+GET /api/events/reminder-times | member | BR-REMINDER-DELIVERY
 GET /api/events/plans | unreviewed | #574
 POST /api/events/timeline-notes | unreviewed | #574
 GET /api/events/{id:guid}/alternative-times | unreviewed | #574
@@ -86,6 +87,7 @@ POST /api/events/{id:guid}/participants | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WH
 DELETE /api/events/{id:guid}/participants/{memberId:guid} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 POST /api/events/{id:guid}/reminders | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 DELETE /api/events/{id:guid}/reminders/{minutesBefore:int} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
+PUT /api/events/{id:guid}/reminders/{minutesBefore:int} | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 POST /api/events/{id:guid}/reschedule | by-rule | BR-CALENDAR-WHO-PLANS-FOR-WHOM
 GET /api/events/{id:guid}/suggest-participants | unreviewed | #574
 POST /api/families | unreviewed | #574
@@ -354,3 +356,9 @@ POST /api/operator-agents/suricata/isolated/requests | operator | BR-OPERATOR-IS
 GET /api/operator-agents/suricata/isolated/requests/{id:guid} | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
 POST /api/operator-agents/suricata/isolated/requests/{id:guid}/cancel | operator | BR-OPERATOR-ISOLATED-DIAGNOSIS
 POST /api/agent/operation/isolated-diagnosis | agent | BR-OPERATOR-ISOLATED-DIAGNOSIS
+
+GET /api/agent/knowledge/home-reference | agent | ADR-0022
+POST /api/agent/knowledge/home-reference | agent | ADR-0022
+GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
+DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
+POST /api/agent/knowledge/remembered-facts | agent | ADR-0022

@@ -17,7 +17,7 @@ internal static class AddReminder
     internal static void MapEndpoint(IEndpointRouteBuilder routes) =>
         routes.MapPost("/api/events/{id:guid}/reminders", async (Guid id, AddReminderRequest request, ICurrentUser user, ICommandDispatcher commands, CancellationToken ct) =>
         {
-            try { return Results.Ok(await commands.Dispatch(new Command(id, request.MinutesBefore, user.UserId!.Value), ct)); }
+            try { return Results.Ok(await commands.Dispatch(new Command(id, request.MinutesBefore, user.UserId!.Value, request.AtItsOwnTime), ct)); }
             catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
         })
         .RequireAuthorization()
@@ -32,7 +32,8 @@ internal static class AddReminder
     internal sealed record Command(
         Guid CalendarEventId,
         int MinutesBefore,
-        Guid RequestedByUserId)
+        Guid RequestedByUserId,
+        bool AtItsOwnTime = false)
         : ICommand<AddReminderResponse>;
 
     internal sealed class Handler
@@ -74,11 +75,12 @@ internal static class AddReminder
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
-            await _household.RequireMayChangeAsync(calendarEvent, command.RequestedByUserId, cancellationToken);
+            var person = await _household.RequireMayChangeAsync(calendarEvent, command.RequestedByUserId, cancellationToken);
+            PlanPermissions.RequireAdultForOwnTime(person, command.AtItsOwnTime);
 
             try
             {
-                calendarEvent.AddReminder(command.MinutesBefore);
+                calendarEvent.AddReminder(command.MinutesBefore, command.AtItsOwnTime);
             }
             catch (CalendarEventAlreadyCancelledException ex)
             {

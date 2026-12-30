@@ -6,8 +6,8 @@ status: active
 derived-from:
   - "UC-AGENDA-NAVIGATE"
 verification:
-  - scenario: "A link to Ana's Agenda in Week mode opens Member scope for Ana in Week mode for the current week (observed: agenda.md, Entry Points)."
-  - scenario: "From Areas, selecting an area owner opens that person's Agenda (observed: agenda.md, Click Semantics)."
+  - scenario-ref: SB-AGENDA-SCOPE-KEEPS-MODE-AND-DATE
+  - scenario-ref: SB-AGENDA-OPENS-ON-TODAY
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -20,7 +20,7 @@ provenance:
 
 ## Requirement
 
-The product MUST let other surfaces and links open the Agenda directly at a given scope (household or a person), mode and date, and SHOULD keep older Today and Planning links working by opening the equivalent Agenda state (observed: agenda.md).
+The product MUST let other surfaces and links open the Agenda directly at a given scope (household or a person), mode and date (observed: agenda.md). An address that does not exist MUST open the Agenda of today.
 
 ## Rationale
 

@@ -62,6 +62,13 @@ namespace DomusMind.Modules.Calendar.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("title");
 
+                    b.Property<string>("_ownTimeReminders")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("own_time_reminders")
+                        .HasDefaultValueSql("'[]'");
+
                     b.Property<string>("_participantIds")
                         .IsRequired()
                         .HasColumnType("text")

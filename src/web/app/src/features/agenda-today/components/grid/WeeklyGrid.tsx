@@ -1,3 +1,4 @@
+import { addDays, dayLabel } from "../../utils/dateUtils";
 import { useTranslation } from "react-i18next";
 import type { WeeklyGridResponse, WeeklyGridCell as GridCell } from "../../types";
 import { WeekHeader } from "./WeekHeader";
@@ -9,6 +10,8 @@ interface WeeklyGridProps {
   grid: WeeklyGridResponse;
   selectedDate?: string; // Optional: highlight selected day column
   onDayClick?: (date: string) => void; // Optional: handle day header click
+  /** Starts something new for a person, or for the household, on a day. */
+  onAdd?: (date: string, memberId?: string) => void;
   onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
 }
 
@@ -16,13 +19,16 @@ function SharedRow({
   cells,
   label,
   today,
+  onAdd,
   onItemClick,
 }: {
   cells: GridCell[];
   label: string;
   today: string;
+  onAdd?: (date: string, memberId?: string) => void;
   onItemClick?: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
 }) {
+  const { t, i18n } = useTranslation("agenda");
   return (
     <div className="wg-row wg-row--shared">
       <div className="wg-member-label">
@@ -35,6 +41,8 @@ function SharedRow({
           cell={cell}
           isToday={cell.date.slice(0, 10) === today}
           compact
+          onAdd={onAdd && (() => onAdd(cell.date.slice(0, 10)))}
+          addLabel={t("addFor", { name: label, date: dayLabel(cell.date, i18n.language) })}
           onItemClick={onItemClick}
         />
       ))}
@@ -46,6 +54,7 @@ export function WeeklyGrid({
   grid,
   selectedDate,
   onDayClick,
+  onAdd,
   onItemClick,
 }: WeeklyGridProps) {
   const { t } = useTranslation("today");
@@ -59,11 +68,7 @@ export function WeeklyGrid({
       ? (members[0].cells ?? []).map((c) => c.date.slice(0, 10))
       : sharedCells.length > 0
         ? sharedCells.map((c) => c.date.slice(0, 10))
-        : Array.from({ length: 7 }, (_, i) => {
-            const d = new Date(grid.weekStart);
-            d.setDate(d.getDate() + i);
-            return d.toISOString().slice(0, 10);
-          });
+        : Array.from({ length: 7 }, (_, i) => addDays(grid.weekStart.slice(0, 10), i));
 
   // Compute per-day total item count across shared + all member cells
   const dayCounts: Record<string, number> = {};
@@ -102,6 +107,7 @@ export function WeeklyGrid({
           cells={sharedCells}
           label={t("day.household")}
           today={todayIso}
+          onAdd={onAdd}
           onItemClick={onItemClick}
         />
         {members.map((member) => (
@@ -109,6 +115,7 @@ export function WeeklyGrid({
             key={member.memberId}
             member={member}
             today={todayIso}
+            onAdd={onAdd}
             onItemClick={onItemClick}
           />
         ))}

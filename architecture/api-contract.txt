@@ -105,6 +105,24 @@ POST /api/agent/home/setup -> 401:
 POST /api/agent/home/setup -> 403:
 POST /api/agent/home/setup -> 404:
 POST /api/agent/home/setup -> 409:
+GET /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+GET /api/agent/knowledge/home-reference -> 401:
+GET /api/agent/knowledge/home-reference -> 403:
+GET /api/agent/knowledge/home-reference -> 404:
+GET /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/home-reference -> 200: HomeReferenceToolResponse
+POST /api/agent/knowledge/home-reference -> 401:
+POST /api/agent/knowledge/home-reference -> 403:
+POST /api/agent/knowledge/home-reference -> 404:
+POST /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/remembered-facts body application/json: RecallRememberedFactsRequest
+POST /api/agent/knowledge/remembered-facts -> 200: RecallRememberedFactsResponse
+POST /api/agent/knowledge/remembered-facts -> 400:
+POST /api/agent/knowledge/remembered-facts -> 401:
+POST /api/agent/knowledge/remembered-facts -> 403:
+POST /api/agent/knowledge/remembered-facts -> 404:
+POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
 POST /api/agent/knowledge/search -> 400:
@@ -357,6 +375,14 @@ GET /api/events/plans query to?: string
 GET /api/events/plans -> 200: FamilyPlansResponse
 GET /api/events/plans -> 401:
 GET /api/events/plans -> 403:
+GET /api/events/reminder-times query date: string
+GET /api/events/reminder-times query familyId: string(uuid)
+GET /api/events/reminder-times query minutesBefore: string
+GET /api/events/reminder-times query time?: string
+GET /api/events/reminder-times -> 200: ReminderTimesResponse
+GET /api/events/reminder-times -> 400:
+GET /api/events/reminder-times -> 401:
+GET /api/events/reminder-times -> 403:
 POST /api/events/timeline-notes body application/json: AddTimelineNoteRequest
 POST /api/events/timeline-notes -> 201: TimelineNoteItem
 GET /api/events/{id}/alternative-times query count: integer(int32)
@@ -394,6 +420,14 @@ POST /api/events/{id}/reminders -> 401:
 POST /api/events/{id}/reminders -> 403:
 POST /api/events/{id}/reminders -> 404:
 POST /api/events/{id}/reminders -> 409:
+PUT /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
+PUT /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
+PUT /api/events/{id}/reminders/{minutesBefore} body application/json: SetReminderRequest
+PUT /api/events/{id}/reminders/{minutesBefore} -> 200: PlanReminder
+PUT /api/events/{id}/reminders/{minutesBefore} -> 401:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 403:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 404:
+PUT /api/events/{id}/reminders/{minutesBefore} -> 409:
 DELETE /api/events/{id}/reminders/{minutesBefore} path id: string(uuid)
 DELETE /api/events/{id}/reminders/{minutesBefore} path minutesBefore: integer(int32)
 DELETE /api/events/{id}/reminders/{minutesBefore} -> 200: RemoveReminderResponse
@@ -838,6 +872,15 @@ POST /api/home/classification-offers/{id}/confirm path id: string(uuid)
 POST /api/home/classification-offers/{id}/confirm -> 200: HomeClassificationOffersReview
 POST /api/home/classification-offers/{id}/confirm -> 404:
 POST /api/home/classification-offers/{id}/confirm -> 409:
+GET /api/knowledge/home-references -> 200: RememberedHomeReferenceView[]
+GET /api/knowledge/home-references -> 401:
+GET /api/knowledge/home-references -> 403:
+GET /api/knowledge/home-references -> 503:
+DELETE /api/knowledge/home-references/{id} path id: string(uuid)
+DELETE /api/knowledge/home-references/{id} -> 204:
+DELETE /api/knowledge/home-references/{id} -> 401:
+DELETE /api/knowledge/home-references/{id} -> 403:
+DELETE /api/knowledge/home-references/{id} -> 404:
 GET /api/knowledge/memory query type?: string
 GET /api/knowledge/memory -> 200: MemoryView[]
 GET /api/knowledge/memory -> 400:
@@ -1436,6 +1479,7 @@ AddRecipeIngredientRequest.unit?: string
 AddRecipeIngredientResponse.ingredientCount: integer(int32)
 AddRecipeIngredientResponse.ingredientName?: string
 AddRecipeIngredientResponse.recipeId: string(uuid)
+AddReminderRequest.atItsOwnTime: boolean
 AddReminderRequest.minutesBefore: integer(int32)
 AddReminderResponse.calendarEventId: string(uuid)
 AddReminderResponse.minutesBefore: integer(int32)
@@ -1978,6 +2022,7 @@ FamilyTimelineEventItem.endDate?: string
 FamilyTimelineEventItem.endTime?: string
 FamilyTimelineEventItem.participantMemberIds?: string(uuid)[]
 FamilyTimelineEventItem.participants?: ParticipantProjection[]
+FamilyTimelineEventItem.reminders?: PlanReminder[]
 FamilyTimelineEventItem.status?: string
 FamilyTimelineEventItem.time?: string
 FamilyTimelineEventItem.title?: string
@@ -2117,6 +2162,7 @@ HomeEntityToolItem.room?: string
 HomeReadToolRequest.entityId?: string
 HomeReadToolRequest.home?: string
 HomeReadToolRequest.kind?: string
+HomeReadToolRequest.rememberedReferenceId?: string(uuid)
 HomeReadToolRequest.room?: string
 HomeReadToolResponse.homes?: string[]
 HomeReadToolResponse.outcome?: string
@@ -2130,6 +2176,9 @@ HomeReadingDto.room?: string
 HomeReadingDto.source?: string
 HomeReadingDto.unit?: string
 HomeReadingDto.value?: string
+HomeReferenceToolResponse.home?: string
+HomeReferenceToolResponse.referenceId?: string(uuid)
+HomeReferenceToolResponse.status?: string
 HomeSetupEntityToolItem.actionStatus?: string
 HomeSetupEntityToolItem.entityId?: string
 HomeSetupEntityToolItem.kind?: string
@@ -2446,6 +2495,8 @@ PersonalAgentTurn.answer?: string
 PersonalAgentTurn.id: string(uuid)
 PersonalAgentTurn.question?: string
 PersonalAgentTurn.status?: string
+PlanReminder.atItsOwnTime: boolean
+PlanReminder.minutesBefore: integer(int32)
 PreviewOccurrence.dueAt?: string(date-time)
 PreviewOccurrence.localDate?: string
 PreviewOccurrence.skipped?: string
@@ -2477,6 +2528,9 @@ ReadHomeCameraCameraModel.entityId?: string
 ReadHomeCameraCameraModel.home?: string
 ReadHomeCameraCameraModel.room?: string
 ReassignTaskRequest.newAssigneeId: string(uuid)
+RecallRememberedFactsRequest.query?: string
+RecallRememberedFactsResponse.confirmationRequired: boolean
+RecallRememberedFactsResponse.facts?: RememberedFactToolItem[]
 RecordMemoryRequest.audience?: string
 RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
@@ -2495,6 +2549,18 @@ RegisterHomeConnectionBody.connectionId: string(uuid)
 RegisterHomeConnectionBody.homeId: string(uuid)
 RegisterHomeConnectionBody.name?: string
 RegisterNodeRegisterRequest.name?: string
+RememberedFactToolItem.statement?: string
+RememberedHomeReferenceView.confirmedAt: string(date-time)
+RememberedHomeReferenceView.home?: string
+RememberedHomeReferenceView.id: string(uuid)
+RememberedHomeReferenceView.kind?: string
+ReminderTime.fallsAt?: string
+ReminderTime.inQuietHours: boolean
+ReminderTime.minutesBefore: integer(int32)
+ReminderTime.sentAt?: string
+ReminderTimesResponse.quietHoursEnd?: string
+ReminderTimesResponse.quietHoursStart?: string
+ReminderTimesResponse.reminders?: ReminderTime[]
 RemoveEventParticipantResponse.calendarEventId: string(uuid)
 RemoveEventParticipantResponse.memberId: string(uuid)
 RemoveRecipeIngredientResponse.ingredientCount: integer(int32)
@@ -2623,6 +2689,7 @@ ScheduleEventRequest.endDate?: string
 ScheduleEventRequest.endTime?: string
 ScheduleEventRequest.familyId: string(uuid)
 ScheduleEventRequest.participantMemberIds?: string(uuid)[]
+ScheduleEventRequest.reminders?: PlanReminder[]
 ScheduleEventRequest.time?: string
 ScheduleEventRequest.title?: string
 ScheduleEventResponse.areaId?: string(uuid)
@@ -2681,6 +2748,7 @@ SetItemTemporalResponse.itemId: string(uuid)
 SetItemTemporalResponse.reminder?: string(date-time)
 SetItemTemporalResponse.repeat?: string
 SetItemTemporalResponse.updatedAtUtc: string(date-time)
+SetReminderRequest.atItsOwnTime: boolean
 SetupStatusResponse.isInitialized: boolean
 ShoppingPendingToolItem.list?: string
 ShoppingPendingToolItem.name?: string
@@ -2939,6 +3007,8 @@ UpdateFamilySettingsRequest.firstDayOfWeek?: string
 UpdateFamilySettingsRequest.iconPng?: string
 UpdateFamilySettingsRequest.name?: string
 UpdateFamilySettingsRequest.primaryLanguageCode?: string
+UpdateFamilySettingsRequest.quietHoursEnd?: string
+UpdateFamilySettingsRequest.quietHoursStart?: string
 UpdateFamilySettingsRequest.timeZoneId?: string
 UpdateListItemRequest.name?: string
 UpdateListItemRequest.note?: string

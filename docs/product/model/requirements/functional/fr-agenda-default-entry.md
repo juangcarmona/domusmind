@@ -7,8 +7,7 @@ derived-from:
   - "UC-AGENDA-VIEW-HOUSEHOLD-AGENDA"
   - "BR-AGENDA-DEFAULT-ENTRY-STATE"
 verification:
-  - scenario: "A member opens DomusMind with no specific link and sees the Agenda in Household scope, Day mode, for today (observed: agenda.md, Default Entry State)."
-  - scenario: "A member follows an old Today or Planning link and lands on the Agenda in Household Day, or Household Week respectively (observed: agenda.md, Legacy Route Redirects)."
+  - scenario-ref: SB-AGENDA-OPENS-ON-TODAY
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"

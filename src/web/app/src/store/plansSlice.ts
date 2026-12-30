@@ -1,4 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import type { PlanReminder } from "../api/types/calendarTypes";
 import {
   domusmindApi,
   type FamilyTimelineEventItem,
@@ -57,6 +58,7 @@ export const scheduleEvent = createAsyncThunk(
       color,
       areaId,
       participantMemberIds,
+      reminders,
     }: {
       familyId: string;
       title: string;
@@ -68,6 +70,7 @@ export const scheduleEvent = createAsyncThunk(
       color?: string;
       areaId?: string | null;
       participantMemberIds?: string[];
+      reminders?: PlanReminder[];
     },
     { rejectWithValue },
   ) => {
@@ -83,6 +86,7 @@ export const scheduleEvent = createAsyncThunk(
         color,
         areaId,
         participantMemberIds,
+        reminders,
       });
       return {
         calendarEventId: res.calendarEventId,
@@ -98,6 +102,7 @@ export const scheduleEvent = createAsyncThunk(
         areaId: res.areaId ?? null,
         participantMemberIds: participantMemberIds ?? [],
         participants: [],
+        reminders: reminders ?? [],
       } as FamilyTimelineEventItem;
     } catch (err: unknown) {
       return rejectWithValue(

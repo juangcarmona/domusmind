@@ -37,8 +37,18 @@
   color: var(--text);
 }
 
+.settings-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
 .settings-section {
   padding-top: 0.25rem;
+}
+.settings-section + .settings-section {
+  margin-top: 2rem;
 }
 .settings-section-title {
   font-size: 1.1rem;
@@ -258,7 +268,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  flex-shrink: 0;
+  flex-wrap: wrap;
 }
 .calendar-connection-feed-count {
   font-size: 0.78rem;
@@ -406,3 +416,8 @@
 }
 .btn-danger:hover:not(:disabled) { opacity: 0.85; }
 .btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.household-quiet-hours { display: flex; flex-wrap: wrap; gap: 0.75rem; border: 0; padding: 0; }
+.household-quiet-hours legend { padding: 0; margin-bottom: 0.4rem; }
+.household-quiet-hours .form-control { width: auto; }
+.household-quiet-hours p { flex-basis: 100%; }
