@@ -1,7 +1,7 @@
 name: throwaway-specs-ci
 
 # Fails a pull request that adds a permanent spec, archives a change, or closes an issue whose change folder is still
-# there (ADR-0031). It also runs when the description is edited, because that is where a pull request says what it closes.
+# there (ADR-0032). It also runs when the description is edited, because that is where a pull request says what it closes.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
