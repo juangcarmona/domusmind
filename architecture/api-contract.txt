@@ -3125,16 +3125,12 @@ TelegramReadGrantModel.resourceIds?: string(uuid)[]
 TelegramReadSettings.canManage: boolean
 TelegramReadSettings.disclosures: TelegramReadDisclosures
 TelegramReadSettings.grant: TelegramReadGrantModel
-TelegramResourceOption.capabilities?: string[]
-TelegramResourceOption.id: string(uuid)
-TelegramResourceOption.label?: string
 TelegramSetupInfo.botAdministrator?: boolean
 TelegramSetupInfo.botUsername?: string
 TelegramSetupInfo.problem?: string
 TelegramSetupInfo.receiverConnected: boolean
-TelegramSetupInfo.resources?: TelegramResourceOption[]
-TelegramSetupInfo.resourcesTruncated: boolean
 TelegramSetupInfo.suggestedChatId?: string
+TelegramSetupInfo.suggestedChatTitle?: string
 TelegramSharedAgendaSettings.assistantAllowed: boolean
 TelegramSharedAgendaSettings.atLocal?: string
 TelegramSharedAgendaSettings.consentCurrent: boolean
