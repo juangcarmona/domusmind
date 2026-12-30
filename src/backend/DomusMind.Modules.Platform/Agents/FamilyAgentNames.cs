@@ -3,12 +3,25 @@ using DomusMind.Application.Abstractions.Security;
 using DomusMind.Modules.Family.Contracts;
 using DomusMind.Modules.Platform.Contracts;
 using DomusMind.Modules.Platform.Persistence;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
 
 namespace DomusMind.Modules.Platform.Agents;
 
 internal sealed class FamilyAgentNames(PlatformDbContext db, TimeProvider clock) : IFamilyAgentNames
 {
+    public static void MapEndpoint(IEndpointRouteBuilder routes) =>
+        routes.MapPut("/api/agents/{id}/name", async (string id, RenameFamilyAgent body, ICommandDispatcher commands, CancellationToken ct) =>
+                (await commands.Dispatch(new Rename(id, body.DisplayName), ct)).ToHttp(_ => Results.NoContent()))
+            .RequireAuthorization()
+            .WithTags("FamilyAgents")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status403Forbidden)
+            .Produces(StatusCodes.Status404NotFound);
+
     private static string Prefix(Guid family) => $"agent-display:{family:N}:";
     private static string Key(Guid family, string agent) => Prefix(family) + agent;
 

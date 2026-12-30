@@ -119,6 +119,7 @@ public static class PlatformModule
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);
         ReadAgentConversations.MapEndpoints(routes);
+        FamilyAgentNames.MapEndpoint(routes);
         ExchangeAgentToken.MapEndpoint(routes);
         ClaimWork.MapEndpoint(routes);
         HeartbeatWork.MapEndpoint(routes);
@@ -143,9 +144,6 @@ public static class PlatformModule
 
     public static Task<IReadOnlyList<FamilyAgentModel>?> GetFamilyAgentsAsync(IQueryDispatcher queries, CancellationToken cancellationToken) =>
         queries.Dispatch(new GetFamilyAgentsQuery(), cancellationToken);
-
-    public static async Task<IResult> RenameFamilyAgentAsync(ICommandDispatcher commands, string id, RenameFamilyAgent input, CancellationToken ct) =>
-        (await commands.Dispatch(new FamilyAgentNames.Rename(id, input.DisplayName), ct)).ToHttp(_ => Results.NoContent());
 
     private static void MapTriggerEndpoints(IEndpointRouteBuilder routes)
     {
