@@ -9,6 +9,14 @@ public sealed class FixedContainerPlanTests
         "/installed/opencode", "/installed/worker", new string('a', 64), "/run/capacity.json", "/installed/storage-guard");
 
     [Fact]
+    public void Installation_paths_are_bounded_by_utf8_socket_bytes_including_the_execution_subdirectory()
+    {
+        LauncherConfiguration.PathsFitUnixSockets(Configuration).Should().BeTrue();
+        LauncherConfiguration.PathsFitUnixSockets(Configuration with { StateDirectory = "/tmp/" + new string('a', 60) }).Should().BeFalse();
+        LauncherConfiguration.PathsFitUnixSockets(Configuration with { SocketPath = "/tmp/" + new string('é', 50) }).Should().BeFalse();
+    }
+
+    [Fact]
     public void The_fixed_plan_has_no_host_network_socket_or_writable_host_mount_and_no_persistent_docker_log()
     {
         var id = Guid.NewGuid();

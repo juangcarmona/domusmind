@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Runtime.Versioning;
 using DomusMind.Node.Execution;
+using System.Text;
 
 namespace DomusMind.Node.Executor;
 
@@ -19,6 +20,7 @@ internal sealed record LauncherConfiguration(int Version, bool Enabled, uint Nod
             var value = JsonSerializer.Deserialize(File.ReadAllBytes(path), LauncherConfigurationJson.Default.LauncherConfiguration);
             return value is not null && value.Version == 1 && value.NodeUserId is not (0 or 10000)
                 && new[] { value.SocketPath, value.StateDirectory, value.EngineBinary, value.WorkerBinary, value.CapacityReport, value.StorageGuard }.All(SafePath)
+                && PathsFitUnixSockets(value)
                 && value.WorkerSha256 is { Length: 64 } && value.WorkerSha256.All(char.IsAsciiHexDigit) ? value : null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
@@ -26,6 +28,9 @@ internal sealed record LauncherConfiguration(int Version, bool Enabled, uint Nod
             return null;
         }
     }
+
+    internal static bool PathsFitUnixSockets(LauncherConfiguration value) => Encoding.UTF8.GetByteCount(value.SocketPath) <= 100
+        && Encoding.UTF8.GetByteCount(Path.Combine(value.StateDirectory, new string('0', 32), "model.sock")) <= 100;
 
     private static bool SafePath(string? path) => path is { Length: > 0 and <= 240 } && Path.IsPathFullyQualified(path)
         && path.All(c => !char.IsControl(c) && c != ',') && Path.GetFullPath(path) == path;
