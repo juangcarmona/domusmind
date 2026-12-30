@@ -7,6 +7,7 @@ import { preparationApi as api, preparationPending } from "./preparationApi";
 import { PreparationComposer } from "./PreparationComposer";
 import { PreparationActions } from "./PreparationActions";
 import { PreparationReview } from "./PreparationReview";
+import { ApplicationPanel } from "../application/ApplicationPanel";
 import "../../../chats/pages/chats.css";
 import "../../personal/personalAgentChat.css";
 import "./preparation.css";
@@ -68,6 +69,7 @@ function PreparationScreen({ owner }: { owner: string }) {
               <ol>{current.progress.map(event => <li key={event.sequence}>{event.state} · <time dateTime={event.observedAt}>{event.observedAt}</time></li>)}</ol>
             </details>}
             {current.review && <PreparationReview review={current.review} es={es} />}
+            {current.review && <ApplicationPanel key={current.preview.id} preparation={current} owner={owner} es={es} />}
           </article>}
           <PreparationComposer key={`${profile.data.nodeId}:${profile.data.revision}`} revision={profile.data.revision}
             blocked={!profile.data.ready || preparationPending(current) || current?.status === "AwaitingConfirmation"} es={es}
