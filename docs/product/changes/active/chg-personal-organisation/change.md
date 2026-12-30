@@ -12,6 +12,7 @@ operations:
     - FR-CALENDAR-CONNECT-GOOGLE
     - SB-PERSONAL-GMAIL-MULTIPLE-ACCOUNTS
     - SB-PERSONAL-GMAIL-PRIVATE-ACCESS
+    - SB-PERSONAL-GMAIL-SENDER-FREQUENCY
     - SB-AGENDA-GOOGLE-AND-OUTLOOK
   modify:
     - CON-CALENDAR-OUTLOOK-PULL-ONLY
@@ -26,7 +27,7 @@ A member checks multiple mailboxes for messages requiring attention and multiple
 
 ## Intended Product Outcome
 
-A member reviews selected Gmail accounts together on request in a private conversation with their agent. Their personal Agenda combines selected Google and Outlook calendars, with the source and availability of each connection visible. For each calendar the owner chooses whether to include it and whether the household may see it, subject to the existing calendar detail and privacy rules. Each Google account can grant mail and calendar access independently.
+A member chats with their own agent about mail across all of their connected and enabled accounts. Gmail is the first provider. The member can search content, ask who writes and how often in a given period, and follow links to original messages or threads. Their personal Agenda combines selected Google and Outlook calendars, with the source and availability of each connection visible. For each calendar the owner chooses whether to include it and whether the household may see it, subject to the existing calendar detail and privacy rules. Each Google account can grant mail and calendar access independently.
 
 ## Rationale
 
@@ -38,14 +39,14 @@ Personal Agenda, external calendar connections, member settings, private convers
 
 ## Open Questions
 
-- Which private surfaces are eligible for mailbox review, and can a managed child account participate?
+- Which additional private surfaces beyond the owner’s personal web chat are eligible, and can a managed child account participate?
 - May answers containing mail excerpts be retained in conversation history, for how long, and what remains after revocation?
 - Which model targets may process mailbox content and which accounts may the member enable under their provider or employer policy?
 - What freshness must Agenda promise for Google Calendar, and how should a partial result be presented?
 
 ## Product Acceptance
 
-- The member can ask for today's actionable emails across three authorized Gmail accounts and identify each result's source.
+- From their personal chat the member can search by sender or content across three Gmail accounts and follow links to original threads. They can ask how often a sender wrote during a specified period and see the period, account coverage and any incomplete counts.
 - One failed or revoked mailbox is identified independently. Other authorized sources remain usable. A group or different member receives no mail or connection details.
 - Selected calendars from three Google accounts and Outlook appear in the member's Agenda, with source attribution and stale or unavailable connections indicated.
 - The member can disconnect each capability independently and no new provider access occurs for that capability.

@@ -12,11 +12,11 @@ governed-by:
 
 ## Goal
 
-Identify mail requiring the member’s attention across their Gmail accounts.
+Answer the member’s questions about messages, senders and message frequency across their Gmail accounts, with links to the original threads.
 
 ## Trigger
 
-The member asks for a review in an eligible private conversation.
+The member asks their own agent a question about mail in their personal chat.
 
 ## Preconditions
 
@@ -24,7 +24,7 @@ The member asks for a review in an eligible private conversation.
 
 ## Main Flow
 
-1. Resolve the member and the selected accounts.
+1. Resolve the owner, their personal agent, and all enabled accounts unless the owner narrows the request.
 2. Read authorized threads relevant to the request.
 3. Return findings with source links and account names.
 

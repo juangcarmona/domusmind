@@ -11,6 +11,7 @@ given:
 when: "the agent is asked to review the owner’s email"
 then:
   - "no mailbox is read"
+  - "a household agent or another member’s agent cannot use this permission"
   - "no contents or connection details reach the conversation"
 ---
 
