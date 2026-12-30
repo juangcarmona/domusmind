@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Text.Json;
 using DomusMind.Modules.Operation.Contracts;
 using OpenTelemetry;
@@ -29,15 +30,34 @@ internal sealed partial class HomeAssistantReadTransport
             var unit = ReadString(ObjectProperty(entity, "attributes"), "temperature_unit");
             if (unit is not ("°C" or "°F"))
             {
-                var configuration = await ReadActionJsonAsync(connectionId, "/api/config", 128 * 1024, timeout.Token);
-                if (configuration is { } settings)
-                    unit = ReadString(ObjectProperty(settings, "unit_system"), "temperature");
+                unit = await ReadClimateUnitAsync(connectionId, timeout.Token);
             }
             return ReadDiscoveredServices(services, entity, unit);
         }
         catch (Exception error) when (IsDiscoveryFailure(error))
         {
             return [];
+        }
+    }
+
+    private async Task<string?> ReadClimateUnitAsync(Guid connectionId, CancellationToken ct)
+    {
+        try
+        {
+            var configuration = await ReadActionJsonAsync(connectionId, "/api/config", 128 * 1024, ct);
+            if (configuration is { } settings)
+                return ReadString(ObjectProperty(settings, "unit_system"), "temperature");
+
+            using var client = clients.CreateClient(ClientName);
+            using var socket = new ClientWebSocket();
+            using var suppression = SuppressInstrumentationScope.Begin();
+            await ConnectWebSocketAsync(connectionId, socket, client, ct);
+            var result = await ReadWebSocketResultAsync(socket, 1, "get_config", ct);
+            return ReadString(ObjectProperty(result, "unit_system"), "temperature");
+        }
+        catch (Exception error) when (IsDiscoveryFailure(error))
+        {
+            return null;
         }
     }
 
@@ -133,5 +153,5 @@ internal sealed partial class HomeAssistantReadTransport
         value.ValueKind == JsonValueKind.String ? value.GetString()! : value.GetRawText();
 
     private static bool IsDiscoveryFailure(Exception error) => error is HttpRequestException or IOException or
-        UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException or OperationCanceledException;
+        UnauthorizedAccessException or JsonException or ArgumentException or NotSupportedException or OperationCanceledException or WebSocketException;
 }
