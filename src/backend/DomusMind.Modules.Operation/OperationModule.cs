@@ -58,6 +58,15 @@ public static class OperationModule
         services.AddScoped<IConfirmedRepositoryPreparations, ConfirmedRepositoryPreparations>();
         services.AddScoped<IRepositoryPreparationAuthority, RepositoryPreparationAuthority>();
         services.AddScoped<OperatorRepositoryAccess>();
+        services.AddScoped<PreparationMutation>();
+        services.AddScoped<ICommandHandler<ProposeRepositoryPreparation.Command, RepositoryPreparationPreview>, ProposeRepositoryPreparation.Handler>();
+        services.AddScoped<ICommandHandler<ConfirmRepositoryPreparation.Command, RepositoryPreparationAccepted>, ConfirmRepositoryPreparation.Handler>();
+        services.AddScoped<ICommandHandler<RequestRepositoryPreparation.Command, RepositoryPreparationProgress>, RequestRepositoryPreparation.Handler>();
+        services.AddScoped<IQueryHandler<GetRepositoryPreparationProfile.Query, RepositoryPreparationProfile>, GetRepositoryPreparationProfile.Handler>();
+        services.AddScoped<IQueryHandler<ReadRepositoryPreparation.Query, RepositoryPreparationRequestView>, ReadRepositoryPreparation.Handler>();
+        services.AddScoped<ICommandHandler<ClaimRepositoryPreparation.Command, RepositoryPreparationDelivery>, ClaimRepositoryPreparation.Handler>();
+        services.AddScoped<ICommandHandler<StorePreparationArtifact.Command, Done>, StorePreparationArtifact.Handler>();
+        services.AddScoped<ICommandHandler<AttachPreparationReceipt.Command, bool>, AttachPreparationReceipt.Handler>();
         services.AddScoped<ICommandHandler<ReportRepositoryAvailability.Command, Done>, ReportRepositoryAvailability.Handler>();
         services.AddScoped<OperatorNodeReadAccess>();
         services.AddScoped<IOperatorNodeAccess>(sp => sp.GetRequiredService<OperatorNodeReadAccess>());
@@ -240,6 +249,11 @@ public static class OperationModule
             .WithTags("OperationAgent");
         ReadOperatorNode.MapEndpoint(routes);
         RequestIsolatedDiagnosis.MapEndpoint(routes);
+        RequestRepositoryPreparation.MapEndpoint(routes);
+        GetRepositoryPreparationProfile.MapEndpoint(routes);
+        ProposeRepositoryPreparation.MapEndpoint(routes);
+        ConfirmRepositoryPreparation.MapEndpoint(routes);
+        ReadRepositoryPreparation.MapEndpoint(routes);
         ListNodes.MapAgentEndpoint(agentGroup);
         RequestReading.MapAgentEndpoint(agentGroup);
         ProposeChange.MapAgentEndpoint(agentGroup);
@@ -273,6 +287,9 @@ public static class OperationModule
             Enrol.MapEndpoint(nodeGroup);
             ReportExecutionAvailability.MapEndpoint(nodeGroup);
             ReportRepositoryAvailability.MapEndpoint(nodeGroup);
+            ClaimRepositoryPreparation.MapEndpoint(nodeGroup);
+            StorePreparationArtifact.MapEndpoint(nodeGroup);
+            ReadExecutionRecovery.MapRepositoryEndpoints(nodeGroup);
             ClaimNodeExecution.MapEndpoint(nodeGroup);
             RenewNodeExecution.MapEndpoint(nodeGroup);
             ReportExecutionEvent.MapEndpoint(nodeGroup);

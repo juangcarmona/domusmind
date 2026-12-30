@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace DomusMind.Modules.Operation;
 
 /// <summary>Serialize one preparation before reading it; its state, events and queue reaction use the same transaction.</summary>
-internal sealed class PreparationMutation(OperationDbContext operation, IDomusMindDbContext core)
+internal sealed class PreparationMutation(OperationDbContext operation, IDomusMindDbContext? core = null)
 {
     internal async Task<Mutation> BeginAsync(Guid id, CancellationToken ct)
     {

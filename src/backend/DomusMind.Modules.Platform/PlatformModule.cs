@@ -68,6 +68,8 @@ public static class PlatformModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddDbContext<PlatformDbContext>(options => PlatformPersistence.Configure(options, connectionString));
         services.AddScoped<WorkQueue>();
+        services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryPreparationWork, RepositoryPreparationWorkAccess>();
+        services.AddScoped<ICommandHandler<CancelRepositoryPreparation.Command, CallResult<bool>>, CancelRepositoryPreparation.Handler>();
         services.AddScoped<DomusMind.Modules.Operation.Contracts.IRepositoryOperatorProfile, RepositoryOperatorProfileAccess>();
         services.AddScoped<DomusMind.Application.Abstractions.Persistence.IEventLogCommitParticipant, PreparationQueueCommitParticipant>();
         services.AddScoped<IDomainEventHandler<DomusMind.Domain.Operation.Events.RepositoryPreparationConfirmed>, EnqueueRepositoryPreparation>();
@@ -110,6 +112,7 @@ public static class PlatformModule
         AskIsolatedSuricata.MapEndpoint(routes);
         ReadIsolatedSuricata.MapEndpoint(routes);
         CancelIsolatedSuricata.MapEndpoint(routes);
+        CancelRepositoryPreparation.MapEndpoint(routes);
         CreateAgentRequest.MapEndpoint(routes);
         CancelWork.MapEndpoint(routes);
         GetAgentRequest.MapEndpoint(routes);

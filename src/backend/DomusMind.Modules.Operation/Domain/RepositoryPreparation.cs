@@ -34,6 +34,10 @@ internal sealed class RepositoryPreparation : IAggregateRoot
     public DateTimeOffset ExpiresAt { get; private set; }
     public DateTimeOffset? ConfirmedAt { get; private set; }
     public DateTimeOffset? WorkNotAfter { get; private set; }
+    public Guid? ArtifactExecutionId { get; private set; }
+    public string? ArtifactSha256 { get; private set; }
+    public string? ArtifactJson { get; private set; }
+    public DateTimeOffset? ArtifactCapturedAt { get; private set; }
     public int Revision { get; private set; }
     public Guid AggregateId => Id;
     public IReadOnlyCollection<IDomainEvent> DomainEvents => _events.AsReadOnly();
@@ -55,6 +59,15 @@ internal sealed class RepositoryPreparation : IAggregateRoot
         _events.Add(new RepositoryPreparationConfirmed(Id, RootWorkId, OwnerAccountId, NodeId, ProfileRevision,
             SpecificationDigest, WorkNotAfter.Value, ConfirmedAt.Value.UtcDateTime));
         return PreparationConfirmation.Confirmed;
+    }
+
+    public bool Capture(Guid executionId, string digest, string artifactJson, DateTimeOffset receivedAt)
+    {
+        if (ConfirmedAt is null || executionId == Guid.Empty || !Digest(digest) || artifactJson is not { Length: > 0 and <= 8388608 }) return false;
+        if (ArtifactJson is not null) return ArtifactExecutionId == executionId && ArtifactSha256 == digest && ArtifactJson == artifactJson;
+        ArtifactExecutionId = executionId; ArtifactSha256 = digest; ArtifactJson = artifactJson; ArtifactCapturedAt = Instant(receivedAt); Revision++;
+        _events.Add(new RepositoryPreparationCaptured(Id, executionId, digest, ArtifactCapturedAt.Value.UtcDateTime));
+        return true;
     }
 
     // PostgreSQL persists UTC microseconds; the event and the stored confirmation must have exactly the same identity.

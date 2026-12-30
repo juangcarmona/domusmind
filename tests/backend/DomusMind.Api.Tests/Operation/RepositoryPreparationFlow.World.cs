@@ -107,6 +107,28 @@ public sealed partial class OperationMigrationPostgreSqlTests
                 scope.Authority, scope.PreparationAuthority, Clock).Handle(new(principal), default);
         }
 
+        internal async Task<RepositoryPreparationOffer?> ClaimNodeAsync()
+        {
+            await using var scope = new PreparationScope(this);
+            var diagnoses = new OperatorNodeExecutionAccess(scope.Operation, new OperatorNodeReadAccess(scope.Operation), Options, Clock);
+            return (await new ClaimRepositoryPreparation.Handler(scope.Operation, scope.Access, diagnoses, scope.Authority, scope.Leases, Clock)
+                .Handle(new(Profiles.Value!.NodeId, new(1, RepositoryPreparationProtocol.Profile, NodeExecutionProtocol.EngineVersion)), default)).Offer;
+        }
+
+        internal async Task CaptureAsync(Guid id, RepositoryArtifactUpload upload)
+        {
+            await using var scope = new PreparationScope(this);
+            await new StorePreparationArtifact.Handler(scope.Operation, scope.Mutations, scope.Events, Clock)
+                .Handle(new(Profiles.Value!.NodeId, id, upload), default);
+        }
+
+        internal async Task<bool> AttachAsync(Guid id, long generation, string hash)
+        {
+            await using var scope = new PreparationScope(this);
+            return await new AttachPreparationReceipt.Handler(scope.Operation, scope.Authority, scope.Leases,
+                new OperatorNodeExecutionAccess(scope.Operation, new OperatorNodeReadAccess(scope.Operation), Options, Clock), Clock).Handle(new(Profiles.Value!.NodeId, id, generation, hash), default);
+        }
+
         public async ValueTask DisposeAsync() { await options.DisposeAsync(); await database.DisposeAsync(); }
 
         private sealed class PreparationScope : IAsyncDisposable

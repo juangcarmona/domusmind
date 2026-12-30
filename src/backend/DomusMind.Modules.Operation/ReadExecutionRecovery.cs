@@ -19,8 +19,14 @@ internal static class ReadExecutionRecovery
         nodes.MapGet("/node/execution/v1/recovery/{id:guid}", (Guid id, HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(id, http, queries, ct));
     }
 
-    private static async Task<IResult> Run(Guid? id, HttpContext http, IQueryDispatcher queries, CancellationToken ct) =>
-        Results.Text(JsonSerializer.Serialize(await queries.Dispatch(new Query(OperationHttp.NodeId(http), id), ct),
+    public static void MapRepositoryEndpoints(RouteGroupBuilder nodes)
+    {
+        nodes.MapGet("/node/preparation/v1/recovery", (HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(null, http, queries, ct, RepositoryPreparationProtocol.Profile));
+        nodes.MapGet("/node/preparation/v1/recovery/{id:guid}", (Guid id, HttpContext http, IQueryDispatcher queries, CancellationToken ct) => Run(id, http, queries, ct, RepositoryPreparationProtocol.Profile));
+    }
+
+    private static async Task<IResult> Run(Guid? id, HttpContext http, IQueryDispatcher queries, CancellationToken ct, string profile = NodeExecutionProtocol.Profile) =>
+        Results.Text(JsonSerializer.Serialize(await queries.Dispatch(new Query(OperationHttp.NodeId(http), id, profile), ct),
             NodeExecutionJson.Default.NodeExecutionRecoveryArray), "application/json");
 
     internal sealed record Query(Guid NodeId, Guid? ExecutionId, string Profile = NodeExecutionProtocol.Profile) : IQuery<NodeExecutionRecovery[]>;

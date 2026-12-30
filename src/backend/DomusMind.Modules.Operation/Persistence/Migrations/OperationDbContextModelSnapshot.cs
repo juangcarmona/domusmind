@@ -30,6 +30,24 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<DateTimeOffset?>("ArtifactCapturedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("artifact_captured_at");
+
+                    b.Property<Guid?>("ArtifactExecutionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("artifact_execution_id");
+
+                    b.Property<string>("ArtifactJson")
+                        .HasMaxLength(8388608)
+                        .HasColumnType("character varying(8388608)")
+                        .HasColumnName("artifact");
+
+                    b.Property<string>("ArtifactSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("artifact_sha256");
+
                     b.Property<DateTimeOffset?>("ConfirmedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("confirmed_at");

@@ -22,6 +22,10 @@ internal sealed class RepositoryPreparationConfiguration : IEntityTypeConfigurat
         b.Property(p => p.ExpiresAt).HasColumnName("expires_at");
         b.Property(p => p.ConfirmedAt).HasColumnName("confirmed_at");
         b.Property(p => p.WorkNotAfter).HasColumnName("work_not_after");
+        b.Property(p => p.ArtifactExecutionId).HasColumnName("artifact_execution_id");
+        b.Property(p => p.ArtifactSha256).HasColumnName("artifact_sha256").HasMaxLength(64);
+        b.Property(p => p.ArtifactJson).HasColumnName("artifact").HasMaxLength(8388608);
+        b.Property(p => p.ArtifactCapturedAt).HasColumnName("artifact_captured_at");
         b.Property(p => p.Revision).HasColumnName("revision").IsConcurrencyToken();
         b.Ignore(p => p.DomainEvents);
         b.Ignore(p => p.AggregateId);

@@ -8,3 +8,6 @@ public sealed record RepositoryPreparationProposed(Guid PreparationId, Guid Owne
 
 public sealed record RepositoryPreparationConfirmed(Guid PreparationId, Guid RootWorkId, Guid OwnerAccountId, Guid NodeId,
     Guid ProfileRevision, string SpecificationDigest, DateTimeOffset WorkNotAfter, DateTime OccurredAtUtc) : IDomainEvent;
+
+public sealed record RepositoryPreparationCaptured(Guid PreparationId, Guid ExecutionId, string ArtifactSha256,
+    DateTime OccurredAtUtc) : IDomainEvent;
