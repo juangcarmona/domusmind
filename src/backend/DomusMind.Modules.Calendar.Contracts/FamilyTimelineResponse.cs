@@ -14,7 +14,8 @@ public sealed record FamilyTimelineEventItem(
     Guid? AreaId,
     IReadOnlyCollection<Guid> ParticipantMemberIds,
     IReadOnlyCollection<ParticipantProjection> Participants,
-    string? Description);
+    string? Description,
+    bool CanChange);
 
 public sealed record FamilyTimelineListItem(
     Guid ListId,

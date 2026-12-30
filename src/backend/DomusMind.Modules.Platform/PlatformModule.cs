@@ -201,6 +201,7 @@ public static class PlatformModule
         services.AddScoped<WorkRequesters>();
         services.AddScoped<IWorkRequesters>(sp => sp.GetRequiredService<WorkRequesters>());
         services.AddScoped<IPrivateAgentRequests>(sp => sp.GetRequiredService<WorkRequesters>());
+        services.AddScoped<IRememberedFactWork, RememberedFactWork>();
         services.AddScoped<IWorkModelCalls, WorkModelCalls>();
         services.AddScoped<IAgentGrants, RequestGrants>();
         services.AddScoped<IAgentAuthority, AgentAuthority>();

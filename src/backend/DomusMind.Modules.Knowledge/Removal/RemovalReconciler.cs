@@ -113,6 +113,13 @@ internal sealed partial class RemovalReconciler(
             return;
         }
 
+        if (record.SourceKind == RememberedFact.RemovalKind)
+        {
+            if (Guid.TryParse(record.SourceId, out var factId))
+                await db.Set<RememberedFact>().Where(fact => fact.Id == factId).ExecuteDeleteAsync(cancellationToken);
+            return;
+        }
+
         if (record.SourceKind == MemoryRemoval.SourceKind)
         {
             // A withdrawn memory entry: purge it if an older backup brought it back. Handoffs that list it report it as missing.

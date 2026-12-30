@@ -8,6 +8,7 @@ interface WeeklyHouseholdGridProps {
   error: string | null;
   selectedDate: string;
   onDayClick: (date: string) => void;
+  onAdd: (date: string, memberId?: string) => void;
   onItemClick: (type: "event" | "task" | "routine" | "list-item" | "meal", id: string) => void;
 }
 
@@ -17,6 +18,7 @@ export function WeeklyHouseholdGrid({
   error,
   selectedDate,
   onDayClick,
+  onAdd,
   onItemClick,
 }: WeeklyHouseholdGridProps) {
   const { t } = useTranslation("today");
@@ -38,6 +40,7 @@ export function WeeklyHouseholdGrid({
         grid={grid}
         selectedDate={selectedDate}
         onDayClick={onDayClick}
+        onAdd={onAdd}
         onItemClick={onItemClick}
       />
     </div>

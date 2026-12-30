@@ -81,7 +81,9 @@ internal sealed partial class TelegramShoppingActions
 
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         current = await LockAndCheckAsync(execution, proof, ct);
-        return current is null ? null : await OfferFamilyAsync(transaction, execution, current, body, ct);
+        if (current is null) return null;
+        var offered = await OfferFamilyAsync(transaction, execution, current, body, ct);
+        return offered with { FactEvidence = intent.FactEvidence };
     }
 
     private async Task<TelegramProducedAnswer?> ResolvePromptAsync(TelegramExecutionRecord execution,
@@ -124,7 +126,8 @@ internal sealed partial class TelegramShoppingActions
         if (stored is null || !stored.BelongsTo(execution, current.Binding)) return null;
         if (stored.DecisionExecutionId is not null || stored.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)
             return FamilyReply("La aclaración ya no está disponible. Si todavía lo necesitas, envía la petición completa.");
-        return await OfferFamilyAsync(tx, execution, current, new(Agenda: agenda with { Title = agenda.Title.Trim() }), ct, stored);
+        var offered = await OfferFamilyAsync(tx, execution, current, new(Agenda: agenda with { Title = agenda.Title.Trim() }), ct, stored);
+        return offered with { FactEvidence = intent.FactEvidence };
     }
 
     private async Task<TelegramProducedAnswer> OfferFamilyAsync(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction tx,

@@ -32,6 +32,7 @@ public sealed record ClaimWorkResponse(WorkItemDto Item, string WorkToken, DateT
 public static class ToolNames
 {
     public const string SearchKnowledge = "search_knowledge";
+    public const string RecallRememberedFacts = "recall_remembered_facts";
     public const string ReadAgenda = "read_agenda";
     public const string ReadShopping = "read_shopping";
     public const string AskSpecialist = "ask_specialist";
@@ -190,3 +191,7 @@ public static class ModelGatewayHeaders
     public const string Endpoint = "X-DomusMind-Endpoint";
     public const string AnsweredBy = "X-DomusMind-Answered-By";
 }
+
+public sealed record RecallRememberedFactsRequest(string Query);
+public sealed record RememberedFactToolItem(string Statement);
+public sealed record RecallRememberedFactsResponse(IReadOnlyList<RememberedFactToolItem> Facts, bool ConfirmationRequired);

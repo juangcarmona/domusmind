@@ -75,6 +75,8 @@ internal static class AddEventParticipant
             if (!canAccess)
                 throw new CalendarException(CalendarErrorCode.AccessDenied, "Access to this family is denied.");
 
+            await _household.RequireMayChangeParticipantAsync(calendarEvent, command.RequestedByUserId, command.MemberId, joins: true, cancellationToken);
+
             await _household.RequireParticipantsAsync(calendarEvent.FamilyId.Value, [command.MemberId], cancellationToken);
 
             try

@@ -38,7 +38,8 @@ The person presses Add (a floating button on mobile) or clicks an empty time slo
 
 ## Alternative Flows
 
-- 1a. The person clicked an empty time slot: the date and time of that slot are prefilled (observed: agenda.md, Creating From Canvas).
+- 1a. The person chose a free hour of a person: the person, the day and the time are filled in.
+- 1b. The person chose the free space of a day in the week of the household: the day and the person, or the household, are filled in.
 
 ## Failure Conditions
 

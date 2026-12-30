@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
-export type SettingsTab = "household" | "people" | "areas" | "account" | "connectedCalendars" | "about" | "telegram" | "agents" | "homes";
+export type SettingsTab = "profile" | "household" | "people" | "homes" | "agents" | "telegram" | "about";
 const tabs: { key: SettingsTab; label?: string }[] = [
-  { key: "household", label: "household.title" }, { key: "people", label: "people.title" },
-  { key: "areas", label: "areas.title" }, { key: "account", label: "account.title" },
-  { key: "connectedCalendars", label: "connectedCalendars.tabTitle" }, { key: "homes", label: "homes.directory.settings" }, { key: "agents", label: "agents" }, { key: "telegram" }, { key: "about", label: "about.title" },
+  { key: "profile", label: "profile.title" }, { key: "household", label: "household.title" }, { key: "people", label: "people.title" },
+  { key: "homes", label: "homes.directory.settings" }, { key: "agents", label: "agents" }, { key: "telegram" }, { key: "about", label: "about.title" },
 ];
 export function SettingsTabs({ active, onChange }: { active: SettingsTab; onChange: (tab: SettingsTab) => void }) {
   const { t } = useTranslation("settings");

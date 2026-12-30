@@ -70,6 +70,9 @@ public static class KnowledgeModule
         services.AddScoped<ICommandHandler<RememberHomeReference.Command, HomeReferenceToolResponse>, RememberHomeReference.Handler>();
         services.AddScoped<IQueryHandler<ListHomeReferences.Query, IReadOnlyList<RememberedHomeReferenceView>?>, ListHomeReferences.Handler>();
         services.AddScoped<ICommandHandler<ForgetHomeReference.Command, bool>, ForgetHomeReference.Handler>();
+        services.AddScoped<RememberedFactReader>();
+        services.AddScoped<IRememberedFactEvidence>(sp => sp.GetRequiredService<RememberedFactReader>());
+        services.AddScoped<IQueryHandler<RecallRememberedFacts.Query, FactLookup?>, RecallRememberedFacts.Handler>();
         return services;
     }
 
@@ -112,6 +115,7 @@ public static class KnowledgeModule
         RememberHomeReference.MapEndpoint(routes);
         ListHomeReferences.MapEndpoint(routes);
         ForgetHomeReference.MapEndpoint(routes);
+        RecallRememberedFacts.MapEndpoint(routes);
         RecordMemory.MapEndpoint(routes);
         ListMemory.MapEndpoint(routes);
         ReadMemory.MapEndpoint(routes);

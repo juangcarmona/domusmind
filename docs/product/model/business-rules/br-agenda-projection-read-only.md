@@ -42,4 +42,4 @@ The write model is divided across Calendar, Tasks, Lists and Meal Planning; only
 
 The owner may change DomusMind’s sharing detail for an imported event from the Agenda. This changes only the local sharing choice, not the provider event.
 
-Opening the Member-scope Agenda may start a catch-up sync of a stale external calendar connection; that changes imported entries, not household records (observed: calendar spec, Background Feed Refresh). Native entries (plans, tasks, routines) offer Edit from the Agenda, which opens that entry's own edit dialog; the change is still made to the record in its owning area (observed: agenda.md, Editing). Whether routine occurrences can be completed from the Agenda is undecided, deferred (Q-0057).
+Native entries (plans, tasks, routines) offer Edit from the Agenda, which opens that entry's own edit dialog; the change is still made to the record in its owning area (observed: agenda.md, Editing). Whether routine occurrences can be completed from the Agenda is undecided, deferred (Q-0057).

@@ -347,3 +347,4 @@ GET /api/agent/knowledge/home-reference | agent | ADR-0022
 POST /api/agent/knowledge/home-reference | agent | ADR-0022
 GET /api/knowledge/home-references | member | BR-REMEMBERED-FACTS
 DELETE /api/knowledge/home-references/{id:guid} | member | BR-REMEMBERED-FACTS
+POST /api/agent/knowledge/remembered-facts | agent | ADR-0022

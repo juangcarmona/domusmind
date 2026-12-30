@@ -90,6 +90,7 @@ internal static class GetFamilyTimeline
                 .ToListAsync(cancellationToken);
 
             var householdMembers = await _household.GetMembersAsync(familyId.Value, cancellationToken);
+            var reader = householdMembers?.FirstOrDefault(m => m.AuthUserId == query.RequestedByUserId);
             var memberNameMap = householdMembers?.ToDictionary(m => m.Id, m => m.Name)
                 ?? new Dictionary<Guid, string>();
 
@@ -114,7 +115,8 @@ internal static class GetFamilyTimeline
                         e.AreaId?.Value,
                         e.ParticipantIds.Select(p => p.Value).ToList(),
                         participants,
-                        e.Description);
+                        e.Description,
+                        PlanPermissions.MayChange(reader, e));
                 })
                 .ToList();
 

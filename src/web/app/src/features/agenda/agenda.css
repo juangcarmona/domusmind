@@ -1288,6 +1288,14 @@
     gap: 0.4rem;
   }
 }
+.agenda-outlook-notice {
+  margin: 0 0 1rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
 .agenda-timeline-notes {
   margin: 0 0 1rem;
   padding: 1rem;

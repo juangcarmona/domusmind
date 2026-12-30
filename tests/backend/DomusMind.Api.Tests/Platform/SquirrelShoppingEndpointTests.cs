@@ -41,7 +41,7 @@ public sealed class SquirrelShoppingEndpointTests(AgentApiDatabase database) : I
 
         var squirrel = await ClaimAsync(host, "squirrel");
         squirrel.Item.Agent.Should().Be("squirrel");
-        squirrel.AllowedTools.Should().Equal(ToolNames.ReadShopping);
+        squirrel.AllowedTools.Should().BeEquivalentTo(ToolNames.ReadShopping, ToolNames.RecallRememberedFacts);
         var response = await ReadAsync(host, squirrel);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Headers.CacheControl!.NoStore.Should().BeTrue();

@@ -18,7 +18,7 @@ provenance:
 
 ## Goal
 
-The person reaches any primary surface (Agenda, Lists, Areas, Meal Planning and Settings; decided: Q-0051; there is no dedicated Tasks surface, decided: Q-0052) from one consistent shell and always knows where they are (observed: openspec/specs/web-app/spec.md, App Shell and Navigation).
+The person reaches any surface of the product (FR-WEB-APP-SHELL lists them; there is no dedicated Tasks surface, decided: Q-0052) from one consistent shell and always knows where they are (observed: openspec/specs/web-app/spec.md, App Shell and Navigation).
 
 ## Trigger
 

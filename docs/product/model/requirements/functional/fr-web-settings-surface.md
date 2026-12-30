@@ -9,7 +9,8 @@ derived-from:
   - "UC-FAMILY-CONFIGURE-HOUSEHOLD-SETTINGS"
   - "BR-WEB-SETTINGS-STAYS-CONFIGURATION"
 verification:
-  - scenario-ref: "SB-WEB-SETTINGS-OPENS-ON-PROFILE"
+  - scenario-ref: SB-WEB-SETTINGS-OPENS-ON-PROFILE
+  - scenario-ref: SB-AGENDA-OUTLOOK-EXPIRED
 uses-terms:
   - "TERM-MEMBER-PROFILE"
   - "TERM-HOUSEHOLD-SETTINGS"
@@ -22,9 +23,9 @@ provenance:
 
 ## Requirement
 
-The product MUST offer a Settings surface, inside the standard shell, with three sections: **Profile** (the person's identity, account details and calendar connections), **Household** (household-level preferences) and **Preferences** (reserved for personal defaults). Settings MUST open on Profile, with the calendar connections section visible without deep navigation (observed: openspec/specs/web-app/spec.md, Settings Surface; docs/_legacy/00_product/surfaces/settings.md, Information Architecture, Default View). Settings MUST be reachable from the navigation, from the account menu and from Agenda links when calendar setup is missing or needs attention (observed: docs/_legacy/00_product/surfaces/settings.md, Entry Points).
+The product MUST offer a Settings surface, inside the standard shell, with these sections: **My profile** (the identity of the person, their calendar connections, their private calendar links and their account), **Household**, **People**, **Home connections**, **Agent operations**, **Telegram** and **About**. Settings MUST open on My profile, with the calendar connections visible without another step. It MUST be reachable from the account menu, and from the Agenda of a person whose calendar has to be connected again.
 
-The Preferences section is reserved and empty in the baseline; no requirement applies to its content until it is defined (decided: Q-0054; observed: docs/_legacy/00_product/surfaces/settings.md, "personal defaults and future settings seams").
+Areas are managed in their own surface. Settings MUST NOT repeat it.
 
 ## Rationale
 

@@ -218,8 +218,14 @@ public sealed class OutlookBehaviours(ComposedApp app)
 
         account.Expired = false;
         account.Failing.Clear();
-        (await ConnectAsync(home, account)).ConnectionId.Should().Be(connection.ConnectionId, "reconnecting keeps the connection");
-        (await SyncAsync(home, connection)).Status.Should().Be("success");
+        var again = await ConnectAsync(home, account);
+        (again.ConnectionId, again.Status, again.LastErrorMessage).Should().Be((connection.ConnectionId, "idle", null));
+        again.Feeds.Should().HaveCount(2).And.OnlyContain(feed => feed.IsSelected, "reconnecting keeps the choices");
+        (await ConnectionsAsync(home)).Should().ContainSingle();
+        account.Add("Work", "Review", Tomorrow);
+        await RefreshAsync();
+        (await OpenAsync(home, connection)).Status.Should().Be("success");
+        (await ShownAsync(home)).Should().BeEquivalentTo("Dentist", "Review");
     }
 
     [Fact]
@@ -277,7 +283,7 @@ public sealed class OutlookBehaviours(ComposedApp app)
         await ExecuteAsync("UPDATE calendar.external_calendar_connections SET next_scheduled_sync_utc = now() - interval '1 minute' WHERE "
             + $"id IN ('{connections[0].ConnectionId}', '{connections[1].ConnectionId}')", many: true);
 
-        await app.Services.GetServices<IHostedService>().OfType<ExternalCalendarRefreshWorker>().Single().ProcessDueConnectionsAsync(default);
+        await RefreshAsync();
 
         (await ShownAsync(home)).Should().Equal("New meeting");
         fresh.Requests.Should().BeEmpty();
@@ -332,6 +338,9 @@ public sealed class OutlookBehaviours(ComposedApp app)
 
     private static async Task<IReadOnlyCollection<FamilyTimelineEventItem>> PlansAsync(Household home) =>
         (await home.Manager.Client.GetFromJsonAsync<FamilyTimelineResponse>($"/api/events?familyId={home.Id}"))!.Events;
+
+    private Task RefreshAsync() =>
+        app.Services.GetServices<IHostedService>().OfType<ExternalCalendarRefreshWorker>().Single().ProcessDueConnectionsAsync(default);
 
     private async Task ExecuteAsync(string sql, bool many = false)
     {

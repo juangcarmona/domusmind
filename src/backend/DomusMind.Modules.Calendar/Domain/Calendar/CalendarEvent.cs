@@ -21,6 +21,9 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
     public ResponsibilityDomainId? AreaId { get; private set; }
     public DateTime CreatedAtUtc { get; private set; }
 
+    /// <summary>Who created the Plan. Unknown for the Plans from before this was recorded.</summary>
+    public MemberId? CreatedByMemberId { get; private set; }
+
     public IReadOnlyCollection<MemberId> ParticipantIds => _participantIds.AsReadOnly();
     public IReadOnlyCollection<int> ReminderOffsets => _reminderOffsets.AsReadOnly();
 
@@ -32,7 +35,8 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         EventTime time,
         HexColor color,
         ResponsibilityDomainId? areaId,
-        DateTime createdAtUtc)
+        DateTime createdAtUtc,
+        MemberId? createdBy)
         : base(id)
     {
         FamilyId = familyId;
@@ -43,6 +47,7 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         AreaId = areaId;
         Status = EventStatus.Scheduled;
         CreatedAtUtc = createdAtUtc;
+        CreatedByMemberId = createdBy;
     }
 
     public static CalendarEvent Create(
@@ -53,10 +58,11 @@ internal sealed class CalendarEvent : AggregateRoot<CalendarEventId>
         EventTime time,
         HexColor color,
         ResponsibilityDomainId? areaId,
-        DateTime? createdAtUtc = null)
+        DateTime? createdAtUtc = null,
+        MemberId? createdBy = null)
     {
         var effectiveCreatedAtUtc = createdAtUtc ?? DateTime.UtcNow;
-        var calendarEvent = new CalendarEvent(id, familyId, title, description, time, color, areaId, effectiveCreatedAtUtc);
+        var calendarEvent = new CalendarEvent(id, familyId, title, description, time, color, areaId, effectiveCreatedAtUtc, createdBy);
         calendarEvent.RaiseDomainEvent(new EventScheduled(
             Guid.NewGuid(), id.Value, familyId.Value, title.Value, time, effectiveCreatedAtUtc));
         return calendarEvent;

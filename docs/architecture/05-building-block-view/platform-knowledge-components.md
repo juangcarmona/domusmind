@@ -61,9 +61,11 @@ flowchart TB
 
 ## Agents and knowledge
 
+Agents call the typed core tools under a live work token. The remembered-facts tool searches the topic of an accepted fact after filtering by the request's current audience. A private Chats request can read the member's own personal facts and family facts. Verified Telegram family planning can read family facts. Results exclude expired and removed entries. An old match contributes only a confirmation flag. The native Telegram planner consults facts after interpreting the proposed Agenda action, and the delivery adapter resolves the same fact versions just before sending its reminders.
+
 Agents call typed tools through the core. Gecko's private home reference tools derive the family and account from the live Chats request. Only the original member-authored statement can teach the reference. Earlier teaching statements are excluded from model context so the agent must consult the current fact.
 
-A fact holds the account, family, source request, confirmation time and exact catalogue identity. The recall tool returns a fact reference. The home-reading tool resolves the exact device from it, then checks the reference and the current home disclosure around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
+A private home reference holds the account, family, source request, confirmation time and exact catalogue identity. The recall tool returns a fact reference. The home-reading tool resolves the exact device from it, then checks the reference and the current home disclosure around the live read. Undo writes to the removal ledger before clearing the fact. The Chats list and Undo run without a model.
 
 ## Built in #448
 
@@ -79,7 +81,7 @@ Assemblies: `DomusMind.Modules.Knowledge` (+ `.Contracts`) with schema `knowledg
 | Routes | Web: `POST /api/knowledge/search`, `GET /api/knowledge/memory`, `GET`, `DELETE` and `POST .../accept` on `/api/knowledge/memory/{id}`. Agent: `/api/agent/knowledge/search`, `/api/agent/memory`, `/api/agent/handoffs`. One file per use case in `Endpoints/` | `KnowledgeModule.MapKnowledgeEndpoints` |
 | Ledger kinds | A ledger record names `SourceKind` (the owning module's name, for example `documents`) and `SourceId`; it records no content and grants nothing | `IRemovalLedger` |
 
-Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt/README.md#knowledge-and-memory-slice-issue-448): the production queue adapter and version sources, Open XML and OCR extraction, remembered facts beyond private boiler references, contacts and connections, and real-model relevance measurement. The Rust engine keeps serving until this module gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
+Not built, with the gaps recorded in [section 11](../11-risks-and-technical-debt/README.md#knowledge-and-memory-slice-issue-448): the production queue adapter and version sources, Open XML and OCR extraction, remembered-fact intake and management, contacts and connections, and real-model relevance measurement. The Rust engine keeps serving until this module gives the same results ([ADR-0020](../09-architecture-decisions/ADR-0020-migrate-incrementally.md)).
 
 <!-- pdac:cite id="BR-REMOVAL-SURVIVES-RESTORE" digest="sha256:6b1bbf811d41788dbc997df91d551f7ad0bde50a3f63749c190179012b0870ba" -->
 <!-- pdac:cite id="BR-SEARCH-ONLY-WITHIN-SCOPE" digest="sha256:93ba05eda81713cd5c5aa2bad211b980c46a40da38ffe877fbfdbaab03ff7b2d" -->

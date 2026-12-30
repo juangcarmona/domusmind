@@ -14,6 +14,8 @@ export default {
     scopeHousehold: "整个家庭",
     scopeMembers: "指定成员",
     targetMembersLabel: "成员",
+    onlyForYou: "此计划仅供你自己使用。",
+    onlyAdults: "只有成年人可以更改此计划。",
     save: "安排",
     cancel: "取消",
   },

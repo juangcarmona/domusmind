@@ -45,7 +45,6 @@ uncited-rule | BR-TELEGRAM-CLOSED-AUDIENCE | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-JOB-POLICY | #574 | no test cites the rule
 uncited-rule | BR-WEB-LOOKUP | #574 | no test cites the rule
-uncited-rule | BR-WEB-SETTINGS-STAYS-CONFIGURATION | #574 | no test cites the rule
 
 drift | docs/architecture/02-constraints/README.md CON-PRODUCT-NO-MAGIC-AUTOMATION | #574 | the document has a drift marker
 drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
@@ -63,13 +62,6 @@ drift | openspec/changes/issue-397-telegram-answers/design.md BR-LISTS-PRIVATE-L
 drift | openspec/changes/issue-397-telegram-answers/proposal.md BR-LISTS-PRIVATE-LIST BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-REPLY QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/design.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
 drift | openspec/changes/issue-398-telegram-publications/proposal.md BR-TELEGRAM-DELIVERY BR-TELEGRAM-JOB-POLICY FR-TELEGRAM-PUBLICATION QR-TELEGRAM-PRIVACY | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-EXTERNAL-ENTRIES-OWNER-SCOPE-ONLY BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM BR-REMINDER-DELIVERY FR-TELEGRAM-REMINDERS TERM-REMINDER | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-CANCEL-PLAN | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-EDIT-PLAN-DETAILS | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-MANAGE-PLAN-PARTICIPANTS | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-RESCHEDULE-PLAN | #574 | the document has a drift marker
-drift | openspec/specs/calendar/spec.md BR-CALENDAR-WHO-PLANS-FOR-WHOM FR-CALENDAR-SCHEDULE-PLAN | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BC-CHATS TERM-ASSISTANT-RESPONSE TERM-CHAT-MESSAGE TERM-CHAT-THREAD | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BR-CHAT-ASSISTANT-READ-ONLY BR-FAMILY-ACTION-CONFIRMATION FR-CHAT-ASK-ASSISTANT TERM-INBOX-PROPOSAL UC-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
 drift | openspec/specs/chats/spec.md BR-CHAT-MEMBER-ACCESS FR-CHAT-MANAGE-THREADS QR-CHAT-PRIVATE-CONTENT UC-CHAT-USE-CONVERSATIONS | #574 | the document has a drift marker
@@ -88,6 +80,3 @@ drift | openspec/specs/telegram/spec.md BR-RECENT-MESSAGES FR-TELEGRAM-REPLY QR-
 drift | openspec/specs/telegram/spec.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-RESUME-AFTER-OUTAGE | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md FR-TELEGRAM-REPLY TERM-TELEGRAM-ATTRIBUTION | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-MANAGE-THREADS | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker

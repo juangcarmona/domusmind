@@ -209,27 +209,17 @@ Week shows a 7-day window.
 
 The window starts from the household's configured first day of week.
 
-Display is consistent regardless of scope, with scope determining which data is shown:
+Household on a desktop:
 
-- **Household + Week**: all members, with columns per day, group rows or swimlanes
-- **Member + Week**: single member view, plans as time blocks, tasks/routines in compact lanes
+- a table with a row for the household, a row for each person and a column for each day
+- the entries of a cell in priority order
+- the free space of a cell adds something for that person and day
+- selected item opens in the inspector
 
-Week is the default coordination view for when Day is not enough.
+Member scope, and any scope on a phone:
 
-Structure:
-
-- days as columns
-- plans as positioned blocks (timed) or day-lane items (untimed)
-- routines in a compact recurring lane
-- tasks in a compact task lane
-- overloaded days should be visually scannable
-- selected item opens inspector (desktop) or bottom sheet (mobile)
-
-Mobile Week:
-
-- horizontal strip of date buttons above the canvas
-- tapping a date switches to Day mode for that date
-- or swipeable narrow week layout if layout budget allows
+- a strip of the seven days above the canvas, with a mark for the load of each one
+- the entries of the chosen day below; choosing a day keeps Week mode
 
 ---
 
@@ -250,7 +240,7 @@ Structure:
 - each day cell shows:
   - event count or compact event titles
   - dot or accent for days with tasks or routines
-- tapping a day in Month mode switches to Day mode for that date
+- choosing a day shows its entries below the month and keeps Month mode
 - today is always visually distinguished
 
 Month is a navigation and awareness surface, not a primary editing surface.
@@ -269,14 +259,14 @@ Agenda is the unified temporal read surface. It gathers from five source categor
 | Tasks | Task | Tasks |
 | Routines | Routine (projected occurrence) | Tasks |
 | Temporal list items | List Item projection | Shared Lists |
-| External calendar entries | Imported entry (member scope only) | External integration |
+| External calendar entries | Imported entry | External integration |
 
 **The write model is divided. Agenda unifies only the read surface.**
 
 - plans (Events in domain language): timed and untimed
 - tasks: due on the selected date, overdue, or assigned to a member
 - routines: projected occurrences for the selected date or range
-- imported external calendar entries in Member scope only when they fall inside the selected date window and an active sync horizon
+- imported external calendar entries when they fall inside the selected date window and an active sync horizon
 - **projected list items**: list items with temporal fields (due date, reminder, or repeat) that fall within the selected date window
 - completed items: present but de-emphasized
 - overdue tasks: the pending tasks of the days before, only on today, for the person who has them or for the household
@@ -329,13 +319,12 @@ These are two independent appearance mechanisms.
 
 ### External calendar entry rules
 
-- phase 1 external entries appear in Member scope only
+- external entries appear in both scopes, with the detail that their owner shares
 - external entries never become editable household plans in Agenda
 - external entries must show a subtle source cue such as `Outlook`
 - selecting an external entry opens read-only detail
 - read-only detail may offer `Open in Outlook`
 - external entries should be omitted when they fall outside the selected date or mode window, even if stored locally
-- stale connections may trigger a lightweight catch-up sync when Agenda opens
 
 ### Lists in Agenda
 
@@ -400,12 +389,13 @@ The following rules apply consistently across Household and Member scopes:
 - this applies to Day and Week views; clicking any item in any day of the week grid opens the inspector
 
 **Create:**
-- clicking an empty time slot in the Timeline (Member + Day) or the Week grid opens the add modal pre-filled with the clicked date and time
+- choosing a free hour in the Timeline (Member + Day) opens the add modal with that person, date and time
+- choosing the free space of a day in the household Week opens it with that person, or the household, and that date
 - the primary `+ Add` action always opens the creation chooser modal
 
 ### Inspector / Bottom Sheet
 
-The inspector panel shows a structured summary of the selected item without requiring Edit to understand it.
+The inspector panel shows the selected item where it was selected.
 
 Panel structure:
 1. Type / source cue (e.g. `Routine`, `Task`, `Plan`, `List Item`, or provider name for imported entries)
@@ -416,13 +406,14 @@ Panel structure:
    - **Routine**: recurrence summary, scope
    - **Projected list item**: list name, checked state, note if present, `Open in Lists` action
    - **Imported external entry**: source label, read-only state, `Open in Outlook` link
-4. Edit action (native entries only; not available for projected list items or imported external entries)
+
+Native entries open ready to be edited by whoever may change them, without a separate Edit step. Projected list items and imported entries are only read.
 
 The inspector does not include a second close button. The panel header owns the single close affordance.
 
 ### Editing
 
-Edit actions launch the existing entity edit modal.
+The entry is edited in the inspector (desktop) or in the bottom sheet (mobile).
 
 The modal receives the item type and id.
 On close, the grid refreshes the current window.

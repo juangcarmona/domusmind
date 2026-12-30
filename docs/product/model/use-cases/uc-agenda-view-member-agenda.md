@@ -51,7 +51,6 @@ The person taps a household member in the Agenda, or follows a link to that pers
 
 ## Alternative Flows
 
-- 1a. One of the person's connections is stale: opening their own Agenda triggers a catch-up sync (observed: calendar spec). A manager opening a child's Agenda triggers none and sees the entries already imported.
 - 2a. Week mode shows plans as time blocks with compact task and routine lanes (observed: agenda.md, Week).
 
 ## Failure Conditions

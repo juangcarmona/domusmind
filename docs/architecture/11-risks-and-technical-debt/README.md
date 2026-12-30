@@ -80,7 +80,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 | Accepted | Running today | Delivered by |
 | --- | --- | --- |
-| Adults plan for anyone; a child only for themselves | The bot plans only for the member who asks and refuses overlaps; the web app checks household access only, so a child can change any Plan | #459, #460 |
+| Adults plan for anyone; a child only for themselves | The API and the web app follow the rule; the bot plans only for the member who asks and refuses overlaps | #459, #460 |
 | Small shopping changes apply at once, with Undo | Every shopping change from the bot waits for a confirmation, and there is no Undo | #461 |
 | The bot gives the complete day for any date or person, with personal calendars as their owner's entries or busy time | The direct Agenda path still answers its supported dates when Owl is stopped or unavailable. Named-person queries and personal-calendar detail remain incomplete | #458 |
 | An agent tells the day in its own words and looks ahead | One fixed list | #466 |
@@ -94,7 +94,7 @@ The product changes approved on 23 December 2026 put the definition ahead of the
 
 <!-- pdac:cite id="BC-HOUSEHOLD-DOCUMENTS" digest="sha256:395583149e6ee3081b35d7b479f34b58a50a848823531323797a78651c3324b6" -->
 <!-- pdac:cite id="BR-DOCUMENT-WHO-MAY-ASK" digest="sha256:a403a19de6cd71a7bcaefe7fc75e51002fb16658924cb8598e2ea6d7b7a44513" -->
-<!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:709bc5270f888ab20ef2f4a603f36c98a0b2d9cc19ba5439ad8479deaf6ede55" -->
+<!-- pdac:cite id="BR-CALENDAR-WHO-PLANS-FOR-WHOM" digest="sha256:6947f51e95e1fbacb010e3c918fbaebca9047543d8866372441b1b618e4897db" -->
 <!-- pdac:cite id="BR-FAMILY-ACTION-CONFIRMATION" digest="sha256:e6bcf273fe53807fd6ab97358768b94204e2045b77a54464127459a7b64d1f1b" -->
 <!-- pdac:cite id="BR-REMINDER-DELIVERY" digest="sha256:2501bef37723e57ffb0a0b010c0c45378463edb6dc7b4f6c72b43b481e9064d6" -->
 <!-- pdac:cite id="BR-QUIET-HOURS" digest="sha256:01595f897d99182914dc80547eb7e0e82a3c0670cf93bbf7fb4034cbe70bbcb2" -->
@@ -122,9 +122,9 @@ Recipe management is delivered while its OpenSpec change remains active.
 
 Calendar sharing choices are stored against the imported entry identity. By owner decision, when Outlook presents an event as a new identity that cannot be reliably matched, the destination calendar default applies. An individual override may be lost, and a full-detail default can expose the original details; the event control explains this and recommends a reduced calendar default for sensitive events. The older household-timeline query does not yet include imported entries, and conversational and scheduled audiences require a separate disclosure decision.
 
-External calendars refresh only through the background worker and manual sync; the web app never triggers the catch-up sync endpoint on sign-in or when the Agenda opens ([`ExternalCalendarRefreshWorker.cs`](../../../src/backend/DomusMind.Modules.Calendar/Jobs/ExternalCalendarRefreshWorker.cs), [`externalCalendarApi.ts`](../../../src/web/app/src/api/externalCalendarApi.ts)).
+External calendars refresh through the background worker and manual sync. The API can sync every calendar of a member at once, and the web app does not offer it yet ([`ExternalCalendarRefreshWorker.cs`](../../../src/backend/DomusMind.Modules.Calendar/Jobs/ExternalCalendarRefreshWorker.cs), [`externalCalendarApi.ts`](../../../src/web/app/src/api/externalCalendarApi.ts)).
 
-<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:370d3be76355ceae3e9b2a35f5bdd2482fb036b6fcf012e11c401b4684e55acc" -->
+<!-- pdac:cite id="FR-CALENDAR-BACKGROUND-REFRESH" digest="sha256:b8399ce355cdf36b34841c90006f14256b697b86c564903fca74b1503428a27e" -->
 
 ## Node program and Operation module gaps — issue #453
 

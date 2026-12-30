@@ -1,5 +1,5 @@
 import { CalendarEntrySharingControl } from "../../../components/agenda/CalendarEntrySharingControl";
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, type TouchEvent } from "react";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useAppDispatch, useAppSelector } from "../../../store/hooks";
@@ -21,6 +21,7 @@ import { InspectorPanel } from "../../../components/InspectorPanel";
 import { BottomSheetDetail } from "../../../components/BottomSheetDetail";
 import { AgendaTimelineNotes } from "../components/AgendaTimelineNotes";
 import { AgendaHeader, type AgendaView } from "../components/AgendaHeader";
+import { OutlookExpiredNotice } from "../components/OutlookExpiredNotice";
 import { MemberDayView } from "../components/MemberDayView";
 import { MemberWeekView } from "../components/MemberWeekView";
 import { MemberMonthView } from "../components/MemberMonthView";
@@ -90,7 +91,8 @@ export function AgendaPage() {
   const [externalEntryLoading, setExternalEntryLoading] = useState(false);
 
   const [showAddModal, setShowAddModal] = useState(false);
-  const [addModalTime, setAddModalTime] = useState<string | undefined>();
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [addAt, setAddAt] = useState<{ time?: string; date?: string; person?: string }>({});
 
   const [monthAnchor, setMonthAnchor] = useState<string>(selectedDate);
   useEffect(() => {
@@ -235,6 +237,18 @@ export function AgendaPage() {
     else setMonthAnchor(addMonths(monthAnchor, 1));
   }
 
+  // On a touch screen, a horizontal swipe goes to the next or the previous day, week or month.
+  function handleTouchEnd(event: TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    const [dx, dy] = [clientX - start.x, clientY - start.y];
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) handleNext();
+    else handlePrev();
+  }
+
   function handleToday() {
     setSelectedDate(todayIso);
     setMonthAnchor(todayIso);
@@ -338,8 +352,9 @@ export function AgendaPage() {
     handleScopeChange(clickedMemberId);
   }
 
-  function handleAddEntry(time?: string) {
-    setAddModalTime(time);
+  /** Opens the choice of what to add, with the person, the day and the time where it was asked for. */
+  function handleAddEntry(at: { time?: string; date?: string; person?: string } = {}) {
+    setAddAt({ person: memberId, ...at });
     setShowAddModal(true);
   }
 
@@ -481,12 +496,17 @@ export function AgendaPage() {
       />
 
       <div className="agenda-body l-surface-body">
-        <div className="agenda-canvas l-surface-content">
+        <div
+          className="agenda-canvas l-surface-content"
+          onTouchStart={(event) => { touchStart.current = { x: event.touches[0].clientX, y: event.touches[0].clientY }; }}
+          onTouchEnd={handleTouchEnd}
+        >
           {gridLoading && <div className="loading-wrap">{t("loading")}</div>}
           {gridError && <p className="error-msg">{gridError}</p>}
 
           {!gridLoading && !gridError && (
             <>
+              {familyId && memberId && householdMember?.isCurrentUser && <OutlookExpiredNotice familyId={familyId} memberId={memberId} />}
               {isHousehold && familyId && (
                 <AgendaTimelineNotes key={`${familyId}:${selectedDate}`} familyId={familyId} date={selectedDate} editable={view === "day"} />
               )}
@@ -521,6 +541,7 @@ export function AgendaPage() {
                   error={null}
                   selectedDate={selectedDate}
                   onDayClick={handleDayDrill}
+                  onAdd={(date, person) => handleAddEntry({ date, person })}
                   onItemClick={handleItemClick}
                 />
               )}
@@ -556,7 +577,7 @@ export function AgendaPage() {
                   selectedDate={selectedDate}
                   sharedCell={grid?.sharedCells.find((c) => c.date.slice(0, 10) === selectedDate) ?? null}
                   onItemClick={handleItemClick}
-                  onSlotClick={(time) => handleAddEntry(time)}
+                  onSlotClick={(time) => handleAddEntry({ time })}
                 />
               )}
               {!isHousehold && view === "week" && (
@@ -567,7 +588,7 @@ export function AgendaPage() {
                   onItemClick={handleItemClick}
                   onDaySelect={setSelectedDate}
                   onDayClick={handleDayDrill}
-                  onSlotClick={(time) => handleAddEntry(time)}
+                  onSlotClick={(time) => handleAddEntry({ time })}
                 />
               )}
               {!isHousehold && view === "month" && (
@@ -635,9 +656,10 @@ export function AgendaPage() {
             await handleModalSuccess();
           }}
           defaults={{
-            participantMemberIds: isHousehold || !memberId ? [] : [memberId],
-            initialStartDate: selectedDate,
-            initialStartClock: addModalTime,
+            participantMemberIds: addAt.person ? [addAt.person] : [],
+            assigneeId: addAt.person,
+            initialStartDate: addAt.date ?? selectedDate,
+            initialStartClock: addAt.time,
           }}
         />
       )}

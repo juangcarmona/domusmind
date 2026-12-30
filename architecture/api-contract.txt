@@ -115,6 +115,14 @@ POST /api/agent/knowledge/home-reference -> 401:
 POST /api/agent/knowledge/home-reference -> 403:
 POST /api/agent/knowledge/home-reference -> 404:
 POST /api/agent/knowledge/home-reference -> 409:
+POST /api/agent/knowledge/remembered-facts body application/json: RecallRememberedFactsRequest
+POST /api/agent/knowledge/remembered-facts -> 200: RecallRememberedFactsResponse
+POST /api/agent/knowledge/remembered-facts -> 400:
+POST /api/agent/knowledge/remembered-facts -> 401:
+POST /api/agent/knowledge/remembered-facts -> 403:
+POST /api/agent/knowledge/remembered-facts -> 404:
+POST /api/agent/knowledge/remembered-facts -> 409:
+POST /api/agent/knowledge/remembered-facts -> 503:
 POST /api/agent/knowledge/search body application/json: SearchKnowledgeRequest
 POST /api/agent/knowledge/search -> 200: SearchResult
 POST /api/agent/knowledge/search -> 400:
@@ -1941,6 +1949,7 @@ FamilyRecipeItem.tags?: string[]
 FamilyRecipeItem.totalTimeMinutes?: integer(int32)
 FamilyTimelineEventItem.areaId?: string(uuid)
 FamilyTimelineEventItem.calendarEventId: string(uuid)
+FamilyTimelineEventItem.canChange: boolean
 FamilyTimelineEventItem.color?: string
 FamilyTimelineEventItem.date?: string
 FamilyTimelineEventItem.description?: string
@@ -2405,6 +2414,9 @@ ReadHomeCameraCameraModel.entityId?: string
 ReadHomeCameraCameraModel.home?: string
 ReadHomeCameraCameraModel.room?: string
 ReassignTaskRequest.newAssigneeId: string(uuid)
+RecallRememberedFactsRequest.query?: string
+RecallRememberedFactsResponse.confirmationRequired: boolean
+RecallRememberedFactsResponse.facts?: RememberedFactToolItem[]
 RecordMemoryRequest.audience?: string
 RecordMemoryRequest.body?: string
 RecordMemoryRequest.expiresAt: string(date-time)
@@ -2423,6 +2435,7 @@ RegisterHomeConnectionBody.connectionId: string(uuid)
 RegisterHomeConnectionBody.homeId: string(uuid)
 RegisterHomeConnectionBody.name?: string
 RegisterNodeRegisterRequest.name?: string
+RememberedFactToolItem.statement?: string
 RememberedHomeReferenceView.confirmedAt: string(date-time)
 RememberedHomeReferenceView.home?: string
 RememberedHomeReferenceView.id: string(uuid)
