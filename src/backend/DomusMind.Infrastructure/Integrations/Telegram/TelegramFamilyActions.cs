@@ -18,12 +18,12 @@ internal sealed partial class TelegramShoppingActions
             && row.DecisionExecutionId == null && row.ExpiresAtUtc > clock.GetUtcNow().UtcDateTime && row.Ciphertext != null, ct);
 
     public async Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution,
-        TelegramFamilyIntent intent, CancellationToken ct)
+        TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)
     {
         var proof = await authority.CurrentAsync(execution, true, ct);
         if (proof is null) return null;
         if (intent is AddShoppingProducts or PurchaseShoppingProducts)
-            return await PlanShoppingAsync(execution, proof, intent, null, ct);
+            return await PlanShoppingAsync(execution, proof, intent, conversationGrantId, ct);
 
         var body = intent switch
         {
@@ -36,7 +36,7 @@ internal sealed partial class TelegramShoppingActions
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var current = await LockAndCheckAsync(execution, proof, ct);
-        return current is null ? null : await OfferFamilyAsync(tx, execution, current, body, ct);
+        return current is null ? null : await OfferFamilyAsync(tx, execution, current, body with { ConversationGrantId = conversationGrantId }, ct);
     }
 
     private async Task<TelegramProducedAnswer?> ProduceFamilyActionAsync(TelegramExecutionRecord execution,

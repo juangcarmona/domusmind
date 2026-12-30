@@ -2,7 +2,7 @@ namespace DomusMind.Application.Features.Chats.Telegram;
 
 public interface ITelegramShoppingActions
 {
-    Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent,
+    Task<TelegramProducedAnswer?> OfferAgentAsync(TelegramExecutionRecord execution, TelegramFamilyIntent intent, Guid conversationGrantId,
         CancellationToken ct) => Task.FromResult<TelegramProducedAnswer?>(null);
     Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct);
     Task<bool> IsRecentShoppingResultAsync(Guid origin, CancellationToken ct);

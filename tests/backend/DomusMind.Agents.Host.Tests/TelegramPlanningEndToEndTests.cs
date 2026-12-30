@@ -26,6 +26,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
     [InlineData("no-facts")]
     [InlineData("available")]
     [InlineData("withdrawn")]
+    [InlineData("grant-revoked")]
     public async Task Scripted_tools_offer_one_plan_under_group_authority_and_only_the_requester_can_confirm(string facts)
     {
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd");
@@ -49,13 +50,13 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).ToArray();
                 names.Should().Contain(TelegramToolNames.OfferPlan).And.NotContain(ToolNames.RecallHomeReference);
                 var outputs = messages.Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
-                if (facts != "no-facts" && outputs.Length == 0)
+                if ((facts is "available" or "withdrawn") && outputs.Length == 0)
                     return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(ToolNames.RecallRememberedFacts,
                         """{"query":"comida deportes"}""")]));
-                if (facts != "no-facts")
+                if (facts is "available" or "withdrawn")
                     outputs[0].GetProperty("content").ToString().Should().Contain("anacardo, pistacho, avellana y nuez")
                         .And.Contain("Julia").And.NotContain("Hidden preference").And.NotContain("Other family");
-                if (outputs.Length == (facts == "no-facts" ? 0 : 1))
+                if (outputs.Length == (facts is "available" or "withdrawn" ? 1 : 0))
                     return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.OfferPlan, offeredArguments)]));
                 return Task.FromResult(ScriptedModel.Text(modelName, "I already created it."));
             },
@@ -85,7 +86,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         settings.IsSuccessStatusCode.Should().BeTrue(await settings.Content.ReadAsStringAsync(ct));
         var (person, user) = await MemberAsync(trip.CoreConnection, family, ct);
         var allergy = Guid.NewGuid();
-        if (facts != "no-facts") await RememberFixtureFactsAsync(trip.CoreConnection, family, user, allergy, ct);
+        if (facts is "available" or "withdrawn") await RememberFixtureFactsAsync(trip.CoreConnection, family, user, allergy, ct);
 
         var process = trip.CoreServices.GetRequiredService<TelegramProcessIdentity>();
         long epoch;
@@ -136,6 +137,17 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         var origin = Guid.ParseExact(token[3..35], "N");
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
         (await ReplyAsync(2, Sender + 1, "accept", offer.Value.Id, origin)).Should().BeNull();
+        if (facts == "grant-revoked")
+        {
+            await using var revokedScope = trip.CoreServices.CreateAsyncScope();
+            var db = revokedScope.ServiceProvider.GetRequiredService<DomusMindDbContext>();
+            var grant = await db.Set<TelegramReadGrantRecord>().SingleAsync(row => row.FamilyId == family, ct);
+            grant.RevokedAtUtc = DateTime.UtcNow;
+            await db.SaveChangesAsync(ct);
+            (await ReplyAsync(3, Sender, "accept", offer.Value.Id, origin))!.Value.Text.Should().NotContain("He añadido");
+            (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
+            return;
+        }
         (await ReplyAsync(3, Sender, "accept", offer.Value.Id, origin))!.Value.Text.Should().Contain(title);
         (await ReplyAsync(4, Sender, "accept", offer.Value.Id, origin)).Should().BeNull();
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);

@@ -65,7 +65,7 @@ internal sealed class TelegramPlanning(WorkQueue queue, TelegramPlanningTurns tu
         var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var data = JsonSerializer.Serialize(new
         {
-            text = input.Text, localTime = input.LocalTime, timeZone = input.TimeZone,
+            text = input.Text, localTime = input.LocalTime, localDayOfWeek = input.LocalTime.DayOfWeek.ToString(), timeZone = input.TimeZone,
             language = input.LanguageCode, requester = input.Requester,
         });
         var canRecall = facts is not null && await authority.ResolveFactAudienceAsync(input.Scope, ct) == userId

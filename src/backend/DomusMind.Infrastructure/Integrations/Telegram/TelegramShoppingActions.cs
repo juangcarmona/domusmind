@@ -138,6 +138,13 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         {
             if (proposed is null || proposed.Clarification is not null || proposed.Choice is not null
                 || proposed.ApprovesPolicy != execution.IsFamilyPolicyRequest) return Reply(InvalidProposal);
+            if ((proposed.ConversationGrantId ?? proposed.Batch?.ConversationGrantId) is { } grantId)
+            {
+                if (readAuthority is null || await readAuthority.AuthorizeAsync(grantId, execution.BindingId, ct) is not
+                    { Grant.AllowInference: true } granted || granted.Pairing.Id != execution.PairingId
+                    || !granted.Scope.Allows(proposed.Agenda is null ? "Lists" : "Agenda")
+                    || proposed.Batch is not null && !Covers(granted.Scope, proposal.ListId)) return Reply(InvalidProposal);
+            }
             if (proposed.ApprovesPolicy)
             {
                 if (!current.ActorIsManager) return Reply(InvalidProposal);
@@ -290,7 +297,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
 
     private sealed record ProposalBody(string? Item = null, string? ListName = null,
         TelegramFamilyIntent.CreateSelfAgendaEvent? Agenda = null, AgendaTimePrompt? Clarification = null,
-        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null, TelegramOwlCompletion? Owl = null, bool OwlTopicChoice = false, bool? OwlPendingRead = null);
+        bool ApprovesPolicy = false, int? DisclosureRevision = null, ShoppingBatch? Batch = null, ShoppingChoice? Choice = null, string? ShoppingRequestText = null, TelegramOwlCompletion? Owl = null, bool OwlTopicChoice = false, bool? OwlPendingRead = null, Guid? ConversationGrantId = null);
 
     private sealed record AgendaTimePrompt(string Text, DateTime SentAtUtc, TimeOnly First, TimeOnly Second, bool UseOwl = false);
 }

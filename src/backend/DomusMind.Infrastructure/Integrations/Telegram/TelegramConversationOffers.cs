@@ -84,7 +84,7 @@ public sealed partial class TelegramConversationTools
         forOffer.IsFamilyPolicyRequest = policy;
         forOffer.ProcessOwnerId = row.ProcessOwnerId;
         forOffer.BodyExpiresAtUtc = row.BodyExpiresAtUtc;
-        if (await shopping.OfferAgentAsync(forOffer, intent, ct) is not { } offerAnswer) return null;
+        if (await shopping.OfferAgentAsync(forOffer, intent, row.GrantId, ct) is not { } offerAnswer) return null;
         return new(offerAnswer with { IsFamilyPolicyOffer = policy }, forOffer.GrantRevision);
     }
 

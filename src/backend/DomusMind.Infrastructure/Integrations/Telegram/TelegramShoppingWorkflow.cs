@@ -12,7 +12,7 @@ internal sealed partial class TelegramShoppingActions
     private static readonly TimeSpan ShoppingContextLifetime = TimeSpan.FromMinutes(30);
 
     private sealed record ShoppingTarget(Guid Id, string Name, string? Quantity = null, string? Note = null, int Order = 0);
-    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null);
+    private sealed record ShoppingBatch(string? RequestedList, TelegramShoppingProduct[] Products, ShoppingTarget?[]? Purchase = null, TelegramOwlCompletion? Owl = null, Guid? ConversationGrantId = null);
     private sealed record ShoppingChoice(int? ProductIndex, ShoppingTarget[] Options);
 
     public Task<bool> IsOwlShoppingResultAsync(Guid origin, CancellationToken ct) =>
@@ -40,13 +40,13 @@ internal sealed partial class TelegramShoppingActions
     }
 
     private async Task<TelegramProducedAnswer?> PlanShoppingAsync(TelegramExecutionRecord execution,
-        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, Guid? replyContext, CancellationToken ct, Guid? previousId = null, TelegramOwlCompletion? owlTurn = null, bool preferExplicit = false)
+        AuthorizedTelegramShopping proof, TelegramFamilyIntent intent, Guid conversationGrantId, CancellationToken ct)
     {
         var batch = intent switch
         {
-            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, Owl: owlTurn),
+            AddShoppingProducts add => new ShoppingBatch(add.ListName, add.Items, ConversationGrantId: conversationGrantId),
             PurchaseShoppingProducts purchase => new ShoppingBatch(purchase.ListName,
-                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length], owlTurn),
+                purchase.Items.Select(name => new TelegramShoppingProduct(name)).ToArray(), new ShoppingTarget?[purchase.Items.Length], ConversationGrantId: conversationGrantId),
             _ => throw new InvalidOperationException("Unsupported shopping intent."),
         };
         if (batch.Products.Length is < 1 or > 5 || batch.Products.Any(p => !ValidName(p.Name.Trim(), ListLimits.ItemNameMaxLength)
@@ -59,19 +59,20 @@ internal sealed partial class TelegramShoppingActions
         if (current is null) return null;
         if (!TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing) && !current.ActorIsManager)
             return FamilyReply("Una persona gestora debe confirmar la ampliación de las acciones de compra en este grupo.");
-        var previous = previousId is { } id
-            ? await db.Set<TelegramShoppingProposal>().SingleOrDefaultAsync(p => p.Id == id, ct) : null;
-        if (previousId is not null && (previous is null || !previous.BelongsTo(execution, current.Binding)
-            || previous.DecisionExecutionId is not null || previous.ExpiresAtUtc <= clock.GetUtcNow().UtcDateTime)) return null;
-        var context = batch.RequestedList is null || previous is not null && !preferExplicit ? replyContext : null;
-        return await OfferShoppingAsync(tx, execution, current, batch, context, previous, ct);
+        return await OfferShoppingAsync(tx, execution, current, batch, null, null, ct);
     }
 
     private async Task<TelegramProducedAnswer?> OfferShoppingAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,
         AuthorizedTelegramShopping current, ShoppingBatch batch, Guid? listId, TelegramShoppingProposal? previous, CancellationToken ct)
     {
         IReadOnlyCollection<Guid>? allowedIds = null;
-        if (!TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing))
+        if (batch.ConversationGrantId is { } grantId)
+        {
+            if (readAuthority is null || await readAuthority.AuthorizeAsync(grantId, execution.BindingId, ct) is not
+                { Grant.AllowInference: true } access || !access.Scope.Allows("Lists")) return null;
+            if (!access.Scope.AllSharedResources) allowedIds = access.Scope.ResourceIds;
+        }
+        else if (!TelegramShoppingAuthority.CanChangeShoppingProducts(current.Pairing))
         {
             // Before expansion, the existing Lists read grant determines what a preview can disclose.
             var grantScopes = await ShoppingPreviewScopesAsync(execution, ct);
