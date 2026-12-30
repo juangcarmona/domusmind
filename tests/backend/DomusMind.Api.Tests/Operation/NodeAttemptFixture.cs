@@ -96,6 +96,9 @@ internal sealed class NodeAttemptFixture : HttpMessageHandler, IAsyncDisposable
         return path;
     }
 
+    internal Task RecoverApplicationAsync() => ApplicationReceipts.RecoverAsync(Config, new ExecutionCoreClient(http),
+        Offer.ExecutionId, Offer.Generation, true, stop.Token);
+
     private async Task ServeAsync()
     {
         try
