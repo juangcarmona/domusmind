@@ -10,7 +10,7 @@ namespace DomusMind.Modules.Calendar;
 internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalendarExternalEntryReader
 {
     public async Task<IReadOnlyList<ExternalCalendarEntryRecord>> GetEntriesAsync(IReadOnlyCollection<Guid> memberIds,
-        DateOnly start, DateOnly endExclusive, CancellationToken cancellationToken)
+        DateOnly start, DateOnly endExclusive, CancellationToken cancellationToken, Guid? privateOwner = null)
     {
         var members = memberIds.Select(MemberId.From).ToList();
         var activeConnections = await db.Set<ExternalCalendarConnection>().AsNoTracking()
@@ -19,7 +19,7 @@ internal sealed class CalendarExternalEntryReader(CalendarDbContext db) : ICalen
             .ToListAsync(cancellationToken);
 
         var selectedFeedIds = activeConnections
-            .SelectMany(c => c.Feeds.Where(f => f.IsSelected && ExternalCalendarDisclosure.IsShared(c, f)).Select(f => f.Id))
+            .SelectMany(c => c.Feeds.Where(f => f.IsSelected && (ExternalCalendarDisclosure.IsShared(c, f) || c.MemberId.Value == privateOwner)).Select(f => f.Id))
             .ToHashSet();
         if (selectedFeedIds.Count == 0) return [];
 

@@ -873,6 +873,7 @@ GET /api/families/{familyId}/timeline/enriched query to?: string
 GET /api/families/{familyId}/timeline/enriched query types?: string
 GET /api/families/{familyId}/timeline/enriched -> 200:
 GET /api/families/{familyId}/weekly-grid path familyId: string(uuid)
+GET /api/families/{familyId}/weekly-grid query personalMemberId?: string(uuid)
 GET /api/families/{familyId}/weekly-grid query weekStart?: string
 GET /api/families/{familyId}/weekly-grid -> 200:
 GET /api/home/action-offers -> 200:
