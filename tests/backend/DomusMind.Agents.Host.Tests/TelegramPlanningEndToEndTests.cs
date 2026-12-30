@@ -26,42 +26,43 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
     [InlineData("no-facts")]
     [InlineData("available")]
     [InlineData("withdrawn")]
-    public async Task An_agent_interprets_an_actor_bound_agenda_clarification_and_only_that_actor_can_confirm(string facts)
+    public async Task Scripted_tools_offer_one_plan_under_group_authority_and_only_the_requester_can_confirm(string facts)
     {
         var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(1)).ToString("yyyy-MM-dd");
         var chat = new TestTelegram();
-        var title = facts == "no-facts" ? "Ensayo" : "Comida y deportes";
+        const string title = "Synthetic plan";
+        const string original = "@fixture_bot  ¿Iets leuks morgen?  ";
+        var offeredArguments = JsonSerializer.Serialize(new { title, date, time = "20:00" });
         var model = new ScriptedModel
         {
             ChatScript = (request, _) =>
             {
                 var modelName = request.GetProperty("model").GetString()!;
                 var messages = request.GetProperty("messages").EnumerateArray().ToArray();
-                if (request.TryGetProperty("tools", out var tools) && tools.ValueKind == JsonValueKind.Array)
-                {
-                    facts.Should().NotBe("no-facts");
-                    tools.EnumerateArray().Select(tool => tool.GetProperty("function").GetProperty("name").GetString())
-                        .Should().Equal(ToolNames.RecallRememberedFacts);
-                    var recalled = messages.LastOrDefault(message => message.GetProperty("role").GetString() == "tool");
-                    if (recalled.ValueKind == JsonValueKind.Undefined)
-                        return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(ToolNames.RecallRememberedFacts,
-                            """{"query":"comida deportes"}""")]));
-
-                    var body = recalled.GetProperty("content").ToString();
-                    body.Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("adrenalina")
+                var input = messages.First(message => message.GetProperty("role").GetString() == "user");
+                using var data = JsonDocument.Parse(input.GetProperty("content").GetString()!);
+                data.RootElement.GetProperty("text").GetString().Should().Be(original);
+                data.RootElement.GetProperty("timeZone").GetString().Should().Be("Europe/Madrid");
+                data.RootElement.GetProperty("language").GetString().Should().Be("es");
+                data.RootElement.GetProperty("requester").GetString().Should().Be("Fixture owner");
+                var names = request.GetProperty("tools").EnumerateArray()
+                    .Select(tool => tool.GetProperty("function").GetProperty("name").GetString()).ToArray();
+                names.Should().Contain(TelegramToolNames.OfferPlan).And.NotContain(ToolNames.RecallHomeReference);
+                var outputs = messages.Where(message => message.GetProperty("role").GetString() == "tool").ToArray();
+                if (facts != "no-facts" && outputs.Length == 0)
+                    return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(ToolNames.RecallRememberedFacts,
+                        """{"query":"comida deportes"}""")]));
+                if (facts != "no-facts")
+                    outputs[0].GetProperty("content").ToString().Should().Contain("anacardo, pistacho, avellana y nuez")
                         .And.Contain("Julia").And.NotContain("Hidden preference").And.NotContain("Other family");
-                    return Task.FromResult(ScriptedModel.Text(modelName, "Done."));
-                }
-
-                var text = messages.Last().GetProperty("content").ToString();
-                return Task.FromResult(ScriptedModel.Text(modelName, text.Contains("20:00", StringComparison.Ordinal)
-                    ? $$$"""{"status":"proposed","kind":"agenda.create","arguments":{"title":"{{{title}}}","date":"{{{date}}}","time":"20:00"}}"""
-                    : """{"status":"clarify","reason":"ambiguous_time"}"""));
+                if (outputs.Length == (facts == "no-facts" ? 0 : 1))
+                    return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.OfferPlan, offeredArguments)]));
+                return Task.FromResult(ScriptedModel.Text(modelName, "I already created it."));
             },
         };
         await using var trip = await CoordinationTrip.StartAsync(database, model, new()
         {
-            ["Telegram:NativePlanningEnabled"] = "true",
+            ["Telegram:ApplicationBaseUrl"] = "https://fixture.invalid",
             ["Telegram:ShoppingConfirmationEnabled"] = "true",
         }, services =>
         {
@@ -108,41 +109,48 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                 Id = binding, PairingId = pairing, FamilyId = family, UserId = user, PersonId = person,
                 BotId = Bot, TelegramUserId = Sender, ProvedAtUtc = DateTime.UtcNow,
             });
+            var disclosure = await scope.ServiceProvider.GetRequiredService<TelegramReadDisclosurePolicy>().ReadAsync(family, ct);
+            db.Set<TelegramReadGrantRecord>().Add(new()
+            {
+                Id = Guid.NewGuid(), PairingId = pairing, FamilyId = family, AuthorizerUserId = user,
+                PairingGeneration = 1, CapabilitiesJson = """["Agenda", "Lists", "Tasks", "Areas"]""", ResourceIdsJson = """["*"]""",
+                ReadTimeZone = "Europe/Madrid", AllowInference = true, DisclosedRouteRevision = disclosure.Model.Revision,
+                CreatedAtUtc = DateTime.UtcNow.AddMinutes(-1), ExpiresAtUtc = DateTime.UtcNow.AddDays(3),
+            });
             await db.SaveChangesAsync(ct);
         }
 
         await trip.StartHostAsync();
-        var clarification = await ReplyAsync(1, Sender, $"@fixture_bot añade que el {date} tengo {title.ToLowerInvariant()} a las 8");
-        clarification!.Value.Text.Should().Contain("08:00").And.Contain("20:00");
-        (await ReplyAsync(2, Sender + 1, "20:00", clarification.Value.Id)).Should().BeNull();
-        var offer = await ReplyAsync(3, Sender, "20:00", clarification.Value.Id);
+        var offer = await ReplyAsync(1, Sender, original);
         if (facts == "withdrawn")
         {
-            offer.Should().Be(clarification);
+            offer!.Value.Text.Should().BeEmpty();
             (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
             return;
         }
-        offer!.Value.Text.Should().Contain($"«{title}»").And.Contain("20:00");
+        offer!.Value.Text.Should().Contain($"«{title}»").And.Contain("20:00").And.NotContain("I already created it");
         if (facts == "available")
-            offer.Value.Text.Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("adrenalina").And.Contain("Julia")
+            offer.Value.Text.Should().Contain("anacardo, pistacho, avellana y nuez").And.Contain("Julia")
                 .And.NotContain("Hidden preference").And.NotContain("Other family");
+        var token = chat.Buttons.First().CallbackData!;
+        var origin = Guid.ParseExact(token[3..35], "N");
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(0);
-        (await ReplyAsync(4, Sender + 1, "sí", offer.Value.Id)).Should().BeNull();
-        (await ReplyAsync(5, Sender, "sí", offer.Value.Id))!.Value.Text.Should().Contain(title);
-        (await ReplyAsync(6, Sender, "sí", offer.Value.Id)).Should().BeNull();
+        (await ReplyAsync(2, Sender + 1, "accept", offer.Value.Id, origin)).Should().BeNull();
+        (await ReplyAsync(3, Sender, "accept", offer.Value.Id, origin))!.Value.Text.Should().Contain(title);
+        (await ReplyAsync(4, Sender, "accept", offer.Value.Id, origin)).Should().BeNull();
         (await trip.CountAsync("SELECT count(*) FROM calendar.calendar_events")).Should().Be(1);
         (await trip.CountAsync($$"""
-            SELECT count(*) FROM platform.work_items WHERE kind = 'telegram-family-planning'
+            SELECT count(*) FROM platform.work_items WHERE kind = 'telegram-conversation'
               AND status = 'completed' AND payload ? 'reference' AND payload->>'familyId' = '{{family:D}}'
               AND NOT payload ? 'text' AND outcome = '{}'::jsonb
-            """)).Should().Be(2);
+            """)).Should().Be(1);
 
-        async Task<(long Id, string Text)?> ReplyAsync(long update, long sender, string text, long? reply = null)
+        async Task<(long Id, string Text)?> ReplyAsync(long update, long sender, string text, long? reply = null, Guid? origin = null)
         {
             await using var scope = trip.CoreServices.CreateAsyncScope();
             var services = scope.ServiceProvider;
             var message = new TelegramOriginalText(Group, sender, 100 + update, DateTime.UtcNow,
-                text, null, reply is null, StartsWithBotMention: reply is null, ReplyToBotMessageId: reply);
+                text, null, reply is null, StartsWithBotMention: reply is null, ReplyToBotMessageId: reply, CallbackOrigin: origin);
             await services.GetRequiredService<TelegramUpdateProcessor>().ProcessAsync(Identity, process.Id, epoch,
                 [new TelegramIngressUpdate(update, null, message)], ct);
             var id = await services.GetRequiredService<DomusMindDbContext>().Set<TelegramExecutionRecord>().AsNoTracking()
@@ -155,7 +163,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     .Where(entry => entry.Id == id).Select(entry => new { entry.State, entry.Reason }).SingleAsync(ct);
                 produced.Should().BeTrue($"update {update} reached {state.State} ({state.Reason})");
             }
-            if (update == 3 && facts == "withdrawn")
+            if (update == 1 && facts == "withdrawn")
                 await services.GetRequiredService<IRemovalLedger>().RecordAsync(
                     new("knowledge-remembered-fact", allergy.ToString("D"), RemovalReasons.Withdrawn, true), ct);
             await services.GetRequiredService<TelegramResultDelivery>().DeliverAsync(id.Value, ct);
@@ -198,6 +206,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
     private sealed class TestTelegram : ITelegramBotApi, ITelegramMessages
     {
         public (long Id, string Text) Last { get; private set; } = (700, "");
+        public IReadOnlyList<TelegramInlineButton> Buttons { get; private set; } = [];
         public bool Enabled => true;
         public Task<TelegramBotIdentity> GetMeAsync(CancellationToken ct) => Task.FromResult(Identity);
         public Task<TelegramChatIdentity> GetChatAsync(long chatId, CancellationToken ct) =>
@@ -209,7 +218,11 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         public Task AnswerCallbackAsync(string id, CancellationToken ct) => Task.CompletedTask;
         public Task RemoveButtonsAsync(long chatId, long messageId, CancellationToken ct) => Task.CompletedTask;
         public Task<TelegramSendResult> SendWithButtonsAsync(long chatId, string text, long? replyToMessageId,
-            IReadOnlyList<TelegramInlineButton> buttons, CancellationToken ct) => SendPlainAsync(chatId, text, replyToMessageId, ct);
+            IReadOnlyList<TelegramInlineButton> buttons, CancellationToken ct)
+        {
+            Buttons = buttons;
+            return SendPlainAsync(chatId, text, replyToMessageId, ct);
+        }
         public Task<TelegramSendResult> SendPlainAsync(long chatId, string text, long? replyToMessageId, CancellationToken ct)
         {
             chatId.Should().Be(Group);

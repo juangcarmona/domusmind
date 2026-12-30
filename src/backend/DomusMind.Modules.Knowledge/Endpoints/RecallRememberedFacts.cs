@@ -26,6 +26,7 @@ internal static class RecallRememberedFacts
                 if (string.IsNullOrWhiteSpace(request.Query) || request.Query.Length > 240)
                     return Results.BadRequest();
 
+                if (!await work.TrySpendAsync(agent, ct)) return Results.StatusCode(429);
                 var outcome = await dispatcher.Dispatch(new Query(audience, request.Query), ct);
                 if (outcome is null) return Results.StatusCode(503);
                 if ((await authority.DeriveAsync(subject, ct)).Principal is not { } current
@@ -37,7 +38,7 @@ internal static class RecallRememberedFacts
             })
         .RequireAuthorization(AgentWorkAccess.Policy).WithMetadata(RequiredTool)
         .WithTags("Agent host").Produces<RecallRememberedFactsResponse>()
-        .Produces(400).Produces(401).Produces(403).Produces(404).Produces(409).Produces(503);
+        .Produces(400).Produces(401).Produces(403).Produces(404).Produces(409).Produces(429).Produces(503);
 
     private static IResult Refuse(AgentRefusal? reason) => reason switch
     {

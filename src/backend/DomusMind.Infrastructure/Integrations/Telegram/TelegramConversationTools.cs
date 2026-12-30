@@ -1,0 +1,176 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using DomusMind.Agents.Contracts;
+using DomusMind.Application.Features.Chats.Telegram;
+using DomusMind.Infrastructure.Persistence;
+using DomusMind.Modules.Documents.Contracts;
+using DomusMind.Modules.Operation.Contracts;
+using DomusMind.Modules.Platform.Contracts;
+using Microsoft.EntityFrameworkCore;
+
+namespace DomusMind.Infrastructure.Integrations.Telegram;
+
+public sealed partial class TelegramConversationTools(DomusMindDbContext db, TelegramReadAuthority authority,
+    TelegramInvocationAdmission admission, TelegramAudienceContext context, TimeProvider clock,
+    IHomeConversations? homes = null, TelegramGroupDocumentAnswers? documents = null,
+    ITelegramShoppingActions? shopping = null, IHomeActions? homeActions = null) : ITelegramConversationTools
+{
+    private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
+    {
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        AllowDuplicateProperties = false,
+    };
+
+    internal sealed record SharedRead(TelegramQuestion Question, string Digest);
+    internal sealed record DocumentRead(long Revision, IReadOnlyList<GroupDocumentEvidence> Evidence);
+    internal sealed record Search(string Query);
+
+    internal async Task<AuthorizedTelegramRead?> AccessAsync(TelegramExecutionRecord row, CancellationToken ct)
+    {
+        if (!await admission.IsCurrentAsync(row, ct)) return null;
+        var access = await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct);
+        return access is { Grant.AllowInference: true, RequesterUserId: not null } ? access : null;
+    }
+
+    private Task<TelegramExecutionRecord?> ExecutionAsync(TelegramPlanningScope scope, CancellationToken ct) =>
+        db.Set<TelegramExecutionRecord>().AsNoTracking().SingleOrDefaultAsync(row => row.Id == scope.ExecutionId
+            && row.PairingId == scope.PairingId && row.FamilyId == scope.HouseholdId && row.State == "Producing", ct);
+
+    public async Task<IReadOnlyList<string>> AllowedAsync(TelegramPlanningScope scope, CancellationToken ct)
+    {
+        if (await ExecutionAsync(scope, ct) is not { } row || await AccessAsync(row, ct) is not { } access) return [];
+        var available = new List<string>();
+        if (access.Scope.Allows("Agenda")) available.Add(ToolNames.ReadAgenda);
+        if (access.Scope.Allows("Lists")) available.AddRange([ToolNames.ReadShopping, TelegramToolNames.ReadSharedLists]);
+        if (access.Scope.Allows("Tasks")) available.Add(TelegramToolNames.ReadTasks);
+        if (access.Scope.Allows("Areas")) available.Add(TelegramToolNames.ReadAreas);
+        if (access.Scope.Allows("Assets")) available.Add(TelegramToolNames.ReadAssets);
+        if (shopping is not null && TelegramShoppingAuthority.ConsentIsCurrent(access.Pairing, familyAction: true))
+        {
+            if (access.Scope.Allows("Agenda")) available.Add(TelegramToolNames.OfferPlan);
+            if (access.Scope.Allows("Lists")) available.Add(TelegramToolNames.OfferShopping);
+        }
+        if (homeActions is not null) available.Add(ToolNames.OfferHomeAction);
+        if (homes is not null) available.AddRange([ToolNames.ListHomeEntities, ToolNames.ReadHome]);
+        if (documents is { Enabled: true } && TelegramGroupDocumentAnswers.ConsentRevision(access.Pairing) > 0)
+            available.Add(ToolNames.SearchKnowledge);
+        return available;
+    }
+
+    public async Task<TelegramToolResult?> InvokeAsync(TelegramPlanningScope scope, string name, JsonElement arguments, CancellationToken ct)
+    {
+        if (await ExecutionAsync(scope, ct) is not { } row || await AccessAsync(row, ct) is not { } access) return null;
+        try
+        {
+            return name switch
+            {
+                ToolNames.ListHomeEntities => await ReadCatalogueAsync(row, access, arguments.Deserialize<HomeEntitiesToolRequest>(Wire), ct),
+                ToolNames.ReadHome => await ReadHomeAsync(row, access, arguments.Deserialize<HomeReadToolRequest>(Wire), ct),
+                TelegramToolNames.OfferPlan => PlanOffer(arguments.Deserialize<TelegramPlanOffer>(Wire)),
+                TelegramToolNames.OfferShopping => ShoppingOffer(arguments.Deserialize<TelegramShoppingOffer>(Wire)),
+                ToolNames.OfferHomeAction => HomeOffer(arguments.Deserialize<HomeActionToolRequest>(Wire)),
+                ToolNames.SearchKnowledge => await SearchAsync(row, access, arguments.Deserialize<Search>(Wire), ct),
+                _ => await ReadSharedAsync(access, new(name, arguments), ct),
+            };
+        }
+        catch (JsonException) { return null; }
+        catch (TelegramOperationException) { return null; }
+    }
+
+    private async Task<TelegramToolResult?> ReadSharedAsync(AuthorizedTelegramRead access, TelegramToolCall call, CancellationToken ct)
+    {
+        var capability = call.Name switch
+        {
+            ToolNames.ReadAgenda => "Agenda",
+            ToolNames.ReadShopping or TelegramToolNames.ReadSharedLists => "Lists",
+            TelegramToolNames.ReadTasks => "Tasks",
+            TelegramToolNames.ReadAreas => "Areas",
+            TelegramToolNames.ReadAssets => "Assets",
+            _ => null,
+        };
+        if (capability is null || !access.Scope.Allows(capability)) return null;
+        var range = call.Arguments.Deserialize<TelegramDayRange>(Wire);
+        if (range is null || (range.From is null) != (range.To is null)
+            || capability == "Agenda" && range.From is null
+            || capability is not ("Agenda" or "Tasks") && range.From is not null) return null;
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), access.Scope.TimeZone).DateTime);
+        var from = range.From ?? today;
+        var to = range.To ?? today;
+        if (from <= DateOnly.MinValue || to >= DateOnly.MaxValue || to < from || to.DayNumber - from.DayNumber > 30) return null;
+        var query = new TelegramQuestion(capability, from, to, false, false, null, HasExplicitPeriod: range.From.HasValue,
+            PendingShopping: call.Name == ToolNames.ReadShopping);
+        var answer = await context.ReadAsync(access, query, ct);
+        return new(JsonSerializer.Serialize(answer, Wire), SharedEvidence(query, answer));
+    }
+
+    private async Task<TelegramToolResult?> ReadCatalogueAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
+        HomeEntitiesToolRequest? input, CancellationToken ct)
+    {
+        if (homes is null || input is null || !ValidRoom(input.Room, input.Home, input.Kind) || input.Offset < 0) return null;
+        var result = await homes.ListAsync(Asker(row, access), new(input.Home, input.Room, input.Kind, input.Offset), ct);
+        return Reply(new { result.Homes, result.Entities, result.NextOffset }, "home", result.Disclosure);
+    }
+
+    private async Task<TelegramToolResult?> ReadHomeAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
+        HomeReadToolRequest? input, CancellationToken ct)
+    {
+        if (homes is null || input is null || input.RememberedReferenceId is not null || !ValidRoom(input.Room, input.Home, input.Kind)
+            || input.EntityId is { Length: > 255 }
+            || input.EntityId is null && (string.IsNullOrWhiteSpace(input.Room) || string.IsNullOrWhiteSpace(input.Kind)))
+            return null;
+        var result = await homes.ReadAsync(Asker(row, access), new(input.Room, input.Kind, input.Home, input.EntityId), ct);
+        return Reply(new { outcome = result.Outcome.ToString(), result.Reading, reason = result.Reason?.ToString(), result.Homes },
+            "home", result.Disclosure ?? []);
+    }
+
+    private async Task<TelegramToolResult?> SearchAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access, Search? input, CancellationToken ct)
+    {
+        var revision = TelegramGroupDocumentAnswers.ConsentRevision(access.Pairing);
+        if (documents is null || revision <= 0 || !TelegramFamilyIntentParser.BoundedText(input?.Query, 320)) return null;
+        var document = AsDocument(row, revision);
+        var result = await documents.ReadForAgentAsync(document, input!.Query, ct);
+        return result is null ? null : Reply(new { result.Parts }, "documents", new DocumentRead(revision, result.DocumentEvidence ?? []));
+    }
+
+    internal static TelegramToolEvidence SharedEvidence(TelegramQuestion query, TelegramReadProjection answer) =>
+        new("shared", JsonSerializer.SerializeToElement(new SharedRead(query, Digest(JsonSerializer.SerializeToUtf8Bytes(answer, Wire))), Wire));
+
+    internal async Task<bool> IsCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence, bool direct, CancellationToken ct)
+    {
+        var access = direct ? await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) : await AccessAsync(row, ct);
+        if (access is null) return false;
+        foreach (var item in evidence)
+        {
+            var current = item.Tool switch
+            {
+                "home-action" when homeActions is not null && item.Data.GetString() is { } code =>
+                    await homeActions.IsDisclosureCurrentAsync(Asker(row, access), code, ct),
+                "home" when homes is not null && item.Data.Deserialize<HomeReadRevision[]>(Wire) is { Length: > 0 } revisions =>
+                    await homes.IsDisclosureCurrentAsync(Asker(row, access), revisions, ct),
+                "shared" when item.Data.Deserialize<SharedRead>(Wire) is { } shared =>
+                    shared.Digest == Digest(JsonSerializer.SerializeToUtf8Bytes(await context.ReadAsync(access, shared.Question, ct), Wire)),
+                "documents" when documents is not null && item.Data.Deserialize<DocumentRead>(Wire) is { } document =>
+                    await documents.IsCurrentAsync(AsDocument(row, document.Revision), document.Evidence, ct, composed: true),
+                _ => false,
+            };
+            if (!current) return false;
+        }
+        return true;
+    }
+
+    private static TelegramExecutionRecord AsDocument(TelegramExecutionRecord row, long revision) => new()
+    {
+        Id = row.Id, FamilyId = row.FamilyId, PairingId = row.PairingId, BotId = row.BotId, ChatId = row.ChatId,
+        BindingId = row.BindingId, BindingRevision = row.BindingRevision, PairingGeneration = row.PairingGeneration,
+        StreamEpoch = row.StreamEpoch, GrantRevision = revision, IsDocumentSearch = true,
+    };
+    private static HomeAsker Asker(TelegramExecutionRecord row, AuthorizedTelegramRead access) =>
+        new(row.FamilyId, access.RequesterUserId!.Value, HomeChannel.Telegram, row.PairingId);
+    private static bool ValidRoom(string? room, string? home, string? kind) =>
+        (room?.Length ?? 0) <= 200 && (home?.Length ?? 0) <= 200 && (kind?.Length ?? 0) <= 100;
+    private static string Digest(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+    private static TelegramToolResult Reply<T>(object result, string tool, T evidence) =>
+        new(JsonSerializer.Serialize(result, Wire), evidence is Array { Length: 0 }
+            ? null : new(tool, JsonSerializer.SerializeToElement(evidence, Wire)));
+}

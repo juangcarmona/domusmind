@@ -19,7 +19,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
     ICommandDispatcher commands, IShoppingLists shopping, IListWriter listWriter, ICalendarWriter calendarWriter,
     ICalendarPlanReader calendarPlans, ITelegramPublicLinks links, TimeProvider clock, IHouseholdProposalAdmission proposals,
     TelegramFamilyActionPlanning? familyActions = null, TelegramReadAuthority? readAuthority = null,
-    ITelegramOwlCoordinator? owl = null, TelegramOwlReceipts? owlReceipts = null, TelegramAudienceContext? readContext = null) : ITelegramShoppingActions
+    TelegramOwlReceipts? owlReceipts = null) : ITelegramShoppingActions
 {
     private const string Producer = "DomusMind · Compra";
     private const string ItemPurpose = "shopping-proposal";
@@ -32,44 +32,7 @@ internal sealed partial class TelegramShoppingActions(DomusMindDbContext db, Tel
         if (proof is null) return null;
         if (execution.IsFamilyAction)
             return await ProduceFamilyActionAsync(execution, proof, original, ct);
-        var request = TelegramShoppingRequest.Parse(original, proof.Pairing.BotUsername);
-        if (request is null) return null;
-        return request.Code is null ? await OfferAsync(execution, proof, request, ct)
-            : await DecideAsync(execution, proof, request.Code, request.Cancel, ct);
-    }
-
-    private async Task<TelegramProducedAnswer?> OfferAsync(TelegramExecutionRecord execution, AuthorizedTelegramShopping proof,
-        TelegramShoppingRequest request, CancellationToken ct)
-    {
-        await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var current = await LockAndCheckAsync(execution, proof, ct);
-        if (current is null) return null;
-        string? exactName = null;
-        if (request.List is not null)
-        {
-            if (request.List.Length is 0 or > ListLimits.NameMaxLength)
-                return Reply("El nombre de la lista no es válido.");
-            exactName = request.List;
-        }
-        var matches = await FindShoppingAsync(execution.FamilyId, ct, exact: exactName, take: 2);
-        if (matches.Count != 1)
-        {
-            var options = await FindShoppingAsync(execution.FamilyId, ct, take: 11);
-            if (options.Count == 0) return Reply("No hay listas de compra compartidas activas.");
-            var labels = string.Join("\n", options.Take(10).Select(option => "• " + SingleLine(option.Name)));
-            var more = options.Count > 10 ? "\nConsulta las restantes en DomusMind." : "";
-            return Reply($"Elige una lista de compra por su nombre exacto. Si hay nombres repetidos, distingue las listas en DomusMind.\n"
-                + labels + more + $"\nEscribe: @{proof.Pairing.BotUsername} añade leche a \"Compra semanal\"",
-                evidence: options.Take(10).Select(option => new TelegramShoppingEvidence(option.Id, option.Name)).ToArray());
-        }
-        var list = matches[0];
-        var item = request.Item!;
-        var (code, expires) = await RecordOfferAsync(tx, execution, current, list.Id, new(item, list.Name), ct);
-
-        return Reply($"Propuesta: añadir «{item}» a «{SingleLine(list.Name)}».\n"
-            + $"Tu confirmación, válida durante 10 minutos: @{proof.Pairing.BotUsername} confirma compra {code}\n"
-            + $"Para cancelarla: @{proof.Pairing.BotUsername} cancela compra {code}",
-            evidence: [new(list.Id, list.Name, expires)]);
+        return null;
     }
 
     private async Task<(string Code, DateTime Expires)> RecordOfferAsync(IDbContextTransaction tx, TelegramExecutionRecord execution,

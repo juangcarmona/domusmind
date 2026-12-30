@@ -201,7 +201,7 @@ public sealed partial class TelegramOwlContextPostgreSqlTests
                 ? _receipts.GetValueOrDefault(reply) : _focus.GetValueOrDefault(subject.ActorId);
             if (text.StartsWith("Volvamos", StringComparison.OrdinalIgnoreCase))
                 return Task.FromResult<TelegramOwlTurn?>(new(turnId, "resumed",
-                    target is null ? new ResumeShopping(TelegramFamilyActionPlanning.ShoppingResumeName(text)!) : null,
+                    target is null ? new ResumeShopping("Synthetic shared list") : null,
                     target, [], null));
             TelegramFamilyIntent intent = text switch
             {

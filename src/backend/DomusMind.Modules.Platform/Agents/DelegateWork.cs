@@ -57,13 +57,16 @@ internal static partial class DelegateWork
         }
     }
 
-    internal sealed class Handler(WorkQueue queue) : ICommandHandler<Command, CallResult<DelegatedWorkResponse>>
+    internal sealed class Handler(WorkQueue queue, TelegramPlanning? telegram = null) : ICommandHandler<Command, CallResult<DelegatedWorkResponse>>
     {
         public async Task<CallResult<DelegatedWorkResponse>> Handle(Command command, CancellationToken cancellationToken)
         {
             var principal = command.Principal;
             if (await queue.GetAsync(new WorkItemId(principal.ItemId), cancellationToken) is not { } parent)
                 return CallResult<DelegatedWorkResponse>.Failed(CallStatus.NotFound);
+
+            if (parent.Kind == TelegramPlanningWork.Kind && telegram is not null)
+                return await telegram.DelegateAsync(principal, parent.Payload, command.Agent, command.Question, command.Key, command.Part, cancellationToken);
 
             // Depth is one: only the request itself delegates, and only to an agent its catalogue entry names. An unknown
             // agent and a forbidden one answer alike.

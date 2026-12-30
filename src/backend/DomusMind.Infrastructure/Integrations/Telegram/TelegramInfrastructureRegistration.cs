@@ -8,13 +8,6 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public static class TelegramInfrastructureRegistration
 {
-    public static void AddNativeTelegramPlanning(this IServiceCollection services)
-    {
-        services.AddScoped<ITelegramFamilyActionPlanner, NativeTelegramFamilyActionPlanner>();
-        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
-        services.AddScoped<TelegramHomeInterpreter>();
-    }
-
     public static IServiceCollection AddTelegramInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.Configure<TelegramOptions>(config.GetSection("Telegram"));
@@ -38,11 +31,13 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramDocumentImports>();
         services.AddScoped<TelegramDocumentImportDelivery>();
         services.AddScoped<TelegramFamilyActionPlanning>();
-        if (config.GetValue<bool>("Telegram:NativePlanningEnabled"))
-            services.AddNativeTelegramPlanning();
         if (config.GetValue<bool>("Telegram:ShoppingConfirmationEnabled"))
             services.AddScoped<ITelegramShoppingActions, TelegramShoppingActions>();
         services.AddScoped<TelegramExecutionFinalizer>();
+        services.AddScoped<ITelegramPlanningAuthority, TelegramPlanningAuthority>();
+        services.AddScoped<TelegramConversationTools>();
+        services.AddScoped<ITelegramConversationTools>(sp => sp.GetRequiredService<TelegramConversationTools>());
+        services.AddScoped<TelegramConversationAnswer>();
         services.AddScoped<TelegramAnswerExecution>();
         if (config.GetValue<bool>("Telegram:DocumentGroupSearchEnabled"))
             services.AddScoped<TelegramGroupDocumentAnswers>();
@@ -53,7 +48,6 @@ public static class TelegramInfrastructureRegistration
         services.AddScoped<TelegramResultDelivery>();
         services.AddScoped<TelegramKeyboardRetirement>();
         services.AddScoped<TelegramOwlReceipts>();
-        services.AddScoped<TelegramOwlAgenda>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramAnswerWorker>();
         services.AddSingleton<ITelegramTransientBodies, TelegramTransientBodies>();
         services.AddHostedService<BackgroundJobs.Telegram.TelegramIngressWorker>();

@@ -91,10 +91,8 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         finish.EnsureSuccessStatusCode();
     }
 
-    [Theory]
-    [InlineData(TelegramPlanningPurpose.FamilyAction, "family_action")]
-    [InlineData(TelegramPlanningPurpose.HomeRead, "home_read")]
-    public async Task Internal_revocation_blocks_telegram_planning_and_refuses_a_late_answer(TelegramPlanningPurpose purpose, string wirePurpose)
+    [Fact]
+    public async Task Internal_revocation_blocks_telegram_planning_and_refuses_a_late_answer()
     {
         await using var host = await AgentApiHost.StartAsync(database,
             settings: new() { ["Telegram:NativePlanningEnabled"] = "true" },
@@ -102,20 +100,17 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         await using var scope = host.Services.CreateAsyncScope();
         using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var planner = scope.ServiceProvider.GetRequiredService<ITelegramPlanningWork>();
-        var action = purpose == TelegramPlanningPurpose.HomeRead ? "home.read" : "agenda.create";
-        var input = new TelegramPlanningInput(new(Guid.NewGuid(), AgentApiHost.Household, Guid.NewGuid(), purpose),
-            "Una petición del hogar", null, [action], false, "es");
+        var input = new TelegramPlanningInput(new(Guid.NewGuid(), AgentApiHost.Household, Guid.NewGuid()),
+            "Una petición del hogar", DateTimeOffset.UtcNow, "Europe/Madrid", "es", "Fixture");
 
         var pending = planner.InterpretAsync(input, limit.Token);
         var claim = await host.ClaimAsync(waitSeconds: 5);
         claim.Should().NotBeNull();
         claim!.Item.Kind.Should().Be(TelegramPlanningWork.Kind);
         claim.AllowedTools.Should().BeEmpty();
-        using var wire = JsonDocument.Parse(claim.Item.Input);
-        using var data = JsonDocument.Parse(wire.RootElement.GetProperty("text").GetString()!);
-        data.RootElement.GetProperty("purpose").GetString().Should().Be(wirePurpose);
+        using var data = JsonDocument.Parse(claim.Item.Input);
+        data.RootElement.GetProperty("text").GetString().Should().Be(input.Text);
         data.RootElement.GetProperty("language").GetString().Should().Be("es");
-        data.RootElement.GetProperty("allowed")[0].GetString().Should().Be(action);
 
         await SetDisabledAsync(host, "owl", true);
         using var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
@@ -177,6 +172,56 @@ public sealed class NativeFamilyAgentAdmissionTests(AgentApiDatabase database) :
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         sink.Sends.Should().Be(0);
         (await host.OccurrencesAsync(AgentApiHost.Alice, trigger)).Single().GetProperty("delivery").GetString().Should().Be("none");
+    }
+
+    [Fact]
+    public async Task Telegram_tools_reject_invalid_arguments_unknown_tools_and_calls_beyond_the_budget()
+    {
+        await using var host = await AgentApiHost.StartAsync(database, configureServices: services =>
+        {
+            services.AddSingleton<ITelegramPlanningAuthority, PlanningAuthority>();
+            services.AddSingleton<ITelegramConversationTools, BoundedTelegramTools>();
+        });
+        await using var scope = host.Services.CreateAsyncScope();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var planner = scope.ServiceProvider.GetRequiredService<ITelegramPlanningWork>();
+        var pending = planner.InterpretAsync(new(new(Guid.NewGuid(), AgentApiHost.Household, Guid.NewGuid()),
+            "Synthetic request", DateTimeOffset.UtcNow, "Europe/Madrid", "en", "Fixture"), limit.Token);
+        var claim = await host.ClaimAsync(waitSeconds: 5);
+        claim.Should().NotBeNull();
+        claim!.AllowedTools.Should().Equal(ToolNames.ReadHome);
+        var route = $"/api/agent/work/{claim.Item.Id}/telegram-tools";
+
+        async Task<HttpStatusCode> Invoke(string name, object arguments)
+        {
+            using var response = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post, route,
+                claim.WorkToken, new { name, arguments }), limit.Token);
+            return response.StatusCode;
+        }
+
+        (await Invoke(ToolNames.SearchKnowledge, new { })).Should().Be(HttpStatusCode.Forbidden);
+        (await Invoke(ToolNames.ReadHome, new { home = 1 })).Should().Be(HttpStatusCode.BadRequest);
+        for (var call = 0; call < 14; call++)
+            (await Invoke(ToolNames.ReadHome, new { home = "Fixture" })).Should().Be(HttpStatusCode.OK);
+        (await Invoke(ToolNames.ReadHome, new { home = "Fixture" })).Should().Be(HttpStatusCode.TooManyRequests);
+        using var withoutGroupScope = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            "/api/agent/home/read", claim.WorkToken, new HomeReadToolRequest("Kitchen", "temperature", null)), limit.Token);
+        withoutGroupScope.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        using var completed = await host.Client.SendAsync(host.WithBearer(HttpMethod.Post,
+            $"/api/agent/work/{claim.Item.Id}/complete", claim.WorkToken, new CompleteWorkRequest("No reading.")), limit.Token);
+        completed.EnsureSuccessStatusCode();
+        (await pending).Should().Be("No reading.");
+    }
+
+    private sealed class BoundedTelegramTools : ITelegramConversationTools
+    {
+        public Task<IReadOnlyList<string>> AllowedAsync(TelegramPlanningScope scope, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<string>>([ToolNames.ReadHome]);
+
+        public Task<TelegramToolResult?> InvokeAsync(TelegramPlanningScope scope, string name, JsonElement arguments, CancellationToken ct) =>
+            Task.FromResult(arguments.GetProperty("home").ValueKind == JsonValueKind.String
+                ? new TelegramToolResult("Unavailable", null) : null);
     }
 
     private sealed class PlanningAuthority : ITelegramPlanningAuthority

@@ -11,7 +11,7 @@ internal enum BudgetKind
 
 internal sealed record BudgetState(int ModelCallsLimit, int ModelCallsUsed, int TokensLimit, int TokensUsed, int ChildrenLimit, int ChildrenUsed);
 
-internal sealed record DelegationRequest(Guid RootId, Guid ParentId, string Agent, string PayloadJson, string Key, string? Part);
+internal sealed record DelegationRequest(Guid RootId, Guid ParentId, string Agent, string PayloadJson, string Key, string? Part, string Kind = "agent-request");
 
 internal enum DelegationOutcome
 {

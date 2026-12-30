@@ -49,6 +49,7 @@ GET /api/agent/work/{id:guid}/delegations/{key} | agent | ADR-0022
 POST /api/agent/work/{id:guid}/fail | agent | ADR-0022
 POST /api/agent/work/{id:guid}/heartbeat | agent | ADR-0022
 POST /api/agent/work/{id:guid}/operator-notices | agent | ADR-0022
+POST /api/agent/work/{id:guid}/telegram-tools | agent | ADR-0022
 GET /api/agent/work/{id:guid}/skills/auto-activation | agent | ADR-0022
 POST /api/agent/work/{id:guid}/skills/{skill}/proposals | agent | ADR-0022
 GET /api/agents | unreviewed | #574

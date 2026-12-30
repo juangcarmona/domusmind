@@ -30,7 +30,7 @@ internal static class ReadChildResult
 
     internal sealed record Query(AgentPrincipal Principal, string Key) : IQuery<CallResult<ChildResultResponse>>;
 
-    internal sealed class Handler(WorkQueue queue) : IQueryHandler<Query, CallResult<ChildResultResponse>>
+    internal sealed class Handler(WorkQueue queue, TelegramPlanning? telegram = null) : IQueryHandler<Query, CallResult<ChildResultResponse>>
     {
         public async Task<CallResult<ChildResultResponse>> Handle(Query query, CancellationToken cancellationToken)
         {
@@ -46,7 +46,10 @@ internal static class ReadChildResult
             if (parts.FirstOrDefault(p => string.Equals(p.Key, query.Key, StringComparison.Ordinal)) is not { } part)
                 return CallResult<ChildResultResponse>.Failed(CallStatus.Unprocessable);
 
-            var answer = part.Status == ContributionStatuses.Completed ? AgentRequestPayload.AnswerOf(part.Outcome) : null;
+            var answer = part.Status != ContributionStatuses.Completed ? null
+                : principal.Kind == TelegramPlanningWork.Kind && telegram is not null
+                    ? await telegram.ChildAnswerAsync(part.ChildId, cancellationToken)
+                    : AgentRequestPayload.AnswerOf(part.Outcome);
             return CallResult<ChildResultResponse>.Ok(new ChildResultResponse(part.Key, part.Agent, part.Part, part.Status, answer));
         }
     }

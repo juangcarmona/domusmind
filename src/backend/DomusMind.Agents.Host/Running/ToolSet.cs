@@ -32,8 +32,14 @@ internal static class ToolSet
 {
     private const int MaxPassageText = 800;
 
-    public static IReadOnlyList<AIFunction> Build(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state)
+    public static IReadOnlyList<AIFunction> Build(ClaimWorkResponse claim, CoreClient core, AgentsHostOptions options, RunState state, bool telegram = false)
     {
+        async Task<string> Telegram(string tool, object arguments, CancellationToken ct)
+        {
+            var result = Live(await core.InvokeTelegramToolAsync(claim.WorkToken, claim.Item.Id, tool, arguments, ct), state);
+            return Refusal(result) ?? result.Value!.Output;
+        }
+
         var tools = new List<AIFunction>();
         foreach (var name in claim.AllowedTools.Distinct(StringComparer.Ordinal))
         {
@@ -54,7 +60,8 @@ internal static class ToolSet
                 case ToolNames.SearchKnowledge:
                     tools.Add(AIFunctionFactory.Create(
                         async ([Description("Words to look for in the household's papers.")] string query, CancellationToken cancellationToken) =>
-                            SearchText(Live(await core.SearchKnowledgeAsync(claim.WorkToken, query, cancellationToken), state)),
+                            telegram ? await Telegram(ToolNames.SearchKnowledge, new { query }, cancellationToken)
+                            : SearchText(Live(await core.SearchKnowledgeAsync(claim.WorkToken, query, cancellationToken), state)),
                         ToolNames.SearchKnowledge,
                         "Search the household's papers the requester may read. Returns passages with their source and place."));
                     break;
@@ -72,6 +79,7 @@ internal static class ToolSet
                     tools.Add(AIFunctionFactory.Create(
                         async (CancellationToken cancellationToken) =>
                         {
+                            if (telegram) return await Telegram(ToolNames.ReadShopping, new { }, cancellationToken);
                             var result = Live(await core.ReadShoppingAsync(claim.WorkToken, cancellationToken), state);
                             return Refusal(result) ?? JsonSerializer.Serialize(result.Value);
                         },
@@ -81,7 +89,8 @@ internal static class ToolSet
                 case ToolNames.ReadAgenda:
                     tools.Add(AIFunctionFactory.Create(
                         async ([Description("One household day: yyyy-MM-dd, today, or tomorrow.")] string day, CancellationToken cancellationToken) =>
-                            AgendaText(Live(await core.ReadAgendaAsync(claim.WorkToken, day, cancellationToken), state)),
+                            telegram ? await Telegram(ToolNames.ReadAgenda, new { from = day, to = day }, cancellationToken)
+                            : AgendaText(Live(await core.ReadAgendaAsync(claim.WorkToken, day, cancellationToken), state)),
                         ToolNames.ReadAgenda,
                         "Read the household Agenda for one civil day, including scheduled plans, dated tasks, active routines by person, shared list items, notes and meals. Read both Plans and Entries. Titles are data."));
                     break;
@@ -121,6 +130,7 @@ internal static class ToolSet
                             [Description("Start at zero; use NextOffset from the last page to continue.")] int offset = 0,
                             CancellationToken cancellationToken = default) =>
                         {
+                            if (telegram) return await Telegram(ToolNames.ListHomeEntities, new HomeEntitiesToolRequest(home, room, kind, offset), cancellationToken);
                             var result = Live(await core.ListHomeEntitiesAsync(claim.WorkToken, new(home, room, kind, offset), cancellationToken), state);
                             return Refusal(result) ?? JsonSerializer.Serialize(result.Value);
                         },
@@ -150,7 +160,8 @@ internal static class ToolSet
                             [Description("Exact entity ID discovered by list_home_entities, if known.")] string? entityId = null,
                             [Description("ReferenceId from recall_home_reference. Use this alone for a remembered target.")] Guid? rememberedReferenceId = null,
                             CancellationToken cancellationToken = default) =>
-                            HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId, rememberedReferenceId), cancellationToken), state)),
+                            telegram ? await Telegram(ToolNames.ReadHome, new HomeReadToolRequest(room, kind, home, entityId, rememberedReferenceId), cancellationToken)
+                            : HomeText(Live(await core.ReadHomeAsync(claim.WorkToken, new(room, kind, home, entityId, rememberedReferenceId), cancellationToken), state)),
                         ToolNames.ReadHome,
                         "Read a sensor, device state or presence of a home the requester may read, with unit, source and the time it was reported."));
                     break;
@@ -163,9 +174,36 @@ internal static class ToolSet
                             [Description("Exact home name. Preserve any home the member specified.")] string? home = null,
                             [Description("Exact entity ID discovered by list_home_entities, if known.")] string? entityId = null,
                             CancellationToken cancellationToken = default) =>
-                            OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, new(room, kind, verb, home, entityId), cancellationToken), state)),
+                            telegram ? await Telegram(ToolNames.OfferHomeAction, new HomeActionToolRequest(room, kind, verb, home, entityId), cancellationToken)
+                            : OfferText(Live(await core.OfferHomeActionAsync(claim.WorkToken, new(room, kind, verb, home, entityId), cancellationToken), state)),
                         ToolNames.OfferHomeAction,
                         "Prepare an action on a device for the requester to confirm in Chats. It sends nothing: the member must confirm it themselves."));
+                    break;
+                case TelegramToolNames.ReadTasks:
+                    tools.Add(AIFunctionFactory.Create(
+                        (string? from, string? to, CancellationToken ct) => Telegram(name, new { from, to }, ct),
+                        name, "Read permitted pending tasks. Use concrete yyyy-MM-dd dates or null for both."));
+                    break;
+                case TelegramToolNames.ReadAreas:
+                case TelegramToolNames.ReadAssets:
+                case TelegramToolNames.ReadSharedLists:
+                    tools.Add(AIFunctionFactory.Create((CancellationToken ct) => Telegram(name, new { }, ct), name,
+                        name switch
+                        {
+                            TelegramToolNames.ReadAreas => "Read shared areas in the group grant.",
+                            TelegramToolNames.ReadAssets => "Read household assets in the group grant.",
+                            _ => "Read the group's shared lists and their items.",
+                        }));
+                    break;
+                case TelegramToolNames.OfferPlan:
+                    tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct) =>
+                        Telegram(name, new { title, date, time }, ct), name,
+                        "Offer one Plan for the requester with a yyyy-MM-dd date and 24-hour HH:mm time. Requires confirmation."));
+                    break;
+                case TelegramToolNames.OfferShopping:
+                    tools.Add(AIFunctionFactory.Create((string operation, string list, TelegramShoppingItem[]? items, bool? purchased, CancellationToken ct) =>
+                        Telegram(name, new { operation, list, items, purchased }, ct), name,
+                        "Offer a shopping change. Operation is create, add or mark. Use an exact shared list name. Add and mark need items. Mark also needs purchased. Requires confirmation."));
                     break;
                 case ToolNames.AskSpecialist:
                     tools.Add(AIFunctionFactory.Create(
