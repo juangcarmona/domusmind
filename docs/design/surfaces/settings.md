@@ -28,7 +28,7 @@ Settings is where phase 1 Outlook calendar connections are managed. The [Homes d
 
 - main navigation → `Settings`
 - profile or account menu → `Settings`
-- contextual link from Agenda when calendar connection setup is missing
+- link from the Agenda of a person when their Outlook has to be connected again
 - post-connect or sync-failure recovery link
 
 ---
@@ -76,26 +76,17 @@ Mobile:
 
 ## Information Architecture
 
-Phase 1 Settings should stay narrow.
+The sections are tabs, in this order:
 
-Primary sections:
-
-- `Profile`
+- `My profile`: who the person is, their calendar connections, their private calendar links and their account
 - `Household`
-- `Preferences`
+- `People`
+- `Home connections`
+- `Agent operations`
+- `Telegram`
+- `About`
 
-Phase 1 Outlook connection management lives in `Profile`.
-
-The structure is:
-
-- Profile
-  - identity summary
-  - account details
-  - calendar connections
-- Household
-  - household-level preferences when available
-- Preferences
-  - personal defaults and future settings seams
+Settings repeats no other surface: Areas has its own.
 
 Settings must not become a dumping ground for unrelated product state.
 
@@ -103,7 +94,7 @@ Settings must not become a dumping ground for unrelated product state.
 
 ## Default View
 
-Default Settings entry should open `Profile`.
+Default Settings entry opens `My profile`.
 
 The profile view should show:
 

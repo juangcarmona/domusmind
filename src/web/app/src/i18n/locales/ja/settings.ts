@@ -1,4 +1,5 @@
 export default {
+  profile: { title: "マイプロフィール" },
   title: "設定",
   account: {
     title: "アカウント",

@@ -10,8 +10,9 @@ derived-from:
   - UC-CALENDAR-SYNC-EXTERNAL-CALENDAR
   - UC-CALENDAR-CONFIGURE-EXTERNAL-CALENDAR
 verification:
-  - scenario: 'A person with two Outlook connections sees both rows with provider, account email, included calendar count, horizon such as "Next 90 days", last sync time and status; selecting Sync now on one shows progress inline and then its new last sync time; Sync calendars syncs both and still shows that one of them failed (observed: web-app spec, Outlook Calendar Connection Management; settings.md, Calendar Connections Section).'
-  - scenario: "A person with no connection sees a short explanation that imported Outlook items appear read-only in the Agenda and a Connect Outlook action (observed: settings.md, Empty state)."
+  - scenario-ref: SB-WEB-CONNECTION-IS-READABLE
+  - scenario-ref: SB-WEB-SYNC-ALL-SHOWS-FAILURE
+  - scenario-ref: SB-WEB-CHANGE-CONNECTION
 uses-terms:
   - TERM-EXTERNAL-CALENDAR-CONNECTION
   - TERM-EXTERNAL-CALENDAR-FEED

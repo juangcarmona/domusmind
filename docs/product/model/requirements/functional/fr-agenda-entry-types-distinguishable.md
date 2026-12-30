@@ -8,8 +8,9 @@ derived-from:
   - "UC-AGENDA-VIEW-MEMBER-AGENDA"
   - "BR-AGENDA-PROJECTION-READ-ONLY"
 verification:
-  - scenario: "In a collapsed board row, a projected list item still shows its list name or list icon and a star or diamond marker, never a task checkbox (observed: agenda.md, UX Grammar)."
-  - scenario: "A checked list item still due in the window stays visible, struck through with a done marker, in the de-emphasized section (observed: agenda.md, Checked state)."
+  - scenario-ref: SB-AGENDA-ENTRIES-IN-ORDER
+  - scenario-ref: SB-LISTS-CHECKED-ITEM-STAYS-IN-AGENDA
+  - scenario-ref: SB-TASKS-AGENDA-KEEPS-COMPLETED-TASK
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-PLAN"

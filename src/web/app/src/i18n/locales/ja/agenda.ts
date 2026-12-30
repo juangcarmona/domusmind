@@ -1,4 +1,7 @@
 export default {
+  outlookExpired: "Outlook の再接続が必要です。それまで予定は更新されません。",
+  outlookReconnect: "再接続する",
+  addFor: "{{name}}、{{date}} に追加",
   pausedRoutines: "一時停止中のルーティン ({{count}})",
   timelineNotes: {
     title: "予定表のメモ",

@@ -47,7 +47,6 @@ uncited-rule | BR-TELEGRAM-CLOSED-AUDIENCE | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-DELIVERY | #574 | no test cites the rule
 uncited-rule | BR-TELEGRAM-JOB-POLICY | #574 | no test cites the rule
 uncited-rule | BR-WEB-LOOKUP | #574 | no test cites the rule
-uncited-rule | BR-WEB-SETTINGS-STAYS-CONFIGURATION | #574 | no test cites the rule
 
 drift | docs/architecture/02-constraints/README.md CON-PRODUCT-NO-MAGIC-AUTOMATION | #574 | the document has a drift marker
 drift | docs/architecture/08-crosscutting-concepts/telegram-safety-and-delivery.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
@@ -83,6 +82,3 @@ drift | openspec/specs/telegram/spec.md BR-RECENT-MESSAGES FR-TELEGRAM-REPLY QR-
 drift | openspec/specs/telegram/spec.md BR-TELEGRAM-CLOSED-AUDIENCE FR-TELEGRAM-RESUME-AFTER-OUTAGE | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md BR-TELEGRAM-JOB-POLICY | #574 | the document has a drift marker
 drift | openspec/specs/telegram/spec.md FR-TELEGRAM-REPLY TERM-TELEGRAM-ATTRIBUTION | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-ASK-ASSISTANT | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BC-CHATS FR-CHAT-MANAGE-THREADS | #574 | the document has a drift marker
-drift | openspec/specs/web-app/spec.md BR-CHILD-INFORMATION-OPEN-TO-MANAGERS UC-AGENDA-VIEW-MEMBER-AGENDA | #574 | the document has a drift marker

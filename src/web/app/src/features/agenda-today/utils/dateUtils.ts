@@ -36,3 +36,8 @@ export function addMonths(iso: string, n: number): string {
   const lastDay = new Date(year, month + n, 0).getDate();
   return toIsoDate(new Date(year, month - 1 + n, Math.min(day, lastDay)));
 }
+
+/** A day as a person says it, for example "Wednesday, January 13". */
+export function dayLabel(iso: string, language: string): string {
+  return new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString(language, { weekday: "long", day: "numeric", month: "long" });
+}

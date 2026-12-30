@@ -1,4 +1,5 @@
 export default {
+  profile: { title: "Mein Profil" },
   title: "Einstellungen",
   account: {
     title: "Konto",

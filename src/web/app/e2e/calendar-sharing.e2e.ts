@@ -46,7 +46,7 @@ test("calendar owner chooses a shared label without changing the provider calend
     await route.fulfill(response === undefined ? { status: 404 } : { json: response });
   });
 
-  await page.goto("/settings?tab=connectedCalendars");
+  await page.goto("/settings");
   await page.getByRole("button", { name: /owner@example\.test Outlook/ }).click();
   await page.getByLabel("Family visibility").selectOption("label");
   await page.getByLabel("Label, for example Work").fill("Work");

@@ -1,4 +1,7 @@
 export default {
+  outlookExpired: "Outlook needs you to connect again. Until then, its events are not updated.",
+  outlookReconnect: "Connect again",
+  addFor: "Add for {{name}}, {{date}}",
   pausedRoutines: "Paused routines ({{count}})",
   timelineNotes: {
     title: "Timeline notes",

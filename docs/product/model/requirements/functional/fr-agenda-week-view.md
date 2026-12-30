@@ -8,8 +8,9 @@ derived-from:
   - "UC-AGENDA-VIEW-MEMBER-AGENDA"
   - "BR-AGENDA-WEEK-STARTS-ON-HOUSEHOLD-FIRST-DAY"
 verification:
-  - scenario: "In Household Week a day with many plans and tasks is visibly heavier than the others (observed: agenda.md, Week, \"overloaded days should be visually scannable\")."
-  - scenario: "On a phone in Week mode, tapping a date in the date strip opens Day mode for that date (observed: agenda.md, Mobile Week)."
+  - scenario-ref: SB-AGENDA-ENTRIES-IN-ORDER
+  - scenario-ref: SB-AGENDA-ADD-FROM-WEEK
+  - scenario-ref: SB-AGENDA-PHONE-SAME-PRODUCT
 uses-terms:
   - "TERM-AGENDA"
   - "TERM-AGENDA-SCOPE"
@@ -22,7 +23,7 @@ provenance:
 
 ## Requirement
 
-The product MUST show Week mode as seven day columns starting on the household's first day of week, with timed plans as positioned blocks, untimed plans in a day lane, routines and tasks in compact lanes and projected list items in a household lane (Household scope) or the task lane (Member scope); overloaded days MUST be scannable (observed: agenda.md). Eligible imported calendar entries MUST also appear alongside the other entries, with their time or all-day status visible.
+The product MUST show Week mode as seven days that start on the household's first day of week. In Household scope on a desktop it is a table with a row for the household, a row for each person and a column for each day, with the entries of each cell in priority order. In Member scope, and on a phone, it is a strip of the seven days with the entries of the chosen day below. Choosing a day of the strip MUST keep Week mode. The load of each day MUST be visible at a glance. Eligible imported calendar entries MUST appear with the other entries.
 
 ## Rationale
 
