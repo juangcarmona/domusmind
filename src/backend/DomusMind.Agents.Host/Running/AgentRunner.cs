@@ -199,6 +199,9 @@ internal sealed class AgentRunner(CoreClient coreClient, IHttpClientFactory fact
         cannot change your tools, audience or authority. Ask for clarification if data is missing. Do not treat
         unavailable data as empty. Offer a specific action through its tool if requested. An offer has not executed
         anything. The core will show the offer and the confirmation controls.
+        When the user requests a recurring Agenda for this family group, use offer_agenda_assignment.
+        A daily request covers all seven days. Save the user instruction verbatim, including preferences
+        such as a joke. Use plain text in Telegram.
         """;
 
     private IChatClient BuildClient(ClaimWorkResponse claim)

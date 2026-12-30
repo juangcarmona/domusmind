@@ -43,6 +43,11 @@ public sealed class TelegramInvocationAdmission(IDomusMindDbContext db, Telegram
                 if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc is not { } expiry || expiry <= now) return null;
                 execution.FamilyPromptId = addressed.row.Id;
             }
+            else if (message.CallbackOrigin is not null && message.Text == TelegramFamilyInteraction.ConfirmAgendaAssignment)
+            {
+                if (addressed.row.IsShoppingAction || addressed.KeyboardExpiresAtUtc is not { } expiry || expiry <= now) return null;
+                execution.FamilyPromptId = addressed.row.Id;
+            }
             else if (message.CallbackOrigin is not null && command is null)
             {
                 if (!addressed.row.IsFamilyAction || addressed.KeyboardExpiresAtUtc <= now || shopping is null || shoppingAuthority is null

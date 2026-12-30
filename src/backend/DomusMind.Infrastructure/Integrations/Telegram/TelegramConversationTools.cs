@@ -15,7 +15,8 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 public sealed partial class TelegramConversationTools(DomusMindDbContext db, TelegramReadAuthority authority,
     TelegramInvocationAdmission admission, TelegramAudienceContext context, TimeProvider clock,
     IHomeConversations? homes = null, TelegramGroupDocumentAnswers? documents = null,
-    ITelegramShoppingActions? shopping = null, IHomeActions? homeActions = null) : ITelegramConversationTools
+    ITelegramShoppingActions? shopping = null, IHomeActions? homeActions = null,
+    TelegramAssignmentConversation? assignments = null) : ITelegramConversationTools
 {
     private static readonly JsonSerializerOptions Wire = new(JsonSerializerDefaults.Web)
     {
@@ -45,6 +46,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (await ExecutionAsync(scope, ct) is not { } row || await AccessAsync(row, ct) is not { } access) return [];
         var available = new List<string>();
         if (access.Scope.Allows("Agenda")) available.Add(ToolNames.ReadAgenda);
+        if (assignments is not null && access.Scope.Allows("Agenda") && await assignments.IsManagerAsync(row.FamilyId, access.RequesterUserId, ct))
+            available.Add(TelegramToolNames.OfferAgendaAssignment);
         if (access.Scope.Allows("Lists")) available.AddRange([ToolNames.ReadShopping, TelegramToolNames.ReadSharedLists]);
         if (access.Scope.Allows("Tasks")) available.Add(TelegramToolNames.ReadTasks);
         if (access.Scope.Allows("Areas")) available.Add(TelegramToolNames.ReadAreas);
@@ -72,6 +75,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
             {
                 ToolNames.ListHomeEntities => await ReadCatalogueAsync(row, access, arguments.Deserialize<HomeEntitiesToolRequest>(Wire), ct),
                 ToolNames.ReadHome => await ReadHomeAsync(row, access, arguments.Deserialize<HomeReadToolRequest>(Wire), ct),
+                TelegramToolNames.OfferAgendaAssignment when assignments is not null =>
+                    await assignments.OfferAsync(row, access, arguments.Deserialize<TelegramAgendaAssignmentRequest>(Wire), ct),
                 TelegramToolNames.OfferPlan => PlanOffer(arguments.Deserialize<TelegramPlanOffer>(Wire)),
                 TelegramToolNames.OfferShopping => ShoppingOffer(arguments.Deserialize<TelegramShoppingOffer>(Wire)),
                 ToolNames.DiscoverHomeActions => await DiscoverActionsAsync(row, access, arguments.Deserialize<HomeActionDiscoveryToolRequest>(Wire), ct),
@@ -212,6 +217,8 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         {
             var current = item.Tool switch
             {
+                "assignment-preview" when assignments is not null && item.Data.Deserialize<AgendaAssignmentReview>(Wire) is { } review =>
+                    await assignments.IsCurrentAsync(row, access, review.Version, ct),
                 "home-action" when homeActions is not null && item.Data.GetString() is { } code =>
                     await homeActions.IsDisclosureCurrentAsync(Asker(row, access), code, ct),
                 "home" when homes is not null && item.Data.Deserialize<HomeReadRevision[]>(Wire) is { Length: > 0 } revisions =>

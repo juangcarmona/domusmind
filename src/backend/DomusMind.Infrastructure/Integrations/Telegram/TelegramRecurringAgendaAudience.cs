@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using DomusMind.Application.Features.Chats.Telegram;
 using DomusMind.Infrastructure.Persistence;
@@ -8,9 +10,31 @@ using Microsoft.EntityFrameworkCore;
 namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agenda, TelegramReadAuthority reads,
-    TelegramAccess access, IHouseholdReader members, DomusMindDbContext db) : IRecurringAgendaAudience
+    TelegramAccess access, IHouseholdReader members, DomusMindDbContext db, TelegramAudienceContext context)
+    : IRecurringAgendaAudience, IRecurringAgendaPublication
 {
-    public async Task<ReviewedAssignmentAudience?> ReviewAsync(Guid household, Guid requester, CancellationToken ct)
+    public async Task<ReviewedAssignmentAudience?> ReviewAsync(Guid household, Guid requester, CancellationToken ct) =>
+        await ReviewScopeAsync(household, requester, ct) is { } scope ? new(scope.Conversation, scope.Recipients) : null;
+
+    public async Task<AgendaAssignmentScope?> ReviewScopeAsync(Guid household, Guid requester, CancellationToken ct) =>
+        (await ResolveAsync(household, requester, ct))?.Scope;
+
+    public async Task<string?> ReadAsync(Guid household, Guid requester, string scope, DateOnly day, CancellationToken ct) =>
+        await ReadForDeliveryAsync(household, requester, scope, day, ct) is { } reading ? reading.Body : null;
+
+    internal async Task<(AuthorizedTelegramRead Access, string Body)?> ReadForDeliveryAsync(
+        Guid household, Guid requester, string scope, DateOnly day, CancellationToken ct)
+    {
+        if (await ResolveAsync(household, requester, ct) is not { } current || scope != current.Scope.Version)
+            return null;
+        var projection = await context.ReadAsync(current.Access, new TelegramQuestion("Agenda", day, day, false, false, null,
+            PersonalCalendars: TelegramPersonalCalendars.BusyTime), ct);
+        if (projection.Truncated) return null;
+        if ((await ReviewScopeAsync(household, requester, ct))?.Version != scope) return null;
+        return (current.Access, TelegramAnswerText.RenderAgendaDay(projection));
+    }
+
+    private async Task<(AuthorizedTelegramRead Access, AgendaAssignmentScope Scope)?> ResolveAsync(Guid household, Guid requester, CancellationToken ct)
     {
         if (await agenda.PairingAsync(household, ct) is not { State: "Verified" } pairing
             || await agenda.GrantAsync(pairing.Id, ct) is not { } grant
@@ -36,6 +60,15 @@ internal sealed class TelegramRecurringAgendaAudience(TelegramSharedAgenda agend
             || !await db.Set<TelegramReadGrantRecord>().AsNoTracking().AnyAsync(row => row.Id == authorized.Grant.Id
                 && row.Revision == authorized.Grant.Revision && row.RevokedAtUtc == null, ct))
             return null;
-        return new(authorized.Pairing.ChatTitle, roster);
+        var job = await agenda.JobAsync(pairing.Id, ct);
+        var scopeVersion = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
+        {
+            pairing.Id, pairing.Generation, pairing.ChatId, pairing.BotId,
+            GrantId = authorized.Grant.Id, authorized.Grant.DisclosedRouteRevision, Zone = authorized.Scope.TimeZone.Id,
+            Bindings = ids.Order().ToArray(),
+        }))));
+        return (authorized, new(scopeVersion, pairing.Id, authorized.Scope.TimeZone.Id, authorized.Pairing.ChatTitle,
+            roster, authorized.Grant.AllowInference, job?.QuietStart ?? TelegramSharedAgenda.QuietStart,
+            job?.QuietEnd ?? TelegramSharedAgenda.QuietEnd));
     }
 }

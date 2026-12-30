@@ -235,6 +235,11 @@ internal static partial class ToolSet
                             _ => "Read the group's shared lists and their items.",
                         }));
                     break;
+                case TelegramToolNames.OfferAgendaAssignment:
+                    tools.Add(AIFunctionFactory.Create((string prompt, string timeZone, TelegramRoutineSchedule[] schedule, CancellationToken ct) =>
+                        Telegram(name, new { prompt, timeZone, schedule }, ct), name,
+                        "Propose repeating the approved group Agenda. Use the user's exact saved instruction as prompt, an explicit IANA time zone (use the group's provided time zone when the user asks for local time), and exact 24-hour HH:mm times with days numbered Sunday 0 to Saturday 6. Ask when a detail is ambiguous. Requires the requester's confirmation."));
+                    break;
                 case TelegramToolNames.OfferPlan:
                     tools.Add(AIFunctionFactory.Create((string title, string date, string time, CancellationToken ct) =>
                         Telegram(name, new { title, date, time }, ct), name,

@@ -9,7 +9,7 @@ namespace DomusMind.Infrastructure.Integrations.Telegram;
 
 public sealed class TelegramConversationAnswer(TelegramAudienceContext context, IHouseholdReader household,
     TimeProvider clock, ITelegramPublicLinks links, ITelegramPlanningWork? work = null, TelegramConversationTools? tools = null,
-    IFamilyAgentNames? names = null)
+    IFamilyAgentNames? names = null, TelegramAssignmentConversation? assignments = null)
 {
     internal async Task<TelegramProducedAnswer?> ProduceAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access, string original, CancellationToken ct)
     {
@@ -18,6 +18,8 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
             ? configured : access.Scope.TimeZone;
         var local = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone);
         var language = settings?.PrimaryLanguageCode ?? "en";
+        if (row.FamilyPromptId is { } assignmentOrigin && original == TelegramFamilyInteraction.ConfirmAgendaAssignment)
+            return assignments is null ? null : await assignments.ConfirmAsync(row, access, assignmentOrigin, ct);
         if (row.FamilyPromptId is not null)
             return tools is null ? null : await tools.ConfirmHomeAsync(row, original, ct);
         if (TelegramDirectCommands.Parse(original, access.Pairing.BotUsername) is { } command)
@@ -52,8 +54,12 @@ public sealed class TelegramConversationAnswer(TelegramAudienceContext context, 
         {
             var input = new TelegramPlanningInput(new(row.Id, row.FamilyId, row.PairingId),
                 original, local, zone.Id, language, access.RequesterName);
-            if (await work.InterpretWithFactsAsync(input, ct) is { } result && !string.IsNullOrWhiteSpace(result.Plan))
+            if (await work.InterpretWithFactsAsync(input, ct) is { } result)
             {
+                if (assignments is not null && result.ToolEvidence?.SingleOrDefault(e => e.Tool == "assignment-preview") is { } assignment)
+                    return await assignments.RenderAsync(row, assignment, ct);
+
+                if (string.IsNullOrWhiteSpace(result.Plan)) return Unavailable(row, access, language);
                 var offer = result.ToolEvidence?.SingleOrDefault(evidence => evidence.Tool is
                     TelegramToolNames.OfferPlan or TelegramToolNames.OfferShopping or ToolNames.OfferHomeAction);
                 if (offer is not null)
