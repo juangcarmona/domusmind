@@ -200,7 +200,15 @@ Implementation checks will include the repository-required Release build, full b
 - Decide whether any direct-provider exception to ADR-0028 is acceptable. Default recommendation: preserve core routing and leave incompatible adapters disabled.
 - Define artifact retention, access and recovery needs, and review certificate renewal before real remote operation.
 
-The design review is ready for discussion. Product approval, implementation admission, deployment and real-machine acceptance remain separate outcomes.
+## Phase 1 implementation and runtime evidence
+
+The approved Product Change `CHG-OPERATOR-NODE-READ` is applied on the integration branch. Platform admits a separate `operator-node-request` for the configured owner, node and profile revision. Operation queues only memory, load and uptime; `read_node` rechecks the live work lease and current grants. The private surface is `/chats/operator/suricata`. The profile defaults disabled and requires explicit installation configuration and reviewed node grants.
+
+On 30 December 2026, an isolated qualification on Bastion joined the production Agents.Host and Node entry points through the core. The node enrolled with an ephemeral client certificate, polled over real mTLS, enforced a read-only local policy and collected real Linux `/proc` observations. The local `qwen4-ninfer` provider completed two core-mediated model calls with non-stub receipts; three successful readings retained their source, observation time and policy version. No action was queued.
+
+`tests/backend/DomusMind.Api.Tests/Operation/SuricataRuntimeTests.cs` covers the joined transport with a scripted provider. `SuricataLocalModelSmoke.cs` opts into the real local provider with `DOMUSMIND_SURICATA_LIVE=1`, an explicit loopback endpoint and model. It checks mechanical completion and receipts; conversational acceptance remains owner-run. Optional raw evidence is written outside the repository to a new owner-readable file only.
+
+These runs use isolated databases, a synthetic authenticated operator session and the node entry point in the test process. They establish live local readings, transport and model integration. They do not establish deployment as a resident node, OS confinement, production certificate continuity, or acceptance through the owner's real login. Existing observers and production settings remain in place. Phase 2 and later profiles require their own product changes and qualification; the final combined PR remains tracked by #656.
 
 <!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
 <!-- pdac:cite id="UC-ASK-OPERATOR-SURICATA" digest="sha256:bc81ffc45fe5dc9727b8395913114cd8d70b71fd3297634bbf2f2d1049b749ca" -->
