@@ -20,7 +20,7 @@ using System.Net.Http.Json;
 
 namespace DomusMind.Api.Tests.Platform;
 
-public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
+public sealed partial class PersonalAgentDraftTests(AgentApiDatabase database) : IClassFixture<AgentApiDatabase>
 {
     private const string Route = "/api/agents/personal-drafts";
 
@@ -525,14 +525,16 @@ public sealed class PersonalAgentDraftTests(AgentApiDatabase database) : IClassF
             DateTimeOffset.UtcNow.AddMinutes(2), 1, Routing: WorkRouting.LocalOnly), CancellationToken.None);
     }
 
-    private Task<AgentApiHost> StartAsync(Roster roster, PersonalAgentTestLedger? ledger = null, bool bff = false) => AgentApiHost.StartAsync(database,
-        settings: new() { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
+    private Task<AgentApiHost> StartAsync(Roster roster, PersonalAgentTestLedger? ledger = null, bool bff = false,
+        Dictionary<string, string?>? settings = null, Action<IServiceCollection>? extraServices = null) => AgentApiHost.StartAsync(database,
+        settings: new(settings ?? []) { ["Authentication:Mode"] = bff ? "oidc-bff" : "local-jwt" }, configureServices: services =>
     {
         services.AddSingleton<IUserFamilyAccessReader>(roster);
         services.AddSingleton<IHouseholdReader>(roster);
         services.AddSingleton<IRemovalLedger>(ledger ?? new PersonalAgentTestLedger());
         services.AddControllersWithViews().AddApplicationPart(typeof(PersonalAgentDraftsController).Assembly);
         services.AddAntiforgery(options => options.HeaderName = "X-CSRF-TOKEN");
+        extraServices?.Invoke(services);
     }, configureApp: async app =>
     {
         await using var scope = app.Services.CreateAsyncScope();

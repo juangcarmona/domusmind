@@ -1,0 +1,116 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using DomusMind.Agents.Contracts;
+using DomusMind.Modules.Platform.Agents.Gmail;
+using DomusMind.Modules.Platform.Contracts;
+using DomusMind.Modules.Platform.Persistence;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DomusMind.Api.Tests.Platform;
+
+public sealed partial class PersonalAgentDraftTests
+{
+    [Fact]
+    public async Task Private_mail_work_searches_only_owned_mailboxes_and_loses_access_on_disconnect()
+    {
+        await using var host = await StartAsync(new Roster(), settings: new()
+        {
+            ["Gmail:ClientId"] = "fixture",
+            ["Gmail:ClientSecret"] = "fixture",
+            ["Gmail:AllowedRedirectUris:0"] = GmailConnectionBehaviours.Callback,
+        }, extraServices: services =>
+        {
+            services.AddDataProtection();
+            services.AddHttpClient<GmailOAuthClient>().ConfigurePrimaryHttpMessageHandler(() => new AgentMailWire());
+            services.AddHttpClient<GmailReadClient>().ConfigurePrimaryHttpMessageHandler(() => new AgentMailWire());
+        });
+
+        var owner = AgentApiHost.Brian;
+        using var created = await SendAsync(host, HttpMethod.Post, Route, owner,
+            new SavePersonalAgentDraft("Mail", "Review insurance mail", null, AgentType: GmailTools.AgentType));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var draft = (await created.Content.ReadFromJsonAsync<PersonalAgentDraftView>())!;
+        var chat = $"{Route}/{draft.Id}";
+        using var confirmed = await SendAsync(host, HttpMethod.Post, chat + "/confirmation", owner,
+            new ConfirmPersonalAgent(draft.Revision, true));
+        Assert.Equal(HttpStatusCode.NoContent, confirmed.StatusCode);
+
+        var accounts = new List<GmailMailbox>();
+        await using (var scope = host.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
+            var protect = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
+                .CreateProtector(GmailMailboxConsent.RefreshPurpose);
+            foreach (var actor in new[] { owner, owner, owner, AgentApiHost.Alice })
+            {
+                var id = Guid.NewGuid();
+                var mailbox = new GmailMailbox
+                {
+                    Id = id, OwnerAccountId = actor, MemberId = actor, HouseholdId = AgentApiHost.Household,
+                    GoogleSubject = id.ToString("N"), Address = $"{id:N}@example.test",
+                    ProtectedRefreshToken = protect.Protect(id.ToString("N")), Revision = Guid.NewGuid(),
+                };
+                accounts.Add(mailbox);
+                db.Add(mailbox);
+            }
+            await db.SaveChangesAsync();
+        }
+
+        using var submitted = await SendAsync(host, HttpMethod.Post, chat + "/chat", owner,
+            new NewPersonalAgentMessage("Did Gema reply about insurance?", Guid.NewGuid(), draft.Revision));
+        Assert.Equal(HttpStatusCode.Accepted, submitted.StatusCode);
+        var claim = await host.ClaimAsync();
+        Assert.NotNull(claim);
+        Assert.Equal(new[] { GmailTools.Read, GmailTools.Search }, claim.AllowedTools.Order());
+        var route = $"/api/agent/work/{claim.Item.Id}/gmail";
+        async Task<HttpResponseMessage> Tool(string name, object input) => await host.Client.SendAsync(
+            host.WithBearer(HttpMethod.Post, $"{route}/{name}", claim.WorkToken, input));
+
+        using var all = await Tool("search", new GmailSearchRequest("from:gema@example.test insurance", null, null));
+        all.EnsureSuccessStatusCode();
+        var result = (await all.Content.ReadFromJsonAsync<GmailSearchResponse>())!;
+        Assert.Equal(accounts.Take(3).Select(a => a.Id).Order(), result.Mailboxes.Select(m => m.ConnectionId).Order());
+        Assert.All(result.Mailboxes, mailbox => Assert.Single(mailbox.Threads));
+        using var another = await Tool("thread", new GmailReadRequest(accounts[3].Id, "insurance"));
+        Assert.Equal(HttpStatusCode.NotFound, another.StatusCode);
+        using var read = await Tool("thread", new GmailReadRequest(accounts[0].Id, "insurance"));
+        read.EnsureSuccessStatusCode();
+        var evidence = (await read.Content.ReadFromJsonAsync<GmailThreadEvidence>())!;
+        Assert.Equal("https://mail.google.com/mail/u/0/#all/insurance", evidence.Url);
+        Assert.Equal("I reviewed the policy.", Assert.Single(evidence.Messages).Text);
+        Assert.DoesNotContain("private attachment description", await read.Content.ReadAsStringAsync());
+
+        using var removed = await SendAsync(host, HttpMethod.Delete, $"/api/personal/gmail/connections/{accounts[0].Id}", owner);
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        using var disconnected = await Tool("thread", new GmailReadRequest(accounts[0].Id, "insurance"));
+        Assert.Equal(HttpStatusCode.NotFound, disconnected.StatusCode);
+    }
+
+    private sealed class AgentMailWire : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (request.RequestUri!.Host == "oauth2.googleapis.com")
+                return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = "fixture", token_type = "Bearer" }) };
+
+            using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
+            var operation = body.RootElement.GetProperty("params").GetProperty("name").GetString();
+            var thread = new
+            {
+                id = "insurance", viewUrl = "https://mail.google.com/mail/u/0/#all/insurance", messageCount = 1,
+                messages = new[] { new { id = "answer", sender = "gema@example.test", plaintextBody = "I reviewed the policy.",
+                    attachments = new[] { new { filename = "private attachment description" } } } },
+            };
+            var result = operation switch
+            {
+                "search_threads" => (object)new { threads = new[] { thread } },
+                "get_thread" => thread,
+                _ => throw new InvalidOperationException("Unexpected Gmail operation."),
+            };
+            return new(HttpStatusCode.OK) { Content = JsonContent.Create(new { jsonrpc = "2.0", id = 1,
+                result = new { structuredContent = result } }) };
+        }
+    }
+}
