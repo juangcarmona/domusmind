@@ -59,52 +59,54 @@ public sealed class TelegramShoppingPostgreSqlTests
     [TelegramPostgreSqlFact]
     public async Task ExactlyOneItemEvenWithOtherPersonDoubleConfirmationAndUncertainReceipt()
     {
-        await using var scenario = await ShoppingScenario.CreateAsync();
+        var model = new TelegramFixtureConversation();
+        await using var scenario = await ShoppingScenario.CreateAsync(configure: model.Register, inference: true);
         var h = scenario.Answers;
-        await scenario.AddList("Lista privada", "shopping", privateList: true);
-        await scenario.AddList("Lista general", "general");
-        var selected = await scenario.AddList("Compra semanal", "shopping");
-        var other = await scenario.AddList("Compra desayuno", "Shopping");
+        var f = h.Fixture;
+        await scenario.AddList("Private list", "shopping", privateList: true);
+        var selected = await scenario.AddList("Shared weekly list", "shopping");
+        var other = await scenario.AddList("Shared breakfast list", "shopping");
+        model.Script = async (input, ct) =>
+        {
+            await using var scope = f.Services.CreateAsyncScope();
+            var tools = scope.ServiceProvider.GetRequiredService<ITelegramConversationTools>();
+            var result = await tools.InvokeAsync(input.Scope, TelegramToolNames.OfferShopping,
+                JsonSerializer.SerializeToElement(new { operation = "add", list = "Shared weekly list", items = new[] { new { name = "Milk" } } }), ct);
+            Assert.NotNull(result?.Evidence);
+            return new("Synthetic offer", [], [result!.Evidence!]);
+        };
 
-        var ambiguous = await h.Mention("@fixture_bot añade leche", 100);
-        Assert.True(await h.Produce(ambiguous));
-        await h.Deliver(ambiguous);
-        Assert.Contains("Compra semanal", h.Fixture.Messages.Sent.Last().Text);
-        Assert.Contains("Compra desayuno", h.Fixture.Messages.Sent.Last().Text);
-        Assert.DoesNotContain("Lista privada", h.Fixture.Messages.Sent.Last().Text);
-        Assert.DoesNotContain("Lista general", h.Fixture.Messages.Sent.Last().Text);
-
-        var code = await scenario.Offer("""@fixture_bot añade leche a "Compra semanal" """, 101);
+        var proposal = await h.Mention("@fixture_bot Synthetic request", 101);
+        Assert.True(await h.Produce(proposal));
+        await h.Deliver(proposal);
+        var prompt = Assert.Single(f.Messages.Sent).Text;
+        Assert.Contains("Shared weekly list", prompt);
+        Assert.Contains("Milk", prompt);
+        Assert.DoesNotContain("Private list", prompt);
+        Assert.DoesNotContain("Shared breakfast list", prompt);
         Assert.Empty(await scenario.Items(selected));
-        var rejected = await scenario.Accept(code, 102, TelegramDatabaseFixture.HumanId + 1);
-        Assert.True(await h.Produce(rejected));
-        await h.Deliver(rejected);
-        Assert.Contains("no está vigente", h.Fixture.Messages.Sent.Last().Text);
 
-        var first = await scenario.Accept(code, 103);
-        var second = await scenario.Accept(code, 104);
-        Assert.All(await Task.WhenAll(h.Produce(first), h.Produce(second)), Assert.True);
-        Assert.Equal("leche", Assert.Single(await scenario.Items(selected)).Name.Value);
+        var label = f.Messages.Keyboards.Last().Buttons.First().Text;
+        var unauthorized = TelegramFamilyActionsPostgreSqlTests.Press(f, 102, label, sender: TelegramDatabaseFixture.HumanId + 1);
+        await h.Process([unauthorized]);
+        await using (var db = f.Open())
+            Assert.False(await db.Set<TelegramExecutionRecord>().AnyAsync(row => row.UpdateId == 102));
+
+        var confirmation = TelegramFamilyActionsPostgreSqlTests.Press(f, 103, label);
+        var first = await TelegramFamilyActionsPostgreSqlTests.Accept(h, confirmation, 103);
+        Assert.True(await h.Produce(first));
+        Assert.Equal("Milk", Assert.Single(await scenario.Items(selected)).Name.Value);
         Assert.False(Assert.Single(await scenario.Items(selected)).Checked);
         Assert.Empty(await scenario.Items(other));
 
-        h.Fixture.Messages.Result = new("Uncertain", "transport_unknown");
+        f.Messages.Result = new("Uncertain", "transport_unknown");
         await h.Deliver(first);
-        var sends = h.Fixture.Messages.Sent.Count;
+        var sends = f.Messages.Sent.Count;
         await h.Deliver(first);
-        Assert.Equal(sends, h.Fixture.Messages.Sent.Count);
+        Assert.Equal(sends, f.Messages.Sent.Count);
         Assert.Equal("Uncertain", await scenario.State(first));
-        h.Fixture.Messages.Result = new("Confirmed", "telegram_accepted", 7001);
-        await h.Deliver(second);
-
-        await h.Process([scenario.Update($"@fixture_bot confirma compra {code}", 104)]);
+        await h.Process([confirmation, TelegramFamilyActionsPostgreSqlTests.Press(f, 104, label)]);
         Assert.Single(await scenario.Items(selected));
-        var query = await h.Mention("@fixture_bot ¿Qué falta por comprar?", 105);
-        Assert.True(await h.Produce(query));
-        await h.Deliver(query);
-        Assert.Contains("leche", h.Fixture.Messages.Sent.Last().Text);
-        Assert.Contains("Compra semanal", h.Fixture.Messages.Sent.Last().Text);
-        Assert.Equal(0, h.Fixture.Assistant.Calls);
     }
 
     [TelegramPostgreSqlFact]
@@ -314,7 +316,7 @@ public sealed class TelegramShoppingPostgreSqlTests
         private TelegramDatabaseFixture Fixture => Answers.Fixture;
 
         public static async Task<ShoppingScenario> CreateAsync(IInterceptor? fault = null, bool enableRuntime = true,
-            Action<IServiceCollection>? configure = null, bool enableLegacyApproval = true, IReadOnlyList<string>? readCapabilities = null)
+            Action<IServiceCollection>? configure = null, bool enableLegacyApproval = true, IReadOnlyList<string>? readCapabilities = null, bool inference = false)
         {
             var f = await TelegramDatabaseFixture.CreateAsync(configure: services =>
                 {
@@ -338,7 +340,7 @@ public sealed class TelegramShoppingPostgreSqlTests
                     [manager, member]))).State);
                 var read = await f.Query(new GetTelegramReadSettingsQuery(f.FamilyId, f.ManagerId));
                 await f.Send(new CreateTelegramReadGrantCommand(f.FamilyId, f.ManagerId, new(readCapabilities ?? ["Lists"],
-                    true, [], "Europe/Madrid", 1, false, read.Disclosures.Revision, true)));
+                    true, [], "Europe/Madrid", 1, inference, read.Disclosures.Revision, true)));
                 var scenario = new ShoppingScenario(h);
                 if (enableRuntime && enableLegacyApproval) await scenario.SetConsent(true);
                 return scenario;
