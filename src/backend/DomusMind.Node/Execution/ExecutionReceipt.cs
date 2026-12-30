@@ -11,10 +11,8 @@ public sealed record ExecutionReceipt(long Sequence, long Generation, ExecutionS
 [JsonConverter(typeof(JsonStringEnumConverter<ExecutionStage>))]
 public enum ExecutionStage
 {
-    Reserved,
     Starting,
     Running,
-    StopRequested,
     Succeeded,
     Failed,
     Refused,

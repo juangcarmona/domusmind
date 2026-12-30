@@ -163,7 +163,7 @@ public sealed class ExecutionJournalTests : IDisposable
         using (var journal = ExecutionJournal.Open(_root, _id))
         {
             journal.Reserve(Digest, 1).Should().BeTrue();
-            journal.Append(1, ExecutionStage.Reserved, Now);
+            journal.Append(1, ExecutionStage.Starting, Now);
             File.GetUnixFileMode(_root).Should().Be(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             foreach (var file in Directory.GetFiles(DirectoryPath))
             {
