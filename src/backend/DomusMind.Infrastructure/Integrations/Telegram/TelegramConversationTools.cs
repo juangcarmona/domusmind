@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -64,7 +65,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         if (await ExecutionAsync(scope, ct) is not { } row || await AccessAsync(row, ct) is not { } access) return null;
         try
         {
-            return name switch
+            var result = name switch
             {
                 ToolNames.ListHomeEntities => await ReadCatalogueAsync(row, access, arguments.Deserialize<HomeEntitiesToolRequest>(Wire), ct),
                 ToolNames.ReadHome => await ReadHomeAsync(row, access, arguments.Deserialize<HomeReadToolRequest>(Wire), ct),
@@ -74,6 +75,9 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
                 ToolNames.SearchKnowledge => await SearchAsync(row, access, arguments.Deserialize<Search>(Wire), ct),
                 _ => await ReadSharedAsync(access, new(name, arguments), ct),
             };
+            var isReadEvidence = result?.Evidence is { Tool: "home" or "shared" or "documents" };
+            return !isReadEvidence || await IsCurrentAsync(row, [result!.Evidence!], direct: false, null, ct)
+                ? result : null;
         }
         catch (JsonException) { return null; }
         catch (TelegramOperationException) { return null; }
@@ -138,6 +142,18 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         new("shared", JsonSerializer.SerializeToElement(new SharedRead(query, Digest(JsonSerializer.SerializeToUtf8Bytes(answer, Wire))), Wire));
 
     internal async Task<bool> IsCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence, bool direct, Guid? conversationGrantId, CancellationToken ct)
+    {
+        try { return await CheckEvidenceAsync(row, evidence, direct, conversationGrantId, ct); }
+        catch (Exception error) when (error is JsonException or TelegramOperationException or TimeoutException
+            || error is DbException { IsTransient: true }
+            || error is InvalidOperationException { InnerException: TimeoutException or DbException { IsTransient: true } })
+        {
+            return false;
+        }
+    }
+
+    private async Task<bool> CheckEvidenceAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence,
+        bool direct, Guid? conversationGrantId, CancellationToken ct)
     {
         var access = conversationGrantId is { } grantId ? await authority.AuthorizeAsync(grantId, row.BindingId, ct) : direct ? await authority.AuthorizeAsync(row.GrantId, row.BindingId, ct) : await AccessAsync(row, ct);
         if (access is null || conversationGrantId.HasValue && !access.Grant.AllowInference) return false;
