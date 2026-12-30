@@ -47,14 +47,20 @@ public sealed partial class PersonalAgentDraftTests
             var db = scope.ServiceProvider.GetRequiredService<PlatformDbContext>();
             var protect = scope.ServiceProvider.GetRequiredService<IDataProtectionProvider>()
                 .CreateProtector(GmailMailboxConsent.RefreshPurpose);
-            foreach (var actor in new[] { owner, owner, owner, AgentApiHost.Alice })
+            foreach (var actor in new[] { owner, owner, owner, owner, AgentApiHost.Alice })
             {
                 var id = Guid.NewGuid();
                 var mailbox = new GmailMailbox
                 {
                     Id = id, OwnerAccountId = actor, MemberId = actor, HouseholdId = AgentApiHost.Household,
                     GoogleSubject = id.ToString("N"), Address = $"{id:N}@example.test",
-                    ProtectedRefreshToken = protect.Protect(accounts.Count == 2 ? "fixture-reconnect" : id.ToString("N")),
+                    ProtectedRefreshToken = protect.Protect(accounts.Count switch
+                    {
+                        1 => "fixture-partial",
+                        2 => "fixture-reconnect",
+                        3 => "fixture-provider-denied",
+                        _ => id.ToString("N"),
+                    }),
                     Revision = Guid.NewGuid(),
                 };
                 accounts.Add(mailbox);
@@ -77,17 +83,23 @@ public sealed partial class PersonalAgentDraftTests
         using var all = await Tool("search", new GmailSearchRequest("from:gema@example.test insurance", null, null));
         all.EnsureSuccessStatusCode();
         var result = (await all.Content.ReadFromJsonAsync<GmailSearchResponse>())!;
-        Assert.Equal(accounts.Take(3).Select(a => a.Id).Order(), result.Mailboxes.Select(m => m.ConnectionId).Order());
-        var unavailable = Assert.Single(result.Mailboxes, mailbox => mailbox.Coverage == "unavailable");
-        Assert.Equal(accounts[2].Id, unavailable.ConnectionId);
-        Assert.Equal(accounts[2].Address, unavailable.Address);
-        Assert.Empty(unavailable.Threads);
-        Assert.All(result.Mailboxes.Where(mailbox => mailbox.ConnectionId != unavailable.ConnectionId), mailbox =>
+        Assert.Equal(accounts.Take(4).Select(a => a.Id).Order(), result.Mailboxes.Select(m => m.ConnectionId).Order());
+        var available = Assert.Single(result.Mailboxes, mailbox => mailbox.Coverage == "available");
+        Assert.Equal(accounts[0].Id, available.ConnectionId);
+        Assert.NotNull(Assert.Single(available.Threads).Url);
+        var partial = Assert.Single(result.Mailboxes, mailbox => mailbox.Coverage == "partial");
+        Assert.Equal(accounts[1].Id, partial.ConnectionId);
+        Assert.Equal("continue", partial.NextPageToken);
+        Assert.NotNull(Assert.Single(partial.Threads).Url);
+        foreach (var account in accounts.Skip(2).Take(2))
         {
-            Assert.Equal("available", mailbox.Coverage);
-            Assert.NotNull(Assert.Single(mailbox.Threads).Url);
-        });
-        using var another = await Tool("thread", new GmailReadRequest(accounts[3].Id, "insurance"));
+            var unavailable = Assert.Single(result.Mailboxes, mailbox => mailbox.ConnectionId == account.Id);
+            Assert.Equal(account.Address, unavailable.Address);
+            Assert.Equal("unavailable", unavailable.Coverage);
+            Assert.Null(unavailable.NextPageToken);
+            Assert.Empty(unavailable.Threads);
+        }
+        using var another = await Tool("thread", new GmailReadRequest(accounts[4].Id, "insurance"));
         Assert.Equal(HttpStatusCode.NotFound, another.StatusCode);
         using var read = await Tool("thread", new GmailReadRequest(accounts[0].Id, "insurance"));
         read.EnsureSuccessStatusCode();
@@ -137,11 +149,15 @@ public sealed partial class PersonalAgentDraftTests
             if (request.RequestUri!.Host == "oauth2.googleapis.com")
             {
                 var form = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(ct));
-                return form["refresh_token"] == "fixture-reconnect"
+                var refreshToken = form["refresh_token"].ToString();
+                return refreshToken == "fixture-reconnect"
                     ? new(HttpStatusCode.BadRequest) { Content = JsonContent.Create(new { error = "invalid_grant" }) }
-                    : new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = "fixture", token_type = "Bearer" }) };
+                    : new(HttpStatusCode.OK) { Content = JsonContent.Create(new { access_token = refreshToken, token_type = "Bearer" }) };
             }
 
+            var token = request.Headers.Authorization?.Parameter;
+            if (token == "fixture-provider-denied")
+                return new(HttpStatusCode.Unauthorized);
             using var body = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
             var operation = body.RootElement.GetProperty("params").GetProperty("name").GetString();
             var thread = new
@@ -152,7 +168,8 @@ public sealed partial class PersonalAgentDraftTests
             };
             var result = operation switch
             {
-                "search_threads" => (object)new { threads = new[] { thread } },
+                "search_threads" when token == "fixture-partial" => (object)new { threads = new[] { thread }, nextPageToken = "continue" },
+                "search_threads" => new { threads = new[] { thread } },
                 "get_thread" => thread,
                 _ => throw new InvalidOperationException("Unexpected Gmail operation."),
             };
