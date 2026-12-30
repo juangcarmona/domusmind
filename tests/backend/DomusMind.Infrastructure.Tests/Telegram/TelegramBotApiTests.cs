@@ -116,6 +116,31 @@ public sealed class TelegramBotApiTests
     }
 
     [Theory]
+    [InlineData(15, true, 2)]
+    [InlineData(15, false, 1)]
+    [InlineData(-15, true, 0)]
+    public async Task Private_topic_creation_requires_a_positive_chat_and_bot_support(long chatId, bool supported, int calls)
+    {
+        await using var fixture = new WireFixture(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            ok = true,
+            result = new { id = 42, is_bot = true, username = "fixture_bot", has_topics_enabled = supported, message_thread_id = 8 },
+        }));
+
+        if (chatId > 0 && supported)
+        {
+            Assert.Equal(8, await fixture.Client.CreatePrivateTopicAsync(chatId, default));
+            Assert.EndsWith("/createForumTopic", fixture.Handler.Uri!.AbsolutePath);
+            using var body = System.Text.Json.JsonDocument.Parse(fixture.Handler.Body!);
+            Assert.Equal("15", body.RootElement.GetProperty("chat_id").GetString());
+        }
+        else
+            await Assert.ThrowsAsync<TelegramTransportUnavailableException>(() => fixture.Client.CreatePrivateTopicAsync(chatId, default));
+
+        Assert.Equal(calls, fixture.Handler.Calls);
+    }
+
+    [Theory]
     [InlineData(8, "private", "Confirmed")]
     [InlineData(9, "private", "Uncertain")]
     [InlineData(8, "supergroup", "Uncertain")]
