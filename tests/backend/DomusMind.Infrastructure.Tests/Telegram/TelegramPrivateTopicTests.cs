@@ -8,12 +8,12 @@ namespace DomusMind.Infrastructure.Tests.Telegram;
 public sealed class TelegramPrivateTopicTests
 {
     [Theory]
-    [InlineData(true, true, "private", 15, 15, 8, true)]
-    [InlineData(false, true, "private", 15, 15, 8, false)]
-    [InlineData(true, false, "private", 15, 15, 8, false)]
-    [InlineData(true, true, "private", 15, 25, 8, false)]
+    [InlineData(true, true, "private", 15, 15, 8L, true)]
+    [InlineData(false, true, "private", 15, 15, 8L, false)]
+    [InlineData(true, false, "private", 15, 15, 8L, false)]
+    [InlineData(true, true, "private", 15, 25, 8L, false)]
     [InlineData(true, true, "private", 15, 15, null, false)]
-    [InlineData(true, true, "supergroup", -15, 15, 8, false)]
+    [InlineData(true, true, "supergroup", -15, 15, 8L, false)]
     public void Normalizes_only_original_text_in_an_enabled_private_topic(
         bool qualified, bool enabled, string chatType, long chat, long sender, long? thread, bool accepted)
     {
