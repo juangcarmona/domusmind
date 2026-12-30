@@ -74,6 +74,9 @@ internal sealed class GoogleCalendarAuthService(
 
     public async Task<string?> GetAccessTokenAsync(Guid connectionId, CancellationToken cancellationToken)
     {
+        if (!options.Value.IsConfigured)
+            return null;
+
         var active = Connections(connectionId).Where(row => row.Status != ExternalCalendarConnectionStatus.Disconnected);
         var connection = await active.Select(row => new
         {
