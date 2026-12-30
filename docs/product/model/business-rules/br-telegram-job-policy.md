@@ -36,4 +36,4 @@ A manager explicitly selects daily Agenda at 09:00 Europe/Madrid. A restart at 0
 
 ## Exceptions
 
-None.
+For a recurring agent assignment under BR-RECURRING-AGENT-ASSIGNMENT, the requesting household manager confirms the shown group, scope, agent and schedule in the assignment flow. This is explicit job enablement for future eligible editions within the confirmed scope. Management in Agents and the separate job confirmation do not alter the group's existing pairing, disclosures, read or assistant permissions.

@@ -11,7 +11,7 @@ namespace DomusMind.Modules.Platform.Triggers;
 /// (revocation applies before an unfinished result is shown); a failed, expired or cancelled one did not run, with the queue's code
 /// as its cause. A scheduled or retried summary moves the summarised version; a manual run does not.
 /// </summary>
-internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue, TimeProvider clock, IOptions<TriggerOptions> options)
+internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue, TimeProvider clock, IOptions<TriggerOptions> options, AgendaAssignmentRuns assignments)
 {
     public async Task CompleteRunningAsync(CancellationToken cancellationToken)
     {
@@ -36,13 +36,22 @@ internal sealed class OccurrenceCompletion(PlatformDbContext db, WorkQueue queue
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var occurrence = await TriggerStore.LockOccurrenceAsync(db, id, cancellationToken);
         if (occurrence is not { Status: OccurrenceStatuses.Running, WorkItemId: { } workItem }) return;
-        var item = await queue.GetAsync(new WorkItemId(workItem), cancellationToken);
         var now = clock.GetUtcNow();
-
-        switch (item?.Status)
+        var trigger = await db.WorkTriggers.SingleAsync(t => t.Id == occurrence.TriggerId, cancellationToken);
+        var recurringAgenda = trigger.Job == TriggerJobs.RecurringAgenda;
+        if (recurringAgenda && await assignments.StopIfUnauthorizedAsync(trigger, occurrence, now, cancellationToken))
         {
-            case WorkStatus.Queued or WorkStatus.Claimed:
-                return;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return;
+        }
+
+        var item = await queue.GetAsync(new WorkItemId(workItem), cancellationToken);
+        if (item?.Status is WorkStatus.Queued or WorkStatus.Claimed) return;
+        if (recurringAgenda)
+            AgendaAssignmentRuns.Complete(occurrence, item, now);
+        else switch (item?.Status)
+        {
             case WorkStatus.Completed:
                 await StoreAnswerAsync(occurrence, AgentRequestPayload.AnswerOf(item.Outcome), now, cancellationToken);
                 break;

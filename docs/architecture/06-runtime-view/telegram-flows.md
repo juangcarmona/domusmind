@@ -67,7 +67,7 @@ The manager can preserve an enabled legacy Agenda job or explicitly replace it f
 
 <!-- pdac:cite id="BR-TELEGRAM-CLOSED-AUDIENCE" digest="sha256:b87cd57c85c307a1273bda4e5c0b0076bdb6a0c7c5a662cc4e56a9e7c5632f3d" -->
 <!-- pdac:cite id="FR-TELEGRAM-REPLY" digest="sha256:a59f04e78897e4067fff351849bdd61f9d3cc99969957d72ef613d5e60624799" -->
-<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:96c52a338a4e85ba77c7c400dc4d2b8cf1b88cd63028f55b9f42938e8ef2949a" -->
+<!-- pdac:cite id="BR-TELEGRAM-JOB-POLICY" digest="sha256:aa8bb931aeface3221f94880f430b5a060a35b2ce38ccdae6217e69566296e71" -->
 <!-- pdac:cite id="BR-TELEGRAM-DELIVERY" digest="sha256:d3f67a63b4d1980b2edc6880da858d38a0e68fd60f64cb76554739753687d507" -->
 <!-- pdac-drift ids="BR-QUIET-HOURS, BR-TELEGRAM-JOB-POLICY" summary="The scheduler skips an occurrence that falls in quiet hours and never defers it to the morning; in the model it waits until they end and is prepared then (#462)" -->
 
@@ -78,3 +78,9 @@ The opted-in receiver now uses the archived [ADR-0020 proposal](../09-architectu
 ## Confirming discovered home actions
 
 The agent discovers capability descriptors for exact permitted climate entities and stages one offer with up to two explicit operations. The core records the connection revision, the discovered constraints and the effective parameters. A single Telegram button claims the offer for its requester in the same conversation. Operation rechecks the group's authority, the connection and each target before dispatch. It reads each device's resulting state independently and preserves unknown outcomes without repeating a send.
+
+### Recurring shared Agenda
+
+A group manager can ask the family's named Owl to publish the shared Agenda on selected days. The agent offers a typed proposal with the original instructions, local schedule, sources, group and recipients. Core persists the proposal disabled. The Telegram confirmation is bound to the requester and the original message. It enables the trigger only if the approved audience is still current.
+
+Platform Triggers owns the recurring occurrence and daily delivery claim. At runtime the group projection includes shared Agenda entries and authorized availability by person. The canonical Agenda is assembled by core. The local model can select a fixed joke from the assignment instructions. If the model fails or returns unsupported output, the canonical Agenda still goes out. The Telegram publication channel checks current audience, source, quiet hours and local day immediately before sending. A changed audience pauses the assignment when evaluated. An uncertain delivery consumes the occurrence claim.

@@ -71,10 +71,10 @@ internal static class ClaimWork
                     return CallResult<ClaimWorkResponse?>.Ok(null);
                 }
 
-                var work = new WorkItemDto(lease.Id.Value, lease.Kind, lease.Agent, JsonSerializer.Serialize(personalInput),
+                var work = new WorkItemDto(lease.Id.Value, lease.Kind, lease.Agent, JsonSerializer.Serialize(personalInput.Input),
                     lease.Generation, lease.Attempt, lease.MaxAttempts, lease.DeadlineAt);
                 return CallResult<ClaimWorkResponse?>.Ok(new ClaimWorkResponse(work,
-                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, []));
+                    tokens.IssueWork(command.Caller.ClientId, lease.Id, lease.Generation), lease.LeaseExpiresAt, personalInput.Tools));
             }
 
             var agent = AgentCatalogue.Find(lease.Agent);

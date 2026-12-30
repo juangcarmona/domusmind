@@ -18,12 +18,16 @@ internal sealed class MissedTriggerNotices(
     {
         if (chats is null) return;
 
-        var pending = await db.TriggerOccurrences.AsNoTracking()
-            .Where(item => item.Status == OccurrenceStatuses.DidNotRun && item.Cause == OccurrenceCauses.StartWindowPassed
-                && item.MissedNoticeHandledAt == null)
-            .OrderBy(item => item.DueAt).ThenBy(item => item.Id)
-            .Select(item => new MissedOccurrence(item.Id, item.HouseholdId, item.OwnerId, item.DueAt))
-            .Take(32).ToListAsync(ct);
+        var pending = await (from item in db.TriggerOccurrences.AsNoTracking()
+            join trigger in db.WorkTriggers.AsNoTracking() on item.TriggerId equals trigger.Id
+            where item.MissedNoticeHandledAt == null &&
+                (item.Status == OccurrenceStatuses.DidNotRun && item.Cause == OccurrenceCauses.StartWindowPassed
+                    || trigger.Job == TriggerJobs.RecurringAgenda &&
+                    (item.Status == OccurrenceStatuses.DidNotRun || item.Delivery == OccurrenceDeliveries.Uncertain
+                        || item.Delivery == OccurrenceDeliveries.Failed && item.DeliveryCause != "daily_limit"))
+            orderby item.DueAt, item.Id
+            select new MissedOccurrence(item.Id, item.HouseholdId, item.OwnerId, item.DueAt,
+                trigger.Job == TriggerJobs.RecurringAgenda)).Take(32).ToListAsync(ct);
         foreach (var item in pending)
         {
             if (await db.TriggerOccurrences.AsNoTracking().AnyAsync(retry => retry.RetryOf == item.Id.Value, ct))
@@ -41,6 +45,8 @@ internal sealed class MissedTriggerNotices(
                 continue;
             }
 
+            if (item.Assignment && InQuietHours(clock.GetUtcNow(), settings?.TimeZoneId)) continue;
+
             var key = $"trigger-missed:{item.Id.Value:N}";
             // A previous scheduler pass may have committed the notice before its occurrence update.
             if (await chats.HasNoticeAsync(item.Household, key, ct))
@@ -49,7 +55,7 @@ internal sealed class MissedTriggerNotices(
                 continue;
             }
 
-            var text = NoticeText(item.DueAt, settings?.PrimaryLanguageCode);
+            var text = NoticeText(item.DueAt, settings?.PrimaryLanguageCode, item.Assignment);
             // Chats also writes the same message ID for concurrent attempts.
             var result = await chats.PublishNoticeAsync(new AgentNotice(item.Household, item.Owner, "DomusMind", key, text), ct);
             if (result is NoticeOutcome.Delivered or NoticeOutcome.RecipientNotFound)
@@ -64,13 +70,24 @@ internal sealed class MissedTriggerNotices(
             .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.MissedNoticeHandledAt, now), ct);
     }
 
-    private static string NoticeText(DateTimeOffset dueAt, string? language)
+    private static string NoticeText(DateTimeOffset dueAt, string? language, bool assignment)
     {
         var utc = dueAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture);
-        return language?.Split('-', '_')[0].Equals("es", StringComparison.OrdinalIgnoreCase) == true
+        var spanish = language?.Split('-', '_')[0].Equals("es", StringComparison.OrdinalIgnoreCase) == true;
+        if (assignment) return spanish
+            ? $"No se pudo confirmar la publicación de la Agenda programada para {utc} en el grupo de Telegram."
+            : $"The Telegram group delivery of the Agenda scheduled for {utc} could not be confirmed.";
+        return spanish
             ? $"La ejecución programada para {utc} no se inició porque venció su plazo. DomusMind no pudo determinar por qué no se inició. Para reintentarla, abre Agentes → Automatizaciones y pulsa Reintentar en esa ejecución."
             : $"The run scheduled for {utc} did not start because its start window expired. DomusMind could not determine why it failed to start. To try again, open Agents → Automations and select Retry for that run.";
     }
 
-    private sealed record MissedOccurrence(OccurrenceId Id, Guid Household, Guid Owner, DateTimeOffset DueAt);
+    private static bool InQuietHours(DateTimeOffset now, string? zoneId)
+    {
+        if (!TriggerTiming.TryZone(zoneId, out var zone)) return true;
+        var local = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
+        return local >= new TimeOnly(22, 0) || local < new TimeOnly(8, 0);
+    }
+
+    private sealed record MissedOccurrence(OccurrenceId Id, Guid Household, Guid Owner, DateTimeOffset DueAt, bool Assignment);
 }

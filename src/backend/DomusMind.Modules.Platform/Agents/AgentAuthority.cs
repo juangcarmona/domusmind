@@ -12,7 +12,7 @@ namespace DomusMind.Modules.Platform.Agents;
 /// agent, the member is the requester recorded on the request, the grant is the requester's admitted request and the tools
 /// are the catalogue tools of the agent that the grant allows. Nothing comes from what the agents host sends.
 /// </summary>
-internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgentGrants grants, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null) : IAgentAuthority
+internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgentGrants grants, TelegramPlanning? telegram = null, PersonalAgentWorkAdmission? personalAgents = null, OperatorNodeAdmission? operatorNodes = null, AgendaAssignmentRuns? assignments = null) : IAgentAuthority
 {
     internal static async Task<bool> IsLiveClaimAsync(
         WorkQueue queue, TimeProvider clock, Guid itemId, int generation, CancellationToken cancellationToken) =>
@@ -42,7 +42,10 @@ internal sealed class AgentAuthority(WorkQueue queue, TimeProvider clock, IAgent
         if (item.Kind == TelegramPlanningWork.Kind)
             return telegram is null ? AgentDerivation.Refused(AgentRefusal.Forbidden)
                 : await telegram.AuthorizeAsync(item, subject.Generation, cancellationToken);
-        if (item.Kind == TriggerRunPayload.Kind) return TriggerRun(item, subject);
+        if (item.Kind == TriggerRunPayload.Kind)
+            return assignments is null || await assignments.PermitsModelAsync(item, cancellationToken)
+                ? TriggerRun(item, subject)
+                : AgentDerivation.Refused(AgentRefusal.Forbidden);
         if (SkillWorkKinds.Is(item.Kind)) return SkillWorkPrincipal(item, subject.Generation);
         if (item.Kind != AgentRequestPayload.Kind || AgentCatalogue.Find(item.Agent) is not { } agent)
             return AgentDerivation.Refused(AgentRefusal.Forbidden);

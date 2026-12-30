@@ -42,4 +42,4 @@ The product requires that each occurrence runs at most once, that a missed one i
 - A restore of the core database restores pending work with it. Recovery rules, such as not replaying missed publications, apply to the queue too.
 - The queue's load is measured. If it grows past what the database carries, the broker decision is reopened.
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891" -->

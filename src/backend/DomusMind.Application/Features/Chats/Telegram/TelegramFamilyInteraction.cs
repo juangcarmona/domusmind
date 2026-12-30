@@ -15,6 +15,7 @@ public sealed record TelegramCallbackPress(string Id, long ChatId = 0, long Send
 
 public static class TelegramFamilyInteraction
 {
+    public const string ConfirmAgendaAssignment = "confirm-agenda-assignment";
     internal static TelegramCallbackPress? ReadCallback(JsonElement update, TelegramBotIdentity bot)
     {
         if (!Object(update, "callback_query", out var callback) || ReadString(callback, "id") is not { Length: > 0 and <= 128 } id)
@@ -35,12 +36,10 @@ public static class TelegramFamilyInteraction
             && data[3..19].All(char.IsAsciiHexDigit) && data[^1] is 'y' or 'x')
             return new(id, chatId, actor, messageId, Guid.Empty, data[3..]);
 
-        if (data.Length != 36 || (data[..3] is not ("fa:" or "rd:"))
-            || !Guid.TryParseExact(data.AsSpan(3, 32), "N", out var origin))
-            return invalid;
-
+        if (data.Length != 36 || !Guid.TryParseExact(data.AsSpan(3, 32), "N", out var origin)) return invalid;
         var choice = (data[..3], data[35..]) switch
         {
+            ("ra:", "y") => ConfirmAgendaAssignment,
             ("rd:", "t") => "/today",
             ("rd:", "n") => "/tomorrow",
             ("rd:", "l") => "/lists",

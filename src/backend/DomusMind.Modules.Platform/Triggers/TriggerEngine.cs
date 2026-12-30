@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace DomusMind.Modules.Platform.Triggers;
 
 /// <summary>One scheduler pass: create due occurrences, run the pending ones, finish the running ones. Safe to run in several processes at once.</summary>
-internal sealed class TriggerEngine(OccurrenceScanner scanner, OccurrenceRunner runner, OccurrenceCompletion completion, MissedTriggerNotices missedNotices)
+internal sealed class TriggerEngine(OccurrenceScanner scanner, OccurrenceRunner runner, OccurrenceCompletion completion, MissedTriggerNotices missedNotices, AgendaAssignmentRuns assignments)
 {
     public async Task TickAsync(CancellationToken cancellationToken)
     {
@@ -14,6 +14,7 @@ internal sealed class TriggerEngine(OccurrenceScanner scanner, OccurrenceRunner 
         await runner.RunPendingAsync(cancellationToken);
         await completion.CompleteRunningAsync(cancellationToken);
         await completion.SettleStaleClaimsAsync(cancellationToken);
+        await assignments.DeliverAsync(cancellationToken);
         await missedNotices.DeliverAsync(cancellationToken);
     }
 }

@@ -32,4 +32,4 @@ A schedule can repeat a mistake every day, so starting, reading and publishing n
 
 ## Exceptions
 
-None. Family publications follow BR-TELEGRAM-JOB-POLICY.
+A recurring agent assignment may authorize future editions together through a separate explicit confirmation under BR-RECURRING-AGENT-ASSIGNMENT. The confirmed destination is the only one that receives its result. An explicitly requested daily Agenda assignment can publish a verified empty day. Every send retains its current authorization, occurrence and delivery checks. Family publications follow BR-TELEGRAM-JOB-POLICY.

@@ -102,7 +102,7 @@ function PrivateChat({ agentId }: { agentId: string }) {
           </div>
           {chat.disclosedToManagers && <p>{copy.shared}</p>}
           {chat.canConfirm && <div>
-            <p>{copy.scope}</p>
+            <p>{chat.tools?.includes("read_agenda") ? copy.agendaScope : copy.scope}</p>
             <button type="button" className="c-button" disabled={busy}
               onClick={() => { void change(() => api.confirm(agentId, chat.revision)); }}>{copy.confirm}</button>
           </div>}

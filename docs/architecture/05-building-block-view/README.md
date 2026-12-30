@@ -173,7 +173,7 @@ Owl and Beaver work as one team on a request. Nothing here serves a household ye
 
 The [agents host components view](platform-agents-host-components.md) shows the host side. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#agents-coordination-slice-issue-450) and [for skills](../11-risks-and-technical-debt/README.md#skills-slice-issue-449).
 
-<!-- pdac:cite id="TERM-FAMILY-AGENT" digest="sha256:f327f12c71a901a201517d718eb44bff0c626100a19f0f253f29d5c91a9a2676" -->
+<!-- pdac:cite id="TERM-FAMILY-AGENT" digest="sha256:de6785e588c5c8d2993ada2c3a6a2ba472384734ba5c09dff0562140482341ca" -->
 
 ### Built in #452: work triggers
 
@@ -190,7 +190,7 @@ Triggers live in the Platform module, beside the queue they use ([ADR-0018](../0
 
 The existing family Telegram publication schedules, the calendar refresh worker and routines are not moved and not read; they keep their own authority, fences and occurrence keys. The gaps that remain are in [section 11](../11-risks-and-technical-debt/README.md#work-triggers-slice-issue-452).
 
-<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:f03f8cacecdc090221d79681b1438efc61cf2bea3ce3d63ef0bc736801b8f903" -->
+<!-- pdac:cite id="BR-TRIGGER-IS-NOT-PUBLICATION" digest="sha256:14505252785ac02dd35381ac85f65ddcb3dd4cba540a261f4231ce9c9d904891" -->
 
 ### Built in #448: knowledge and the removal ledger
 
