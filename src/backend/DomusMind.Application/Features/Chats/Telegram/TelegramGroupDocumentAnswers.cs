@@ -87,8 +87,7 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             if (current is null || !current.Roster.ToHashSet().SetEquals(scope.Roster)
                 || current.IncludeFamilyKnowledge != scope.IncludeFamilyKnowledge
                 || compose && !await ConsentIsCurrentAsync(execution, ct)) return null;
-            var status = await search.GetIndexStatusAsync(current, ct);
-            var text = status switch
+            var text = (await search.GetIndexStatusAsync(current, ct)) switch
             {
                 GroupDocumentIndexStatus.Pending => "Hay documentos compartidos cuya búsqueda de contenido aún está en preparación. Puedes abrirlos en DomusMind mientras tanto.",
                 GroupDocumentIndexStatus.Unavailable => "La búsqueda de contenido de algunos documentos compartidos no está disponible. Puedes abrirlos en DomusMind.",
@@ -100,11 +99,10 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             return Reply(text, compose ? AnswerProducer : Producer);
         }
 
-        if (compose)
-            return await ComposeAsync(execution, scope, question, passages, resolved.DateLabel, ct);
-
-        return Reply(FormatCitations("Encontré estos pasajes en los documentos compartidos.", passages.Select(hit => hit.Passage)),
-            Producer, passages.Select(hit => hit.Evidence).Distinct().ToArray());
+        return compose
+            ? await ComposeAsync(execution, scope, question, passages, resolved.DateLabel, ct)
+            : Reply(FormatCitations("Encontré estos pasajes en los documentos compartidos.", passages.Select(hit => hit.Passage)),
+                Producer, passages.Select(hit => hit.Evidence).Distinct().ToArray());
     }
 
     private async Task<TelegramProducedAnswer?> ComposeAsync(TelegramExecutionRecord execution, GroupDocumentSearchScope initial,
@@ -129,15 +127,11 @@ public sealed class TelegramGroupDocumentAnswers(IDomusMindDbContext db, Telegra
             }
             if (!await CanComposeAsync()) return null;
             var result = evidence.Resolve(answer);
-            if (result.Status != "answered")
-                return Reply(AbsenceText(dateLabel), AnswerProducer, evidence.Revisions);
-
-            var heading = dateLabel is null ? "Según los documentos compartidos:"
-                : $"Fechas consultadas: {dateLabel}\nSegún los documentos compartidos:";
-            if (Regex.IsMatch(question, @"\b(?:men[uú]|horario|comedor|comen|comieron|comer[aá]n|van a comer)\b",
-                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
-                heading += "\nEsto es lo previsto en el menú o el horario.";
-            return Reply(FormatCitations(heading, result.Quotes), AnswerProducer, evidence.Revisions);
+            var heading = (dateLabel is null ? "" : $"Fechas consultadas: {dateLabel}\n") + "Según los documentos compartidos:";
+            var planned = Regex.IsMatch(question, @"\b(?:men[uú]|horario|comedor|comen|comieron|comer[aá]n|van a comer)\b", RegexOptions.IgnoreCase)
+                ? "\nEsto es lo previsto en el menú o el horario." : "";
+            return Reply(result.Status == "answered" ? FormatCitations(heading + planned, result.Quotes) : AbsenceText(dateLabel),
+                AnswerProducer, evidence.Revisions);
         }
         catch (DocumentException error) when (error.Status is 413 or 503)
         {
