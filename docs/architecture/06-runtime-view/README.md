@@ -6,7 +6,7 @@ description: Architecturally significant runtime scenarios of DomusMind and how 
 
 # Runtime View
 
-The [isolated node diagnosis design](isolated-node-diagnosis.md) details the phase 4 execution, cancellation and recovery target; it is not a deployed-runtime claim. The [confirmed repository preparation design](repository-preparation.md) defines phase 5 confirmation, bounded workspace custody and artifact review.
+The [isolated node diagnosis design](isolated-node-diagnosis.md) details the phase 4 execution, cancellation and recovery target; it is not a deployed-runtime claim. The [confirmed repository preparation design](repository-preparation.md) defines phase 5 confirmation, bounded workspace custody and artifact review. The [exact-artifact application design](repository-application.md) defines phase 6's separately confirmed fixed file operation.
 
 ## Development browser session pilot
 

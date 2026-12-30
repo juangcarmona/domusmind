@@ -244,3 +244,5 @@ Keep the two unsupported engines disabled. Select OpenCode 2.1.0 as the first im
 
 <!-- pdac:cite id="BR-OPERATOR-NODE-DIAGNOSIS" digest="sha256:ebfd89a504d05518fd2097693ac4ccebc6157b33e1b942742918b1f0dc7f6c28" -->
 <!-- pdac:cite id="UC-ASK-OPERATOR-SURICATA" digest="sha256:bc81ffc45fe5dc9727b8395913114cd8d70b71fd3297634bbf2f2d1049b749ca" -->
+
+- Phase 6 uses a separately confirmed, fixed single-file replacement under `BR-OPERATOR-ARTIFACT-APPLICATION`; [its runtime design](../06-runtime-view/repository-application.md) binds the retained artifact, enrolled target, base and prior contents and preserves Unknown without retry.
