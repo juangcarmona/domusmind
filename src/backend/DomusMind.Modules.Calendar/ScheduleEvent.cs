@@ -26,7 +26,7 @@ internal static class ScheduleEvent
             {
                 var response = await commands.Dispatch(new Command(request.Title, request.FamilyId, request.Date, request.Time,
                     request.EndDate, request.EndTime, request.Description, request.Color, request.ParticipantMemberIds,
-                    request.AreaId, user.UserId!.Value), ct);
+                    request.AreaId, user.UserId!.Value, request.Reminders), ct);
                 return Results.Created($"/api/events/{response.CalendarEventId}", response);
             }
             catch (CalendarException ex) { return CalendarEndpoints.Error(ex); }
@@ -49,7 +49,8 @@ internal static class ScheduleEvent
         string? Color,
         IReadOnlyCollection<Guid>? ParticipantMemberIds,
         Guid? AreaId,
-        Guid RequestedByUserId = default)
+        Guid RequestedByUserId = default,
+        IReadOnlyCollection<PlanReminder>? Reminders = null)
         : ICommand<ScheduleEventResponse>;
 
     internal sealed class Handler
@@ -101,6 +102,9 @@ internal static class ScheduleEvent
             await _household.RequireParticipantsAsync(command.FamilyId, participants, cancellationToken);
             var creator = await _household.RequirePlannerAsync(command.FamilyId, command.RequestedByUserId, participants, cancellationToken);
 
+            var reminders = command.Reminders ?? [];
+            PlanPermissions.RequireAdultForOwnTime(creator, reminders.Any(reminder => reminder.AtItsOwnTime));
+
             EventTime eventTime;
             try
             {
@@ -134,7 +138,8 @@ internal static class ScheduleEvent
             {
                 title = EventTitle.Create(command.Title);
                 calendarEvent = Domain.Calendar.CalendarEvent.Create(
-                    id, familyId, title, command.Description, eventTime, color, areaId, now, creator);
+                    id, familyId, title, command.Description, eventTime, color, areaId, now, MemberId.From(creator.Id));
+                foreach (var reminder in reminders) calendarEvent.AddReminder(reminder.MinutesBefore, reminder.AtItsOwnTime);
             }
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
             {
