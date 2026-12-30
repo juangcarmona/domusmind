@@ -16,7 +16,7 @@ Answer the member’s questions about messages, senders and message frequency ac
 
 ## Trigger
 
-The member asks their own agent a question about mail in their personal chat.
+The member sends a message in a dedicated web or Telegram chat bound to their personal agent.
 
 ## Preconditions
 
@@ -24,9 +24,9 @@ The member asks their own agent a question about mail in their personal chat.
 
 ## Main Flow
 
-1. Resolve the owner, their personal agent, and all enabled accounts unless the owner narrows the request.
-2. Read authorized threads relevant to the request.
-3. Return findings with source links and account names.
+1. Resolve the owner and the agent bound to the conversation. Use all enabled accounts unless the owner narrows the request.
+2. Search the available message history and read relevant message content. Skip attachments.
+3. Return findings with source links and account names. Distinguish commitments the member made from proposals, urgency supported by the message from possible urgency, and a matching reply from related or ambiguous mail.
 
 ## Alternative Flows
 
