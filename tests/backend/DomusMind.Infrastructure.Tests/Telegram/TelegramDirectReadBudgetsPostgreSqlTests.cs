@@ -101,6 +101,16 @@ public sealed class TelegramDirectReadBudgetsPostgreSqlTests
         model.UseTool(f, TelegramToolNames.ReadAssets, new { }, "Synthetic inventory summary", ObserveBoundedProjection);
         Assert.Contains("Synthetic inventory summary", await AskAsync(harness, "@fixture_bot Synthetic inventory request", 100));
         Assert.Equal(1, model.Calls);
+
+        var queued = await harness.Mention("@fixture_bot Synthetic followup", 101);
+        Assert.True(await harness.Produce(queued));
+        await using var core = f.Open();
+        Assert.Equal(1, await core.Set<TelegramReadGrantRecord>().Where(grant => grant.ExpiresAtUtc == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(grant => grant.RevokedAtUtc, f.Clock.Now.UtcDateTime)));
+        await harness.Deliver(queued);
+        Assert.Single(f.Messages.Sent);
+        Assert.Equal("Cancelled", (await core.Set<TelegramExecutionRecord>().AsNoTracking()
+            .SingleAsync(row => row.Id == queued)).State);
     }
 
     [TelegramPostgreSqlFact]

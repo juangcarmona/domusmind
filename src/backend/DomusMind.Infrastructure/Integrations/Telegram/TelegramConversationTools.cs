@@ -23,7 +23,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         AllowDuplicateProperties = false,
     };
 
-    internal sealed record SharedRead(TelegramQuestion Question, string Digest);
+    internal sealed record SharedRead(TelegramQuestion Question, string Digest, Guid? AssetGrantId = null, long? AssetGrantRevision = null);
     internal sealed record DocumentRead(long Revision, IReadOnlyList<GroupDocumentEvidence> Evidence);
     internal sealed record Search(string Query);
 
@@ -103,7 +103,9 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
     {
         if (shared.Question.Capability == "Assets")
         {
-            if (await AssetAccessAsync(access, binding, ct) is not { } assets) return false;
+            if (shared.AssetGrantId is not { } grantId || await authority.AuthorizeAsync(grantId, binding, ct) is not { } assets
+                || assets.Grant.Revision != shared.AssetGrantRevision || assets.Pairing.Id != access.Pairing.Id)
+                return false;
             access = assets;
         }
         return shared.Digest == Digest(JsonSerializer.SerializeToUtf8Bytes(await context.ReadAsync(access, shared.Question, ct), Wire));
@@ -132,7 +134,7 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         var query = new TelegramQuestion(capability, from, to, IsAction: false, NeedsInference: true, Clarification: null, HasExplicitPeriod: range.From.HasValue,
             PendingShopping: call.Name == ToolNames.ReadShopping);
         var answer = await context.ReadAsync(access, query, ct);
-        return new(JsonSerializer.Serialize(answer, Wire), SharedEvidence(query, answer));
+        return new(JsonSerializer.Serialize(answer, Wire), SharedEvidence(query, answer, capability == "Assets" ? access.Grant : null));
     }
 
     private async Task<TelegramToolResult?> ReadCatalogueAsync(TelegramExecutionRecord row, AuthorizedTelegramRead access,
@@ -164,8 +166,10 @@ public sealed partial class TelegramConversationTools(DomusMindDbContext db, Tel
         return result is null ? null : Reply(new { result.Parts }, "documents", new DocumentRead(revision, result.DocumentEvidence ?? []));
     }
 
-    internal static TelegramToolEvidence SharedEvidence(TelegramQuestion query, TelegramReadProjection answer) =>
-        new("shared", JsonSerializer.SerializeToElement(new SharedRead(query, Digest(JsonSerializer.SerializeToUtf8Bytes(answer, Wire))), Wire));
+    internal static TelegramToolEvidence SharedEvidence(TelegramQuestion query, TelegramReadProjection answer,
+        TelegramReadGrantRecord? assetGrant = null) =>
+        new("shared", JsonSerializer.SerializeToElement(new SharedRead(query,
+            Digest(JsonSerializer.SerializeToUtf8Bytes(answer, Wire)), assetGrant?.Id, assetGrant?.Revision), Wire));
 
     internal async Task<bool> IsCurrentAsync(TelegramExecutionRecord row, IReadOnlyList<TelegramToolEvidence> evidence, bool direct, Guid? conversationGrantId, CancellationToken ct)
     {
