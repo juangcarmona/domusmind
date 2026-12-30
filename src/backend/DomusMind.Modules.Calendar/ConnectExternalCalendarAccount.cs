@@ -201,7 +201,7 @@ internal static class ConnectExternalCalendarAccount
                         foreach (var cal in availableCalendars)
                         {
                             var isSelected = connection.Feeds.Any(feed => feed.ProviderCalendarId == cal.CalendarId && feed.IsSelected);
-                            connection.AddOrUpdateFeed(cal.CalendarId, cal.CalendarName, cal.IsDefault, isSelected, now, cal.ColorHex);
+                            connection.AddOrUpdateFeed(cal.CalendarId, cal.CalendarName, cal.IsDefault, isSelected, now);
                         }
                         await _dbContext.SaveChangesAsync(cancellationToken);
 
