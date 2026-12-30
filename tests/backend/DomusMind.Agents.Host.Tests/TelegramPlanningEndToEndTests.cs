@@ -114,13 +114,13 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                             && turn.GetProperty("Answer").GetString()!.Contains("21:30"));
                     if (current == "@fixture_bot apúntalo" && outputsNow.Length == 0)
                     {
-                        content.Should().NotContain("RESERVA-PRIVADA-DEL-GRUPO");
+                        content.Should().NotContain("GROUP-CONTEXT-SENTINEL");
                         data.RootElement.GetProperty("groupMessagesSinceExchange").GetBoolean().Should().BeTrue();
                         history.Should().Contain(turn => turn.GetProperty("OfferState").GetString() == "confirmed");
                         return Task.FromResult(ScriptedModel.ToolCalls(modelName, [(TelegramToolNames.ReadRecentMessages, """{"reference":"plan","limit":100}""")]));
                     }
                     if (current == "@fixture_bot apúntalo")
-                        outputsNow[0].GetProperty("content").ToString().Should().Contain("RESERVA-PRIVADA-DEL-GRUPO").And.NotContain("OLDEST-MESSAGE-SENTINEL");
+                        outputsNow[0].GetProperty("content").ToString().Should().Contain("GROUP-CONTEXT-SENTINEL").And.NotContain("OLDEST-MESSAGE-SENTINEL");
                     if (current == "@fixture_bot ¿qué hora es?")
                         return Task.FromResult(ScriptedModel.Text(modelName, "Son las 18:00."));
                     var next = JsonSerializer.Serialize(new
@@ -298,7 +298,7 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
                     update == 10 ? "OLDEST-MESSAGE-SENTINEL" : $"Mensaje ordinario {update}")).ToArray();
                 await store.ProcessAsync(Identity, process.Id, epoch, old, ct);
                 await store.ProcessAsync(Identity, process.Id, epoch,
-                    [Ordinary(110, "RESERVA-PRIVADA-DEL-GRUPO. Quedamos mañana a las 19:00 para cenar todos en Toledo.")], ct);
+                    [Ordinary(110, "Quedamos mañana a las 19:00 para cenar todos en Toledo. GROUP-CONTEXT-SENTINEL")], ct);
             }
             (await trip.CountAsync("SELECT count(*) FROM telegram_recent_messages")).Should().Be(100);
             var lookedBack = await ReplyAsync(111, Sender, "@fixture_bot apúntalo");
