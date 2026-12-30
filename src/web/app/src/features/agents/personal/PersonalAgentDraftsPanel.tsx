@@ -8,7 +8,7 @@ import { personalAgentDraftMessages } from "./personalAgentDraftMessages";
 import { personalAgentDraftsApi, type PersonalAgentDraft } from "./personalAgentDraftsApi";
 
 type DraftList = Awaited<ReturnType<typeof personalAgentDraftsApi.list>>;
-type Editor = { draft?: PersonalAgentDraft; name: string; purpose: string; portrait: string };
+type Editor = { draft?: PersonalAgentDraft; name: string; purpose: string; portrait: string; agentType: string };
 
 export function PersonalAgentDraftsPanel() {
   const { i18n } = useTranslation();
@@ -21,6 +21,7 @@ export function PersonalAgentDraftsPanel() {
   const [acknowledged, setAcknowledged] = useState(false);
   const [working, setWorking] = useState(false);
   const [reload, setReload] = useState(0);
+  const selectedType = data?.types?.find(type => type.id === edit?.agentType);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,18 +47,22 @@ export function PersonalAgentDraftsPanel() {
     setError(undefined);
     setRemoving(undefined);
     setAcknowledged(false);
-    setEdit({ draft, name: draft?.name ?? "", purpose: draft?.purpose ?? "", portrait: draft?.portrait ?? "initial" });
+    const type = draft ? data?.types?.find(item => item.id === draft.agentType) : data?.types?.[0];
+    setEdit({ draft, name: draft?.name ?? "", purpose: draft?.purpose ?? type?.instructions ?? "",
+      portrait: draft?.portrait ?? "initial", agentType: type?.id ?? "" });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!edit || working || !edit.name.trim() || !edit.purpose.trim() || (data?.child && !acknowledged)) return;
+    if (!edit || working || (!selectedType && (!edit.name.trim() || !edit.purpose.trim())) ||
+      (data?.child && !acknowledged)) return;
     setWorking(true);
     setError(undefined);
     try {
       const input = {
         name: edit.name.trim(), purpose: edit.purpose.trim(),
         revision: edit.draft?.revision, acknowledgedChildDisclosure: acknowledged, portrait: edit.portrait,
+        agentType: edit.agentType || undefined,
       };
       if (edit.draft) await personalAgentDraftsApi.change(edit.draft.id, input);
       else await personalAgentDraftsApi.create(input);
@@ -91,6 +96,7 @@ export function PersonalAgentDraftsPanel() {
             <h3>{draft.name}</h3>
           </div>
           <p>{draft.confirmed ? copy.confirmed : copy.draft}{draft.ownerName && ` · ${draft.ownerName}`}</p>
+          {draft.agentType && <p>{data.types?.find(type => type.id === draft.agentType)?.name}</p>}
           <p>{draft.purpose}</p>
           <Link to={`/chats/personal/${draft.id}`}>{copy.openChat}</Link>
           {draft.canEdit && <>
@@ -111,14 +117,28 @@ export function PersonalAgentDraftsPanel() {
             {copy.acknowledge}
           </label>}
           <fieldset disabled={working || (data.child && !acknowledged)}>
+            {!!data.types?.length && <label>{copy.agentType}
+              <select value={edit.agentType} onChange={event => {
+                const type = data.types?.find(item => item.id === event.target.value);
+                setEdit({ ...edit, agentType: event.target.value,
+                  purpose: !edit.purpose.trim() || edit.purpose === selectedType?.instructions
+                    ? type?.instructions ?? "" : edit.purpose });
+              }}>
+                {!edit.agentType && <option value="">{copy.currentType}</option>}
+                {data.types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
+              </select>
+            </label>}
+            {selectedType && <p>{selectedType.tools.includes("read_agenda") ? copy.agendaTool : copy.noTools}</p>}
             <label>{copy.name}
-              <input required maxLength={80} value={edit.name} onChange={event => setEdit({ ...edit, name: event.target.value })} />
+              <input required={!selectedType} maxLength={80} placeholder={selectedType?.name} value={edit.name}
+                onChange={event => setEdit({ ...edit, name: event.target.value })} />
             </label>
             <label>{copy.purpose}
-              <textarea required maxLength={1000} rows={4} value={edit.purpose} onChange={event => setEdit({ ...edit, purpose: event.target.value })} />
+              <textarea required={!selectedType} maxLength={1000} rows={4} value={edit.purpose}
+                onChange={event => setEdit({ ...edit, purpose: event.target.value })} />
             </label>
             <div className="personal-agent-portrait-row">
-              <AgentPortrait name={edit.name} portrait={edit.portrait} />
+              <AgentPortrait name={edit.name || selectedType?.name || ""} portrait={edit.portrait} />
               <label>{copy.portrait}
                 <select value={edit.portrait} onChange={event => setEdit({ ...edit, portrait: event.target.value })}>
                   <option value="initial">{copy.portraits.initial}</option>
