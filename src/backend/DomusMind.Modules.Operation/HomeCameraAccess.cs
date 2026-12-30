@@ -10,7 +10,8 @@ internal static class HomeCameraAccess
 
     internal static bool HasConsent(HomeAssistantConnection home, Guid household) =>
         home.AssignedFamilyId == household && home.OpenedToFamily && home.OpenedFamilyId == household
-        && home.OpenedDisclosureRevision == HomeDisclosure.Revision;
+        && (home.OpenedDisclosureRevision == HomeDisclosure.Revision ||
+            home.OpenedDisclosureRevision == HomeDisclosure.LegacyRevision);
 
     internal static bool SnapshotEligible(HomeAssistantEntity entity) =>
         HomeAssistantReadTransport.IsCameraEntity(entity.EntityId) && entity.Present && entity.Classified && !entity.Restricted;

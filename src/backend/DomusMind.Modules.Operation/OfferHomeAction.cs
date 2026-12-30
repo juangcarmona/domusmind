@@ -36,7 +36,8 @@ internal static class OfferHomeAction
 
                 if (!principal.MayUse(ToolNames.OfferHomeAction)) return Results.StatusCode(StatusCodes.Status403Forbidden);
                 if (!await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)) return Results.Conflict();
-                var offer = await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb, body.Home, body.EntityId), cancellationToken);
+                if (body.Actions is not null) return Results.BadRequest();
+                var offer = await dispatcher.Dispatch(new Command(principal, body.Room, body.Kind, body.Verb ?? string.Empty, body.Home, body.EntityId), cancellationToken);
                 return await leases.IsCurrentAsync(principal.ItemId, principal.Generation, cancellationToken)
                     ? Results.Ok(offer)
                     : Results.Conflict();
