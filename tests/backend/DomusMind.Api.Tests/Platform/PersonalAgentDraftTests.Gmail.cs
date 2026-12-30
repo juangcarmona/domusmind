@@ -28,6 +28,10 @@ public sealed partial class PersonalAgentDraftTests
         });
 
         var owner = AgentApiHost.Brian;
+        var types = (await ListAsync(host, owner)).Types!;
+        Assert.Equal("general", types[0].Id);
+        Assert.Contains(types, type => type.Id == GmailTools.AgentType);
+        Assert.DoesNotContain((await ListAsync(host, AgentApiHost.Carol)).Types!, type => type.Id == GmailTools.AgentType);
         using var created = await SendAsync(host, HttpMethod.Post, Route, owner,
             new SavePersonalAgentDraft("Mail", "Review insurance mail", null, AgentType: GmailTools.AgentType));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
