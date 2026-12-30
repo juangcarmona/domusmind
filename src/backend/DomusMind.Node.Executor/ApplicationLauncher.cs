@@ -31,8 +31,11 @@ internal static class ApplicationLauncher
             // A cleanup-only reservation prevents a later start even if the original claim never reached Root.
             journal.Reserve(new string('0', 64), m.Generation);
             if (journal.ReadIntent()?.Generation != m.Generation) return;
+            var refused = ApplicationRecords.Intent(config, m.ExecutionId) is null;
+            if (refused && !ApplicationRecords.RefusedBeforeEffect(journal))
+                journal.Append(m.Generation, ExecutionStage.Refused, DateTimeOffset.UtcNow, processStopped: true);
             var receipt = await ApplicationRecords.RecoverAsync(config, m.ExecutionId, ct);
-            await Reply(channel, m with { Kind = "recovered", ProcessStopped = true, State = "Unknown", Body = receipt is null
+            await Reply(channel, m with { Kind = "recovered", ProcessStopped = true, State = refused ? "Refused" : "Unknown", Body = receipt is null
                 ? null : JsonSerializer.Serialize(receipt, RepositoryApplicationJson.Default.RepositoryApplicationReceipt) }, ct);
             return;
         }
