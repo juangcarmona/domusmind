@@ -96,8 +96,42 @@ public sealed class ChannelPublicationSinkTests
         (await channel.CheckAsync(Household, "k", Audience, CancellationToken.None)).Should().Be(DeliveryCheck.NotDelivered);
     }
 
+    [Fact]
+    public async Task A_group_publication_selects_only_its_destination_and_private_publications_skip_it()
+    {
+        var privateChannel = new Channel { Check = DeliveryCheck.Unknown };
+        var groupChannel = new Channel { Destination = PublicationDestination.TelegramFamilyGroup, Check = DeliveryCheck.Delivered };
+        var sink = new ChannelPublicationSink([privateChannel, groupChannel]);
+        var group = Audience with { Destination = PublicationDestination.TelegramFamilyGroup };
+
+        (await sink.SendAsync(Household, "group", "shared Agenda", group, CancellationToken.None)).Outcome.Should().Be(DeliveryOutcome.Delivered);
+        privateChannel.Sent.Should().BeEmpty();
+        groupChannel.Sent.Should().Equal(("group", "shared Agenda", group));
+        (await sink.CheckAsync(Household, "group", group, CancellationToken.None)).Should().Be(DeliveryCheck.Delivered);
+
+        await sink.SendAsync(Household, "private", "private notice", Audience, CancellationToken.None);
+        privateChannel.Sent.Should().Equal(("private", "private notice", Audience));
+        groupChannel.Sent.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task An_ambiguous_group_channel_configuration_sends_nothing()
+    {
+        var first = new Channel { Destination = PublicationDestination.TelegramFamilyGroup };
+        var second = new Channel { Destination = PublicationDestination.TelegramFamilyGroup };
+        var sink = new ChannelPublicationSink([first, second]);
+        var group = Audience with { Destination = PublicationDestination.TelegramFamilyGroup };
+
+        (await sink.SendAsync(Household, "group", "shared Agenda", group, CancellationToken.None))
+            .Should().Be(new DeliveryReport(DeliveryOutcome.Failed, "ambiguous_channel"));
+        (await sink.CheckAsync(Household, "group", group, CancellationToken.None)).Should().Be(DeliveryCheck.Unknown);
+        first.Sent.Should().BeEmpty();
+        second.Sent.Should().BeEmpty();
+    }
+
     private sealed class Channel : IPublicationChannel
     {
+        public PublicationDestination Destination { get; set; }
         public List<(string Key, string Text, PublicationAudience Audience)> Sent { get; } = [];
         public DeliveryReport Next { get; set; } = new(DeliveryOutcome.Delivered);
         public DeliveryCheck Check { get; set; } = DeliveryCheck.Delivered;
