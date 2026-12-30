@@ -285,26 +285,26 @@ public sealed class OutlookBehaviours(ComposedApp app)
         (await OpenAsync(home, connections[1])).LastSuccessfulSyncUtc.Should().BeAfter(connections[1].LastSuccessfulSyncUtc!.Value);
     }
 
-    private static string Route(Household home, Person person) => $"/api/families/{home.Id}/members/{person.MemberId}/external-calendar-connections";
+    internal static string Route(Household home, Person person) => $"/api/families/{home.Id}/members/{person.MemberId}/external-calendar-connections";
 
-    private static Task<HttpResponseMessage> SendConnectAsync(Household home, Person person, OutlookAccount account) =>
+    internal static Task<HttpResponseMessage> SendConnectAsync(Household home, Person person, OutlookAccount account) =>
         person.Client.PostAsJsonAsync($"{Route(home, person)}/outlook",
             new ConnectOutlookAccountRequest(account.Key, "state", "https://app.example.test/callback", null, null));
 
-    private static async Task<ExternalCalendarConnectionDetailResponse> ConnectAsync(Household home, OutlookAccount account) =>
+    internal static async Task<ExternalCalendarConnectionDetailResponse> ConnectAsync(Household home, OutlookAccount account) =>
         await ReadAsync<ExternalCalendarConnectionDetailResponse>(SendConnectAsync(home, home.Adult, account));
 
-    private static Task<HttpResponseMessage> ConfigureAsync(Household home, ExternalCalendarConnectionDetailResponse connection, int days, params string[] calendars) =>
+    internal static Task<HttpResponseMessage> ConfigureAsync(Household home, ExternalCalendarConnectionDetailResponse connection, int days, params string[] calendars) =>
         home.Adult.Client.PutAsJsonAsync($"{Route(home, home.Adult)}/{connection.ConnectionId}", new ConfigureExternalCalendarConnectionRequest(
             [.. calendars.Select(name => new ExternalCalendarSelectionRequest(name, name, true))], days, true, 60));
 
-    private static Task<HttpResponseMessage> SendSyncAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
+    internal static Task<HttpResponseMessage> SendSyncAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
         home.Adult.Client.PostAsJsonAsync($"{Route(home, home.Adult)}/{connection.ConnectionId}/sync", new SyncExternalCalendarConnectionRequest("manual"));
 
-    private static Task<SyncExternalCalendarConnectionResponse> SyncAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
+    internal static Task<SyncExternalCalendarConnectionResponse> SyncAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
         ReadAsync<SyncExternalCalendarConnectionResponse>(SendSyncAsync(home, connection));
 
-    private static async Task<ExternalCalendarConnectionDetailResponse> SyncedAsync(Household home, OutlookAccount account, params string[] calendars)
+    internal static async Task<ExternalCalendarConnectionDetailResponse> SyncedAsync(Household home, OutlookAccount account, params string[] calendars)
     {
         var connection = await ConnectAsync(home, account);
         await IsAsync(ConfigureAsync(home, connection, 90, calendars), HttpStatusCode.OK);
@@ -312,7 +312,7 @@ public sealed class OutlookBehaviours(ComposedApp app)
         return await OpenAsync(home, connection);
     }
 
-    private static async Task<ExternalCalendarConnectionDetailResponse> OpenAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
+    internal static async Task<ExternalCalendarConnectionDetailResponse> OpenAsync(Household home, ExternalCalendarConnectionDetailResponse connection) =>
         (await home.Adult.Client.GetFromJsonAsync<ExternalCalendarConnectionDetailResponse>($"{Route(home, home.Adult)}/{connection.ConnectionId}"))!;
 
     private static async Task<ExternalCalendarConnectionSummaryResponse[]> ConnectionsAsync(Household home) =>
@@ -340,14 +340,14 @@ public sealed class OutlookBehaviours(ComposedApp app)
         if (!many) changed.Should().Be(1);
     }
 
-    private static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request)
+    internal static async Task<T> ReadAsync<T>(Task<HttpResponseMessage> request)
     {
         using var response = await request;
         response.IsSuccessStatusCode.Should().BeTrue($"{(int)response.StatusCode}: {await response.Content.ReadAsStringAsync()}");
         return (await response.Content.ReadFromJsonAsync<T>())!;
     }
 
-    private static async Task IsAsync(Task<HttpResponseMessage> request, HttpStatusCode expected)
+    internal static async Task IsAsync(Task<HttpResponseMessage> request, HttpStatusCode expected)
     {
         using var response = await request;
         response.StatusCode.Should().Be(expected, await response.Content.ReadAsStringAsync());
