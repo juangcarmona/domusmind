@@ -1343,6 +1343,97 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.ToTable("telegram_shopping_proposals", (string)null);
                 });
 
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramConversationTurn", b =>
+                {
+                    b.Property<Guid>("ExecutionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Answer")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("BindingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("BindingRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Proposal")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("RepliedToBotMessageId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Request")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SentAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ExecutionId");
+
+                    b.HasIndex("PairingId", "Generation", "BindingId", "BindingRevision", "MessageId");
+
+                    b.ToTable("telegram_conversation_history", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramMemoryNotice", b =>
+                {
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint")
+                        .HasColumnName("generation");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("message_id");
+
+                    b.HasKey("PairingId");
+
+                    b.ToTable("telegram_memory_notices", (string)null);
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramRecentMessage", b =>
+                {
+                    b.Property<Guid>("PairingId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pairing_id");
+
+                    b.Property<long>("MessageId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("message_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("body");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint")
+                        .HasColumnName("generation");
+
+                    b.Property<long?>("SenderId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("sender_id");
+
+                    b.HasKey("PairingId", "MessageId");
+
+                    b.ToTable("telegram_recent_messages", (string)null);
+                });
+
             modelBuilder.Entity("DomusMind.Infrastructure.Persistence.EventLogEntry", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -1821,6 +1912,33 @@ namespace DomusMind.Infrastructure.Persistence.Migrations
                     b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramExecutionRecord", null)
                         .WithOne()
                         .HasForeignKey("DomusMind.Infrastructure.Integrations.Telegram.TelegramOwlReceipt", "ExecutionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramConversationTurn", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PairingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramMemoryNotice", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PairingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("DomusMind.Infrastructure.Persistence.Configurations.Chats.TelegramRecentMessage", b =>
+                {
+                    b.HasOne("DomusMind.Application.Features.Chats.Telegram.TelegramPairingRecord", null)
+                        .WithMany()
+                        .HasForeignKey("PairingId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
