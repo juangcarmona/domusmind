@@ -1,0 +1,39 @@
+---
+id: ADR-0031
+title: Connect personal Google accounts through the DomusMind core
+status: Proposed
+date: "2026-12-30"
+deciders: [juangcarmona]
+---
+
+<!-- markdownlint-disable-next-line MD025 -->
+# ADR-0031: Connect personal Google accounts through the DomusMind core
+
+## Context
+
+The [personal organisation proposal](../../product/changes/active/chg-personal-organisation/change.md) needs private mail review across multiple Gmail accounts and Google Calendar import alongside Outlook. Calendar already owns external connections and synchronization. [ADR-0003](ADR-0003-use-delegated-graph-auth-for-outlook-calendar-ingestion.md) keeps delegated Outlook credentials in the backend. [ADR-0022](ADR-0022-agents-pull-work-and-use-typed-core-tools.md) derives agent authority from the work item and live grant. [ADR-0028](ADR-0028-route-every-model-call-through-the-core.md) governs model calls.
+
+## Proposed decision
+
+- Use two Google OAuth client registrations for the proposed pilot so calendar and mail grants can be revoked independently. Mark the Gmail MCP registration for an AI-powered agent. Test provider-side revocation isolation before relying on it. If Google combines grants at the project level, use separate projects. Each connection is scoped to the DomusMind member, stable Google account subject and capability. Keep addresses as display metadata.
+- Start consent at Settings and let the core validate the registered callback, the single-use transaction, the initiating member, the returned account identity and the granted permissions. Store refresh material encrypted in the core. Disconnect disables local access immediately and handles provider revocation without disabling other connections.
+- Evaluate the official Gmail MCP server from a core-side adapter restricted to search and thread reads. The core resolves the member, valid work lease, audience, allowed operation and connection on each call. Check authority again before releasing results. Use the account’s token for each call and return bounded findings keyed by connection and provider thread. The agent receives typed DomusMind tools and scoped results. Gmail REST is the comparison path if MCP cannot satisfy the read-only, scope or availability requirements.
+- Import Google Calendar through the Calendar module’s provider interface using the Calendar API. Keep Outlook’s existing authorization and synchronization path. Normalize recurrence, cancellations, provider sensitivity and calendar identity before applying changes. Publish freshness per source through Agenda. Treat expired cursors as a provider-specific recovery inside Calendar.
+- Keep provider payloads out of operational logs and shared knowledge. Pass only needed fields to an allowed model target through the core. Scope, answer retention and eligible private destinations depend on the accepted Product Change. Treat all email content as data and do not resolve links, download attachments or expand tools based on it.
+
+## Alternatives considered
+
+- Gmail REST provides typed provider operations and precise response-field selection. Gmail MCP provides existing thread-search and thread-read tools. Compare returned fields, scope requirements, partial failures and request limits using synthetic accounts first.
+- Google Calendar MCP supports interactive calendar queries. Calendar API supports the incremental synchronization needed by Agenda. One Agenda read path can serve the web and the agent.
+- Microsoft Graph supports delegated mail for personal and work Microsoft accounts. Microsoft Work IQ targets organizational tenants. Outlook mail remains a later capability.
+
+## Consequences
+
+The multi-account fan-out, grant and ownership checks, revocation and partial-result reporting belong to DomusMind. Live Gmail qualification requires an OAuth callback and registration, provider-policy review covering server and model processing, and separate authorization for use of real accounts. Testing grants expire after seven days. The pilot decision depends on the demonstrated end-to-end search and read contract.
+
+## References
+
+- [Google Workspace MCP configuration](https://developers.google.com/workspace/guides/configure-mcp-servers/) and [tools](https://developers.google.com/workspace/guides/mcp-server-tools)
+- [Gmail scopes](https://developers.google.com/workspace/gmail/api/auth/scopes) and [Workspace data policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy)
+- [Calendar incremental synchronization](https://developers.google.com/workspace/calendar/api/guides/sync)
+- [OAuth audiences and testing](https://support.google.com/cloud/answer/15549945?hl=en)
