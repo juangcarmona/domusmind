@@ -1,4 +1,5 @@
 using DomusMind.Api.Auth;
+using DomusMind.Node.Tests.Support;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 
@@ -6,6 +7,27 @@ namespace DomusMind.Api.Tests.Auth;
 
 public sealed class ProductionOriginBoundaryTests
 {
+    [Theory]
+    [InlineData("https", 8443, true, "/node/claim", 8443, 204)]
+    [InlineData("https", 8080, true, "/node/claim", 8443, 421)]
+    [InlineData("https", 8443, false, "/node/claim", 8443, 421)]
+    [InlineData("http", 8443, true, "/node/claim", 8443, 421)]
+    [InlineData("https", 8443, true, "/node-elsewhere", 8443, 421)]
+    [InlineData("https", 8443, true, "/api/operation/nodes", 8443, 421)]
+    [InlineData("https", 8443, true, "/node/claim", 0, 421)]
+    public async Task Only_the_configured_certificate_transport_can_use_a_node_origin(
+        string scheme, int localPort, bool certificatePresent, string path, int configuredPort, int expected)
+    {
+        using var ca = TestCa.Create("Origin qualification CA");
+        using var certificate = ca.IssueClient("node-a");
+        var context = Context(scheme, "192.0.2.10:8443", path);
+        context.Connection.LocalPort = localPort;
+        context.Connection.ClientCertificate = certificatePresent ? certificate : null;
+        context.Request.Headers["X-Forwarded-Port"] = "8443";
+        await Boundary("Operation:NodeEndpoint:Port", configuredPort.ToString()).InvokeAsync(context);
+        Assert.Equal(expected, context.Response.StatusCode);
+    }
+
     [Theory]
     [InlineData("/oauth/authorize")]
     [InlineData("/oauth/token")]

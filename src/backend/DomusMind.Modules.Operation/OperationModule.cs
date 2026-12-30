@@ -46,10 +46,7 @@ public static class OperationModule
     {
         services.AddOptions<OperationOptions>().Bind(configuration.GetSection(OperationOptions.Section));
         services.TryAddSingleton(TimeProvider.System);
-        services.AddAuthorizationBuilder().AddPolicy(OperationPolicies.Operator, policy => policy
-            .RequireAuthenticatedUser()
-            .RequireAssertion(context => context.User.HasClaim("roles", OperationPolicies.OperatorRole)
-                                      || context.User.IsInRole(OperationPolicies.OperatorRole)));
+        services.AddAuthorization();
         services.AddOptions<OperationHomeOperatorOptions>().Bind(configuration.GetSection(OperationHomeOperatorOptions.Section));
         services.AddOptions<AuthorizationOptions>().Configure<IOptions<OperationHomeOperatorOptions>>(OperationHomeOperatorPolicy.Configure);
         services.AddSingleton<IStartupFilter, NodeBoundaryStartupFilter>();
