@@ -14,7 +14,7 @@ public sealed class RepositoryWorkspaceTests
         [new("src/example.js", new string('d', 64))]);
     private static RepositoryWorkspaceAvailability Availability(RepositoryWorkspaceMetadata? metadata, bool ready = true) => new(
         1, ready, RepositoryPreparationProtocol.Profile, NodeExecutionProtocol.EngineVersion, NodeExecutionProtocol.EngineSha256,
-        new string('e', 64), metadata);
+        new string('e', 64), metadata, new string('f', 64));
 
     [Fact]
     public async Task Available_source_does_not_grant_preparation_and_disabled_defaults_remain_closed()

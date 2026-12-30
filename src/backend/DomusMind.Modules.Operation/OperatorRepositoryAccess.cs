@@ -26,16 +26,16 @@ internal sealed class OperatorRepositoryAccess(OperationDbContext db, IOptionsMo
         if (!await PermittedAsync(nodeId, ct)) return null;
         var node = await db.Nodes.AsNoTracking().SingleAsync(n => n.Id == nodeId, ct);
         var now = clock.GetUtcNow();
-        if (!node.RepositoryReady || !RepositoryWorkspaceRules.Hex(node.RepositoryPolicyHash, 64) || node.RepositoryWorkspaceJson is null
+        if (!node.RepositoryReady || !RepositoryWorkspaceRules.Hex(node.RepositoryPolicyHash, 64) || !RepositoryWorkspaceRules.Hex(node.RepositoryRuntimeHash, 64) || node.RepositoryWorkspaceJson is null
             || requireFresh && (node.RepositorySeenAt is not { } seen || seen > now
                 || now - seen >= TimeSpan.FromSeconds(NodeExecutionProtocol.ReadinessSeconds))) return null;
         try
         {
             var workspace = JsonSerializer.Deserialize(node.RepositoryWorkspaceJson, RepositoryPreparationJson.Default.RepositoryWorkspaceMetadata);
-            return RepositoryWorkspaceRules.Valid(workspace) ? new(nodeId, node.Name, node.RepositoryPolicyHash!, workspace!, ModelName) : null;
+            return RepositoryWorkspaceRules.Valid(workspace) ? new(nodeId, node.Name, node.RepositoryPolicyHash!, node.RepositoryRuntimeHash!, workspace!, ModelName) : null;
         }
         catch (JsonException) { return null; }
     }
 }
 
-internal sealed record RepositoryEnrollment(Guid NodeId, string NodeName, string PolicyHash, RepositoryWorkspaceMetadata Workspace, string ModelName);
+internal sealed record RepositoryEnrollment(Guid NodeId, string NodeName, string PolicyHash, string RuntimeHash, RepositoryWorkspaceMetadata Workspace, string ModelName);

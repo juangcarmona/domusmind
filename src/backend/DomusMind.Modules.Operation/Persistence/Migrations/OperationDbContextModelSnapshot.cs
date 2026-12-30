@@ -878,6 +878,11 @@ namespace DomusMind.Modules.Operation.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("repository_ready");
 
+                    b.Property<string>("RepositoryRuntimeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("repository_runtime_hash");
+
                     b.Property<DateTimeOffset?>("RepositorySeenAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("repository_seen_at");

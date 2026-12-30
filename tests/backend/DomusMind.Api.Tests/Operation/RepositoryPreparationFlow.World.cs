@@ -37,6 +37,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             new string('a', 40), new string('b', 64), "node-test-v1", new string('c', 64), ["src/example.js", "src/new.js"],
             [new("src/example.js", new string('d', 64))]);
         internal string Policy = new('e', 64);
+        internal string RuntimeHash = new('f', 64);
         private PreparationWorld(TestDatabase database) => this.database = database;
         private DomusMindDbContext Core() => new(new DbContextOptionsBuilder<DomusMindDbContext>().UseNpgsql(database.ConnectionString).Options);
         internal OperationDbContext Operation() => database.Context();
@@ -68,7 +69,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             await using var operation = Operation();
             await new ReportRepositoryAvailability.Handler(operation, Clock).Handle(new(Profiles.Value!.NodeId,
                 new(1, true, RepositoryPreparationProtocol.Profile, NodeExecutionProtocol.EngineVersion,
-                    NodeExecutionProtocol.EngineSha256, Policy, Metadata)), default);
+                    NodeExecutionProtocol.EngineSha256, Policy, Metadata, RuntimeHash)), default);
         }
 
         internal async Task<RepositoryPreparationPreview> ProposeAsync(Guid id, string question = "Prepare a private source change")

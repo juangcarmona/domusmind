@@ -14,6 +14,8 @@ public static class RepositoryPreparationProtocol
     public const long WorkspaceBytes = 8 * 1024 * 1024;
     public const int WorkspaceInodes = 256;
     public const int MaximumRetained = 16;
+    public const int MaximumArtifactBytes = 8 * 1024 * 1024;
+    public const int ArtifactChunkBytes = 65536;
 }
 
 public sealed record RepositorySourceFile(string Path, string Content);
@@ -35,6 +37,15 @@ public sealed record RepositoryPreparationArtifact(int Version, Guid ExecutionId
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, RespectRequiredConstructorParameters = true)]
+[JsonSerializable(typeof(RepositoryPreparationDelivery))]
+[JsonSerializable(typeof(RepositoryPreparationOffer))]
+[JsonSerializable(typeof(RepositoryLauncherBinding))]
+[JsonSerializable(typeof(RepositoryLauncherAvailability))]
+[JsonSerializable(typeof(RepositoryWorkerInput))]
+[JsonSerializable(typeof(RepositoryEngineQuestion))]
+[JsonSerializable(typeof(RepositoryArtifactUpload))]
+[JsonSerializable(typeof(RepositoryArtifactHeader))]
+[JsonSerializable(typeof(PreparationTestObservation))]
 [JsonSerializable(typeof(RepositoryWorkspaceMetadata))]
 [JsonSerializable(typeof(RepositoryWorkspaceAvailability))]
 [JsonSerializable(typeof(RepositorySourceSnapshot))]
@@ -49,4 +60,16 @@ public sealed record RepositoryWorkspaceMetadata(int Version, Guid WorkspaceId, 
     string[] AllowedPaths, RepositoryFileIdentity[] Files);
 
 public sealed record RepositoryWorkspaceAvailability(int ProtocolVersion, bool Ready, string Profile, string EngineVersion,
-    string EngineSha256, string PolicyHash, RepositoryWorkspaceMetadata? Workspace);
+    string EngineSha256, string PolicyHash, RepositoryWorkspaceMetadata? Workspace, string RuntimeSha256 = "");
+
+public sealed record RepositoryPreparationOffer(NodeExecutionOffer Execution, Guid WorkspaceId, string SourceSha256,
+    string RuntimeSha256, string PolicyHash, string TestRecipeSha256);
+public sealed record RepositoryPreparationDelivery(int ProtocolVersion, RepositoryPreparationOffer? Offer);
+public sealed record RepositoryLauncherBinding(Guid WorkspaceId, string SourceSha256, string RuntimeSha256);
+public sealed record RepositoryLauncherAvailability(bool Ready, RepositoryWorkspaceMetadata? Workspace, string RuntimeSha256);
+public sealed record RepositoryWorkerInput(string Question, RepositorySourceSnapshot Source);
+public sealed record RepositoryArtifactUpload(long Generation, string ArtifactSha256, RepositoryPreparationArtifact Artifact);
+
+public sealed record RepositoryEngineQuestion(string Question, string[] AllowedPaths, string RepositoryFullName, string BaseRevision);
+
+public sealed record RepositoryArtifactHeader(int Length, string Sha256);

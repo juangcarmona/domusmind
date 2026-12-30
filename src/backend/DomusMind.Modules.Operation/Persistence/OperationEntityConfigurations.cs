@@ -25,6 +25,7 @@ internal sealed class OperationNodeConfiguration : IEntityTypeConfiguration<Oper
         builder.Property(x => x.ExecutionReady).HasColumnName("execution_ready");
         builder.Property(x => x.RepositoryWorkspaceJson).HasColumnName("repository_workspace").HasMaxLength(16384);
         builder.Property(x => x.RepositoryPolicyHash).HasColumnName("repository_policy_hash").HasMaxLength(64);
+        builder.Property(x => x.RepositoryRuntimeHash).HasColumnName("repository_runtime_hash").HasMaxLength(64);
         builder.Property(x => x.RepositorySeenAt).HasColumnName("repository_seen_at");
         builder.Property(x => x.RepositoryReady).HasColumnName("repository_ready");
         builder.HasIndex(x => x.Name).IsUnique().HasDatabaseName("ux_nodes_name");

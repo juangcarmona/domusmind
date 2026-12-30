@@ -31,7 +31,8 @@ internal static class ReportRepositoryAvailability
             var b = command.Body;
             if (b.ProtocolVersion != RepositoryPreparationProtocol.Version || b.Profile != RepositoryPreparationProtocol.Profile
                 || b.EngineVersion != NodeExecutionProtocol.EngineVersion || b.EngineSha256 != NodeExecutionProtocol.EngineSha256
-                || b.Ready && (!RepositoryWorkspaceRules.Hex(b.PolicyHash, 64) || !RepositoryWorkspaceRules.Valid(b.Workspace))
+                || b.Ready && (!RepositoryWorkspaceRules.Hex(b.RuntimeSha256, 64) || !RepositoryWorkspaceRules.Hex(b.PolicyHash, 64) || !RepositoryWorkspaceRules.Valid(b.Workspace))
+                || !b.Ready && b.RuntimeSha256 != "" && !RepositoryWorkspaceRules.Hex(b.RuntimeSha256, 64)
                 || !b.Ready && b.PolicyHash != "" && !RepositoryWorkspaceRules.Hex(b.PolicyHash, 64)
                 || b.Workspace is not null && !RepositoryWorkspaceRules.Valid(b.Workspace))
                 throw new OperationException(OperationCodes.ArgumentNotAllowed);
@@ -40,6 +41,7 @@ internal static class ReportRepositoryAvailability
             node.RepositoryWorkspaceJson = b.Workspace is null ? null : JsonSerializer.Serialize(b.Workspace,
                 RepositoryPreparationJson.Default.RepositoryWorkspaceMetadata);
             node.RepositoryPolicyHash = b.PolicyHash.Length == 64 ? b.PolicyHash : null;
+            node.RepositoryRuntimeHash = b.RuntimeSha256.Length == 64 ? b.RuntimeSha256 : null;
             node.RepositorySeenAt = clock.GetUtcNow();
             node.LastSeenAt = node.RepositorySeenAt;
             await db.SaveChangesAsync(ct);

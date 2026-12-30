@@ -37,6 +37,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
     [InlineData("source")]
     [InlineData("base")]
     [InlineData("policy")]
+    [InlineData("runtime")]
     [InlineData("profile")]
     [InlineData("model")]
     [InlineData("budget")]
@@ -53,6 +54,7 @@ public sealed partial class OperationMigrationPostgreSqlTests
             case "source": world.Metadata = world.Metadata with { SourceSha256 = new string('f', 64) }; break;
             case "base": world.Metadata = world.Metadata with { BaseRevision = new string('f', 40) }; break;
             case "policy": world.Policy = new string('f', 64); break;
+            case "runtime": world.RuntimeHash = new string('a', 64); break;
             case "profile": world.Profiles.Value = world.Profiles.Value! with { Revision = Guid.NewGuid() }; break;
             case "model": world.Options.CurrentValue.RepositoryPreparationModel = "another-model"; break;
             case "budget": world.Profiles.Value = world.Profiles.Value! with { TokensLimit = 30000 }; break;
