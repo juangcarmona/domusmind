@@ -410,6 +410,10 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("family_id");
 
+                    b.Property<bool>("RequiresConsent")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_consent");
+
                     b.Property<Guid>("SpeakerAccountId")
                         .HasColumnType("uuid")
                         .HasColumnName("speaker_account_id");
@@ -437,6 +441,8 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                     b.ToTable("remembered_facts", "knowledge", t =>
                         {
                             t.HasCheckConstraint("ck_remembered_fact_audience", "audience IN ('family', 'personal')");
+
+                            t.HasCheckConstraint("ck_remembered_fact_consent", "NOT requires_consent OR (subject_member_id IS NOT NULL AND approved_by_account_id IS NOT NULL)");
                         });
                 });
 

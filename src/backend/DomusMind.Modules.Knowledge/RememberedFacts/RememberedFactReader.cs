@@ -57,6 +57,7 @@ internal sealed class RememberedFactReader(KnowledgeDbContext db, IRemovalLedger
     private IQueryable<RememberedFact> Scoped(RememberedFactAudience audience, DateTimeOffset now) =>
         db.Set<RememberedFact>().AsNoTracking().Where(fact => fact.FamilyId == audience.FamilyId
             && (fact.Audience == "family" || fact.Audience == "personal" && fact.SpeakerAccountId == audience.PrivateAccountId)
+            && (!fact.RequiresConsent || fact.SubjectMemberId != null && fact.ApprovedByAccountId != null)
             && (fact.ExpiresAt == null || fact.ExpiresAt > now));
 
     private async Task<HashSet<Guid>> RemovedAsync(CancellationToken ct) =>

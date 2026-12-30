@@ -22,13 +22,13 @@ public sealed class RememberedFactRoundTripTests(AgentsDatabase database) : ICla
             await sql.OpenAsync();
             await using var insert = new NpgsqlCommand("""
                 INSERT INTO knowledge.remembered_facts
-                    (id, family_id, speaker_account_id, subject_member_id, audience, topic, statement, confirmed_at, approved_by_account_id)
+                    (id, family_id, speaker_account_id, subject_member_id, audience, topic, statement, confirmed_at, requires_consent, approved_by_account_id)
                 VALUES
-                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'comida', @allergy, now(), @account),
-                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), null),
-                    (gen_random_uuid(), @family, gen_random_uuid(), gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), null),
-                    (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), null),
-                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', 'Old preference', now() - interval '13 months', null)
+                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'comida', @allergy, now(), true, @account),
+                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), false, null),
+                    (gen_random_uuid(), @family, gen_random_uuid(), gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), false, null),
+                    (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), false, null),
+                    (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', 'Old preference', now() - interval '13 months', false, null)
                 """, sql);
             insert.Parameters.AddWithValue("family", family);
             insert.Parameters.AddWithValue("account", account);

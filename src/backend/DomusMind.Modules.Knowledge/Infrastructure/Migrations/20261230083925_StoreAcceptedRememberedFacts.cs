@@ -25,12 +25,14 @@ namespace DomusMind.Modules.Knowledge.Infrastructure.Migrations
                     statement = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     confirmed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     expires_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    requires_consent = table.Column<bool>(type: "boolean", nullable: false),
                     approved_by_account_id = table.Column<Guid>(type: "uuid", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_remembered_facts", x => x.id);
                     table.CheckConstraint("ck_remembered_fact_audience", "audience IN ('family', 'personal')");
+                    table.CheckConstraint("ck_remembered_fact_consent", "NOT requires_consent OR (subject_member_id IS NOT NULL AND approved_by_account_id IS NOT NULL)");
                 });
 
             migrationBuilder.CreateIndex(

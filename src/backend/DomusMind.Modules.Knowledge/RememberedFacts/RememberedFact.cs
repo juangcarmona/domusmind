@@ -15,6 +15,7 @@ internal sealed class RememberedFact
     public string Statement { get; init; } = null!;
     public DateTimeOffset ConfirmedAt { get; init; }
     public DateTimeOffset? ExpiresAt { get; init; }
+    public bool RequiresConsent { get; init; }
     public Guid? ApprovedByAccountId { get; init; }
 
     internal const string RemovalKind = "knowledge-remembered-fact";
@@ -25,7 +26,11 @@ internal sealed class RememberedFactConfiguration : IEntityTypeConfiguration<Rem
     public void Configure(EntityTypeBuilder<RememberedFact> builder)
     {
         builder.ToTable("remembered_facts", table =>
-            table.HasCheckConstraint("ck_remembered_fact_audience", "audience IN ('family', 'personal')"));
+        {
+            table.HasCheckConstraint("ck_remembered_fact_audience", "audience IN ('family', 'personal')");
+            table.HasCheckConstraint("ck_remembered_fact_consent",
+                "NOT requires_consent OR (subject_member_id IS NOT NULL AND approved_by_account_id IS NOT NULL)");
+        });
         builder.HasKey(fact => fact.Id);
         builder.HasIndex(fact => new { fact.FamilyId, fact.Audience, fact.Topic });
         builder.Property(fact => fact.Id).HasColumnName("id").ValueGeneratedNever();
@@ -37,6 +42,7 @@ internal sealed class RememberedFactConfiguration : IEntityTypeConfiguration<Rem
         builder.Property(fact => fact.Statement).HasColumnName("statement").HasMaxLength(500);
         builder.Property(fact => fact.ConfirmedAt).HasColumnName("confirmed_at");
         builder.Property(fact => fact.ExpiresAt).HasColumnName("expires_at");
+        builder.Property(fact => fact.RequiresConsent).HasColumnName("requires_consent");
         builder.Property(fact => fact.ApprovedByAccountId).HasColumnName("approved_by_account_id");
     }
 }

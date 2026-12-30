@@ -169,12 +169,12 @@ public sealed class TelegramPlanningEndToEndTests(AgentsDatabase database) : ICl
         await db.OpenAsync(ct);
         await using var insert = new NpgsqlCommand("""
             INSERT INTO knowledge.remembered_facts
-                (id, family_id, speaker_account_id, subject_member_id, audience, topic, statement, confirmed_at, approved_by_account_id)
+                (id, family_id, speaker_account_id, subject_member_id, audience, topic, statement, confirmed_at, requires_consent, approved_by_account_id)
             VALUES
-                (@allergy, @family, @account, gen_random_uuid(), 'family', 'comida', @precaution, now(), @account),
-                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), null),
-                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), null),
-                (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), null)
+                (@allergy, @family, @account, gen_random_uuid(), 'family', 'comida', @precaution, now(), true, @account),
+                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'family', 'deportes', @preference, now(), false, null),
+                (gen_random_uuid(), @family, @account, gen_random_uuid(), 'personal', 'deportes', 'Hidden preference', now(), false, null),
+                (gen_random_uuid(), gen_random_uuid(), @account, gen_random_uuid(), 'family', 'deportes', 'Other family', now(), false, null)
             """, db);
         insert.Parameters.AddWithValue("allergy", allergy);
         insert.Parameters.AddWithValue("family", family);
